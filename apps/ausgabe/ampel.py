@@ -90,8 +90,9 @@ MELDUNGEN = [
      "Wochentage", ["gruppe"]),
     ("nicht_dran", "Heute nicht dran", "Heute nicht dran (Kundengruppe {gruppe}: {tage})",
      ["gruppe", "tage"]),
-    ("nicht_dran_sonder", "Heute nicht dran (Sonderausgabe)", "Heute nicht dran: Sonderausgabe "
-     "({wer}), Kundengruppe {gruppe} ist nicht dabei", ["wer", "gruppe"]),
+    ("nicht_dran_sonder", "Heute nicht dran (zusätzliche Ausgabe)",
+     "Heute nicht dran: zusätzliche Ausgabe ({wer}), Kundengruppe {gruppe} ist nicht dabei",
+     ["wer", "gruppe"]),
     ("andere_stelle", "Andere Ausgabestelle", "Kundengruppe gehört zur Ausgabestelle {stelle}",
      ["stelle"]),
     ("konto_negativ", "Kontostand negativ", "Kontostand negativ: −{betrag} € (angeschrieben)",
@@ -194,7 +195,8 @@ def bewerten(haushalt, heute: dt.date, ausgabestelle, einstellungen) -> Bewertun
         if sonder is not None:  # Sonderausgabe: nur die dort gewählten Kunden
             if not ist_dran:
                 terminregel(
-                    t("nicht_dran_sonder", f"Heute nicht dran: Sonderausgabe ({sonder.wer()}), "
+                    t("nicht_dran_sonder",
+                      f"Heute nicht dran: zusätzliche Ausgabe ({sonder.wer()}), "
                       f"Kundengruppe {gruppe.name} ist nicht dabei", gruppe=gruppe.name,
                       wer=sonder.wer()),
                     ROT if einstellungen.nicht_dran_rot else GELB,

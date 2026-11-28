@@ -354,7 +354,8 @@ auditlog.register(BeitragsfreierZeitraum)
 
 
 class Sonderausgabe(models.Model):
-    """Außerplanmäßige Ausgabe (ADR 0072): An diesem Tag sind an der Ausgabestelle genau die
+    """Zusätzliche Ausgabe – so heißt sie in der Oberfläche; im Code bleibt „Sonderausgabe“
+    (ADR 0072): An diesem Tag sind an der Ausgabestelle genau die
     gewählten Kunden dran – die Kundengruppen eines Wochentags und/oder einzelne Kundengruppen –,
     die regulären Kunden des Tages nicht. Regeln in ``apps/ausgabe/ausgabetag.py``."""
 
@@ -380,8 +381,8 @@ class Sonderausgabe(models.Model):
                                  help_text="z. B. Weihnachtsausgabe")  # fmt: skip
 
     class Meta:
-        verbose_name = "Sonderausgabe"
-        verbose_name_plural = "Sonderausgaben"
+        verbose_name = "Zusätzliche Ausgabe"
+        verbose_name_plural = "Zusätzliche Ausgaben"
         ordering = ["-datum", "ausgabestelle__name"]
         constraints = [models.UniqueConstraint(fields=["datum", "ausgabestelle"],
                                                name="sonderausgabe_je_tag_und_stelle")]  # fmt: skip

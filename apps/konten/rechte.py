@@ -149,7 +149,7 @@ KATALOG = [
     Recht("einstellungen.mail", EINSTELLUNGEN, "E-Mail-Versand"),
     Recht("einstellungen.kundenstamm", EINSTELLUNGEN, "Kundenstamm und Zusatzfelder"),
     Recht("einstellungen.listen", EINSTELLUNGEN, "Kundengruppen, Ausgabestellen, Einkommensarten, "
-          "Notiz-Vorlagen, Dokumentarten, beitragsfreie Zeiträume, Sonderausgaben"),
+          "Notiz-Vorlagen, Dokumentarten, beitragsfreie Zeiträume, zusätzliche Ausgaben"),
     Recht("einstellungen.ausweis", EINSTELLUNGEN, "Kundenausweis gestalten"),
     Recht("einstellungen.ausgabe", EINSTELLUNGEN, "Ausgabe, Ampel und Beiträge"),
     Recht("einstellungen.statistik", EINSTELLUNGEN, "Statistik: Diagramme wählen"),

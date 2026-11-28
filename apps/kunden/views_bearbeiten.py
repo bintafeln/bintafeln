@@ -356,7 +356,12 @@ LISTEN = {
         "Beitragsfreie Zeiträume",
         "Beitragsfreier Zeitraum",
     ),
-    "sonderausgaben": (Sonderausgabe, SonderausgabeForm, "Sonderausgaben", "Sonderausgabe"),
+    "sonderausgaben": (
+        Sonderausgabe,
+        SonderausgabeForm,
+        "Zusätzliche Ausgaben",
+        "Zusätzliche Ausgabe",
+    ),
     "schliesszeiten": (Schliesszeit, SchliesszeitForm, "Schließzeiten", "Schließzeit"),
 }
 
