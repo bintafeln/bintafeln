@@ -1529,6 +1529,8 @@ Für Tafeln, die ihre Spendenbescheinigungen weiterhin in WISO MeinVerein ausste
   „Versendet am“, „SQ-verschickt“ und „SQ-erstellt Datum“. Sie kommen nur mit, wenn sie beim
   Erstellen unter „Erweiterte Einstellungen → Spalten“ angekreuzt sind; der automatische Abruf
   kreuzt sie an und erzeugt einen vorhandenen Export ohne diese Spalten neu.
+  Auf der neuen Seite „Auswertungen“ von WISO MeinVerein (seit Ende 2026) schaltet er sie in der
+  Tabelle „Spenden“ über „Spalten anpassen“ ein und holt die Datei aus dem Downloadcenter.
 - **Nie zwei Bestätigungen:** Was WISO MeinVerein schon versendet hat, bestätigt bintafeln
   nicht noch einmal. Alles dort noch nicht Versendete bestätigt bintafeln selbst: eine Spende als
   **Einzelbestätigung**, mehrere im Jahr als **Sammelbestätigung**; die Belege aus

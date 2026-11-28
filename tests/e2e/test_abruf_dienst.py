@@ -21,7 +21,7 @@ PFAD = Path(__file__).resolve().parents[2] / "docker" / "abruf" / "abruf.py"
 SCHLUESSEL = "nur-ein-erfundener-test-schluessel"
 KURZ = {"zeile": 2, "knopf": 1, "felder": 2, "zwei_faktor": 2, "code": 20, "nach_anmeldung": 0.2,
         "nach_code": 0.5, "liste_laden": 0.5, "export_laden": 0.5, "klick": 0.1, "abfangen": 3,
-        "erzeugen": 20, "download": 20}  # fmt: skip
+        "erzeugen": 20, "download": 20, "vorschau": 3}  # fmt: skip
 
 
 def _zip(mit_spalten=True) -> bytes:
@@ -53,6 +53,7 @@ ANMELDUNG = """<form method="post" action="/login"><input name="eml-user">
 ZWEI = """<input name="twoFactorActivate"><button id="ms-two-factor-submit" disabled
  onclick="fetch('/zwei?code='+document.querySelector('input').value).then(()=>location='/start')"
 >Weiter</button>"""
+SPALTEN_VERSAND = ("Versendet am", "SQ-verschickt", "SQ-erstellt Datum")
 LISTE = """<button class="mat-icon-button" disabled>0</button>
 <button class="mat-icon-button">1</button><button class="mat-icon-button">2</button>
 <button class="mat-icon-button">3</button>
@@ -144,6 +145,107 @@ NEU_STARR = NEU_RICHTIG.replace(
 )
 
 
+# Die Seite „Finanzen → Auswertungen“ (seit Ende 2026): links Zeitraum und „Erstellen“, rechts die
+# Tabelle je Bereich mit dem Dialog „Spalten anpassen“ (Abschnitte anfangs zugeklappt), oben
+# „Exportieren“; die fertige Datei liegt im Downloadcenter. VORHER = was dort schon liegt.
+AUSWERTUNG = """<div pendo-id="global-toolbar-btn-action-center" onclick="center()">Pfeile</div>
+<reporting-export-drawer>
+<mat-select pendo-id="reporting-export-select-report-report-finance-export"
+ style="display:block">Finanzexport (mit Belegen)</mat-select>
+<input id="mat-input-12" class="mat-datepicker-input">
+<input id="mat-input-13" class="mat-datepicker-input">
+<button pendo-id="reporting-export_report-finance-export" onclick="erstellen()">Erstellen</button>
+</reporting-export-drawer>
+<mat-button-toggle pendo-id="report-finance-export-toggle-option-income"
+ class="mat-button-toggle-checked"><button onclick="bereich('income')">Einnahmen</button>
+</mat-button-toggle>
+<mat-button-toggle pendo-id="report-finance-export-toggle-option-donation">
+<button onclick="bereich('donation')">Spenden</button></mat-button-toggle>
+<mv-toolbar-action-button pendo-id="reporting-export-download-as-excel">
+<button id="exportieren" disabled onclick="exportieren()">Exportieren</button>
+</mv-toolbar-action-button>
+<div id="tabelle"></div><div class="cdk-overlay-container"></div>
+<script>
+const spalten = {income: ['Nummer', 'Betrag'], donation: SPALTEN};
+const downloads = VORHER;
+const abschnitte = {Zahlung: ['Status', 'Betrag'], Zahler: ['Name', 'Versendet am'],
+  'Individuelle Felder': ['SQ-verschickt', 'SQ-erstellt Datum']};
+let jetzt = 'income', erstellt = false, offen = '', wahl = [];
+const rahmen = () => document.querySelector('.cdk-overlay-container');
+const wert = id => document.getElementById(id).value;
+function zeichnen() {
+  if (!erstellt) return;
+  document.getElementById('tabelle').innerHTML = spalten[jetzt].map(s =>
+    '<span class="ag-header-cell-text">' + s + '</span>').join('')
+    + (KNOPF ? '<mv-menu-column-header><button onclick="dialog()">S</button>'
+      + '</mv-menu-column-header>' : '');
+}
+function erstellen() {
+  setTimeout(() => { erstellt = true; zeichnen();
+    document.getElementById('exportieren').disabled = false; }, 150);
+}
+function bereich(b) {
+  jetzt = b;
+  for (const k of document.querySelectorAll('mat-button-toggle'))
+    k.classList.toggle('mat-button-toggle-checked', k.getAttribute('pendo-id').endsWith(b));
+  zeichnen();
+}
+function dialog() {
+  window.dialogOffen = (window.dialogOffen || 0) + 1;
+  offen = 'dialog'; wahl = [...spalten[jetzt]];
+  rahmen().innerHTML = '<h2>Spalten anpassen</h2>' + Object.entries(abschnitte).map(([a, namen]) =>
+    '<div class="kopf" aria-expanded="false" onclick="auf(this)">' + a + '</div><div hidden>'
+    + namen.map(n => '<div class="eintrag" onclick="um(this)"><i></i><span>' + n
+      + '</span></div>').join('') + '</div>').join('')
+    + '<button onclick="zu()">ABBRECHEN</button><button onclick="speichern()">SPEICHERN</button>';
+}
+function auf(kopf) {
+  kopf.setAttribute('aria-expanded', 'true');
+  setTimeout(() => kopf.nextElementSibling.hidden = false, 100);
+}
+function um(eintrag) {
+  if (eintrag.parentElement.hidden) return;  // zugeklappt: Klicks kommen nicht an
+  const n = eintrag.innerText.trim();
+  wahl = wahl.includes(n) ? wahl.filter(x => x !== n) : [...wahl, n];
+}
+function zu() { offen = ''; rahmen().innerHTML = ''; }
+function speichern() { spalten[jetzt] = wahl; zu(); zeichnen(); }
+function liste() {
+  if (offen !== 'center') return;
+  rahmen().innerHTML = downloads.map((d, i) => '<div class="actioncenter-row'
+    + (d.laeuft ? ' is-progress' : '') + '" onclick="laden(' + i + ')"><div class="row1">'
+    + d.titel + '</div><div class="row2"><span class="text">'
+    + (d.laeuft ? 'Anhänge werden verarbeitet (1/2)' : 'Herunterladen') + '</span></div></div>'
+  ).join('');
+}
+function center() { if (offen === 'center') return zu(); offen = 'center'; liste(); }
+function laden(i) {
+  const d = downloads[i];
+  if (d.laeuft) return;
+  if (d.adresse) return fetch(d.adresse);
+  location = '/neu.zip?von=' + d.von + '&bis=' + d.bis + '&eigen=auswertung&spalten='
+    + encodeURIComponent(d.spalten);
+}
+function exportieren() {
+  const d = {titel: 'Finanzexport ' + wert('mat-input-12') + ' – ' + wert('mat-input-13'),
+    von: wert('mat-input-12'), bis: wert('mat-input-13'), laeuft: true,
+    spalten: spalten.donation.join('|')};
+  downloads.unshift(d); liste();
+  setTimeout(() => { d.laeuft = false; liste(); }, 800);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') zu(); });
+</script>"""  # fmt: skip
+ALTER_DOWNLOAD = "{titel: 'Finanzexport November 2025', adresse: '/api/download/falsch.zip'}"
+
+
+def _auswertung(vorher="", spalten=("Nummer", "Name"), knopf=True) -> str:
+    return (
+        AUSWERTUNG.replace("VORHER", f"[{vorher}{', ' if vorher else ''}{ALTER_DOWNLOAD}]")
+        .replace("SPALTEN", json.dumps(list(spalten)))
+        .replace("KNOPF", "true" if knopf else "false")
+    )
+
+
 # Ein Hinweis, der die ganze Seite überdeckt (wie ein Cookie-Hinweis): Klicks kommen nicht durch
 BANNER = '<div id="hinweis" class="cookie banner" style="position:fixed;inset:0;z-index:9">x</div>'
 # Anmeldung ohne Knopf vom Typ „submit“: Das Formular muss direkt abgeschickt werden
@@ -227,6 +329,17 @@ class Portal(BaseHTTPRequestHandler):
             return self._html(NEU_RICHTIG.replace("Erweiterte Einstellungen", "Mehr"))
         if pfad == "/export-ohne-spalten":  # fertiger Export, aber ohne Spalten zum Versand
             return self._html(NEU_RICHTIG.replace("</table>", FERTIG_ALT + "</table>", 1))
+        gleicher = "{titel: 'Finanzexport 01.02.2026 – 04.02.2026', adresse: '%s'}"
+        if pfad == "/auswertung":
+            return self._html(_auswertung())
+        if pfad == "/auswertung-vorhanden":
+            return self._html(_auswertung(gleicher % "/api/download/7.zip"))
+        if pfad == "/auswertung-alt":  # fertiger Export, aber ohne Spalten zum Versand
+            return self._html(_auswertung(gleicher % "/api/download/alt.zip"))
+        if pfad == "/auswertung-gewaehlt":  # die Spalten sind schon eingeschaltet
+            return self._html(_auswertung(spalten=("Nummer", *SPALTEN_VERSAND)))
+        if pfad == "/auswertung-ohne-dialog":
+            return self._html(_auswertung(knopf=False))
         if pfad == "/liste-leer":
             return self._html("<button>Hilfe</button><button class='x y'>Menü</button>")
         if pfad == "/api/download/falsch.zip":
@@ -381,6 +494,57 @@ def test_portal_erzeugt_einen_anderen_zeitraum(dienst):
     assert "anderen Zeitraum angelegt (01.01.2025 - 31.12.2025)" in stand["fehler"]
     assert "statt 01.02.2026 bis 04.02.2026" in stand["fehler"]
     assert "neu" not in Portal.gesehen and stand["dateien"]["finanzexport"] is False
+
+
+def _abrufen(dienst, pfad, **mehr):
+    dienst.rufen("/start", dienst.auftrag(pfad, mit_liste=False, liste_url="", **mehr))
+    dienst.warten_auf("warte_auf_code")
+    dienst.rufen("/code", {"code": "123456"})
+    return dienst.warten_auf("fertig", "fehler")
+
+
+def test_auswertung_erzeugt_export_und_schaltet_spalten_ein(dienst):
+    """Seite „Finanzen → Auswertungen“: Zeitraum einstellen, „Erstellen“, in der Tabelle
+    „Spenden“ die Spalten zum Versand einschalten, „Exportieren“ und die fertige Datei aus dem
+    Downloadcenter holen – nicht irgendeine, die dort schon liegt."""
+    stand = _abrufen(dienst, "/auswertung")
+    assert stand["stand"] == "fertig", stand
+    assert stand["dateien"]["finanzexport"] and stand["hinweise"] == []
+    assert Portal.gesehen["neu"] == {"von": "01.02.2026", "bis": "04.02.2026",
+                                     "eigen": "auswertung"}  # fmt: skip
+    assert Portal.gesehen["spalten"] == ["Nummer", "Name", *SPALTEN_VERSAND]
+    assert "falsch" not in Portal.gesehen
+    assert dienst.modul.mit_versand(io.BytesIO(dienst.rufen("/datei/finanzexport", roh=True)[1]))
+
+
+def test_auswertung_nimmt_fertigen_export_aus_dem_downloadcenter(dienst):
+    stand = _abrufen(dienst, "/auswertung-vorhanden")
+    assert stand["stand"] == "fertig", stand
+    assert "neu" not in Portal.gesehen and "falsch" not in Portal.gesehen
+    assert stand["dateien"]["finanzexport"] and stand["hinweise"] == []
+
+
+def test_auswertung_fertiger_export_ohne_spalten_wird_neu_erzeugt(dienst):
+    stand = _abrufen(dienst, "/auswertung-alt")
+    assert stand["stand"] == "fertig", stand
+    assert Portal.gesehen["alt"] and Portal.gesehen["neu"]["von"] == "01.02.2026"
+    assert "SQ-erstellt Datum" in Portal.gesehen["spalten"]
+
+
+def test_auswertung_laesst_eingeschaltete_spalten_in_ruhe(dienst):
+    """Sind die Spalten schon da, wird der Dialog nicht angefasst (ein Klick schaltete sie aus)."""
+    stand = _abrufen(dienst, "/auswertung-gewaehlt", von="05.03.2026", bis="20.03.2026")
+    assert stand["stand"] == "fertig", stand
+    assert Portal.gesehen["neu"]["bis"] == "20.03.2026"
+    assert Portal.gesehen["spalten"] == ["Nummer", *SPALTEN_VERSAND] and stand["hinweise"] == []
+
+
+def test_auswertung_ohne_spaltendialog_gibt_einen_hinweis(dienst):
+    stand = _abrufen(dienst, "/auswertung-ohne-dialog")
+    assert stand["stand"] == "fertig", stand
+    (hinweis,) = stand["hinweise"]
+    assert "nicht einschalten" in hinweis and "Spalten anpassen" in hinweis
+    assert "„Versendet am“, „SQ-verschickt“, „SQ-erstellt Datum“" in hinweis
 
 
 def test_datumsfelder_nehmen_die_eingabe_nicht_an(dienst):
