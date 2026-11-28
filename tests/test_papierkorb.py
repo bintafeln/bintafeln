@@ -252,7 +252,7 @@ def test_zuordnungen_und_inhalt_nur_mit_recht(admin, client, benutzer_mit_rolle,
     s = Sonderausgabe.objects.create(datum=dt.date(2026, 12, 23),
                                      ausgabestelle=stellen["Mitte"].ausgabestelle)  # fmt: skip
     s.kundengruppen.set([stellen["Mitte"], stellen["Nord"]])
-    e = papierkorb.loeschen(admin, "Sonderausgabe", str(s), s, recht="einstellungen.listen")
+    e = papierkorb.loeschen(admin, "Zusätzliche Ausgabe", str(s), s, recht="einstellungen.listen")
     papierkorb.wiederherstellen(e)
     assert set(Sonderausgabe.objects.get().kundengruppen.all()) == set(stellen.values())
 

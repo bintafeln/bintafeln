@@ -287,7 +287,7 @@ def menue(request) -> list[dict]:
              _eintrag("Ausgabe, Ampel und Beiträge", "ausgabe:einstellungen")),
             ("einstellungen.listen",
              _eintrag("Beitragsfreie Zeiträume", *_liste("beitragsfrei"))),
-            ("einstellungen.listen", _eintrag("Sonderausgaben", *_liste("sonderausgaben"))),
+            ("einstellungen.listen", _eintrag("Zusätzliche Ausgaben", *_liste("sonderausgaben"))),
             ("einstellungen.listen", _eintrag("Schließzeiten", *_liste("schliesszeiten"))),
             # Auch die laufende Verwaltung der Ausgabe steht hier – alles an einem Ort
             ("sonderaktionen.verwalten", _eintrag("Sonderaktionen", "ausgabe:sonderaktionen")),

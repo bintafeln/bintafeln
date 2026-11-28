@@ -76,7 +76,7 @@ def test_ampel_an_der_sonderausgabe(stellen):
 
     assert texte(haushalt("1", g["do"])) == ["Alles in Ordnung"]
     nicht = texte(haushalt("2", g["mi"]))
-    assert nicht == ["Heute nicht dran: Sonderausgabe (Kunden vom Donnerstag + Nord Mo), "
+    assert nicht == ["Heute nicht dran: zusätzliche Ausgabe (Kunden vom Donnerstag + Nord Mo), "
                      "Kundengruppe Mi früh ist nicht dabei"]  # fmt: skip
     assert texte(haushalt("3", g["nord"])) == ["Alles in Ordnung"]  # andere Stelle, gewählt
     # Eigene Texte der Tafel gibt es auch für diese Meldung
@@ -144,7 +144,7 @@ def test_formular_und_einstellungen(stellen, admin_client):
     doppelt = SonderausgabeForm({"datum": "2026-12-23", "ausgabestelle": mitte.pk,
                                  "wie_wochentag": "Fr"})  # fmt: skip
     assert not doppelt.is_valid()  # je Tag und Ausgabestelle nur eine
-    assert "Sonderausgaben" in admin_client.get(reverse("core:start")).content.decode()
+    assert "Zusätzliche Ausgaben" in admin_client.get(reverse("core:start")).content.decode()
 
 
 def test_einlass_hinweis_und_kundenliste(stellen, admin, admin_client):
@@ -154,7 +154,9 @@ def test_einlass_hinweis_und_kundenliste(stellen, admin, admin_client):
     admin.save()
     sonder(mitte, datum=heute, tag="Do", anmerkung="Weihnachtsausgabe")
     seite = admin_client.get(reverse("ausgabe:empfang")).content.decode()
-    assert "Heute Sonderausgabe" not in seite  # kein eigener Hinweis mehr (Platz auf dem Handy)
+    assert (
+        "Heute zusätzliche Ausgabe" not in seite
+    )  # kein eigener Hinweis mehr (Platz auf dem Handy)
     # Kundenliste startet mit dem Wochentag der Sonderausgabe
     antwort = admin_client.get(reverse("kunden:uebersicht"))
     assert antwort.context["filter"]["tag"] == "Do"

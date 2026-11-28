@@ -50,7 +50,8 @@ gemeinsame Verantwortung der nutzenden Tafeln übergehen.
   `apps/core/auswahl.py`; gespeicherte Werte, die nicht mehr in der Liste stehen, bleiben
   wählbar.
 - **Begriffe in der Oberfläche und Doku:** „Einlass“ (nicht „Empfang“), „Anmerkung“ (nicht
-  „Bemerkung“), „Notiz“ für Notizen (nicht „Hinweis“). Namen im Code und im Importformat
+  „Bemerkung“), „Notiz“ für Notizen (nicht „Hinweis“), „Zusätzliche Ausgabe“ (nicht „Sonderausgabe“ – zu ähnlich
+  zu „Sonderaktion“; im Code bleibt `Sonderausgabe`). Namen im Code und im Importformat
   (`empfang`, `bemerkung`, `bemerkungen.csv`) bleiben, damit URLs, Migrationen und Importdateien
   stabil bleiben.
 - Grundlegende Entscheidungen werden als kurze ADR in `docs/adr/` festgehalten

@@ -976,11 +976,11 @@ Menschen können sich online anmelden oder ihre Berechtigung verlängern (ADR 00
    die Verwaltung“ und Abrechnung nehmen sie. Konten einer Ausgabestelle und Personen mit nur
    einer zugeordneten Stelle haben sie fest. Oben rechts steht dazu der **Fortschritt des Tages**,
    z. B. `3/236`: heute an dieser Stelle abgeholt / heute erwartet. Hinten zählen alle
-   Kundengruppen zusammen, die heute hier dran sind (regulär oder per Sonderausgabe), dazu jede
+   Kundengruppen zusammen, die heute hier dran sind (regulär oder per zusätzlicher Ausgabe), dazu jede
    Gruppe, aus der heute hier trotzdem jemand abgeholt hat, und Abholungen ohne Kundengruppe; vorne
    ist also nie mehr als hinten. Die Zahl zählt nach jeder Abholung sofort weiter (ADR 0067). Maus
    darüber oder antippen zeigt je Kundengruppe abgeholt/erwartet, Ausnahmen und wer noch fehlt,
-   bei einer Sonderausgabe auch, wer laut Sonderausgabe dran ist. Die Zahl lädt sich alle 30
+   bei einer zusätzlichen Ausgabe auch, wer laut zusätzlicher Ausgabe dran ist. Die Zahl lädt sich alle 30
    Sekunden neu (Abholungen an anderen Geräten). Über „Abmelden“ steht der Name der angemeldeten
    Person.
 2. Kundennummer **scannen** oder eintippen und Enter. Führende Nullen sind egal. Drei Wege,
@@ -1066,13 +1066,13 @@ Unter „Einstellungen → Ausgabe → Ausgabe, Ampel und Beiträge“:
 - **Beitragsfreie Zeiträume** („Einstellungen → Ausgabe → Beitragsfreie Zeiträume“, z. B. vor
   Weihnachten): Der Einlass schlägt dann 0 € vor und zeigt „Heute beitragsfrei“; Vorschläge
   für Vorauszahlungen zählen diese Tage nicht.
-- **Sonderausgaben** (ADR 0072, „Einstellungen → Ausgabe → Sonderausgaben“): außerplanmäßige
+- **Zusätzliche Ausgaben** (ADR 0072, „Einstellungen → Ausgabe → Zusätzliche Ausgaben“): außerplanmäßige
   Ausgabe an einem Datum und einer Ausgabestelle, z. B. Mi 23.12. mit den Kunden vom Donnerstag.
   Gewählt werden ein Wochentag (alle Kundengruppen der Stelle mit diesem Ausgabetag) und/oder
   einzelne Kundengruppen, auch mehrere und auch von anderen Ausgabestellen. An dem Tag sind genau
   diese Kunden dran, die regulären des Tages nicht: Ampel, Zähler oben rechts, Aufruf und
   Kundenliste richten sich danach (`apps/ausgabe/ausgabetag.py`); am Einlass nennt die Ampel
-  bei nicht gewählten Kunden die Sonderausgabe als Grund (ein eigener Hinweis oben entfällt,
+  bei nicht gewählten Kunden die zusätzliche Ausgabe als Grund (ein eigener Hinweis oben entfällt,
   damit auf dem Handy die Ampel gleich zu sehen ist).
 
 ### Abholungen nachtragen

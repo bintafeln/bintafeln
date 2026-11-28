@@ -1,5 +1,8 @@
 # 0072: Sonderausgaben (außerplanmäßige Ausgabe)
 
+> In der Oberfläche und im Handbuch heißt die Sonderausgabe seit November 2026 „Zusätzliche
+> Ausgabe“ (zu ähnlich zu „Sonderaktion“). Im Code bleibt der Name `Sonderausgabe`.
+
 - Status: Angenommen
 - Datum: 2026-10-27
 
