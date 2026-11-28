@@ -654,9 +654,17 @@ DIALOG_SPALTEN = """namen => {
         const innen = t[t.length - 1];
         const ziel = innen.closest('.column, [class*="column--"]') || innen.parentElement || innen;
         ziel.setAttribute('data-abruf-spalte', nr);
+        const kinder = [...ziel.children].map(k => k.tagName.toLowerCase()
+            + (klasse(k).trim() ? '.' + klasse(k).trim().split(/\\s+/)[0] : '')).join(', ');
         return {name, nr, da: true, aus: /inactive|disabled|hidden/i.test(klasse(ziel)),
-                bau: bau(innen)};
+                bau: bau(innen) + ' [im Baustein: ' + kinder + ']'};
     });
+}"""
+# … ist die Spalte (noch) ausgeschaltet?
+DIALOG_AUS = """nr => {
+    const ziel = document.querySelector('[data-abruf-spalte="' + nr + '"]');
+    return !!ziel && /inactive|disabled|hidden/i.test(
+        typeof ziel.className === 'string' ? ziel.className : '');
 }"""
 # … den Abschnitt aufklappen, in dem die Spalte steht (Klick auf seine Überschrift)
 DIALOG_ABSCHNITT = """nr => {
@@ -727,35 +735,41 @@ def _passt(titel: str, von: str, bis: str) -> bool:
     return von in titel and bis in titel
 
 
-def _spalte_klicken(auftrag: Auftrag, seite, ort, nr: int, weg: str) -> bool:
-    if weg == "ohne Maus":
-        return seite.evaluate(DIALOG_KLICK, nr)
-    if weg == "aufgeklappt":
-        if not seite.evaluate(DIALOG_ABSCHNITT, nr):
-            return False
+# Wo eine Spalte im Dialog umgeschaltet wird, verrät die Seite nicht: zuerst das Symbol (Auge),
+# dann der Name, zuletzt der ganze Baustein. Nach jedem Klick wird nachgesehen, ob sie an ist.
+KLICKSTELLEN = (("Symbol", "mat-icon, svg, img, i"), ("Name", '[class*="name"]'), ("Baustein", ""))
+
+
+def _spalte_einschalten(auftrag: Auftrag, seite, nr: int) -> str:
+    """Schaltet eine ausgeschaltete Spalte ein. Ergebnis: an welcher Stelle der Klick gewirkt
+    hat, oder „ohne Wirkung“."""
+    ort = seite.locator(f'[data-abruf-spalte="{nr}"]').first
+    if not ort.is_visible() and seite.evaluate(DIALOG_ABSCHNITT, nr):  # Abschnitt zugeklappt
         _warten(auftrag, seite, ZEITEN["klick"] * 2)
-    try:
-        ort.click(timeout=1500)
-    except Exception:  # noqa: BLE001 – nicht anklickbar (zugeklappt oder verdeckt)
-        return False
-    return True
+    for stelle, innen in KLICKSTELLEN:
+        ziel = ort.locator(innen).first if innen else ort
+        try:
+            ziel.click(timeout=1500)
+        except Exception:  # noqa: BLE001, S112 – gibt es nicht oder nicht anklickbar: nächste Stelle
+            continue
+        _warten(auftrag, seite, ZEITEN["klick"])
+        if not seite.evaluate(DIALOG_AUS, nr):
+            return stelle
+    seite.evaluate(DIALOG_KLICK, nr)
+    _warten(auftrag, seite, ZEITEN["klick"])
+    return "ohne Wirkung" if seite.evaluate(DIALOG_AUS, nr) else "ohne Maus"
 
 
 def _dialog_bedienen(auftrag: Auftrag, seite, namen: list) -> str:
     """Im offenen Dialog „Spalten anpassen“ die genannten Spalten einschalten und speichern.
-    Geklickt wird wie mit der Maus – erst wenn das nicht geht (Abschnitt zugeklappt), wird der
-    Abschnitt geöffnet, zuletzt ohne Maus. Ergebnis: was dabei zu sehen war, für die Fehlersuche."""
+    Geklickt wird wie mit der Maus; ein zugeklappter Abschnitt wird vorher geöffnet. Ergebnis:
+    was dabei zu sehen war, für die Fehlersuche."""
     spalten = seite.evaluate(DIALOG_SPALTEN, namen)
-    wie = []
-    for s in spalten:
-        if not s["da"] or not s["aus"]:
-            continue
-        ort = seite.locator(f'[data-abruf-spalte="{s["nr"]}"]').first
-        for versuch in ("Maus", "aufgeklappt", "ohne Maus"):
-            if _spalte_klicken(auftrag, seite, ort, s["nr"], versuch):
-                wie.append(f"{s['name']}: {versuch}")
-                break
-        _warten(auftrag, seite, ZEITEN["klick"])
+    wie = [
+        f"{s['name']}: {_spalte_einschalten(auftrag, seite, s['nr'])}"
+        for s in spalten
+        if s["da"] and s["aus"]
+    ]
     danach = seite.evaluate(DIALOG_SPALTEN, namen)
     try:
         seite.locator(".cdk-overlay-container").get_by_text(
@@ -776,13 +790,45 @@ def _dialog_bedienen(auftrag: Auftrag, seite, namen: list) -> str:
     return "; ".join(t for t in teile if t and not t.endswith(": "))
 
 
+def _bereich_spenden(auftrag: Auftrag, seite) -> bool:
+    """Oben den Bereich „Spenden“ wählen – die Seite zeigt zuerst „Einnahmen“, und die Spalten
+    gelten je Bereich. Erst wie mit der Maus, dann ohne; es zählt, ob er danach gewählt ist."""
+    gewaehlt = "el => el.classList.contains('mat-button-toggle-checked')"
+    for weg in ("Maus", "ohne Maus"):
+        feld = seite.query_selector(SPENDEN)
+        if not feld:
+            return False
+        if feld.evaluate(gewaehlt):
+            return True
+        knopf = feld.query_selector("button") or feld
+        try:
+            if weg == "Maus":
+                knopf.click(timeout=3000)
+            else:
+                knopf.evaluate("el => el.click()")
+        except Exception:  # noqa: BLE001, S112 – verdeckt oder weg: nächster Weg
+            continue
+        ende = time.monotonic() + ZEITEN["klick"] * 5
+        while time.monotonic() < ende:
+            _warten(auftrag, seite, ZEITEN["klick"])
+            feld = seite.query_selector(SPENDEN)
+            if feld and feld.evaluate(gewaehlt):
+                _warten(auftrag, seite, ZEITEN["klick"] * 2)  # die Tabelle baut sich neu auf
+                return True
+    return False
+
+
 def _spalten_waehlen(auftrag: Auftrag, seite) -> None:
     """Die Spalten zum Versand in der Tabelle „Spenden“ einschalten, falls sie fehlen. Was in
     der Tabelle steht, kommt in den Export."""
-    spenden = seite.query_selector(SPENDEN)
-    if spenden and "mat-button-toggle-checked" not in (spenden.get_attribute("class") or ""):
-        (spenden.query_selector("button") or spenden).evaluate("el => el.click()")
-        _warten(auftrag, seite, ZEITEN["klick"] * 2)
+    if not _bereich_spenden(auftrag, seite):
+        auftrag.versand_bau = "Bereich „Spenden“ ließ sich nicht wählen"
+        auftrag.hinweise.append(
+            "In der Auswertung ließ sich der Bereich „Spenden“ (oben neben „Einnahmen“, "
+            "„Ausgaben“, „Rechnungen“) nicht wählen. Deshalb wurden die Spalten zum Versand "
+            "nicht geprüft."
+        )
+        return
     kopf = seite.evaluate(KOPF)
     fehlen = [n for n in VERSANDSPALTEN if n not in kopf]
     if not fehlen:

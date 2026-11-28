@@ -194,12 +194,15 @@ function dialog() {
   window.dialogOffen = (window.dialogOffen || 0) + 1;
   offen = 'dialog'; wahl = [...spalten[jetzt]];
   // wie in WISO MeinVerein: Abschnitte „columnGroup“ mit Überschrift, anfangs zugeklappt; jede
-  // Spalte ein Baustein „column“, ausgeschaltet mit „column--inactive“
+  // Spalte ein Baustein „column“, ausgeschaltet mit „column--inactive“; umgeschaltet wird nur
+  // über das Symbol davor, ein Klick auf den Namen bewirkt nichts
   rahmen().innerHTML = '<h2>Spalten anpassen</h2>' + Object.entries(abschnitte).map(([a, namen]) =>
     '<div class="columnGroup"><div class="columnGroup__header" onclick="auf(this)">' + a
     + '</div><div class="columnGroup__content" style="display:none">'
     + namen.map(n => '<div class="mat-mdc-tooltip-trigger column'
-      + (wahl.includes(n) ? '' : ' column--inactive') + '" onclick="um(this)"><i></i>'
+      + (wahl.includes(n) ? '' : ' column--inactive') + '">'
+      + '<mat-icon onclick="um(this.parentElement)"'
+      + ' style="display:inline-block;width:20px;height:20px"></mat-icon>'
       + '<div class="column__name single-line">' + n + '</div></div>').join('')
     + '</div></div>').join('')
     + '<button onclick="zu()"><span>ABBRECHEN</span></button>'
