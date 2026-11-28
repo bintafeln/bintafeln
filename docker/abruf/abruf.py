@@ -790,13 +790,45 @@ def _dialog_bedienen(auftrag: Auftrag, seite, namen: list) -> str:
     return "; ".join(t for t in teile if t and not t.endswith(": "))
 
 
+def _bereich_spenden(auftrag: Auftrag, seite) -> bool:
+    """Oben den Bereich „Spenden“ wählen – die Seite zeigt zuerst „Einnahmen“, und die Spalten
+    gelten je Bereich. Erst wie mit der Maus, dann ohne; es zählt, ob er danach gewählt ist."""
+    gewaehlt = "el => el.classList.contains('mat-button-toggle-checked')"
+    for weg in ("Maus", "ohne Maus"):
+        feld = seite.query_selector(SPENDEN)
+        if not feld:
+            return False
+        if feld.evaluate(gewaehlt):
+            return True
+        knopf = feld.query_selector("button") or feld
+        try:
+            if weg == "Maus":
+                knopf.click(timeout=3000)
+            else:
+                knopf.evaluate("el => el.click()")
+        except Exception:  # noqa: BLE001, S112 – verdeckt oder weg: nächster Weg
+            continue
+        ende = time.monotonic() + ZEITEN["klick"] * 5
+        while time.monotonic() < ende:
+            _warten(auftrag, seite, ZEITEN["klick"])
+            feld = seite.query_selector(SPENDEN)
+            if feld and feld.evaluate(gewaehlt):
+                _warten(auftrag, seite, ZEITEN["klick"] * 2)  # die Tabelle baut sich neu auf
+                return True
+    return False
+
+
 def _spalten_waehlen(auftrag: Auftrag, seite) -> None:
     """Die Spalten zum Versand in der Tabelle „Spenden“ einschalten, falls sie fehlen. Was in
     der Tabelle steht, kommt in den Export."""
-    spenden = seite.query_selector(SPENDEN)
-    if spenden and "mat-button-toggle-checked" not in (spenden.get_attribute("class") or ""):
-        (spenden.query_selector("button") or spenden).evaluate("el => el.click()")
-        _warten(auftrag, seite, ZEITEN["klick"] * 2)
+    if not _bereich_spenden(auftrag, seite):
+        auftrag.versand_bau = "Bereich „Spenden“ ließ sich nicht wählen"
+        auftrag.hinweise.append(
+            "In der Auswertung ließ sich der Bereich „Spenden“ (oben neben „Einnahmen“, "
+            "„Ausgaben“, „Rechnungen“) nicht wählen. Deshalb wurden die Spalten zum Versand "
+            "nicht geprüft."
+        )
+        return
     kopf = seite.evaluate(KOPF)
     fehlen = [n for n in VERSANDSPALTEN if n not in kopf]
     if not fehlen:
