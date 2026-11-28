@@ -14,6 +14,7 @@ angepasst werden; das Hochladen von Hand in bintafeln geht immer.
 import hmac
 import json
 import os
+import re
 import shutil
 import tempfile
 import threading
@@ -631,18 +632,11 @@ DOWNLOADCENTER = '[pendo-id="global-toolbar-btn-action-center"]'
 # Überschriften der Tabelle – daran ist zu sehen, welche Spalten gewählt sind
 KOPF = """() => [...document.querySelectorAll('.ag-header-cell-text, th')]
     .map(e => (e.innerText || e.textContent || '').replace(/\\s+/g, ' ').trim()).filter(Boolean)"""
-# Dialog „Spalten anpassen“: zugeklappte Abschnitte öffnen (Zahlung, Zahler, Beleg, Individuelle
-# Felder). Ergebnis: wie viele geöffnet wurden.
-DIALOG_AUFKLAPPEN = """() => {
-    const rahmen = document.querySelector('.cdk-overlay-container') || document.body;
-    const zu = [...rahmen.querySelectorAll('[aria-expanded="false"]')];
-    zu.forEach(e => e.click());
-    return zu.length;
-}"""
-# … die genannten Spalten anklicken (ein Klick schaltet um; angeklickt wird nur, was in der
-# Tabelle fehlt). Ergebnis: was es im Dialog nicht gibt, und ein Bauplan für die Fehlersuche –
-# nur Bausteine und Klassen, keine Inhalte.
-DIALOG_WAEHLEN = """namen => {
+# Dialog „Spalten anpassen“: Jede Spalte ist dort ein Baustein „column“ mit dem Namen darin;
+# ausgeschaltete tragen „inactive“ in der Klasse. Die genannten Spalten werden gesucht und
+# nummeriert. Ergebnis je Spalte: ob es sie gibt, ob sie aus ist, und ein Bauplan für die
+# Fehlersuche – nur Bausteine und Klassen, keine Inhalte.
+DIALOG_SPALTEN = """namen => {
     const norm = t => (t || '').replace(/\\s+/g, ' ').trim().toLowerCase();
     const rahmen = document.querySelector('.cdk-overlay-container') || document.body;
     const alle = [...rahmen.querySelectorAll('*')];
@@ -654,20 +648,39 @@ DIALOG_WAEHLEN = """namen => {
                 ? '.' + klasse(a).trim().split(/\\s+/).slice(0, 3).join('.') : ''));
         return teile.reverse().join(' > ');
     };
-    const fehlen = [], bauplaene = [];
-    for (const name of namen) {
+    return namen.map((name, nr) => {
         const t = alle.filter(e => norm(e.innerText || e.textContent) === norm(name));
-        if (!t.length) { fehlen.push(name); continue; }
-        const e = t[t.length - 1];
-        bauplaene.push(name + ': ' + bau(e));
-        e.click();
-    }
-    return {fehlen, bauplaene};
+        if (!t.length) return {name, nr, da: false, aus: false, bau: ''};
+        const innen = t[t.length - 1];
+        const ziel = innen.closest('.column, [class*="column--"]') || innen.parentElement || innen;
+        ziel.setAttribute('data-abruf-spalte', nr);
+        return {name, nr, da: true, aus: /inactive|disabled|hidden/i.test(klasse(ziel)),
+                bau: bau(innen)};
+    });
+}"""
+# … den Abschnitt aufklappen, in dem die Spalte steht (Klick auf seine Überschrift)
+DIALOG_ABSCHNITT = """nr => {
+    const ziel = document.querySelector('[data-abruf-spalte="' + nr + '"]');
+    const gruppe = ziel && ziel.closest('.columnGroup, mat-expansion-panel');
+    if (!gruppe) return false;
+    const kopf = [...gruppe.children].find(k => !k.contains(ziel));
+    if (!kopf) return false;
+    kopf.click();
+    return true;
+}"""
+# … Klick ohne Maus, wenn sich der Baustein nicht anklicken lässt (z. B. verdeckt)
+DIALOG_KLICK = """nr => {
+    const ziel = document.querySelector('[data-abruf-spalte="' + nr + '"]');
+    if (!ziel) return false;
+    for (const art of ['mousedown', 'mouseup', 'click'])
+        ziel.dispatchEvent(new MouseEvent(art, {bubbles: true, cancelable: true, view: window}));
+    return true;
 }"""
 DIALOG_KNOPF = """wort => {
     const rahmen = document.querySelector('.cdk-overlay-container') || document.body;
-    const k = [...rahmen.querySelectorAll('button')].find(
-        b => (b.innerText || '').trim().toLowerCase() === wort);
+    const text = e => (e.innerText || '').trim().toLowerCase();
+    const k = [...rahmen.querySelectorAll('button, [role=button], a')].find(b => text(b) === wort)
+        || [...rahmen.querySelectorAll('*')].filter(e => text(e) === wort).pop();
     if (!k) return false;
     k.click();
     return true;
@@ -714,6 +727,55 @@ def _passt(titel: str, von: str, bis: str) -> bool:
     return von in titel and bis in titel
 
 
+def _spalte_klicken(auftrag: Auftrag, seite, ort, nr: int, weg: str) -> bool:
+    if weg == "ohne Maus":
+        return seite.evaluate(DIALOG_KLICK, nr)
+    if weg == "aufgeklappt":
+        if not seite.evaluate(DIALOG_ABSCHNITT, nr):
+            return False
+        _warten(auftrag, seite, ZEITEN["klick"] * 2)
+    try:
+        ort.click(timeout=1500)
+    except Exception:  # noqa: BLE001 – nicht anklickbar (zugeklappt oder verdeckt)
+        return False
+    return True
+
+
+def _dialog_bedienen(auftrag: Auftrag, seite, namen: list) -> str:
+    """Im offenen Dialog „Spalten anpassen“ die genannten Spalten einschalten und speichern.
+    Geklickt wird wie mit der Maus – erst wenn das nicht geht (Abschnitt zugeklappt), wird der
+    Abschnitt geöffnet, zuletzt ohne Maus. Ergebnis: was dabei zu sehen war, für die Fehlersuche."""
+    spalten = seite.evaluate(DIALOG_SPALTEN, namen)
+    wie = []
+    for s in spalten:
+        if not s["da"] or not s["aus"]:
+            continue
+        ort = seite.locator(f'[data-abruf-spalte="{s["nr"]}"]').first
+        for versuch in ("Maus", "aufgeklappt", "ohne Maus"):
+            if _spalte_klicken(auftrag, seite, ort, s["nr"], versuch):
+                wie.append(f"{s['name']}: {versuch}")
+                break
+        _warten(auftrag, seite, ZEITEN["klick"])
+    danach = seite.evaluate(DIALOG_SPALTEN, namen)
+    try:
+        seite.locator(".cdk-overlay-container").get_by_text(
+            re.compile(r"^\s*speichern\s*$", re.IGNORECASE)
+        ).last.click(timeout=3000)
+        gespeichert = "ja"
+    except Exception:  # noqa: BLE001 – dann über den Text suchen
+        gespeichert = "ja (ohne Maus)" if seite.evaluate(DIALOG_KNOPF, "speichern") else "nein"
+        if gespeichert == "nein":
+            seite.keyboard.press("Escape")
+    teile = [
+        " | ".join(f"{s['name']}: {s['bau']}" for s in spalten if s["da"]) or "",
+        "im Dialog nicht gefunden: " + ", ".join(s["name"] for s in spalten if not s["da"]),
+        "angeklickt: " + (", ".join(wie) or "nichts"),
+        "danach noch aus: " + (", ".join(s["name"] for s in danach if s["aus"]) or "keine"),
+        f"„Speichern“ gedrückt: {gespeichert}",
+    ]
+    return "; ".join(t for t in teile if t and not t.endswith(": "))
+
+
 def _spalten_waehlen(auftrag: Auftrag, seite) -> None:
     """Die Spalten zum Versand in der Tabelle „Spenden“ einschalten, falls sie fehlen. Was in
     der Tabelle steht, kommt in den Export."""
@@ -730,13 +792,7 @@ def _spalten_waehlen(auftrag: Auftrag, seite) -> None:
     if oeffner:
         oeffner.evaluate("el => el.click()")
         _warten(auftrag, seite, ZEITEN["klick"] * 2)
-        if seite.evaluate(DIALOG_AUFKLAPPEN):
-            _warten(auftrag, seite, ZEITEN["klick"] * 2)
-        gewaehlt = seite.evaluate(DIALOG_WAEHLEN, fehlen)
-        bau = " | ".join(gewaehlt["bauplaene"]) or "keine der Spalten im Dialog gefunden"
-        _warten(auftrag, seite, ZEITEN["klick"])
-        if not seite.evaluate(DIALOG_KNOPF, "speichern"):
-            seite.keyboard.press("Escape")
+        bau = _dialog_bedienen(auftrag, seite, fehlen)
         _warten(auftrag, seite, ZEITEN["klick"] * 3)
         kopf = seite.evaluate(KOPF)
         fehlen = [n for n in VERSANDSPALTEN if n not in kopf]

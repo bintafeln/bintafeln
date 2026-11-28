@@ -193,20 +193,26 @@ function bereich(b) {
 function dialog() {
   window.dialogOffen = (window.dialogOffen || 0) + 1;
   offen = 'dialog'; wahl = [...spalten[jetzt]];
+  // wie in WISO MeinVerein: Abschnitte „columnGroup“ mit Überschrift, anfangs zugeklappt; jede
+  // Spalte ein Baustein „column“, ausgeschaltet mit „column--inactive“
   rahmen().innerHTML = '<h2>Spalten anpassen</h2>' + Object.entries(abschnitte).map(([a, namen]) =>
-    '<div class="kopf" aria-expanded="false" onclick="auf(this)">' + a + '</div><div hidden>'
-    + namen.map(n => '<div class="eintrag" onclick="um(this)"><i></i><span>' + n
-      + '</span></div>').join('') + '</div>').join('')
-    + '<button onclick="zu()">ABBRECHEN</button><button onclick="speichern()">SPEICHERN</button>';
+    '<div class="columnGroup"><div class="columnGroup__header" onclick="auf(this)">' + a
+    + '</div><div class="columnGroup__content" style="display:none">'
+    + namen.map(n => '<div class="mat-mdc-tooltip-trigger column'
+      + (wahl.includes(n) ? '' : ' column--inactive') + '" onclick="um(this)"><i></i>'
+      + '<div class="column__name single-line">' + n + '</div></div>').join('')
+    + '</div></div>').join('')
+    + '<button onclick="zu()"><span>ABBRECHEN</span></button>'
+    + '<button onclick="speichern()"><span>SPEICHERN</span></button>';
 }
 function auf(kopf) {
-  kopf.setAttribute('aria-expanded', 'true');
-  setTimeout(() => kopf.nextElementSibling.hidden = false, 100);
+  setTimeout(() => kopf.nextElementSibling.style.display = '', 100);
 }
-function um(eintrag) {
-  if (eintrag.parentElement.hidden) return;  // zugeklappt: Klicks kommen nicht an
-  const n = eintrag.innerText.trim();
+function um(spalte) {
+  if (spalte.parentElement.style.display === 'none') return;  // zugeklappt: Klicks kommen nicht an
+  const n = spalte.innerText.trim();
   wahl = wahl.includes(n) ? wahl.filter(x => x !== n) : [...wahl, n];
+  spalte.classList.toggle('column--inactive', !wahl.includes(n));
 }
 function zu() { offen = ''; rahmen().innerHTML = ''; }
 function speichern() { spalten[jetzt] = wahl; zu(); zeichnen(); }
