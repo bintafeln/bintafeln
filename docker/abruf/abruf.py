@@ -40,6 +40,7 @@ ZEITEN = {
     "export_laden": 5,
     "klick": 1,
     "zeile": 30,  # so lange darf die Zeile des neuen Exports auf sich warten lassen
+    "vorschau": 60,  # so lange darf die Tabelle nach „Erstellen“ brauchen (Seite „Auswertungen“)
     "abfangen": 30,  # Antwort mit der Download-Adresse
     "erzeugen": 4 * 3600,  # ein neuer Export kann lange brauchen
     "download": 600,
@@ -459,6 +460,10 @@ def _zeitraum_einstellen(auftrag: Auftrag, seite, von: str, bis: str):
     if not gewaehlt:
         raise Hinweis("Die Auswahl „Benutzerdefiniert“ für den Zeitraum wurde nicht gefunden.")
     _warten(auftrag, seite, ZEITEN["klick"])
+    _datum_setzen(auftrag, seite, von, bis)
+
+
+def _datum_setzen(auftrag: Auftrag, seite, von: str, bis: str):
     felder = seite.evaluate(FELDER_FINDEN)
     if felder["gefunden"] < 2:
         raise Hinweis(
@@ -612,12 +617,242 @@ def mit_versand(ziel: Path) -> bool:
     return False
 
 
+# --- Seite „Finanzen → Auswertungen“ (seit Ende 2026) -------------------------------------------
+# Der Finanzexport steht dort als Auswertung „Finanzexport (mit Belegen)“: links Zeitraum (Start
+# und Ende) und „Erstellen“, rechts eine Tabelle je Bereich (Einnahmen … Spenden) mit dem Dialog
+# „Spalten anpassen“, oben „Exportieren“. Die fertige ZIP-Datei liegt nicht mehr in einer Liste
+# auf der Seite, sondern im Downloadcenter (Pfeile oben rechts).
+AUSWERTUNG = 'reporting-export-drawer, [pendo-id^="reporting-export"]'
+BERICHT = 'mat-select[pendo-id^="reporting-export-select-report"]'
+ERSTELLEN = 'button[pendo-id^="reporting-export_report-finance-export"]'
+SPENDEN = '[pendo-id="report-finance-export-toggle-option-donation"]'
+EXPORTIEREN = '[pendo-id="reporting-export-download-as-excel"]'
+DOWNLOADCENTER = '[pendo-id="global-toolbar-btn-action-center"]'
+# Überschriften der Tabelle – daran ist zu sehen, welche Spalten gewählt sind
+KOPF = """() => [...document.querySelectorAll('.ag-header-cell-text, th')]
+    .map(e => (e.innerText || e.textContent || '').replace(/\\s+/g, ' ').trim()).filter(Boolean)"""
+# Dialog „Spalten anpassen“: zugeklappte Abschnitte öffnen (Zahlung, Zahler, Beleg, Individuelle
+# Felder). Ergebnis: wie viele geöffnet wurden.
+DIALOG_AUFKLAPPEN = """() => {
+    const rahmen = document.querySelector('.cdk-overlay-container') || document.body;
+    const zu = [...rahmen.querySelectorAll('[aria-expanded="false"]')];
+    zu.forEach(e => e.click());
+    return zu.length;
+}"""
+# … die genannten Spalten anklicken (ein Klick schaltet um; angeklickt wird nur, was in der
+# Tabelle fehlt). Ergebnis: was es im Dialog nicht gibt, und ein Bauplan für die Fehlersuche –
+# nur Bausteine und Klassen, keine Inhalte.
+DIALOG_WAEHLEN = """namen => {
+    const norm = t => (t || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+    const rahmen = document.querySelector('.cdk-overlay-container') || document.body;
+    const alle = [...rahmen.querySelectorAll('*')];
+    const klasse = e => (typeof e.className === 'string' ? e.className : '');
+    const bau = e => {
+        const teile = [];
+        for (let a = e, i = 0; a && i < 4; i++, a = a.parentElement)
+            teile.push(a.tagName.toLowerCase() + (klasse(a).trim()
+                ? '.' + klasse(a).trim().split(/\\s+/).slice(0, 3).join('.') : ''));
+        return teile.reverse().join(' > ');
+    };
+    const fehlen = [], bauplaene = [];
+    for (const name of namen) {
+        const t = alle.filter(e => norm(e.innerText || e.textContent) === norm(name));
+        if (!t.length) { fehlen.push(name); continue; }
+        const e = t[t.length - 1];
+        bauplaene.push(name + ': ' + bau(e));
+        e.click();
+    }
+    return {fehlen, bauplaene};
+}"""
+DIALOG_KNOPF = """wort => {
+    const rahmen = document.querySelector('.cdk-overlay-container') || document.body;
+    const k = [...rahmen.querySelectorAll('button')].find(
+        b => (b.innerText || '').trim().toLowerCase() === wort);
+    if (!k) return false;
+    k.click();
+    return true;
+}"""
+# Zeilen des Downloadcenters, die neueste zuerst: Titel, Zusatz (z. B. der Fortschritt) und ob
+# sie fertig ist. Die Zeilen werden nummeriert, damit sich eine wiederfinden lässt.
+DOWNLOADS = """() => [...document.querySelectorAll('.actioncenter-row')].map((z, i) => {
+    z.setAttribute('data-abruf-zeile', i);
+    const text = sel => ((z.querySelector(sel) || {}).innerText || '').replace(/\\s+/g, ' ').trim();
+    const zusatz = text('.row2');
+    return {nr: i, titel: text('.row1'), zusatz,
+            fertig: !z.classList.contains('is-progress') && /herunterladen/i.test(zusatz),
+            fehler: !!z.querySelector('.fail')};
+})"""
+
+
+def _downloads(auftrag: Auftrag, seite) -> list:
+    """Die Zeilen des Downloadcenters; es wird geöffnet, wenn es zu ist."""
+    zeilen = seite.evaluate(DOWNLOADS)
+    if not zeilen:
+        knopf = seite.query_selector(DOWNLOADCENTER)
+        if not knopf:
+            raise Hinweis(
+                "Das Downloadcenter (die zwei Pfeile oben rechts) wurde auf der Seite nicht "
+                "gefunden."
+            )
+        knopf.evaluate("el => el.click()")
+        _warten(auftrag, seite, ZEITEN["klick"])
+        zeilen = seite.evaluate(DOWNLOADS)
+    return zeilen
+
+
+def _download_laden(auftrag: Auftrag, kontext, seite, nr: int, ziel: Path) -> bool:
+    zeile = seite.query_selector(f'.actioncenter-row[data-abruf-zeile="{nr}"]')
+    if not zeile:
+        return False
+    knopf = zeile.query_selector(".row2 span.text, .row2") or zeile
+    return _vorhandenen_laden(auftrag, kontext, seite, knopf, ziel)
+
+
+def _passt(titel: str, von: str, bis: str) -> bool:
+    """Trägt der Download genau diesen Zeitraum im Namen? (Ganze Monate und Quartale heißen
+    anders, z. B. „Finanzexport November 2026“ – die werden nicht wiederverwendet.)"""
+    return von in titel and bis in titel
+
+
+def _spalten_waehlen(auftrag: Auftrag, seite) -> None:
+    """Die Spalten zum Versand in der Tabelle „Spenden“ einschalten, falls sie fehlen. Was in
+    der Tabelle steht, kommt in den Export."""
+    spenden = seite.query_selector(SPENDEN)
+    if spenden and "mat-button-toggle-checked" not in (spenden.get_attribute("class") or ""):
+        (spenden.query_selector("button") or spenden).evaluate("el => el.click()")
+        _warten(auftrag, seite, ZEITEN["klick"] * 2)
+    kopf = seite.evaluate(KOPF)
+    fehlen = [n for n in VERSANDSPALTEN if n not in kopf]
+    if not fehlen:
+        return
+    oeffner = seite.query_selector("mv-menu-column-header button")
+    bau = ""
+    if oeffner:
+        oeffner.evaluate("el => el.click()")
+        _warten(auftrag, seite, ZEITEN["klick"] * 2)
+        if seite.evaluate(DIALOG_AUFKLAPPEN):
+            _warten(auftrag, seite, ZEITEN["klick"] * 2)
+        gewaehlt = seite.evaluate(DIALOG_WAEHLEN, fehlen)
+        bau = " | ".join(gewaehlt["bauplaene"]) or "keine der Spalten im Dialog gefunden"
+        _warten(auftrag, seite, ZEITEN["klick"])
+        if not seite.evaluate(DIALOG_KNOPF, "speichern"):
+            seite.keyboard.press("Escape")
+        _warten(auftrag, seite, ZEITEN["klick"] * 3)
+        kopf = seite.evaluate(KOPF)
+        fehlen = [n for n in VERSANDSPALTEN if n not in kopf]
+    auftrag.versand_bau = bau or "Knopf „Spalten anpassen“ nicht gefunden"
+    print(f"[abruf] Spalten (Auswertungen): fehlen {fehlen}; {auftrag.versand_bau}", flush=True)
+    if fehlen:
+        auftrag.hinweise.append(
+            "In der Auswertung ließen sich die Spalten „" + "“, „".join(fehlen) + "“ nicht "
+            "einschalten (Tabelle „Spenden“ → Symbol „Spalten anpassen“ ganz rechts in der "
+            "Kopfzeile → Abschnitte „Zahler“ und „Individuelle Felder“). Ohne sie erfährt "
+            "bintafeln nicht, welche Belege in WISO MeinVerein schon versendet sind. Bitte dort "
+            "einmal von Hand einschalten und speichern. "
+            f"Für die Fehlersuche: {auftrag.versand_bau}"
+        )
+
+
+def _auswertung(auftrag: Auftrag, kontext, seite, d: dict, ziel: Path) -> None:
+    """Finanzexport über die Seite „Finanzen → Auswertungen“ holen."""
+    von, bis = d["von"], d["bis"]
+    seite.set_viewport_size({"width": 2400, "height": 1300})  # alle Spalten der Tabelle im Bild
+    # Gibt es den Export für genau diesen Zeitraum schon fertig im Downloadcenter?
+    for zeile in _downloads(auftrag, seite):
+        if zeile["fertig"] and _passt(zeile["titel"], von, bis):
+            auftrag.melden(f"(2/2) Für {von} bis {bis} gibt es schon einen Export, lade …")
+            if _download_laden(auftrag, kontext, seite, zeile["nr"], ziel) and mit_versand(ziel):
+                return
+            auftrag.melden("(2/2) Dem vorhandenen Export fehlen die Spalten zum Versand …")
+            break
+    seite.keyboard.press("Escape")  # Downloadcenter zu
+    _warten(auftrag, seite, ZEITEN["klick"])
+
+    bericht = seite.query_selector(BERICHT)
+    if bericht and "finanzexport" not in (bericht.inner_text() or "").lower():
+        bericht.click()
+        _warten(auftrag, seite, ZEITEN["klick"])
+        wahl = next((w for w in seite.query_selector_all('mat-option, [role="option"]')
+                     if "finanzexport" in (w.inner_text() or "").lower()), None)  # fmt: skip
+        if not wahl:
+            raise Hinweis("Die Auswertung „Finanzexport (mit Belegen)“ wurde nicht gefunden.")
+        wahl.click()
+        _warten(auftrag, seite, ZEITEN["klick"] * 2)
+
+    auftrag.melden(f"(2/2) Stelle den Zeitraum ein: {von} bis {bis} …")
+    _datum_setzen(auftrag, seite, von, bis)
+    erstellen = seite.query_selector(ERSTELLEN) or next(
+        (k for k in seite.query_selector_all("button")
+         if (k.inner_text() or "").strip().lower() == "erstellen"), None)  # fmt: skip
+    if not erstellen:
+        raise Hinweis("Der Knopf „Erstellen“ wurde auf der Seite nicht gefunden.")
+    erstellen.evaluate("el => el.click()")
+    if not _da(seite, ".ag-header-cell-text, th", ZEITEN["vorschau"]):
+        raise Hinweis("Nach „Erstellen“ hat WISO MeinVerein keine Tabelle gezeigt.")
+    _warten(auftrag, seite, ZEITEN["klick"] * 2)
+    _spalten_waehlen(auftrag, seite)
+
+    zeilen = _downloads(auftrag, seite)
+    vorher, oben = len(zeilen), (zeilen[0]["titel"] if zeilen else "")
+    seite.keyboard.press("Escape")
+    _warten(auftrag, seite, ZEITEN["klick"])
+    knopf = seite.query_selector(EXPORTIEREN + " button") or seite.query_selector(EXPORTIEREN)
+    if not knopf:
+        raise Hinweis("Der Knopf „Exportieren“ wurde auf der Seite nicht gefunden.")
+    ende = time.monotonic() + ZEITEN["vorschau"]
+    while knopf.is_disabled() and time.monotonic() < ende:
+        _warten(auftrag, seite, 1)  # ausgegraut, solange die Tabelle lädt oder ein Export läuft
+    if knopf.is_disabled():
+        raise Hinweis(
+            "Der Knopf „Exportieren“ ist ausgegraut. Läuft in WISO MeinVerein gerade schon ein "
+            "Export, oder gibt es im Zeitraum nichts zu exportieren?"
+        )
+    knopf.evaluate("el => el.click()")
+
+    beginn = time.monotonic()
+    while (vergangen := time.monotonic() - beginn) < ZEITEN["erzeugen"]:
+        zeilen = _downloads(auftrag, seite)
+        # der neue Export steht oben; er zählt erst, wenn eine Zeile dazugekommen ist
+        erste = zeilen[0] if zeilen else None
+        dazu = erste and (len(zeilen) > vorher or not erste["fertig"] or erste["titel"] != oben)
+        neu = erste if dazu else None
+        stand = f" – {neu['zusatz']}" if neu and neu["zusatz"] and not neu["fertig"] else ""
+        auftrag.melden(
+            f"(2/2) WISO MeinVerein erzeugt den Export {von} bis {bis} … "
+            f"({int(vergangen // 60)} min){stand}"
+        )
+        if neu and neu["fehler"]:
+            raise Hinweis(f"WISO MeinVerein meldet beim Export einen Fehler: {neu['zusatz']}")
+        if neu and neu["fertig"]:
+            auftrag.melden("(2/2) Der Export ist fertig, lade herunter …")
+            if not _download_laden(auftrag, kontext, seite, neu["nr"], ziel):
+                raise Hinweis("Der fertige Export ließ sich nicht herunterladen.")
+            return
+        if not neu and vergangen > ZEITEN["zeile"]:
+            raise Hinweis(
+                "Nach „Exportieren“ ist im Downloadcenter von WISO MeinVerein kein neuer Export "
+                "erschienen."
+            )
+        _warten(auftrag, seite, 1)
+    raise Hinweis("WISO MeinVerein hat den Export nicht rechtzeitig erzeugt.")
+
+
 def _finanzexport(auftrag: Auftrag, kontext, seite, d: dict):
     auftrag.melden("(2/2) Öffne den Finanzexport …")
     _oeffnen(auftrag, seite, d["export_url"], "des Finanzexports", ZEITEN["export_laden"])
     if "login" in seite.url:
         raise RuntimeError("Die Anmeldung ist abgelaufen oder hat nicht geklappt.")
     ziel = auftrag.datei("finanzexport")
+    if seite.query_selector(AUSWERTUNG):
+        _auswertung(auftrag, kontext, seite, d, ziel)
+        _inhalt_melden(ziel)
+        if not mit_versand(ziel) and not any("einschalten" in h for h in auftrag.hinweise):
+            auftrag.hinweise.append(
+                "Der Export enthält die Spalten „Versendet am“, „SQ-verschickt“ und "
+                "„SQ-erstellt Datum“ nicht, obwohl sie in der Tabelle „Spenden“ zu sehen waren. "
+                f"Für die Fehlersuche: {auftrag.versand_bau}"
+            )
+        return
     fertige = _fertige_exporte(seite, d["von"], d["bis"])
     if fertige:
         auftrag.melden(
