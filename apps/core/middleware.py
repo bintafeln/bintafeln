@@ -5,11 +5,13 @@ FREIE_PFADE = ("/einrichtung/", "/static/", "/media/", "/healthz/", "/app/")
 
 
 def admin_existiert() -> bool:
-    return get_user_model().objects.filter(is_superuser=True, is_active=True).exists()
+    """Ist die Ersteinrichtung erledigt? Sie steht nur offen, solange es noch gar kein Konto gibt
+    – nie wieder, nur weil das zuerst angelegte Konto später gesperrt oder gelöscht wurde."""
+    return get_user_model().objects.exists()
 
 
 class EinrichtungMiddleware:
-    """Leitet auf die Einrichtungsseite um, solange kein aktiver Admin existiert."""
+    """Leitet auf die Einrichtungsseite um, solange es noch kein Konto gibt."""
 
     def __init__(self, get_response):
         self.get_response = get_response
