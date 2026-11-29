@@ -206,10 +206,13 @@ auftrag_annehmen() {
         log "Auftrag für $version verworfen: Es läuft schon ein Update."
         return 0
     fi
-    if ! echo "$version" | grep -Eq "$VERSIONSMUSTER" \
-        || ! git -C "$PROJEKT" rev-parse --quiet --verify "refs/tags/$version" > /dev/null; then
-        # die ungeprüfte Angabe nicht in den Stand schreiben
+    if ! echo "$version" | grep -Eq "$VERSIONSMUSTER"; then
+        # sieht nicht wie eine Version aus: die Angabe nicht in den Stand schreiben
         status_setzen fehler "" "$(zeit)" "$(zeit)" "Die angeforderte Version gibt es nicht."
+        return 0
+    fi
+    if ! git -C "$PROJEKT" rev-parse --quiet --verify "refs/tags/$version" > /dev/null; then
+        status_setzen fehler "$version" "$(zeit)" "$(zeit)" "Die Version $version gibt es nicht."
         return 0
     fi
     log "Update auf $version angefordert von $von."
