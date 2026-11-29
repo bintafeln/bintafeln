@@ -150,6 +150,63 @@ def balken(
     return _rahmen(titel, teile, hoehe)
 
 
+def balken_gruppen(kategorien: list[str], serien, titel: str, einheit: str = "") -> str:
+    """Waagerechte Balken im Vergleich: je Kategorie ein schmaler Balken je Reihe (z. B. je Jahr)
+    untereinander, Wert am Ende, Legende oben. Die Farbe folgt der Reihe. Eine einzige Reihe
+    sieht aus wie ``balken()`` und braucht keine Legende."""
+    if not kategorien or not serien:
+        return ""
+    mehrere = len(serien) > 1
+    dick = 18 if not mehrere else max(12, 18 - len(serien))
+    abstand_gruppe = 8
+    gruppe = len(serien) * (dick + 2) + abstand_gruppe
+    oben = OBEN + (22 if mehrere else 0)
+    hoehe = oben + gruppe * len(kategorien) + 4
+    links = 176
+    breite = BREITE - links - 70
+    groesste = max((max(s.werte) for s in serien), default=0) or 1
+    teile = []
+    if mehrere:  # Legende: Kästchen und Name der Reihe
+        x = links
+        for s in serien:
+            teile.append(f'<rect class="reihe-{s.farbe}" x="{x}" y="{OBEN - 8}" width="12" '
+                         f'height="12" rx="2"/>')  # fmt: skip
+            teile.append(f'<text class="beschriftung" x="{x + 17}" y="{OBEN + 3}">'
+                         f"{escape(s.name)}</text>")  # fmt: skip
+            x += 30 + 8 * len(s.name)
+    teile.append(
+        f'<line class="achse" x1="{links}" x2="{links}" y1="{oben - 4}" y2="{hoehe - 6}"/>'
+    )
+    for i, name in enumerate(kategorien):
+        y0 = oben + i * gruppe
+        kurz = name if len(name) <= 24 else name[:23] + "…"
+        mitte = y0 + (gruppe - abstand_gruppe) / 2
+        teile.append(
+            f'<text class="beschriftung" x="{links - 8}" y="{mitte + 4:.1f}" '
+            f'text-anchor="end">{escape(kurz)}<title>{escape(name)}</title></text>'
+        )
+        for k, s in enumerate(serien):
+            wert = s.werte[i]
+            y = y0 + k * (dick + 2)
+            w = breite * wert / groesste
+            if w > 0:
+                r = min(4, w, dick / 2)
+                pfad = (
+                    f"M{links},{y} H{links + w - r:.1f} Q{links + w:.1f},{y} "
+                    f"{links + w:.1f},{y + r} V{y + dick - r} Q{links + w:.1f},{y + dick} "
+                    f"{links + w - r:.1f},{y + dick} H{links} Z"
+                )
+                teile.append(
+                    f'<path class="reihe-{s.farbe}" d="{pfad}"><title>{escape(name)}, '
+                    f"{escape(s.name)}: {_zahl(wert)}{escape(einheit)}</title></path>"
+                )
+            teile.append(
+                f'<text class="wert" x="{links + w + 6:.1f}" y="{y + dick / 2 + 4.5:.1f}">'
+                f"{_zahl(wert)}{escape(einheit)}</text>"
+            )
+    return _rahmen(titel, teile, hoehe)
+
+
 def linien(beschriftungen: list[str], serien, titel: str, einheit: str = "") -> str:
     """Verlauf mehrerer Reihen (je Ausgabestelle); Farbe folgt der Reihe, nicht dem Rang."""
     if not beschriftungen or not serien:
