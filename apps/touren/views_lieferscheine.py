@@ -11,6 +11,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
@@ -147,7 +148,10 @@ def nachsenden(request, pk):
         messages.success(request, f"Lieferschein Nr. {ls.nummer} an {ls.gesendet_an} geschickt.")
     else:
         messages.error(request, f"Nicht verschickt: {ls.mail_fehler}")
-    return redirect(request.POST.get("zurueck") or "touren:lieferscheine")
+    zurueck = request.POST.get("zurueck", "")
+    if not url_has_allowed_host_and_scheme(zurueck, {request.get_host()}):
+        zurueck = "touren:lieferscheine"
+    return redirect(zurueck)
 
 
 @require_POST

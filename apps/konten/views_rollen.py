@@ -40,6 +40,10 @@ class RolleForm(forms.ModelForm):
         # Nur Rechte, die man selbst hat, lassen sich ändern; Rechte ausgeschalteter Module
         # bleiben unsichtbar und unverändert.
         self.eigene = eigene - module.ausgeschaltete_rechte()
+        # Die Zwei-Faktor-Pflicht einer Rolle ändert nur, wer selbst alle Rechte hat (Admin) –
+        # sonst ließe sie sich für Rollen mit mehr Rechten abschalten.
+        if not set(eigene) >= katalog.ALLE:
+            self.fields["zwei_faktor_pflicht"].disabled = True
         self.fields["rechte"].choices = [(r.code, r.bezeichnung) for r in katalog.KATALOG
                                          if r.code in self.eigene]  # fmt: skip
         if self.instance.pk:

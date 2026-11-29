@@ -1115,8 +1115,17 @@ class _AdressRegeln(Ziel):
             if art is None:
                 warnen("Unbekannte Art (Person oder Organisation); wird aus dem Namen bestimmt.")
             return art or ""
-        if f.schluessel == "webseite" and wert and "://" not in wert:
-            return "https://" + wert
+        if f.schluessel == "webseite" and wert:
+            from django.core.exceptions import ValidationError
+            from django.core.validators import URLValidator
+
+            wert = wert if "://" in wert else "https://" + wert
+            try:
+                URLValidator(schemes=["http", "https"])(wert)
+            except ValidationError:
+                warnen("Keine gültige Webadresse (http/https); das Feld bleibt leer.")
+                return ""
+            return wert
         if f.schluessel == "email_weitere" and wert:
             from django.core.exceptions import ValidationError
 
