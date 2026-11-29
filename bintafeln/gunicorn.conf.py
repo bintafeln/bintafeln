@@ -43,5 +43,8 @@ max_requests_jitter = max_requests // 10 if max_requests else 0
 # Beim Beenden/Neustart etwas Luft lassen, damit laufende Anfragen sauber enden.
 graceful_timeout = 30
 
-# Wie bisher: kein Steuer-Socket, Zugriffsprotokoll auf die Standardausgabe.
+# Kein Steuer-Socket, Zugriffsprotokoll auf die Standardausgabe. Lange Zufallsschlüssel in der
+# Adresse (Links von Monitor, Kiosk, Angeboten, Einladungen) stehen dort nicht im Klartext: Wer
+# das Protokoll liest, soll damit keine Seite öffnen können.
 accesslog = "-"
+logger_class = "bintafeln.protokoll.Zugriffsprotokoll"

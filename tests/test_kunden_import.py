@@ -244,6 +244,8 @@ def test_formatfehler(inhalt, meldung):
         (["1;A;B", "1;C;D"], "Kundennummer kommt doppelt vor."),
         (["1;;B"], "Pflichtangabe „nachname“ ist leer."),
         (["x" * 21 + ";A;B"], "„kundennummer“ ist zu lang (höchstens 20 Zeichen)."),
+        (["12 a;A;B"], "Kundennummer: Nur Buchstaben, Ziffern, „-“ und „/“ (keine Leerzeichen)."),
+        (["<b>1;A;B"], "Kundennummer: Nur Buchstaben, Ziffern, „-“ und „/“ (keine Leerzeichen)."),
     ],
 )
 def test_fehler_in_haushalten(zeilen, meldung):
@@ -616,3 +618,18 @@ def test_leere_wochentage_im_import_ueberschreiben_eingetragene_nicht():
     )
     gruppe.refresh_from_db()
     assert gruppe.wochentage == "Fr"
+
+
+def test_kundennummer_zeichen_neu_streng_vorhandene_bleiben():
+    """Neue Kundennummern nur aus Buchstaben, Ziffern, „-“ und „/“; eine Nummer, die es schon
+    gibt, bleibt auch mit anderen Zeichen importierbar (sonst scheiterte jeder Vollaustausch)."""
+    from apps.kunden import werte
+    from apps.kunden.models import Haushalt
+
+    for gut in ("4711", "A-12", "12/3", "Ä7"):
+        assert werte.kundennummer_zulaessig(gut)
+    for schlecht in ("", "12 a", "1.2", "a_b", "<1>", 'x"y'):
+        assert not werte.kundennummer_zulaessig(schlecht)
+    Haushalt.objects.create(kundennummer="12 a")
+    ergebnis = pruefen(haushalte_csv=csv("kundennummer;nachname;vorname", "12 a;A;B", "A-12;C;D"))
+    assert not [t for t in texte(ergebnis, importieren.FEHLER) if "Kundennummer:" in t]

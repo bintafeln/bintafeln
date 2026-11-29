@@ -132,3 +132,14 @@ def test_kopfzeilen_fuer_angemeldete_und_csp(client, admin_client, admin):
     assert seite["Content-Security-Policy"] == "base-uri 'self'; object-src 'none'"
     assert "default-src 'self'" in seite["Content-Security-Policy-Report-Only"]
     assert "Content-Security-Policy" in client.get(reverse("konten:anmelden"))
+
+
+def test_zugriffsprotokoll_ohne_schluessel():
+    """Lange Zufallsschlüssel in der Adresse (Monitor, Kiosk, Einladung) stehen nicht im
+    Zugriffsprotokoll des Webservers; gewöhnliche Adressen bleiben lesbar."""
+    from bintafeln import protokoll
+
+    zeile = "GET /aushang/m/AbCdEfGhIjKlMnOpQrStUvWxYz012345/ HTTP/1.1"
+    assert protokoll.ohne_schluessel(zeile) == "GET /aushang/m/…/ HTTP/1.1"
+    assert protokoll.ohne_schluessel("GET /kunden/4711/?seite=2 HTTP/1.1").endswith("=2 HTTP/1.1")
+    assert protokoll.Zugriffsprotokoll.__mro__[1].__name__ == "Logger"

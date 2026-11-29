@@ -208,9 +208,18 @@ class HaushaltForm(ZusatzMixin, forms.ModelForm):
             del self.fields["email"]
         self.fields["kundennummer"].help_text = (
             "Ändern nur, wenn sie auch im Altsystem geändert wurde. Frühere Abholungen und "
-            "Buchungen behalten die alte Nummer."
+            "Buchungen behalten die alte Nummer. Erlaubt sind Buchstaben, Ziffern, „-“ und „/“."
         )
         self.zusatz_einbauen()
+
+    def clean_kundennummer(self):
+        from apps.kunden import werte
+
+        nummer = self.cleaned_data["kundennummer"]
+        geaendert = "kundennummer" in self.changed_data or not self.instance.pk
+        if geaendert and not werte.kundennummer_zulaessig(nummer):
+            raise forms.ValidationError(werte.KUNDENNUMMER_HINWEIS)
+        return nummer
 
     def save(self, commit=True):
         self.zusatz_uebernehmen()
