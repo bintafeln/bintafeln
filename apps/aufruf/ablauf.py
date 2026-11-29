@@ -567,8 +567,11 @@ def _abfrage_ergebnis(tag, nummer) -> dict:
                         "gesamt_anzahl": gesamt, "vor_der_nummer": 0,
                         "aktuelle_gruppe": aktuell}  # fmt: skip
             return _abgeholt(ergebnis, abholung) if abholung else ergebnis
+        # Steht die Nummer heute nicht in der Liste, verrät die Antwort auch keine Sprache –
+        # sonst ließe sich mit dem Link eines Geräts der Kundenstamm durchprobieren.
         return {
             **basis,
+            "sprache": None,
             "gefunden": False,
             "message": f"Kundennummer {nummer} ist heute ({tag_name}) nicht in der Liste.",
         }
@@ -601,8 +604,7 @@ def abfrage(stelle, datum, nummer) -> dict:
     nummer = norm(nummer)
     tag = tag_holen(stelle, datum) or vorschau(stelle, datum)
     if tag is None:
-        return {"active": False, "message": "Zurzeit läuft keine Ausgabe.",
-                "sprache": _sprache(nummer)}  # fmt: skip
+        return {"active": False, "message": "Zurzeit läuft keine Ausgabe.", "sprache": None}
     return _abfrage_ergebnis(tag, nummer)
 
 

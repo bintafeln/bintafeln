@@ -373,8 +373,17 @@ def zwei_faktor_neu(request):
 
 @require_POST
 @login_required
+@sensitive_post_parameters("code")
 def notfallcodes_neu(request):
+    """Neue Notfallcodes nur mit einem gültigen Code – sonst könnte, wer an einen angemeldeten,
+    unbeaufsichtigten Rechner kommt, sich den zweiten Faktor dauerhaft verschaffen."""
     if zwei_faktor.app_geraet(request.user) is None:
+        return redirect("konten:mein_konto")
+    form = CodeForm(request.POST)
+    if not (form.is_valid() and match_token(
+        request.user, zwei_faktor.code_bereinigen(form.cleaned_data["code"])
+    )):  # fmt: skip
+        messages.error(request, "Der Code stimmt nicht. Die bisherigen Notfallcodes gelten weiter.")
         return redirect("konten:mein_konto")
     return _codes_anzeigen(request, zwei_faktor.notfallcodes_erzeugen(request.user))
 

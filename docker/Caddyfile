@@ -55,7 +55,11 @@
 	}
 
 	handle {
-		reverse_proxy app:8000
+		# Die Adresse des Besuchers, wie Caddy sie ermittelt hat (überschreibt, was der Besucher
+		# selbst mitschickt) – bintafeln nutzt sie für Drosseln und das Anmeldeprotokoll.
+		reverse_proxy app:8000 {
+			header_up X-Real-IP {client_ip}
+		}
 	}
 }
 

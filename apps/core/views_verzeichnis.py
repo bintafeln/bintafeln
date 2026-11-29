@@ -14,7 +14,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from apps.core import verzeichnis
+from apps.core import besucher, verzeichnis
 from apps.core.models import VerzeichnisEintrag, VerzeichnisMeldung
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
@@ -24,9 +24,7 @@ JE_STUNDE = 30  # Meldungen je Absender-Adresse
 
 
 def _ip(request) -> str:
-    """Hinter Caddy steht die Adresse als erster Eintrag in X-Forwarded-For."""
-    weitergeleitet = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    return weitergeleitet.split(",")[0].strip() or request.META.get("REMOTE_ADDR", "")
+    return besucher.ip(request)
 
 
 class MeldungForm(forms.ModelForm):

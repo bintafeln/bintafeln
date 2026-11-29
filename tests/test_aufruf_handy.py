@@ -191,6 +191,18 @@ def test_abmelden_und_falsche_versuche_sperren(client, mitte):
     assert anmelden(client).status_code == 302  # andere Adresse nicht betroffen
 
 
+def test_falsche_versuche_zaehlen_auch_je_kundennummer(mitte):
+    """Von vielen Adressen aus lässt sich das Geburtsdatum zu einer Nummer nicht durchprobieren:
+    Nach zehn Fehlversuchen am Tag ist die Nummer gesperrt, andere Nummern nicht."""
+    from apps.aufruf import views_warten
+
+    for i in range(views_warten.JE_NUMMER):
+        anmelden(Client(REMOTE_ADDR=f"203.0.113.{i + 20}"), geburt="1999-01-01")
+    antwort = anmelden(Client(REMOTE_ADDR="203.0.113.99"))  # richtige Daten, neue Adresse
+    assert "Zu viele Versuche" in antwort.content.decode() and not HandyZugang.objects.exists()
+    assert not views_warten._nummer_gesperrt("110")
+
+
 def test_sprache_waehlen(client, mitte):
     seite = client.get(SEITE, {"sprache": "ar"})
     assert 'lang="ar" dir="rtl"' in seite.content.decode()

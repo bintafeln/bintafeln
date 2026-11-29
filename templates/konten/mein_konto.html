@@ -26,6 +26,8 @@
         {% endif %}
         <form method="post" action="{% url 'konten:notfallcodes_neu' %}">
           {% csrf_token %}
+          <div class="feld"><label for="notfall-code">Code aus der App oder Notfallcode *</label>
+            <input type="text" name="code" id="notfall-code" autocomplete="one-time-code" inputmode="text" required></div>
           <button type="submit" class="knopf knopf-zweitrangig" title="Die bisherigen Notfallcodes werden dabei ungültig.">Neue Notfallcodes erzeugen</button>
         </form>
       {% else %}
