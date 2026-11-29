@@ -1,7 +1,6 @@
 """Ansichten des Moduls „Angebote mit Anmeldung“ (ADR 0131): Pflege und Liste für das Büro,
 Eintragen am Einlass."""
 
-import csv
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -16,7 +15,7 @@ from apps.angebote import ablauf
 from apps.angebote.forms import AngebotForm
 from apps.angebote.models import Angebot, Interesse
 from apps.ausgabe import stelle as stellen
-from apps.core import papierkorb
+from apps.core import listenexport, papierkorb
 from apps.core.pdf import Pdf, pdf_antwort
 from apps.konten import rollen
 from apps.kunden import zugang
@@ -146,7 +145,7 @@ def liste_csv(request, pk):
     antwort = HttpResponse(content_type="text/csv; charset=utf-8")
     antwort["Content-Disposition"] = f'attachment; filename="angebot-{a.pk}-interessierte.csv"'
     antwort.write("﻿")
-    schreiber = csv.writer(antwort, delimiter=";")
+    schreiber = listenexport.schreiber(antwort)
     schreiber.writerow(KOPF)
     schreiber.writerows(_zeilen(a))
     return antwort

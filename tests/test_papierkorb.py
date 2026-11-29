@@ -348,3 +348,35 @@ def test_liste_filter_nach_art_und_suche(admin, admin_client):
     leer = admin_client.get(KORB, {"q": "gibtesnicht"}).content.decode()
     assert "Dazu liegt nichts im Papierkorb" in leer and "Der Papierkorb ist leer" not in leer
     assert 'name="q"' in leer  # das Suchfeld bleibt, auch wenn nichts passt
+
+
+def test_ansicht_zeigt_keine_anmeldedaten(admin, benutzer_mit_rolle):
+    """Ein gelöschtes Konto im Papierkorb: Passwort und Zwei-Faktor-Schlüssel stehen nicht in der
+    Ansicht; Personaldaten nur für die, die sie auch sonst sehen."""
+    from apps.core.models import PapierkorbEintrag
+
+    eintrag = PapierkorbEintrag(daten=[
+        {"model": "konten.benutzer", "pk": 5,
+         "fields": {"username": "erika", "password": "pbkdf2_sha256$erfunden"}},
+        {"model": "otp_totp.totpdevice", "pk": 1, "fields": {"key": "abc123", "name": "App"}},
+        {"model": "personal.abwesenheit", "pk": 2, "fields": {"grund": "krank"}},
+    ])  # fmt: skip
+    text = str(papierkorb.inhalt(eintrag, benutzer_mit_rolle("bine", rollen.BUERO)))
+    assert "erika" in text and papierkorb.VERBORGEN in text
+    for geheim in ("pbkdf2", "abc123", "krank"):
+        assert geheim not in text
+    assert "krank" in str(papierkorb.inhalt(eintrag, admin))
+
+
+def test_csv_zellen_werden_nicht_als_formel_ausgefuehrt():
+    """Freitext, der mit = + - @ beginnt, bekommt in der CSV-Datei ein Hochkomma davor; Zahlen
+    und Telefonnummern bleiben."""
+    from apps.core import listenexport
+
+    assert listenexport.zelle("=1+1") == "'=1+1" and listenexport.zelle("@summe") == "'@summe"
+    assert listenexport.zelle("- ruft zurück") == "'- ruft zurück"
+    for bleibt in ("-5,00", "+49 170 1234567", "-12,50 €", "Erika", 7, None, ""):
+        assert listenexport.zelle(bleibt) == bleibt
+    text = 'Name;Notiz\r\nProbe;"=HYPERLINK(""x"")"\r\n'
+    assert listenexport.csv_entschaerfen(text) == 'Name;Notiz\r\nProbe;"\'=HYPERLINK(""x"")"\r\n'
+    assert listenexport.csv_entschaerfen("a;b\n1;-2\n") == "a;b\n1;-2\n"

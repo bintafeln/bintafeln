@@ -182,7 +182,7 @@ def entwicklung(request):
             f'attachment; filename="spendenentwicklung-{teil["id"]}-{jahr}.csv"'
         )
         antwort.write("\ufeff")
-        schreiber = csv.writer(antwort, delimiter=";")
+        schreiber = listenexport.schreiber(antwort)
         schreiber.writerow(teil["kopf"])
         schreiber.writerows(teil["zeilen"])
         return antwort

@@ -4,7 +4,6 @@ Die Seiten sind aus dem bisherigen Aufrufsystem übernommen; ihre Skripte erwart
 Antworten im bisherigen Format (``ablauf.stand_fuer_anzeige``).
 """
 
-import csv
 import json
 from urllib.parse import urlencode
 
@@ -19,6 +18,7 @@ from django.views.decorators.http import require_POST
 
 from apps.aufruf import ablauf, reihenfolge
 from apps.aufruf.models import AufrufEinstellungen
+from apps.core import listenexport
 from apps.konten import rollen
 from apps.kunden import zugang
 from apps.kunden.models import Ausgabestelle
@@ -306,7 +306,7 @@ def liste(request, kennung):
     antwort["Content-Disposition"] = (f'attachment; filename="reihenfolge_{heute:%Y-%m-%d}_'
                                       f'{stelle.pk}.csv"')  # fmt: skip
     antwort.write("﻿")
-    w = csv.writer(antwort, delimiter=";")
+    w = listenexport.schreiber(antwort)
     w.writerow(["Platz gesamt", "Kundengruppe", "Platz in Gruppe", "Kundennummer", "Aufgerufen",
                 "Anmerkung"])  # fmt: skip
     for z in ablauf.reihenfolge(tag):
