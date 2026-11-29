@@ -635,7 +635,8 @@ def dank(request):
     if schritt == "pdf" and per_brief:
         inhalt, warnungen = danken.briefe(per_brief, d["vorlage"], d["jahr"],
                                           d["mit_bestaetigungen"], d["mit_belegen"],
-                                          _allgemein(d["jahr"]))  # fmt: skip
+                                          _allgemein(d["jahr"]),
+                                          beidseitig=d.get("beidseitig", False))  # fmt: skip
         danken.vermerken(per_brief, d["mit_belegen"])
         from apps.serienbriefe.models import Versand
 

@@ -1,6 +1,7 @@
 """Dankesbriefe an Spender und hochgeladene Belege (ADR 0056). Alle Daten sind erfunden."""
 
 import datetime as dt
+import io
 from decimal import Decimal
 
 import pytest
@@ -266,3 +267,20 @@ def test_rechte(admin, benutzer_mit_rolle, anmelden):
         assert c.get(reverse(name)).status_code == 403
     b = anmelden(Client(), benutzer_mit_rolle("berta", rollen.BUERO))
     assert b.get(reverse("spenden:dank")).status_code == 200
+
+
+def test_beidseitiger_druck_jedes_schreiben_auf_neuem_blatt(einstellungen, vorlage, spender, admin):
+    """Für den beidseitigen Druck: Nach jedem Schreiben mit ungerader Seitenzahl kommt eine
+    Leerseite – so landet keine Bescheinigung auf der Rückseite des Briefs und kein Brief auf
+    der Rückseite des vorigen Spenders."""
+    from pypdf import PdfReader
+
+    danke = dank.auswahl(JAHR)
+    assert not dank.fehlende_ausstellen(danke, JAHR, "chefin", admin)
+    danke = dank.auswahl(JAHR)
+    einfach, _ = dank.briefe(danke, vorlage, JAHR, True, False)
+    doppelt, _ = dank.briefe(danke, vorlage, JAHR, True, False, beidseitig=True)
+    n1, n2 = len(PdfReader(io.BytesIO(einfach)).pages), len(PdfReader(io.BytesIO(doppelt)).pages)
+    assert n2 > n1 and n2 % 2 == 0
+    # jedes Schreiben beginnt auf einer ungeraden Seite: Brief und Bestätigung je zwei Seiten
+    assert n2 == 2 * sum(1 + len(d.bestaetigungen) for d in danke)

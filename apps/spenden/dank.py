@@ -141,18 +141,30 @@ def _anhaengen(schreiber: PdfWriter, inhalt: bytes) -> bool:
     return True
 
 
+def _neues_blatt(schreiber: PdfWriter) -> None:
+    """Für den beidseitigen Druck: nach einer ungeraden Seitenzahl eine Leerseite, damit das
+    nächste Schreiben auf einem neuen Blatt beginnt."""
+    if len(schreiber.pages) % 2:
+        schreiber.add_blank_page()
+
+
 def briefe(danke: list[Dank], vorlage, jahr: int, mit_bestaetigungen=True, mit_belegen=True,
-           allgemein=None) -> tuple[bytes, list[str]]:  # fmt: skip
-    """Ein PDF: je Spender Brief und Anlagen hintereinander. Liefert (PDF, Warnungen)."""
+           allgemein=None, beidseitig=False) -> tuple[bytes, list[str]]:  # fmt: skip
+    """Ein PDF: je Spender Brief und Anlagen hintereinander. Liefert (PDF, Warnungen). Mit
+    ``beidseitig`` beginnt jedes Schreiben (Brief, jede Anlage) auf einem neuen Blatt."""
     allgemein = allgemein or {}
     schreiber, warnungen = PdfWriter(), []
     for d in danke:
         e = werte(d, jahr)
         brief = briefe_pdf([(e.anschrift, *gestaltung.brief(vorlage, e, allgemein))], vorlage)
         _anhaengen(schreiber, brief)
+        if beidseitig:
+            _neues_blatt(schreiber)
         for name, inhalt in anlagen(d, mit_bestaetigungen, mit_belegen):
             if not _anhaengen(schreiber, inhalt):
                 warnungen.append(f"{d.adresse.name}: „{name}“ ist kein lesbares PDF.")
+            elif beidseitig:
+                _neues_blatt(schreiber)
     puffer = io.BytesIO()
     schreiber.write(puffer)
     return puffer.getvalue(), warnungen
