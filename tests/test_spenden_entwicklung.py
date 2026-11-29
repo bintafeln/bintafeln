@@ -58,16 +58,22 @@ def test_abschnitte(daten):
     assert len(ew.abschnitt_verlauf(2024, HEUTE)["zeilen"]) == 12
     monate = ew.abschnitt_monate(2025, HEUTE)
     assert monate["zeilen"][2] == ["Mär", "780,00 €", "100,00 €"] and "<svg" in monate["svg"]
+    # ohne Stichtag: das ganze Jahr, daneben das Vorjahr
     hoehe = ew.abschnitt_hoehe(2025)
+    assert hoehe["kopf"] == ["Höhe", "Spenden 2025", "Summe 2025", "Spenden 2024", "Summe 2024"]
     assert hoehe["zeilen"] == [
-        ["bis 10 €", 0, "0,00 €"], ["10,01 – 25 €", 1, "20,00 €"],
-        ["25,01 – 50 €", 1, "30,00 €"], ["50,01 – 100 €", 1, "100,00 €"],
-        ["100,01 – 500 €", 0, "0,00 €"], ["über 500 €", 1, "750,00 €"],
+        ["bis 10 €", 0, "0,00 €", 0, "0,00 €"], ["10,01 – 25 €", 1, "20,00 €", 1, "20,00 €"],
+        ["25,01 – 50 €", 1, "30,00 €", 1, "50,00 €"],
+        ["50,01 – 100 €", 1, "100,00 €", 1, "100,00 €"],
+        ["100,01 – 500 €", 0, "0,00 €", 0, "0,00 €"], ["über 500 €", 1, "750,00 €", 0, "0,00 €"],
     ]  # fmt: skip
+    assert "im Vergleich zu 2024" in hoehe["titel"] and hoehe["svg"].count("<path") == 7
     spender = ew.abschnitt_spender(2025)
-    assert dict(spender["zeilen"]) == {"einmal gespendet": 2, "mehrfach gespendet": 1,
-                                       "neu (im Vorjahr nicht dabei)": 1,
-                                       "wieder dabei (auch im Vorjahr)": 2}  # fmt: skip
+    assert spender["kopf"] == ["Spender", "2025", "2024"]
+    assert spender["zeilen"] == [
+        ["einmal gespendet", 2, 1], ["mehrfach gespendet", 1, 1],
+        ["neu (im Vorjahr nicht dabei)", 1, "–"], ["wieder dabei (auch im Vorjahr)", 2, "–"],
+    ]  # fmt: skip
     jahre = ew.abschnitt_jahre()
     assert jahre["zeilen"] == [[2024, "170,00 €", 3, 2], [2025, "900,00 €", 4, 3]]
     k = ew.kennzahlen(2025, HEUTE)
@@ -93,3 +99,24 @@ def test_seite_csv_und_rechte(daten, admin_client, admin, benutzer_mit_rolle, an
     assert "über 500 €;1;750,00 €" in csv.content.decode("utf-8-sig")
     anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
     assert client.get(url).status_code == 403
+
+
+def test_jahresvergleich_immer_gleicher_zeitraum(daten):
+    """Im laufenden Jahr zählen die Vorjahre nur bis zum selben Monat – sonst sähe das laufende
+    Jahr bis Dezember immer schlechter aus. Jahre kommen von selbst dazu, höchstens fünf."""
+    assert ew.vergleichsjahre(2025) == [2024, 2025] and ew.vergleichsjahre(2024) == [2024]
+    # HEUTE liegt im April 2025: 2024 nur Januar bis April (die Spende vom November fehlt)
+    hoehe = ew.abschnitt_hoehe(2025, HEUTE)
+    assert hoehe["zeilen"][2] == ["25,01 – 50 €", 1, "30,00 €", 0, "0,00 €"]
+    assert "derselbe Zeitraum: Januar bis Apr" in hoehe["text"]
+    spender = ew.abschnitt_spender(2025, HEUTE)
+    assert spender["zeilen"][:2] == [["einmal gespendet", 2, 2], ["mehrfach gespendet", 1, 0]]
+    anzahl = ew.abschnitt_anzahl(2025, HEUTE)
+    assert anzahl["kopf"] == ["Monat", "2025", "2024"] and len(anzahl["zeilen"]) == 4
+    assert anzahl["zeilen"][2] == ["Mär", 2, 1] and anzahl["svg"].count('class="linie') == 2
+    # ein angebrochenes erstes Jahr (erste Spende erst im Sommer) bleibt draußen
+    Spende.objects.create(adresse=adresse("Frueh"), datum=dt.date(2023, 7, 1), betrag=D("5"))
+    assert ew.vergleichsjahre(2025) == [2024, 2025]
+    for j in range(2018, 2023):
+        Spende.objects.create(adresse=adresse(f"Alt{j}"), datum=dt.date(j, 1, 5), betrag=D("5"))
+    assert ew.vergleichsjahre(2025) == [2021, 2022, 2023, 2024, 2025]

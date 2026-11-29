@@ -95,16 +95,60 @@ def abschnitt_verlauf(jahr: int, heute) -> dict:
     }  # fmt: skip
 
 
-def abschnitt_anzahl(jahr: int) -> dict:
-    werte = anzahl_je_monat(jahr)
-    daten = list(zip(MONATE, werte, strict=True))
+# Jahresvergleich: das gewählte Jahr und die Jahre davor, für die Geldspenden erfasst sind –
+# zusammen höchstens so viele. Kommt ein Jahr dazu, erscheint es von selbst.
+HOECHSTENS_JAHRE = 5
+
+
+def vergleichsjahre(jahr: int) -> list[int]:
+    """Die Jahre für den Vergleich, das gewählte zuletzt. Das erste erfasste Jahr zählt nur mit,
+    wenn es schon im Januar oder Februar Spenden hat – sonst wäre es ein angebrochenes Jahr."""
+    vorhanden = sorted(
+        set(_geld().filter(datum__year__lt=jahr).values_list("datum__year", flat=True))
+    )
+    if vorhanden and not _geld(vorhanden[0]).filter(datum__month__lte=2).exists():
+        vorhanden = vorhanden[1:]
+    return [*vorhanden[-(HOECHSTENS_JAHRE - 1) :], jahr]
+
+
+def _vergleich(jahre: list[int]) -> str:
+    """Zusatz für die Überschrift: „im Vergleich zu 2025“ bzw. „… seit 2023“."""
+    if len(jahre) < 2:
+        return ""
+    return f" im Vergleich {'zu' if len(jahre) == 2 else 'seit'} {jahre[0]}"
+
+
+def _farbe(jahr: int, j: int) -> int:
+    """Feste Farbe je Abstand zum gewählten Jahr (wie in den Linien oben: 0 = dieses Jahr,
+    1 = Vorjahr)."""
+    return jahr - j
+
+
+def _zeitraum(jahr: int, heute) -> str:
+    """Satz zum Vergleichszeitraum: im laufenden Jahr zählen alle Jahre nur bis zum selben Monat."""
+    bis = _monat_bis(jahr, heute)
+    if bis == 12:
+        return ""
+    return f" Verglichen wird in jedem Jahr derselbe Zeitraum: Januar bis {MONATE[bis - 1]}."
+
+
+def abschnitt_anzahl(jahr: int, heute=None) -> dict:
+    bis = _monat_bis(jahr, heute) if heute else 12
+    jahre = vergleichsjahre(jahr)
+    werte = {j: anzahl_je_monat(j) for j in jahre}
+    serien = [Serie(str(j), werte[j][:bis], sum(werte[j][:bis]), farbe=_farbe(jahr, j))
+              for j in jahre]  # fmt: skip
+    absteigend = jahre[::-1]
+    mehrere = len(jahre) > 1
     return {
-        "id": "anzahl", "titel": f"Anzahl der Geldspenden je Monat {jahr}",
+        "id": "anzahl",
+        "titel": f"Anzahl der Geldspenden je Monat {jahr}" + _vergleich(jahre),
         "text": "Wie viele einzelne Spenden in jedem Monat eingegangen sind – unabhängig von "
-        "ihrer Höhe.",
-        "svg": diagramme.saeulen(daten, "Anzahl der Geldspenden je Monat", farbe=2)
-        if any(werte) else "",
-        "kopf": ["Monat", "Spenden"], "zeilen": [[m, n] for m, n in daten],
+        "ihrer Höhe." + (" Je Jahr eine Linie." if mehrere else ""),
+        "svg": diagramme.linien(MONATE[:bis], serien, "Anzahl der Geldspenden je Monat")
+        if any(any(w) for w in werte.values()) else "",
+        "kopf": ["Monat", *(str(j) for j in absteigend)] if mehrere else ["Monat", "Spenden"],
+        "zeilen": [[MONATE[i], *(werte[j][i] for j in absteigend)] for i in range(bis)],
     }  # fmt: skip
 
 
@@ -125,45 +169,89 @@ def stufe(betrag) -> str:
     return next(name for grenze, name in STUFEN if grenze is None or betrag <= grenze)
 
 
-def abschnitt_hoehe(jahr: int) -> dict:
+def _hoehe(jahr: int, bis: int) -> tuple[Counter, Counter]:
     zaehler, summen = Counter(), Counter()
-    for betrag in _geld(jahr).values_list("betrag", flat=True):
+    for betrag in _geld(jahr).filter(datum__month__lte=bis).values_list("betrag", flat=True):
         zaehler[stufe(betrag)] += 1
         summen[stufe(betrag)] += betrag
-    daten = [(name, zaehler[name]) for _, name in STUFEN]
+    return zaehler, summen
+
+
+def abschnitt_hoehe(jahr: int, heute=None) -> dict:
+    bis = _monat_bis(jahr, heute) if heute else 12
+    jahre = vergleichsjahre(jahr)
+    je_jahr = {j: _hoehe(j, bis) for j in jahre}
+    namen = [name for _, name in STUFEN]
+    serien = [Serie(str(j), [je_jahr[j][0][n] for n in namen], farbe=_farbe(jahr, j))
+              for j in jahre[::-1]]  # fmt: skip
+    absteigend = jahre[::-1]
+    mehrere = len(jahre) > 1
+    kopf = ["Höhe"]
+    for j in absteigend:
+        kopf += [f"Spenden {j}", f"Summe {j}"] if mehrere else ["Spenden", "Summe"]
     return {
-        "id": "hoehe", "titel": f"Spenden nach Höhe {jahr}",
+        "id": "hoehe",
+        "titel": f"Spenden nach Höhe {jahr}" + _vergleich(jahre),
         "text": "Wie viele Spenden in welche Größenordnung fallen. Viele kleine Spenden tragen "
-        "oft genauso viel bei wie wenige große – die Tabelle zeigt auch die Summen.",
-        "svg": diagramme.balken(daten, "Spenden nach Höhe", farbe=3) if any(zaehler.values())
-        else "",
-        "kopf": ["Höhe", "Spenden", "Summe"],
-        "zeilen": [[name, zaehler[name], _euro(summen[name])] for _, name in STUFEN],
+        "oft genauso viel bei wie wenige große – die Tabelle zeigt auch die Summen."
+        + (_zeitraum(jahr, heute) if mehrere and heute else ""),
+        "svg": diagramme.balken_gruppen(namen, serien, "Spenden nach Höhe")
+        if any(sum(z.values()) for z, _ in je_jahr.values()) else "",
+        "kopf": kopf,
+        "zeilen": [
+            [n, *(w for j in absteigend for w in (je_jahr[j][0][n], _euro(je_jahr[j][1][n])))]
+            for n in namen
+        ],
     }  # fmt: skip
 
 
-def abschnitt_spender(jahr: int) -> dict:
-    """Einmal- und Mehrfachspender, dazu neue Spender (im Vorjahr nicht dabei)."""
-    je_spender = dict(_geld(jahr).values_list("adresse").annotate(n=Count("pk")))
-    vorher = set(_geld(jahr - 1).values_list("adresse", flat=True))
+SPENDER_ZEILEN = ["einmal gespendet", "mehrfach gespendet", "neu (im Vorjahr nicht dabei)",
+                  "wieder dabei (auch im Vorjahr)"]  # fmt: skip
+
+
+def _spender(jahr: int, bis: int) -> tuple[int, list]:
+    """Anzahl der Spender und die vier Werte: einmal, mehrfach, neu, wieder dabei. „Neu“ und
+    „wieder dabei“ nur, wenn es das Vorjahr in bintafeln gibt (sonst ``None``)."""
+    je_spender = dict(_geld(jahr).filter(datum__month__lte=bis).values_list("adresse")
+                      .annotate(n=Count("pk")))  # fmt: skip
     einmal = sum(1 for n in je_spender.values() if n == 1)
-    mehrfach = len(je_spender) - einmal
+    vorjahr = _geld(jahr - 1)
+    if not vorjahr.exists():
+        return len(je_spender), [einmal, len(je_spender) - einmal, None, None]
+    vorher = set(vorjahr.values_list("adresse", flat=True))
     neu = sum(1 for a in je_spender if a not in vorher)
-    daten = [("einmal gespendet", einmal), ("mehrfach gespendet", mehrfach),
-             ("neu (im Vorjahr nicht dabei)", neu),
-             ("wieder dabei (auch im Vorjahr)", len(je_spender) - neu)]  # fmt: skip
+    return len(je_spender), [einmal, len(je_spender) - einmal, neu, len(je_spender) - neu]
+
+
+def abschnitt_spender(jahr: int, heute=None) -> dict:
+    """Einmal- und Mehrfachspender, dazu neue Spender (im Vorjahr nicht dabei)."""
+    bis = _monat_bis(jahr, heute) if heute else 12
+    jahre = vergleichsjahre(jahr)
+    je_jahr = {j: _spender(j, bis) for j in jahre}
+    absteigend = jahre[::-1]
+    mehrere = len(jahre) > 1
+    serien = [Serie(str(j), [w or 0 for w in je_jahr[j][1]], farbe=_farbe(jahr, j))
+              for j in absteigend]  # fmt: skip
+    anzahl = je_jahr[jahr][0]
     return {
-        "id": "spender", "titel": f"Spender {jahr}",
-        "text": f"{len(je_spender)} Spender im Jahr. Wer mehrfach spendet, bekommt eine "
-        "Sammelbestätigung.",
-        "svg": diagramme.balken(daten, "Spender", farbe=4) if je_spender else "",
-        "kopf": ["Spender", "Anzahl"], "zeilen": [[n, w] for n, w in daten],
+        "id": "spender",
+        "titel": f"Spender {jahr}" + _vergleich(jahre),
+        "text": f"{anzahl} Spender im Jahr. Wer mehrfach spendet, bekommt eine "
+        "Sammelbestätigung." + (_zeitraum(jahr, heute) if mehrere and heute else ""),
+        "svg": diagramme.balken_gruppen(SPENDER_ZEILEN, serien, "Spender")
+        if any(n for n, _ in je_jahr.values()) else "",
+        "kopf": ["Spender", *(str(j) for j in absteigend)] if mehrere else ["Spender", "Anzahl"],
+        "zeilen": [
+            [name, *("–" if je_jahr[j][1][i] is None else je_jahr[j][1][i] for j in absteigend)]
+            for i, name in enumerate(SPENDER_ZEILEN)
+        ],
     }  # fmt: skip
 
 
 def abschnitte(jahr: int, heute) -> list[dict]:
     return [abschnitt_verlauf(jahr, heute), abschnitt_monate(jahr, heute),
-            abschnitt_anzahl(jahr), abschnitt_hoehe(jahr), abschnitt_spender(jahr),
+            abschnitt_anzahl(jahr, heute), abschnitt_hoehe(jahr, heute),
+            abschnitt_spender(jahr, heute),
             abschnitt_jahre()]  # fmt: skip
 
 
