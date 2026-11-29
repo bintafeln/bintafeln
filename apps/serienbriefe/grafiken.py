@@ -15,6 +15,8 @@ from django.core.files.base import ContentFile
 from django.urls import Resolver404, resolve, reverse
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from apps.core import bilder
+
 MAX_MB = 8
 MAX_PIXEL = 2000  # längste Seite nach dem Verkleinern: reicht für A4 in guter Qualität
 PDF_DPI = 200  # erste Seite eines hochgeladenen PDFs in dieser Auflösung
@@ -72,8 +74,9 @@ def speichern(datei, von: str = "", freistellen: bool = False):
     else:
         try:
             bild = Image.open(datei)
+            bilder.zu_gross(bild)
             bild.load()
-        except (UnidentifiedImageError, OSError) as fehler:
+        except (UnidentifiedImageError, OSError, ValueError) as fehler:
             raise GrafikFehler(
                 "Das ist kein Bild, das bintafeln lesen kann (PNG, JPG oder PDF)."
             ) from fehler

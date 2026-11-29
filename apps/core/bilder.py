@@ -16,6 +16,18 @@ HINTERGRUND_KANTE = 1920  # längste Seite in Pixel
 LOGO_KANTE = 800
 
 
+# Größer wird kein Bild entpackt: Eine kleine Datei kann sich sonst zu Hunderten Megabyte im
+# Arbeitsspeicher aufblasen (z. B. ein Nachweis im öffentlichen Antrag). 50 Megapixel reichen
+# für jedes Handyfoto.
+HOECHSTENS_PIXEL = 50_000_000
+
+
+def zu_gross(bild) -> None:
+    """Bricht ab (``ValueError``), bevor ein übergroßes Bild entpackt wird."""
+    if bild.width * bild.height > HOECHSTENS_PIXEL:
+        raise ValueError("Bild hat zu viele Bildpunkte")
+
+
 def verkleinern(datei, kante: int, *, transparenz: bool = False) -> ContentFile | None:
     """Neues, kleineres Bild oder None, wenn das Bild nicht lesbar ist.
 
@@ -24,6 +36,7 @@ def verkleinern(datei, kante: int, *, transparenz: bool = False) -> ContentFile 
     try:
         datei.seek(0)
         bild = Image.open(datei)
+        zu_gross(bild)
         bild = ImageOps.exif_transpose(bild)  # Handyfotos richtig herum
     except (OSError, ValueError, Image.DecompressionBombError):
         return None
@@ -88,7 +101,9 @@ def foto_verkleinern(daten: bytes, typ: str, kante: int, qualitaet: int,
     if not format_ or (not kante and not graustufen):
         return daten
     try:
-        bild = ImageOps.exif_transpose(Image.open(io.BytesIO(daten)))
+        bild = Image.open(io.BytesIO(daten))
+        zu_gross(bild)
+        bild = ImageOps.exif_transpose(bild)
         if kante:
             bild.thumbnail((kante, kante), Image.Resampling.LANCZOS)
         if graustufen:

@@ -16,16 +16,15 @@ from django.views.decorators.http import require_POST
 from apps.antraege import ausweis_scan, nachweise, sprachen
 from apps.antraege.forms import MAX_ANHAENGE, AntragForm
 from apps.antraege.models import AntragEinstellungen, AntragText, AntragVersuch
-from apps.core import html, mail
+from apps.core import besucher, html, mail
 from apps.core.models import TafelEinstellungen
 
 logger = logging.getLogger(__name__)
 
 
 def besucher_ip(request) -> str:
-    """Adresse der Besucher. Hinter Caddy steht sie als erster Eintrag in X-Forwarded-For."""
-    weitergeleitet = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    return weitergeleitet.split(",")[0].strip() or request.META.get("REMOTE_ADDR", "")
+    """Adresse der Besucher (siehe ``apps.core.besucher``)."""
+    return besucher.ip(request)
 
 
 def _schluessel(request) -> str:
@@ -116,7 +115,9 @@ def formular(request, sprache):
         else:
             # Hochgeladene Nachweise sofort verschlüsselt ablegen – so bleiben sie erhalten, auch
             # wenn ein anderes Feld fehlt und das Formular noch einmal erscheint (ADR 0105).
-            datei_fehler = nachweise.hinzufuegen(request, request.FILES.getlist("anhaenge"), t)
+            # Nur, wenn die Tafel Nachweise im Formular überhaupt anbietet.
+            dateien = request.FILES.getlist("anhaenge") if "anhaenge" in form.fields else []
+            datei_fehler = nachweise.hinzufuegen(request, dateien, t)
             hat_nachweis = nachweise.eintraege(request).exists()
             if getattr(form, "nachweise_pflicht", False) and not hat_nachweis:
                 datei_fehler.append(t["fehler_pflicht"])

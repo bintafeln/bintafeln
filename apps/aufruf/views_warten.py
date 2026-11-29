@@ -19,7 +19,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.antraege import sprachen
-from apps.aufruf import handy, push
+from apps.aufruf import ablauf, handy, push
+from apps.core import besucher
 from apps.core.models import TafelEinstellungen
 
 TEXTE = Path(__file__).resolve().parent / "warten_texte"
@@ -38,8 +39,7 @@ def texte(code: str) -> dict[str, str]:
 
 
 def _ip(request) -> str:
-    weitergeleitet = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    return weitergeleitet.split(",")[0].strip() or request.META.get("REMOTE_ADDR", "")
+    return besucher.ip(request)
 
 
 def _gesperrt(request) -> bool:
@@ -49,6 +49,24 @@ def _gesperrt(request) -> bool:
 def _fehlversuch(request) -> None:
     schluessel = f"warten-fehl-{_ip(request)}"
     zwischenspeicher.set(schluessel, zwischenspeicher.get(schluessel, 0) + 1, 3600)
+
+
+# Zusätzlich je Kundennummer und Tag: Mit vielen Adressen ließe sich sonst das Geburtsdatum zu
+# einer Nummer durchprobieren. Danach geht es für diese Nummer nur noch mit dem Code vom Ausweis.
+JE_NUMMER = 10
+
+
+def _nummer_schluessel(nummer: str) -> str:
+    return f"warten-nummer-{ablauf.norm(nummer or '')[:20]}"
+
+
+def _nummer_gesperrt(nummer: str) -> bool:
+    return zwischenspeicher.get(_nummer_schluessel(nummer), 0) >= JE_NUMMER
+
+
+def _nummer_fehlversuch(nummer: str) -> None:
+    schluessel = _nummer_schluessel(nummer)
+    zwischenspeicher.set(schluessel, zwischenspeicher.get(schluessel, 0) + 1, 24 * 3600)
 
 
 def _datum(text: str) -> dt.date | None:
@@ -122,17 +140,19 @@ def seite(request):
     z = handy.zugang(request.COOKIES.get(handy.COOKIE, ""))
     fehler = ""
     if request.method == "POST" and z is None:
-        if _gesperrt(request):
+        nummer = request.POST.get("kundennummer", "")
+        if _gesperrt(request) or _nummer_gesperrt(nummer):
             fehler = "gesperrt"
         else:
             try:
-                schluessel = handy.anmelden(request.POST.get("kundennummer", ""),
+                schluessel = handy.anmelden(nummer,
                                             _datum(request.POST.get("geburtsdatum", "")),
                                             _geraet(request))  # fmt: skip
             except handy.Abgelehnt as e:
                 fehler = e.args[0]
                 if fehler == "falsch":
                     _fehlversuch(request)
+                    _nummer_fehlversuch(nummer)
             else:
                 return _merken(redirect("warten:seite"), schluessel)
     if z is None:

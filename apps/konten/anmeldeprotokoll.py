@@ -10,17 +10,18 @@ from django.contrib.auth.signals import user_logged_out, user_login_failed
 from django.dispatch import receiver
 from django.utils import timezone
 
+from apps.core import besucher
+
 # Abmeldungen stehen als eigener Hinweis im Protokoll (``grund`` beginnt mit „Abmeldung“).
 ABMELDUNG = "Abmeldung"
 ABMELDUNG_AUTOMATISCH = "Abmeldung (automatisch)"
 
 
 def _ip(request) -> str | None:
-    """Echte Besucher-IP hinter dem Caddy-Proxy: erster Eintrag in X-Forwarded-For."""
+    """Echte Besucher-IP hinter dem Proxy (siehe ``apps.core.besucher``)."""
     if request is None:
         return None
-    weitergeleitet = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    return weitergeleitet.split(",")[0].strip() or request.META.get("REMOTE_ADDR") or None
+    return besucher.ip(request) or None
 
 
 def _browser(request) -> str:

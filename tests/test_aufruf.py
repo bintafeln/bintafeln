@@ -410,6 +410,9 @@ def test_abfrage(mitte, tag_daten):
     Person.objects.filter(haushalt__kundennummer="201").update(staatsangehoerigkeit="Syrien")
     vorab = ablauf.abfrage(mitte, heute(), "201")
     assert vorab["vorschau"] is True and vorab["gefunden"] and vorab["sprache"] == "ar"
+    # eine Nummer, die heute nicht dran ist, verrät keine Sprache (auch wenn es den Kunden gibt)
+    fremd = ablauf.abfrage(mitte, heute(), "999999")
+    assert fremd["gefunden"] is False and fremd["sprache"] is None
     platz = vorab["gesamt_platz"]
     tag = ablauf.starten(mitte, heute())  # die vorab genannte Reihenfolge bleibt
     assert ablauf.abfrage(mitte, heute(), "201")["gesamt_platz"] == platz
