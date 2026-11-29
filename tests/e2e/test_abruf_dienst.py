@@ -200,7 +200,8 @@ function dialog() {
     '<div class="columnGroup"><div class="columnGroup__header" onclick="auf(this)">' + a
     + '</div><div class="columnGroup__content" style="display:none">'
     + namen.map(n => '<div class="mat-mdc-tooltip-trigger column'
-      + (wahl.includes(n) ? '' : ' column--inactive') + '">'
+      + (wahl.includes(n) ? '' : ' column--inactive') + '" style="position:relative">'
+      + (VERDECKT ? '<div style="position:absolute;inset:0;z-index:5"></div>' : '')
       + '<mat-icon onclick="um(this.parentElement)"'
       + ' style="display:inline-block;width:20px;height:20px"></mat-icon>'
       + '<div class="column__name single-line">' + n + '</div></div>').join('')
@@ -247,11 +248,12 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') zu(); });
 ALTER_DOWNLOAD = "{titel: 'Finanzexport November 2025', adresse: '/api/download/falsch.zip'}"
 
 
-def _auswertung(vorher="", spalten=("Nummer", "Name"), knopf=True) -> str:
+def _auswertung(vorher="", spalten=("Nummer", "Name"), knopf=True, verdeckt=False) -> str:
     return (
         AUSWERTUNG.replace("VORHER", f"[{vorher}{', ' if vorher else ''}{ALTER_DOWNLOAD}]")
         .replace("SPALTEN", json.dumps(list(spalten)))
         .replace("KNOPF", "true" if knopf else "false")
+        .replace("VERDECKT", "true" if verdeckt else "false")
     )
 
 
@@ -347,6 +349,8 @@ class Portal(BaseHTTPRequestHandler):
             return self._html(_auswertung(gleicher % "/api/download/alt.zip"))
         if pfad == "/auswertung-gewaehlt":  # die Spalten sind schon eingeschaltet
             return self._html(_auswertung(spalten=("Nummer", *SPALTEN_VERSAND)))
+        if pfad == "/auswertung-verdeckt":  # die Maus kommt nicht bis zur Spalte durch
+            return self._html(_auswertung(verdeckt=True))
         if pfad == "/auswertung-ohne-dialog":
             return self._html(_auswertung(knopf=False))
         if pfad == "/liste-leer":
@@ -546,6 +550,14 @@ def test_auswertung_laesst_eingeschaltete_spalten_in_ruhe(dienst):
     assert stand["stand"] == "fertig", stand
     assert Portal.gesehen["neu"]["bis"] == "20.03.2026"
     assert Portal.gesehen["spalten"] == ["Nummer", *SPALTEN_VERSAND] and stand["hinweise"] == []
+
+
+def test_auswertung_schaltet_auch_verdeckte_spalten_ein(dienst):
+    """Kommt die Maus nicht bis zum Symbol vor der Spalte durch, wird es ohne Maus ausgelöst."""
+    stand = _abrufen(dienst, "/auswertung-verdeckt")
+    assert stand["stand"] == "fertig", stand
+    assert Portal.gesehen["spalten"] == ["Nummer", "Name", *SPALTEN_VERSAND]
+    assert stand["hinweise"] == []
 
 
 def test_auswertung_ohne_spaltendialog_gibt_einen_hinweis(dienst):

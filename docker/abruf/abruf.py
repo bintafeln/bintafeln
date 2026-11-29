@@ -651,13 +651,19 @@ DIALOG_SPALTEN = """namen => {
     return namen.map((name, nr) => {
         const t = alle.filter(e => norm(e.innerText || e.textContent) === norm(name));
         if (!t.length) return {name, nr, da: false, aus: false, bau: ''};
-        const innen = t[t.length - 1];
+        const zu_sehen = t.filter(e => e.getClientRects().length);
+        const innen = (zu_sehen.length ? zu_sehen : t).pop();
         const ziel = innen.closest('.column, [class*="column--"]') || innen.parentElement || innen;
         ziel.setAttribute('data-abruf-spalte', nr);
         const kinder = [...ziel.children].map(k => k.tagName.toLowerCase()
             + (klasse(k).trim() ? '.' + klasse(k).trim().split(/\\s+/)[0] : '')).join(', ');
+        const symbol = ziel.querySelector('mat-icon');
+        const zeichen = symbol ? ' [Symbol: ' + ((symbol.textContent || '').trim().slice(0, 30)
+            || symbol.getAttribute('svgicon') || symbol.getAttribute('fonticon') || '?') + ']' : '';
         return {name, nr, da: true, aus: /inactive|disabled|hidden/i.test(klasse(ziel)),
-                bau: bau(innen) + ' [im Baustein: ' + kinder + ']'};
+                bau: bau(innen) + ' [im Baustein: ' + kinder + ']' + zeichen
+                    + (t.length > 1 ? ' [' + t.length + ' Treffer, ' + zu_sehen.length
+                        + ' zu sehen]' : '')};
     });
 }"""
 # … ist die Spalte (noch) ausgeschaltet?
@@ -676,11 +682,13 @@ DIALOG_ABSCHNITT = """nr => {
     kopf.click();
     return true;
 }"""
-# … Klick ohne Maus, wenn sich der Baustein nicht anklicken lässt (z. B. verdeckt)
-DIALOG_KLICK = """nr => {
-    const ziel = document.querySelector('[data-abruf-spalte="' + nr + '"]');
+# … Klick ohne Maus, wenn sich die Stelle nicht anklicken lässt (z. B. verdeckt): auf das
+# Symbol (Auge), den Namen oder – ohne Angabe – den ganzen Baustein
+DIALOG_KLICK = """([nr, innen]) => {
+    const baustein = document.querySelector('[data-abruf-spalte="' + nr + '"]');
+    const ziel = baustein && (innen ? baustein.querySelector(innen) : baustein);
     if (!ziel) return false;
-    for (const art of ['mousedown', 'mouseup', 'click'])
+    for (const art of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'])
         ziel.dispatchEvent(new MouseEvent(art, {bubbles: true, cancelable: true, view: window}));
     return true;
 }"""
@@ -742,22 +750,31 @@ KLICKSTELLEN = (("Symbol", "mat-icon, svg, img, i"), ("Name", '[class*="name"]')
 
 def _spalte_einschalten(auftrag: Auftrag, seite, nr: int) -> str:
     """Schaltet eine ausgeschaltete Spalte ein. Ergebnis: an welcher Stelle der Klick gewirkt
-    hat, oder „ohne Wirkung“."""
+    hat, oder was versucht wurde."""
     ort = seite.locator(f'[data-abruf-spalte="{nr}"]').first
     if not ort.is_visible() and seite.evaluate(DIALOG_ABSCHNITT, nr):  # Abschnitt zugeklappt
         _warten(auftrag, seite, ZEITEN["klick"] * 2)
+    weg = []
     for stelle, innen in KLICKSTELLEN:
         ziel = ort.locator(innen).first if innen else ort
-        try:
-            ziel.click(timeout=1500)
-        except Exception:  # noqa: BLE001, S112 – gibt es nicht oder nicht anklickbar: nächste Stelle
+        if not ziel.count():
             continue
-        _warten(auftrag, seite, ZEITEN["klick"])
-        if not seite.evaluate(DIALOG_AUS, nr):
-            return stelle
-    seite.evaluate(DIALOG_KLICK, nr)
-    _warten(auftrag, seite, ZEITEN["klick"])
-    return "ohne Wirkung" if seite.evaluate(DIALOG_AUS, nr) else "ohne Maus"
+        for art, mehr in (("Maus", {}), ("erzwungen", {"force": True})):
+            try:
+                ziel.click(timeout=1500, **mehr)
+            except Exception:  # noqa: BLE001 – verdeckt oder nicht zu sehen: nächster Versuch
+                weg.append(f"{stelle} {art}: nicht anklickbar")
+                continue
+            _warten(auftrag, seite, ZEITEN["klick"])
+            if not seite.evaluate(DIALOG_AUS, nr):
+                return stelle if art == "Maus" else f"{stelle} ({art})"
+            weg.append(f"{stelle} {art}: ohne Wirkung")
+            break
+        if seite.evaluate(DIALOG_KLICK, [nr, innen]):
+            _warten(auftrag, seite, ZEITEN["klick"])
+            if not seite.evaluate(DIALOG_AUS, nr):
+                return f"{stelle} (ohne Maus)"
+    return "ohne Wirkung (" + ", ".join(weg) + ")"
 
 
 def _dialog_bedienen(auftrag: Auftrag, seite, namen: list) -> str:
