@@ -18,7 +18,8 @@ gemeinsame Verantwortung der nutzenden Tafeln übergehen.
 - **Repository:** öffentlich. Alles im Repository muss veröffentlichungsfähig sein.
 - **Technik:** Python, Django (aktuelle LTS), PostgreSQL, Auslieferung per Docker Compose
   (`app`, `db`, `proxy` mit Caddy, `backup` für die verschlüsselte Sicherung, siehe ADR 0008,
-  `updater` für das Update aus der Oberfläche, ADR 0043, auf Wunsch `abruf`, ADR 0127).
+  `updater` für das Update aus der Oberfläche, ADR 0043, auf Wunsch `abruf`, ADR 0127, und
+  `bank`, ADR 0186).
 - **Oberfläche:** serverseitig gerendert mit Django-Templates und HTMX, kein separates
   JavaScript-Framework.
 - **Sprache der Oberfläche:** Deutsch, mobilfreundlich.
@@ -616,6 +617,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Abschnitt der einen Seite „Dienstpläne → Meine Einsätze“ – kein eigener Menüpunkt je Modul). Programmname nur in
   `bintafeln/programm.py`; die Kopfzeile kürzt `static/js/kopfzeile.js` über `.kuerz-1…5`.
   Übersicht der übernommenen Altprogramme: `docs/altprogramme.md`.
+- Kontoumsätze bei der Bank abholen (ADR 0186): Banking nur im optionalen Dienst `bank`
+  (`docker/bank/bank.py`, Compose-Profil `bank`, Schlüssel `BINTAFELN_BANK_SCHLUESSEL`), der das
+  freie Programm AqBanking über dessen Befehle bedient – nie Banking-Code in bintafeln. Je Zugang
+  ein Ordner, die PIN nur für die Dauer eines Auftrags; Freigabe in der App über
+  `warte_auf_freigabe`/`/freigegeben`, „allein“ bricht stattdessen ab. Tests gegen das nachgebaute
+  AqBanking `tests/bank/nachbau.py`.
 - Datenimport aus CSV/Excel (ADR 0078): App `datenimport` – `lesen.py` (CSV/xlsx), `zuordnung.py`
   (Spaltenvorschlag, Vorlagen), `abgleich.py` (neu/Konflikt/Ergänzung/Dublette/fehlt, Wahl je
   Feld, für alle Ziele gleich), Ziele in `ziele.py` (Ausgabestellen, Kundengruppen, Mitarbeitende, Adressbuch,

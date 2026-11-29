@@ -126,6 +126,15 @@ jobs:
           "
           # ohne Schlüssel darf der Dienst nicht starten
           ! docker run --rm bintafeln-abruf:ci
+      - name: Dienst bank (ADR 0186) bauen und Banking-Programm prüfen
+        run: |
+          COMPOSE_PROFILES=bank docker compose config --quiet
+          docker build -t bintafeln-bank:ci docker/bank
+          # AqBanking muss das Umsatzformat der Genossenschaftsbanken kennen (ab 6.8)
+          docker run --rm bintafeln-bank:ci sh -c \
+            'dpkg --compare-versions "$(dpkg-query -W -f="\${Version}" aqbanking-tools)" ge 6.8'
+          # ohne Schlüssel darf der Dienst nicht starten
+          ! docker run --rm bintafeln-bank:ci
       - name: Caddyfiles prüfen
         run: |
           docker run --rm -e SITE_ADDRESS=:80 -v "$PWD/docker/Caddyfile:/etc/caddy/Caddyfile:ro" \

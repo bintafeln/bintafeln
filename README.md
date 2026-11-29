@@ -1558,6 +1558,23 @@ Für Tafeln, die ihre Spendenbescheinigungen weiterhin in WISO MeinVerein ausste
 
 Welche Dateien und Spalten gebraucht werden, steht im Handbuch im Programm.
 
+### Kontoumsätze bei der Bank abholen (Dienst „bank“, ADR 0186)
+
+Für Tafeln, die Spenden direkt aus den Kontoumsätzen übernehmen wollen. bintafeln selbst spricht
+nie mit der Bank: Das übernimmt ein zusätzlicher Dienst mit dem freien Banking-Programm AqBanking
+(FinTS/HBCI mit PIN und Freigabe in der Banking-App). Er kann nur lesen, keine Überweisungen.
+Einschalten in der `.env`:
+
+```bash
+COMPOSE_PROFILES=bank
+BINTAFELN_BANK_SCHLUESSEL=<langer zufälliger Text, z. B. aus: openssl rand -hex 32>
+```
+
+Läuft schon der Abruf aus WISO MeinVerein, beide nennen: `COMPOSE_PROFILES=abruf,bank`. Danach
+`./betrieb update`. Der Dienst bewahrt je Zugang nur die Einstellungen des Banking-Programms auf
+(Bank, Anmeldename, Kennung des Geräts bei der Bank), **nie die PIN**. Ob Ihre Bank mitspielt,
+lässt sich vorher mit `docker/bankversuch/` ausprobieren (Anleitung dort in `LIESMICH.md`).
+
 ### Kopfzeile
 
 Links Menü, Name der Tafel und Suche, daneben der Programmname (einstellbar an einer Stelle:
