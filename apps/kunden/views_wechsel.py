@@ -295,6 +295,7 @@ def angebot_zusage(request, pk):
     """Kundenseite, „Angaben“: Der Kunde hat das Angebot auf anderem Weg bestätigt (z. B. mit
     einer Antwort-Mail) – die Verwaltung trägt die Zusage ein."""
     w = get_object_or_404(Wechselwunsch, pk=pk)
+    zugang.haushalt(request.user, w.kundennummer)  # 404/403, wenn der Kunde nicht zugänglich ist
     try:
         w = wechsel.angebot_zusage_eintragen(w, request.user)
     except wechsel.WechselFehler as grund:

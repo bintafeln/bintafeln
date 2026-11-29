@@ -353,7 +353,10 @@ def test_buero_liste_nachsenden_loeschen(buero, admin):
     )
     s.email = "markt@example.org"
     s.save()
-    buero.post(reverse("touren:lieferschein_senden", args=[ls.pk]))
+    # die Rücksprung-Adresse führt nie nach draußen
+    weg = buero.post(reverse("touren:lieferschein_senden", args=[ls.pk]),
+                     {"zurueck": "//example.org/"})  # fmt: skip
+    assert weg.url == reverse("touren:lieferscheine")
     ls.refresh_from_db()
     assert ls.gesendet_an == "markt@example.org" and len(mail.outbox) == 1
     seite = buero.get(reverse("touren:lieferscheine"), {"stand": "offen"}).content.decode()
