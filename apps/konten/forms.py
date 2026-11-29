@@ -91,11 +91,12 @@ class AnmeldeForm(forms.Form):
             return daten
         benutzername = self.benutzername(benutzername)
         # Zahl der Fehlversuche und Dauer der Sperre stellt die Tafel ein (ADR 0120)
-        if anmeldesperre.ist_gesperrt(benutzername):
+        if anmeldesperre.ist_gesperrt(benutzername) or anmeldesperre.adresse_gesperrt(self.request):
             raise forms.ValidationError(self.gesperrt.format(minuten=anmeldesperre.minuten()))
         benutzer = authenticate(self.request, username=benutzername, password=passwort)
         if benutzer is None:
             anmeldesperre.fehlversuch(benutzername)
+            anmeldesperre.adresse_fehlversuch(self.request)
             raise forms.ValidationError(self.fehler + _hinweis_leerzeichen(passwort))
         anmeldesperre.aufheben(benutzername)
         # Online-Zugang einzeln gesperrt (ADR 0114): Passwort stimmt, aber Anmeldung ist für diese

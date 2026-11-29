@@ -291,3 +291,20 @@ def test_zwei_faktor_neu_ohne_einrichtung_fuehrt_zur_einrichtung(client, admin, 
     client.force_login(b)
     antwort = client.post(reverse("konten:zwei_faktor_neu"), {"code": "123456"})
     assert antwort.url == reverse("konten:zwei_faktor_einrichten")
+
+
+def test_sperre_auch_je_besucher_adresse(client, admin, benutzer_mit_rolle):
+    """Wer ein Passwort an vielen Namen durchprobiert, wird über seine Adresse gebremst; andere
+    Adressen sind nicht betroffen."""
+    from django.test import Client
+
+    from apps.konten import anmeldesperre
+
+    benutzer_mit_rolle("helfer", rollen.AUSGABE)
+    url = reverse("konten:anmelden")
+    fremd = Client(REMOTE_ADDR="203.0.113.50")
+    for i in range(anmeldesperre.JE_ADRESSE):
+        fremd.post(url, {"username": f"name{i}", "password": "falsch"})
+    antwort = fremd.post(url, {"username": "helfer", "password": PASSWORT})
+    assert antwort.status_code == 200 and "warten" in antwort.content.decode()
+    assert client.post(url, {"username": "helfer", "password": PASSWORT}).status_code == 302

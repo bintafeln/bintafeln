@@ -40,3 +40,24 @@ def aufheben(benutzername: str) -> None:
 
 def minuten() -> int:
     return _grenzen()[1]
+
+
+# Zusätzlich je Besucher-Adresse (IP): Die Sperre je Benutzername bremst nicht, wer ein Passwort
+# an vielen Namen durchprobiert. Die Grenze liegt bewusst hoch – an einer Ausgabestelle teilen sich
+# alle Geräte eine Adresse, und Vertipper mehrerer Personen sollen dort niemanden aussperren.
+JE_ADRESSE = 30
+
+
+def _adresse(request) -> str:
+    from apps.core import besucher
+
+    return f"anmelden-adresse:{besucher.ip(request) if request is not None else ''}"
+
+
+def adresse_gesperrt(request) -> bool:
+    return (cache.get(_adresse(request)) or 0) >= JE_ADRESSE
+
+
+def adresse_fehlversuch(request) -> None:
+    schluessel = _adresse(request)
+    cache.set(schluessel, (cache.get(schluessel) or 0) + 1, _grenzen()[1] * 60)

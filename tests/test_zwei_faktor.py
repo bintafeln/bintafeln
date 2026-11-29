@@ -217,7 +217,10 @@ def test_mein_konto_pflicht_kein_abschalten(client, buero):
 def test_notfallcodes_neu_erzeugen(client, buero):
     client.force_login(buero)
     alte = einrichten(client, buero)
-    antwort = client.post(reverse("konten:notfallcodes_neu"))
+    # ohne gültigen Code bleibt alles, wie es ist
+    assert client.post(reverse("konten:notfallcodes_neu")).url == KONTO
+    assert set(alte) == set(StaticToken.objects.values_list("token", flat=True))
+    antwort = client.post(reverse("konten:notfallcodes_neu"), {"code": alte[0]})
     neue = re.findall(r"<code>([a-z2-7]{8})</code>", antwort.content.decode())
     assert len(neue) == zwei_faktor.ANZAHL_NOTFALLCODES
     assert not set(alte) & set(StaticToken.objects.values_list("token", flat=True))
