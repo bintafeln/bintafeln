@@ -623,6 +623,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   ein Ordner, die PIN nur für die Dauer eines Auftrags; Freigabe in der App über
   `warte_auf_freigabe`/`/freigegeben`, „allein“ bricht stattdessen ab. Tests gegen das nachgebaute
   AqBanking `tests/bank/nachbau.py`.
+  Modul `bank` („Kontoumsätze“, ADR 0187): `Bankzugang` je Konto, nur auf „Mein Konto“ und nur über
+  `ablauf.eigener(benutzer, pk)` laden – nie den Zugang eines anderen Kontos anzeigen oder
+  benutzen, auch nicht als Admin; gespeichert werden nur die gewählten Konten (`Bankkonto`), die
+  PIN nur auf Wunsch der Person. Regeln nur in `apps/bank/ablauf.py` (`verbinden()`,
+  `verfahren_waehlen()`, `konten_waehlen()`, `abrufen()`, `fortschreiben()` liest fertige Abrufe
+  ein, `nachts()` für den Befehl `bank_abrufen`); in Tests `dienst._anfrage` ersetzen.
 - Datenimport aus CSV/Excel (ADR 0078): App `datenimport` – `lesen.py` (CSV/xlsx), `zuordnung.py`
   (Spaltenvorschlag, Vorlagen), `abgleich.py` (neu/Konflikt/Ergänzung/Dublette/fehlt, Wahl je
   Feld, für alle Ziele gleich), Ziele in `ziele.py` (Ausgabestellen, Kundengruppen, Mitarbeitende, Adressbuch,

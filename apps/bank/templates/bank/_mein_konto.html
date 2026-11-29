@@ -1,0 +1,12 @@
+{# Kachel auf „Mein Konto“: die eigenen Bankzugänge (ADR 0187) #}
+<div class="konto-kachel" id="bankzugang">
+  <h2>Bankzugang für Kontoumsätze</h2>
+  <p>Für den Abruf der Kontoumsätze der Tafel. Der Zugang gehört nur zu Ihrem Konto: Niemand sonst sieht ihn oder kann damit abrufen.</p>
+  {% for z in zugaenge %}
+  <p class="sicherung{% if z.eingerichtet and not z.freigabe_noetig %} sicherung-ok{% endif %}"><a href="{% url 'bank:zugang' z.pk %}"><strong>{{ z.name }}</strong></a>:
+    {% if z.freigabe_noetig %}braucht eine neue Freigabe in der Banking-App{% else %}{{ z.get_stand_display }}{% endif %}{% if z.eingerichtet %} · {% if z.naechtlich %}Abruf jede Nacht{% else %}Abruf von Hand{% endif %}{% endif %}</p>
+  {% empty %}
+  <p class="sicherung">Noch kein Bankzugang.</p>
+  {% endfor %}
+  <p><a class="knopf{% if zugaenge %} knopf-zweitrangig{% endif %}" href="{% url 'bank:zugang_neu' %}">Bankzugang einrichten</a></p>
+</div>

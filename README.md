@@ -1575,6 +1575,23 @@ Läuft schon der Abruf aus WISO MeinVerein, beide nennen: `COMPOSE_PROFILES=abru
 (Bank, Anmeldename, Kennung des Geräts bei der Bank), **nie die PIN**. Ob Ihre Bank mitspielt,
 lässt sich vorher mit `docker/bankversuch/` ausprobieren (Anleitung dort in `LIESMICH.md`).
 
+In bintafeln gehört dazu das Modul **„Kontoumsätze“** (ADR 0187, einschalten unter „Einstellungen →
+Tafel → Tafel und Module“):
+
+- **Der Bankzugang ist persönlich.** Wer das Recht „Eigenen Bankzugang einrichten und abrufen“
+  hat, trägt seinen Online-Banking-Zugang unter „Mein Konto“ ein. Niemand sonst sieht ihn oder
+  ruft damit ab, auch kein Admin.
+- **Einrichten in drei Schritten:** Angaben zur Bank und PIN, Freigabe-Verfahren wählen (die
+  Banking-App bittet um eine Freigabe), dann die Konten der Tafel anhaken. Laufen über den Zugang
+  auch andere Konten, werden sie nicht gespeichert.
+- **PIN:** Sie wird nur gespeichert (verschlüsselt), wenn die Person das anhakt; sonst gibt sie
+  sie bei jedem Abruf ein. Mit gespeicherter PIN lässt sich „Jede Nacht automatisch abrufen“
+  einschalten. Verlangt die Bank dabei eine neue Freigabe, bekommt die Person eine Nachricht und
+  der automatische Abruf ruht, bis sie einmal selbst abruft und freigibt.
+- **Die Umsätze** stehen unter „Verein → Spenden → Kontoumsätze“ für alle mit dem Recht
+  „Kontoumsätze sehen und bearbeiten“. In der Vorgabe werden nur Eingänge gespeichert
+  („Einstellungen → Verein → Kontoumsätze“).
+
 ### Kopfzeile
 
 Links Menü, Name der Tafel und Suche, daneben der Programmname (einstellbar an einer Stelle:

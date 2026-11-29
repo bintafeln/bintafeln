@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load liste %}
+{% block titel %}Kontoumsätze{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Kontoumsätze</h1>
+  <p class="hinweis">Die Buchungen der Konten, die für den Abruf gewählt sind. Abgerufen wird mit dem persönlichen
+    Bankzugang – eingerichtet und gestartet unter „Mein Konto“ (oben rechts auf Ihren Namen).</p>
+  {% if not verfuegbar %}<p class="meldung warnung">Der Bank-Dienst ist auf diesem Server nicht eingeschaltet; es können keine Umsätze abgerufen werden. Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>{% endif %}
+  {% if meine %}<p>{% for z in meine %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:zugang' z.pk %}">Abrufen: {{ z.name }}</a> {% endfor %}</p>{% endif %}
+  <form class="filter-kompakt" method="get">
+    <div class="filter-feld"><label for="stand">Stand</label>
+      <select name="stand" id="stand" onchange="this.form.submit()">
+        <option value="alle"{% if filter.stand == "alle" %} selected{% endif %}>alle</option>
+        {% for wert, name in staende %}<option value="{{ wert }}"{% if filter.stand == wert %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select></div>
+    <div class="filter-feld filter-suche"><label for="q">Suche</label>
+      <input type="search" name="q" id="q" value="{{ filter.q }}" placeholder="Name, Verwendungszweck, IBAN" {% live_suche %}></div>
+    <button type="submit" class="knopf">Suchen</button>
+    {% filter_zuruecksetzen %}
+  </form>
+  <div id="ergebnis">
+  <div class="liste-aktionen"><span class="hinweis">{{ seite.paginator.count }} Umsätze, zusammen {{ summe|floatformat:2 }} € · {{ offen }} offen</span></div>
+  <div class="tabelle-rahmen">
+  <table class="tabelle" id="bank-umsaetze">
+    <thead><tr><th>Datum</th><th>Konto</th><th>Auftraggeber / Empfänger</th><th>Verwendungszweck</th><th class="zahl">Betrag</th><th>Stand</th><th></th></tr></thead>
+    <tbody>
+    {% for u in seite %}
+      <tr>
+        <td data-titel="Datum" class="ohne-umbruch">{{ u.datum|date:"d.m.Y" }}</td>
+        <td data-titel="Konto">{{ u.konto_name|default:"–" }}</td>
+        <td data-titel="Auftraggeber / Empfänger">{{ u.name|default:"–" }}</td>
+        <td data-titel="Verwendungszweck">{{ u.zweck }}</td>
+        <td data-titel="Betrag" class="zahl ohne-umbruch">{{ u.betrag|floatformat:2 }} €</td>
+        <td data-titel="Stand"><span class="{% if u.stand == 'spende' %}marke-ok{% elif u.stand == 'offen' %}marke-warnung{% else %}marke-neutral{% endif %}">{{ u.get_stand_display }}</span>{% if u.bearbeitet_von %}<br><span class="leise">{{ u.bearbeitet_von }}, {{ u.bearbeitet_am|date:"d.m.Y" }}</span>{% endif %}</td>
+        <td>{% if u.stand != "spende" %}<form method="post" action="{% url 'bank:umsatz' u.pk %}">{% csrf_token %}
+          <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
+          {% if u.stand == "offen" %}<button type="submit" name="stand" value="uebergangen" class="knopf knopf-zweitrangig knopf-klein" title="Keine Spende: aus der Liste der offenen nehmen">Übergehen</button>
+          {% else %}<button type="submit" name="stand" value="offen" class="knopf knopf-zweitrangig knopf-klein">Wieder offen</button>{% endif %}
+        </form>{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7">Keine Umsätze gefunden.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% blaettern seite zusatz="Umsätze" %}
+  </div>
+  {% if abrufe %}
+  <h2>Letzte Abrufe</h2>
+  <ul>{% for a in abrufe %}<li>{{ a.gestartet_am|date:"d.m.Y, H:i" }} · {{ a.zugang_name }} · {{ a.wer }} · {{ a.get_stand_display }}{% if a.stand == "eingelesen" %}: {{ a.neu }} neu, {{ a.doppelt }} schon vorhanden{% endif %}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+{% endblock %}

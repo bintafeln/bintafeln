@@ -1,0 +1,225 @@
+"""Kontoumsätze der Tafel, abgeholt über den Dienst „bank“ (ADR 0186, 0187).
+
+Der Bankzugang ist persönlich: Er gehört dem Konto, das ihn einrichtet. Nur dieses Konto sieht
+ihn, wählt die Konten und stößt Abrufe an – auch kein Admin. Gespeichert werden nur die Konten,
+die die Person für den Abruf gewählt hat; ihre übrigen Konten bei der Bank kennt bintafeln nicht.
+Die Umsätze der gewählten Konten sehen alle mit dem Recht ``bank.umsaetze``.
+"""
+
+import secrets
+
+from auditlog.registry import auditlog
+from django.conf import settings
+from django.db import models
+
+
+def neue_kennung() -> str:
+    return secrets.token_hex(16)
+
+
+class BankEinstellungen(models.Model):
+    """Einstellungen des Moduls (Singleton)."""
+
+    EINZIGE_ID = 1
+
+    tage_zurueck = models.PositiveSmallIntegerField(
+        "Tage zurück beim ersten Abruf", default=30,
+        help_text="So weit reicht der erste Abruf eines Kontos zurück (die meisten Banken liefern "
+        "höchstens 90 Tage ohne erneute Freigabe). Spätere Abrufe schließen an den letzten an.",
+    )  # fmt: skip
+    nachts_um = models.PositiveSmallIntegerField(
+        "Automatischer Abruf ab (Uhr)", default=5,
+        help_text="Ab dieser Stunde holt bintafeln einmal am Tag die Umsätze der Zugänge, bei "
+        "denen der automatische Abruf eingeschaltet ist.",
+    )  # fmt: skip
+    nur_eingaenge = models.BooleanField(
+        "Nur Eingänge speichern", default=True,
+        help_text="Abbuchungen und Überweisungen der Tafel (z. B. Miete, Löhne) werden dann gar "
+        "nicht erst gespeichert. Für Spenden genügen die Eingänge.",
+    )  # fmt: skip
+    aufbewahren_monate = models.PositiveSmallIntegerField(
+        "Übergangene Umsätze löschen nach (Monaten)", default=24,
+        help_text="Umsätze, die nicht als Spende übernommen wurden, werden danach gelöscht. "
+        "0 = nie löschen.",
+    )  # fmt: skip
+
+    class Meta:
+        verbose_name = "Einstellungen für Kontoumsätze"
+        verbose_name_plural = "Einstellungen für Kontoumsätze"
+
+    def __str__(self):
+        return "Einstellungen für Kontoumsätze"
+
+    def save(self, *args, **kwargs):
+        self.pk = self.EINZIGE_ID
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def laden(cls):
+        einstellungen, _ = cls.objects.get_or_create(pk=cls.EINZIGE_ID)
+        return einstellungen
+
+
+class Bankzugang(models.Model):
+    """Persönlicher Online-Banking-Zugang eines Kontos. Niemand sonst sieht ihn oder ruft damit
+    ab – auch kein Admin."""
+
+    class Stand(models.TextChoices):
+        NEU = "neu", "noch nicht mit der Bank verbunden"
+        VERFAHREN = "verfahren", "TAN-Verfahren wählen"
+        KONTEN = "konten", "Konten wählen"
+        FERTIG = "fertig", "eingerichtet"
+
+    benutzer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="bankzugaenge"
+    )
+    name = models.CharField(
+        "Bezeichnung", max_length=80, help_text="Zum Wiedererkennen, z. B. der Name der Bank."
+    )
+    blz = models.CharField("Bankleitzahl", max_length=8)
+    adresse = models.URLField(
+        "FinTS-Adresse der Bank", max_length=300,
+        help_text="Die „FinTS-/HBCI-Adresse (PIN/TAN)“; die Bank nennt sie auf ihren Seiten.",
+    )  # fmt: skip
+    anmeldename = models.CharField("Anmeldename fürs Online-Banking", max_length=64)
+    kunde = models.CharField(
+        "Kundennummer", max_length=64, blank=True, help_text="Nur, wenn die Bank eine verlangt."
+    )
+    # Name des Ordners im Dienst; zufällig, damit er nichts über die Person verrät
+    kennung = models.CharField(max_length=64, unique=True, default=neue_kennung, editable=False)
+    pin_verschluesselt = models.TextField(blank=True, editable=False)
+    verfahren = models.CharField("TAN-Verfahren", max_length=6, blank=True, editable=False)
+    stand = models.CharField(max_length=12, choices=Stand.choices, default=Stand.NEU)
+    naechtlich = models.BooleanField(
+        "Jede Nacht automatisch abrufen", default=False,
+        help_text="Nur möglich, wenn die PIN gespeichert ist.",
+    )  # fmt: skip
+    freigabe_noetig = models.BooleanField(default=False, editable=False)
+    nachts_am = models.DateField(null=True, blank=True, editable=False)
+    angelegt_am = models.DateTimeField("Angelegt am", auto_now_add=True)
+    geaendert_am = models.DateTimeField("Geändert am", auto_now=True)
+
+    class Meta:
+        verbose_name = "Bankzugang"
+        verbose_name_plural = "Bankzugänge"
+        ordering = ["name", "pk"]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def pin_gespeichert(self) -> bool:
+        return bool(self.pin_verschluesselt)
+
+    @property
+    def eingerichtet(self) -> bool:
+        return self.stand == self.Stand.FERTIG
+
+
+class Bankkonto(models.Model):
+    """Ein Konto, das die Person für den Abruf gewählt hat. Andere Konten desselben Zugangs
+    werden nicht gespeichert."""
+
+    zugang = models.ForeignKey(Bankzugang, on_delete=models.CASCADE, related_name="konten")
+    aq_id = models.CharField(max_length=9, editable=False)  # Kennung des Kontos im Dienst
+    iban = models.CharField("IBAN", max_length=34, blank=True)
+    nummer = models.CharField("Kontonummer", max_length=34, blank=True)
+    bezeichnung = models.CharField("Bezeichnung", max_length=80, blank=True)
+    letzter_abruf = models.DateField("Letzter Abruf", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Bankkonto"
+        verbose_name_plural = "Bankkonten"
+        ordering = ["bezeichnung", "iban", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["zugang", "aq_id"], name="bank_konto_je_zugang"),
+        ]
+
+    def __str__(self):
+        return self.bezeichnung or self.iban_kurz
+
+    @property
+    def iban_kurz(self) -> str:
+        """Für Listen: die letzten vier Stellen genügen zum Wiedererkennen."""
+        wert = self.iban or self.nummer
+        return f"…{wert[-4:]}" if len(wert) > 4 else wert
+
+
+class Umsatz(models.Model):
+    """Eine Buchung auf einem gewählten Konto. Bleibt bestehen, auch wenn der Zugang gelöscht
+    wird – der Name des Kontos steht deshalb als Text dabei."""
+
+    class Stand(models.TextChoices):
+        OFFEN = "offen", "offen"
+        UEBERGANGEN = "uebergangen", "übergangen"
+        SPENDE = "spende", "als Spende übernommen"
+
+    konto = models.ForeignKey(
+        Bankkonto, null=True, blank=True, on_delete=models.SET_NULL, related_name="umsaetze"
+    )
+    konto_name = models.CharField("Konto", max_length=80, blank=True)
+    # Prüfsumme gegen doppeltes Einlesen (Konto, Tag, Betrag, Auftraggeber, Zweck, laufende Nummer)
+    schluessel = models.CharField(max_length=64, unique=True, editable=False)
+    datum = models.DateField("Datum", db_index=True)
+    betrag = models.DecimalField("Betrag", max_digits=12, decimal_places=2)
+    name = models.CharField("Auftraggeber / Empfänger", max_length=200, blank=True)
+    iban = models.CharField("IBAN", max_length=34, blank=True)
+    zweck = models.TextField("Verwendungszweck", blank=True)
+    stand = models.CharField(
+        "Stand", max_length=12, choices=Stand.choices, default=Stand.OFFEN, db_index=True
+    )
+    bearbeitet_von = models.CharField("Bearbeitet von", max_length=150, blank=True)
+    bearbeitet_am = models.DateTimeField("Bearbeitet am", null=True, blank=True)
+    abgerufen_am = models.DateTimeField("Abgerufen am", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Kontoumsatz"
+        verbose_name_plural = "Kontoumsätze"
+        ordering = ["-datum", "-pk"]
+
+    def __str__(self):
+        return f"{self.datum:%d.%m.%Y} {self.betrag} {self.name}"
+
+    @property
+    def eingang(self) -> bool:
+        return self.betrag > 0
+
+
+class Abruf(models.Model):
+    """Ein Abruf: wer, wann, was kam heraus. Der laufende Abruf eines Zugangs ist der ohne
+    ``beendet_am``."""
+
+    class Stand(models.TextChoices):
+        LAEUFT = "laeuft", "läuft"
+        EINGELESEN = "eingelesen", "eingelesen"
+        FREIGABE = "freigabe", "Freigabe nötig"
+        FEHLER = "fehler", "fehlgeschlagen"
+        ABGEBROCHEN = "abgebrochen", "abgebrochen"
+
+    zugang = models.ForeignKey(
+        Bankzugang, null=True, blank=True, on_delete=models.SET_NULL, related_name="abrufe"
+    )
+    zugang_name = models.CharField("Zugang", max_length=80, blank=True)
+    wer = models.CharField("Abgerufen von", max_length=150, blank=True)
+    allein = models.BooleanField("Automatisch", default=False)
+    ab = models.DateField("Umsätze ab")
+    gestartet_am = models.DateTimeField("Gestartet am", auto_now_add=True)
+    beendet_am = models.DateTimeField("Beendet am", null=True, blank=True)
+    stand = models.CharField(max_length=12, choices=Stand.choices, default=Stand.LAEUFT)
+    neu = models.PositiveIntegerField("Neue Umsätze", default=0)
+    doppelt = models.PositiveIntegerField("Schon vorhanden", default=0)
+    meldung = models.TextField("Meldung", blank=True)
+
+    class Meta:
+        verbose_name = "Abruf der Kontoumsätze"
+        verbose_name_plural = "Abrufe der Kontoumsätze"
+        ordering = ["-gestartet_am", "-pk"]
+
+    def __str__(self):
+        return f"Abruf {self.gestartet_am:%d.%m.%Y %H:%M}"
+
+
+auditlog.register(BankEinstellungen)
+auditlog.register(Bankzugang, exclude_fields=["pin_verschluesselt", "kennung"])
+auditlog.register(Bankkonto)
+auditlog.register(Umsatz)

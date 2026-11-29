@@ -1,0 +1,14 @@
+from django.urls import path
+
+from apps.bank import views
+
+app_name = "bank"
+
+urlpatterns = [
+    path("", views.umsaetze, name="umsaetze"),
+    path("umsatz/<int:pk>/", views.umsatz, name="umsatz"),
+    path("einstellungen/", views.einstellungen, name="einstellungen"),
+    path("zugang/neu/", views.zugang_neu, name="zugang_neu"),
+    path("zugang/<int:pk>/", views.zugang, name="zugang"),
+    path("zugang/<int:pk>/stand/", views.zugang_stand, name="zugang_stand"),
+]

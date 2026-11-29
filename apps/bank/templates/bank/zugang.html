@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block titel %}Mein Bankzugang{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a href="{% url 'konten:mein_konto' %}#bankzugang">← Mein Konto</a></p>
+  <h1>{% if zugang %}Bankzugang „{{ zugang.name }}“{% else %}Bankzugang einrichten{% endif %}</h1>
+  {% if not verfuegbar %}
+  <p class="meldung warnung">Der Bank-Dienst ist auf diesem Server nicht eingeschaltet. Zum Einschalten trägt die
+    Person, die den Server betreut, in der Datei <code>.env</code> <code>COMPOSE_PROFILES=bank</code> und einen
+    <code>BINTAFELN_BANK_SCHLUESSEL</code> ein und führt <code>./betrieb update</code> aus. Mehr dazu im
+    <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
+  {% endif %}
+  <div class="zugang-kasten">
+    <div><strong>🔒 Nur für Ihr Konto: {{ request.user.get_full_name|default:request.user.get_username }}</strong>
+      <p>Tragen Sie hier Ihren <strong>eigenen</strong> Online-Banking-Zugang ein. Nur Sie sehen ihn, wählen die
+        Konten und starten Abrufe – niemand sonst, auch kein Admin. bintafeln kann mit dem Zugang nur lesen, keine
+        Überweisungen ausführen. Laufen über Ihren Zugang auch andere Konten, wählen Sie nach dem Verbinden aus,
+        welche abgerufen werden; die übrigen speichert bintafeln nicht.</p></div>
+  </div>
+
+  {% if not zugang %}
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <button type="submit" class="knopf">Speichern und mit der Bank verbinden</button>
+  </form>
+  {% else %}
+  <div id="bank-stand">{% include "bank/_stand.html" %}</div>
+
+  {% if zugang.eingerichtet %}
+  <h2>Konten für den Abruf</h2>
+  <ul>{% for k in zugang.konten.all %}<li><strong>{{ k.bezeichnung|default:"Konto" }}</strong> ({{ k.iban_kurz }}){% if k.letzter_abruf %} – zuletzt abgerufen am {{ k.letzter_abruf|date:"d.m.Y" }}{% endif %}</li>{% endfor %}</ul>
+  <details>
+    <summary>Andere Konten wählen</summary>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="aktion" value="konten_neu">
+      <p class="hinweis">bintafeln holt dafür die Liste Ihrer Konten noch einmal von der Bank.</p>
+      {% include "includes/formular.html" with form=pin_form %}
+      <button type="submit" class="knopf knopf-zweitrangig">Kontenliste holen</button>
+    </form>
+  </details>
+
+  <h2>PIN und automatischer Abruf</h2>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="aktion" value="speichern">
+    <p class="hinweis">{% if zugang.pin_gespeichert %}Die PIN ist verschlüsselt gespeichert.{% else %}Die PIN ist nicht gespeichert; Sie geben sie bei jedem Abruf ein.{% endif %}</p>
+    {% include "includes/formular.html" with form=speichern_form %}
+    <button type="submit" class="knopf knopf-zweitrangig">Speichern</button>
+  </form>
+  {% endif %}
+
+  <details{% if zugang.stand == "neu" and not aktiv %} open{% endif %}>
+    <summary>Angaben zur Bank ändern und neu verbinden</summary>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="aktion" value="verbinden">
+      {% include "includes/formular.html" %}
+      <button type="submit" class="knopf knopf-zweitrangig">Speichern und mit der Bank verbinden</button>
+    </form>
+  </details>
+
+  {% if abrufe %}
+  <h2>Bisherige Abrufe</h2>
+  <div class="tabelle-rahmen">
+    <table class="tabelle">
+      <thead><tr><th>Abgerufen</th><th>Umsätze ab</th><th>Ergebnis</th><th class="zahl">Neu</th><th class="zahl">Schon da</th></tr></thead>
+      <tbody>{% for a in abrufe %}
+        <tr><td>{{ a.gestartet_am|date:"d.m.Y, H:i" }}{% if a.allein %} <span class="leise">(automatisch)</span>{% endif %}</td>
+          <td>{{ a.ab|date:"d.m.Y" }}</td>
+          <td><span class="{% if a.stand == 'eingelesen' %}marke-ok{% elif a.stand == 'fehler' or a.stand == 'freigabe' %}marke-warnung{% else %}marke-neutral{% endif %}">{{ a.get_stand_display }}</span>{% if a.meldung %} <span class="leise">{{ a.meldung }}</span>{% endif %}</td>
+          <td class="zahl">{{ a.neu }}</td><td class="zahl">{{ a.doppelt }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <form method="post" class="aktionsleiste">
+    {% csrf_token %}
+    <input type="hidden" name="aktion" value="loeschen">
+    <button type="submit" class="knopf knopf-zweitrangig" onclick="return confirm('Diesen Bankzugang löschen? Schon abgeholte Umsätze bleiben.')">Bankzugang löschen</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}
