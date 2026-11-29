@@ -146,7 +146,10 @@ def plan_pdf(request):
     oder mit ``blatt=1`` alle Ausgabetage des Monats auf einem Blatt, A3 quer."""
     from apps.dienstplan import pdf
 
-    stelle = get_object_or_404(plan.stellen(), ausgabestelle_id=request.GET.get("stelle"))
+    wahl = request.GET.get("stelle", "")
+    if not wahl.isdigit():  # keine oder keine gültige Ausgabestelle: „nicht gefunden“ statt Fehler
+        raise Http404
+    stelle = get_object_or_404(plan.stellen(), ausgabestelle_id=wahl)
     erster = _monat(request.GET)
     tage = wochentage(stelle.tage)
     if request.GET.get("tag") in tage:

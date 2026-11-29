@@ -384,3 +384,9 @@ def test_handy_ansicht_ein_tag_je_karte(team, admin_client, monkeypatch):
     assert karten[0]["fehlen"] == 1  # zweites Obst ist unbesetzt
     seite = antwort.content.decode()
     assert "Frühere Tage (1)" in seite and "Freitag, 13.11." in seite
+
+
+def test_pdf_mit_ungueltiger_ausgabestelle_ist_nicht_gefunden(admin_client):
+    """Eine kaputte Angabe in der Adresse ergibt „nicht gefunden“, keinen Serverfehler."""
+    for wert in ("abc", "", "-1", "1 2"):
+        assert admin_client.get(reverse("dienstplan:pdf"), {"stelle": wert}).status_code == 404
