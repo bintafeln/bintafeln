@@ -83,7 +83,10 @@ class DankForm(forms.Form):
     )  # fmt: skip
     mit_belegen = forms.BooleanField(
         label="Hochgeladene Belege beilegen (z. B. aus WISO MeinVerein)", required=False,
-        initial=True,
+        initial=False,
+        help_text="Nur anhaken, wenn Sie Belege aus einem anderen Programm mitschicken wollen, "
+        "statt sie dort zu versenden. Sonst genügen die Bestätigungen aus bintafeln – mit beiden "
+        "Haken kann ein Spender bei von Hand hochgeladenen Belegen zwei Bescheinigungen bekommen.",
     )  # fmt: skip
     mail = forms.BooleanField(
         label="Spender mit E-Mail-Einwilligung per E-Mail anschreiben (Anlagen als PDF)",
