@@ -199,14 +199,28 @@ class Adresse(models.Model):
             and not self.mitgliedsnummer
         ):
             self.nummer = naechste_adressnummer()
+        self._email_des_kontos_behalten()
         super().save(*args, **kwargs)
         self._email_ans_konto()
+
+    # An die E-Mail eines Kontos gehen Einladung und Passwort-Link. Über die Adresse ändert sie
+    # deshalb nur, wer das Konto verwalten darf: Die Ansicht setzt dann ``email_darf_ans_konto``.
+    # Ohne das (Sammeländerung, Import, Abgleich) bleibt die E-Mail des Kontos stehen.
+    email_darf_ans_konto = False
+
+    def email_gehoert_konto(self) -> bool:
+        """Hängt an dieser Adresse ein persönliches Konto mit eigener E-Mail?"""
+        return bool(self.konto_id and self.konto.stelle_id is None and self.konto.email)
+
+    def _email_des_kontos_behalten(self) -> None:
+        if self.email and not self.email_darf_ans_konto and self.email_gehoert_konto():
+            self.email = self.konto.email
 
     def _email_ans_konto(self) -> None:
         """Adresse und Konto gehören zusammen: Die E-Mail der Adresse gilt auch fürs Konto (dorthin
         gehen Einladung und Passwort-Link, sie steht in den Team-Listen). Eine leere E-Mail löscht
         die des Kontos nicht."""
-        if not self.konto_id or not self.email:
+        if not self.konto_id or not self.email or not self.email_darf_ans_konto:
             return
         konto = self.konto
         if konto.stelle_id is None and konto.email != self.email:

@@ -948,11 +948,22 @@ def test_email_von_adresse_und_konto_bleibt_gleich(admin_client, admin):
     a = Adresse.objects.create(art="person", vorname="Edda", nachname="Emsig")
     konto = verwaltung.konto_fuer_adresse(admin, a, [rollen.FAHRER])
     assert konto.email == ""
-    # in der Adresse eingetragen: gilt auch fürs Konto und steht in der Team-Liste
+    # in der Adresse eingetragen: gilt auch fürs Konto und steht in der Team-Liste – aber nur,
+    # wenn die Ansicht geprüft hat, dass die Person das Konto verwalten darf
     a.email = "edda@example.org"
     a.save()
     konto.refresh_from_db()
+    assert konto.email == ""
+    a.email_darf_ans_konto = True
+    a.save()
+    konto.refresh_from_db()
     assert konto.email == "edda@example.org"
+    # ohne diese Prüfung bleibt die E-Mail des Kontos stehen (dorthin geht der Passwort-Link)
+    b = Adresse.objects.get(pk=a.pk)
+    b.email = "fremd@example.org"
+    b.save()
+    konto.refresh_from_db()
+    assert konto.email == "edda@example.org" and b.email == "edda@example.org"
     assert "edda@example.org" in admin_client.get(reverse("konten:ehrenamtliche")).content.decode()
     # am Konto geändert: gilt auch in der Adresse
     konto.email = "emsig@example.org"
@@ -960,6 +971,7 @@ def test_email_von_adresse_und_konto_bleibt_gleich(admin_client, admin):
     a.refresh_from_db()
     assert a.email == "emsig@example.org"
     # leer löscht die andere Seite nicht
+    a = Adresse.objects.get(pk=a.pk)
     a.email = ""
     a.save()
     konto.refresh_from_db()
@@ -1208,3 +1220,27 @@ def test_kategorien_zusammenfuehren_schutz(admin_client, client, anmelden, benut
     assert client.get(url).status_code == 403
     assert client.post(url, {"weg": partner.pk, "bleibt": spender.pk}).status_code == 403
     assert AdressKategorie.objects.filter(pk=partner.pk).exists()
+
+
+def test_email_eines_kontos_nicht_ueber_das_adressbuch_aendern(admin, benutzer_mit_rolle):
+    """Wer nur Adressen bearbeiten darf, ändert nicht die E-Mail eines Kontos – dorthin geht der
+    Link von „Passwort vergessen“."""
+    from django.forms.models import model_to_dict
+
+    from apps.adressen.forms import AdresseForm
+    from apps.konten import verwaltung
+
+    admin.email = "chefin@example.org"
+    admin.save()
+    verwaltung.adresse_abgleichen(admin)
+    a = Adresse.objects.get(konto=admin)
+    daten = {k: v for k, v in model_to_dict(a).items() if v not in (None, "", [])}
+    daten["email"] = "fremd@example.org"
+    # Büro: darf Adressen bearbeiten, aber keine Mitarbeitenden verwalten
+    buero = benutzer_mit_rolle("bine", rollen.BUERO)
+    form = AdresseForm(daten, instance=a, konto_waehlbar=False, verwalter=buero)
+    assert not form.is_valid() and "Anmelde-Konto" in str(form.errors["email"])
+    # Admin: darf
+    form = AdresseForm(daten, instance=Adresse.objects.get(pk=a.pk), konto_waehlbar=True,
+                       verwalter=admin)  # fmt: skip
+    assert "email" not in form.errors and form.email_aenderbar()

@@ -953,6 +953,9 @@ class Mitarbeitende(Ziel):
             if not verwaltung.darf_bearbeiten(verwalter, b):
                 uebersprungen += 1
                 continue
+            if not verwaltung.darf_zugang_aendern(verwalter, b):
+                # die E-Mail eines Kontos mit mehr Rechten bleibt (dorthin geht der Passwort-Link)
+                werte = {k: v for k, v in werte.items() if k != "email"}
             self._konto_felder(b, werte)
             b.save()
             rollen.rechte_vergessen(b)

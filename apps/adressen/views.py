@@ -352,6 +352,7 @@ def bearbeiten(request, pk=None):
             a.geaendert_am, a.geaendert_von = timezone.now(), request.user.get_username()
             # Neues Mitglied: Mitgliedsnummer statt Adressnummer (ADR 0133)
             a.als_mitglied = m_form is not None and ist_mitglied
+            a.email_darf_ans_konto = form.email_aenderbar()
             a.save()
             form.save_m2m()
             form.rollen_anwenden()  # Rollen auf das verknüpfte Konto schreiben (ADR 0097)

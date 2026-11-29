@@ -918,3 +918,37 @@ def test_eintritt_vorbelegen_laesst_vorhandenes_datum(admin):
     sd.save()
     verwaltung.eintritt_vorbelegen(konto)
     assert Stammdaten.objects.get(benutzer=konto).eintritt == dt.date(2019, 5, 1)
+
+
+def test_konto_mit_mehr_rechten_nicht_uebernehmen(
+    client, admin, anmelden, benutzer_mit_rolle, recht_geben
+):
+    """Wer Mitarbeitende verwaltet, kommt nicht an die Anmeldung eines Kontos mit mehr Rechten:
+    kein neues Passwort auf dem Bildschirm, keine andere E-Mail-Adresse – der Link an die Person
+    selbst bleibt möglich. Bei Konten ohne zusätzliche Rechte bleibt alles wie gehabt."""
+    recht_geben(rollen.AUSGABE, "mitarbeitende.verwalten", "mitarbeitende.sehen")
+    verwalter = benutzer_mit_rolle("vera", rollen.AUSGABE)
+    hoeher = benutzer_mit_rolle("hans", rollen.BUERO)
+    gleich = benutzer_mit_rolle("gerd", rollen.AUSGABE)
+    hoeher.email = "hans@example.org"
+    hoeher.save()
+    assert verwaltung.darf_bearbeiten(verwalter, hoeher)
+    assert not verwaltung.darf_zugang_aendern(verwalter, hoeher)
+    assert verwaltung.darf_zugang_aendern(verwalter, gleich)
+    with pytest.raises(verwaltung.VerwaltungsFehler):
+        verwaltung.passwort_zuruecksetzen(verwalter, hoeher)
+    with pytest.raises(verwaltung.VerwaltungsFehler):
+        verwaltung.freigeben(verwalter, hoeher)  # hat schon ein Passwort
+    assert verwaltung.passwort_zuruecksetzen(verwalter, gleich)
+    hoeher.email = "fremd@example.org"
+    with pytest.raises(verwaltung.VerwaltungsFehler):
+        verwaltung.bearbeiten(verwalter, hoeher, [])
+    hoeher.refresh_from_db()
+    assert hoeher.email == "hans@example.org"
+    # in der Oberfläche: Meldung statt Startpasswort
+    anmelden(client, verwalter)
+    passwort_vorher = hoeher.password
+    antwort = client.post(reverse("konten:passwort_zuruecksetzen", args=[hoeher.pk]), follow=True)
+    assert "Rechte, die Sie selbst nicht haben" in antwort.content.decode()
+    hoeher.refresh_from_db()
+    assert hoeher.password == passwort_vorher
