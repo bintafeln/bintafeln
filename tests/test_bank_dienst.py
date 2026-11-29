@@ -1,0 +1,250 @@
+"""Dienst „bank“ (ADR 0186) gegen ein nachgebautes AqBanking (``tests/bank/nachbau.py``):
+Einrichten, Freigabe in der App, Konten, Umsätze – und was nicht geht."""
+
+import importlib.util
+import json
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+PFAD = Path(__file__).resolve().parents[1] / "docker" / "bank" / "bank.py"
+NACHBAU = Path(__file__).resolve().parent / "bank" / "nachbau.py"
+SCHLUESSEL = "ein-langer-schluessel-nur-im-test"
+KENNUNG = "abcdefgh12345678"
+PIN = "geheim 1"
+
+
+@pytest.fixture
+def dienst(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location("bank_dienst", PFAD)
+    modul = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modul)
+    for name in ("aqhbci-tool4", "aqbanking-cli"):
+        (tmp_path / name).write_text(f'#!/bin/sh\nexec "{sys.executable}" "{NACHBAU}" "$@"\n')
+        (tmp_path / name).chmod(0o755)
+    monkeypatch.setattr(modul, "PROGRAMME", {"tool": str(tmp_path / "aqhbci-tool4"),
+                                             "cli": str(tmp_path / "aqbanking-cli")})  # fmt: skip
+    monkeypatch.setattr(modul, "DATEN", tmp_path / "daten")
+    monkeypatch.setattr(modul, "ZEITEN", {"freigabe": 3, "stille": 10})
+    modul.Anfrage.schluessel = SCHLUESSEL
+    server = ThreadingHTTPServer(("127.0.0.1", 0), modul.Anfrage)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    modul.adresse = f"http://127.0.0.1:{server.server_port}"
+    yield modul
+    server.shutdown()
+    server.server_close()
+
+
+def _post(dienst, pfad, schluessel=SCHLUESSEL, **daten):
+    anfrage = urllib.request.Request(  # noqa: S310
+        dienst.adresse + pfad, data=json.dumps(daten).encode(),
+        headers={"X-Bank-Schluessel": schluessel}, method="POST",
+    )  # fmt: skip
+    try:
+        with urllib.request.urlopen(anfrage, timeout=10) as antwort:  # noqa: S310
+            return antwort.status, json.loads(antwort.read())
+    except urllib.error.HTTPError as fehler:
+        return fehler.code, json.loads(fehler.read())
+
+
+def _warten(dienst, *staende, kennung=KENNUNG):
+    ende = time.monotonic() + 20
+    while time.monotonic() < ende:
+        _, stand = _post(dienst, "/stand", kennung=kennung)
+        if stand["stand"] in staende:
+            return stand
+        time.sleep(0.05)
+    raise AssertionError(f"Stand {staende} nicht erreicht: {stand}")
+
+
+def _einrichten(dienst, pin=PIN, **mehr):
+    daten = {"kennung": KENNUNG, "blz": "12345678", "adresse": "https://bank.example/fints",
+             "anmeldename": "muster", "pin": pin} | mehr  # fmt: skip
+    return _post(dienst, "/einrichten", **daten)
+
+
+def _eingerichtet(dienst):
+    assert _einrichten(dienst)[0] == 200
+    _warten(dienst, "fertig")
+    assert _post(dienst, "/konten", kennung=KENNUNG, verfahren="7946", pin=PIN)[0] == 200
+    _warten(dienst, "warte_auf_freigabe")
+    assert _post(dienst, "/freigegeben", kennung=KENNUNG)[0] == 200
+    return _warten(dienst, "fertig")
+
+
+def test_ohne_schluessel_geht_nichts(dienst):
+    assert _post(dienst, "/stand", schluessel="falsch", kennung=KENNUNG)[0] == 403
+    assert _post(dienst, "/einrichten", schluessel="", kennung=KENNUNG)[0] == 403
+
+
+def test_einrichten_nennt_die_tan_verfahren(dienst):
+    status, stand = _einrichten(dienst)
+    assert status == 200 and stand["stand"] == "laeuft"
+    stand = _warten(dienst, "fertig")
+    assert stand["ergebnis"]["verfahren"] == [
+        {"nummer": "6942", "name": "MTAN2 (mobile TAN) ZKA-ID=mobileTAN", "verfuegbar": False},
+        {"nummer": "7946", "name": "DECOUPLED (App-Freigabe) ZKA-ID=Decoupled", "verfuegbar": True},
+    ]
+    # Die PIN liegt nirgends: weder im Ordner des Zugangs noch in einer liegengebliebenen Datei
+    ordner = dienst.DATEN / KENNUNG
+    assert not any(
+        "geheim" in p.read_text(errors="ignore") for p in ordner.rglob("*") if p.is_file()
+    )
+    assert not list(Path("/dev/shm").glob("bank-*"))  # noqa: S108
+
+
+def test_falsche_pin_meldet_fehler_ohne_nummern(dienst):
+    _einrichten(dienst, pin="falsch")
+    stand = _warten(dienst, "fehler")
+    assert "PIN falsch" in stand["fehler"] and "1234567890" not in stand["fehler"]
+    assert stand["ergebnis"] == {}
+
+
+def test_konten_erst_nach_der_freigabe(dienst):
+    stand = _eingerichtet(dienst)
+    assert [k["id"] for k in stand["ergebnis"]["konten"]] == ["2", "3"]
+    assert stand["ergebnis"]["konten"][0] == {
+        "id": "2", "blz": "12345678", "nummer": "1111111",
+        "iban": "DE02120300000000202051", "art": "bank",
+    }  # fmt: skip
+    befehle = (dienst.DATEN / KENNUNG / "befehle.txt").read_text()
+    assert "setitanmode -u 1 -m 7946" in befehle
+    # das neuere Umsatzformat für jedes Konto, danach die Konten noch einmal
+    assert "addaccountflags -a 2 -f preferCamtDownload" in befehle
+    assert befehle.count("getaccounts -u 1") == 2
+
+
+def test_freigabe_bleibt_aus(dienst):
+    _einrichten(dienst)
+    _warten(dienst, "fertig")
+    _post(dienst, "/konten", kennung=KENNUNG, verfahren="7946", pin=PIN)
+    _warten(dienst, "warte_auf_freigabe")
+    stand = _warten(dienst, "fehler")  # ZEITEN["freigabe"] läuft ab
+    assert "nicht rechtzeitig" in stand["fehler"]
+
+
+def test_abbrechen_waehrend_der_freigabe(dienst):
+    _einrichten(dienst)
+    _warten(dienst, "fertig")
+    _post(dienst, "/konten", kennung=KENNUNG, verfahren="7946", pin=PIN)
+    _warten(dienst, "warte_auf_freigabe")
+    assert _post(dienst, "/freigegeben", kennung="zzzzzzzzzzzzzzzz")[0] == 400  # fremder Zugang
+    _post(dienst, "/abbrechen", kennung=KENNUNG)
+    assert _warten(dienst, "frei")["ergebnis"] == {}
+
+
+def test_umsaetze_nur_fuer_gewaehlte_konten(dienst):
+    _eingerichtet(dienst)
+    status, _ = _post(dienst, "/abrufen", kennung=KENNUNG, konten=["2"], ab="20261101", pin=PIN)
+    assert status == 200
+    stand = _warten(dienst, "fertig")
+    assert stand["ergebnis"]["umsaetze"] == {"2": [
+        {"datum": "12.11.2026", "betrag": "50.00", "name": "Erika Beispiel",
+         "iban": "DE89370400440532013000", "zweck": "Spende ab 20261101"},
+        {"datum": "13.11.2026", "betrag": "-12.50", "name": "Stadtwerke Musterstadt",
+         "iban": "", "zweck": "Abschlag November"},
+    ]}  # fmt: skip
+    befehle = (dienst.DATEN / KENNUNG / "befehle.txt").read_text()
+    assert "--aid=2" in befehle and "--aid=3" not in befehle
+    # abgeholt: Der Dienst vergisst die Umsätze
+    _post(dienst, "/fertig", kennung=KENNUNG)
+    assert _post(dienst, "/stand", kennung=KENNUNG)[1] == {
+        "stand": "frei", "schritt": "", "fehler": "", "art": "abrufen", "ergebnis": {},
+    }  # fmt: skip
+
+
+def test_unbekanntes_konto_wird_nicht_abgerufen(dienst):
+    _eingerichtet(dienst)
+    _post(dienst, "/abrufen", kennung=KENNUNG, konten=["9"], ab="20261101", pin=PIN)
+    assert "gibt es bei diesem Zugang nicht" in _warten(dienst, "fehler")["fehler"]
+
+
+def test_allein_wartet_nicht_auf_die_freigabe(dienst):
+    _eingerichtet(dienst)
+    (dienst.DATEN / KENNUNG / "freigabe").touch()
+    _post(dienst, "/abrufen", kennung=KENNUNG, konten=["2"], ab="20261101", pin=PIN, allein=True)
+    stand = _warten(dienst, "freigabe_noetig", "fertig", "fehler")
+    assert stand["stand"] == "freigabe_noetig" and "Freigabe" in stand["fehler"]
+    # mit jemandem am Bildschirm: warten, freigeben, Umsätze
+    _post(dienst, "/abrufen", kennung=KENNUNG, konten=["2"], ab="20261101", pin=PIN)
+    _warten(dienst, "warte_auf_freigabe")
+    _post(dienst, "/freigegeben", kennung=KENNUNG)
+    assert len(_warten(dienst, "fertig")["ergebnis"]["umsaetze"]["2"]) == 2
+
+
+def test_andere_rueckfrage_bricht_ab(dienst):
+    _eingerichtet(dienst)
+    (dienst.DATEN / KENNUNG / "rueckfrage").touch()
+    _post(dienst, "/abrufen", kennung=KENNUNG, konten=["2"], ab="20261101", pin=PIN)
+    assert "Unerwartete Rückfrage" in _warten(dienst, "fehler")["fehler"]
+
+
+def test_nur_ein_auftrag_je_zugang_und_zugaenge_getrennt(dienst):
+    _einrichten(dienst)
+    _warten(dienst, "fertig")
+    _post(dienst, "/konten", kennung=KENNUNG, verfahren="7946", pin=PIN)
+    _warten(dienst, "warte_auf_freigabe")
+    status, antwort = _post(
+        dienst, "/abrufen", kennung=KENNUNG, konten=["2"], ab="20261101", pin=PIN
+    )
+    assert status == 409 and "läuft schon" in antwort["fehler"]
+    # ein anderer Zugang ist davon unberührt und kennt die Konten des ersten nicht
+    andere = "zzzzzzzzzzzzzzzz"
+    assert _post(dienst, "/stand", kennung=andere)[1]["stand"] == "frei"
+    _post(dienst, "/abrufen", kennung=andere, konten=["2"], ab="20261101", pin=PIN)
+    assert _warten(dienst, "fehler", kennung=andere)["fehler"]
+    _post(dienst, "/abbrechen", kennung=KENNUNG)
+    _warten(dienst, "frei")
+
+
+def test_loeschen_entfernt_die_einstellungen(dienst):
+    _eingerichtet(dienst)
+    assert (dienst.DATEN / KENNUNG).is_dir()
+    assert _post(dienst, "/loeschen", kennung=KENNUNG)[0] == 200
+    assert not (dienst.DATEN / KENNUNG).exists()
+
+
+@pytest.mark.parametrize(("daten", "meldung"), [
+    ({"kennung": "../etc"}, "Kennung"),
+    ({"blz": "1234"}, "Bankleitzahl"),
+    ({"adresse": "http://bank.example/fints"}, "https://"),
+    ({"adresse": "https://bank.example/fints --pinfile=/etc/passwd"}, "https://"),
+    ({"anmeldename": "-n"}, "Anmeldename"),
+    ({"kunde": "--cfgdir=/tmp"}, "Kundennummer"),
+    ({"pin": ""}, "Es fehlt"),
+    ({"pin": "a\nb"}, "PIN"),
+])  # fmt: skip
+def test_einrichten_prueft_die_angaben(dienst, daten, meldung):
+    status, antwort = _einrichten(dienst, **daten)
+    assert status == 409 and meldung in antwort["fehler"]
+
+
+@pytest.mark.parametrize(("pfad", "daten", "meldung"), [
+    ("/konten", {"verfahren": "-m", "pin": PIN}, "TAN-Verfahren"),
+    ("/abrufen", {"konten": ["2; rm"], "ab": "20261101", "pin": PIN}, "Konten"),
+    ("/abrufen", {"konten": "2", "ab": "20261101", "pin": PIN}, "Konten"),
+    ("/abrufen", {"konten": ["2"], "ab": "gestern", "pin": PIN}, "Datum"),
+])  # fmt: skip
+def test_auftraege_pruefen_die_angaben(dienst, pfad, daten, meldung):
+    status, antwort = _post(dienst, pfad, kennung=KENNUNG, **daten)
+    assert status == 409 and meldung in antwort["fehler"]
+
+
+def test_ausgaben_lesen(dienst):
+    assert dienst.ohne_nummern("Konto 1234567 und 12345") == "Konto … und 12345"
+    assert dienst.konten_lesen("       \tBankcode\nKonto\tx\t1\t2\t3\t4\n") == []
+    assert dienst.umsaetze_lesen("kein Umsatz\n01.02.2026\t1.00\tA\tB\tZweck\tmit Tab\n") == [
+        {
+            "datum": "01.02.2026",
+            "betrag": "1.00",
+            "name": "A",
+            "iban": "B",
+            "zweck": "Zweck\tmit Tab",
+        }
+    ]

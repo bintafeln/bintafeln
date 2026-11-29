@@ -52,6 +52,8 @@ services:
       BINTAFELN_VERZEICHNIS_EMPFANG: ${BINTAFELN_VERZEICHNIS_EMPFANG:-false}
       # Gemeinsamer Schlüssel mit dem Dienst abruf (Abruf aus dem Vereinsportal, ADR 0127)
       BINTAFELN_ABRUF_SCHLUESSEL: ${BINTAFELN_ABRUF_SCHLUESSEL:-}
+      # Gemeinsamer Schlüssel mit dem Dienst bank (Kontoumsätze, ADR 0186)
+      BINTAFELN_BANK_SCHLUESSEL: ${BINTAFELN_BANK_SCHLUESSEL:-}
       POSTGRES_DB: ${POSTGRES_DB:-bintafeln}
       POSTGRES_USER: ${POSTGRES_USER:-bintafeln}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -157,7 +159,25 @@ services:
       ABRUF_SCHLUESSEL: ${BINTAFELN_ABRUF_SCHLUESSEL:-}
       TZ: ${BINTAFELN_ZEITZONE:-Europe/Berlin}
 
+  # Holt Kontoumsätze bei der Bank ab (Modul „Kontoumsätze“, ADR 0186). Enthält das freie
+  # Banking-Programm AqBanking und läuft nur, wenn die Tafel ihn einschaltet: COMPOSE_PROFILES=bank
+  # und BINTAFELN_BANK_SCHLUESSEL in der .env. Von außen nicht erreichbar; bintafeln spricht ihn
+  # im internen Netz an. Im Volume liegen nur die Einstellungen der Zugänge, nie eine PIN.
+  bank:
+    profiles: ["bank"]
+    build: docker/bank
+    image: ${COMPOSE_PROJECT_NAME:-bintafeln}-bank:lokal
+    restart: unless-stopped
+    mem_limit: 256m  # Speicherobergrenze (ADR 0111)
+    init: true
+    environment:
+      BANK_SCHLUESSEL: ${BINTAFELN_BANK_SCHLUESSEL:-}
+      TZ: ${BINTAFELN_ZEITZONE:-Europe/Berlin}
+    volumes:
+      - bank-daten:/daten
+
 volumes:
+  bank-daten:
   db-daten:
   static:
   media:

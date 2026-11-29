@@ -30,6 +30,9 @@ VERZEICHNIS_EMPFANG = umgebung.schalter("BINTAFELN_VERZEICHNIS_EMPFANG", False)
 # Dienst „abruf“ für das Vereinsportal (ADR 0127); ohne Schlüssel gibt es nur das Hochladen
 ABRUF_URL = umgebung.text("BINTAFELN_ABRUF_URL", "http://abruf:8700")
 ABRUF_SCHLUESSEL = umgebung.text("BINTAFELN_ABRUF_SCHLUESSEL", "")
+# Dienst „bank“ für die Kontoumsätze (ADR 0186); ohne Schlüssel gibt es das Modul nicht
+BANK_URL = umgebung.text("BINTAFELN_BANK_URL", "http://bank:8701")
+BANK_SCHLUESSEL = umgebung.text("BINTAFELN_BANK_SCHLUESSEL", "")
 
 if PRODUKTION:
     ALLOWED_HOSTS = umgebung.liste("DJANGO_ALLOWED_HOSTS", [DOMAIN])
