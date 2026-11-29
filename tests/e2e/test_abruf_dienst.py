@@ -199,7 +199,7 @@ function dialog() {
   rahmen().innerHTML = '<h2>Spalten anpassen</h2>' + Object.entries(abschnitte).map(([a, namen]) =>
     '<div class="columnGroup"><div class="columnGroup__header" onclick="auf(this)">' + a
     + '</div><div class="columnGroup__content" style="display:none">'
-    + namen.map(n => '<div class="mat-mdc-tooltip-trigger column'
+    + namen.map(n => '<div class="mat-mdc-tooltip-trigger mat-mdc-tooltip-disabled column'
       + (wahl.includes(n) ? '' : ' column--inactive') + '" style="position:relative">'
       + (VERDECKT ? '<div style="position:absolute;inset:0;z-index:5"></div>' : '')
       + '<mat-icon onclick="um(this.parentElement)"'

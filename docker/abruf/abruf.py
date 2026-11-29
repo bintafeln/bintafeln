@@ -633,9 +633,10 @@ DOWNLOADCENTER = '[pendo-id="global-toolbar-btn-action-center"]'
 KOPF = """() => [...document.querySelectorAll('.ag-header-cell-text, th')]
     .map(e => (e.innerText || e.textContent || '').replace(/\\s+/g, ' ').trim()).filter(Boolean)"""
 # Dialog „Spalten anpassen“: Jede Spalte ist dort ein Baustein „column“ mit dem Namen darin;
-# ausgeschaltete tragen „inactive“ in der Klasse. Die genannten Spalten werden gesucht und
-# nummeriert. Ergebnis je Spalte: ob es sie gibt, ob sie aus ist, und ein Bauplan für die
-# Fehlersuche – nur Bausteine und Klassen, keine Inhalte.
+# ausgeschaltete tragen „column--inactive“ in der Klasse (nicht jedes „disabled“ zählt: der
+# Baustein trägt auch „mat-mdc-tooltip-disabled“, ob die Spalte an ist oder nicht). Die
+# genannten Spalten werden gesucht und nummeriert. Ergebnis je Spalte: ob es sie gibt, ob sie
+# aus ist, und ein Bauplan für die Fehlersuche – nur Bausteine und Klassen, keine Inhalte.
 DIALOG_SPALTEN = """namen => {
     const norm = t => (t || '').replace(/\\s+/g, ' ').trim().toLowerCase();
     const rahmen = document.querySelector('.cdk-overlay-container') || document.body;
@@ -660,7 +661,7 @@ DIALOG_SPALTEN = """namen => {
         const symbol = ziel.querySelector('mat-icon');
         const zeichen = symbol ? ' [Symbol: ' + ((symbol.textContent || '').trim().slice(0, 30)
             || symbol.getAttribute('svgicon') || symbol.getAttribute('fonticon') || '?') + ']' : '';
-        return {name, nr, da: true, aus: /inactive|disabled|hidden/i.test(klasse(ziel)),
+        return {name, nr, da: true, aus: /(^|\\s|-)inactive(\\s|$)/i.test(klasse(ziel)),
                 bau: bau(innen) + ' [im Baustein: ' + kinder + ']' + zeichen
                     + (t.length > 1 ? ' [' + t.length + ' Treffer, ' + zu_sehen.length
                         + ' zu sehen]' : '')};
@@ -669,7 +670,7 @@ DIALOG_SPALTEN = """namen => {
 # … ist die Spalte (noch) ausgeschaltet?
 DIALOG_AUS = """nr => {
     const ziel = document.querySelector('[data-abruf-spalte="' + nr + '"]');
-    return !!ziel && /inactive|disabled|hidden/i.test(
+    return !!ziel && /(^|\\s|-)inactive(\\s|$)/i.test(
         typeof ziel.className === 'string' ? ziel.className : '');
 }"""
 # … den Abschnitt aufklappen, in dem die Spalte steht (Klick auf seine Überschrift)
