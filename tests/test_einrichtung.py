@@ -62,10 +62,9 @@ def test_einrichtung_prueft_passwoerter(client):
     assert not get_user_model().objects.exists()
 
 
-def test_einrichtung_benutzername_vergeben(client, django_user_model):
+def test_einrichtung_zu_sobald_es_ein_konto_gibt(client, django_user_model):
     django_user_model.objects.create_user(username="Erste", password="x")
-    antwort = client.post(reverse("core:einrichtung"), DATEN)
-    assert "bereits vergeben" in antwort.content.decode()
+    assert client.post(reverse("core:einrichtung"), DATEN).status_code == 404
 
 
 def test_zweiter_check_in_transaktion(client, monkeypatch):
@@ -78,3 +77,26 @@ def test_zweiter_check_in_transaktion(client, monkeypatch):
     antwort = client.post(reverse("core:einrichtung"), DATEN)
     assert antwort.status_code == 404
     assert not get_user_model().objects.filter(username="erste").exists()
+
+
+def test_einrichtung_bleibt_zu_wenn_das_erste_konto_gesperrt_ist(client, admin):
+    """Die Ersteinrichtung öffnet sich nicht wieder, nur weil das zuerst angelegte Konto gesperrt
+    wurde – sonst könnte jeder Besucher einen neuen Admin anlegen."""
+    admin.is_active = False
+    admin.save(update_fields=["is_active"])
+    assert client.get(reverse("core:einrichtung")).status_code == 404
+    assert client.post(reverse("core:einrichtung"), DATEN).status_code == 404
+    assert not get_user_model().objects.filter(username="erste").exists()
+    assert client.get("/").url != reverse("core:einrichtung")
+
+
+def test_admin_rolle_nicht_selbst_nehmen_ueber_das_adressbuch(django_user_model):
+    from django.contrib.auth.models import Group
+
+    from apps.konten import rollen, verwaltung
+
+    zweite = django_user_model.objects.create_user(username="zweite", password="x")
+    zweite.groups.add(Group.objects.get(name=rollen.ADMIN))
+    with pytest.raises(verwaltung.VerwaltungsFehler):
+        verwaltung.rollen_setzen(zweite, zweite, [])
+    assert rollen.ist_admin(zweite)

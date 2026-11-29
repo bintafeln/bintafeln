@@ -177,6 +177,9 @@ def rollen_setzen(verwalter, konto, rollen_namen) -> None:
     _pruefen(verwalter, konto)
     if set(rollen_namen) - set(vergebbare_rollen(verwalter)):
         raise VerwaltungsFehler("Diese Rolle dürfen Sie nicht vergeben.")
+    selbst = konto.pk == verwalter.pk and not konto.is_superuser
+    if selbst and rollen.ADMIN not in rollen_namen and ist_admin(konto):
+        raise VerwaltungsFehler("Sie können sich die Admin-Rolle nicht selbst nehmen.")
     _rollen_setzen(verwalter, konto, rollen_namen)
     helfer_kennzeichnen(konto)
 
