@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from apps.antraege import auskunft
 from apps.antraege.models import Antrag
-from apps.core import geheimnis
+from apps.core import geheimnis, listenexport
 from apps.core.models import MailEinstellungen, TafelEinstellungen
 from apps.konten import rollen
 from apps.kunden.models import Haushalt, Person, Zusatzfeld
@@ -864,8 +864,10 @@ def test_export_csv_pdf_und_mail(modul_an, admin_client, mailserver):
     assert pdf["Content-Type"] == "application/pdf"
     # E-Mail mit PDF und CSV im Anhang
     antwort = admin_client.get(
-        reverse("warteliste:export"), {"aktion": "mail", "email": "buero@example.org"}
-    )
+        reverse("warteliste:export"),
+        {"aktion": "mail", "email": "buero@example.org",
+         "marke": listenexport.mail_marke(admin_client.session.session_key)},
+    )  # fmt: skip
     assert antwort.status_code == 302
     assert django_mail.outbox and django_mail.outbox[0].to == ["buero@example.org"]
     assert len(django_mail.outbox[0].attachments) == 2
