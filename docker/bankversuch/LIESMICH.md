@@ -23,7 +23,8 @@ docker run -it --rm bankversuch
 
 Das Skript fragt nach Bankleitzahl, FinTS-Adresse (mit Vorschlag), Anmeldename und – verdeckt –
 nach der Online-Banking-PIN. Verlangt die Bank eine Freigabe, bestätigen Sie sie in der
-Banking-App. Am Ende steht eine **Zusammenfassung**: Programmversion, angebotene TAN-Verfahren, ob
+Banking-App. Laufen über den Zugang mehrere Konten, fragt es nach der Kontonummer des Kontos, das
+abgerufen werden soll – die anderen fragt es dann nicht ab. Am Ende steht eine **Zusammenfassung**: Programmversion, angebotene TAN-Verfahren, ob
 die Schritte geklappt haben und wie viele Buchungen kamen. Inhalte der Umsätze zeigt es nicht,
 längere Ziffernfolgen sind durch „…“ ersetzt.
 
