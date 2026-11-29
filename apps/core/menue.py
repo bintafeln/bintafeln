@@ -331,7 +331,6 @@ def menue(request) -> list[dict]:
             ("einstellungen.tafel", _eintrag("Speicher und Fotos", "core:speicher")),
             ("einstellungen.rollen",
              _eintrag("Anmeldung und Zwei-Faktor", "konten:anmelde_einstellungen")),
-            *([(None, _eintrag("Django-Verwaltung", "admin:index"))] if b.is_staff else []),
         ],
     }  # fmt: skip
     for gruppe, eintraege in modul_einstellungen:

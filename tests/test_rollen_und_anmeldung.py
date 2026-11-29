@@ -55,10 +55,12 @@ def test_weiterleitung_nur_auf_eigene_seiten(client, admin):
     assert antwort.url == "/einstellungen/"
 
 
-def test_admin_login_nutzt_eigene_anmeldung(client, admin):
-    antwort = client.get("/admin/login/?next=/admin/")
-    assert antwort.status_code == 302
-    assert antwort.url.startswith(reverse("konten:anmelden"))
+def test_django_verwaltung_gibt_es_nicht(client, admin_client):
+    """„/admin/“ ist entfernt: Die Django-Verwaltung umginge Papierkorb, Protokoll und die
+    Zuordnung zu Ausgabestellen."""
+    for pfad in ("/admin/", "/admin/login/", "/admin/konten/benutzer/"):
+        assert admin_client.get(pfad).status_code == 404
+        assert client.get(pfad).status_code == 404
 
 
 def test_zwei_faktor_wenn_geraet_eingerichtet(client, admin):

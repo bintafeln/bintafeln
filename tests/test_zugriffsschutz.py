@@ -190,8 +190,6 @@ def test_ohne_rechte_kein_zugriff(admin, alle_module, django_user_model, anmelde
     assert not offen, "Ohne Rechte nicht mit 403 gesperrt:\n" + "\n".join(offen)
 
 
-def test_django_verwaltung_nur_fuer_admins(client, admin, alle_module, django_user_model, anmelden):
-    assert client.get("/admin/").status_code == 302
-    konto = django_user_model.objects.create_user(username="ohne", password="Sicher-genug-123")
-    antwort = anmelden(Client(), konto).get("/admin/")
-    assert antwort.status_code == 302 and "login" in antwort["Location"]
+def test_django_verwaltung_ist_entfernt(client, admin, alle_module, anmelden):
+    assert client.get("/admin/").status_code == 404
+    assert anmelden(Client(), admin).get("/admin/").status_code == 404
