@@ -215,7 +215,7 @@ class AdresseForm(forms.ModelForm):
         from apps.konten import verwaltung
 
         konto = self.instance.konto if self.instance.konto_id else self.cleaned_data.get("konto")
-        return konto is None or verwaltung.darf_bearbeiten(self.verwalter, konto)
+        return konto is None or verwaltung.darf_zugang_aendern(self.verwalter, konto)
 
     def clean_email(self):
         return email_pruefen(self, self.email_aenderbar())
