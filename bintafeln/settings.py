@@ -96,6 +96,7 @@ MIDDLEWARE = [
     "django_otp.middleware.OTPMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.core.middleware.KopfzeilenMiddleware",
     "auditlog.middleware.AuditlogMiddleware",
     "apps.konten.middleware.HtmxAnmeldeMiddleware",
     "apps.core.middleware.EinrichtungMiddleware",

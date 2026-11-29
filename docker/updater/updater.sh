@@ -42,10 +42,14 @@ zeit() {
 }
 
 # schreiben DATEI: stdin vollständig ersetzen (erst schreiben, dann umbenennen)
+# In den Ordner schreibt auch bintafeln selbst. Deshalb nie einer vorhandenen Datei oder einer
+# Verknüpfung folgen: erst entfernen, dann nur neu anlegen (set -C), dann umbenennen.
 schreiben() {
-    cat > "$BETRIEB/.$1.tmp"
-    chmod 644 "$BETRIEB/.$1.tmp"
-    mv "$BETRIEB/.$1.tmp" "$BETRIEB/$1"
+    tmp="$BETRIEB/.$1.tmp"
+    rm -f "$tmp"
+    ( set -C; cat > "$tmp" ) || return 1
+    chmod 644 "$tmp"
+    mv -f "$tmp" "$BETRIEB/$1"
 }
 
 status_setzen() {
@@ -202,8 +206,12 @@ auftrag_annehmen() {
         log "Auftrag für $version verworfen: Es läuft schon ein Update."
         return 0
     fi
-    if ! echo "$version" | grep -Eq "$VERSIONSMUSTER" \
-        || ! git -C "$PROJEKT" rev-parse --quiet --verify "refs/tags/$version" > /dev/null; then
+    if ! echo "$version" | grep -Eq "$VERSIONSMUSTER"; then
+        # sieht nicht wie eine Version aus: die Angabe nicht in den Stand schreiben
+        status_setzen fehler "" "$(zeit)" "$(zeit)" "Die angeforderte Version gibt es nicht."
+        return 0
+    fi
+    if ! git -C "$PROJEKT" rev-parse --quiet --verify "refs/tags/$version" > /dev/null; then
         status_setzen fehler "$version" "$(zeit)" "$(zeit)" "Die Version $version gibt es nicht."
         return 0
     fi
@@ -213,7 +221,7 @@ auftrag_annehmen() {
 
 dienst() {
     mkdir -p "$BETRIEB"
-    chmod 777 "$BETRIEB"
+    chmod 1777 "$BETRIEB"
     log "Dienst läuft: nimmt Updates aus bintafeln an (Einstellungen → Update)."
     # Ein Update, das bei einem Neustart des Servers abgebrochen wurde
     if [ "$(status_wert zustand)" = laeuft ] && ! lauf_aktiv; then

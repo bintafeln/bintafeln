@@ -122,3 +122,13 @@ def test_ausfuehren_ohne_bestaetigung_loescht_nichts(admin_client):
     )
     assert antwort.status_code == 302
     assert Haushalt.objects.exists()
+
+
+def test_kopfzeilen_fuer_angemeldete_und_csp(client, admin_client, admin):
+    """Seiten für Angemeldete merkt sich der Browser nicht; die Content-Security-Policy setzt nur
+    durch, was nichts stört, die strengere Regel läuft im Meldemodus."""
+    seite = admin_client.get(reverse("konten:mein_konto"))
+    assert seite["Cache-Control"] == "no-store"
+    assert seite["Content-Security-Policy"] == "base-uri 'self'; object-src 'none'"
+    assert "default-src 'self'" in seite["Content-Security-Policy-Report-Only"]
+    assert "Content-Security-Policy" in client.get(reverse("konten:anmelden"))

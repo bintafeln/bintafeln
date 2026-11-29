@@ -491,6 +491,13 @@ class FernsicherungForm(forms.Form):
     def clean(self):
         d = super().clean()
         art = d.get("art")
+        if art == "block" and not d.get("entfernen") and d.get("konfig", "").strip():
+            from apps.core import rclone
+
+            try:
+                rclone.block_pruefen(d["konfig"])
+            except ValueError as fehler:
+                self.add_error("konfig", str(fehler))
         if art in ("", "block") or d.get("entfernen"):
             return d
         pflicht = {"sftp": ("sftp_host", "sftp_user"), "webdav": ("dav_url", "dav_user"),
