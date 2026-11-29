@@ -61,7 +61,7 @@ def ansehen(request, pk):
                                kundennummer=eintrag.kundennummer,
                                besondere_kategorie=True)  # fmt: skip
     return render(request, "core/papierkorb_eintrag.html", {
-        "eintrag": eintrag, "inhalt": papierkorb.inhalt(eintrag), "details": details,
+        "eintrag": eintrag, "inhalt": papierkorb.inhalt(eintrag, request.user), "details": details,
     })  # fmt: skip
 
 

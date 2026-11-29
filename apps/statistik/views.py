@@ -1,6 +1,5 @@
 """Seite Statistik (ADR 0036): Kennzahlen und Diagramme, je Abschnitt als Tabelle und CSV."""
 
-import csv
 import datetime as dt
 
 from django.contrib import messages
@@ -8,6 +7,7 @@ from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
+from apps.core import listenexport
 from apps.core.pdf import pdf_antwort
 from apps.konten import rollen
 from apps.kunden import zugang
@@ -490,7 +490,7 @@ def uebersicht(request):
                 f'attachment; filename="statistik-{teil["id"]}-{z.von}-{z.bis}.csv"'
             )
             antwort.write("﻿")
-            schreiber = csv.writer(antwort, delimiter=";")
+            schreiber = listenexport.schreiber(antwort)
             schreiber.writerow(teil["kopf"])
             schreiber.writerows(teil["zeilen"])
             return antwort
@@ -559,7 +559,7 @@ def verband(request):
         antwort = HttpResponse(content_type="text/csv; charset=utf-8")
         antwort["Content-Disposition"] = f'attachment; filename="{name}.csv"'
         antwort.write("﻿")
-        schreiber = csv.writer(antwort, delimiter=";")
+        schreiber = listenexport.schreiber(antwort)
         for f in fragen:
             schreiber.writerow([f"{f.nummer} {f.text}"])
             schreiber.writerow(f.kopf)

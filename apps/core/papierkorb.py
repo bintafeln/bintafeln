@@ -165,17 +165,44 @@ def sichtbar(benutzer, eintraege=None):
     return eintraege
 
 
-def inhalt(eintrag: PapierkorbEintrag) -> list[dict]:
-    """Zum Ansehen: je Datensatz Art und Felder mit lesbaren Namen."""
+# Was zur Anmeldung gehört, zeigt die Ansicht nie – auch als Prüfsumme nicht: Passwort,
+# Zwei-Faktor-Schlüssel, Notfallcodes, PIN, verschlüsselte Zugangsdaten.
+_GEHEIME_FELDER = {"password", "key", "token", "pin", "pin_hash"}
+_GEHEIME_TEILE = ("geheim", "verschluesselt", "secret", "passwort")
+VERBORGEN = "(wird nicht angezeigt)"
+
+
+def _geheim(modell: str, feld: str) -> bool:
+    return (
+        modell.startswith("otp_")
+        or feld in _GEHEIME_FELDER
+        or any(teil in feld for teil in _GEHEIME_TEILE)
+    )
+
+
+def inhalt(eintrag: PapierkorbEintrag, benutzer=None) -> list[dict]:
+    """Zum Ansehen: je Datensatz Art und Felder mit lesbaren Namen. Angaben zur Anmeldung bleiben
+    verborgen; Personaldaten (Verträge, Stunden, Abwesenheiten) sieht nur, wer sie auch sonst
+    sehen darf (``benutzer``)."""
+    from apps.konten import rollen
+
+    personal = benutzer is None or rollen.hat_recht(benutzer, "personal.sehen")
     ergebnis = []
     for d in eintrag.daten:
         try:
             meta = apps.get_model(d["model"])._meta
         except LookupError:
             meta = None
+        if not personal and d["model"].startswith("personal."):
+            art = str(meta.verbose_name) if meta else d["model"]
+            ergebnis.append({"art": art, "pk": d["pk"], "felder": [("Inhalt", VERBORGEN)]})
+            continue
         felder = []
         for name, wert in d["fields"].items():
             if wert in ("", None, [], {}):
+                continue
+            if _geheim(d["model"], name):
+                felder.append((name[:1].upper() + name[1:], VERBORGEN))
                 continue
             try:
                 feld = meta.get_field(name) if meta else None

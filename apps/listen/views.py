@@ -1,4 +1,3 @@
-import csv
 import io
 
 from django.contrib import messages
@@ -11,7 +10,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from reportlab.lib.pagesizes import A4, landscape
 
-from apps.core import papierkorb
+from apps.core import listenexport, papierkorb
 from apps.core.pdf import Pdf, im_fenster, pdf_antwort
 from apps.konten import rollen
 from apps.kunden.export import waehlbare_tage
@@ -223,7 +222,7 @@ def _summentabelle(e) -> tuple[list, list]:
 
 def _csv(e, nur_summen: bool, mit_gruppe: bool) -> str:
     puffer = io.StringIO()
-    w = csv.writer(puffer, delimiter=";", lineterminator="\r\n")
+    w = listenexport.schreiber(puffer, lineterminator="\r\n")
     if nur_summen:
         kopf, zeilen = _summentabelle(e)
         w.writerows([kopf, *zeilen])

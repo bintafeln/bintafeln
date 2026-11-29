@@ -1,7 +1,5 @@
 """Sonderaktionen verwalten (Admin, Büro). Eingetragen wird am Einlass (views.py)."""
 
-import csv
-
 from django.contrib import messages
 from django.db.models import Count, Sum
 from django.http import HttpResponse
@@ -12,7 +10,7 @@ from django.views.decorators.http import require_POST
 
 from apps.ausgabe.forms import SonderaktionForm
 from apps.ausgabe.models import Sonderaktion
-from apps.core import papierkorb
+from apps.core import listenexport, papierkorb
 from apps.konten import rollen
 
 buero = rollen.recht_erforderlich("sonderaktionen.verwalten")
@@ -78,7 +76,7 @@ def _csv(aktion, teilnahmen):
     antwort = HttpResponse(content_type="text/csv; charset=utf-8")
     antwort["Content-Disposition"] = f'attachment; filename="sonderaktion-{aktion.pk}.csv"'
     antwort.write("﻿")  # damit Tabellenprogramme Umlaute richtig lesen
-    schreiber = csv.writer(antwort, delimiter=";")
+    schreiber = listenexport.schreiber(antwort)
     schreiber.writerow(["kundennummer", "auswahl", "menge", "datum", "ausgabestelle", "von"])
     for t in teilnahmen:
         schreiber.writerow([

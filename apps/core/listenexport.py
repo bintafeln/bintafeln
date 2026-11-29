@@ -7,6 +7,7 @@ heraus – praktisch für Tablets, auf denen sich CSV nicht öffnen lässt.
 
 import csv
 import io
+import re
 
 from django.contrib import messages
 from django.http import HttpResponse
@@ -95,7 +96,7 @@ def _mailen(titel: str, basisname: str, csv_text: str, ziel: str, ohne_spalten=(
     pdf = pdf_aus_csv(titel, csv_text, ohne_spalten, reihenfolge, leer)
     anhaenge = [
         (f"{basisname}.pdf", pdf, "application/pdf"),
-        (f"{basisname}.csv", csv_text.encode("utf-8"), "text/csv"),
+        (f"{basisname}.csv", csv_entschaerfen(csv_text).encode("utf-8"), "text/csv"),
     ]
     mail.senden(
         f"{titel} aus bintafeln",
@@ -104,6 +105,47 @@ def _mailen(titel: str, basisname: str, csv_text: str, ziel: str, ohne_spalten=(
         anhaenge=anhaenge,
         art="export",
     )
+
+
+# Tabellenprogramme führen Zellen, die mit = + - @ beginnen, als Formel aus. Freitext (Namen,
+# Notizen, Angaben aus dem öffentlichen Antrag) bekommt deshalb ein Hochkomma davor; Zahlen und
+# Telefonnummern bleiben, wie sie sind.
+_FORMEL = ("=", "+", "-", "@", "\t", "\r")
+_ZAHL = re.compile(r"^[+-]?[\d\s.,/()-]*(€|%)?$")
+
+
+def zelle(wert):
+    """Eine Zelle für die CSV-Datei entschärfen (siehe oben)."""
+    if isinstance(wert, str) and wert.startswith(_FORMEL) and not _ZAHL.match(wert):
+        return "'" + wert
+    return wert
+
+
+class _Schreiber:
+    def __init__(self, ziel, **optionen):
+        self._innen = csv.writer(ziel, **{"delimiter": ";", **optionen})
+
+    def writerow(self, zeile):
+        return self._innen.writerow([zelle(w) for w in zeile])
+
+    def writerows(self, zeilen):
+        for zeile in zeilen:
+            self.writerow(zeile)
+
+
+def schreiber(ziel, **optionen):
+    """``csv.writer`` mit Semikolon, der jede Zelle entschärft – für alle CSV-Exporte."""
+    return _Schreiber(ziel, **optionen)
+
+
+def csv_entschaerfen(csv_text: str) -> str:
+    """Einen fertigen CSV-Text (Semikolon) entschärfen, ohne ihn sonst zu verändern."""
+    ende = "\r\n" if "\r\n" in csv_text else "\n"
+    puffer = io.StringIO()
+    schreiber(puffer, lineterminator=ende).writerows(
+        csv.reader(io.StringIO(csv_text, newline=""), delimiter=";")
+    )
+    return puffer.getvalue()
 
 
 def ausliefern(request, titel: str, basisname: str, csv_text: str, weiter: str = "/",
@@ -130,6 +172,6 @@ def ausliefern(request, titel: str, basisname: str, csv_text: str, weiter: str =
             except mail.MailFehler as fehler:
                 messages.error(request, f"E-Mail nicht gesendet: {fehler}")
         return redirect(wohin)
-    antwort = HttpResponse(csv_text, content_type="text/csv; charset=utf-8")
+    antwort = HttpResponse(csv_entschaerfen(csv_text), content_type="text/csv; charset=utf-8")
     antwort["Content-Disposition"] = f'attachment; filename="{basisname}.csv"'
     return antwort

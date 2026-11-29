@@ -1,12 +1,11 @@
 """Statistik der Touren (ADR 0157): Kennzahlen und Abschnitte mit Grafik, Tabelle und CSV."""
 
-import csv
-
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 
+from apps.core import listenexport
 from apps.konten import rollen
 from apps.touren import statistik
 from apps.touren.models import TourenEinstellungen
@@ -26,7 +25,7 @@ def uebersicht(request):
         antwort = HttpResponse(content_type="text/csv; charset=utf-8")
         antwort["Content-Disposition"] = f'attachment; filename="touren-{teil["id"]}-{jahr}.csv"'
         antwort.write("﻿")
-        schreiber = csv.writer(antwort, delimiter=";")
+        schreiber = listenexport.schreiber(antwort)
         schreiber.writerow(teil["kopf"])
         schreiber.writerows(teil["zeilen"])
         return antwort

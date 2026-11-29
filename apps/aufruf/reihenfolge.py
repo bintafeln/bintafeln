@@ -9,13 +9,12 @@ Nach Abschluss des Tages verschickt ``bei_abschluss()`` die Datei einmal per Mai
 Aufruf-Einstellungen hinterlegte Adresse (``AufrufEinstellungen.reihenfolge_mail``).
 """
 
-import csv
 import io
 import logging
 
 from apps.aufruf.ablauf import norm
 from apps.aufruf.models import AufrufEinstellungen, AufrufTag
-from apps.core import mail
+from apps.core import listenexport, mail
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +47,7 @@ def zeilen(tag: AufrufTag) -> list[dict]:
 def csv_text(tag: AufrufTag) -> str:
     puffer = io.StringIO()
     puffer.write("﻿")  # BOM, damit Excel/LibreOffice Umlaute richtig lesen
-    schreiber = csv.writer(puffer, delimiter=";")
+    schreiber = listenexport.schreiber(puffer)
     schreiber.writerow(KOPF)
     for z in zeilen(tag):
         schreiber.writerow([
