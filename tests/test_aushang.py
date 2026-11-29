@@ -1,6 +1,7 @@
 """Modul Aushang-Monitore (ADR 0080). Alle Namen sind erfunden (Beispieldaten der Module)."""
 
 import datetime as dt
+import re
 
 import pytest
 from django.test import Client
@@ -412,7 +413,9 @@ def test_fortschritt_ohne_aufruf_abgeholt_von_erwartet(ausgabe, heute, admin_cli
     html = Client().get(reverse("aushang:anzeige", args=[aushang.schluessel])).content.decode()
     assert '<span class="monitor-fertig">2</span>' in html and "von</span> 5" in html
     assert "da gewesen" in html and "data-schnell" in html and "Mitte" in html
-    assert "701" not in html  # keine Kundennummern
+    # keine Kundennummern – als eigene Zahl gesucht, weil die Ziffern zufällig auch im langen
+    # Schlüssel der Geräte-Adresse stehen können
+    assert not re.search(r"(?<![A-Za-z0-9_-])701(?![A-Za-z0-9_-])", html)
     assert "aushang-qr" not in html  # kein QR-Code: nichts zu ändern
 
 
