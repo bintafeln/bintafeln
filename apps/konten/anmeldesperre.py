@@ -28,9 +28,10 @@ def ist_gesperrt(benutzername: str) -> bool:
 
 def fehlversuch(benutzername: str) -> None:
     """Ein falsches Passwort zählen; die Zählung verfällt nach der eingestellten Sperrdauer."""
+    # Nicht ``cache.incr``: Das schriebe den Zähler mit der Vorgabe-Dauer des Caches (5 Minuten)
+    # zurück statt mit der eingestellten Sperrdauer.
     schluessel = _schluessel(benutzername)
-    cache.add(schluessel, 0, _grenzen()[1] * 60)
-    cache.incr(schluessel)
+    cache.set(schluessel, (cache.get(schluessel) or 0) + 1, _grenzen()[1] * 60)
 
 
 def aufheben(benutzername: str) -> None:
