@@ -88,6 +88,13 @@ class DankForm(forms.Form):
         "statt sie dort zu versenden. Sonst genügen die Bestätigungen aus bintafeln – mit beiden "
         "Haken kann ein Spender bei von Hand hochgeladenen Belegen zwei Bescheinigungen bekommen.",
     )  # fmt: skip
+    beidseitig = forms.BooleanField(
+        label="Für beidseitigen Druck: jedes Schreiben beginnt auf einem neuen Blatt",
+        required=False,
+        help_text="Fügt im PDF Leerseiten ein, damit beim beidseitigen Drucken keine "
+        "Bescheinigung auf der Rückseite des Briefs landet und kein Brief auf der Rückseite "
+        "des vorigen Spenders. Für einseitigen Druck ohne Haken lassen.",
+    )
     mail = forms.BooleanField(
         label="Spender mit E-Mail-Einwilligung per E-Mail anschreiben (Anlagen als PDF)",
         required=False, help_text="Die übrigen bekommen einen Brief.",
