@@ -449,3 +449,157 @@ def test_auskunft_nennt_den_zugang_ohne_pin(kasse, bank, pdf_text):
     text = pdf_text(antwort)
     assert "Bankzugang für Kontoumsätze" in text and "Musterbank" in text
     assert "PIN verschlüsselt gespeichert" in text and PIN not in text
+
+
+# --- Als Spende übernehmen (ADR 0188) ------------------------------------------------------------
+
+
+@pytest.fixture
+def eingang(kasse, bank, recht_geben):
+    recht_geben(rollen.BUERO, "spenden.erfassen", "spenden.sehen", "adressen.bearbeiten")
+    zugang = _eingerichtet(kasse, bank)
+    bank.umsaetze = {"2": [UMSAETZE["2"][0]]}
+    ablauf.abrufen(zugang, "karla", PIN)
+    ablauf.fortschreiben(zugang)
+    return Umsatz.objects.get()
+
+
+def _adresse(**werte):
+    from apps.adressen.models import Adresse
+
+    return Adresse.objects.create(**({"art": "person", "vorname": "Erika", "nachname": "Beispiel",
+                                      "plz": "54321", "ort": "Beispieldorf"} | werte))  # fmt: skip
+
+
+def test_als_spende_mit_vorschlag_aus_dem_adressbuch(kasse, eingang):
+    from apps.spenden.models import Spende
+
+    erika = _adresse()
+    _adresse(vorname="Max", nachname="Muster")
+    seite = reverse("bank:spende", args=[eingang.pk])
+    assert seite in kasse.get(reverse("bank:umsaetze")).content.decode()
+    html = kasse.get(seite).content.decode()
+    assert "Erika Beispiel" in html and "Max Muster" not in html and "50,00 €" in html
+    assert "Max Muster" in kasse.get(seite + "?q=muster").content.decode()
+    assert "Bitte einen Spender wählen" in kasse.post(seite, {}).content.decode()
+    antwort = kasse.post(seite, {"adresse": erika.pk})
+    assert antwort.url == reverse("bank:umsaetze")
+    spende = Spende.objects.get()
+    assert (spende.adresse, spende.betrag, spende.datum, spende.art, spende.zahlungsweg) == (
+        erika, Decimal("50.00"), dt.date(2026, 11, 12), "geld", "Überweisung")  # fmt: skip
+    assert spende.zweck == "Spende" and spende.eingetragen_von == "karla"
+    eingang.refresh_from_db()
+    assert eingang.stand == "spende" and eingang.spende == spende
+    # erledigt: nicht noch einmal, und nicht mehr von Hand umzustellen
+    kasse.post(seite, {"adresse": erika.pk})
+    kasse.post(reverse("bank:umsatz", args=[eingang.pk]), {"stand": "offen"})
+    eingang.refresh_from_db()
+    assert Spende.objects.count() == 1 and eingang.stand == "spende"
+    html = kasse.get(reverse("bank:umsaetze") + "?stand=spende").content.decode()
+    assert reverse("spenden:bearbeiten", args=[spende.pk]) in html and seite not in html
+
+
+def test_vorhandene_spende_wird_zugeordnet_statt_doppelt_angelegt(kasse, eingang):
+    from apps.spenden.models import Spende
+
+    erika = _adresse()
+    # dieselbe Spende kam schon über ein anderes Programm herein, zwei Tage später gebucht
+    vorhanden = Spende.objects.create(adresse=erika, datum=dt.date(2026, 11, 14), betrag=50,
+                                      belegnummer="000123", fremdbeleg="offen")  # fmt: skip
+    Spende.objects.create(adresse=erika, datum=dt.date(2026, 11, 14), betrag=20)  # anderer Betrag
+    seite = reverse("bank:spende", args=[eingang.pk])
+    html = kasse.post(seite, {"adresse": erika.pk}).content.decode()
+    assert "gibt es vermutlich schon" in html and "Beleg 000123" in html
+    assert Spende.objects.count() == 2
+    kasse.post(seite, {"aktion": "zuordnen", "spende": vorhanden.pk})
+    eingang.refresh_from_db()
+    assert eingang.spende == vorhanden and Spende.objects.count() == 2
+    assert vorhanden.kontoumsaetze.count() == 1
+
+
+def test_trotzdem_neu_und_spende_nur_einmal_zuordnen(kasse, eingang):
+    from apps.bank import spenden as bankspenden
+    from apps.spenden.models import Spende
+
+    erika = _adresse()
+    vorhanden = Spende.objects.create(adresse=erika, datum=eingang.datum, betrag=50)
+    seite = reverse("bank:spende", args=[eingang.pk])
+    kasse.post(seite, {"adresse": erika.pk, "trotzdem": "1"})
+    assert Spende.objects.count() == 2
+    # ein zweiter Umsatz kann der schon zugeordneten Spende nicht auch noch zugeordnet werden
+    zweiter = Umsatz.objects.create(schluessel="zwei", datum=eingang.datum, betrag=50, name="E")
+    neue = Spende.objects.exclude(pk=vorhanden.pk).get()
+    with pytest.raises(ablauf.BankFehler):
+        bankspenden.zuordnen(zweiter, neue, "karla")
+    with pytest.raises(ablauf.BankFehler):
+        bankspenden.zuordnen(zweiter, Spende.objects.create(adresse=erika, datum=eingang.datum,
+                                                            betrag=7), "karla")  # fmt: skip
+    assert bankspenden.aehnliche(zweiter, erika) == [vorhanden]
+
+
+def test_neuer_spender_aus_dem_umsatz(kasse, eingang, recht_nehmen):
+    from apps.adressen.models import Adresse
+    from apps.bank import spenden as bankspenden
+    from apps.spenden.models import Spende
+
+    seite = reverse("bank:spende", args=[eingang.pk])
+    html = kasse.get(seite).content.decode()
+    assert "niemand mit diesem Namen" in html and 'value="Beispiel"' in html
+    html = kasse.post(seite, {"aktion": "neu", "art": "person"}).content.decode()
+    assert "Bitte einen Namen eintragen" in html and not Adresse.objects.exists()
+    kasse.post(seite, {"aktion": "neu", "art": "person", "vorname": "Erika",
+                       "nachname": "Beispiel", "plz": "54321", "ort": "Beispieldorf"})  # fmt: skip
+    adresse = Adresse.objects.get()
+    assert Spende.objects.get().adresse == adresse and adresse.nummer
+    assert bankspenden.namensteile("BEISPIEL, ERIKA") == {
+        "art": "person", "vorname": "Beispiel", "nachname": "Erika"}  # fmt: skip
+    assert bankspenden.namensteile("Bäckerei Probe GmbH")["organisation"] == "Bäckerei Probe GmbH"
+    # ohne das Recht, Adressen anzulegen, gibt es den Abschnitt nicht
+    recht_nehmen(rollen.BUERO, "adressen.bearbeiten")
+    zweiter = Umsatz.objects.create(schluessel="zwei", datum=eingang.datum, betrag=5, name="X Y")
+    seite = reverse("bank:spende", args=[zweiter.pk])
+    assert "Neuen Spender anlegen" not in kasse.get(seite).content.decode()
+    assert kasse.post(seite, {"aktion": "neu", "art": "person", "nachname": "Y"}).status_code == 403
+
+
+def test_fruehere_zuordnung_derselben_iban_wird_vorgeschlagen(kasse, eingang):
+    from apps.bank import spenden as bankspenden
+
+    firma = _adresse(
+        art="organisation", organisation="Bäckerei Probe GmbH", vorname="", nachname=""
+    )
+    bankspenden.uebernehmen(eingang, firma, "karla")
+    # nächster Monat: gleiche IBAN, der Name passt zu niemandem im Adressbuch
+    naechster = Umsatz.objects.create(schluessel="dez", datum=dt.date(2026, 12, 12), betrag=50,
+                                      name="E. B.", iban=eingang.iban)  # fmt: skip
+    assert bankspenden.vorschlaege(naechster) == [firma]
+
+
+def test_nur_eingaenge_und_nur_mit_recht(kasse, eingang, recht_nehmen):
+    from apps.spenden.models import Spende
+
+    erika = _adresse()
+    ausgang = Umsatz.objects.create(schluessel="aus", datum=eingang.datum, betrag=-5, name="X")
+    antwort = kasse.post(reverse("bank:spende", args=[ausgang.pk]), {"adresse": erika.pk})
+    assert antwort.url == reverse("bank:umsaetze") and not Spende.objects.exists()
+    recht_nehmen(rollen.BUERO, "spenden.erfassen")
+    seite = reverse("bank:spende", args=[eingang.pk])
+    assert kasse.get(seite).status_code == 403
+    assert kasse.post(seite, {"adresse": erika.pk}).status_code == 403
+    assert seite not in kasse.get(reverse("bank:umsaetze")).content.decode()
+
+
+def test_geloeschte_spende_gibt_den_umsatz_wieder_frei(kasse, eingang):
+    from apps.bank import spenden as bankspenden
+
+    spende = bankspenden.uebernehmen(eingang, _adresse(), "karla")
+    spende.delete()
+    eingang.refresh_from_db()
+    assert eingang.stand == "spende" and eingang.spende is None
+    html = kasse.get(reverse("bank:umsaetze") + "?stand=spende").content.decode()
+    assert (
+        "Spende inzwischen gelöscht" in html and reverse("bank:spende", args=[eingang.pk]) in html
+    )
+    kasse.post(reverse("bank:umsatz", args=[eingang.pk]), {"stand": "offen"})
+    eingang.refresh_from_db()
+    assert eingang.stand == "offen"

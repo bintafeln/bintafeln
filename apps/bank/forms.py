@@ -1,6 +1,7 @@
 from django import forms
 from django.db import models
 
+from apps.adressen.models import Adresse
 from apps.bank.models import BankEinstellungen, Bankzugang
 
 
@@ -97,3 +98,17 @@ class EinstellungenForm(forms.ModelForm):
         if stunde > 23:
             raise forms.ValidationError("Bitte eine Stunde von 0 bis 23.")
         return stunde
+
+
+class NeueAdresseForm(forms.ModelForm):
+    """Neuer Spender aus einem Umsatz: nur das Nötigste, der Rest im Adressbuch."""
+
+    class Meta:
+        model = Adresse
+        fields = ["art", "organisation", "vorname", "nachname", "strasse", "plz", "ort"]
+
+    def clean(self):
+        daten = super().clean()
+        if not (daten.get("organisation") or daten.get("nachname")):
+            raise forms.ValidationError("Bitte einen Namen eintragen (Organisation oder Nachname).")
+        return daten

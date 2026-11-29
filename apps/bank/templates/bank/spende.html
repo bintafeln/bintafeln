@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block titel %}Umsatz als Spende übernehmen{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a href="{% url 'bank:umsaetze' %}">← Kontoumsätze</a></p>
+  <h1>Umsatz als Spende übernehmen</h1>
+  <table class="tabelle kompakt">
+    <tbody>
+      <tr><th>Datum</th><td>{{ u.datum|date:"d.m.Y" }}</td></tr>
+      <tr><th>Betrag</th><td><strong>{{ u.betrag|floatformat:2 }} €</strong></td></tr>
+      <tr><th>Auftraggeber</th><td>{{ u.name|default:"–" }}</td></tr>
+      <tr><th>Verwendungszweck</th><td>{{ u.zweck|default:"–" }}</td></tr>
+      <tr><th>Konto</th><td>{{ u.konto_name|default:"–" }}</td></tr>
+    </tbody>
+  </table>
+
+  {% if doppelt %}
+  <div class="meldung warnung" id="bank-doppelt">
+    <p><strong>Diese Spende gibt es vermutlich schon.</strong> Für {{ gewaehlt.name }} steht bereits eine Geldspende
+      über denselben Betrag um denselben Tag in der Spendenliste – z. B. von Hand erfasst oder aus einem anderen
+      Programm eingelesen. Ordnen Sie den Umsatz ihr zu, damit sie nicht doppelt gezählt wird.</p>
+    {% for s in doppelt %}
+    <form method="post" class="aktionsleiste">
+      {% csrf_token %}
+      <input type="hidden" name="aktion" value="zuordnen"><input type="hidden" name="spende" value="{{ s.pk }}">
+      <span>{{ s.datum|date:"d.m.Y" }} · {{ s.betrag|floatformat:2 }} €{% if s.belegnummer %} · Beleg {{ s.belegnummer }}{% endif %}{% if s.zweck %} · {{ s.zweck }}{% endif %}</span>
+      <button type="submit" class="knopf">Dieser Spende zuordnen</button>
+    </form>
+    {% endfor %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="adresse" value="{{ gewaehlt.pk }}"><input type="hidden" name="trotzdem" value="1">
+      <button type="submit" class="knopf knopf-zweitrangig">Nein, es ist eine weitere Spende – neu anlegen</button>
+    </form>
+  </div>
+  {% else %}
+
+  <h2>Wer hat gespendet?</h2>
+  {% if vorschlaege %}
+  <form method="post" id="bank-vorschlaege">
+    {% csrf_token %}
+    <p class="hinweis">Vorschläge aus dem Adressbuch – nach dem Namen im Umsatz und danach, wem frühere Umsätze von diesem Konto zugeordnet wurden.</p>
+    {% for a in vorschlaege %}
+    <div class="feld feld-haken"><label><input type="radio" name="adresse" value="{{ a.pk }}" required{% if forloop.first and vorschlaege|length == 1 %} checked{% endif %}> <strong>{{ a.name }}</strong>{% if a.ort %}, {{ a.plz }} {{ a.ort }}{% endif %}</label></div>
+    {% endfor %}
+    <button type="submit" class="knopf">Als Spende übernehmen</button>
+  </form>
+  {% else %}
+  <p class="hinweis">Im Adressbuch steht niemand mit diesem Namen.</p>
+  {% endif %}
+
+  <h2>Im Adressbuch suchen</h2>
+  <form method="get" class="filter-kompakt">
+    <div class="filter-feld filter-suche"><label for="q">Name</label><input type="search" name="q" id="q" value="{{ q }}"></div>
+    <button type="submit" class="knopf knopf-zweitrangig">Suchen</button>
+  </form>
+  {% if q %}
+  {% if treffer %}
+  <form method="post" id="bank-treffer">
+    {% csrf_token %}
+    {% for a in treffer %}
+    <div class="feld feld-haken"><label><input type="radio" name="adresse" value="{{ a.pk }}" required> <strong>{{ a.name }}</strong>{% if a.ort %}, {{ a.plz }} {{ a.ort }}{% endif %}</label></div>
+    {% endfor %}
+    <button type="submit" class="knopf">Als Spende übernehmen</button>
+  </form>
+  {% else %}<p class="hinweis">Nichts gefunden.</p>{% endif %}
+  {% endif %}
+
+  {% if darf_anlegen %}
+  <details{% if neu.errors %} open{% endif %}>
+    <summary>Neuen Spender anlegen</summary>
+    <form method="post" id="bank-neu">
+      {% csrf_token %}
+      <input type="hidden" name="aktion" value="neu">
+      <p class="hinweis">Der Name ist aus dem Umsatz vorbelegt; Banken schreiben ihn unterschiedlich – bitte prüfen. Die Anschrift braucht es für die Zuwendungsbestätigung; sie lässt sich auch später im Adressbuch nachtragen.</p>
+      {% include "includes/formular.html" with form=neu %}
+      <button type="submit" class="knopf">Anlegen und als Spende übernehmen</button>
+    </form>
+  </details>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}
