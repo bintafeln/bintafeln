@@ -264,3 +264,21 @@ def test_dienst_liest_stichpunkte_aus_den_commits(tmp_path):
     assert ergebnis.split("\t") == ["Listen schneller und bequemer",
                                     "· Filter sofort, auch in der Statistik",
                                     "· Spalten / wählbar", ""]  # fmt: skip
+
+
+def test_fernsicherung_block_nur_mit_ziel_in_der_ferne():
+    """Der selbst eingefügte rclone-Block: genau ein Abschnitt [fern], kein Ziel auf dem Server
+    selbst und nichts, was ein Programm startet."""
+    from apps.core import rclone
+
+    rclone.block_pruefen("[fern]\ntype = webdav\nurl = https://example.org/dav\nuser = tafel\n")
+    for schlecht in (
+        "[fern]\ntype = local\n",
+        "[fern]\ntype = sftp\nhost = example.org\nssh = irgendwas\n",
+        "[fern]\ntype = sftp\nkey_file = /etc/passwd\n",
+        "[fern]\ntype = webdav\n[zwei]\ntype = webdav\n",
+        "[anders]\ntype = webdav\n",
+        "[fern]\nurl = https://example.org\n",
+    ):
+        with pytest.raises(ValueError):
+            rclone.block_pruefen(schlecht)

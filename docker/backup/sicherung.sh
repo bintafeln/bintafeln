@@ -358,6 +358,7 @@ SQL
 }
 
 alle_bestaende_melden() {
+    set -f  # Ziele aus der Datenbank nicht als Dateimuster deuten
     for zeile in $(echo "SELECT id || '|' || replace(ziel, ' ', '%20') FROM core_sicherungsauftrag;" | sql); do
         ziel=$(echo "${zeile#*|}" | sed 's/%20/ /g')
         if ist_fern "$ziel"; then
@@ -367,6 +368,7 @@ alle_bestaende_melden() {
             bestand_melden "${zeile%%|*}" "$ordner"
         fi
     done
+    set +f
 }
 
 zeitplan() {

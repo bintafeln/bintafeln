@@ -90,3 +90,41 @@ def block_bauen(name: str, art: str, d: dict) -> str:
         if d.get("tls"):
             setze("explicit_tls", "true")
     return "\n".join(zeilen) + "\n"
+
+
+# Der Experten-Block wird vom Sicherungsdienst mit rclone ausgeführt. Erlaubt ist deshalb nur
+# ein Ziel in der Ferne: genau ein Abschnitt [fern], keine Arten, die auf den Server selbst
+# zeigen oder andere Ziele einwickeln, und keine Angaben, die ein Programm starten.
+VERBOTENE_ARTEN = {"local", "alias", "union", "combine", "crypt", "chunker", "compress",
+                   "hasher", "cache", "memory"}  # fmt: skip
+VERBOTENE_ANGABEN = {"ssh", "known_hosts_file"}
+
+
+def block_pruefen(text: str) -> None:
+    """Prüft einen selbst eingefügten rclone-Block; ``ValueError`` mit verständlichem Text."""
+    abschnitte, art = [], ""
+    for roh in (text or "").splitlines():
+        zeile = roh.strip()
+        if not zeile or zeile.startswith(("#", ";")):
+            continue
+        if zeile.startswith("["):
+            abschnitte.append(zeile.strip("[] ").lower())
+            continue
+        name, _, wert = zeile.partition("=")
+        name, wert = name.strip().lower(), wert.strip()
+        if name == "type":
+            art = wert.lower()
+        if name in VERBOTENE_ANGABEN or "command" in name:
+            raise ValueError(f"Die Angabe „{name}“ ist im Block nicht erlaubt.")
+        if name == "key_file" and wert != SCHLUESSELDATEI_PFAD:
+            raise ValueError(
+                "„key_file“ ist im Block nicht erlaubt – den SSH-Schlüssel bitte über die Art "
+                "„SFTP“ hinterlegen."
+            )
+    if abschnitte != ["fern"]:
+        raise ValueError("Der Block braucht genau einen Abschnitt, und der heißt [fern].")
+    if not art:
+        raise ValueError("Im Block fehlt die Angabe „type“.")
+    if art in VERBOTENE_ARTEN:
+        raise ValueError(f"Die Art „{art}“ ist nicht erlaubt – die Fernsicherung braucht ein "
+                         "Ziel außerhalb dieses Servers.")  # fmt: skip
