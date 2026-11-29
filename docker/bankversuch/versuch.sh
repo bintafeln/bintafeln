@@ -113,12 +113,17 @@ abholen() {
 ausfuehren "Umsätze abholen" abholen "$UMSAETZE"
 sleep 1  # bis die Meldungen vollständig in der Datei stehen
 if grep -q "not supported" "$MELDUNGEN"; then
-    # Manche Banken melden nicht, was je Konto erlaubt ist; AqBanking hält den Abruf dann für
-    # nicht möglich. Mit „ignoreUpd“ fragt es die Bank trotzdem.
+    # Manche Banken (z. B. Volks- und Raiffeisenbanken) liefern Umsätze nur noch im neueren
+    # Format CAMT. AqBanking fragt von sich aus das ältere an und hält den Abruf dann für nicht
+    # möglich; das neuere Format wird je Konto eingeschaltet.
     echo
-    echo "Die Bank nennt nicht, welche Abrufe je Konto erlaubt sind – zweiter Anlauf ohne diese Prüfung."
-    ausfuehren "Prüfung der Konto-Angaben abschalten" \
-        aqhbci-tool4 adduserflags -u "$NUMMER" -f ignoreUpd
+    echo "Abruf im älteren Format nicht möglich – zweiter Anlauf im neueren Format (CAMT)."
+    ausfuehren "IBAN der Konten holen" aqhbci-tool4 getaccsepa -u "$NUMMER"
+    mapfile -t OHNE < <(sed -n 's/.* for \([0-9]*\), not supported.*/\1/p' "$MELDUNGEN" | sort -u)
+    for konto in "${OHNE[@]}"; do
+        ausfuehren "Neueres Format für ein Konto einschalten" \
+            aqhbci-tool4 addaccountflags -a "$konto" -f preferCamtDownload
+    done
     ausfuehren "Konten erneut holen" aqhbci-tool4 getaccounts -u "$NUMMER"
     ausfuehren "Umsätze abholen (zweiter Anlauf)" abholen "$UMSAETZE"
 fi
