@@ -179,6 +179,12 @@ input::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .spalte-wird-gezogen { cursor: col-resize; user-select: none; }
 .tabelle .breite-fest { overflow: hidden; text-overflow: ellipsis; }
 .spalten-breite-zurueck { margin-top: .5rem; }
+/* Langer Text in einer Tabellenzelle (z. B. Anmerkung): eine Zeile, die den Platz der Spalte nutzt
+   und erst am Spaltenrand mit „…“ endet – nicht nach einer festen Zeichenzahl. Der ganze Text
+   steht im title; in der Kartenansicht am Handy erscheint er ungekürzt. */
+.tabelle .einzeilig { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1;
+  line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
+@media (max-width: 40rem) { .tabelle .einzeilig { display: inline; overflow: visible; } }
 @media (max-width: 40rem) { .spalten-griff, .spalten-breite-zurueck { display: none; } }
 .tabelle { width: 100%; border-collapse: collapse; font-size: .95rem; }
 .tabelle th, .tabelle td { text-align: left; padding: .5rem; border-bottom: 1px solid var(--rand); vertical-align: top; }
