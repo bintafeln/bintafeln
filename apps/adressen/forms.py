@@ -7,6 +7,19 @@ from apps.core.forms import Mehrfachauswahl
 from apps.konten.forms import DatumEingabe
 
 
+def email_pruefen(form, erlaubt: bool) -> str:
+    """Die E-Mail einer Adresse mit Konto ändert nur, wer das Konto verwalten darf."""
+    neu = form.cleaned_data.get("email") or ""
+    a = form.instance
+    geaendert = "email" in form.changed_data
+    if not erlaubt and geaendert and a.pk and a.email_gehoert_konto() and neu != a.konto.email:
+        raise forms.ValidationError(
+            "Diese E-Mail-Adresse gehört zu einem Anmelde-Konto (dorthin geht der Passwort-Link). "
+            "Ändern kann sie nur, wer dieses Konto verwalten darf."
+        )
+    return neu
+
+
 class AdresseForm(forms.ModelForm):
     anrede = forms.ChoiceField(label="Anrede", required=False)
     webseite = forms.URLField(label="Webseite", required=False, assume_scheme="https")
@@ -194,6 +207,19 @@ class AdresseForm(forms.ModelForm):
                                "sie bleibt dann ohne Rolle als Adresse erhalten.")  # fmt: skip
         return cleaned
 
+    def email_aenderbar(self) -> bool:
+        """Darf diese Person die E-Mail eines verknüpften Kontos ändern? Nur, wer Mitarbeitende
+        verwaltet und dieses Konto bearbeiten darf (dorthin geht der Passwort-Link)."""
+        if not self.rollen_bearbeitbar:
+            return False
+        from apps.konten import verwaltung
+
+        konto = self.instance.konto if self.instance.konto_id else self.cleaned_data.get("konto")
+        return konto is None or verwaltung.darf_bearbeiten(self.verwalter, konto)
+
+    def clean_email(self):
+        return email_pruefen(self, self.email_aenderbar())
+
     def save(self, commit=True):
         # „konto“ ist kein Meta-Feld (nur für Berechtigte da), deshalb von Hand übernehmen.
         if "konto" in self.fields:
@@ -262,6 +288,9 @@ class SammelAdresseForm(forms.ModelForm):
             "veroeffentlichen": DatumEingabe(),
             "notiz": forms.Textarea(attrs={"rows": 2}),
         }
+
+    def clean_email(self):
+        return email_pruefen(self, False)
 
     def __init__(self, *args, spalten=None, **kwargs):
         super().__init__(*args, **kwargs)
