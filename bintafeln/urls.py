@@ -1,21 +1,12 @@
 from django.conf import settings
 from django.conf.urls.static import static
-from django.contrib import admin
 from django.urls import include, path
-from django.views.generic import RedirectView
 
 from apps.core import module
 
-admin.site.site_header = "bintafeln Verwaltung"
-admin.site.site_title = "bintafeln"
-
+# Die Django-Verwaltung („/admin/“) gibt es bewusst nicht: Sie wird nicht gebraucht und umginge
+# Papierkorb, Änderungsprotokoll und die Zuordnung zu Ausgabestellen.
 urlpatterns = [
-    # Auch die Verwaltung nutzt die eigene Anmeldung (mit Zwei-Faktor).
-    path(
-        "admin/login/",
-        RedirectView.as_view(pattern_name="konten:anmelden", query_string=True),
-    ),
-    path("admin/", admin.site.urls),
     path("konten/", include("apps.konten.urls")),
     path("kunden/", include("apps.kunden.urls")),
     path("ausgabe/", include("apps.ausgabe.urls")),

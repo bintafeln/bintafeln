@@ -169,15 +169,6 @@ def test_404_seite(admin_client):
     assert antwort.status_code == 404
 
 
-def test_verwaltung_einstellungen_nicht_doppelt_oder_loeschbar(admin_client):
-    url = reverse("admin:core_tafeleinstellungen_add")
-    assert admin_client.get(url).status_code == 200
-    TafelEinstellungen.laden()
-    assert admin_client.get(url).status_code == 403
-    loeschen = reverse("admin:core_tafeleinstellungen_delete", args=[1])
-    assert admin_client.get(loeschen).status_code == 403
-
-
 def test_protokoll_zeigt_loeschen_und_abruf(admin_client, django_user_model):
     from auditlog.models import LogEntry as Eintrag
 
