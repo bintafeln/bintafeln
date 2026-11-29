@@ -504,3 +504,22 @@ def test_kundengruppe_maximum_ab_datum(admin_client):
                               "maximum_ab": f"{heute:%d.%m.%Y}"})  # fmt: skip
     g.refresh_from_db()
     assert (g.maximum, g.maximum_neu, g.maximum_ab) == (30, None, None)
+
+
+def test_kundennummer_nur_erlaubte_zeichen_beim_aendern():
+    """Eine neue oder geänderte Kundennummer besteht nur aus Buchstaben, Ziffern, „-“ und „/“;
+    eine vorhandene Nummer mit anderen Zeichen blockiert das Bearbeiten nicht."""
+    from apps.kunden.forms_bearbeiten import HaushaltForm
+    from apps.kunden.models import Haushalt
+
+    alt = Haushalt.objects.create(kundennummer="12 a")
+
+    def fehler(nummer):
+        form = HaushaltForm({"kundennummer": nummer, "status": "aktiv"}, instance=alt)
+        form.is_valid()
+        return form.errors.get("kundennummer")
+
+    assert not fehler("12 a")  # unverändert: bleibt
+    assert not fehler("A-12/3")
+    assert "Nur Buchstaben" in str(fehler("<b>1"))
+    assert "Nur Buchstaben" in str(fehler("12 b"))

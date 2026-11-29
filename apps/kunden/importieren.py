@@ -433,6 +433,13 @@ class _Pruefung:
             if kundennummer and kundennummer in nummern:
                 self.fehler(HAUSHALTE, nummer, "Kundennummer kommt doppelt vor.")
             nummern.add(kundennummer)
+            # neue Nummern nur aus erlaubten Zeichen; was es schon gibt, bleibt möglich
+            if (
+                kundennummer
+                and not werte.kundennummer_zulaessig(kundennummer)
+                and kundennummer not in self._vorhandene_nummern()
+            ):
+                self.fehler(HAUSHALTE, nummer, "Kundennummer: " + werte.KUNDENNUMMER_HINWEIS)
 
             status = (z.get("status") or "aktiv").lower()
             if status not in Haushalt.Status.values:
@@ -619,8 +626,7 @@ class _Pruefung:
     def zugeordnet(self, datei, zeilen, nummern):
         """Jede Zeile gehört zu einem Haushalt aus haushalte.csv – oder, zum Nachreichen in
         Teilen (ADR 0078), zu einem schon vorhandenen Haushalt (dann nur beim Ergänzen)."""
-        if not hasattr(self, "bestand_nummern"):
-            self.bestand_nummern = set(Haushalt.objects.values_list("kundennummer", flat=True))
+        self._vorhandene_nummern()
         for nummer, z in zeilen:
             if z.get("kundennummer") and z["kundennummer"] not in nummern:
                 if z["kundennummer"] in self.bestand_nummern:
@@ -629,6 +635,11 @@ class _Pruefung:
                                  "Vollaustausch ausgelassen.")  # fmt: skip
                 else:
                     self.fehler(datei, nummer, "Kundennummer gibt es nicht in haushalte.csv.")
+
+    def _vorhandene_nummern(self) -> set:
+        if not hasattr(self, "bestand_nummern"):
+            self.bestand_nummern = set(Haushalt.objects.values_list("kundennummer", flat=True))
+        return self.bestand_nummern
 
     def ausfuehren(self) -> dict | None:
         bekannt = {name.lower(): name for name in SPALTEN}

@@ -1,9 +1,10 @@
 # Importformat für den Kundenstamm
 
-Version 1.6
+Version 1.7
 
 | Version | Änderung |
 |---|---|
+| 1.7 | Neue Kundennummern in `haushalte.csv` dürfen nur Buchstaben, Ziffern, `-` und `/` enthalten. Nummern, die es in bintafeln schon gibt, bleiben wie bisher möglich. |
 | 1.6 | neuer erlaubter Wert `verstorben` in der Spalte `status` von `haushalte.csv`. Dateien der Version 1.5 bleiben gültig. |
 | 1.5 | neue optionale Spalte `kontostand` in `abholungen.csv` (Kontostand nach dem Besuch). Daraus rechnet „ergänzen“ den wirklich gezahlten Betrag. `beitrag` ist der fällige Beitrag, keine Zahlung. Dateien der Version 1.4 bleiben gültig. |
 | 1.4 | neue optionale Datei `buchungen.csv` (Kontobuchungen). Beim Ergänzen darf `haushalte.csv` fehlen: Dann werden die übrigen Dateien vorhandenen Haushalten hinzugefügt (Nachreichen in Teilen). Dateien der Version 1.3 bleiben gültig. |
@@ -84,7 +85,7 @@ Prüfbericht weist darauf hin, wenn vorher Daten vorhanden waren.
 
 | Spalte | Pflicht | Hinweis |
 |---|---|---|
-| `kundennummer` | **ja** | eindeutig |
+| `kundennummer` | **ja** | eindeutig; nur Buchstaben, Ziffern, `-` und `/` (keine Leerzeichen). Nummern, die es in bintafeln schon gibt, bleiben auch mit anderen Zeichen möglich |
 | `nachname` | **ja** | Hauptperson |
 | `vorname` | **ja** | Hauptperson |
 | `anrede` | | Hauptperson, z. B. Frau, Herr, leer |

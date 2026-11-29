@@ -48,3 +48,14 @@ def betrag(text: str) -> Decimal | None:
     if not ergebnis.is_finite():
         raise UngueltigerWert(f"kein Betrag: {text!r}")
     return ergebnis.quantize(Decimal("0.01"))
+
+
+# Kundennummern bestehen nur aus Buchstaben, Ziffern, „-“ und „/“. Sie stehen auf Monitoren, in
+# Adressen und in Barcodes; andere Zeichen (Leerzeichen, <, ", …) führen dort zu Fehlern. Geprüft
+# werden neue und geänderte Nummern – vorhandene bleiben, wie sie sind.
+_KUNDENNUMMER = re.compile(r"^(?:[^\W_]|[-/])+$")
+KUNDENNUMMER_HINWEIS = "Nur Buchstaben, Ziffern, „-“ und „/“ (keine Leerzeichen)."
+
+
+def kundennummer_zulaessig(text: str) -> bool:
+    return bool(_KUNDENNUMMER.match(text or ""))
