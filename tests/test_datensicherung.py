@@ -156,3 +156,24 @@ def test_fehlende_verweise_verstaendlich(bestand):
     with pytest.raises(ds.DatensicherungsFehler, match="Es wurde nichts verändert"):
         ds.zuruecklesen(inhalt)
     assert not Haushalt.objects.exists()
+
+
+def test_selbst_gebaute_datei_macht_niemanden_zum_admin(bestand, admin, django_user_model):
+    """Eine Exportdatei kann jeder selbst bauen. Eingespielt wird nur, was auch exportiert wird,
+    und Konten, Rollen und Einstellungen nur von einem Admin."""
+    inhalt = ds.lesen(ds.exportieren(list(ds.BEREICHE), PW, "chefin"), PW)
+    # ohne Admin: Konten und Einstellungen werden abgelehnt, nichts ändert sich
+    with pytest.raises(ds.DatensicherungsFehler, match="nur ein Admin"):
+        ds.zuruecklesen(inhalt, admin=False)
+    kunden = ("kunden.haushalt", "kunden.person")
+    nur_kunden = {**inhalt, "daten": [e for e in inhalt["daten"] if e["model"] in kunden]}
+    assert ds.zuruecklesen(nur_kunden, admin=False)
+    # Daten, die in keinen Export gehören, lehnt auch der Admin ab
+    for fremd in ("sessions.session", "otp_totp.totpdevice", "auth.permission"):
+        boese = {**inhalt, "daten": [{"model": fremd, "pk": 1, "fields": {}}]}
+        with pytest.raises(ds.DatensicherungsFehler, match="nicht in einen Export"):
+            ds.zuruecklesen(boese, admin=True)
+    # vorübergehende Daten (z. B. vertraute Geräte) werden übergangen
+    geraet = {"model": "konten.vertrautesgeraet", "pk": 99, "fields": {}}
+    assert ds.zulaessig({**inhalt, "daten": [geraet]}, admin=True)["daten"] == []
+    assert django_user_model.objects.filter(is_superuser=True).count() == 1

@@ -265,10 +265,55 @@ def _dateien_schreiben(dateien: dict[str, str]) -> int:
     return anzahl
 
 
-def zuruecklesen(inhalt: dict, ersetzen: bool = False) -> Counter:
-    """Spielt die Daten ein. Ohne ``ersetzen`` wird nur hinzugefügt bzw. aktualisiert."""
+# Bereiche, die nur ein Admin zurückliest: Mit Konten, Rollen oder Einstellungen in einer selbst
+# gebauten Datei könnte sich sonst jemand zum Admin machen oder die Anmeldung lockern.
+NUR_ADMIN = ("mitarbeitende", "protokoll", "einstellungen")
+
+
+def _bereich_von(label: str) -> str | None:
+    """Zu welchem Bereich gehört das Modell heute? ``None``: gehört in keinen Export."""
+    for bereich in BEREICHE:
+        if any(_label(m) == label for m in modelle(bereich)):
+            return bereich
+    return None
+
+
+def zulaessig(inhalt: dict, admin: bool) -> dict:
+    """Prüft, was die Datei einspielen will, und liefert sie ohne vorübergehende Daten zurück.
+    Eine Exportdatei kann jeder selbst bauen – eingespielt wird deshalb nur, was auch exportiert
+    wird (keine Sitzungen, Zwei-Faktor-Geräte, Berechtigungen), und Konten, Rollen, Protokoll und
+    Einstellungen nur von einem Admin."""
+    bereich_je_label: dict[str, str | None] = {}
+    daten = []
+    for eintrag in inhalt["daten"]:
+        label = str(eintrag.get("model", "")).lower()
+        if label in AUSGENOMMEN:
+            continue
+        if label not in bereich_je_label:
+            bereich_je_label[label] = _bereich_von(label)
+        bereich = bereich_je_label[label]
+        if bereich is None:
+            raise DatensicherungsFehler(
+                f"Die Datei enthält Daten, die nicht in einen Export gehören ({label}). "
+                "Es wurde nichts verändert."
+            )
+        if not admin and bereich in NUR_ADMIN:
+            raise DatensicherungsFehler(
+                f"Die Datei enthält den Bereich „{BEREICHE[bereich]}“. Den kann nur ein Admin "
+                "zurücklesen. Es wurde nichts verändert."
+            )
+        daten.append(eintrag)
+    return {**inhalt, "daten": daten}
+
+
+def zuruecklesen(inhalt: dict, ersetzen: bool = False, admin: bool = True) -> Counter:
+    """Spielt die Daten ein. Ohne ``ersetzen`` wird nur hinzugefügt bzw. aktualisiert. ``admin``:
+    ob die Person, die zurückliest, Admin ist (siehe ``zulaessig()``)."""
     if ersetzen and not inhalt.get("vollstaendig"):
         raise DatensicherungsFehler("Ersetzen geht nur mit einer vollständigen Exportdatei.")
+    if ersetzen and not admin:
+        raise DatensicherungsFehler("Ersetzen kann nur ein Admin.")
+    inhalt = zulaessig(inhalt, admin)
     try:
         gezaehlt = _einspielen(inhalt, ersetzen)
     except IntegrityError:
