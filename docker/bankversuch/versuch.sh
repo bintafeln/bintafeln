@@ -86,15 +86,42 @@ ausfuehren "TAN-Verfahren $MODUS setzen" aqhbci-tool4 setitanmode -u "$NUMMER" -
 schritt "Anmelden (hier kann die Freigabe in der Banking-App nötig sein)"
 ausfuehren "System-Kennung holen" aqhbci-tool4 getsysid -u "$NUMMER"
 ausfuehren "Konten holen" aqhbci-tool4 getaccounts -u "$NUMMER"
+aqbanking-cli listaccs 2> /dev/null
 KONTEN=$(aqbanking-cli listaccs 2>/dev/null | grep -c .)
 echo "Gefundene Konten: $KONTEN"
 melden "Gefundene Konten: $KONTEN"
+echo
+echo "Laufen über diesen Zugang mehrere Konten, wird nur das eine abgerufen, das Sie hier nennen."
+read -r -p "Kontonummer des Kontos für den Abruf [leer = alle Konten]: " KONTO
+KONTOWAHL=()
+if [ -n "$KONTO" ]; then
+    KONTOWAHL=(-a "$KONTO")
+    melden "Abruf nur für ein gewähltes Konto"
+else
+    melden "Abruf für alle Konten"
+fi
 
 schritt "Umsätze der letzten 14 Tage abholen"
 AB=$(date -d '14 days ago' +%Y%m%d)
 UMSAETZE=$(mktemp)
-ausfuehren "Umsätze abholen" aqbanking-cli request --transactions --ignoreUnsupported \
-    --fromdate="$AB" -c "$UMSAETZE"
+MELDUNGEN=$(mktemp)
+# abholen ZIELDATEI: Umsätze holen; Meldungen zusätzlich in $MELDUNGEN
+abholen() {
+    aqbanking-cli request --transactions --ignoreUnsupported "${KONTOWAHL[@]}" \
+        --fromdate="$AB" -c "$1" 2> >(tee "$MELDUNGEN" >&2)
+}
+ausfuehren "Umsätze abholen" abholen "$UMSAETZE"
+sleep 1  # bis die Meldungen vollständig in der Datei stehen
+if grep -q "not supported" "$MELDUNGEN"; then
+    # Manche Banken melden nicht, was je Konto erlaubt ist; AqBanking hält den Abruf dann für
+    # nicht möglich. Mit „ignoreUpd“ fragt es die Bank trotzdem.
+    echo
+    echo "Die Bank nennt nicht, welche Abrufe je Konto erlaubt sind – zweiter Anlauf ohne diese Prüfung."
+    ausfuehren "Prüfung der Konto-Angaben abschalten" \
+        aqhbci-tool4 adduserflags -u "$NUMMER" -f ignoreUpd
+    ausfuehren "Konten erneut holen" aqhbci-tool4 getaccounts -u "$NUMMER"
+    ausfuehren "Umsätze abholen (zweiter Anlauf)" abholen "$UMSAETZE"
+fi
 ANZAHL=$(aqbanking-cli listtrans -c "$UMSAETZE" 2>/dev/null | grep -c .)
 echo "Abgeholte Buchungen: $ANZAHL"
 melden "Abgeholte Buchungen (14 Tage): $ANZAHL"
@@ -124,14 +151,14 @@ sed -i -E "s|^(PIN_[^=]*=[[:space:]]*)\"\"|\\1\"$PIN_SICHER\"|" "$PINDATEI"
 ZWEITER=$(mktemp)
 echo "Falls die Bank eine Freigabe verlangt: bitte jetzt in der Banking-App bestätigen."
 if timeout 180 aqbanking-cli -n -A -P "$PINDATEI" request --transactions --ignoreUnsupported \
-    --fromdate="$AB" -c "$ZWEITER" 2> "$ZWEITER.log"; then
+    "${KONTOWAHL[@]}" --fromdate="$AB" -c "$ZWEITER" 2> "$ZWEITER.log"; then
     melden "Abruf ohne Rückfragen: ok, $(aqbanking-cli listtrans -c "$ZWEITER" 2>/dev/null | grep -c .) Buchungen"
 else
     melden "Abruf ohne Rückfragen: FEHLER"
     melden "Letzte Meldungen dazu:"
     melden "$(tail -n 8 "$ZWEITER.log")"
 fi
-rm -f "$PINDATEI" "$UMSAETZE" "$ZWEITER" "$ZWEITER.log"
+rm -f "$PINDATEI" "$MELDUNGEN" "$UMSAETZE" "$ZWEITER" "$ZWEITER.log"
 unset PIN PIN_SICHER
 
 schritt "Zusammenfassung (bitte diesen Teil zurückmelden)"

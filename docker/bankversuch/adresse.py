@@ -10,6 +10,18 @@ from pathlib import Path
 from urllib.parse import unquote
 
 ORDNER = Path("/usr/share/aqbanking/bankinfo/de")
+# Das Verzeichnis nennt für Volks- und Raiffeisenbanken oft noch die Rechner der früheren
+# Rechenzentren; sie heißen heute anders.
+UMGEZOGEN = {
+    "hbci-pintan.gad.de": "fints2.atruvia.de",
+    "hbci11.fiducia.de": "fints1.atruvia.de",
+}
+
+
+def aktuell(adresse: str) -> str:
+    for alt, neu in UMGEZOGEN.items():
+        adresse = adresse.replace(f"//{alt}/", f"//{neu}/")
+    return adresse
 
 
 def adresse(blz: str) -> str:
@@ -30,7 +42,7 @@ def adresse(blz: str) -> str:
             if 'mode="PINTAN"' in dienst:
                 treffer = re.search(r'address="([^"]+)"', dienst)
                 if treffer:
-                    return unquote(treffer.group(1))
+                    return aktuell(unquote(treffer.group(1)))
     return ""
 
 
