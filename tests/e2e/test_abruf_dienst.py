@@ -175,7 +175,8 @@ const rahmen = () => document.querySelector('.cdk-overlay-container');
 const wert = id => document.getElementById(id).value;
 function zeichnen() {
   if (!erstellt) return;
-  document.getElementById('tabelle').innerHTML = spalten[jetzt].map(s =>
+  // wie in WISO MeinVerein: Die Tabelle zeichnet nur die Spalten, die ins Fenster passen
+  document.getElementById('tabelle').innerHTML = spalten[jetzt].slice(0, 3).map(s =>
     '<span class="ag-header-cell-text">' + s + '</span>').join('')
     + (KNOPF ? '<mv-menu-column-header><button onclick="dialog()">S</button>'
       + '</mv-menu-column-header>' : '');

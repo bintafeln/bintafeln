@@ -778,10 +778,11 @@ def _spalte_einschalten(auftrag: Auftrag, seite, nr: int) -> str:
     return "ohne Wirkung (" + ", ".join(weg) + ")"
 
 
-def _dialog_bedienen(auftrag: Auftrag, seite, namen: list) -> str:
+def _dialog_bedienen(auftrag: Auftrag, seite, namen: list) -> tuple[str, list]:
     """Im offenen Dialog „Spalten anpassen“ die genannten Spalten einschalten und speichern.
     Geklickt wird wie mit der Maus; ein zugeklappter Abschnitt wird vorher geöffnet. Ergebnis:
-    was dabei zu sehen war, für die Fehlersuche."""
+    was dabei zu sehen war (für die Fehlersuche), und welche Spalten danach noch aus sind oder im
+    Dialog fehlen."""
     spalten = seite.evaluate(DIALOG_SPALTEN, namen)
     wie = [
         f"{s['name']}: {_spalte_einschalten(auftrag, seite, s['nr'])}"
@@ -805,7 +806,8 @@ def _dialog_bedienen(auftrag: Auftrag, seite, namen: list) -> str:
         "danach noch aus: " + (", ".join(s["name"] for s in danach if s["aus"]) or "keine"),
         f"„Speichern“ gedrückt: {gespeichert}",
     ]
-    return "; ".join(t for t in teile if t and not t.endswith(": "))
+    offen = [s["name"] for s in danach if s["aus"] or not s["da"]]
+    return "; ".join(t for t in teile if t and not t.endswith(": ")), offen
 
 
 def _bereich_spenden(auftrag: Auftrag, seite) -> bool:
@@ -856,10 +858,10 @@ def _spalten_waehlen(auftrag: Auftrag, seite) -> None:
     if oeffner:
         oeffner.evaluate("el => el.click()")
         _warten(auftrag, seite, ZEITEN["klick"] * 2)
-        bau = _dialog_bedienen(auftrag, seite, fehlen)
+        # Ob es geklappt hat, sagt der Dialog – nicht die Kopfzeile: Die Tabelle zeichnet nur die
+        # Spalten, die gerade ins Fenster passen.
+        bau, fehlen = _dialog_bedienen(auftrag, seite, fehlen)
         _warten(auftrag, seite, ZEITEN["klick"] * 3)
-        kopf = seite.evaluate(KOPF)
-        fehlen = [n for n in VERSANDSPALTEN if n not in kopf]
     auftrag.versand_bau = bau or "Knopf „Spalten anpassen“ nicht gefunden"
     print(f"[abruf] Spalten (Auswertungen): fehlen {fehlen}; {auftrag.versand_bau}", flush=True)
     if fehlen:
