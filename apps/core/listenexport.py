@@ -11,6 +11,8 @@ import io
 from django.contrib import messages
 from django.http import HttpResponse
 from django.shortcuts import redirect
+from django.utils.crypto import constant_time_compare, salted_hmac
+from django.utils.http import url_has_allowed_host_and_scheme
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.platypus import Spacer
 
@@ -106,6 +108,19 @@ def _mailen(titel: str, basisname: str, csv_text: str, ziel: str, ohne_spalten=(
     )
 
 
+def mail_marke(sitzung: str) -> str:
+    """Marke im Formular für „Per E-Mail“: an die Sitzung gebunden. Der Export ist ein einfacher
+    Aufruf (GET) – ohne die Marke könnte ein fremder Link die Liste an eine fremde Adresse
+    schicken lassen, sobald eine angemeldete Person ihn anklickt."""
+    return salted_hmac("bintafeln.listenexport.mail", sitzung or "").hexdigest()
+
+
+def _marke_stimmt(request) -> bool:
+    sitzung = request.session.session_key
+    marke = request.GET.get("marke") or ""
+    return bool(sitzung) and constant_time_compare(marke, mail_marke(sitzung))
+
+
 def ausliefern(request, titel: str, basisname: str, csv_text: str, weiter: str = "/",
                ohne_spalten=(), reihenfolge=()):  # fmt: skip
     """CSV-, PDF- oder E-Mail-Antwort je nach ``aktion`` (alle über das Auswahl-Formular, GET).
@@ -119,9 +134,11 @@ def ausliefern(request, titel: str, basisname: str, csv_text: str, weiter: str =
     if aktion == "mail":
         ziel = (request.GET.get("email") or "").strip()
         wohin = request.GET.get("weiter") or weiter
-        if not wohin.startswith("/"):
+        if not url_has_allowed_host_and_scheme(wohin, allowed_hosts=None):
             wohin = weiter
-        if not ziel:
+        if not _marke_stimmt(request):
+            messages.error(request, "Bitte die Liste noch einmal öffnen und von dort senden.")
+        elif not ziel:
             messages.error(request, "Bitte eine E-Mail-Adresse angeben.")
         else:
             try:

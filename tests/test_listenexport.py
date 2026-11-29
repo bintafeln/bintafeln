@@ -38,13 +38,18 @@ def test_liste_als_csv_unveraendert(admin_client):
     assert "text/csv" in antwort["Content-Type"] and b"Beispiel" in antwort.content
 
 
+def _marke(client) -> str:
+    return listenexport.mail_marke(client.session.session_key)
+
+
 def test_liste_per_mail_mit_pdf_und_csv(admin_client):
     Adresse.objects.create(nachname="Beispiel", ort="Musterstadt")
     _mailserver()
     antwort = admin_client.get(
         reverse("adressen:liste"),
-        {"aktion": "mail", "email": "buero@example.org", "weiter": reverse("adressen:liste")},
-    )
+        {"aktion": "mail", "email": "buero@example.org", "weiter": reverse("adressen:liste"),
+         "marke": _marke(admin_client)},
+    )  # fmt: skip
     assert antwort.status_code == 302
     assert len(django_mail.outbox) == 1
     gesendet = django_mail.outbox[0]
@@ -57,8 +62,25 @@ def test_liste_per_mail_mit_pdf_und_csv(admin_client):
 def test_mail_ohne_adresse_sendet_nicht(admin_client):
     Adresse.objects.create(nachname="Beispiel", ort="Musterstadt")
     _mailserver()
-    antwort = admin_client.get(reverse("adressen:liste"), {"aktion": "mail", "email": ""})
+    antwort = admin_client.get(
+        reverse("adressen:liste"), {"aktion": "mail", "email": "", "marke": _marke(admin_client)}
+    )
     assert antwort.status_code == 302 and not django_mail.outbox
+
+
+def test_mail_nur_aus_der_eigenen_seite(admin_client):
+    """Ein fremder Link (ohne die Marke der Sitzung) verschickt nichts und leitet nicht nach
+    draußen weiter; die Liste selbst trägt die Marke im Formular."""
+    Adresse.objects.create(nachname="Beispiel", ort="Musterstadt")
+    _mailserver()
+    antwort = admin_client.get(
+        reverse("adressen:liste"),
+        {"aktion": "mail", "email": "fremd@example.org", "weiter": "//example.org/"},
+    )
+    assert antwort.status_code == 302 and not django_mail.outbox
+    assert antwort.url == reverse("adressen:liste")
+    seite = admin_client.get(reverse("adressen:liste")).content.decode()
+    assert f'name="marke" value="{_marke(admin_client)}"' in seite
 
 
 def test_pdf_laesst_ausgeblendete_spalten_weg(pdf_text):

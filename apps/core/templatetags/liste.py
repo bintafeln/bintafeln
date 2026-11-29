@@ -151,3 +151,12 @@ def mehrfach(name, optionen, gewaehlt, leer="alle"):
     return Mehrfachauswahl(choices=wahl, leer=leer).render(
         name, [str(g) for g in gewaehlt], {"id": name}
     )
+
+
+@register.simple_tag(takes_context=True)
+def export_marke(context) -> str:
+    """Marke für den Knopf „Per E-Mail“ der Listen (siehe ``listenexport.mail_marke``)."""
+    from apps.core import listenexport
+
+    request = context.get("request")
+    return listenexport.mail_marke(request.session.session_key) if request else ""
