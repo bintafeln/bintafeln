@@ -86,7 +86,7 @@
         {% if "telefon" in sichtbar %}<td data-titel="Telefon">{{ a.telefon|default:"–" }}</td>{% endif %}
         {% if "art" in sichtbar %}<td data-titel="Art">{{ a.get_art_display }}</td>{% endif %}
         {% if "staat" in sichtbar %}<td data-titel="Staatsangehörigkeit">{{ a.staatsangehoerigkeit|default:"–" }}</td>{% endif %}
-        <td data-titel="Anmerkung">{{ a.kommentar|default:""|truncatechars:60 }}</td>
+        <td data-titel="Anmerkung">{% if a.kommentar %}<span class="einzeilig" title="{{ a.kommentar }}">{{ a.kommentar }}</span>{% endif %}</td>
         <td data-titel="Aktionen" class="aktionen-zelle"><div class="zeilen-aktionen">
           <a class="symbol" href="{% url 'antraege:antrag' a.pk %}" title="Ansehen" aria-label="Antrag {{ a.nummer }} ansehen">👁</a>
           <a class="symbol" href="{% url 'antraege:bearbeiten' a.pk %}" title="Bearbeiten" aria-label="Antrag {{ a.nummer }} bearbeiten">✎</a>
