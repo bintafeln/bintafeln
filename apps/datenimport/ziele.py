@@ -953,6 +953,9 @@ class Mitarbeitende(Ziel):
             if not verwaltung.darf_bearbeiten(verwalter, b):
                 uebersprungen += 1
                 continue
+            if not verwaltung.darf_zugang_aendern(verwalter, b):
+                # die E-Mail eines Kontos mit mehr Rechten bleibt (dorthin geht der Passwort-Link)
+                werte = {k: v for k, v in werte.items() if k != "email"}
             self._konto_felder(b, werte)
             b.save()
             rollen.rechte_vergessen(b)
@@ -1115,8 +1118,17 @@ class _AdressRegeln(Ziel):
             if art is None:
                 warnen("Unbekannte Art (Person oder Organisation); wird aus dem Namen bestimmt.")
             return art or ""
-        if f.schluessel == "webseite" and wert and "://" not in wert:
-            return "https://" + wert
+        if f.schluessel == "webseite" and wert:
+            from django.core.exceptions import ValidationError
+            from django.core.validators import URLValidator
+
+            wert = wert if "://" in wert else "https://" + wert
+            try:
+                URLValidator(schemes=["http", "https"])(wert)
+            except ValidationError:
+                warnen("Keine gültige Webadresse (http/https); das Feld bleibt leer.")
+                return ""
+            return wert
         if f.schluessel == "email_weitere" and wert:
             from django.core.exceptions import ValidationError
 

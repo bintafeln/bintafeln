@@ -147,6 +147,9 @@ CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "bintafeln_cache",
+        # Die Vorgabe (300 Einträge) ließe sich mit Fehlversuchen unter erfundenen Namen füllen;
+        # beim Aufräumen fiele dann der Zähler eines echten Kontos weg.
+        "OPTIONS": {"MAX_ENTRIES": 100_000},
     }
 }
 

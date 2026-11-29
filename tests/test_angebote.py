@@ -278,3 +278,15 @@ def test_auskunft_nennt_die_eintraege(admin_client, h, pdf_text):
     ein(kurs(HEUTE), h, "Erika")
     inhalt = text()
     assert "Angebote mit Anmeldung" in inhalt and "Kochkurs Frühjahr" in inhalt
+
+
+def test_name_in_der_rueckfrage_bricht_nicht_aus(client, admin, benutzer_mit_rolle, anmelden):
+    """Der Name steht in der Rückfrage „… wieder austragen?“. Ein Apostroph im Namen (auch aus dem
+    öffentlichen Antrag) darf dort nichts anderes werden als Text."""
+    a = kurs()
+    hh = haushalt("4730", "O'Hara\\');alert(1);//", "Max")
+    ein(a, hh, heute=timezone.localdate())
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    seite = client.get(reverse("angebote:eintragen", args=[a.pk, "4730"])).content.decode()
+    rueckfrage = seite.split("return confirm(")[1].split('"')[0]
+    assert "&#x27;" not in rueckfrage[1:-2] and "\\u0027" in rueckfrage

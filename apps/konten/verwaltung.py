@@ -48,6 +48,22 @@ def darf_bearbeiten(verwalter, ziel) -> bool:
     return rollen.ist_admin(verwalter) or not ist_admin(ziel)
 
 
+def darf_zugang_aendern(verwalter, ziel) -> bool:
+    """Darf ``verwalter`` das, womit man sich als ``ziel`` anmelden könnte (neues Passwort auf dem
+    Bildschirm, andere E-Mail-Adresse, anderer Benutzername)? Nur ein Admin oder wer selbst alle
+    Rechte des Kontos hat – sonst ließe sich so ein Konto mit mehr Rechten übernehmen. Der Link
+    zum Festlegen eines Passworts geht an die Person selbst und bleibt für alle möglich."""
+    if not darf_bearbeiten(verwalter, ziel):
+        return False
+    return rollen.ist_admin(verwalter) or rollen.rechte_von(ziel) <= rollen.rechte_von(verwalter)
+
+
+MEHR_RECHTE = (
+    "Dieses Konto hat Rechte, die Sie selbst nicht haben. {was} kann nur ein Admin oder jemand "
+    "mit diesen Rechten."
+)
+
+
 def _rollen_setzen(verwalter, ziel, rollen_namen) -> None:
     """Setzt die vergebbaren Rollen; Rollen, die der Verwalter nicht vergeben darf, bleiben."""
     erlaubt = set(vergebbare_rollen(verwalter))
@@ -177,6 +193,9 @@ def rollen_setzen(verwalter, konto, rollen_namen) -> None:
     _pruefen(verwalter, konto)
     if set(rollen_namen) - set(vergebbare_rollen(verwalter)):
         raise VerwaltungsFehler("Diese Rolle dürfen Sie nicht vergeben.")
+    selbst = konto.pk == verwalter.pk and not konto.is_superuser
+    if selbst and rollen.ADMIN not in rollen_namen and ist_admin(konto):
+        raise VerwaltungsFehler("Sie können sich die Admin-Rolle nicht selbst nehmen.")
     _rollen_setzen(verwalter, konto, rollen_namen)
     helfer_kennzeichnen(konto)
 
@@ -370,6 +389,12 @@ def bearbeiten(verwalter, ziel, rollen_namen: list[str]) -> None:
     selbst = ziel.pk == verwalter.pk and not ziel.is_superuser
     if selbst and rollen.ADMIN not in rollen_namen and ist_admin(ziel):
         raise VerwaltungsFehler("Sie können sich die Admin-Rolle nicht selbst nehmen.")
+    if not darf_zugang_aendern(verwalter, ziel):
+        vorher = type(ziel).objects.filter(pk=ziel.pk).values("email", "username").first()
+        if vorher and (vorher["email"], vorher["username"]) != (ziel.email, ziel.username):
+            raise VerwaltungsFehler(
+                MEHR_RECHTE.format(was="E-Mail-Adresse und Benutzername ändern")
+            )
     ziel.save()
     _rollen_setzen(verwalter, ziel, rollen_namen)
     adresse_abgleichen(ziel)
@@ -498,6 +523,11 @@ def werkseinstellungen(verwalter, ziel) -> None:
 
 def passwort_zuruecksetzen(verwalter, ziel) -> str:
     _pruefen(verwalter, ziel)
+    if not darf_zugang_aendern(verwalter, ziel):
+        raise VerwaltungsFehler(
+            MEHR_RECHTE.format(was="Ein neues Passwort anzeigen")
+            + " Sie können der Person aber einen Link zum Festlegen eines Passworts schicken."
+        )
     passwort = _passwort_neu(ziel)
     ziel.save(update_fields=["password", "passwort_aendern"])
     return passwort
@@ -526,6 +556,8 @@ def freigeben(verwalter, ziel) -> str:
     (sonst der Adresse), Pflicht zum Passwortwechsel bei der ersten Anmeldung, Konto aktiv. Liefert
     die Basis des Startpassworts ("geburtsdatum"/"adresse") für die passende E-Mail."""
     _pruefen(verwalter, ziel)
+    if ziel.has_usable_password() and not darf_zugang_aendern(verwalter, ziel):
+        raise VerwaltungsFehler(MEHR_RECHTE.format(was="Den Zugang neu freigeben"))
     passwort, basis = startpasswort_basis(ziel)
     ziel.set_password(passwort)
     ziel.passwort_aendern = True

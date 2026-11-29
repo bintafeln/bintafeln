@@ -232,6 +232,43 @@ def test_datenbank_cache_funktioniert():
         assert cache.get("probe") is None
 
 
+@pytest.mark.django_db
+def test_sperre_haelt_die_eingestellte_dauer_auch_im_datenbank_cache():
+    """Der Zähler der Fehlversuche verfällt nach der eingestellten Sperrdauer – nicht schon nach
+    den fünf Minuten, die der Cache von sich aus vorgibt."""
+    from django.conf import settings
+    from django.db import connection
+    from django.test import override_settings
+    from django.utils import timezone
+
+    from apps.konten import anmeldesperre
+    from apps.konten.models import AnmeldeEinstellungen
+
+    assert settings.CACHES["default"].get("OPTIONS", {}).get("MAX_ENTRIES", 0) >= 100_000 or (
+        "locmem" in settings.CACHES["default"]["BACKEND"]
+    )
+    e = AnmeldeEinstellungen.laden()
+    e.fehlversuche, e.sperre_minuten = 3, 30
+    e.save()
+    datenbank_cache = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+            "LOCATION": "bintafeln_cache",
+        }
+    }
+    with override_settings(CACHES=datenbank_cache):
+        for _ in range(3):
+            anmeldesperre.fehlversuch("Probe")
+        assert anmeldesperre.ist_gesperrt("probe")
+        with connection.cursor() as c:
+            c.execute("SELECT max(expires) FROM bintafeln_cache")
+            verfaellt = c.fetchone()[0]
+        rest = (verfaellt - timezone.now().replace(tzinfo=verfaellt.tzinfo)).total_seconds()
+        assert 25 * 60 < rest <= 30 * 60
+        anmeldesperre.aufheben("probe")
+        assert not anmeldesperre.ist_gesperrt("probe")
+
+
 def test_zwei_faktor_neu_einrichten(client, admin, anmelden):
     """„Mein Konto → Zwei-Faktor neu einrichten“ (neues Handy): nur mit einem gültigen Code, und
     die bisherige App gilt, bis die neue bestätigt ist – auch bei Pflicht."""

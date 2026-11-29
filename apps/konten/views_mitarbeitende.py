@@ -611,7 +611,11 @@ def link_senden(request, pk):
 @verwalter_erforderlich
 def passwort_zuruecksetzen(request, pk):
     ziel = _ziel(request, pk)
-    passwort = verwaltung.passwort_zuruecksetzen(request.user, ziel)
+    try:
+        passwort = verwaltung.passwort_zuruecksetzen(request.user, ziel)
+    except verwaltung.VerwaltungsFehler as fehler:
+        messages.error(request, str(fehler))
+        return _zurueck(request, ziel)
     return _startpasswort_zeigen(request, ziel, passwort, neu=False)
 
 

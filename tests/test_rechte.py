@@ -198,3 +198,23 @@ def test_rolle_personalverwaltung_umbenannt(admin_client, admin):
     gruppe.refresh_from_db()
     assert gruppe.name == "Personalverwaltung" and admin.groups.filter(pk=gruppe.pk).exists()
     assert "personal.sehen" in gruppe.rolle.rechte
+
+
+def test_zwei_faktor_pflicht_einer_rolle_aendert_nur_wer_alle_rechte_hat():
+    """Wer Rollen verwaltet, aber nicht alle Rechte hat, kann die Zwei-Faktor-Pflicht einer
+    Rolle nicht abschalten."""
+    from apps.konten import rechte as katalog
+    from apps.konten.models import Rolle
+    from apps.konten.views_rollen import RolleForm
+
+    rolle = Rolle.objects.filter(zwei_faktor_pflicht=True).first()
+    assert (
+        RolleForm(instance=rolle, eigene={"einstellungen.rollen"})
+        .fields["zwei_faktor_pflicht"]
+        .disabled
+    )
+    assert (
+        not RolleForm(instance=rolle, eigene=set(katalog.ALLE))
+        .fields["zwei_faktor_pflicht"]
+        .disabled
+    )

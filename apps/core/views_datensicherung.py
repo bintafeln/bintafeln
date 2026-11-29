@@ -92,6 +92,7 @@ def pruefen(request):
         return redirect("core:datensicherung")
     try:
         inhalt = ds.lesen(datei.read(), request.POST.get("passwort", ""))
+        ds.zulaessig(inhalt, rollen.ist_admin(request.user))
     except ds.DatensicherungsFehler as fehler:
         messages.error(request, str(fehler))
         return redirect("core:datensicherung")
@@ -134,7 +135,7 @@ def uebernehmen(request):
             messages.error(request, "Bitte das Ersetzen ausdrücklich bestätigen.")
             return redirect("core:daten_vorschau")
     try:
-        gezaehlt = ds.zuruecklesen(inhalt, ersetzen=ersetzen)
+        gezaehlt = ds.zuruecklesen(inhalt, ersetzen=ersetzen, admin=rollen.ist_admin(request.user))
     except ds.DatensicherungsFehler as fehler:
         messages.error(request, str(fehler))
         return redirect("core:daten_vorschau")
