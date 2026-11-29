@@ -69,8 +69,14 @@ class DankForm(forms.Form):
     )  # fmt: skip
     jahr = forms.TypedChoiceField(label="Jahr", coerce=int)
     art = forms.ChoiceField(label="Spender", initial="alle", widget=forms.RadioSelect)
-    nur_offen = forms.BooleanField(label="Nur Spenden ohne Dankesbrief", required=False,
-                                   initial=True)  # fmt: skip
+    nur_offen = forms.BooleanField(
+        label="Nur Spenden, für die noch kein Dankesbrief erstellt wurde",
+        required=False,
+        initial=True,
+        help_text="Angehakt lassen, damit niemand zweimal Dank bekommt: Spenden, für die hier "
+        "schon ein Dankesbrief erstellt wurde, bleiben weg. Haken entfernen, um alle Spenden "
+        "des Jahres noch einmal anzuschreiben, z. B. wenn ein Ausdruck misslungen ist.",
+    )
     mit_bestaetigungen = forms.BooleanField(
         label="Zuwendungsbestätigungen aus bintafeln beilegen", required=False, initial=True,
         help_text="Fehlende Bestätigungen für Geldspenden werden dabei ausgestellt.",
