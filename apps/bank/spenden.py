@@ -47,6 +47,23 @@ def nach_namen(text: str, grenze: int = 10) -> list[Adresse]:
     return list(adressen[:grenze])
 
 
+def nach_paar(text: str, grenze: int = 10) -> list[Adresse]:
+    """Für Gemeinschaftskonten: Der Umsatz nennt zwei Personen („Irena und Horst Mustermann“,
+    „Horst Mustermann Irena Schmidt“), im Adressbuch steht nur eine davon – oder umgekehrt. Es
+    genügt, wenn ein Wort der Nachname ist und ein anderes im Vornamen vorkommt."""
+    woerter = [w for w in re.split(r"[\s,;.&+]+", text) if len(w) >= 3 and w.lower() != "und"][:8]
+    if len(woerter) < 2:
+        return []
+    treffer = Q()
+    for nachname in woerter:
+        vornamen = Q()
+        for wort in woerter:
+            if wort != nachname:
+                vornamen |= Q(vorname__icontains=wort)
+        treffer |= Q(nachname__iexact=nachname) & vornamen
+    return list(Adresse.objects.filter(treffer, art=Adresse.Art.PERSON)[:grenze])
+
+
 def vorschlaege(umsatz: Umsatz) -> list[Adresse]:
     """Wer es sein könnte, das Sicherste zuerst: wessen IBAN im Adressbuch steht, wem frühere
     Umsätze von derselben IBAN zugeordnet wurden, dann Adressen mit passendem Namen (bei einer PLZ
@@ -70,7 +87,13 @@ def vorschlaege(umsatz: Umsatz) -> list[Adresse]:
     plz = (anschrift_im_zweck(umsatz.zweck) or {}).get("plz")
     namen = nach_namen(umsatz.name)
     for a in sorted(namen, key=lambda a: a.plz != plz) if plz else namen:
-        dazu(a, "gleicher Name" + (" und PLZ" if plz and a.plz == plz else ""))
+        # „Horst Mustermann“ im Umsatz, „Irena und Horst Mustermann“ im Adressbuch: dieselben
+        # Spender – die Bestätigung geht an die Adresse, wie sie im Adressbuch steht
+        paar = len(a.name.split()) > len(umsatz.name.replace(",", " ").split())
+        dazu(a, ("Name steht in dieser Adresse (mehrere Personen)" if paar else "gleicher Name")
+             + (" und PLZ" if plz and a.plz == plz else ""))  # fmt: skip
+    for a in nach_paar(umsatz.name):
+        dazu(a, "eine der Personen aus dem Umsatz")
     zahl = dict(Spende.objects.filter(adresse__in=gefunden).values_list("adresse")
                 .annotate(n=Count("pk")))  # fmt: skip
     for a in gefunden.values():
