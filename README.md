@@ -1563,15 +1563,24 @@ Welche Dateien und Spalten gebraucht werden, steht im Handbuch im Programm.
 Für Tafeln, die Spenden direkt aus den Kontoumsätzen übernehmen wollen. bintafeln selbst spricht
 nie mit der Bank: Das übernimmt ein zusätzlicher Dienst mit dem freien Banking-Programm AqBanking
 (FinTS/HBCI mit PIN und Freigabe in der Banking-App). Er kann nur lesen, keine Überweisungen.
-Einschalten in der `.env`:
+Einschalten auf dem Server, im Ordner der Installation, mit **einem Befehl**:
 
 ```bash
-COMPOSE_PROFILES=bank
-BINTAFELN_BANK_SCHLUESSEL=<langer zufälliger Text, z. B. aus: openssl rand -hex 32>
+./betrieb bank
 ```
 
-Läuft schon der Abruf aus WISO MeinVerein, beide nennen: `COMPOSE_PROFILES=abruf,bank`. Danach
-`./betrieb update`. Der Dienst bewahrt je Zugang nur die Einstellungen des Banking-Programms auf
+Der Befehl erledigt alles Nötige selbst und lässt sich gefahrlos wiederholen:
+
+- Er erzeugt einen **Schlüssel** und trägt ihn als `BINTAFELN_BANK_SCHLUESSEL` in die `.env` ein.
+  Das ist ein langer Zufallstext, den nur bintafeln und der Bank-Dienst kennen: Damit weist sich
+  bintafeln beim Dienst aus, sodass ihm nichts anderes auf dem Server Aufträge geben kann. Er hat
+  nichts mit Ihrer Bank oder Ihrer PIN zu tun; Sie müssen ihn weder kennen noch sich merken.
+- Er schaltet den Dienst in der `.env` ein (`COMPOSE_PROFILES`; ein schon eingetragener Dienst
+  wie `abruf` für WISO MeinVerein bleibt erhalten).
+- Er baut und startet den Dienst (beim ersten Mal einige Minuten) und nennt die nächsten Schritte
+  in bintafeln.
+
+Der Dienst bewahrt je Zugang nur die Einstellungen des Banking-Programms auf
 (Bank, Anmeldename, Kennung des Geräts bei der Bank), **nie die PIN**. Ob Ihre Bank mitspielt,
 lässt sich vorher mit `docker/bankversuch/` ausprobieren (Anleitung dort in `LIESMICH.md`).
 

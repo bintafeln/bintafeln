@@ -40,7 +40,7 @@ def _anfrage(pfad: str, daten: dict) -> dict:
         ) from None
     except (OSError, ValueError) as fehler:
         raise BankFehler(
-            "Der Bank-Dienst ist nicht erreichbar. Läuft er (COMPOSE_PROFILES=bank in der .env)?"
+            "Der Bank-Dienst ist nicht erreichbar. Auf dem Server einschalten mit: ./betrieb bank"
         ) from fehler
 
 

@@ -1,0 +1,64 @@
+"""``./betrieb bank`` (ADR 0186): trägt Schlüssel und Profil in die ``.env`` ein, ohne Vorhandenes
+zu überschreiben. Docker ist hier durch ein Skript ersetzt, das nur mitschreibt."""
+
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+BETRIEB = Path(__file__).resolve().parents[1] / "betrieb"
+
+
+@pytest.fixture
+def ordner(tmp_path):
+    shutil.copy(BETRIEB, tmp_path / "betrieb")
+    werkzeug = tmp_path / "bin"
+    werkzeug.mkdir()
+    (werkzeug / "docker").write_text('#!/bin/sh\necho "$@" >> "$(dirname "$0")/../docker.txt"\n')
+    (werkzeug / "docker").chmod(0o755)
+    return tmp_path
+
+
+def _bank(ordner):
+    umgebung = os.environ | {"PATH": f"{ordner / 'bin'}:{os.environ['PATH']}"}
+    return subprocess.run(  # noqa: S603
+        [str(ordner / "betrieb"), "bank"], cwd=ordner, env=umgebung, capture_output=True,
+        text=True, check=False,
+    )  # fmt: skip
+
+
+def _env(ordner) -> dict:
+    zeilen = (ordner / ".env").read_text().splitlines()
+    return dict(z.split("=", 1) for z in zeilen if "=" in z and not z.startswith("#"))
+
+
+def test_traegt_schluessel_und_profil_ein_und_startet(ordner):
+    (ordner / ".env").write_text("POSTGRES_PASSWORD=x\nBINTAFELN_BANK_SCHLUESSEL=\n")
+    lauf = _bank(ordner)
+    assert lauf.returncode == 0, lauf.stderr
+    env = _env(ordner)
+    assert len(env["BINTAFELN_BANK_SCHLUESSEL"]) == 64 and env["COMPOSE_PROFILES"] == "bank"
+    assert env["POSTGRES_PASSWORD"] == "x"
+    assert env["BINTAFELN_BANK_SCHLUESSEL"] not in lauf.stdout  # der Schlüssel wird nicht gezeigt
+    assert (ordner / "docker.txt").read_text().splitlines() == [
+        "compose build bank", "compose up -d --wait"]  # fmt: skip
+    assert "Mein Konto" in lauf.stdout
+
+
+def test_vorhandenes_bleibt(ordner):
+    schluessel = "a" * 40
+    (ordner / ".env").write_text(
+        f"COMPOSE_PROFILES=abruf\nBINTAFELN_BANK_SCHLUESSEL={schluessel}\n"
+    )
+    assert _bank(ordner).returncode == 0
+    assert _bank(ordner).returncode == 0  # ein zweiter Lauf ändert nichts
+    env = _env(ordner)
+    assert env["COMPOSE_PROFILES"] == "abruf,bank"
+    assert env["BINTAFELN_BANK_SCHLUESSEL"] == schluessel
+
+
+def test_ohne_env_bricht_ab(ordner):
+    lauf = _bank(ordner)
+    assert lauf.returncode != 0 and "Keine .env" in lauf.stderr

@@ -435,7 +435,7 @@ def test_einstellungen_und_frist(kasse, bank):
 
 def test_ohne_dienst_erklaert_die_seite_das(kasse, settings):
     settings.BANK_SCHLUESSEL = ""
-    assert "nicht eingeschaltet" in kasse.get(reverse("bank:zugang_neu")).content.decode()
+    assert "noch nicht eingeschaltet" in kasse.get(reverse("bank:zugang_neu")).content.decode()
     assert "nicht eingeschaltet" in kasse.get(reverse("bank:umsaetze")).content.decode()
     assert ablauf.nachts() == 0
 
