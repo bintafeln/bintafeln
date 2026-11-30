@@ -6,7 +6,8 @@ from apps.core.module import Modul
 
 def menue(eintrag):
     return [
-        ("Verein/Spenden", [
+        # Eigener Abschnitt neben „Spenden“: Konten und Buchungen sind mehr als Spenden
+        ("Verein/Finanzen", [
             ("bank.umsaetze", eintrag("Kontoumsätze", "bank:umsaetze")),
         ]),
         ("Einstellungen/Verein", [

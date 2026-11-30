@@ -1162,3 +1162,18 @@ def test_abruf_bringt_den_kontostand_mit(kasse, bank):
     ablauf.fortschreiben(zugang)
     konto.refresh_from_db()
     assert konto.saldo == Decimal("1234.56")
+
+
+def test_kontoumsaetze_stehen_unter_verein_finanzen(kasse, rf):
+    from apps.core import menue
+
+    anfrage = rf.get("/")
+    anfrage.user = kasse.benutzer
+    verein = next(b for b in menue.menue(anfrage) if b["titel"] == "Verein")
+    gruppen = [*verein.get("gruppen", []), *verein.get("abschnitte", [])]
+    titel = [g["titel"] for g in gruppen]
+    assert "Finanzen" in titel and titel.index("Finanzen") == titel.index("Spenden") + 1
+    finanzen = next(g for g in gruppen if g["titel"] == "Finanzen")
+    assert [e["titel"] for e in finanzen["eintraege"]] == ["Kontoumsätze"]
+    spenden = next(g for g in gruppen if g["titel"] == "Spenden")
+    assert "Kontoumsätze" not in [e["titel"] for e in spenden["eintraege"]]

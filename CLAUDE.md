@@ -304,6 +304,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   mit allem zur Tourenplanung, auch „Einrichten“ (Warengruppen, Fahrzeuge, Zentrale – Recht
   `touren.planen`, `views_lieferscheine.einrichten`); unter „Einstellungen → Touren“ steht nur, was
   der Admin entscheidet (Mailversand, Kartenschlüssel, ECO, Aufbewahrung).
+  Abschnitte unter „Verein“ in fester Reihenfolge (`menue.VEREIN_FOLGE`): „Spenden“ (alles zur
+  Spende) und daneben „Finanzen“ (Konten und Buchungen, vom Modul `bank`).
   Werkseinstellungen eines Kontos: `verwaltung.werkseinstellungen()`; `Benutzer.ansicht_stand`
   lässt den Browser gemerkte Ansichten (localStorage `bintafeln-*`) vergessen.
 - Bankverbindung, Lastschriftmandat und Spenden-Abo einer Adresse (ADR 0190): eigenes Modell
