@@ -244,6 +244,14 @@ def fortschreiben(zugang: Bankzugang) -> dict:
                 neu, doppelt = einlesen(zugang, s.get("ergebnis", {}))
                 dienst.auftrag("fertig", zugang.kennung)
                 _beenden(zugang, Abruf.Stand.EINGELESEN, neu=neu, doppelt=doppelt)
+                if neu and BankEinstellungen.laden().eindeutige_automatisch:
+                    from apps.bank import spenden
+
+                    spenden.eindeutige_uebernehmen(
+                        Umsatz.objects.filter(stand=Umsatz.Stand.OFFEN, betrag__gt=0,
+                                              konto__zugang=zugang).order_by("datum", "pk"),
+                        spenden.AUTOMATISCH,
+                    )  # fmt: skip
                 if zugang.freigabe_noetig:
                     zugang.freigabe_noetig = False
                     zugang.save(update_fields=["freigabe_noetig"])
