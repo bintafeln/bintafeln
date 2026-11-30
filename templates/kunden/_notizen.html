@@ -44,10 +44,12 @@
   {% if krankmeldung %}
   <details class="krank-melden abwesend-melden">
     <summary class="knopf knopf-vorlage"><span aria-hidden="true">🤒 </span>Abwesend melden</summary>
+    {# Derselbe Speichern-Knopf noch einmal gleich neben „Abwesend melden“, damit ihn niemand übersieht #}
+    <button type="submit" form="krank-form" class="knopf speichern-blinkt">Abwesenheit speichern</button>
     {% if notiz_htmx %}
-    <form method="post" action="{% url 'ausgabe:krank' h.kundennummer %}" hx-post="{% url 'ausgabe:krank' h.kundennummer %}" hx-target="#einlass">
+    <form method="post" id="krank-form" action="{% url 'ausgabe:krank' h.kundennummer %}" hx-post="{% url 'ausgabe:krank' h.kundennummer %}" hx-target="#einlass">
     {% else %}
-    <form method="post" action="{% url 'kunden:krank_neu' h.kundennummer %}">
+    <form method="post" id="krank-form" action="{% url 'kunden:krank_neu' h.kundennummer %}">
     {% endif %}
       {% csrf_token %}
       <div class="krank-felder">
