@@ -161,10 +161,17 @@ def test_umsaetze_nur_fuer_gewaehlte_konten(dienst):
     ]}  # fmt: skip
     befehle = (dienst.DATEN / KENNUNG / "befehle.txt").read_text()
     assert "--aid=2" in befehle and "--aid=3" not in befehle
+    # der Verlauf nennt die Schritte mit Uhrzeit – und nichts vom Zugang
+    schritte = [z.split("  ", 1)[1] for z in stand["verlauf"]]
+    assert schritte[0] == "Starte …" and schritte[-1] == "Fertig."
+    assert "Hole Umsätze (Konto 1 von 1) …" in schritte
+    assert "2 Umsätze von der Bank erhalten." in schritte
+    assert PIN not in " ".join(stand["verlauf"])
     # abgeholt: Der Dienst vergisst die Umsätze
     _post(dienst, "/fertig", kennung=KENNUNG)
     assert _post(dienst, "/stand", kennung=KENNUNG)[1] == {
         "stand": "frei", "schritt": "", "fehler": "", "art": "abrufen", "ergebnis": {},
+        "verlauf": [],
     }  # fmt: skip
 
 

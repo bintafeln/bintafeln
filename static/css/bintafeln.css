@@ -2738,3 +2738,6 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
   animation: bank-balken 1.4s ease-in-out infinite alternate; }
 @keyframes bank-balken { from { transform: translateX(-20%); } to { transform: translateX(205%); } }
 @media (prefers-reduced-motion: reduce) { .bank-balken span { animation: none; width: 100%; opacity: .5; } }
+.bank-konsole { background: #1d1f21; color: #d6f5d6; font: .85rem/1.5 ui-monospace, Menlo, Consolas, monospace;
+  padding: .6rem .8rem; border-radius: .4rem; white-space: pre-wrap; margin: .5rem 0; }
+.bank-zeiger { animation: blinken .8s steps(2) infinite alternate; }

@@ -646,12 +646,14 @@ def test_seite_zeigt_was_gerade_laeuft_und_das_ergebnis(kasse, bank):
     stand = reverse("bank:zugang_stand", args=[zugang.pk])
     kasse.post(seite, {"aktion": "abrufen", "pin": PIN})
     # der Abruf läuft noch: Schritt, Dauer und Abbrechen sind zu sehen, die Anzeige lädt nach
-    bank.setzen(zugang.kennung, stand="laeuft", art="abrufen", schritt="Hole Umsätze …")
+    bank.setzen(zugang.kennung, stand="laeuft", art="abrufen", schritt="Hole Umsätze …",
+                verlauf=["17:14:02  Starte …", "17:14:05  Hole Umsätze …"])  # fmt: skip
     Abruf.objects.update(gestartet_am=timezone.now() - dt.timedelta(seconds=75))
     html = kasse.get(seite).content.decode()
     assert "spricht gerade mit der Bank" in html and "Hole Umsätze …" in html
     assert "läuft seit 1:15 min" in html and "Abbrechen" in html and "every 2s" in html
     assert "länger als üblich" not in html
+    assert 'class="bank-konsole"' in html and "17:14:02  Starte …" in html
     Abruf.objects.update(gestartet_am=timezone.now() - dt.timedelta(minutes=5))
     assert "länger als üblich" in kasse.get(stand).content.decode()
     # fertig: das Nachladen meldet das Ergebnis und erneuert auch die Liste der Abrufe
