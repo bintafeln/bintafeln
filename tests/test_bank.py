@@ -858,6 +858,116 @@ def test_andere_anschrift_im_zweck_fragt_nach(kasse, buchungen, recht_geben):
     assert erika.strasse == "Altweg 1" and Spende.objects.count() == 1
 
 
+# --- Sammellastschrift auf die Spenden-Abos aufteilen (ADR 0192) ----------------------------------
+
+
+@pytest.fixture
+def abos():
+    """Drei monatliche Abos (10 + 15 + 25 €), ein jährliches (120 €), eines ohne Betrag."""
+    from apps.adressen.models import Bankverbindung
+
+    angaben = [("Anna", "Abel", "monat", "10.00"), ("Bert", "Bauer", "monat", "15.00"),
+               ("Cora", "Conrad", "monat", "25.00"), ("Dora", "Dreher", "jahr", "120.00"),
+               ("Emil", "Ohne", "", None)]  # fmt: skip
+    liste = {}
+    for vorname, nachname, abo, betrag in angaben:
+        a = Adresse.objects.create(art="person", vorname=vorname, nachname=nachname)
+        liste[nachname] = Bankverbindung.objects.create(
+            adresse=a, abo=abo, abo_betrag=Decimal(betrag) if betrag else None)  # fmt: skip
+    return liste
+
+
+def _lastschrift(betrag, zweck="DATUM 27.11.2026, 11.27 UHR ANZAHL 3", schluessel="sammel"):
+    return Umsatz.objects.create(schluessel=schluessel, datum=timezone.localdate(),
+                                 betrag=Decimal(betrag), name="", zweck=zweck)  # fmt: skip
+
+
+def test_sammellastschrift_vorschlag(abos):
+    from apps.bank import sammel
+
+    liste = sammel.abos()
+    assert [b.adresse.nachname for b in liste] == ["Abel", "Bauer", "Conrad", "Dreher"]
+    u = _lastschrift("50.00")
+    assert sammel.anzahl(u) == 3
+    v = sammel.vorschlagen(u, liste)
+    assert v.passt and v.gewaehlt == {abos[n].pk for n in ("Abel", "Bauer", "Conrad")}
+    # im Monat, in dem auch das jährliche Abo fällig ist
+    jahr = _lastschrift("170.00", "DATUM 02.01.2027 ANZAHL 4", "s2")
+    assert sammel.vorschlagen(jahr, liste).gewaehlt == {b.pk for b in liste}
+    # die Summe stimmt, die Anzahl nicht: kein sicherer Vorschlag
+    falsch = _lastschrift("50.00", "ANZAHL 2", "s3")
+    assert not sammel.vorschlagen(falsch, liste).passt
+    # kein „ANZAHL“ und keine Abbuchung
+    assert sammel.anzahl(_lastschrift("50.00", "Spende", "s4")) is None
+    assert sammel.anzahl(_lastschrift("-50.00", "ANZAHL 3", "s5")) is None
+
+
+def test_sammellastschrift_aufteilen_und_zuruecknehmen(admin, anmelden, abos, kasse, recht_geben):
+    from django.test import Client
+
+    from apps.bank.models import Sammelteil
+    from apps.core.models import PapierkorbEintrag
+
+    chefin = anmelden(Client(), admin)
+    u = _lastschrift("50.00")
+    seite = reverse("bank:sammellastschrift", args=[u.pk])
+    # ohne das Recht auf die Bankdaten: kein Knopf, keine Seite
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    liste = kasse.get(reverse("bank:umsaetze")).content.decode()
+    assert "Auf Spenden-Abos aufteilen" not in liste and kasse.get(seite).status_code == 403
+    assert "Auf Spenden-Abos aufteilen" in chefin.get(reverse("bank:umsaetze")).content.decode()
+    html = chefin.get(seite).content.decode()
+    assert "ergeben genau diesen Betrag" in html and "stimmt genau" in html
+    assert html.count("checked") == 3
+    # Cora hatte die Spende schon (aus einem anderen Programm): zuordnen, nicht doppelt anlegen
+    cora = abos["Conrad"].adresse
+    vorhanden = Spende.objects.create(art="geld", adresse=cora, datum=u.datum,
+                                      betrag=Decimal("25.00"), fremdbeleg="versendet")  # fmt: skip
+    drei = [abos[n].pk for n in ("Abel", "Bauer", "Conrad")]
+    # zu wenig angehakt: nichts passiert, die Seite nennt den Unterschied
+    html = chefin.post(seite, {"aktion": "pruefen", "abo": drei[:2]}).content.decode()
+    assert "25,00 € Unterschied" in html
+    html = chefin.post(seite, {"aktion": "aufteilen", "abo": drei[:2]}).content.decode()
+    assert "nur, wenn die Summe genau stimmt" in html and not Sammelteil.objects.exists()
+    chefin.post(seite, {"aktion": "aufteilen", "abo": drei})
+    u.refresh_from_db()
+    assert u.stand == "spende" and u.teile.count() == 3
+    assert Spende.objects.count() == 3 and Spende.objects.filter(adresse=cora).get() == vorhanden
+    neu = Spende.objects.get(adresse=abos["Abel"].adresse)
+    assert (neu.betrag, neu.datum, neu.zahlungsweg) == (Decimal("10.00"), u.datum, "Lastschrift")
+    # der Umsatz gilt als erledigt: weder „Als Spende“ noch „Wieder offen“
+    assert not bankspenden.moeglich(u)
+    with pytest.raises(dienst.BankFehler):
+        ablauf.bearbeiten(u, "offen", "karla")
+    html = chefin.get(reverse("bank:umsaetze"), {"stand": "spende"}).content.decode()
+    assert "auf 3 Spenden aufgeteilt" in html and "Aufteilung ansehen" in html
+    assert "war schon vorhanden" in chefin.get(seite).content.decode()
+    # zurücknehmen: die angelegten in den Papierkorb, die vorhandene bleibt
+    chefin.post(seite)
+    u.refresh_from_db()
+    assert u.stand == "offen" and not u.teile.exists()
+    assert list(Spende.objects.all()) == [vorhanden]
+    assert PapierkorbEintrag.objects.filter(art="Spenden").exists()
+
+
+def test_aufteilung_mit_bestaetigter_spende_bleibt(admin, abos):
+    from apps.bank import sammel
+    from apps.spenden.models import Zuwendungsbestaetigung
+
+    u = _lastschrift("50.00")
+    sammel.aufteilen(u, {abos[n].pk for n in ("Abel", "Bauer", "Conrad")}, "karla")
+    spende = Spende.objects.get(adresse=abos["Abel"].adresse)
+    spende.bestaetigung = Zuwendungsbestaetigung.objects.create(
+        nummer=7, art="geld", adresse=spende.adresse, ausgestellt_am=u.datum, betrag=10
+    )
+    spende.save()
+    with pytest.raises(dienst.BankFehler, match="zuerst stornieren: Anna Abel"):
+        sammel.zuruecknehmen(u, admin)
+    assert Spende.objects.count() == 3 and u.teile.count() == 3
+    with pytest.raises(dienst.BankFehler, match="nicht aufteilen"):
+        sammel.aufteilen(u, {abos["Abel"].pk}, "karla")
+
+
 def test_vorschlag_bei_ehepaaren_und_gemeinschaftskonten(buchungen):
     paar = Adresse.objects.create(art="person", anrede="Eheleute", vorname="Irena und Horst",
                                   nachname="Mustermann", plz="12345")  # fmt: skip

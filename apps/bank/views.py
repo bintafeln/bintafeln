@@ -4,7 +4,7 @@ import io
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Q, Sum
+from django.db.models import Count, Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -13,7 +13,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.adressen.models import Adresse
-from apps.bank import ablauf, dienst
+from apps.bank import ablauf, dienst, sammel
 from apps.bank import spenden as bankspenden
 from apps.bank.dienst import BankFehler
 from apps.bank.forms import (
@@ -194,6 +194,8 @@ def _gefiltert(params):
     # unter den offenen stehen die vermutlichen Spenden oben
     if f["stand"] == Umsatz.Stand.OFFEN:
         liste = liste.order_by("-vermutlich", "-datum", "-pk")
+    else:
+        liste = liste.order_by("-datum", "-pk")
     if f["stand"] in Umsatz.Stand.values:
         liste = liste.filter(stand=f["stand"])
     if f["richtung"] == "ein":
@@ -239,7 +241,12 @@ def umsaetze(request):
     liste, f = _gefiltert(request.GET)
     if request.GET.get("export") == "csv":
         return _als_csv(liste)
-    seite = Paginator(liste, JE_SEITE).get_page(request.GET.get("seite"))
+    seite = Paginator(liste.annotate(teile_anzahl=Count("teile")),
+                      JE_SEITE).get_page(request.GET.get("seite"))  # fmt: skip
+    darf_sammel = (rollen.hat_recht(request.user, "spenden.erfassen")
+                   and rollen.hat_recht(request.user, "adressen.bankdaten"))  # fmt: skip
+    for u in seite:
+        u.sammel = darf_sammel and (u.teile_anzahl or sammel.anzahl(u))
     summen = liste.aggregate(s=Sum("betrag"), ein=Sum("betrag", filter=Q(betrag__gt=0)),
                              aus=Sum("betrag", filter=Q(betrag__lt=0)))  # fmt: skip
     abfrage = request.GET.copy()
@@ -270,6 +277,52 @@ def umsatz(request, pk):
     if not zurueck.startswith(reverse("bank:umsaetze")):
         zurueck = reverse("bank:umsaetze")
     return redirect(zurueck)
+
+
+@never_cache
+@mit_umsaetzen
+@rollen.recht_erforderlich("spenden.erfassen")
+def sammellastschrift(request, pk):
+    """Eine Sammellastschrift auf die Spenden-Abos aufteilen oder die Aufteilung zurücknehmen
+    (ADR 0192). Zeigt Namen und Beträge der Abos, deshalb auch nur mit ``adressen.bankdaten``."""
+    if not rollen.hat_recht(request.user, "adressen.bankdaten"):
+        raise PermissionDenied
+    eintrag = get_object_or_404(Umsatz, pk=pk)
+    teile = list(eintrag.teile.select_related("spende"))
+    if request.method == "POST" and teile:
+        try:
+            weg = sammel.zuruecknehmen(eintrag, request.user)
+            messages.success(request, f"Die Aufteilung ist zurückgenommen ({weg} Spenden im "
+                             "Papierkorb); der Umsatz ist wieder offen.")  # fmt: skip
+            return redirect("bank:sammellastschrift", pk=eintrag.pk)
+        except BankFehler as fehler:
+            messages.error(request, str(fehler))
+    if teile:
+        return render(request, "bank/sammellastschrift.html", {"u": eintrag, "teile": teile})
+    if not bankspenden.moeglich(eintrag):
+        messages.error(request, "Dieser Umsatz lässt sich nicht aufteilen.")
+        return redirect("bank:umsaetze")
+    liste = sammel.abos()
+    vorschlag = sammel.vorschlagen(eintrag, liste)
+    gewaehlt = vorschlag.gewaehlt
+    if request.method == "POST":
+        gewaehlt = {int(w) for w in request.POST.getlist("abo") if w.isdigit()}
+        if request.POST.get("aktion") == "aufteilen":
+            try:
+                neu, zugeordnet = sammel.aufteilen(eintrag, gewaehlt, _wer(request))
+                text = f"Aufgeteilt: {neu} Spenden angelegt"
+                if zugeordnet:
+                    text += f", {zugeordnet} schon vorhandene zugeordnet"
+                messages.success(request, text + ".")
+                return redirect("bank:sammellastschrift", pk=eintrag.pk)
+            except BankFehler as fehler:
+                messages.error(request, str(fehler))
+    gesamt = sammel.summe(liste, gewaehlt)
+    return render(request, "bank/sammellastschrift.html", {
+        "u": eintrag, "abos": liste, "gewaehlt": gewaehlt, "summe": gesamt,
+        "differenz": eintrag.betrag - gesamt, "anzahl": sammel.anzahl(eintrag),
+        "vorschlag": vorschlag if request.method != "POST" else None,
+    })  # fmt: skip
 
 
 @never_cache

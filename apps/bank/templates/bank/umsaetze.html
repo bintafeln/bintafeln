@@ -48,14 +48,16 @@
         <td data-titel="Auftraggeber / Empfänger">{{ u.name|default:"–" }}</td>
         <td data-titel="Verwendungszweck">{{ u.zweck }}{% if u.vermutlich and u.stand == "offen" %}<br><span class="marke-ok" title="Hinweis, keine Entscheidung">vermutlich Spende</span> <span class="leise">{% if u.schon_gespendet %}von diesem Konto wurde schon gespendet{% else %}„Spende“ im Verwendungszweck{% endif %}</span>{% endif %}</td>
         <td data-titel="Betrag" class="zahl ohne-umbruch">{{ u.betrag|floatformat:2 }} €</td>
-        <td data-titel="Stand"><span class="{% if u.stand == 'spende' %}marke-ok{% elif u.stand == 'offen' %}marke-warnung{% else %}marke-neutral{% endif %}">{{ u.get_stand_display }}</span>{% if u.stand == "spende" %}{% if u.spende_id %} <a href="{% url 'spenden:bearbeiten' u.spende_id %}">{{ u.spende.adresse.name }}</a>{% else %} <span class="leise">(Spende inzwischen gelöscht)</span>{% endif %}{% endif %}{% if u.bearbeitet_von %}<br><span class="leise">{{ u.bearbeitet_von }}, {{ u.bearbeitet_am|date:"d.m.Y" }}</span>{% endif %}</td>
-        <td>{% if darf_spende and u.eingang %}{% if u.stand != "spende" or not u.spende_id %}<a class="knopf knopf-klein" href="{% url 'bank:spende' u.pk %}">Als Spende</a> {% else %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:loesen' u.pk %}">Zuordnung ändern</a>{% endif %}{% endif %}
+        <td data-titel="Stand"><span class="{% if u.stand == 'spende' %}marke-ok{% elif u.stand == 'offen' %}marke-warnung{% else %}marke-neutral{% endif %}">{{ u.get_stand_display }}</span>{% if u.stand == "spende" %}{% if u.spende_id %} <a href="{% url 'spenden:bearbeiten' u.spende_id %}">{{ u.spende.adresse.name }}</a>{% elif u.teile_anzahl %} <span class="leise">Sammellastschrift, auf {{ u.teile_anzahl }} Spenden aufgeteilt</span>{% else %} <span class="leise">(Spende inzwischen gelöscht)</span>{% endif %}{% endif %}{% if u.bearbeitet_von %}<br><span class="leise">{{ u.bearbeitet_von }}, {{ u.bearbeitet_am|date:"d.m.Y" }}</span>{% endif %}</td>
+        <td>{% if u.teile_anzahl %}{% if u.sammel %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:sammellastschrift' u.pk %}">Aufteilung ansehen</a>{% endif %}
+          {% else %}{% if u.sammel and u.stand != "spende" %}<a class="knopf knopf-klein" href="{% url 'bank:sammellastschrift' u.pk %}">Auf Spenden-Abos aufteilen</a> {% endif %}
+          {% if darf_spende and u.eingang %}{% if u.stand != "spende" or not u.spende_id %}<a class="knopf knopf-klein{% if u.sammel %} knopf-zweitrangig{% endif %}" href="{% url 'bank:spende' u.pk %}">Als Spende</a> {% else %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:loesen' u.pk %}">Zuordnung ändern</a>{% endif %}{% endif %}
           {% if u.stand != "spende" or not u.spende_id %}<form method="post" action="{% url 'bank:umsatz' u.pk %}">{% csrf_token %}
           <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
           {% if u.stand == "spende" %}<button type="submit" name="stand" value="offen" class="knopf knopf-zweitrangig knopf-klein">Wieder offen</button>
           {% elif u.stand == "offen" %}<button type="submit" name="stand" value="uebergangen" class="knopf knopf-zweitrangig knopf-klein" title="Keine Spende: aus der Liste der offenen nehmen">Übergehen</button>
           {% else %}<button type="submit" name="stand" value="offen" class="knopf knopf-zweitrangig knopf-klein">Wieder offen</button>{% endif %}
-        </form>{% endif %}</td>
+        </form>{% endif %}{% endif %}</td>
       </tr>
     {% empty %}
       <tr><td colspan="7">Keine Umsätze gefunden.</td></tr>
