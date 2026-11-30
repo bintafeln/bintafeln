@@ -91,15 +91,51 @@ def zeile(h: Haushalt, datum: dt.date, stelle) -> Zeile:
     )
 
 
+def _damals(stelle, datum: dt.date, heute: dt.date):
+    """Für einen früheren Tag: wer damals in einer Gruppe der Stelle war, die an dem Tag dran war,
+    inzwischen aber woanders ist (Kundennummer → Name der Gruppe), und wer erst danach in seine
+    heutige Gruppe kam. So lässt sich die letzte Abholung an einer geschlossenen Ausgabestelle
+    nachtragen, und niemand steht an einem Tag, an dem er dort noch gar nicht war."""
+    from apps.kunden.gruppen import _am
+    from apps.kunden.models import Gruppenzeit, Kundengruppe
+
+    if datum >= heute:
+        return {}, set()
+    if ausgabetag.sonderausgabe(stelle, datum) is None:
+        kuerzel = ampel.WOCHENTAGE[datum.weekday()]
+        gruppen = [g.pk for g in Kundengruppe.objects.filter(ausgabestelle=stelle)
+                   if kuerzel in ampel.wochentage(g.wochentage)]  # fmt: skip
+    else:
+        gruppen = [g.pk for g in ausgabetag.gruppen_am(stelle, datum)]
+    frueher = dict(
+        Gruppenzeit.objects.filter(
+            _am(datum), kundengruppe__in=gruppen, bis__isnull=False
+        ).values_list("kundennummer", "gruppe_name")
+    )
+    spaeter = set(
+        Gruppenzeit.objects.filter(bis__isnull=True, von__gt=datum,
+                                   kundengruppe__ausgabestelle=stelle)
+        .values_list("kundennummer", flat=True)
+    )  # fmt: skip
+    return frueher, spaeter
+
+
 def liste(benutzer, stelle, datum: dt.date) -> list[Zeile]:
     """Alle aktiven Haushalte der Kundengruppen, die an dem Tag dran waren, dazu alle, die an dem
-    Tag an der Stelle schon eingetragen sind."""
+    Tag an der Stelle schon eingetragen sind. Für frühere Tage nach dem Stand von damals."""
     gruppen = ausgabetag.gruppen_am(stelle, datum)
+    frueher, spaeter = _damals(stelle, datum, timezone.localdate())
     haushalte = zugang.filtern(_haushalte().filter(
-        Q(kundengruppe__in=gruppen, status=Haushalt.Status.AKTIV)
+        (Q(kundengruppe__in=gruppen, status=Haushalt.Status.AKTIV)
+         & ~Q(kundennummer__in=spaeter))
+        | Q(kundennummer__in=list(frueher), status=Haushalt.Status.AKTIV)
         | Q(abholungen__datum=datum, abholungen__ausgabestelle=stelle)
     ).distinct(), benutzer).order_by("kundennummer")  # fmt: skip
-    return [zeile(h, datum, stelle) for h in haushalte]
+    zeilen = [zeile(h, datum, stelle) for h in haushalte]
+    for z in zeilen:
+        if z.h.kundennummer in frueher:
+            z.gruppe = f"{frueher[z.h.kundennummer]} (damals)"
+    return zeilen
 
 
 def einzeln(benutzer, kundennummer: str, stelle, datum: dt.date) -> Zeile:

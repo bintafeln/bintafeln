@@ -21,6 +21,11 @@ Kunden einer Ausgabestelle auf einmal.
   Recht `einlass.nachtragen_alle` (nur Admin): jeder vergangene Tag, auch Rot.
 - Schon eingetragene Haushalte sind in der Liste nicht anhakbar; ein doppelt abgeschicktes
   Formular bucht nichts doppelt.
+- Nachtrag: Für einen früheren Tag gilt der Stand von damals (`Gruppenzeit`). Die Liste zeigt, wer
+  an dem Tag zu den Gruppen der Stelle gehörte – auch nach einem Wechsel und auch an einer
+  inzwischen geschlossenen Ausgabestelle –, und nicht, wer erst später dazukam. Eine Abholung ohne
+  eigene Angabe der Ausgabestelle (übernommene Besuche, Import) bekommt die Stelle, zu der der
+  Kunde an dem Tag gehörte (`gruppen.stelle_am()`), nicht die heutige.
 
 ## Begründung
 

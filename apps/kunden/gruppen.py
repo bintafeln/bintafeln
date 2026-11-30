@@ -203,6 +203,43 @@ def kapazitaet() -> dict:
     }
 
 
+def _am(datum: dt.date):
+    """Filter: Zeiten, die den Tag enthalten. Am Tag des Wechsels zählt schon die neue Gruppe."""
+    return (Q(von__isnull=True) | Q(von__lte=datum)) & (Q(bis__isnull=True) | Q(bis__gt=datum))
+
+
+def stelle_am(kundennummer: str, datum: dt.date) -> int | None:
+    """Ausgabestelle (pk), zu der der Kunde an dem Tag gehörte – nach den Zeiten in den
+    Kundengruppen. ``None``, wenn dazu nichts festgehalten ist (dann gilt die heutige Gruppe).
+    Damit landet eine später eingetragene Abholung nicht an der Stelle, zu der der Kunde erst
+    danach gewechselt ist."""
+    return (
+        Gruppenzeit.objects.filter(_am(datum), kundennummer=kundennummer,
+                                   kundengruppe__ausgabestelle__isnull=False)
+        .order_by(F("von").desc(nulls_last=True), "-pk")
+        .values_list("kundengruppe__ausgabestelle", flat=True)
+        .first()
+    )  # fmt: skip
+
+
+def fruehere_stellen() -> dict[str, list[tuple]]:
+    """Je Kundennummer die beendeten Zeiten als (von, bis, Ausgabestelle-pk) – für den Import,
+    der viele Abholungen auf einmal einträgt (siehe ``stelle_aus()``)."""
+    zeiten_ = {}
+    for nummer, von, bis, stelle in Gruppenzeit.objects.filter(
+        bis__isnull=False, kundengruppe__ausgabestelle__isnull=False
+    ).values_list("kundennummer", "von", "bis", "kundengruppe__ausgabestelle"):
+        zeiten_.setdefault(nummer, []).append((von, bis, stelle))
+    return zeiten_
+
+
+def stelle_aus(fruehere: dict, kundennummer: str, datum: dt.date) -> int | None:
+    """Wie ``stelle_am()``, aber aus ``fruehere_stellen()`` und nur für beendete Zeiten."""
+    passend = [(von or dt.date.min, stelle) for von, bis, stelle in fruehere.get(kundennummer, [])
+               if (von is None or von <= datum) and datum < bis]  # fmt: skip
+    return max(passend)[1] if passend else None
+
+
 def zeiten(kundennummer: str) -> list[Gruppenzeit]:
     return list(Gruppenzeit.objects.filter(kundennummer=kundennummer)
                 .order_by(F("von").desc(nulls_last=True), "-pk"))  # fmt: skip
