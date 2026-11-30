@@ -145,6 +145,8 @@ def _zugang_post(request, eigener):
         if request.POST.get("aktion") == "loeschen":
             ablauf.loeschen(eigener)
             messages.success(request, "Der Bankzugang ist gelöscht.")
+            if rollen.hat_recht(request.user, "bank.umsaetze"):
+                return redirect("bank:umsaetze")
             return redirect(reverse("konten:mein_konto") + "#bankzugang")
         _aktion(request, eigener)
     except BankFehler as fehler:
