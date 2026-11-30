@@ -5,8 +5,8 @@ from apps.adressen.models import Adresse, AdressKategorie, Bankverbindung
 from apps.core.auswahl import (
     ANREDEN_ADRESSE,
     SPENDEN_ABOS,
+    SPENDER_ZAHLUNGSARTEN,
     TITEL,
-    ZAHLUNGSARTEN,
     mit_vorhandenem,
 )
 from apps.core.forms import Mehrfachauswahl
@@ -356,7 +356,7 @@ class BankverbindungForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["zahlungsart"].choices = mit_vorhandenem(ZAHLUNGSARTEN,
+        self.fields["zahlungsart"].choices = mit_vorhandenem(SPENDER_ZAHLUNGSARTEN,
                                                              self.instance.zahlungsart)  # fmt: skip
         self.fields["abo"].choices = mit_vorhandenem(SPENDEN_ABOS, self.instance.abo)
         self.fields["abo_betrag"].widget.attrs["data-zeigen-bei"] = "abo=" + " ".join(

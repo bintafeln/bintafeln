@@ -54,8 +54,8 @@ ANREDEN_ADRESSE = [*ANREDEN, ("Eheleute", "Eheleute"), ("Familie", "Familie")]
 
 SPENDEN_ABOS = [("", "kein Spenden-Abo"), ("monat", "monatlich"), ("quartal", "je Quartal"),
                 ("halbjahr", "je Halbjahr"), ("jahr", "jährlich")]  # fmt: skip
-ZAHLUNGSARTEN = [("", "keine Angabe"), ("lastschrift", "per Lastschrift"),
-                 ("rechnung", "per Rechnung / Überweisung")]  # fmt: skip
+SPENDER_ZAHLUNGSARTEN = [("", "keine Angabe"), ("lastschrift", "per Lastschrift"),
+                         ("rechnung", "per Rechnung / Überweisung")]  # fmt: skip
 TITEL = ["Dr.", "Dr. med.", "Prof.", "Prof. Dr."]
 
 FAMILIENSTAENDE = [

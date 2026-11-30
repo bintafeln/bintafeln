@@ -383,9 +383,9 @@ class Bankverbindung(models.Model):
 
     @property
     def zahlungsart_anzeige(self) -> str:
-        from apps.core.auswahl import ZAHLUNGSARTEN
+        from apps.core.auswahl import SPENDER_ZAHLUNGSARTEN
 
-        return dict(ZAHLUNGSARTEN).get(self.zahlungsart, self.zahlungsart)
+        return dict(SPENDER_ZAHLUNGSARTEN).get(self.zahlungsart, self.zahlungsart)
 
 
 auditlog.register(Bankverbindung, exclude_fields=["geaendert_am"])
