@@ -1568,7 +1568,7 @@ def test_abwesend_melden_bis_springt_mit_und_heute_morgen(angemeldet, admin):
     expect(bis).to_have_value(f"{weit:%d.%m.%Y}")
     felder.nth(2).get_by_role("button", name="Morgen").click()  # „Bis“ selbst zurückstellen …
     felder.nth(1).get_by_role("button", name="Morgen").click()
-    seite.get_by_role("button", name="Abwesenheit speichern").first.click()  # der Knopf oben
+    seite.get_by_role("button", name="Abwesenheit speichern").click()
     seite.wait_for_load_state()
     n = Notiz.objects.get(kundennummer="04711")
     assert (n.krank_von, n.krank_bis) == (morgen, morgen)
