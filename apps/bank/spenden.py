@@ -152,6 +152,38 @@ def _schoen(text: str) -> str:
     return text.title() if text.isupper() else text
 
 
+# Wörter, die zu einem Straßennamen gehören, wenn sie davor stehen („Erstes Musterfeld“, „Zum
+# Mustertal“). „an“, „in“, „bei“ fehlen mit Absicht: „Quittung an Hauptstr. 5“.
+_VORSATZ = re.compile(
+    r"^(am|im|zum|zur|sankt|st\.?|"
+    r"(erste|zweite|dritte|vierte|alte|neue|gro(ß|ss)e|kleine|lange|kurze|obere|untere|"
+    r"hintere|vordere|mittlere|hohe|breite)[rsn]?)$",
+    re.IGNORECASE,
+)
+_HAUSNUMMER = re.compile(r"\d{1,4}\s?[a-zA-Z]?$")
+
+
+def _strasse_davor(text: str) -> str:
+    """Die Straße mit Hausnummer aus dem Text vor der PLZ. Trennt der Spender mit Kommas, ist es
+    der Abschnitt direkt davor; sonst das Wort mit Straßenendung samt Hausnummer – mit dem Wort
+    davor, wenn es zum Namen gehört („Erstes …“, „Am …“, „Lange Straße“)."""
+    abschnitte = [a.strip() for a in re.split(r"[,;]", text) if a.strip()]
+    # nur wenn auch vor der PLZ ein Komma steht – sonst ist der letzte Abschnitt ein halber Satz
+    getrennt = text.rstrip().endswith((",", ";"))
+    if getrennt and len(abschnitte) > 1 and _HAUSNUMMER.search(abschnitte[-1]):
+        letzter = abschnitte[-1]
+        if len(letzter.split()) <= 5 and any(z.isalpha() for z in letzter):
+            return _schoen(letzter)[:200]
+    funde = list(STRASSE.finditer(text))
+    if not funde:
+        return ""
+    name, nummer = funde[-1].group(1), funde[-1].group(2)
+    woerter = name.split()
+    if len(woerter) == 2 and not _ALLEIN.match(woerter[1]) and not _VORSATZ.match(woerter[0]):
+        name = woerter[1]
+    return _schoen(f"{name} {nummer}")[:200]
+
+
 def anschrift_im_zweck(zweck: str) -> dict | None:
     """Sucht im Verwendungszweck eine Anschrift (Spender schreiben oft dazu, wohin die
     Bescheinigung soll). Liefert ``{"strasse", "plz", "ort"}`` oder None; ohne PLZ mit Ort gilt
@@ -163,15 +195,7 @@ def anschrift_im_zweck(zweck: str) -> dict | None:
     ort = _schoen(_KEIN_ORT.sub("", treffer.group(2)))
     if len(ort) < 2 or not (ort[0].isupper() or text.isupper()):
         return None
-    strasse = ""
-    funde = list(STRASSE.finditer(text[: treffer.start()])) or list(STRASSE.finditer(text))
-    if funde:
-        name, nummer = funde[-1].group(1), funde[-1].group(2)
-        woerter = name.split()
-        # „Musterweg“ steht für sich; „Am Markt“ oder „Lange Straße“ brauchen das Wort davor
-        if len(woerter) == 2 and not _ALLEIN.match(woerter[1]):
-            name = woerter[1]
-        strasse = _schoen(f"{name} {nummer}")
+    strasse = _strasse_davor(text[: treffer.start()]) or _strasse_davor(text)
     return {"strasse": strasse[:200], "plz": treffer.group(1), "ort": ort[:100]}
 
 
@@ -186,9 +210,12 @@ def anschrift_weicht_ab(adresse: Adresse, gefunden: dict | None) -> bool:
         return False
     if gefunden["plz"] != (adresse.plz or "").strip():
         return True
-    return bool(gefunden["strasse"]) and (
-        _strasse_normal(gefunden["strasse"]) != _strasse_normal(adresse.strasse)
-    )
+    if not gefunden["strasse"]:
+        return False
+    # „Musterfeld 3“ und „Erstes Musterfeld 3“ sind dieselbe Straße – nur unvollständig gelesen
+    # oder im Adressbuch kürzer geschrieben; gefragt wird erst bei einer anderen Straße
+    a, b = _strasse_normal(gefunden["strasse"]), _strasse_normal(adresse.strasse)
+    return not (a == b or (b and (a.endswith(b) or b.endswith(a))))
 
 
 def anschrift_setzen(adresse: Adresse, angaben: dict, wer: str) -> None:
