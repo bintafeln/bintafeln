@@ -2,7 +2,7 @@
 {% block titel %}Kunden verlegen: {{ s.name }}{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'kunden:ausgabestelle' s.pk %}">← {{ s.name }}</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'kunden:ausgabestelle' s.pk %}">← {{ s.name }}</a></p>
   <h1>Kunden verlegen: {{ s.name }}</h1>
   <p class="hinweis">Für jeden Haushalt eine <strong>neue Kundengruppe</strong> wählen und oben einen
     gemeinsamen <strong>Stichtag</strong> angeben. Zum Stichtag werden die gewählten Haushalte

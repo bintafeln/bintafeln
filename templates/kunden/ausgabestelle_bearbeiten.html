@@ -4,7 +4,7 @@
 <form method="post"{% if s.pk %} data-autosave{% endif %}>
   {% csrf_token %}
   <section class="karte breit">
-    <p><a href="{% if s.pk %}{% url 'kunden:ausgabestelle' s.pk %}{% else %}{% url 'kunden:ausgabestellen' %}{% endif %}">← {% if s.pk %}{{ s.name }}{% else %}Ausgabestellen{% endif %}</a></p>
+    <p><a class="zurueck-knopf" href="{% if s.pk %}{% url 'kunden:ausgabestelle' s.pk %}{% else %}{% url 'kunden:ausgabestellen' %}{% endif %}">← {% if s.pk %}{{ s.name }}{% else %}Ausgabestellen{% endif %}</a></p>
     <h1>{% if s.pk %}{{ s.name }} bearbeiten{% else %}Neue Ausgabestelle{% endif %}</h1>
     {% include "includes/formular_abschnitte.html" %}
   </section>

@@ -3,7 +3,7 @@
 {% block titel %}{{ s.name }} – Konto{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'konten:stellen' %}">← Ausgabestellen-Konten</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'konten:stellen' %}">← Ausgabestellen-Konten</a></p>
   <div class="liste-kopf">
     <h1>{{ s.name }}{% if not s.aktiv %} <span class="marke-warnung">nicht aktiv</span>{% endif %}</h1>
     {% if "einstellungen.listen" in rechte %}<a class="knopf knopf-zweitrangig" href="{% url 'kunden:ausgabestelle_bearbeiten' s.pk %}">Angaben bearbeiten</a>{% endif %}

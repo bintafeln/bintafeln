@@ -4,7 +4,7 @@
 <form method="post"{% if e %} data-autosave{% endif %}>
   {% csrf_token %}
   <section class="karte breit">
-    <p><a href="{% url 'wochenuebersicht:eigene' %}">← Eigene Listen</a></p>
+    <p><a class="zurueck-knopf" href="{% url 'wochenuebersicht:eigene' %}">← Eigene Listen</a></p>
     <h1>{% if e %}{{ e.name }} ändern{% else %}Neue eigene Liste{% endif %}</h1>
     {% if e %}<p id="adresse">Adresse zum Weitergeben: <a href="{{ adresse }}" target="_blank"><strong>{{ adresse }}</strong></a></p>{% endif %}
     {% include "includes/formular_abschnitte.html" %}

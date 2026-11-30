@@ -2,7 +2,7 @@
 {% block titel %}Feste Besetzung {{ tour }}{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{{ zurueck }}">← {% if vom_plan %}Fahrerplan{% else %}Fahrdienst einstellen{% endif %}</a></p>
+  <p><a class="zurueck-knopf" href="{{ zurueck }}">← {% if vom_plan %}Fahrerplan{% else %}Fahrdienst einstellen{% endif %}</a></p>
   <h1>Feste Besetzung: {{ tour }}</h1>
   <p class="hinweis">Wer an welchem Wochentag regelmäßig fährt. Daraus entsteht jede Woche der Fahrerplan;
     Ausfälle und Ersatz trägt man im Plan für den einzelnen Tag ein.

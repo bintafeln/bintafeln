@@ -3,9 +3,9 @@
 {% load static %}{% block inhalt %}
 {% if form.merkzeichen %}<script src="{% static 'js/merkzeichen.js' %}" defer></script>{% endif %}
 <section class="karte">
-  {% if h %}<p><a href="{% url 'kunden:bearbeiten' h.kundennummer %}">← Haushalt {{ h.kundennummer }} bearbeiten</a></p>
-  {% elif zurueck %}<p><a href="{{ zurueck }}">← zurück</a></p>
-  {% else %}<p><a href="{% url 'kunden:uebersicht' %}">← Kunden</a></p>{% endif %}
+  {% if h %}<p><a class="zurueck-knopf" href="{% url 'kunden:bearbeiten' h.kundennummer %}">← Haushalt {{ h.kundennummer }} bearbeiten</a></p>
+  {% elif zurueck %}<p><a class="zurueck-knopf" href="{{ zurueck }}">← zurück</a></p>
+  {% else %}<p><a class="zurueck-knopf" href="{% url 'kunden:uebersicht' %}">← Kunden</a></p>{% endif %}
   <h1>{{ titel }}</h1>
   {% if h or not zurueck %}{% include "kunden/_import_hinweis.html" %}{% endif %}
   {# Vorhandenes speichert sofort (ADR 0145); Neues braucht einmal „Anlegen“ #}

@@ -2,7 +2,7 @@
 {% block titel %}Aus anderem Tafelprogramm übernehmen{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% url 'datenimport:start' %}">← Daten importieren</a> · <a href="{% url 'uebernahme:besuche_konto' %}">Besuche &amp; Konto nachtragen</a> · <a href="{% url 'uebernahme:einstellungen' %}">Zuordnungen für die Übernahme</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'datenimport:start' %}">← Daten importieren</a> · <a href="{% url 'uebernahme:besuche_konto' %}">Besuche &amp; Konto nachtragen</a> · <a href="{% url 'uebernahme:einstellungen' %}">Zuordnungen für die Übernahme</a></p>
   <h1>Aus anderem Tafelprogramm übernehmen</h1>
   <p>Daten aus dem <strong>bisherigen Tafelprogramm</strong> übernehmen. Exportieren Sie
     dort die Daten als Excel-Datei (.xlsx) und laden Sie die Datei hier hoch. bintafeln wandelt sie

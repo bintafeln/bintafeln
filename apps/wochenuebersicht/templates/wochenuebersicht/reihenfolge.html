@@ -2,7 +2,7 @@
 {% block titel %}Reihenfolge der Ausgabestellen{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'wochenuebersicht:uebersicht' %}">← Wochenübersicht</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'wochenuebersicht:uebersicht' %}">← Wochenübersicht</a></p>
   <h1>Reihenfolge der Ausgabestellen</h1>
   <p class="hinweis">Kleinere Zahlen stehen in der Wochenübersicht weiter oben; gleiche Zahlen nach Name. Kundengruppen ohne Ausgabestelle stehen am Ende.</p>
   <form method="post" data-autosave>

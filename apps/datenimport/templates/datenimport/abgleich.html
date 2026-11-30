@@ -2,7 +2,7 @@
 {% block titel %}Import abgleichen{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% url 'datenimport:zuordnen' sitzung.pk %}">← Zuordnung ändern</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'datenimport:zuordnen' sitzung.pk %}">← Zuordnung ändern</a></p>
   <h1>{{ ziel.titel }}: Abgleich</h1>
   <p>Geprüft: {{ sitzung.dateien|join:", " }}</p>
   {% if meldungen %}

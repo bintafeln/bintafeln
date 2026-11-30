@@ -2,7 +2,7 @@
 {% block titel %}{% if angebot %}{{ angebot }} bearbeiten{% else %}Neues Angebot{% endif %}{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% if angebot %}{% url 'angebote:angebot' angebot.pk %}{% else %}{% url 'angebote:liste' %}{% endif %}">← zurück</a></p>
+  <p><a class="zurueck-knopf" href="{% if angebot %}{% url 'angebote:angebot' angebot.pk %}{% else %}{% url 'angebote:liste' %}{% endif %}">← zurück</a></p>
   <h1>{% if angebot %}{{ angebot }} bearbeiten{% else %}Neues Angebot{% endif %}</h1>
   <form method="post"{% if angebot %} data-autosave{% endif %}>
     {% csrf_token %}

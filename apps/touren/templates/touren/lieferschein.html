@@ -3,7 +3,7 @@
 {% block titel %}Lieferschein {{ station.name }}{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{{ zurueck }}">← zurück</a></p>
+  <p><a class="zurueck-knopf" href="{{ zurueck }}">← zurück</a></p>
   <h1>Lieferschein</h1>
   <p><strong>{{ station.name }}</strong><br><span class="leise">{{ station.anschrift }} · {{ tag|date:"d.m.Y" }}{% if tour %} · {{ tour.name }}{% endif %}</span></p>
   {% if schon %}<p class="hinweis"><span class="marke-warnung">Heute gibt es hier schon Lieferschein Nr. {{ schon.nummer }}.</span> Ein weiterer kommt dazu, er ersetzt den ersten nicht.</p>{% endif %}

@@ -3,7 +3,7 @@
 {% load static %}{% block inhalt %}
 <script src="{% static 'js/merkzeichen.js' %}" defer></script>
 <section class="karte breit">
-  <p><a href="{% url 'kunden:uebersicht' %}">← Kunden</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'kunden:uebersicht' %}">← Kunden</a></p>
   <h1>Neuer Haushalt</h1>
   {% include "kunden/_import_hinweis.html" %}
   <p class="hinweis">Von oben nach unten ausfüllen. Pflichtfelder sind mit * markiert. Neue Kunden aus einem

@@ -4,7 +4,7 @@
 <div class="seiten-raster">
 <section class="karte breit kunden-kopf">
   <div class="kunden-titel">
-    <p><a href="{% url 'kunden:uebersicht' %}">← Kunden</a></p>
+    <p><a class="zurueck-knopf" href="{% url 'kunden:uebersicht' %}">← Kunden</a></p>
     <h1>{{ h.kundennummer }}{% if hauptperson %} · {{ hauptperson.0.vorname }} {{ hauptperson.0.nachname }}{% endif %}</h1>
   </div>
   <div class="aktionsleiste">

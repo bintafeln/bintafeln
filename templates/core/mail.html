@@ -2,7 +2,7 @@
 {% block titel %}Mail: {{ m.betreff }}{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% url 'core:mails' %}">← Gesendete Mails</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'core:mails' %}">← Gesendete Mails</a></p>
   <h1>{{ m.betreff|default:"(ohne Betreff)" }}</h1>
   {% if m.fehler %}<p class="sicherung sicherung-veraltet"><strong>Nicht gesendet:</strong> {{ m.fehler }}</p>{% endif %}
   <dl class="angaben">

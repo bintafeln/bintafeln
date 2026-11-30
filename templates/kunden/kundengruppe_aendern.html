@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load liste %}
 {% block titel %}Kundengruppe ändern{% endblock %}
 {% block inhalt %}
-<p><a href="{% url 'kunden:haushalt' h.kundennummer %}">← Kunde {{ h.kundennummer }}</a></p>
+<p><a class="zurueck-knopf" href="{% url 'kunden:haushalt' h.kundennummer %}">← Kunde {{ h.kundennummer }}</a></p>
 <h1>Kundengruppe ändern · {{ h.kundennummer }}{% if hauptperson %} · {{ hauptperson.vorname }} {{ hauptperson.nachname }}{% endif %}</h1>
 
 <div class="gruppenwahl">

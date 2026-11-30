@@ -29,7 +29,7 @@
     {% filter_zuruecksetzen "ansicht" %}
   </form>
   <nav class="blaettern" aria-label="Zeitraum wechseln">
-    <a href="?{{ zurueck }}">← früher</a>
+    <a class="zurueck-knopf" href="?{{ zurueck }}">← früher</a>
     <strong>{{ titel }}{% if stelle %} · {{ stelle.name }}{% endif %}</strong>
     <a href="?{{ vor }}">später →</a>
   </nav>

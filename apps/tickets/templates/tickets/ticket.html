@@ -2,7 +2,7 @@
 {% block titel %}Ticket {{ t.pk }}{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'tickets:liste' %}">← Tickets</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'tickets:liste' %}">← Tickets</a></p>
   <h1>Ticket {{ t.pk }}: {{ t.titel }}</h1>
   <p>{% include "tickets/_status.html" %} · {{ t.kategorie }} · gemeldet am {{ t.erstellt_am|date:"d.m.Y H:i" }}{% if t.erstellt_von %} von {{ t.erstellt_von.get_full_name|default:t.erstellt_von }}{% endif %}{% if t.zustaendig %} · zuständig: {{ t.zustaendig.get_full_name|default:t.zustaendig }}{% endif %}</p>
   <div class="ticket-text">{{ t.beschreibung|linebreaks }}</div>

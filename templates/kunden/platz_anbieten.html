@@ -2,7 +2,7 @@
 {% block titel %}Platz anbieten – {{ h.kundennummer }}{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{{ zurueck }}">← zurück zum Kunden</a></p>
+  <p><a class="zurueck-knopf" href="{{ zurueck }}">← zurück zum Kunden</a></p>
   <h1>Platz anbieten</h1>
   <p>Kunde <strong>{{ h.kundennummer }}</strong>{% with p=h.hauptperson %}{% if p %} · {{ p.vorname }} {{ p.nachname }}{% endif %}{% endwith %}<br>
     <small class="leise">Bisher: {{ bisher }}</small></p>

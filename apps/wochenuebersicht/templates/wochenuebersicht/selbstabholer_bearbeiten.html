@@ -4,7 +4,7 @@
 <form method="post"{% if s %} data-autosave{% endif %}>
   {% csrf_token %}
   <section class="karte breit">
-    <p><a href="{% url 'wochenuebersicht:selbstabholer' %}">← Selbstabholer</a></p>
+    <p><a class="zurueck-knopf" href="{% url 'wochenuebersicht:selbstabholer' %}">← Selbstabholer</a></p>
     <h1>{% if s %}{{ s.name }} ändern{% else %}Neuer Selbstabholer{% endif %}</h1>
     {% include "includes/formular_abschnitte.html" %}
   </section>

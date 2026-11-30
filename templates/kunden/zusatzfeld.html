@@ -2,7 +2,7 @@
 {% block titel %}Zusatzfeld{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% url 'kunden:einstellungen' %}">← Einstellungen Kundenstamm</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'kunden:einstellungen' %}">← Einstellungen Kundenstamm</a></p>
   <h1>{% if feld.pk %}Zusatzfeld „{{ feld.bezeichnung }}“{% else %}Neues Zusatzfeld{% endif %}</h1>
   <form method="post"{% if feld.pk %} data-autosave{% endif %}>
     {% csrf_token %}

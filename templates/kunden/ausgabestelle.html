@@ -4,7 +4,7 @@
 {% block inhalt %}
 <script src="{% static 'js/karte.js' %}" defer></script>
 <section class="karte breit">
-  <p><a href="{% url 'kunden:ausgabestellen' %}">← Ausgabestellen</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'kunden:ausgabestellen' %}">← Ausgabestellen</a></p>
   <div class="liste-kopf">
     <h1>{{ s.name }}{% if not s.aktiv %} <span class="marke-warnung">nicht aktiv</span>{% endif %}</h1>
     <div class="titel-knoepfe">

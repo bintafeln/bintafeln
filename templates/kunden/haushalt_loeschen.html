@@ -2,7 +2,7 @@
 {% block titel %}Haushalt {{ h.kundennummer }} löschen{% endblock %}
 {% block inhalt %}
 <section class="karte schmal-breit">
-  <p><a href="{% url 'kunden:haushalt' h.kundennummer %}">← Zurück zum Haushalt</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'kunden:haushalt' h.kundennummer %}">← Zurück zum Haushalt</a></p>
   <h1>Haushalt {{ h.kundennummer }}{% if name %} · {{ name }}{% endif %} löschen?</h1>
   <p class="sicherung sicherung-fehler">Der Haushalt kommt mit allem Folgenden in den <strong>Papierkorb</strong>
     und lässt sich dort {{ papierkorb_tage }} Tage lang wiederherstellen; danach ist er endgültig gelöscht:</p>

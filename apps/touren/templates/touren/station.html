@@ -3,7 +3,7 @@
 {% block titel %}{{ s.name }}{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p>{% if zur_tour %}<a href="{{ zur_tour.url }}">← zurück zur Tour „{{ zur_tour.name }}“</a>{% else %}<a href="{% url 'touren:stationen' %}">← Stationen</a>{% endif %}</p>
+  <p>{% if zur_tour %}<a class="zurueck-knopf" href="{{ zur_tour.url }}">← zurück zur Tour „{{ zur_tour.name }}“</a>{% else %}<a class="zurueck-knopf" href="{% url 'touren:stationen' %}">← Stationen</a>{% endif %}</p>
   <h1>{{ s.name }}</h1>
   <p><span class="marke-rolle">{{ s.get_art_display }}</span>{% if s.kette %} <small class="leise">{{ s.kette }}{% if s.filialnummer %} · Filiale {{ s.filialnummer }}{% endif %}</small>{% endif %}
     {% if not s.aktiv %} <span class="marke-warnung">wird nicht mehr angefahren</span>{% endif %}</p>

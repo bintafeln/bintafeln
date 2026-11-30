@@ -2,7 +2,7 @@
 {% block titel %}Selbstabholer{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'wochenuebersicht:uebersicht' %}">← Wochenübersicht</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'wochenuebersicht:uebersicht' %}">← Wochenübersicht</a></p>
   <h1>Selbstabholer</h1>
   <p class="hinweis">Einrichtungen, die an festen Tagen selbst abholen. Sie stehen in der Wochenübersicht an ihren Tagen und zählen nur zu „alle Personen“.</p>
   <div class="aktionsleiste"><a class="knopf" href="{% url 'wochenuebersicht:selbstabholer_neu' %}">Neu</a></div>

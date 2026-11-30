@@ -2,7 +2,7 @@
 {% block titel %}Dienst {{ p.datum|date:"d.m.Y" }}{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{{ zurueck }}">← Dienstplan</a></p>
+  <p><a class="zurueck-knopf" href="{{ zurueck }}">← Dienstplan</a></p>
   <h1>{{ tagname }} {{ p.datum|date:"d.m.Y" }} · {{ p.aufgabe.name }} {{ p.aufgabe.zeit }}</h1>
   <dl class="angaben">
     <dt>Ausgabestelle</dt><dd>{{ p.aufgabe.stelle }}</dd>

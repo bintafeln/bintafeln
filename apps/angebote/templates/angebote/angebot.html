@@ -3,7 +3,7 @@
 {% block titel %}{{ a }}{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'angebote:liste' %}">← Angebote mit Anmeldung</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'angebote:liste' %}">← Angebote mit Anmeldung</a></p>
   <h1>{{ a.bezeichnung }}</h1>
   {% if a.beschreibung %}<p>{{ a.beschreibung|linebreaksbr }}</p>{% endif %}
   <p class="hinweis">Anmeldung {{ a.anmeldung_von|date:"d.m.Y" }} – {{ a.anmeldung_bis|date:"d.m.Y" }} ·

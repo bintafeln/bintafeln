@@ -2,7 +2,7 @@
 {% block titel %}Abruf aus WISO MeinVerein{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% url 'vereinsportal:start' %}">← Aus WISO MeinVerein einlesen</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'vereinsportal:start' %}">← Aus WISO MeinVerein einlesen</a></p>
   <h1>Abruf aus WISO MeinVerein</h1>
   {% if not verfuegbar %}
   <p>Der automatische Abruf ist auf diesem Server nicht eingeschaltet. Finanzexport und Spenderliste lassen sich
