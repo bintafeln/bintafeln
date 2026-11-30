@@ -87,6 +87,13 @@
     {% csrf_token %}
     <input type="hidden" name="aktion" value="abrufen">
     {% if not zugang.pin_gespeichert %}{% include "includes/formular.html" with form=pin_form %}{% endif %}
+    <div class="feld">
+      <label for="bank-ab">Umsätze ab</label>
+      <input type="date" name="ab" id="bank-ab" value="{{ ab_vorgabe|date:'Y-m-d' }}" min="{{ ab_fruehestens|date:'Y-m-d' }}" max="{{ heute|date:'Y-m-d' }}">
+      <small class="hilfe">Vorgabe: kurz vor dem letzten Abruf. Sie können ein früheres Datum wählen, z. B. ein Jahr
+        zurück; die Bank liefert, so weit sie zurückreicht (für ältere Umsätze verlangt sie meist eine Freigabe in der
+        App). Schon vorhandene Umsätze werden nicht doppelt angelegt.</small>
+    </div>
     <button type="submit" class="knopf">Umsätze jetzt abrufen</button>
   </form>
   {% endif %}
