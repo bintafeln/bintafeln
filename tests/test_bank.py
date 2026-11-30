@@ -966,3 +966,25 @@ def test_aufteilung_mit_bestaetigter_spende_bleibt(admin, abos):
     assert Spende.objects.count() == 3 and u.teile.count() == 3
     with pytest.raises(dienst.BankFehler, match="nicht aufteilen"):
         sammel.aufteilen(u, {abos["Abel"].pk}, "karla")
+
+
+def test_vorschlag_bei_ehepaaren_und_gemeinschaftskonten(buchungen):
+    paar = Adresse.objects.create(art="person", anrede="Eheleute", vorname="Irena und Horst",
+                                  nachname="Mustermann", plz="12345")  # fmt: skip
+    einzeln = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel")
+    u = buchungen[0]
+    # nur ein Name im Umsatz, im Adressbuch stehen beide: dieselben Spender
+    u.name, u.iban = "HORST MUSTERMANN", ""
+    vorschlaege = bankspenden.vorschlaege(u)
+    assert [a.pk for a in vorschlaege] == [paar.pk]
+    assert vorschlaege[0].grund == "Name steht in dieser Adresse (mehrere Personen)"
+    u.name = "Mustermann, Horst"  # Banken schreiben auch so
+    assert [a.pk for a in bankspenden.vorschlaege(u)] == [paar.pk]
+    # zwei Namen im Umsatz (Gemeinschaftskonto), im Adressbuch steht nur eine der Personen
+    u.name = "Horst Mueller und Erika Beispiel"
+    vorschlaege = bankspenden.vorschlaege(u)
+    assert [a.pk for a in vorschlaege] == [einzeln.pk]
+    assert vorschlaege[0].grund == "eine der Personen aus dem Umsatz"
+    # ein fremder Vorname mit gleichem Nachnamen ist kein Treffer
+    u.name = "Klaus Mustermann"
+    assert bankspenden.vorschlaege(u) == []
