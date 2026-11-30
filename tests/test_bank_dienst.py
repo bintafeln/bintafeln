@@ -161,9 +161,12 @@ def test_umsaetze_nur_fuer_gewaehlte_konten(dienst):
     ]}  # fmt: skip
     befehle = (dienst.DATEN / KENNUNG / "befehle.txt").read_text()
     assert "--aid=2" in befehle and "--aid=3" not in befehle
+    # die Bank meldet auch den Kontostand; der letzte genannte gilt
+    assert stand["ergebnis"]["salden"] == {"2": {"datum": "30.11.2026", "betrag": "1234.56"}}
     # der Verlauf nennt die Schritte mit Uhrzeit – und nichts vom Zugang
     schritte = [z.split("  ", 1)[1] for z in stand["verlauf"]]
     assert schritte[0] == "Starte …" and schritte[-1] == "Fertig."
+    assert "Kontostand erhalten." in schritte
     assert "Hole Umsätze (Konto 1 von 1) …" in schritte
     assert "2 Umsätze von der Bank erhalten." in schritte
     assert PIN not in " ".join(stand["verlauf"])
@@ -264,3 +267,12 @@ def test_ausgaben_lesen(dienst):
             "zweck": "Zweck\tmit Tab",
         }
     ]
+
+
+def test_ohne_kontostand_gibt_es_trotzdem_die_umsaetze(dienst):
+    _eingerichtet(dienst)
+    (dienst.DATEN / KENNUNG / "ohne_saldo").touch()
+    _post(dienst, "/abrufen", kennung=KENNUNG, konten=["2"], ab="20261101", pin=PIN)
+    stand = _warten(dienst, "fertig")
+    assert len(stand["ergebnis"]["umsaetze"]["2"]) == 2 and stand["ergebnis"]["salden"] == {}
+    assert "Kontostand von der Bank nicht erhalten." in " ".join(stand["verlauf"])

@@ -1,8 +1,10 @@
 from django import forms
 from django.db import models
+from django.utils import timezone
 
 from apps.adressen.models import Adresse
-from apps.bank.models import BankEinstellungen, Bankzugang
+from apps.bank.models import BankEinstellungen, Bankkonto, Bankzugang
+from apps.konten.forms import DatumEingabe
 
 
 def _feld(feld, **angaben):
@@ -98,6 +100,26 @@ class EinstellungenForm(forms.ModelForm):
         if stunde > 23:
             raise forms.ValidationError("Bitte eine Stunde von 0 bis 23.")
         return stunde
+
+
+class KontostandForm(forms.ModelForm):
+    """Kontostand von Hand, wenn die Bank keinen liefert."""
+
+    class Meta:
+        model = Bankkonto
+        fields = ["stand_von_hand", "stand_von_hand_am"]
+        localized_fields = ["stand_von_hand"]
+        widgets = {"stand_von_hand_am": DatumEingabe()}
+
+    def clean(self):
+        daten = super().clean()
+        stand, am = daten.get("stand_von_hand"), daten.get("stand_von_hand_am")
+        if (stand is None) != (am is None):
+            raise forms.ValidationError("Bitte Kontostand und Tag zusammen angeben (oder beide "
+                                        "leeren).")  # fmt: skip
+        if am and am > timezone.localdate():
+            raise forms.ValidationError("Der Tag liegt in der Zukunft.")
+        return daten
 
 
 class NeueAdresseForm(forms.ModelForm):

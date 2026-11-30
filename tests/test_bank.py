@@ -1014,3 +1014,151 @@ def test_abruf_mit_selbst_gewaehltem_beginn(kasse, bank):
     assert Abruf.objects.count() == anzahl
     kasse.post(seite, {"aktion": "abrufen", "pin": PIN, "ab": ""})
     assert bank.auftraege[-1][1]["ab"] == f"{heute - dt.timedelta(days=3):%Y%m%d}"
+
+
+# --- Konten: Kontostand, Verlauf, Filter nach Bank und Konto, Zeilen je Seite ---------------------
+
+
+@pytest.fixture
+def zwei_konten(kasse, bank, django_user_model):
+    """Zwei Banken: Girokonto (Stand laut Bank 1.000 €) und Spendenkonto (Stand von Hand)."""
+    heute = timezone.localdate()
+    zugang = _eingerichtet(kasse, bank)
+    giro = zugang.konten.get()
+    giro.bezeichnung, giro.saldo, giro.saldo_am = "Girokonto", Decimal("1000.00"), heute
+    giro.save()
+    andere = Bankzugang.objects.create(
+        benutzer=kasse.benutzer,
+        name="Zweitbank",
+        blz="87654321",
+        adresse="https://zweitbank.example/fints",
+        anmeldename="muster2",
+        stand="fertig",
+    )
+    spenden = Bankkonto.objects.create(
+        zugang=andere,
+        aq_id="5",
+        iban="DE02500105170137075030",
+        bezeichnung="Spendenkonto",
+        stand_von_hand=Decimal("200.00"),
+        stand_von_hand_am=heute - dt.timedelta(days=20),
+    )
+    for nr, (konto, tage, betrag, name) in enumerate(
+        [
+            (giro, 0, "50.00", "Erika Beispiel"),
+            (giro, 10, "-300.00", "Vermieter Probe"),
+            (giro, 40, "100.00", "Max Probe"),
+            (spenden, 5, "25.00", "Cora Conrad"),
+            (spenden, 30, "999.00", "vor dem Stand"),
+        ]
+    ):
+        Umsatz.objects.create(
+            schluessel=f"k{nr}",
+            konto=konto,
+            konto_name=str(konto),
+            name=name,
+            datum=heute - dt.timedelta(days=tage),
+            betrag=Decimal(betrag),
+        )
+    return giro, spenden
+
+
+def test_kontostand_und_verlauf(zwei_konten):
+    from apps.bank import konten
+
+    giro, spenden = zwei_konten
+    heute = timezone.localdate()
+    # laut Bank heute 1.000 €: rückwärts gerechnet
+    assert konten.stand_am(giro, heute) == Decimal("1000.00")
+    assert konten.stand_am(giro, heute - dt.timedelta(days=1)) == Decimal("950.00")
+    assert konten.stand_am(giro, heute - dt.timedelta(days=11)) == Decimal("1250.00")
+    # von Hand vor 20 Tagen 200 €: die Buchung danach kommt dazu, die davor zählt nicht doppelt
+    assert konten.stand_am(spenden, heute) == Decimal("225.00")
+    assert konten.stand_am(spenden, heute - dt.timedelta(days=31)) == Decimal("-799.00")
+    staende = konten.uebersicht()
+    assert [(s.konto.bezeichnung, s.betrag, s.quelle) for s in staende] == [
+        ("Girokonto", Decimal("1000.00"), "bank"),
+        ("Spendenkonto", Decimal("225.00"), "hand"),
+    ]
+    assert konten.gesamt(staende) == Decimal("1225.00")
+    namen, werte = konten.verlauf([giro, spenden], heute - dt.timedelta(days=15), heute)
+    assert len(namen) == 16 and werte[-1] == 1225.0 and werte[0] == 1450.0
+    assert konten.verlauf([], heute - dt.timedelta(days=15), heute) == ([], [])
+    # ohne Bezugspunkt kein Stand
+    Bankkonto.objects.filter(pk=spenden.pk).update(stand_von_hand=None)
+    spenden.refresh_from_db()
+    assert konten.stand_am(spenden, heute) is None
+    assert konten.gesamt(konten.uebersicht()) == Decimal("1000.00")
+
+
+def test_kontokarten_filter_und_zeilen(kasse, zwei_konten):
+    giro, spenden = zwei_konten
+    seite = reverse("bank:umsaetze")
+    antwort = kasse.get(seite, {"stand": "alle"})
+    html = antwort.content.decode()
+    assert "Alle Konten" in html and "1.225,00 €" in html and "1.000,00 €" in html
+    assert "laut Bank am" in html and "gerechnet ab" in html
+    assert 'id="bank-verlauf"' in html and "<svg" in html
+    assert len(_namen(antwort)) == 5
+    # ein Konto, eine Bank
+    antwort = kasse.get(seite, {"stand": "alle", "konto": spenden.pk})
+    assert _namen(antwort) == ["Cora Conrad", "vor dem Stand"]
+    assert "Kontostand Spendenkonto" in antwort.content.decode()
+    assert "Kontostand von Hand eintragen" in antwort.content.decode()
+    antwort = kasse.get(seite, {"stand": "alle", "bank": giro.zugang_id})
+    assert _namen(antwort) == ["Erika Beispiel", "Max Probe", "Vermieter Probe"]
+    assert '<select name="bank"' in antwort.content.decode()
+    # Zeilen je Seite: 25, 50, 100, 500 oder alle
+    for i in range(30):
+        Umsatz.objects.create(
+            schluessel=f"viele{i}",
+            konto=giro,
+            konto_name="Girokonto",
+            datum=timezone.localdate(),
+            betrag=Decimal("1.00"),
+            name=f"N{i}",
+        )
+    assert len(kasse.get(seite, {"stand": "alle", "zeilen": "25"}).context["seite"]) == 25
+    assert len(kasse.get(seite, {"stand": "alle", "zeilen": "alle"}).context["seite"]) == 35
+    assert len(kasse.get(seite, {"stand": "alle", "zeilen": "7"}).context["seite"]) == 35
+    html = kasse.get(seite, {"stand": "alle", "zeilen": "500"}).content.decode()
+    assert '<option value="500" selected>' in html
+
+
+def test_kontostand_von_hand_eintragen(kasse, zwei_konten):
+    giro, spenden = zwei_konten
+    seite = reverse("bank:konto_stand", args=[spenden.pk])
+    assert (
+        "Die Bank liefert für dieses Konto keinen Kontostand" in kasse.get(seite).content.decode()
+    )
+    heute = timezone.localdate()
+    html = kasse.post(seite, {"stand_von_hand": "1500,25", "stand_von_hand_am": ""})
+    assert "zusammen angeben" in html.content.decode()
+    kasse.post(seite, {"stand_von_hand": "1500,25", "stand_von_hand_am": f"{heute:%d.%m.%Y}"})
+    spenden.refresh_from_db()
+    assert (spenden.stand_von_hand, spenden.stand_von_hand_am) == (Decimal("1500.25"), heute)
+    assert "meldet" in kasse.get(reverse("bank:konto_stand", args=[giro.pk])).content.decode()
+
+
+def test_abruf_bringt_den_kontostand_mit(kasse, bank):
+    zugang = _eingerichtet(kasse, bank)
+    konto = zugang.konten.get()
+    bank.setzen(
+        zugang.kennung,
+        stand="fertig",
+        art="abrufen",
+        ergebnis={
+            "umsaetze": bank.umsaetze,
+            "salden": {konto.aq_id: {"datum": "30.11.2026", "betrag": "1234.56"}},
+        },
+    )
+    Abruf.objects.create(zugang=zugang, ab=timezone.localdate())
+    ablauf.fortschreiben(zugang)
+    konto.refresh_from_db()
+    assert (konto.saldo, konto.saldo_am) == (Decimal("1234.56"), dt.date(2026, 11, 30))
+    # ein Abruf ohne Kontostand lässt den bekannten stehen
+    bank.setzen(zugang.kennung, stand="fertig", art="abrufen", ergebnis={"umsaetze": {}})
+    Abruf.objects.create(zugang=zugang, ab=timezone.localdate())
+    ablauf.fortschreiben(zugang)
+    konto.refresh_from_db()
+    assert konto.saldo == Decimal("1234.56")

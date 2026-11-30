@@ -112,7 +112,17 @@ def main() -> int:
         if (ordner / "rueckfrage").exists():
             frage("Something else", "An unknown question.")
             return 6
-        Path(wert("-c")).write_text(wert("--aid") + "|" + wert("--fromdate"))
+        if "--balance" in rest:
+            if (ordner / "ohne_saldo").exists():
+                print("Job not supported by this bank")
+                return 7
+            Path(wert("-c")).write_text("saldo|" + wert("--aid"))
+        else:
+            Path(wert("-c")).write_text(wert("--aid") + "|" + wert("--fromdate"))
+    elif befehl == "listbal":
+        if Path(wert("-c")).read_text() == "saldo|2":
+            print("11.11.2026\t900.00")
+            print("30.11.2026\t1234.56")
     elif befehl == "listtrans":
         konto, ab = Path(wert("-c")).read_text().split("|")
         if konto == "2":

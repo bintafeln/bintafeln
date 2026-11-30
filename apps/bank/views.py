@@ -13,17 +13,18 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.adressen.models import Adresse
-from apps.bank import ablauf, dienst, sammel
+from apps.bank import ablauf, dienst, konten, sammel
 from apps.bank import spenden as bankspenden
 from apps.bank.dienst import BankFehler
 from apps.bank.forms import (
     EinstellungenForm,
+    KontostandForm,
     NeueAdresseForm,
     PinForm,
     SpeichernForm,
     ZugangForm,
 )
-from apps.bank.models import Abruf, BankEinstellungen, Bankzugang, Umsatz
+from apps.bank.models import Abruf, BankEinstellungen, Bankkonto, Bankzugang, Umsatz
 from apps.core import listenexport, update
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
@@ -32,6 +33,9 @@ from apps.spenden.models import Spende
 mit_zugang = rollen.recht_erforderlich("bank.zugang")
 mit_umsaetzen = rollen.recht_erforderlich("bank.umsaetze")
 JE_SEITE = 100
+ZEILEN_WAHL = ("25", "50", "100", "500", "alle")
+ALLE_HOECHSTENS = 5000  # „alle“ auf einer Seite; darüber wird doch geblättert
+VERLAUF_TAGE = 90  # so weit reicht die Grafik zurück, wenn kein Zeitraum gewählt ist
 
 
 def _wer(request) -> str:
@@ -188,7 +192,13 @@ def _gefiltert(params):
          "richtung": params.get("richtung", ""), "von": _tag(params.get("von")),
          "bis": _tag(params.get("bis"))}  # fmt: skip
     f["vermutlich"] = params.get("vermutlich") == "1"
+    f["konto"] = params.get("konto", "") if params.get("konto", "").isdigit() else ""
+    f["bank"] = params.get("bank", "") if params.get("bank", "").isdigit() else ""
     liste = bankspenden.mit_vermutung(Umsatz.objects.select_related("spende__adresse"))
+    if f["konto"]:
+        liste = liste.filter(konto_id=f["konto"])
+    elif f["bank"]:
+        liste = liste.filter(konto__zugang_id=f["bank"])
     if f["vermutlich"]:
         liste = liste.filter(vermutlich=True)
     # unter den offenen stehen die vermutlichen Spenden oben
@@ -235,14 +245,60 @@ def _als_csv(liste) -> HttpResponse:
     return antwort
 
 
+def _konten_kopf(f: dict) -> dict:
+    """Kontokarten, Gesamtstand und Verlaufsgrafik zur Auswahl (ein Konto, eine Bank, alle)."""
+    from django.utils.safestring import mark_safe
+
+    from apps.statistik import diagramme
+    from apps.statistik.auswertung import Serie
+
+    staende = konten.uebersicht()
+    gewaehlt = [
+        s for s in staende
+        if (str(s.konto.pk) == f["konto"] if f["konto"]
+            else not f["bank"] or str(s.konto.zugang_id) == f["bank"])
+    ]  # fmt: skip
+    heute = timezone.localdate()
+    bis = min(f["bis"] or heute, heute)
+    von = f["von"] or bis - dt.timedelta(days=VERLAUF_TAGE)
+    namen, werte = konten.verlauf([s.konto for s in gewaehlt], von, bis)
+    titel = (f"Kontostand {gewaehlt[0].konto}" if len(gewaehlt) == 1
+             else "Kontostand der gewählten Konten zusammen")  # fmt: skip
+    svg = ""
+    if namen:
+        svg = diagramme.linien(namen, [Serie("Kontostand", [max(w, 0) for w in werte])],
+                               f"{titel}, {von:%d.%m.%Y} bis {bis:%d.%m.%Y}", " €")  # fmt: skip
+    banken = {}
+    for s in staende:
+        banken.setdefault(s.konto.zugang_id, s.bank)
+    return {
+        "staende": staende,
+        "gesamt": konten.gesamt(staende),
+        "banken": sorted(banken.items()),
+        "auswahl_stand": konten.gesamt(gewaehlt),
+        "verlauf": mark_safe(svg),  # noqa: S308 – SVG aus diagramme, Texte dort maskiert
+        "nur_eingaenge": BankEinstellungen.laden().nur_eingaenge,
+        "titel": titel,
+        "von": von,
+        "bis": bis,
+    }
+
+
+def _zeilen(params) -> str:
+    wert = params.get("zeilen", "")
+    return wert if wert in ZEILEN_WAHL else str(JE_SEITE)
+
+
 @never_cache
 @mit_umsaetzen
 def umsaetze(request):
     liste, f = _gefiltert(request.GET)
     if request.GET.get("export") == "csv":
         return _als_csv(liste)
+    f["zeilen"] = _zeilen(request.GET)
+    je = ALLE_HOECHSTENS if f["zeilen"] == "alle" else int(f["zeilen"])
     seite = Paginator(liste.annotate(teile_anzahl=Count("teile")),
-                      JE_SEITE).get_page(request.GET.get("seite"))  # fmt: skip
+                      je).get_page(request.GET.get("seite"))  # fmt: skip
     darf_sammel = (rollen.hat_recht(request.user, "spenden.erfassen")
                    and rollen.hat_recht(request.user, "adressen.bankdaten"))  # fmt: skip
     for u in seite:
@@ -254,6 +310,7 @@ def umsaetze(request):
     abfrage["export"] = "csv"
     return render(request, "bank/umsaetze.html", {
         "seite": seite, "filter": f, "staende": Umsatz.Stand.choices,
+        "zeilen_wahl": ZEILEN_WAHL, "kopf": _konten_kopf(f),
         "summe": summen["s"] or 0, "eingaenge": summen["ein"] or 0, "ausgaenge": summen["aus"] or 0,
         "export": abfrage.urlencode(),
         "offen": Umsatz.objects.filter(stand=Umsatz.Stand.OFFEN).count(),
@@ -263,6 +320,19 @@ def umsaetze(request):
         "verfuegbar": dienst.verfuegbar(),
         "darf_spende": rollen.hat_recht(request.user, "spenden.erfassen"),
     })  # fmt: skip
+
+
+@never_cache
+@mit_umsaetzen
+def konto_stand(request, pk):
+    """Kontostand von Hand eintragen, wenn die Bank keinen liefert."""
+    konto = get_object_or_404(Bankkonto.objects.select_related("zugang"), pk=pk)
+    form = KontostandForm(request.POST or None, instance=konto)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Kontostand gespeichert.")
+        return redirect(f"{reverse('bank:umsaetze')}?stand=alle&konto={konto.pk}")
+    return render(request, "bank/konto_stand.html", {"konto": konto, "form": form})
 
 
 @require_POST
