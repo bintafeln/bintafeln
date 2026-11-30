@@ -1419,18 +1419,30 @@ class Abholung(models.Model):
     def save(self, *args, **kwargs):
         # Ohne Ausgabestelle (Einlass ohne gewählte Ausgabestelle, übernommene Besuche) gilt die
         # der Kundengruppe des Haushalts – sonst zählt die Statistik „ohne Ausgabestelle“.
+        # Für einen früheren Tag zählt die Gruppe, in der der Kunde damals war (nachgetragene
+        # Besuche nach einem Wechsel der Ausgabestelle).
         if self.ausgabestelle_id is None and self.haushalt_id:
-            self.ausgabestelle_id = stelle_der_gruppe(self.haushalt_id)
+            self.ausgabestelle_id = stelle_der_gruppe(self.haushalt_id, self.datum)
         super().save(*args, **kwargs)
 
 
-def stelle_der_gruppe(haushalt_id):
-    """Ausgabestelle der Kundengruppe eines Haushalts (``None`` ohne Gruppe oder Stelle)."""
-    return (
+def stelle_der_gruppe(haushalt_id, datum=None):
+    """Ausgabestelle der Kundengruppe eines Haushalts (``None`` ohne Gruppe oder Stelle). Mit
+    einem früheren ``datum``: die der Gruppe, in der der Haushalt an dem Tag war, soweit bekannt."""
+    zeile = (
         Haushalt.objects.filter(pk=haushalt_id)
-        .values_list("kundengruppe__ausgabestelle", flat=True)
+        .values_list("kundennummer", "kundengruppe__ausgabestelle")
         .first()
     )
+    if zeile is None:
+        return None
+    if isinstance(datum, dt.date) and datum < timezone.localdate():
+        from apps.kunden import gruppen
+
+        damals = gruppen.stelle_am(zeile[0], datum)
+        if damals is not None:
+            return damals
+    return zeile[1]
 
 
 class Ausnahme(models.Model):

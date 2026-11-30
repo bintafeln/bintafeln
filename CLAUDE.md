@@ -168,6 +168,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   wieder abgeholt hat – nie wegen des Endes (ADR 0075).
   `Abholung.save()` setzt eine fehlende Ausgabestelle aus der Kundengruppe des Haushalts
   (`stelle_der_gruppe()`); `bulk_create` umgeht das, dort selbst setzen (wie `importieren._abholung`).
+  Für einen früheren Tag zählt die Gruppe von damals (`gruppen.stelle_am()` aus `Gruppenzeit`,
+  im Import `stelle_aus()`), nie die Stelle, zu der der Kunde erst später gewechselt ist.
   Liste aller Notizen (Filter, Export, Löschen in den Papierkorb; Recht `kunden.notizen_loeschen`) in
   `apps/kunden/views_notizen.py`, aller Anmerkungen in `views_anmerkungen.py` (ADR 0143; dort auch „Angehakte in Notizen
   umwandeln“, `umwandeln()` – verschiebt, deshalb ohne Papierkorb); „Angehakte

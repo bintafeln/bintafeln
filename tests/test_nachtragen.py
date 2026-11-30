@@ -127,3 +127,82 @@ def test_ausgabe_nur_heute_und_gestern_und_nicht_rot(ausgabe, tafel):
 def test_nur_mit_recht(client, admin, benutzer_mit_rolle, anmelden, tafel):
     c = anmelden(client, benutzer_mit_rolle("kiosk", "Kiosk"), zwei_faktor=False)
     assert c.get(SEITE).status_code == 403
+
+
+# --- Nach einem Wechsel der Ausgabestelle: die Abholung zählt dort, wo der Kunde damals war ------
+
+
+@pytest.fixture
+def gewechselt(tafel):
+    """Haushalt 00001 ist vor fünf Tagen von Mitte nach Nord gewechselt; Mitte ist geschlossen."""
+    from apps.kunden.models import Gruppenzeit
+
+    mitte, nord, haushalte = tafel
+    alt = Kundengruppe.objects.get(name="A")
+    neu = Kundengruppe.objects.create(name="N", ausgabestelle=nord, wochentage=ALLE_TAGE)
+    tag = HEUTE - dt.timedelta(days=5)
+    h = haushalte["00001"]
+    Gruppenzeit.objects.create(kundennummer="00001", kundengruppe=alt, gruppe_name="A", bis=tag)
+    Gruppenzeit.objects.create(kundennummer="00001", kundengruppe=neu, gruppe_name="N", von=tag)
+    h.kundengruppe = neu
+    h.save()
+    return mitte, nord, h, tag
+
+
+def test_nachgetragene_abholung_steht_an_der_stelle_von_damals(gewechselt):
+    from apps.kunden import gruppen
+
+    mitte, nord, h, tag = gewechselt
+    vorher = Abholung.objects.create(haushalt=h, datum=tag - dt.timedelta(days=2))
+    am_tag = Abholung.objects.create(haushalt=h, datum=tag)
+    heute = Abholung.objects.create(haushalt=h, datum=HEUTE)
+    assert vorher.ausgabestelle == mitte
+    assert am_tag.ausgabestelle == nord and heute.ausgabestelle == nord
+    # eine ausdrücklich gewählte Stelle bleibt
+    assert Abholung.objects.create(haushalt=h, datum=tag - dt.timedelta(days=3),
+                                   ausgabestelle=nord).ausgabestelle == nord  # fmt: skip
+    # für den Import: dieselbe Auskunft aus den gesammelten Zeiten
+    fruehere = gruppen.fruehere_stellen()
+    assert gruppen.stelle_aus(fruehere, "00001", tag - dt.timedelta(days=2)) == mitte.pk
+    assert gruppen.stelle_aus(fruehere, "00001", tag) is None
+    assert gruppen.stelle_aus(fruehere, "00002", tag) is None
+
+
+def test_liste_eines_frueheren_tags_nach_dem_stand_von_damals(chefin, gewechselt):
+    mitte, nord, h, tag = gewechselt
+    Kundengruppe.objects.filter(name="A").update(aktiv=False)  # Mitte ist geschlossen
+    davor = tag - dt.timedelta(days=1)
+    html = chefin.get(SEITE, {"datum": davor.isoformat(), "stelle": mitte.pk}).content.decode()
+    assert "00001" in html and "A (damals)" in html
+    # an der neuen Stelle stand der Haushalt an dem Tag noch nicht
+    html = chefin.get(SEITE, {"datum": davor.isoformat(), "stelle": nord.pk}).content.decode()
+    assert "00001" not in html
+    # ab dem Wechsel schon
+    html = chefin.get(SEITE, {"datum": tag.isoformat(), "stelle": nord.pk}).content.decode()
+    assert "00001" in html
+    chefin.post(SEITE, {"datum": davor.isoformat(), "stelle": mitte.pk, "nummer": ["00001"],
+                        "betrag_00001": "2,00"})  # fmt: skip
+    assert Abholung.objects.get(haushalt=h, datum=davor).ausgabestelle == mitte
+
+
+def test_migration_stellt_uebernommene_abholungen_richtig(gewechselt):
+    import importlib
+
+    from django.apps import apps as django_apps
+
+    mitte, nord, h, tag = gewechselt
+    davor = tag - dt.timedelta(days=2)
+    falsch = Abholung.objects.create(haushalt=h, datum=davor, ausgabestelle=nord)
+    Buchung.objects.create(haushalt=h, kundennummer="00001", datum=davor, importiert=True,
+                           art=Buchung.Art.ABHOLUNG, ausgabestelle=nord)  # fmt: skip
+    am_einlass = Abholung.objects.create(haushalt=h, datum=davor - dt.timedelta(days=7),
+                                         ausgabestelle=nord, erfasst_am=timezone.now())  # fmt: skip
+    danach = Abholung.objects.create(haushalt=h, datum=tag, ausgabestelle=nord)
+    modul = importlib.import_module("apps.kunden.migrations.0064_abholungen_alte_stelle")
+    modul.berichtigen(django_apps, None)
+    falsch.refresh_from_db()
+    assert falsch.ausgabestelle == mitte
+    assert Buchung.objects.get(datum=davor).ausgabestelle == mitte
+    am_einlass.refresh_from_db()
+    danach.refresh_from_db()
+    assert am_einlass.ausgabestelle == nord and danach.ausgabestelle == nord

@@ -18,6 +18,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import transaction
 from django.utils import timezone
+from django.utils.functional import cached_property
 
 from apps.kunden import gruppen as gruppenregel
 from apps.kunden import historie, namen, werte
@@ -933,6 +934,10 @@ class _Bezuege:
         self.arten: dict[str, Einkommensart] = {}
         self.gruppen: dict[tuple, Kundengruppe] = {}
 
+    @cached_property
+    def fruehere(self):
+        return gruppenregel.fruehere_stellen()
+
     def stelle(self, name):
         if not name:
             return None
@@ -1030,13 +1035,18 @@ def _bemerkung(haushalt, b):
 def _abholung(haushalt, a, bezuege):
     # Fehlt in der Datei die Ausgabestelle, gilt die der Kundengruppe (sie ist dieser eindeutig
     # zugeordnet) – so steht nicht „–“ in der Abholung.
+    # War der Kunde an dem Tag noch in einer anderen Gruppe (später gewechselt), zählt deren Stelle.
     stelle = bezuege.stelle(a["ausgabestelle"])
-    if stelle is None and haushalt.kundengruppe_id:
+    datum = _datum(a["datum"])
+    damals = None
+    if stelle is None:
+        damals = gruppenregel.stelle_aus(bezuege.fruehere, haushalt.kundennummer, datum)
+    if stelle is None and damals is None and haushalt.kundengruppe_id:
         stelle = haushalt.kundengruppe.ausgabestelle
     return Abholung(
-        haushalt=haushalt, datum=_datum(a["datum"]),
+        haushalt=haushalt, datum=datum,
         uhrzeit=dt.time.fromisoformat(a["uhrzeit"]) if a["uhrzeit"] else None,
-        beitrag=a["beitrag"], ausgabestelle=stelle,
+        beitrag=a["beitrag"], ausgabestelle_id=damals or (stelle.pk if stelle else None),
         eingetragen_von=a["eingetragen_von"],
     )  # fmt: skip
 
