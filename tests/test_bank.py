@@ -904,3 +904,17 @@ def test_abruf_mit_selbst_gewaehltem_beginn(kasse, bank):
     assert Abruf.objects.count() == anzahl
     kasse.post(seite, {"aktion": "abrufen", "pin": PIN, "ab": ""})
     assert bank.auftraege[-1][1]["ab"] == f"{heute - dt.timedelta(days=3):%Y%m%d}"
+
+
+def test_vom_bankzugang_zurueck_zu_den_kontoumsaetzen(kasse, bank, benutzer_mit_rolle, anmelden,
+                                                      recht_geben):  # fmt: skip
+    from django.test import Client
+
+    zugang = _eingerichtet(kasse, bank)
+    html = kasse.get(reverse("bank:zugang", args=[zugang.pk])).content.decode()
+    assert f'class="zurueck-knopf" href="{reverse("bank:umsaetze")}"' in html
+    # wer die Umsätze nicht sehen darf, kommt zurück zu „Mein Konto“
+    recht_geben(rollen.AUSGABE, "bank.zugang")
+    nur_zugang = anmelden(Client(), benutzer_mit_rolle("otto", rollen.AUSGABE))
+    html = nur_zugang.get(reverse("bank:zugang_neu")).content.decode()
+    assert "← Mein Konto" in html and "← Kontoumsätze" not in html
