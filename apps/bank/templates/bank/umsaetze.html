@@ -32,6 +32,11 @@
   {% if kopf.nur_eingaenge %}<p class="hinweis">Es werden nur Eingänge gespeichert; der Verlauf zeigt deshalb die Ausgaben nicht. Für den echten Verlauf unter Einstellungen → Verein → Kontoumsätze den Haken „Nur Eingänge speichern“ entfernen und den Zeitraum neu abrufen.</p>{% endif %}
   {% endif %}
   {% endif %}
+  {% if eindeutige %}
+  <p class="meldung success" id="bank-eindeutige"><strong>{{ eindeutige }}{% if eindeutige == 200 %} oder mehr{% endif %} offene{% if eindeutige == 1 %}r Eingang ist{% else %} Eingänge sind{% endif %} eindeutig eine Spende</strong>
+    – Spender und Spende stehen fest.
+    <a class="knopf knopf-klein" href="{% url 'bank:eindeutige' %}">Ansehen und übernehmen</a></p>
+  {% endif %}
   <form class="filter-kompakt" method="get">
     {% if kopf.banken|length > 1 %}
     <div class="filter-feld"><label for="bank">Bank</label>
