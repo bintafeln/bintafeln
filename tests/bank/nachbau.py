@@ -61,6 +61,21 @@ def main() -> int:
     elif befehl == "mkpinlist":
         Path(wert("-o")).write_text('# PIN-Liste\nPIN_12345678_muster = ""\n')
     elif befehl in ("getbankinfo", "getitanmodes", "getaccounts"):
+        if befehl == "getbankinfo" and not stand.get("zertifikat"):
+            # erste Verbindung: Zertifikat zeigen und fragen, wie das echte Programm
+            gueltig = not (ordner.parent / "zertifikat-ungueltig").exists()
+            status = "The certificate is valid" if gueltig else "Certificate has expired"
+            sys.stdout.write(
+                "===== Certificate Received =====\nName : bank.example\n"
+                f"Status : {status}\nDo you wish to accept this certificate?\n"
+                "(1) Yes  (2) No\nPlease enter your choice: "
+            )
+            sys.stdout.flush()
+            if sys.stdin.readline().strip() != "1":
+                print("Certificate rejected.")
+                return 7
+            stand["zertifikat"] = True
+            merken()
         if not pin_pruefen():
             return 3
     elif befehl == "listitanmodes":

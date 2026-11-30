@@ -99,6 +99,15 @@ def test_einrichten_nennt_die_tan_verfahren(dienst):
     assert not list(Path("/dev/shm").glob("bank-*"))  # noqa: S108
 
 
+def test_gueltiges_zertifikat_wird_angenommen_ungueltiges_nicht(dienst):
+    _einrichten(dienst)
+    _warten(dienst, "fertig")  # die Frage nach dem gültigen Zertifikat ist beantwortet
+    (dienst.DATEN / "zertifikat-ungueltig").touch()
+    _einrichten(dienst)  # neu verbinden: der Ordner wird neu angelegt, die Bank zeigt es wieder
+    stand = _warten(dienst, "fehler")
+    assert "Zertifikat der Bank ist nicht gültig" in stand["fehler"]
+
+
 def test_falsche_pin_meldet_fehler_ohne_nummern(dienst):
     _einrichten(dienst, pin="falsch")
     stand = _warten(dienst, "fehler")
