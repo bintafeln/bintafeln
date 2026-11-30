@@ -660,6 +660,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Sammellastschrift der Spenden-Abos (ADR 0192): nur über `apps/bank/sammel.py` (`vorschlagen()`,
   `aufteilen()` – nur bei genau stimmender Summe, je Abo eine Spende als `Sammelteil`,
   `zuruecknehmen()`); ein aufgeteilter Umsatz hat `teile`, kein `spende`.
+  Eindeutige Spenden (ADR 0194): nur was `spenden.eindeutig()` als solche erkennt, darf ohne
+  Einzelentscheidung zur Spende werden – gesammelt über `eindeutige_uebernehmen()` oder beim Abruf
+  mit `BankEinstellungen.eindeutige_automatisch` (Vorgabe aus).
   Zuordnung zurücknehmen nur über `spenden.loesen()` (Spende in den Papierkorb oder behalten; nie
   bei bestätigter Spende). Liste: `views._gefiltert()` (Suche auch nach Betrag, Zeitraum, Richtung),
   derselbe Filter für den CSV-Export.

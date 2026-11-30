@@ -1,0 +1,39 @@
+# ADR 0194: Eindeutige Spenden gesammelt oder von selbst übernehmen
+
+## Problem
+
+Nach ADR 0188 wird jeder Kontoumsatz einzeln von einem Menschen zur Spende gemacht. Bei
+regelmäßigen Spendern ist daran nichts zu entscheiden; hunderte solcher Klicks im Jahr sind
+unnötige Arbeit und halten vom Blick auf die Zweifelsfälle ab.
+
+## Entscheidung
+
+- **Eindeutig** (`spenden.eindeutig()`) ist ein offener Eingang nur, wenn beides feststeht.
+  - **Wer es ist:** Im Verwendungszweck steht eine Anschrift, an der genau eine Adresse mit
+    passendem Namen wohnt (sie geht vor – dorthin soll die Bestätigung); oder die IBAN gehört zu
+    genau einer Adresse (IBAN im Adressbuch, ADR 0190, oder frühere Zuordnungen von diesem Konto);
+    oder der Name passt auf genau eine Adresse, die schon gespendet hat.
+  - **Dass es eine Spende ist:** „Spende“ steht im Verwendungszweck (in jeder Schreibweise, auch
+    „Spendenabo“), oder die Adresse hat schon einmal gespendet. Die IBAN allein genügt nicht: Eine
+    Gutschrift von jemandem, an den die Tafel überwiesen hat, ist keine Spende.
+  - **Nichts spricht dagegen:** keine ähnliche, noch nicht zugeordnete Spende; keine Anschrift im
+    Verwendungszweck, zu der keine Adresse passt; keine Sammellastschrift (ADR 0192).
+- **Lernen:** Jede Zuordnung merkt sich das Konto des Zahlers (über die zugeordneten Umsätze) –
+  spätere Eingänge von dort sind eindeutig. Wurde von einem Konto schon etwas als „keine Spende“
+  übergangen, wird dort ohne das Wort „Spende“ nachgefragt. Eine eigene Lerntabelle gibt es nicht.
+- **Gesammelt:** Über der Liste der Kontoumsätze steht, wie viele solche Eingänge es gibt. Die
+  Seite „Eindeutige Spenden übernehmen“ zeigt sie mit Spender; angehakte werden mit einem Knopf
+  übernommen.
+- **Von selbst:** Mit `BankEinstellungen.eindeutige_automatisch` (Vorgabe aus) werden genau diese
+  Fälle nach jedem Abruf übernommen, eingetragen von „automatisch“.
+- Jede Übernahme lässt sich über „Zuordnung ändern“ zurücknehmen (`spenden.loesen()`).
+
+Das ändert ADR 0188 („nie automatisch“) für die eindeutigen Fälle und nur, wenn die Tafel es
+einschaltet.
+
+## Begründung
+
+Die Regel ist bewusst eng: Sie stützt sich auf die Bankverbindung, nicht auf den Namen, und
+verlangt eine frühere Spende. Alles, wobei ein Mensch etwas abwägen müsste, bleibt offen. So wird
+die Routine erledigt, ohne dass falsche Spender – und damit falsche Zuwendungsbestätigungen –
+entstehen.

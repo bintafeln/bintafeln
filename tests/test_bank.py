@@ -1177,3 +1177,150 @@ def test_kontoumsaetze_stehen_unter_verein_finanzen(kasse, rf):
     assert [e["titel"] for e in finanzen["eintraege"]] == ["Kontoumsätze"]
     spenden = next(g for g in gruppen if g["titel"] == "Spenden")
     assert "Kontoumsätze" not in [e["titel"] for e in spenden["eintraege"]]
+
+
+# --- Eindeutige Spenden gesammelt oder von selbst übernehmen (ADR 0194) ---------------------------
+
+
+@pytest.fixture
+def stammspender():
+    """Erika hat ihre IBAN im Adressbuch und schon einmal gespendet."""
+    from apps.adressen.models import Bankverbindung
+
+    erika = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel",
+                                   strasse="Altweg 1", plz="12345", ort="Musterstadt")  # fmt: skip
+    Bankverbindung.objects.create(adresse=erika, iban="DE89370400440532013000")
+    Spende.objects.create(art="geld", adresse=erika, datum=dt.date(2025, 3, 1),
+                          betrag=Decimal("20.00"))  # fmt: skip
+    return erika
+
+
+def _eingang(schluessel, betrag="50.00", iban="DE89370400440532013000", zweck="Spende", tage=0):
+    return Umsatz.objects.create(
+        schluessel=schluessel, datum=timezone.localdate() - dt.timedelta(days=tage),
+        betrag=Decimal(betrag), name="ERIKA BEISPIEL", iban=iban, zweck=zweck)  # fmt: skip
+
+
+def test_was_als_eindeutig_gilt(stammspender):
+    from apps.adressen.models import Bankverbindung
+
+    erika = stammspender
+    assert bankspenden.eindeutig(_eingang("e1")) == erika
+    # nicht eindeutig: Abbuchung, Sammellastschrift
+    assert bankspenden.eindeutig(_eingang("e2", betrag="-50.00")) is None
+    assert bankspenden.eindeutig(_eingang("e4", zweck="DATUM 27.11.2026 ANZAHL 3")) is None
+    # unbekanntes Konto, aber der Name passt auf genau eine Adresse, die schon gespendet hat
+    assert bankspenden.eindeutig(_eingang("e3", iban="DE02120300000000202051")) == erika
+    # im Zweck steht eine andere Anschrift, an der niemand Passendes wohnt: nachfragen
+    assert bankspenden.eindeutig(_eingang("e5", zweck="Spende Neuweg 7 54321 Beispieldorf")) is None
+    # eine ähnliche Spende gibt es schon (z. B. aus einem anderen Programm): erst entscheiden
+    Spende.objects.create(art="geld", adresse=erika, datum=timezone.localdate(),
+                          betrag=Decimal("77.00"))  # fmt: skip
+    assert bankspenden.eindeutig(_eingang("e6", betrag="77.00")) is None
+    # dieselbe IBAN bei zwei Adressen (Gemeinschaftskonto doppelt erfasst)
+    zweite = Adresse.objects.create(art="person", vorname="Horst", nachname="Beispiel")
+    bank = Bankverbindung.objects.create(adresse=zweite, iban="DE89370400440532013000")
+    assert bankspenden.eindeutig(Umsatz.objects.get(schluessel="e1")) is None
+    bank.delete()
+
+
+def test_spende_im_zweck_und_gelernte_zahler(stammspender):
+    from apps.adressen.models import Bankverbindung
+
+    # Nina hat ihre IBAN im Adressbuch, aber noch nie gespendet
+    nina = Adresse.objects.create(art="person", vorname="Nina", nachname="Neu")
+    Bankverbindung.objects.create(adresse=nina, iban="DE02500105170137075030")
+    konto = {"iban": "DE02500105170137075030"}
+    # die IBAN allein genügt nicht (eine Gutschrift ist keine Spende) …
+    assert bankspenden.eindeutig(_eingang("n1", zweck="Erstattung Rechnung 4711", **konto)) is None
+    # … mit „Spende“ im Verwendungszweck, in jeder Schreibweise, schon
+    for nr, zweck in enumerate(["SPENDE", "monatliche Spende", "Spendenabo November",
+                                "Weihnachtsspende"]):  # fmt: skip
+        assert bankspenden.eindeutig(_eingang(f"n2{nr}", zweck=zweck, tage=nr, **konto)) == nina
+    # gelernt: Ist der erste Eingang zugeordnet, gelten spätere von diesem Konto als Spende,
+    # auch ohne das Wort
+    erster = _eingang("n3", zweck="Spende", betrag="15.00", tage=60, **konto)
+    bankspenden.uebernehmen(erster, nina, "karla")
+    assert (
+        bankspenden.eindeutig(_eingang("n4", zweck="Dauerauftrag", betrag="15.00", **konto)) == nina
+    )
+    # gelernt: Wurde von einem Konto schon etwas als „keine Spende“ übergangen, wird ohne das Wort
+    # nachgefragt
+    Umsatz.objects.filter(schluessel="n1").update(stand="uebergangen")
+    assert bankspenden.eindeutig(_eingang("n5", zweck="Gutschrift", betrag="9.00", **konto)) is None
+    assert bankspenden.eindeutig(_eingang("n6", zweck="Spende", betrag="9.00", **konto)) == nina
+    # ein unbekannter Name mit „Spende“: Wer es ist, steht nicht fest
+    fremd = Umsatz.objects.create(schluessel="f1", datum=timezone.localdate(), betrag=5,
+                                  name="Unbekannt Niemand", zweck="Spende")  # fmt: skip
+    assert bankspenden.eindeutig(fremd) is None
+
+
+def test_anschrift_im_zweck_bestimmt_die_adresse(stammspender):
+    # Im Adressbuch stehen zwei Erika Beispiel; die im Verwendungszweck genannte Anschrift
+    # entscheidet – dorthin geht die Bestätigung
+    andere = Adresse.objects.create(
+        art="person",
+        vorname="Erika",
+        nachname="Beispiel",
+        strasse="Neuweg 7",
+        plz="54321",
+        ort="Beispieldorf",
+    )
+    u = _eingang("z1", iban="", zweck="Spende Erika Beispiel Neuweg 7 54321 Beispieldorf")
+    assert bankspenden.eindeutig(u) == andere
+    # auch wenn die IBAN auf die andere Erika zeigt: Die genannte Anschrift geht vor
+    u2 = _eingang(
+        "z2", betrag="12.00", zweck="Spende, Bescheinigung an Neuweg 7 54321 Beispieldorf"
+    )
+    assert bankspenden.eindeutig(u2) == andere
+    # an der genannten Anschrift wohnt niemand mit diesem Namen: nachfragen
+    u3 = _eingang("z3", betrag="13.00", zweck="Spende Hauptstr. 5 54321 Beispieldorf")
+    assert bankspenden.eindeutig(u3) is None
+
+
+def test_eindeutige_gesammelt_uebernehmen(kasse, stammspender, recht_geben):
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    a, b = _eingang("s1", "50.00", tage=3), _eingang("s2", "30.00", tage=40)
+    zweifel = _eingang("s3", "10.00", zweck="Spende Neuweg 7 54321 Beispieldorf")
+    liste = reverse("bank:umsaetze")
+    html = kasse.get(liste, {"stand": "alle"}).content.decode()
+    assert "2 offene Eingänge sind eindeutig eine Spende" in html
+    seite = reverse("bank:eindeutige")
+    html = kasse.get(seite).content.decode()
+    assert html.count('name="umsatz"') == 2 and "80,00 €" in html
+    # nur den angehakten übernehmen; der andere bleibt offen und eindeutig
+    antwort = kasse.post(seite, {"umsatz": [a.pk, zweifel.pk]})
+    assert antwort.url == seite
+    a.refresh_from_db()
+    b.refresh_from_db()
+    zweifel.refresh_from_db()
+    assert (a.stand, b.stand, zweifel.stand) == ("spende", "offen", "offen")
+    assert a.spende.adresse == stammspender and a.bearbeitet_von == "karla"
+    assert kasse.post(seite, {"umsatz": [b.pk]}).url == liste
+    assert Spende.objects.filter(zahlungsweg="Überweisung").count() == 2
+    assert "eindeutig eine Spende" not in kasse.get(liste, {"stand": "alle"}).content.decode()
+
+
+def test_eindeutige_beim_abruf_von_selbst(kasse, bank, stammspender):
+    zugang = _eingerichtet(kasse, bank)
+    seite = reverse("bank:zugang", args=[zugang.pk])
+    # ohne den Haken bleibt alles offen
+    kasse.post(seite, {"aktion": "abrufen", "pin": PIN})
+    kasse.get(seite)
+    assert set(Umsatz.objects.values_list("stand", flat=True)) == {"offen"}
+    Umsatz.objects.all().delete()
+    # mit dem Haken: Der Nachbau liefert zwei gleiche Eingänge von Erika am selben Tag – das sind
+    # zwei Spenden
+    kasse.post(reverse("bank:einstellungen"), {
+        "tage_zurueck": 30, "nachts_um": 5, "nur_eingaenge": "on", "aufbewahren_monate": 24,
+        "eindeutige_automatisch": "on"})  # fmt: skip
+    assert BankEinstellungen.laden().eindeutige_automatisch
+    kasse.post(seite, {"aktion": "abrufen", "pin": PIN})
+    kasse.get(seite)
+    staende = set(Umsatz.objects.values_list("stand", "bearbeitet_von"))
+    assert staende == {("spende", "automatisch")} and Umsatz.objects.count() == 2
+    spenden = Spende.objects.filter(eingetragen_von="automatisch")
+    assert spenden.count() == 2 and {s.adresse for s in spenden} == {stammspender}
+    assert (
+        "automatisch" in kasse.get(reverse("bank:umsaetze"), {"stand": "spende"}).content.decode()
+    )

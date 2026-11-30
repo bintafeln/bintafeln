@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titel %}Eindeutige Spenden übernehmen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}">← Kontoumsätze</a></p>
+  <h1>Eindeutige Spenden übernehmen</h1>
+  <p class="hinweis">Diese offenen Eingänge lassen sich ohne Entscheidung zuordnen: Der Spender steht fest (Anschrift im
+    Verwendungszweck, Konto oder Name passen auf genau eine Adresse), und es ist eine Spende („Spende“ steht im
+    Verwendungszweck, oder die Adresse hat schon gespendet). Nicht dabei sind Eingänge, bei denen es schon eine
+    ähnliche Spende gibt, zur Anschrift im Verwendungszweck keine Adresse passt oder die eine Sammellastschrift sind;
+    die übernehmen Sie einzeln in der Liste der Kontoumsätze. Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
+  {% if automatisch %}<p class="hinweis">Beim Abruf werden eindeutige Spenden schon von selbst übernommen (Einstellungen → Verein → Kontoumsätze). Hier steht, was davor oder seither dazugekommen ist.</p>{% endif %}
+  {% if paare %}
+  <form method="post" id="eindeutige-form">
+    {% csrf_token %}
+    <div class="tabelle-rahmen">
+    <table class="tabelle" id="bank-eindeutige-liste">
+      <thead><tr><th>Übernehmen</th><th>Datum</th><th>Auftraggeber laut Bank</th><th>Verwendungszweck</th><th class="zahl">Betrag</th><th>Spender im Adressbuch</th></tr></thead>
+      <tbody>{% for u, a in paare %}
+        <tr><td><input type="checkbox" name="umsatz" value="{{ u.pk }}" checked aria-label="Umsatz von {{ u.name }} übernehmen"></td>
+          <td data-titel="Datum" class="ohne-umbruch">{{ u.datum|date:"d.m.Y" }}</td>
+          <td data-titel="Auftraggeber laut Bank">{{ u.name|default:"–" }}</td>
+          <td data-titel="Verwendungszweck">{{ u.zweck }}</td>
+          <td data-titel="Betrag" class="zahl ohne-umbruch">{{ u.betrag|floatformat:2 }} €</td>
+          <td data-titel="Spender im Adressbuch"><a href="{% url 'adressen:adresse' a.pk %}">{{ a.name }}</a>{% if a.ort %}<br><span class="leise">{{ a.plz }} {{ a.ort }}</span>{% endif %}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    <p><strong>{{ paare|length }} Eingänge, zusammen {{ summe|floatformat:2 }} €.</strong></p>
+    <button type="submit" class="knopf">Angehakte als Spenden übernehmen</button>
+    <p class="hinweis">Haken entfernen, wo etwas nicht stimmt – der Umsatz bleibt dann offen. Jede Übernahme lässt sich später über „Zuordnung ändern“ zurücknehmen.</p>
+  </form>
+  {% else %}
+  <p>Im Augenblick gibt es keine eindeutigen Eingänge. Alle offenen Umsätze stehen in der Liste der Kontoumsätze.</p>
+  {% endif %}
+</section>
+{% endblock %}

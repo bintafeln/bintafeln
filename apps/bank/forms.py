@@ -87,7 +87,8 @@ class SpeichernForm(forms.Form):
 class EinstellungenForm(forms.ModelForm):
     class Meta:
         model = BankEinstellungen
-        fields = ["tage_zurueck", "nachts_um", "nur_eingaenge", "aufbewahren_monate"]
+        fields = ["tage_zurueck", "nachts_um", "nur_eingaenge", "eindeutige_automatisch",
+                  "aufbewahren_monate"]  # fmt: skip
 
     def clean_tage_zurueck(self):
         tage = self.cleaned_data["tage_zurueck"]

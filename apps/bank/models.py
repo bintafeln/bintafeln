@@ -37,6 +37,14 @@ class BankEinstellungen(models.Model):
         help_text="Abbuchungen und Überweisungen der Tafel (z. B. Miete, Löhne) werden dann gar "
         "nicht erst gespeichert. Für Spenden genügen die Eingänge.",
     )  # fmt: skip
+    eindeutige_automatisch = models.BooleanField(
+        "Eindeutige Spenden beim Abruf von selbst übernehmen", default=False,
+        help_text="Ein Eingang wird ohne Nachfrage zur Spende, wenn der Spender feststeht "
+        "(Anschrift im Verwendungszweck, Konto oder Name passen auf genau eine Adresse) und es "
+        "eine Spende "
+        "ist („Spende“ im Verwendungszweck, oder die Adresse hat schon gespendet) und nichts "
+        "dagegen spricht. Ohne Haken schlägt bintafeln diese Fälle nur vor.",
+    )  # fmt: skip
     aufbewahren_monate = models.PositiveSmallIntegerField(
         "Übergangene Umsätze löschen nach (Monaten)", default=24,
         help_text="Umsätze, die nicht als Spende übernommen wurden, werden danach gelöscht. "
