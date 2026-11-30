@@ -218,7 +218,11 @@ def einlesen(zugang: Bankzugang, ergebnis: dict) -> tuple[int, int]:
             )  # fmt: skip
             neu, doppelt = neu + angelegt, doppelt + (not angelegt)
         konto.letzter_abruf = heute
-        konto.save(update_fields=["letzter_abruf"])
+        saldo = ergebnis.get("salden", {}).get(konto.aq_id) or {}
+        stand, vom = betrag_lesen(saldo.get("betrag", "")), datum_lesen(saldo.get("datum", ""))
+        if stand is not None:
+            konto.saldo, konto.saldo_am = stand, vom or heute
+        konto.save(update_fields=["letzter_abruf", "saldo", "saldo_am"])
     return neu, doppelt
 
 

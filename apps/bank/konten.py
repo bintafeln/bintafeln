@@ -1,0 +1,107 @@
+"""Kontenübersicht: Kontostand je Konto und sein Verlauf (ADR 0193).
+
+Der Kontostand kommt von der Bank (beim Abruf mitgeliefert) oder, wenn sie ihn nicht liefert, aus
+einem von Hand eingetragenen Stand. Für jeden anderen Tag wird von diesem Bezugspunkt aus mit den
+gespeicherten Buchungen gerechnet. Das stimmt nur, wenn auch die Ausgänge gespeichert werden
+(``BankEinstellungen.nur_eingaenge`` aus) und der Zeitraum abgerufen ist.
+"""
+
+import datetime as dt
+from dataclasses import dataclass
+from decimal import Decimal
+
+from django.db.models import Sum
+from django.utils import timezone
+
+from apps.bank.models import Bankkonto, Umsatz
+
+NULL = Decimal("0.00")
+PUNKTE = 45  # so viele Punkte zeigt der Verlauf höchstens
+
+
+@dataclass
+class Stand:
+    konto: Bankkonto
+    betrag: Decimal | None  # None: kein Bezugspunkt bekannt
+    vom: dt.date | None
+    quelle: str  # "bank", "hand" oder ""
+
+    @property
+    def bank(self) -> str:
+        return self.konto.zugang.name
+
+
+def _bezug(konto: Bankkonto) -> tuple[Decimal | None, dt.date | None, str]:
+    """Der Bezugspunkt des Kontos: der jüngere von Bank und Hand; die Bank gewinnt am selben Tag."""
+    bank = (konto.saldo, konto.saldo_am, "bank") if konto.saldo is not None else None
+    hand = ((konto.stand_von_hand, konto.stand_von_hand_am, "hand")
+            if konto.stand_von_hand is not None and konto.stand_von_hand_am else None)  # fmt: skip
+    if bank and hand:
+        return bank if bank[1] >= hand[1] else hand
+    return bank or hand or (None, None, "")
+
+
+def stand_am(konto: Bankkonto, tag: dt.date) -> Decimal | None:
+    """Kontostand am Ende von ``tag``: vom Bezugspunkt aus mit den Buchungen gerechnet."""
+    betrag, vom, _ = _bezug(konto)
+    if betrag is None:
+        return None
+    if tag >= vom:
+        dazu = konto.umsaetze.filter(datum__gt=vom, datum__lte=tag).aggregate(s=Sum("betrag"))["s"]
+        return betrag + (dazu or NULL)
+    weg = konto.umsaetze.filter(datum__gt=tag, datum__lte=vom).aggregate(s=Sum("betrag"))["s"]
+    return betrag - (weg or NULL)
+
+
+def uebersicht(heute: dt.date | None = None) -> list[Stand]:
+    """Alle Konten mit ihrem heutigen Stand, nach Bank und Bezeichnung."""
+    heute = heute or timezone.localdate()
+    konten = Bankkonto.objects.select_related("zugang").order_by("zugang__name", "bezeichnung",
+                                                                 "iban", "pk")  # fmt: skip
+    liste = []
+    for konto in konten:
+        _, vom, quelle = _bezug(konto)
+        liste.append(Stand(konto, stand_am(konto, heute), vom, quelle))
+    return liste
+
+
+def gesamt(staende: list[Stand]) -> Decimal | None:
+    bekannt = [s.betrag for s in staende if s.betrag is not None]
+    return sum(bekannt, NULL) if bekannt else None
+
+
+def verlauf(konten: list[Bankkonto], von: dt.date, bis: dt.date) -> tuple[list[str], list[float]]:
+    """Kontostand (Summe der Konten mit Bezugspunkt) über die Zeit: Beschriftungen und Werte für
+    das Diagramm, höchstens ``PUNKTE`` gleichmäßig verteilte Tage, der letzte ist ``bis``."""
+    konten = [k for k in konten if _bezug(k)[0] is not None]
+    tage = (bis - von).days
+    if not konten or tage < 1:
+        return [], []
+    schritt = max(1, -(-tage // (PUNKTE - 1)))
+    stichtage = [bis - dt.timedelta(days=schritt * i) for i in range(tage // schritt + 1)][::-1]
+    # je Konto einmal die Buchungen laden und vom Bezugspunkt aus fortschreiben
+    werte = [NULL] * len(stichtage)
+    for konto in konten:
+        betrag, vom, _ = _bezug(konto)
+        buchungen = list(konto.umsaetze.filter(datum__gt=min(von, vom))
+                         .values_list("datum", "betrag"))  # fmt: skip
+        for i, tag in enumerate(stichtage):
+            if tag >= vom:
+                werte[i] += betrag + sum((b for d, b in buchungen if vom < d <= tag), NULL)
+            else:
+                werte[i] += betrag - sum((b for d, b in buchungen if tag < d <= vom), NULL)
+    return [f"{t:%d.%m.}" for t in stichtage], [float(w) for w in werte]
+
+
+def bewegung(umsaetze) -> dict:
+    """Eingänge und Ausgänge einer Auswahl von Umsätzen."""
+    from django.db.models import Q
+
+    s = umsaetze.aggregate(ein=Sum("betrag", filter=Q(betrag__gt=0)),
+                           aus=Sum("betrag", filter=Q(betrag__lt=0)))  # fmt: skip
+    return {"ein": s["ein"] or NULL, "aus": s["aus"] or NULL}
+
+
+def ohne_konto() -> bool:
+    """Gibt es Umsätze, deren Konto nicht mehr existiert (Zugang gelöscht)?"""
+    return Umsatz.objects.filter(konto__isnull=True).exists()

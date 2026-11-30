@@ -126,6 +126,19 @@ class Bankkonto(models.Model):
     nummer = models.CharField("Kontonummer", max_length=34, blank=True)
     bezeichnung = models.CharField("Bezeichnung", max_length=80, blank=True)
     letzter_abruf = models.DateField("Letzter Abruf", null=True, blank=True)
+    # Kontostand, wie ihn die Bank beim letzten Abruf gemeldet hat
+    saldo = models.DecimalField("Kontostand laut Bank", max_digits=14, decimal_places=2,
+                                null=True, blank=True, editable=False)  # fmt: skip
+    saldo_am = models.DateField("Stand vom", null=True, blank=True, editable=False)
+    # Liefert die Bank keinen Kontostand: ein von Hand eingetragener Stand, ab dem gerechnet wird
+    stand_von_hand = models.DecimalField(
+        "Kontostand", max_digits=14, decimal_places=2, null=True, blank=True,
+        help_text="Stand laut Kontoauszug, in Euro.",
+    )  # fmt: skip
+    stand_von_hand_am = models.DateField(
+        "Stand am Ende des Tages", null=True, blank=True,
+        help_text="Buchungen nach diesem Tag rechnet bintafeln dazu.",
+    )  # fmt: skip
 
     class Meta:
         verbose_name = "Bankkonto"

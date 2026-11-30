@@ -8,7 +8,45 @@
     Bankzugang – eingerichtet und gestartet unter „Mein Konto“ (oben rechts auf Ihren Namen).</p>
   {% if not verfuegbar %}<p class="meldung warnung">Der Bank-Dienst ist auf diesem Server nicht eingeschaltet; es können keine Umsätze abgerufen werden. Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>{% endif %}
   {% if meine %}<p>{% for z in meine %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:zugang' z.pk %}">Abrufen: {{ z.name }}</a> {% endfor %}</p>{% endif %}
+  {% if kopf.staende %}
+  <div class="konto-karten" id="bank-konten">
+    <a class="konto-karte{% if not filter.konto and not filter.bank %} gewaehlt{% endif %}" href="?stand={{ filter.stand }}">
+      <span class="konto-name">Alle Konten</span>
+      <span class="konto-stand">{% if kopf.gesamt is not None %}{{ kopf.gesamt|floatformat:"2g" }} €{% else %}–{% endif %}</span>
+      <span class="leise">{% if kopf.staende|length == 1 %}1 Konto{% else %}{{ kopf.staende|length }} Konten zusammen{% endif %}</span>
+    </a>
+    {% for s in kopf.staende %}
+    <a class="konto-karte{% if filter.konto == s.konto.pk|stringformat:'s' %} gewaehlt{% endif %}" href="?stand={{ filter.stand }}&amp;konto={{ s.konto.pk }}">
+      <span class="konto-name">{{ s.konto.bezeichnung|default:"Konto" }} <span class="leise">{{ s.konto.iban_kurz }}</span></span>
+      <span class="konto-stand{% if s.betrag is not None and s.betrag < 0 %} konto-minus{% endif %}">{% if s.betrag is not None %}{{ s.betrag|floatformat:"2g" }} €{% else %}–{% endif %}</span>
+      <span class="leise">{{ s.bank }}{% if s.quelle == "bank" %} · laut Bank am {{ s.vom|date:"d.m.Y" }}{% elif s.quelle == "hand" %} · gerechnet ab {{ s.vom|date:"d.m.Y" }}{% else %} · Kontostand unbekannt{% endif %}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% for s in kopf.staende %}{% if filter.konto == s.konto.pk|stringformat:'s' %}
+  <p class="hinweis">{% if s.quelle != "bank" %}Die Bank hat für dieses Konto bisher keinen Kontostand geliefert. {% endif %}<a href="{% url 'bank:konto_stand' s.konto.pk %}">Kontostand von Hand eintragen</a></p>
+  {% endif %}{% endfor %}
+  {% if kopf.verlauf %}
+  <h2 class="konto-verlauf-titel">{{ kopf.titel }} <small class="leise">{{ kopf.von|date:"d.m.Y" }} bis {{ kopf.bis|date:"d.m.Y" }}</small></h2>
+  <figure class="diagramm-rahmen" id="bank-verlauf">{{ kopf.verlauf }}</figure>
+  {% if kopf.nur_eingaenge %}<p class="hinweis">Es werden nur Eingänge gespeichert; der Verlauf zeigt deshalb die Ausgaben nicht. Für den echten Verlauf unter Einstellungen → Verein → Kontoumsätze den Haken „Nur Eingänge speichern“ entfernen und den Zeitraum neu abrufen.</p>{% endif %}
+  {% endif %}
+  {% endif %}
   <form class="filter-kompakt" method="get">
+    {% if kopf.banken|length > 1 %}
+    <div class="filter-feld"><label for="bank">Bank</label>
+      <select name="bank" id="bank" onchange="this.form.konto.value=''; this.form.submit()">
+        <option value="">alle</option>
+        {% for pk, name in kopf.banken %}<option value="{{ pk }}"{% if filter.bank == pk|stringformat:'s' %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select></div>
+    {% endif %}
+    {% if kopf.staende %}
+    <div class="filter-feld"><label for="konto">Konto</label>
+      <select name="konto" id="konto" onchange="this.form.submit()">
+        <option value="">alle</option>
+        {% for s in kopf.staende %}<option value="{{ s.konto.pk }}"{% if filter.konto == s.konto.pk|stringformat:'s' %} selected{% endif %}>{{ s.konto.bezeichnung|default:"Konto" }} {{ s.konto.iban_kurz }} ({{ s.bank }})</option>{% endfor %}
+      </select></div>
+    {% endif %}
     <div class="filter-feld"><label for="stand">Stand</label>
       <select name="stand" id="stand" onchange="this.form.submit()">
         <option value="alle"{% if filter.stand == "alle" %} selected{% endif %}>alle</option>
@@ -29,6 +67,10 @@
       <input type="date" name="von" id="von" value="{{ filter.von|date:'Y-m-d' }}"></div>
     <div class="filter-feld"><label for="bis">Bis</label>
       <input type="date" name="bis" id="bis" value="{{ filter.bis|date:'Y-m-d' }}"></div>
+    <div class="filter-feld"><label for="zeilen">Je Seite</label>
+      <select name="zeilen" id="zeilen" onchange="this.form.submit()">
+        {% for z in zeilen_wahl %}<option value="{{ z }}"{% if filter.zeilen == z %} selected{% endif %}>{{ z }}</option>{% endfor %}
+      </select></div>
     <div class="filter-feld filter-suche"><label for="q">Suche</label>
       <input type="search" name="q" id="q" value="{{ filter.q }}" placeholder="Auftraggeber, Verwendungszweck, IBAN, Betrag" {% live_suche %}></div>
     <button type="submit" class="knopf">Suchen</button>
