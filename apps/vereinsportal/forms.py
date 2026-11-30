@@ -20,6 +20,13 @@ class SpenderlisteForm(forms.Form):
     )
 
 
+class KontaktlisteForm(forms.Form):
+    kontaktliste = forms.FileField(
+        label="Kontaktliste (Excel „Kontakte“)",
+        widget=forms.ClearableFileInput(attrs={"accept": ".xlsx"}),
+    )
+
+
 def _feld(feld, **angaben):
     """Adressen ohne „https://“ davor gelten als https (Vorgabe ab Django 6)."""
     if isinstance(feld, models.URLField):

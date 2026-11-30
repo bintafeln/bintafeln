@@ -999,6 +999,7 @@ ADRESS_FELDER = [
         laenge=200,
     ),
     Feld("anrede", "Anrede", (), laenge=30),
+    Feld("titel", "Titel", ("akademischer titel",), laenge=50),
     Feld("vorname", "Vorname", ("rufname",), laenge=100),
     Feld("nachname", "Nachname", ("name", "familienname", "zuname"), laenge=100),
     Feld(
@@ -1020,9 +1021,21 @@ ADRESS_FELDER = [
         mehrfach=True,
         laenge=200,
     ),
+    Feld(
+        "zusatz",
+        "Zweite Adresszeile",
+        ("2. adresszeile", "adresszusatz", "adresszeile 2", "c/o", "zusatz"),
+        laenge=200,
+    ),
     Feld("plz", "PLZ", ("postleitzahl",), laenge=10),
     Feld("ort", "Ort", ("stadt", "wohnort"), laenge=100),
     Feld("land", "Land", (), laenge=100),
+    Feld(
+        "nicht_zustellbar_seit",
+        "Post nicht zustellbar seit",
+        ("nicht zustellbar", "unzustellbar"),
+        typ="datum",
+    ),
     Feld("telefon", "Telefon", ("tel", "telefonnummer", "festnetz"), typ="telefon", laenge=50),
     Feld("mobil", "Mobil", ("handy", "mobiltelefon", "handynummer"), typ="telefon", laenge=50),
     Feld("email", "E-Mail", ("mail", "emailadresse"), typ="email", laenge=254),
@@ -1064,7 +1077,88 @@ ADRESS_FELDER = [
         typ="einwilligung",
     ),
 ]
-ADRESS_DATUM = {"geburtsdatum", "einwilligung_post", "einwilligung_email", "veroeffentlichen"}
+# Bankverbindung, Mandat und Spenden-Abo (ADR 0190): nur für Konten mit dem Recht
+# ``adressen.bankdaten`` – ohne es bleiben die Spalten beim Übernehmen unbeachtet.
+BANK_FELDER = [
+    Feld("iban", "IBAN", ("kontonummer iban",), laenge=34),
+    Feld("zahlungsart", "Zahlungsart", ("zahlweise",), laenge=30),
+    Feld("mandat_art", "Art des Mandats", ("mandatsart", "mandat"), laenge=50),
+    Feld(
+        "mandat_erteilt_am",
+        "Mandat erteilt am",
+        ("erteilt am", "mandat erteilt", "mandatsdatum"),
+        typ="datum",
+    ),
+    Feld("mandat_gueltig_bis", "Mandat gültig bis", ("gueltig bis", "gültig bis"), typ="datum"),
+    Feld("abo", "Spenden-Abo", ("spendenabo", "abo", "turnus"), laenge=20),
+    Feld("abo_betrag", "Betrag des Spenden-Abos", ("abo betrag", "abobetrag")),
+]
+BANK = {f.schluessel for f in BANK_FELDER}
+BANK_DATUM = {"mandat_erteilt_am", "mandat_gueltig_bis"}
+ADRESS_DATUM = {"geburtsdatum", "einwilligung_post", "einwilligung_email", "veroeffentlichen",
+                "nicht_zustellbar_seit"}  # fmt: skip
+ABOS = {
+    "monat": "monat", "monatlich": "monat", "quartal": "quartal", "vierteljaehrlich": "quartal",
+    "jequartal": "quartal", "halbjahr": "halbjahr", "halbjaehrlich": "halbjahr",
+    "jehalbjahr": "halbjahr", "jahr": "jahr", "jaehrlich": "jahr",
+}  # fmt: skip
+ZAHLUNGSARTEN = {
+    "lastschrift": "lastschrift", "perlastschrift": "lastschrift", "sepa": "lastschrift",
+    "rechnung": "rechnung", "perrechnung": "rechnung", "ueberweisung": "rechnung",
+    "perrechnungueberweisung": "rechnung",
+}  # fmt: skip
+
+
+def _euro_text(betrag) -> str:
+    return f"{betrag:.2f}".replace(".", ",") if betrag else ""
+
+
+def _bank_werte(a) -> dict[str, str]:
+    bank = getattr(a, "bank", None)
+    if bank is None:
+        return dict.fromkeys(BANK, "")
+    return {
+        "iban": bank.iban, "zahlungsart": bank.zahlungsart_anzeige, "mandat_art": bank.mandat_art,
+        "mandat_erteilt_am": _datum_text(bank.mandat_erteilt_am),
+        "mandat_gueltig_bis": _datum_text(bank.mandat_gueltig_bis),
+        "abo": bank.abo_anzeige, "abo_betrag": _euro_text(bank.abo_betrag),
+    }  # fmt: skip
+
+
+def _bank_setzen(a, werte, verwalter) -> None:
+    """Schreibt die Bankangaben aus ``werte`` – nur mit dem Recht ``adressen.bankdaten``."""
+    from apps.adressen.models import Bankverbindung
+    from apps.core.auswahl import SPENDEN_ABOS
+    from apps.core.auswahl import SPENDER_ZAHLUNGSARTEN as ARTEN
+    from apps.konten import rollen
+
+    angaben = {k: v for k, v in werte.items() if k in BANK}
+    if not angaben or not rollen.hat_recht(verwalter, "adressen.bankdaten"):
+        return
+    bank = getattr(a, "bank", None) or Bankverbindung(adresse=a)
+    zurueck = {
+        "abo": {text: k for k, text in SPENDEN_ABOS},
+        "zahlungsart": {text: k for k, text in ARTEN},
+    }
+    for k, v in angaben.items():
+        if k in BANK_DATUM:
+            setattr(bank, k, wertlesen.datum(v) if v else None)
+        elif k == "abo_betrag":
+            setattr(bank, k, wertlesen.betrag(v))
+        elif k in zurueck:
+            setattr(bank, k, zurueck[k].get(v, v))
+        else:
+            setattr(bank, k, v)
+    if bank.abo and not bank.abo_betrag:
+        bank.abo = ""  # ein Abo ohne Betrag sagt nichts
+    bank.geaendert_von = str(verwalter)[:150]
+    # nur die Zahlungsart allein ist noch keine Bankverbindung
+    nur_art = not any((bank.iban, bank.mandat_art, bank.mandat_erteilt_am,
+                       bank.mandat_gueltig_bis, bank.abo))  # fmt: skip
+    if bank.pk or not nur_art:
+        bank.save()
+
+
 ADRESS_ARTEN = {
     "person": "Person",
     "privat": "Person",
@@ -1086,12 +1180,16 @@ def _adress_name(werte) -> str:
     return f"{werte.get('vorname', '')} {werte.get('nachname', '')}".strip()
 
 
-def _adress_werte(a) -> dict[str, str]:
+def _adress_werte(a, mit_bank: bool | None = None) -> dict[str, str]:
+    """``mit_bank``: None = ohne Bankangaben (Mitglieder), sonst ob das Konto sie sehen darf."""
     werte = {
         f.schluessel: getattr(a, f.schluessel) or ""
         for f in ADRESS_FELDER
-        if f.schluessel not in ADRESS_DATUM | {"kategorien", "art"}
+        if f.schluessel not in ADRESS_DATUM | BANK | {"kategorien", "art"}
     }
+    # ohne das Recht bleiben die Bankangaben leer – der Abgleich zeigt dann nichts davon
+    if mit_bank is not None:
+        werte.update(_bank_werte(a) if mit_bank else dict.fromkeys(BANK, ""))
     werte["email"] = werte["email"].lower()
     werte["art"] = "Person" if a.art == "person" else "Organisation"
     werte["kategorien"] = ", ".join(sorted(k.name for k in a.kategorien.all()))
@@ -1141,6 +1239,34 @@ class _AdressRegeln(Ziel):
                 return ""
         if f.schluessel == "kategorien":
             return ", ".join(sorted({t[:100] for t in _liste(wert)}))
+        if f.schluessel in BANK and wert:
+            return self._bank_wert(f, wert, warnen)
+        return wert
+
+    @staticmethod
+    def _bank_wert(f, wert, warnen) -> str:
+        from apps.adressen.models import iban_gueltig, iban_normal
+        from apps.core.auswahl import SPENDEN_ABOS
+        from apps.core.auswahl import SPENDER_ZAHLUNGSARTEN as ARTEN
+
+        if f.schluessel == "iban":
+            if not iban_gueltig(wert):
+                warnen("Die IBAN stimmt nicht (Prüfziffer) und bleibt leer.")
+                return ""
+            return iban_normal(wert)
+        if f.schluessel == "abo_betrag":
+            try:
+                return _euro_text(wertlesen.betrag(wert))
+            except wertlesen.UngueltigerWert:
+                warnen("Der Betrag des Spenden-Abos ist kein Betrag und bleibt leer.")
+                return ""
+        if f.schluessel == "abo":
+            abo = ABOS.get(normalisieren(wert))
+            if abo is None:
+                warnen("Unbekanntes Spenden-Abo (Monat, Quartal, Halbjahr, Jahr); bleibt leer.")
+            return dict(SPENDEN_ABOS).get(abo, "")
+        if f.schluessel == "zahlungsart":
+            return dict(ARTEN).get(ZAHLUNGSARTEN.get(normalisieren(wert)), wert)
         return wert
 
     def bereinigen(self, art, zeilen, tabelle):
@@ -1152,6 +1278,9 @@ class _AdressRegeln(Ziel):
                 w["art"] = (
                     "Organisation" if w.get("organisation") and not w.get("nachname") else "Person"
                 )
+            # nur die Zahlungsart allein ist noch keine Bankverbindung (z. B. IBAN ungültig)
+            if w.get("zahlungsart") and not any(w.get(k) for k in BANK - {"zahlungsart"}):
+                w["zahlungsart"] = ""
             fehlt = "nachname" if w["art"] == "Person" else "organisation"
             if not w.get(fehlt):
                 meldungen.append(
@@ -1176,8 +1305,10 @@ class _AdressRegeln(Ziel):
         """Treffer über E-Mail oder Name mit PLZ (sicher), sonst gleicher Name (unsicher). Die PLZ
         wird über ``normalisieren`` verglichen, damit zwei sichtbar gleiche PLZ nicht durch
         unsichtbare Zeichen oder Leerraum als „andere Anschrift“ gelten."""
-        nach_mail, nach_name_plz, nach_name = {}, {}, {}
+        nach_mail, nach_name_plz, nach_name, nach_iban = {}, {}, {}, {}
         for b in bestand:
+            if b.werte.get("iban"):
+                nach_iban.setdefault(b.werte["iban"], b)
             if b.werte.get("email"):
                 nach_mail.setdefault(b.werte["email"].strip().lower(), b)
             n = normalisieren(_adress_name(b.werte))
@@ -1186,9 +1317,15 @@ class _AdressRegeln(Ziel):
 
         def finden(werte):
             mail = (werte.get("email") or "").strip().lower()
+            n = normalisieren(self.name(werte))
+            # dieselbe E-Mail oder IBAN bei anderem Namen (Ehepaar, Verein und Vorstand) ist
+            # nur ein unsicherer Treffer – dann fragt der Abgleich nach
             if mail and mail in nach_mail:
                 return Treffer(nach_mail[mail].id, True)
-            n = normalisieren(self.name(werte))
+            if werte.get("iban") and werte["iban"] in nach_iban:
+                b = nach_iban[werte["iban"]]
+                gleich = normalisieren(_adress_name(b.werte)) == n
+                return Treffer(b.id, gleich, "" if gleich else "gleiche IBAN, anderer Name")
             if n and n + normalisieren(werte.get("plz", "")) in nach_name_plz:
                 return Treffer(nach_name_plz[n + normalisieren(werte.get("plz", ""))].id, True)
             if n and n in nach_name:
@@ -1212,6 +1349,7 @@ class _AdressRegeln(Ziel):
                 setattr(a, k, v)
         a.geaendert_am, a.geaendert_von = timezone.now(), str(verwalter)[:150]
         a.save()
+        _bank_setzen(a, werte, verwalter)
         if werte.get("kategorien"):
             vorhanden = {k.name.lower(): k for k in AdressKategorie.objects.all()}
             neue = []
@@ -1247,28 +1385,31 @@ class Adressbuch(_AdressRegeln):
     zurueck = ("adressen:liste", "Adressbuch")
 
     def arten(self):
-        return [Art("adressen", "Adressen", ADRESS_FELDER)]
+        return [Art("adressen", "Adressen", ADRESS_FELDER + BANK_FELDER)]
 
     def bestand(self, verwalter):
         from django.urls import reverse
 
         from apps.adressen.models import Adresse
+        from apps.konten import rollen
 
+        mit_bank = rollen.hat_recht(verwalter, "adressen.bankdaten")
         return [
             Bestandseintrag(
                 id=str(a.pk),
                 name=a.name,
-                werte=_adress_werte(a),
+                werte=_adress_werte(a, mit_bank),
                 link=reverse("adressen:adresse", args=[a.pk]),
             )
-            for a in Adresse.objects.prefetch_related("kategorien")
+            for a in Adresse.objects.select_related("bank").prefetch_related("kategorien")
         ]
 
     def treffer_finder(self, bestand):
         return self._adress_treffer(bestand)
 
     def vergleichsfelder(self):
-        return [(f.schluessel, f.bezeichnung) for f in ADRESS_FELDER if f.schluessel != "art"]
+        felder = ADRESS_FELDER + BANK_FELDER
+        return [(f.schluessel, f.bezeichnung) for f in felder if f.schluessel != "art"]
 
     @transaction.atomic
     def anwenden(self, entscheidung, verwalter):

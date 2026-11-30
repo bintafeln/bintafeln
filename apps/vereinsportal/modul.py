@@ -19,6 +19,21 @@ def menue(eintrag):
     ]  # fmt: skip
 
 
+def datenimport(request):
+    """Die Kontaktliste steht auch auf der Seite „Daten importieren“."""
+    from django.urls import reverse
+
+    from apps.konten import rollen
+
+    if not (rollen.hat_recht(request.user, "vereinsportal.nutzen")
+            and rollen.hat_recht(request.user, "adressen.importieren")):  # fmt: skip
+        return []
+    return [{"titel": "Kontakte aus WISO MeinVerein",
+             "url": reverse("vereinsportal:start") + "#kontaktliste-form",
+             "beschreibung": "Die Kontaktliste (Excel „Kontakte“) mit Anschrift, Bankverbindung, "
+             "Lastschriftmandat und Spenden-Abo ins Adressbuch abgleichen."}]  # fmt: skip
+
+
 def mein_konto(request):
     """Kachel auf „Mein Konto“: die eigenen Zugangsdaten – nur dort werden sie eingetragen,
     geändert und gelöscht."""
@@ -76,5 +91,6 @@ MODUL = Modul(
     menue=menue,
     auskunft_mitarbeiter=auskunft_mitarbeiter,
     mein_konto=mein_konto,
+    datenimport=datenimport,
     sicherung_bereich="adressen",
 )  # fmt: skip
