@@ -175,7 +175,20 @@ def liste(request):
     ).get_page(request.GET.get("seite"))
     abfrage = request.GET.copy()
     abfrage.pop("seite", None)
+    # Spalte „Abholung“: Tage und Tour der Stationen (Modul Touren)
+    mit_touren = module.aktiv("touren")
+    if mit_touren:
+        from apps.touren import ablauf as touren
+        from apps.touren.models import Station
+
+        stationen = Station.objects.filter(adresse__in=[a.pk for a in seite]).prefetch_related(
+            "halte__tour__fahrdienst_tour"
+        )
+        plan = {s.adresse_id: touren.anfahrplan_text(s) for s in stationen}
+        for a in seite:
+            a.abholung = plan.get(a.pk, "")
     return render(request, "adressen/liste.html", {
+        "mit_touren": mit_touren,
         "seite": seite, "filter": filter_, "anzahl": seite.paginator.count, "sort": sort,
         "anzahl_wahl": ANZAHL_WAHL,
         "kategorien": list(AdressKategorie.objects.values_list("pk", "name")),
@@ -296,6 +309,14 @@ def adresse(request, pk):
             from apps.fahrdienst import plan as fahrdienst
 
             kontext["fahr_einsaetze"] = fahrdienst.einsatztage(a)
+    # Märkte und Lieferanten: an welchen Tagen und auf welcher Tour sie angefahren werden
+    if module.aktiv("touren"):
+        from apps.touren import ablauf as touren
+
+        station = getattr(a, "station", None)
+        if station is not None:
+            kontext["station"] = station
+            kontext["anfahrplan"] = touren.anfahrplan(station)
     # Kam man aus der Liste (Filter/Sortierung in der Abfrage), lässt sich hier vor/zurück blättern
     # und über „← Adressbuch“ in genau diese gefilterte Liste zurückspringen (ADR 0097).
     abfrage = _blaetter_abfrage(request.GET)

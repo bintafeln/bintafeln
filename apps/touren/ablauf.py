@@ -45,6 +45,44 @@ def touren_am(datum: dt.date) -> list[Tour]:
     return sorted(heute, key=lambda t: (t.kurzfristig, t.name.lower(), t.pk))
 
 
+def fahrtage_von(tour: Tour) -> list[str]:
+    """Die Wochentage, an denen eine regelmäßige Tour fährt (Kürzel in Wochenreihenfolge).
+    Kurzfristige Touren (mit Datum) und ausgeschaltete haben keine."""
+    if not tour.aktiv or tour.datum:
+        return []
+    eigene = wochentage(tour.fahrtage)
+    if tour.fahrdienst_tour_id and _fahrdienst_an():
+        ft = tour.fahrdienst_tour
+        if not ft.aktiv or (ft.bis and ft.bis < timezone.localdate()):
+            return []
+        return [t for t in WOCHENTAGE if t in wochentage(ft.fahrtage)
+                and (not eigene or t in eigene)]  # fmt: skip
+    return [t for t in WOCHENTAGE if not eigene or t in eigene]
+
+
+def anfahrplan(station: Station) -> list[dict]:
+    """Wann und auf welcher Tour eine Station regelmäßig angefahren wird:
+    ``[{"tour": Tour, "tage": ["Mo", "Mi"], }]`` – für das Adressbuch und die Stationsseite.
+    Die Wochentage des Halts grenzen die Fahrtage der Tour ein."""
+    if not station.aktiv:
+        return []
+    plan: dict[int, dict] = {}
+    for h in station.halte.select_related("tour__fahrdienst_tour"):
+        nur = wochentage(h.wochentage)
+        tage = [t for t in fahrtage_von(h.tour) if not nur or t in nur]
+        if not tage:
+            continue
+        eintrag = plan.setdefault(h.tour_id, {"tour": h.tour, "tage": []})
+        eintrag["tage"] = [t for t in WOCHENTAGE if t in tage or t in eintrag["tage"]]
+    return sorted(plan.values(), key=lambda e: (WOCHENTAGE.index(e["tage"][0]),
+                                                e["tour"].name.lower()))  # fmt: skip
+
+
+def anfahrplan_text(station: Station) -> str:
+    """Kurz für Listen: „Mo, Mi, Fr (Nordtour) · Di (Südtour)“."""
+    return " · ".join(f"{', '.join(e['tage'])} ({e['tour'].name})" for e in anfahrplan(station))
+
+
 def halte(tour: Tour, datum: dt.date | None = None) -> list[Halt]:
     """Die Halte in Fahrtreihenfolge; mit ``datum`` nur die, die an dem Tag angefahren werden
     (Wochentage des Halts, aktive Station)."""

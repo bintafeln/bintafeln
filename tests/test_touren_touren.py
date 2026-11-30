@@ -973,3 +973,44 @@ def test_maske_blendet_eigene_plaetze_bei_tour_aus_dem_fahrerplan_aus():
         assert mit.fields[name].widget.attrs["data-zeigen-bei"] == "fahrdienst_tour="
     ohne = TourForm(fahrdienst=False)  # Fahrdienst-Modul aus: nur eigene Touren, Felder immer da
     assert "data-zeigen-bei" not in ohne.fields["fahrer"].widget.attrs
+
+
+# --- Wann und auf welcher Tour: Anfahrplan einer Station (auch im Adressbuch) -------------------
+
+
+def test_anfahrplan_einer_station(admin_client):
+    markt = station("A")
+    nord = Tour.objects.create(name="Nordtour", fahrtage="Mo, Mi, Fr")
+    ablauf.halt_anhaengen(nord, markt, "Mo, Fr")  # mittwochs wird der Markt ausgelassen
+    ft = FahrdienstTour.objects.create(name="Süd", fahrtage="Di, Do", plaetze=2)
+    sued = Tour.objects.create(name="Südtour", fahrdienst_tour=ft)
+    ablauf.halt_anhaengen(sued, markt)
+    einmal = Tour.objects.create(name="Sonderfahrt", datum=MONTAG)  # kurzfristig: zählt nicht
+    ablauf.halt_anhaengen(einmal, markt)
+    aus = Tour.objects.create(name="Alt", fahrtage="Sa", aktiv=False)
+    ablauf.halt_anhaengen(aus, markt)
+    plan = ablauf.anfahrplan(markt)
+    assert [(e["tour"].name, e["tage"]) for e in plan] == [
+        ("Nordtour", ["Mo", "Fr"]), ("Südtour", ["Di", "Do"])]  # fmt: skip
+    assert ablauf.anfahrplan_text(markt) == "Mo, Fr (Nordtour) · Di, Do (Südtour)"
+    assert ablauf.fahrtage_von(Tour(name="x")) == ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+    markt.aktiv = False
+    assert ablauf.anfahrplan(markt) == []
+    markt.aktiv = True
+    # im Adressbuch: Spalte in der Liste und Abschnitt auf der Seite der Adresse
+    adresse = Adresse.objects.create(art="organisation", organisation="Markt A")
+    Adresse.objects.create(art="organisation", organisation="Bäckerei ohne Tour")
+    markt.adresse = adresse
+    markt.save()
+    html = admin_client.get(reverse("adressen:liste")).content.decode()
+    assert "<th title=" in html and "Mo, Fr (Nordtour) · Di, Do (Südtour)" in html
+    html = admin_client.get(reverse("adressen:adresse", args=[adresse.pk])).content.decode()
+    assert "<strong>Mo, Fr</strong>" in html and "Nordtour" in html and "Südtour" in html
+    assert reverse("touren:tour", args=[nord.pk]) in html
+    # ohne das Modul: weder Spalte noch Abschnitt
+    e = TafelEinstellungen.laden()
+    e.module = []
+    e.save()
+    assert "Abholung" not in admin_client.get(reverse("adressen:liste")).content.decode()
+    seite = admin_client.get(reverse("adressen:adresse", args=[adresse.pk])).content.decode()
+    assert 'id="abholung"' not in seite
