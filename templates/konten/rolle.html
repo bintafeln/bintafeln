@@ -4,7 +4,7 @@
 <form method="post" class="rolle-form"{% if rolle %} data-autosave{% endif %}>
   {% csrf_token %}
   <section class="karte breit">
-    <p><a href="{% url 'konten:rollen' %}">← Rollen und Rechte</a></p>
+    <p><a class="zurueck-knopf" href="{% url 'konten:rollen' %}">← Rollen und Rechte</a></p>
     <h1>{% if rolle %}Rolle {{ rolle }}{% else %}Neue Rolle{% endif %}</h1>
     {% if form.non_field_errors %}<div class="fehler" role="alert">{% for f in form.non_field_errors %}<p>{{ f }}</p>{% endfor %}</div>{% endif %}
     <div class="formular-raster">

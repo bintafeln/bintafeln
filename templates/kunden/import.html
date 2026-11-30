@@ -2,7 +2,7 @@
 {% block titel %}Import{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% url 'kunden:uebersicht' %}">← Kunden</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'kunden:uebersicht' %}">← Kunden</a></p>
   <h1>Kundenstamm importieren</h1>
   <p>Dateien im <a href="https://github.com/bintafeln/bintafeln/blob/main/docs/importformat.md">Importformat</a>
     auswählen: <code>haushalte.csv</code> (Pflicht), optional <code>personen.csv</code>,

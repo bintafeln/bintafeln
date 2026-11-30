@@ -2,7 +2,7 @@
 {% block titel %}Stationsfolgen importieren{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'touren:touren' %}">← Touren planen</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'touren:touren' %}">← Touren planen</a></p>
   <h1>Stationsfolgen der Touren importieren</h1>
   {% if not bericht %}
   <p>Eine CSV-Datei <code>tourstationen.csv</code> (UTF-8, Trennzeichen Semikolon), je Zeile eine Station auf einer Tour:</p>

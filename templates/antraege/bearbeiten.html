@@ -5,7 +5,7 @@
 {% csrf_token %}
 <div class="seiten-raster">
 <section class="karte breit">
-  <p><a href="{% url 'antraege:antrag' a.pk %}">← Antrag {{ a.nummer }}</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'antraege:antrag' a.pk %}">← Antrag {{ a.nummer }}</a></p>
   <h1>Antrag {{ a.nummer }} bearbeiten</h1>
   {% include "includes/formular.html" %}
 </section>

@@ -2,7 +2,7 @@
 {% block titel %}{{ aktion }}{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'ausgabe:sonderaktionen' %}">← Sonderaktionen</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'ausgabe:sonderaktionen' %}">← Sonderaktionen</a></p>
   <div class="liste-kopf">
     <h1>{{ aktion }}</h1>
     <div class="aktionsleiste">

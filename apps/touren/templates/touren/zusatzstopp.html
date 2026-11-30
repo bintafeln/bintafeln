@@ -2,7 +2,7 @@
 {% block titel %}Zusatzstopp – {{ tour.name }}{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{{ zurueck }}">← zurück zur Tour</a></p>
+  <p><a class="zurueck-knopf" href="{{ zurueck }}">← zurück zur Tour</a></p>
   <h1>Zusatzstopp einfügen</h1>
   <p class="leise">{{ tour.name }} · {{ tag|date:"l, d.m.Y" }}. Der Stopp gilt nur für diesen Tag; die feste Reihenfolge der Tour bleibt.</p>
   <form method="post">{% csrf_token %}

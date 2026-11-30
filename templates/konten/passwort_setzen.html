@@ -13,7 +13,7 @@
   {% else %}
     <p class="sicherung sicherung-veraltet">Dieser Link ist abgelaufen oder wurde schon benutzt.</p>
     <p>Bitte einen neuen Link anfordern oder an einen Admin wenden.</p>
-    <p><a href="{% url 'konten:anmelden' %}">← Anmelden</a></p>
+    <p><a class="zurueck-knopf" href="{% url 'konten:anmelden' %}">← Anmelden</a></p>
   {% endif %}
 </section>
 {% endblock %}

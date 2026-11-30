@@ -3,7 +3,7 @@
 {% block titel %}Dankesbriefe{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'spenden:liste' %}">← Spenden</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'spenden:liste' %}">← Spenden</a></p>
   <h1>Dankesbriefe an Spender</h1>
   <p class="hinweis">Je Spender ein Brief aus einer <a href="{% url 'serienbriefe:vorlagen' %}">Serienbrief-Vorlage</a>,
     auf Wunsch mit Zuwendungsbestätigung aus bintafeln und mit hochgeladenen Belegen, z. B. aus WISO MeinVerein

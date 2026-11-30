@@ -3,6 +3,6 @@
 <article class="antrag-bereich antrag-rechtstext">
   <h1>{{ ueberschrift }}</h1>
   {{ rechtstext }}
-  {% if zurueck %}<p class="abseits"><a href="{{ zurueck }}">← {{ t.zurueck|default:"Zurück" }}</a></p>{% endif %}
+  {% if zurueck %}<p class="abseits"><a class="zurueck-knopf" href="{{ zurueck }}">← {{ t.zurueck|default:"Zurück" }}</a></p>{% endif %}
 </article>
 {% endblock %}

@@ -2,7 +2,7 @@
 {% block titel %}Stationen importieren{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'touren:stationen' %}">← Stationen</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'touren:stationen' %}">← Stationen</a></p>
   <h1>Stationen importieren</h1>
   {% if not bericht %}
   <p>Eine CSV-Datei <code>stationen.csv</code> (UTF-8, Trennzeichen Semikolon) mit einer Kopfzeile. Bekannte Spalten,

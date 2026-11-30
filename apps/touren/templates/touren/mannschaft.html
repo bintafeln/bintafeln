@@ -2,7 +2,7 @@
 {% block titel %}{{ tour.name }} – Besetzung{% endblock %}
 {% block inhalt %}
 <section class="karte tour-start">
-  <p><a href="{{ zurueck }}">← {{ tour.name }}</a></p>
+  <p><a class="zurueck-knopf" href="{{ zurueck }}">← {{ tour.name }}</a></p>
   <h1>Wer fährt heute mit?</h1>
   <p class="leise">{{ tour.name }} · {{ tour.datum|date:"l, d.m.Y" }}</p>
   <form method="post">{% csrf_token %}

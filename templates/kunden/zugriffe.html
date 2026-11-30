@@ -3,7 +3,7 @@
 {% block titel %}Zugriffsprotokoll{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% url 'kunden:uebersicht' %}">← Kunden</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'kunden:uebersicht' %}">← Kunden</a></p>
   <h1>Zugriffsprotokoll</h1>
   <p class="hinweis">Wer hat wann welchen Haushalt angesehen. Einträge werden nach {{ frist }} Tagen gelöscht{% if "einstellungen.kundenstamm" in rechte %}
     (einstellbar unter „Einstellungen → Kunden → Kundenstamm und Zusatzfelder“){% endif %}.</p>

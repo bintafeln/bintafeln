@@ -6,7 +6,7 @@
 <script src="{% static 'js/brief_frei.js' %}" defer></script>
 <div class="vorlage-raster">
 <section class="karte">
-  <p><a href="{% url 'serienbriefe:vorlagen' %}">← Vorlagen</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'serienbriefe:vorlagen' %}">← Vorlagen</a></p>
   <h1>{% if v.pk %}Vorlage „{{ v.name }}“{% else %}Neue Vorlage{% endif %}</h1>
   <form method="post" id="vorlage-formular"{% if v.pk %} data-autosave{% endif %}>
     {% csrf_token %}

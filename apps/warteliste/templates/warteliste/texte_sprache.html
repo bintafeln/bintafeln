@@ -3,7 +3,7 @@
 {% block inhalt %}
 <script src="{% static 'js/html_editor.js' %}" defer></script>
 <section class="karte breit">
-  <p><a href="{% url 'warteliste:texte' %}">← Einladungstexte in anderen Sprachen</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'warteliste:texte' %}">← Einladungstexte in anderen Sprachen</a></p>
   <h1>Einladungstexte: {{ s.deutsch }}</h1>
   <p class="hinweis">Gestalten Sie die Übersetzung wie die deutschen Texte im Reiter
     <strong>Gestalten</strong> oder <strong>HTML</strong>. Leer = mitgelieferte Übersetzung (steht grau

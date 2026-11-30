@@ -2,11 +2,11 @@
 {% block titel %}Verträge &amp; Zeiten: {{ p }}{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% url 'personal:liste' %}">← Verträge &amp; Zeiten</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'personal:liste' %}">← Verträge &amp; Zeiten</a></p>
   <h1>{{ p }}</h1>
   <p><a href="{% url 'personal:zeiten' p.pk %}">Arbeitszeiten</a> · <a href="{% url 'konten:auskunft' p.pk %}">Auskunft (PDF)</a></p>
   <nav class="blaettern" aria-label="Jahr wechseln">
-    <a href="?jahr={{ jahr|add:'-1' }}">← {{ jahr|add:"-1" }}</a>
+    <a class="zurueck-knopf" href="?jahr={{ jahr|add:'-1' }}">← {{ jahr|add:"-1" }}</a>
     <strong>{{ jahr }}</strong>
     <a href="?jahr={{ jahr|add:'1' }}">{{ jahr|add:"1" }} →</a>
   </nav>

@@ -2,7 +2,7 @@
 {% block titel %}{% if a.pk %}{{ a.name }}{% else %}Neuer Sicherungsauftrag{% endif %}{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% url 'core:sicherungen' %}">← Sicherungen</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'core:sicherungen' %}">← Sicherungen</a></p>
   <h1>{% if a.pk %}Sicherungsauftrag „{{ a.name }}“{% else %}Neuer Sicherungsauftrag{% endif %}</h1>
   {% if a.standard %}<p class="hinweis">Dieser Auftrag sichert in den Sicherungsordner des Servers. Dorthin sichern auch
     „./betrieb sichern“ und das Update, und von dort stellt „./betrieb wiederherstellen“ wieder her. Er lässt sich

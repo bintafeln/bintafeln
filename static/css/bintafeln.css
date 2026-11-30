@@ -425,7 +425,16 @@ a.knopf { display: inline-flex; align-items: center; justify-content: center; te
 
 /* Mitarbeitende */
 .aktionen { display: flex; flex-wrap: wrap; gap: .5rem; }
-.knopf-gefahr { background: #b3261e; color: #fff; }
+/* Gefährliches (Löschen, Sperren) bewusst dezent: klein, nur roter Umriss – erst beim
+   Darüberfahren rot gefüllt. So greift niemand versehentlich danach, wenn er zurück möchte. */
+.knopf-gefahr, a.knopf-gefahr { background: var(--flaeche); color: #b3261e; border: 1px solid #b3261e;
+  width: auto; min-height: 2.4rem; padding: .35rem .7rem; font-size: .95rem; }
+.knopf-gefahr:hover, .knopf-gefahr:focus-visible, a.knopf-gefahr:hover { background: #b3261e; color: #fff; }
+/* „← Zurück“ oben auf der Seite: ein richtiger Knopf, gut zu treffen */
+.zurueck-knopf { display: inline-flex; align-items: center; min-height: 2.4rem; padding: .35rem .85rem;
+  border: 1px solid var(--akzent); border-radius: var(--radius); background: var(--flaeche);
+  color: var(--akzent-dunkel); font-weight: 600; text-decoration: none; }
+.zurueck-knopf:hover { background: var(--erfolg); }
 .startpasswort { font-size: 1.6rem; font-family: ui-monospace, monospace; letter-spacing: .05em; }
 /* Mehrfachauswahl als Häkchen (z. B. Rollen) */
 .feld input[type="checkbox"], .feld input[type="radio"] { width: auto; min-height: 0; padding: 0; }
@@ -796,7 +805,6 @@ h1 small.leise { font-size: .6em; font-weight: 400; color: var(--leise); white-s
 /* Luft zwischen zwei Knopfreihen und vor der Liste der Angaben darunter */
 .aktionsleiste + .aktionsleiste, .aktionsleiste + dl.angaben, .aktionsleiste + .notiz { margin-top: .9rem; }
 .kopf-meldung { flex-basis: 100%; margin: 0; }
-a.knopf-gefahr { color: #fff; }
 
 /* Menü links: aufklappbare Bereiche; auf schmalen Bildschirmen über „☰ Menü“ */
 .rahmen { flex: 1; display: flex; align-items: stretch; min-width: 0; }
@@ -2652,6 +2660,9 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
 :root[data-nacht] .update-sicherheit { background: color-mix(in srgb, #df2020 22%, var(--flaeche)); }
 :root[data-nacht] .stufe-sicherheit { background: color-mix(in srgb, #df2020 22%, var(--flaeche)); }
 :root[data-nacht] .knopf-zweitrangig { background: var(--flaeche-2); }
+:root[data-nacht] .knopf-gefahr { background: var(--flaeche-2); color: #ff8a80; border-color: #ff8a80; }
+:root[data-nacht] .knopf-gefahr:hover { background: #b3261e; color: #fff; }
+:root[data-nacht] .zurueck-knopf { background: var(--flaeche-2); color: var(--text); }
 :root[data-nacht] .ampel-rot { background: color-mix(in srgb, #df2a20 22%, var(--flaeche)); }
 :root[data-nacht] .ampel-gelb { background: color-mix(in srgb, #dfae20 22%, var(--flaeche)); }
 :root[data-nacht] .ampel-gruen { background: color-mix(in srgb, #20df2f 22%, var(--flaeche)); }

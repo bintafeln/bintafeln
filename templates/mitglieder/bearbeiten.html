@@ -2,7 +2,7 @@
 {% block titel %}{% if m.pk %}Mitglied {{ m.nummer }} bearbeiten{% else %}Neues Mitglied{% endif %}{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% if m.pk %}{% url 'mitglieder:mitglied' m.pk %}{% else %}{% url 'mitglieder:liste' %}{% endif %}">← {% if m.pk %}Mitglied {{ m.nummer }}{% else %}Mitglieder{% endif %}</a></p>
+  <p><a class="zurueck-knopf" href="{% if m.pk %}{% url 'mitglieder:mitglied' m.pk %}{% else %}{% url 'mitglieder:liste' %}{% endif %}">← {% if m.pk %}Mitglied {{ m.nummer }}{% else %}Mitglieder{% endif %}</a></p>
   <h1>{% if m.pk %}Mitglied {{ m.nummer }} bearbeiten{% else %}Neues Mitglied{% endif %}</h1>
   <p class="hinweis">Mitglieder sind Adressen aus dem Adressbuch. Austritt: Datum und Grund eintragen; die Daten bleiben
     erhalten, bis die Mitgliedschaft gelöscht wird.</p>

@@ -2,7 +2,7 @@
 {% block titel %}Spenden importieren{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'spenden:liste' %}">← Spenden</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'spenden:liste' %}">← Spenden</a></p>
   <h1>Spenden importieren</h1>
   {% if not bericht %}
   <p>Eine CSV-Datei mit einer Kopfzeile, z. B. aus dem Export von WISO MeinVerein oder einer Kontoliste

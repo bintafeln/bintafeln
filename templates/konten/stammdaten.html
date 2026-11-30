@@ -2,7 +2,7 @@
 {% block titel %}Stammdaten {{ ziel }}{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% url 'konten:mitarbeiter' ziel.pk %}">← {{ ziel }}</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'konten:mitarbeiter' ziel.pk %}">← {{ ziel }}</a></p>
   <h1>Stammdaten {{ ziel }}</h1>
   {% if s.geleert_am %}
     <p class="sicherung">Die persönlichen Angaben wurden am {{ s.geleert_am|date:"d.m.Y" }} nach Ablauf der Löschfrist geleert.</p>

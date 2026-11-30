@@ -2,7 +2,7 @@
 {% block titel %}Fahrt berichtigen{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% url 'touren:fahrten' %}">← Fahrtenbuch</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'touren:fahrten' %}">← Fahrtenbuch</a></p>
   <h1>Fahrt berichtigen</h1>
   <p><strong>{{ fahrt.tour_name }}</strong> · {{ fahrt.datum|date:"l, d.m.Y" }}<br>
     <span class="leise">{{ fahrt.besetzung|default:"ohne Besetzung" }} · begonnen {{ fahrt.begonnen_am|date:"H:i" }} Uhr von {{ fahrt.begonnen_von_name }}{% if fahrt.beendet_von_name %} · beendet {{ fahrt.beendet_am|date:"H:i" }} Uhr von {{ fahrt.beendet_von_name }}{% endif %}</span></p>

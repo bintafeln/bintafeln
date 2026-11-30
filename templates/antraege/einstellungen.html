@@ -2,7 +2,7 @@
 {% block titel %}Anträge einstellen{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% url 'antraege:liste' %}">← Anträge</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'antraege:liste' %}">← Anträge</a></p>
   <h1>Online-Anträge einstellen</h1>
   <p class="hinweis">Das Formular ist öffentlich unter
     <a href="{% url 'antrag:start' %}" target="_blank" rel="noopener">{{ request.scheme }}://{{ request.get_host }}{% url 'antrag:start' %}</a>

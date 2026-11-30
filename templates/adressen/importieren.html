@@ -2,7 +2,7 @@
 {% block titel %}Adressen importieren{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'adressen:liste' %}">← Adressbuch</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'adressen:liste' %}">← Adressbuch</a></p>
   <h1>Adressen importieren</h1>
   {% if not bericht %}
   <p>Eine CSV-Datei (z. B. aus Excel „Speichern unter → CSV (Trennzeichen-getrennt)“) mit einer Kopfzeile. Bekannte

@@ -2,7 +2,7 @@
 {% block titel %}{% if s.pk %}Spende bearbeiten{% else %}Spende erfassen{% endif %}{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'spenden:liste' %}">← Spenden</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'spenden:liste' %}">← Spenden</a></p>
   <h1>{% if s.pk %}Spende bearbeiten{% else %}Spende erfassen{% endif %}</h1>
   <p class="hinweis">Geldspende: Betrag und Zahlungsweg. Sachspende: was genau (mit Zustand), Menge und, falls eine
     Zuwendungsbestätigung gewünscht ist, der Wert und die Herkunft.</p>

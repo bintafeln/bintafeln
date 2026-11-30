@@ -12,6 +12,6 @@
     {% include "includes/formular.html" %}
     <button type="submit" class="knopf">Passwort ändern</button>
   </form>
-  {% if not pflicht %}<p class="abseits"><a href="{% url 'konten:mein_konto' %}">← Mein Konto</a></p>{% endif %}
+  {% if not pflicht %}<p class="abseits"><a class="zurueck-knopf" href="{% url 'konten:mein_konto' %}">← Mein Konto</a></p>{% endif %}
 </section>
 {% endblock %}

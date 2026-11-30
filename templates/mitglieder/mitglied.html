@@ -3,7 +3,7 @@
 {% block inhalt %}
 <div class="seiten-raster">
 <section class="karte">
-  <p><a href="{% url 'mitglieder:liste' %}">← Mitglieder</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'mitglieder:liste' %}">← Mitglieder</a></p>
   <h1>Mitglied {{ m.nummer }}: {{ m.adresse.name }}</h1>
   {% if m.austritt %}<p class="meldung error">Ausgetreten am {{ m.austritt|date:"d.m.Y" }} ({{ m.austrittsgrund }}).</p>{% endif %}
   <dl class="angaben">

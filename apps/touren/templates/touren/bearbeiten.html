@@ -2,7 +2,7 @@
 {% block titel %}{% if s %}{{ s }} bearbeiten{% else %}Neue Station{% endif %}{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% if s %}{% url 'touren:station' s.pk %}{% else %}{% url 'touren:stationen' %}{% endif %}">← zurück</a></p>
+  <p><a class="zurueck-knopf" href="{% if s %}{% url 'touren:station' s.pk %}{% else %}{% url 'touren:stationen' %}{% endif %}">← zurück</a></p>
   <h1>{% if s %}{{ s }} bearbeiten{% else %}Neue Station{% endif %}</h1>
   <form method="post"{% if s %} data-autosave{% endif %}>
     {% csrf_token %}

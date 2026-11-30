@@ -2,7 +2,7 @@
 {% block titel %}Einladung prüfen{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'warteliste:liste' %}">← Warteliste</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'warteliste:liste' %}">← Warteliste</a></p>
   <h1>Einladung prüfen</h1>
   <p>Termin: <strong>{{ termin }}</strong>. Es {{ anzahl|pluralize:"wird,werden" }} <strong>{{ anzahl }}</strong>
     Person{{ anzahl|pluralize:"en" }} eingeladen{% if mail_senden %} – {{ mit_mail }} per E-Mail{% if ohne_mail %},

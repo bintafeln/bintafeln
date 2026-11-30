@@ -2,7 +2,7 @@
 {% block titel %}{% if info %}Info {{ info.titel }}{% else %}Neue Info{% endif %}{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'aufruf:einstellungen' %}">← Aufruf, Monitor und Kiosk</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'aufruf:einstellungen' %}">← Aufruf, Monitor und Kiosk</a></p>
   <h1>{% if info %}Info „{{ info.titel }}“{% else %}Neue Info für den Monitor{% endif %}</h1>
   <form method="post" enctype="multipart/form-data"{% if info %} data-autosave{% endif %}>
     {% csrf_token %}

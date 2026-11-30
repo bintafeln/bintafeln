@@ -2,7 +2,7 @@
 {% block titel %}Eigene Listen{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'wochenuebersicht:uebersicht' %}">← Wochenübersicht</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'wochenuebersicht:uebersicht' %}">← Wochenübersicht</a></p>
   <h1>Eigene Listen</h1>
   <p class="hinweis">Die Wochenübersicht im Querformat mit eigenem Namen und eigener Reihenfolge der Tage – z. B. für die Person, die die Waren zusammenstellt. Jede Liste hat eine kurze Adresse, die Sie weitergeben können; öffnen kann sie nur, wer angemeldet ist und die Wochenübersicht sehen darf.</p>
   <div class="aktionsleiste"><a class="knopf" href="{% url 'wochenuebersicht:eigene_neu' %}">Neu</a></div>

@@ -2,7 +2,7 @@
 {% block titel %}Springer{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% url 'fahrdienst:einstellungen' %}">← Fahrdienst einstellen</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'fahrdienst:einstellungen' %}">← Fahrdienst einstellen</a></p>
   <h1>{% if springer %}Springer: {{ springer }}{% else %}Springer hinzufügen{% endif %}</h1>
   <form method="post"{% if springer %} data-autosave{% endif %}>
     {% csrf_token %}

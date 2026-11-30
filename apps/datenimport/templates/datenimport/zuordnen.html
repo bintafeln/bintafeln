@@ -2,7 +2,7 @@
 {% block titel %}Spalten zuordnen{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% url 'datenimport:start' %}">← Daten importieren</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'datenimport:start' %}">← Daten importieren</a></p>
   <h1>{{ ziel.titel }}: Spalten zuordnen</h1>
   <p>Je Spalte wählen, wohin sie gehört. Vorgeschlagen ist, was zur Überschrift passt; Spalten auf
     „– nicht übernehmen –“ werden ignoriert (Datensparsamkeit: nur übernehmen, was gebraucht wird).

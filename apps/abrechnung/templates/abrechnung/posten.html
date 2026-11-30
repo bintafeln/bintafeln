@@ -2,7 +2,7 @@
 {% block titel %}Ausgabe bearbeiten{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% url 'abrechnung:monat' stelle.pk abr.monat|date:'Y-m' %}">← Abrechnung {{ stelle.name }} · {{ kurz }}</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'abrechnung:monat' stelle.pk abr.monat|date:'Y-m' %}">← Abrechnung {{ stelle.name }} · {{ kurz }}</a></p>
   <h1>Ausgabe bearbeiten</h1>
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}

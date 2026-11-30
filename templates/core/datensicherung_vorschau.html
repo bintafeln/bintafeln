@@ -2,7 +2,7 @@
 {% block titel %}Datensicherung: Vorschau{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'core:datensicherung' %}">← Export und Zurücklesen</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'core:datensicherung' %}">← Export und Zurücklesen</a></p>
   <h1>Vorschau: Was würde eingelesen?</h1>
   <dl class="angaben">
     <dt>Tafel</dt><dd>{{ v.tafel|default:"–" }}</dd>

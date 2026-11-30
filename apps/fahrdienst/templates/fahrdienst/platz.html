@@ -2,7 +2,7 @@
 {% block titel %}Ersatz eintragen{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{{ zurueck }}">← Fahrerplan</a></p>
+  <p><a class="zurueck-knopf" href="{{ zurueck }}">← Fahrerplan</a></p>
   <h1>{{ wochentag }} {{ p.datum|date:"d.m.Y" }} · {{ p.tour }} · {{ p.name }}</h1>
   <dl class="angaben">
     <dt>Feste Besetzung</dt><dd>{% if p.stamm %}{{ p.stamm.name }}{% else %}–{% if p.status == "leer" %} (Platz für Gäste){% endif %}{% endif %}</dd>

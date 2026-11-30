@@ -3,7 +3,7 @@
 {% block titel %}{% if tour %}{{ tour }}{% elif kurz %}Kurzfristige Tour{% else %}Neue Tour{% endif %}{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a href="{% url 'touren:touren' %}">← Touren planen</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'touren:touren' %}">← Touren planen</a></p>
   <h1>{% if tour %}{{ tour }}{% elif kurz %}Kurzfristige Tour{% else %}Neue regelmäßige Tour{% endif %}</h1>
   {% if tour and aus_fahrerplan %}
   <div class="tour-besetzung" id="besetzung">

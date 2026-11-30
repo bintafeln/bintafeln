@@ -2,7 +2,7 @@
 {% block titel %}Termin {{ t }}{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a href="{% url 'warteliste:termine' %}">← Termine</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'warteliste:termine' %}">← Termine</a></p>
   <h1>Termin {{ t }}</h1>
   <p>{{ ort|linebreaksbr }}{% if t.anmerkung %}<br>{{ t.anmerkung }}{% endif %}</p>
   <div class="aktionsleiste">

@@ -3,7 +3,7 @@
 {% block inhalt %}
 <div class="seiten-raster">
 <section class="karte breit">
-  <p><a href="{% url 'kunden:haushalt' h.kundennummer %}">← Haushalt {{ h.kundennummer }}</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'kunden:haushalt' h.kundennummer %}">← Haushalt {{ h.kundennummer }}</a></p>
   <h1>Haushalt {{ h.kundennummer }} bearbeiten</h1>
   {% include "kunden/_import_hinweis.html" %}
   {% if h.geaendert_am %}<p class="hinweis">Zuletzt in bintafeln geändert am {{ h.geaendert_am|date:"d.m.Y H:i" }} von {{ h.geaendert_von }}.</p>{% endif %}
