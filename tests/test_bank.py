@@ -12,11 +12,14 @@ from django.http import HttpResponse
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.adressen.models import Adresse
 from apps.bank import ablauf, dienst
+from apps.bank import spenden as bankspenden
 from apps.bank.models import Abruf, BankEinstellungen, Bankkonto, Bankzugang, Umsatz
 from apps.core import geheimnis
 from apps.core.models import TafelEinstellungen
 from apps.konten import rollen
+from apps.spenden.models import Spende
 
 pytestmark = pytest.mark.django_db
 PIN = "geheim 1"
@@ -668,6 +671,103 @@ def test_seite_zeigt_was_gerade_laeuft_und_das_ergebnis(kasse, bank):
     assert "wurde abgebrochen" in kasse.get(seite).content.decode()
     Abruf.objects.update(stand="fehler", meldung="Die Bank antwortet nicht.")
     assert "fehlgeschlagen: Die Bank antwortet nicht." in kasse.get(seite).content.decode()
+
+
+# --- Umsatzliste: suchen, eingrenzen, exportieren, Zuordnung ändern ------------------------------
+
+
+@pytest.fixture
+def buchungen():
+    heute = timezone.localdate()
+    werte = [
+        ("a", heute, "50.00", "Erika Beispiel", "Spende November"),
+        ("b", heute - dt.timedelta(days=40), "120.50", "Max Probe", "Jahresspende"),
+        ("c", heute - dt.timedelta(days=10), "-89.90", "Stadtwerke Musterstadt", "Abschlag"),
+    ]
+    return [Umsatz.objects.create(schluessel=s, datum=d, betrag=Decimal(b), name=n, zweck=z,
+                                  iban="DE89370400440532013000", konto_name="Girokonto")
+            for s, d, b, n, z in werte]  # fmt: skip
+
+
+def _namen(antwort):
+    return sorted(u.name for u in antwort.context["seite"])
+
+
+def test_umsaetze_suchen_eingrenzen_und_exportieren(kasse, buchungen):
+    seite = reverse("bank:umsaetze")
+    heute = timezone.localdate()
+    alle = {"stand": "alle"}
+    assert len(_namen(kasse.get(seite, alle))) == 3
+    # Betrag: mit Komma, ohne Nachkommastellen, auch die Abbuchung ohne Minus
+    assert _namen(kasse.get(seite, alle | {"q": "120,50"})) == ["Max Probe"]
+    assert _namen(kasse.get(seite, alle | {"q": "50"})) == ["Erika Beispiel"]
+    assert _namen(kasse.get(seite, alle | {"q": "89,90"})) == ["Stadtwerke Musterstadt"]
+    # Auftraggeber und Verwendungszweck, mehrere Wörter müssen alle vorkommen
+    assert _namen(kasse.get(seite, alle | {"q": "probe jahresspende"})) == ["Max Probe"]
+    assert _namen(kasse.get(seite, alle | {"q": "probe november"})) == []
+    # Zeitraum und Richtung
+    von = (heute - dt.timedelta(days=15)).isoformat()
+    antwort = kasse.get(seite, alle | {"von": von, "bis": heute.isoformat()})
+    assert _namen(antwort) == ["Erika Beispiel", "Stadtwerke Musterstadt"]
+    assert _namen(kasse.get(seite, alle | {"richtung": "aus"})) == ["Stadtwerke Musterstadt"]
+    html = kasse.get(seite, alle).content.decode()
+    assert "Eingänge 170,50" in html and "Ausgänge -89,90" in html
+    # CSV: genau die gefilterten Zeilen, mit allen Angaben
+    antwort = kasse.get(seite, alle | {"richtung": "ein", "export": "csv"})
+    assert antwort["Content-Type"].startswith("text/csv")
+    zeilen = antwort.content.decode("utf-8-sig").splitlines()
+    assert zeilen[0].startswith("Datum;Konto;Auftraggeber / Empfänger;IBAN;Verwendungszweck;Betrag")
+    assert len(zeilen) == 3 and "Erika Beispiel" in zeilen[1] and ";50,00;" in zeilen[1]
+
+
+def test_zuordnung_nachtraeglich_aendern(kasse, buchungen, recht_geben):
+    from apps.core.models import PapierkorbEintrag
+
+    recht_geben(rollen.BUERO, "spenden.erfassen", "adressen.sehen")
+    erika = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel")
+    max_ = Adresse.objects.create(art="person", vorname="Max", nachname="Probe")
+    u = buchungen[0]
+    u.zweck = "Spende " + "x" * 300
+    u.save()
+    bankspenden.uebernehmen(u, max_, "karla")  # versehentlich dem Falschen zugeordnet
+    spende = Spende.objects.get()
+    assert len(spende.zweck) == 200 and spende.zweck.endswith("…")  # vollständig am Umsatz
+    liste = kasse.get(reverse("bank:umsaetze"), {"stand": "spende"}).content.decode()
+    assert "Zuordnung ändern" in liste
+    seite = reverse("bank:loesen", args=[u.pk])
+    assert "Falscher Spender" in kasse.get(seite).content.decode()
+    # falscher Spender: Spende in den Papierkorb, weiter zur Wahl des richtigen
+    antwort = kasse.post(seite, {"aktion": "loeschen", "weiter": "neu"})
+    assert antwort.url == reverse("bank:spende", args=[u.pk])
+    u.refresh_from_db()
+    assert u.stand == "offen" and u.spende_id is None and not Spende.objects.exists()
+    assert PapierkorbEintrag.objects.filter(art="Spende").exists()
+    bankspenden.uebernehmen(u, erika, "karla")
+    # nur lösen: die Spende bleibt
+    kasse.post(seite, {"aktion": "loesen"})
+    u.refresh_from_db()
+    assert u.stand == "offen" and Spende.objects.filter(adresse=erika).count() == 1
+    # ohne Zuordnung gibt es nichts zu ändern
+    assert kasse.get(seite).status_code == 302
+
+
+def test_bestaetigte_spende_wird_nicht_geloescht(kasse, buchungen, recht_geben, admin):
+    from apps.spenden.models import Zuwendungsbestaetigung
+
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    erika = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel")
+    u = buchungen[0]
+    spende = bankspenden.uebernehmen(u, erika, "karla")
+    spende.bestaetigung = Zuwendungsbestaetigung.objects.create(
+        nummer=1, art="geld", adresse=erika, ausgestellt_am=timezone.localdate(), betrag=50
+    )
+    spende.save()
+    seite = reverse("bank:loesen", args=[u.pk])
+    assert "Zuwendungsbestätigung Nr. 1" in kasse.get(seite).content.decode()
+    html = kasse.post(seite, {"aktion": "loeschen"}, follow=True).content.decode()
+    assert "zuerst die Bestätigung stornieren" in html
+    u.refresh_from_db()
+    assert u.stand == "spende" and Spende.objects.count() == 1
 
 
 def test_abruf_mit_selbst_gewaehltem_beginn(kasse, bank):

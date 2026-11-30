@@ -14,13 +14,24 @@
         <option value="alle"{% if filter.stand == "alle" %} selected{% endif %}>alle</option>
         {% for wert, name in staende %}<option value="{{ wert }}"{% if filter.stand == wert %} selected{% endif %}>{{ name }}</option>{% endfor %}
       </select></div>
+    <div class="filter-feld"><label for="richtung">Richtung</label>
+      <select name="richtung" id="richtung" onchange="this.form.submit()">
+        <option value="">alle</option>
+        <option value="ein"{% if filter.richtung == "ein" %} selected{% endif %}>Eingänge</option>
+        <option value="aus"{% if filter.richtung == "aus" %} selected{% endif %}>Ausgänge</option>
+      </select></div>
+    <div class="filter-feld"><label for="von">Von</label>
+      <input type="date" name="von" id="von" value="{{ filter.von|date:'Y-m-d' }}"></div>
+    <div class="filter-feld"><label for="bis">Bis</label>
+      <input type="date" name="bis" id="bis" value="{{ filter.bis|date:'Y-m-d' }}"></div>
     <div class="filter-feld filter-suche"><label for="q">Suche</label>
-      <input type="search" name="q" id="q" value="{{ filter.q }}" placeholder="Name, Verwendungszweck, IBAN" {% live_suche %}></div>
+      <input type="search" name="q" id="q" value="{{ filter.q }}" placeholder="Auftraggeber, Verwendungszweck, IBAN, Betrag" {% live_suche %}></div>
     <button type="submit" class="knopf">Suchen</button>
     {% filter_zuruecksetzen %}
   </form>
   <div id="ergebnis">
-  <div class="liste-aktionen"><span class="hinweis">{{ seite.paginator.count }} Umsätze, zusammen {{ summe|floatformat:2 }} € · {{ offen }} offen</span></div>
+  <div class="liste-aktionen"><span class="hinweis">{{ seite.paginator.count }} Umsätze, zusammen {{ summe|floatformat:2 }} €{% if ausgaenge %} (Eingänge {{ eingaenge|floatformat:2 }} €, Ausgänge {{ ausgaenge|floatformat:2 }} €){% endif %} · {{ offen }} offen</span>
+    <a class="knopf knopf-zweitrangig knopf-klein" href="?{{ export }}">Als CSV herunterladen</a></div>
   <div class="tabelle-rahmen">
   <table class="tabelle" id="bank-umsaetze">
     <thead><tr><th>Datum</th><th>Konto</th><th>Auftraggeber / Empfänger</th><th>Verwendungszweck</th><th class="zahl">Betrag</th><th>Stand</th><th></th></tr></thead>
@@ -33,7 +44,7 @@
         <td data-titel="Verwendungszweck">{{ u.zweck }}</td>
         <td data-titel="Betrag" class="zahl ohne-umbruch">{{ u.betrag|floatformat:2 }} €</td>
         <td data-titel="Stand"><span class="{% if u.stand == 'spende' %}marke-ok{% elif u.stand == 'offen' %}marke-warnung{% else %}marke-neutral{% endif %}">{{ u.get_stand_display }}</span>{% if u.stand == "spende" %}{% if u.spende_id %} <a href="{% url 'spenden:bearbeiten' u.spende_id %}">{{ u.spende.adresse.name }}</a>{% else %} <span class="leise">(Spende inzwischen gelöscht)</span>{% endif %}{% endif %}{% if u.bearbeitet_von %}<br><span class="leise">{{ u.bearbeitet_von }}, {{ u.bearbeitet_am|date:"d.m.Y" }}</span>{% endif %}</td>
-        <td>{% if darf_spende and u.eingang %}{% if u.stand != "spende" or not u.spende_id %}<a class="knopf knopf-klein" href="{% url 'bank:spende' u.pk %}">Als Spende</a> {% endif %}{% endif %}
+        <td>{% if darf_spende and u.eingang %}{% if u.stand != "spende" or not u.spende_id %}<a class="knopf knopf-klein" href="{% url 'bank:spende' u.pk %}">Als Spende</a> {% else %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:loesen' u.pk %}">Zuordnung ändern</a>{% endif %}{% endif %}
           {% if u.stand != "spende" or not u.spende_id %}<form method="post" action="{% url 'bank:umsatz' u.pk %}">{% csrf_token %}
           <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
           {% if u.stand == "spende" %}<button type="submit" name="stand" value="offen" class="knopf knopf-zweitrangig knopf-klein">Wieder offen</button>

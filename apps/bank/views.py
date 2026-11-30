@@ -1,9 +1,11 @@
 import datetime as dt
+import io
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Q, Sum
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -22,7 +24,7 @@ from apps.bank.forms import (
     ZugangForm,
 )
 from apps.bank.models import Abruf, BankEinstellungen, Bankzugang, Umsatz
-from apps.core import update
+from apps.core import listenexport, update
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
 from apps.spenden.models import Spende
@@ -170,20 +172,77 @@ def zugang_stand(request, pk):
 # --- Die Umsätze der gewählten Konten ---------------------------------------------------------
 
 
+def _tag(text: str) -> dt.date | None:
+    try:
+        return dt.date.fromisoformat(text or "")
+    except ValueError:
+        return None
+
+
+def _gefiltert(params):
+    """Die Umsätze nach den Angaben der Seite: Stand, Richtung, Zeitraum und Suche in
+    Auftraggeber, Verwendungszweck, IBAN und Betrag („50“, „50,00“ – mit oder ohne Minus)."""
+    from apps.kunden import werte
+
+    f = {"stand": params.get("stand", Umsatz.Stand.OFFEN), "q": params.get("q", "").strip(),
+         "richtung": params.get("richtung", ""), "von": _tag(params.get("von")),
+         "bis": _tag(params.get("bis"))}  # fmt: skip
+    liste = Umsatz.objects.select_related("spende__adresse")
+    if f["stand"] in Umsatz.Stand.values:
+        liste = liste.filter(stand=f["stand"])
+    if f["richtung"] == "ein":
+        liste = liste.filter(betrag__gt=0)
+    elif f["richtung"] == "aus":
+        liste = liste.filter(betrag__lt=0)
+    if f["von"]:
+        liste = liste.filter(datum__gte=f["von"])
+    if f["bis"]:
+        liste = liste.filter(datum__lte=f["bis"])
+    for wort in f["q"].split()[:6]:  # jedes Wort muss irgendwo vorkommen
+        treffer = Q(name__icontains=wort) | Q(zweck__icontains=wort) | Q(iban__icontains=wort)
+        try:
+            betrag = werte.betrag(wort) if any(z.isdigit() for z in wort) else None
+        except werte.UngueltigerWert:
+            betrag = None
+        if betrag is not None:
+            treffer |= Q(betrag=betrag) | Q(betrag=-betrag)
+        liste = liste.filter(treffer)
+    return liste, f
+
+
+def _als_csv(liste) -> HttpResponse:
+    puffer = io.StringIO()
+    w = listenexport.schreiber(puffer)
+    w.writerow(["Datum", "Konto", "Auftraggeber / Empfänger", "IBAN", "Verwendungszweck",
+                "Betrag", "Stand", "Spender", "Bearbeitet von", "Bearbeitet am"])  # fmt: skip
+    for u in liste.iterator(chunk_size=2000):
+        w.writerow([
+            f"{u.datum:%d.%m.%Y}", u.konto_name, u.name, u.iban, " ".join(u.zweck.split()),
+            f"{u.betrag:.2f}".replace(".", ","), u.get_stand_display(),
+            u.spende.adresse.name if u.spende_id else "", u.bearbeitet_von,
+            f"{timezone.localtime(u.bearbeitet_am):%d.%m.%Y}" if u.bearbeitet_am else "",
+        ])  # fmt: skip
+    antwort = HttpResponse("\ufeff" + puffer.getvalue(), content_type="text/csv; charset=utf-8")
+    antwort["Content-Disposition"] = 'attachment; filename="kontoumsaetze.csv"'
+    return antwort
+
+
 @never_cache
 @mit_umsaetzen
 def umsaetze(request):
-    stand = request.GET.get("stand", Umsatz.Stand.OFFEN)
-    liste = Umsatz.objects.select_related("spende__adresse")
-    if stand in Umsatz.Stand.values:
-        liste = liste.filter(stand=stand)
-    q = request.GET.get("q", "").strip()
-    if q:
-        liste = liste.filter(Q(name__icontains=q) | Q(zweck__icontains=q) | Q(iban__icontains=q))
+    liste, f = _gefiltert(request.GET)
+    if request.GET.get("export") == "csv":
+        return _als_csv(liste)
     seite = Paginator(liste, JE_SEITE).get_page(request.GET.get("seite"))
+    summen = liste.aggregate(s=Sum("betrag"), ein=Sum("betrag", filter=Q(betrag__gt=0)),
+                             aus=Sum("betrag", filter=Q(betrag__lt=0)))  # fmt: skip
+    abfrage = request.GET.copy()
+    abfrage.pop("seite", None)
+    abfrage["export"] = "csv"
     return render(request, "bank/umsaetze.html", {
-        "seite": seite, "filter": {"stand": stand, "q": q}, "staende": Umsatz.Stand.choices,
-        "summe": liste.aggregate(s=Sum("betrag"))["s"] or 0,
+        "seite": seite, "filter": f, "staende": Umsatz.Stand.choices,
+        "summe": summen["s"] or 0, "eingaenge": summen["ein"] or 0, "ausgaenge": summen["aus"] or 0,
+        "export": abfrage.urlencode(),
         "offen": Umsatz.objects.filter(stand=Umsatz.Stand.OFFEN).count(),
         "abrufe": Abruf.objects.all()[:5],
         "meine": Bankzugang.objects.filter(benutzer=request.user)
@@ -205,6 +264,34 @@ def umsatz(request, pk):
     if not zurueck.startswith(reverse("bank:umsaetze")):
         zurueck = reverse("bank:umsaetze")
     return redirect(zurueck)
+
+
+@never_cache
+@mit_umsaetzen
+@rollen.recht_erforderlich("spenden.erfassen")
+def loesen(request, pk):
+    """Eine Zuordnung nachträglich ändern: doch keine Spende (Spende in den Papierkorb) oder
+    falsch zugeordnet (Spende bleibt). Der Umsatz ist danach wieder offen."""
+    eintrag = get_object_or_404(Umsatz.objects.select_related("spende__adresse"), pk=pk)
+    if not bankspenden.loesbar(eintrag):
+        messages.error(request, "Diesem Umsatz ist keine Spende zugeordnet.")
+        return redirect("bank:umsaetze")
+    if request.method == "POST":
+        try:
+            weg = request.POST.get("aktion") == "loeschen"
+            bankspenden.loesen(eintrag, request.user, spende_loeschen=weg)
+            messages.success(
+                request,
+                "Die Spende liegt im Papierkorb, der Umsatz ist wieder offen." if weg
+                else "Die Zuordnung ist gelöst; die Spende steht weiter in der Spendenliste, "
+                "der Umsatz ist wieder offen.",
+            )  # fmt: skip
+            if request.POST.get("weiter") == "neu":
+                return redirect("bank:spende", pk=eintrag.pk)
+            return redirect(f"{reverse('bank:umsaetze')}?stand=alle&q={eintrag.name}")
+        except BankFehler as fehler:
+            messages.error(request, str(fehler))
+    return render(request, "bank/loesen.html", {"u": eintrag, "s": eintrag.spende})
 
 
 @never_cache
