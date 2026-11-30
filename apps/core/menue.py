@@ -306,6 +306,7 @@ def menue(request) -> list[dict]:
         "Dienstpläne": [],
         "Team": [
             ("einstellungen.rollen", _eintrag("Rollen und Rechte", "konten:rollen")),
+            ("einstellungen.rollen", _eintrag("Wer darf was?", "konten:wer_darf")),
             ("einstellungen.personal",
              _eintrag("Fristen und Dokumente", "konten:personal_einstellungen")),
             ("einstellungen.arbeitszeit",

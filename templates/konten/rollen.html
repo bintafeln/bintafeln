@@ -4,7 +4,8 @@
 <section class="karte breit">
   <div class="liste-kopf">
     <h1>Rollen und Rechte</h1>
-    <a class="knopf" href="{% url 'konten:rolle_neu' %}">Neue Rolle</a>
+    <span><a class="knopf knopf-zweitrangig" href="{% url 'konten:wer_darf' %}">Wer darf was?</a>
+    <a class="knopf" href="{% url 'konten:rolle_neu' %}">Neue Rolle</a></span>
   </div>
   <p class="hinweis">Jede Rolle bekommt einzelne Rechte; ein Konto kann mehrere Rollen haben und darf dann alles, was
     eine seiner Rollen darf. Die Rolle <strong>Admin</strong> hat immer alle Rechte. Rollen vergeben Sie unter

@@ -178,6 +178,7 @@ _SEITE = {
     "konten:geburtstage": "geburtstage",
     "konten:mitarbeitende": "mitarbeitende",
     "konten:rollen": "rollen",
+    "konten:wer_darf": "rollen",
     "konten:stellen": "einstellungen",
     "konten:personal_einstellungen": "einstellungen",
     "konten:anmelde_einstellungen": "einstellungen",

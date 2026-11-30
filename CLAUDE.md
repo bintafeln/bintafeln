@@ -226,6 +226,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `{% if "kunden.kontakt" in rechte %}`. Katalog und Vorgaben der mitgelieferten Rollen in
   `apps/konten/rechte.py`; neue Rechte dort ergänzen und per Datenmigration bestehenden Rollen
   geben. Rolle Admin hat immer alle Rechte. In Tests: Fixture `recht_geben`.
+  Umgekehrte Sicht „Wer darf was?“ (je Recht die Rollen und Personen): `views_rollen.wer_darf_was()`.
   `tests/test_zugriffsschutz.py` prüft alle Adressen (ADR 0065): öffentliche Seiten und Seiten
   für alle Angemeldeten dort eintragen; Rechte immer vor der Suche nach dem Datensatz prüfen.
 - Anschrift in Google Maps (Kundenseite und Antragsseite: ein Knopf „Karte“ = Route von der
