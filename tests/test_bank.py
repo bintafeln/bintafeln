@@ -1016,6 +1016,20 @@ def test_abruf_mit_selbst_gewaehltem_beginn(kasse, bank):
     assert bank.auftraege[-1][1]["ab"] == f"{heute - dt.timedelta(days=3):%Y%m%d}"
 
 
+def test_vom_bankzugang_zurueck_zu_den_kontoumsaetzen(kasse, bank, benutzer_mit_rolle, anmelden,
+                                                      recht_geben):  # fmt: skip
+    from django.test import Client
+
+    zugang = _eingerichtet(kasse, bank)
+    html = kasse.get(reverse("bank:zugang", args=[zugang.pk])).content.decode()
+    assert f'class="zurueck-knopf" href="{reverse("bank:umsaetze")}"' in html
+    # wer die Umsätze nicht sehen darf, kommt zurück zu „Mein Konto“
+    recht_geben(rollen.AUSGABE, "bank.zugang")
+    nur_zugang = anmelden(Client(), benutzer_mit_rolle("otto", rollen.AUSGABE))
+    html = nur_zugang.get(reverse("bank:zugang_neu")).content.decode()
+    assert "← Mein Konto" in html and "← Kontoumsätze" not in html
+
+
 # --- Konten: Kontostand, Verlauf, Filter nach Bank und Konto, Zeilen je Seite ---------------------
 
 
@@ -1162,3 +1176,18 @@ def test_abruf_bringt_den_kontostand_mit(kasse, bank):
     ablauf.fortschreiben(zugang)
     konto.refresh_from_db()
     assert konto.saldo == Decimal("1234.56")
+
+
+def test_kontoumsaetze_stehen_unter_verein_finanzen(kasse, rf):
+    from apps.core import menue
+
+    anfrage = rf.get("/")
+    anfrage.user = kasse.benutzer
+    verein = next(b for b in menue.menue(anfrage) if b["titel"] == "Verein")
+    gruppen = [*verein.get("gruppen", []), *verein.get("abschnitte", [])]
+    titel = [g["titel"] for g in gruppen]
+    assert "Finanzen" in titel and titel.index("Finanzen") == titel.index("Spenden") + 1
+    finanzen = next(g for g in gruppen if g["titel"] == "Finanzen")
+    assert [e["titel"] for e in finanzen["eintraege"]] == ["Kontoumsätze"]
+    spenden = next(g for g in gruppen if g["titel"] == "Spenden")
+    assert "Kontoumsätze" not in [e["titel"] for e in spenden["eintraege"]]

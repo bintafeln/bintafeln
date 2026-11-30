@@ -1606,7 +1606,7 @@ Tafel → Tafel und Module“):
   sie bei jedem Abruf ein. Mit gespeicherter PIN lässt sich „Jede Nacht automatisch abrufen“
   einschalten. Verlangt die Bank dabei eine neue Freigabe, bekommt die Person eine Nachricht und
   der automatische Abruf ruht, bis sie einmal selbst abruft und freigibt.
-- **Die Umsätze** stehen unter „Verein → Spenden → Kontoumsätze“ für alle mit dem Recht
+- **Die Umsätze** stehen unter „Verein → Finanzen → Kontoumsätze“ für alle mit dem Recht
   „Kontoumsätze sehen und bearbeiten“. In der Vorgabe werden nur Eingänge gespeichert
   („Einstellungen → Verein → Kontoumsätze“).
 - **Als Spende übernehmen** (ADR 0188): Bei jedem Eingang wählt man über „Als Spende“ den

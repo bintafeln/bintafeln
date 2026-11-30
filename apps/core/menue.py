@@ -10,6 +10,8 @@ from django.urls import reverse
 from apps.datenimport.ziele import ZIELE
 from apps.konten import rollen
 
+VEREIN_FOLGE = ("Mitglieder", "Spenden", "Finanzen", "Adressen", "Serienbriefe", "Team")
+
 
 def _eintrag(titel, name, *args, extern=False, genau=False):
     """genau: nur diese Adresse ist „aktiv“; „auch“: weitere Adressanfänge, die dazugehören."""
@@ -227,6 +229,11 @@ def menue(request) -> list[dict]:
     if "mitarbeitende.geburtstage" in darf:
         team.append((None, _eintrag("Geburtstage", "konten:geburtstage", genau=True)))
     dazu("Verein/Team", team)
+    # Feste Reihenfolge der Abschnitte unter „Verein“ – auch für die, die ein Modul mitbringt
+    # (z. B. „Finanzen“); Unbekanntes steht dahinter.
+    verein = inhalt["Verein"]
+    folge = [a for a in VEREIN_FOLGE if a in verein] + [a for a in verein if a not in VEREIN_FOLGE]
+    inhalt["Verein"] = {a: verein[a] for a in folge}
     dazu("Auswertungen", [
         ("statistik.sehen", _eintrag("Statistik", "statistik:uebersicht", genau=True)),
         ("statistik.sehen", _eintrag("Verbandsstatistik", "statistik:verband")),
