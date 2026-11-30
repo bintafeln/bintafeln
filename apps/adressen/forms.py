@@ -1,8 +1,14 @@
 from django import forms
 from django.db.models import Q
 
-from apps.adressen.models import Adresse, AdressKategorie
-from apps.core.auswahl import ANREDEN, mit_vorhandenem
+from apps.adressen.models import Adresse, AdressKategorie, Bankverbindung
+from apps.core.auswahl import (
+    ANREDEN_ADRESSE,
+    SPENDEN_ABOS,
+    TITEL,
+    ZAHLUNGSARTEN,
+    mit_vorhandenem,
+)
 from apps.core.forms import Mehrfachauswahl
 from apps.konten.forms import DatumEingabe
 
@@ -20,8 +26,12 @@ def email_pruefen(form, erlaubt: bool) -> str:
     return neu
 
 
+TITEL_WAHL = [("", "kein Titel"), *((t, t) for t in TITEL)]
+
+
 class AdresseForm(forms.ModelForm):
     anrede = forms.ChoiceField(label="Anrede", required=False)
+    titel = forms.ChoiceField(label="Titel", required=False)
     webseite = forms.URLField(label="Webseite", required=False, assume_scheme="https")
     kategorien = forms.ModelMultipleChoiceField(
         label="Kategorien", queryset=AdressKategorie.objects.none(), required=False,
@@ -57,9 +67,10 @@ class AdresseForm(forms.ModelForm):
     MITARBEIT = ("beschaeftigung", "ausgabestellen", "ausgabetage", "benutzername")
 
     ABSCHNITTE = [
-        ("Name", ["art", "organisation", "ansprechperson", "anrede", "vorname", "nachname",
+        ("Name", ["art", "organisation", "ansprechperson", "anrede", "titel", "vorname", "nachname",
                   "geburtsdatum", "kategorien"]),
-        ("Anschrift und Kontakt", ["strasse", "plz", "ort", "land", "telefon", "mobil", "email",
+        ("Anschrift und Kontakt", ["strasse", "zusatz", "plz", "ort", "land",
+                                   "nicht_zustellbar_seit", "telefon", "mobil", "email",
                                    "email_weitere", "webseite"]),
         ("Mitarbeit", ["konto", "rollen", "beschaeftigung", "ausgabestellen", "ausgabetage",
                        "benutzername"]),
@@ -70,13 +81,15 @@ class AdresseForm(forms.ModelForm):
     class Meta:
         model = Adresse
         fields = [
-            "art", "organisation", "ansprechperson", "anrede", "vorname", "nachname",
+            "art", "organisation", "ansprechperson", "anrede", "titel", "vorname", "nachname",
             "geburtsdatum", "kategorien",
-            "strasse", "plz", "ort", "land", "telefon", "mobil", "email", "email_weitere",
+            "strasse", "zusatz", "plz", "ort", "land", "nicht_zustellbar_seit",
+            "telefon", "mobil", "email", "email_weitere",
             "webseite", "einwilligung_post", "einwilligung_email", "veroeffentlichen", "notiz",
         ]  # fmt: skip
         widgets = {
             "geburtsdatum": DatumEingabe(),
+            "nicht_zustellbar_seit": DatumEingabe(),
             "einwilligung_post": DatumEingabe(),
             "einwilligung_email": DatumEingabe(),
             "veroeffentlichen": DatumEingabe(),
@@ -86,7 +99,9 @@ class AdresseForm(forms.ModelForm):
     def __init__(self, *args, konto_waehlbar=False, verwalter=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.verwalter = verwalter
-        self.fields["anrede"].choices = mit_vorhandenem(ANREDEN, self.instance.anrede)
+        self.fields["anrede"].choices = mit_vorhandenem(ANREDEN_ADRESSE, self.instance.anrede)
+        self.fields["titel"].choices = mit_vorhandenem(TITEL_WAHL, self.instance.titel)
+        self.fields["titel"].widget.attrs["data-zeigen-bei"] = "art=person"
         # Organisation und Ansprechperson gibt es nur bei einer Organisation (zeigen_bei.js blendet
         # das ganze Feld samt Label ein/aus; ohne JavaScript bleibt alles sichtbar).
         for name in ("organisation", "ansprechperson"):
@@ -294,7 +309,7 @@ class SammelAdresseForm(forms.ModelForm):
 
     def __init__(self, *args, spalten=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["anrede"].choices = mit_vorhandenem(ANREDEN, self.instance.anrede)
+        self.fields["anrede"].choices = mit_vorhandenem(ANREDEN_ADRESSE, self.instance.anrede)
         gewaehlt = (
             list(self.instance.kategorien.values_list("pk", flat=True)) if self.instance.pk else []
         )
@@ -320,3 +335,30 @@ class ImportForm(forms.Form):
         label="CSV-Datei",
         help_text="Trennzeichen Semikolon, erste Zeile mit Spaltennamen (siehe Hilfe).",
     )
+
+
+class BankverbindungForm(forms.ModelForm):
+    """Bankdaten, Mandat und Spenden-Abo – nur mit dem Recht ``adressen.bankdaten``."""
+
+    zahlungsart = forms.ChoiceField(label="Zahlungsart", required=False)
+    abo = forms.ChoiceField(label="Spenden-Abo", required=False)
+
+    class Meta:
+        model = Bankverbindung
+        fields = ["iban", "zahlungsart", "mandat_art", "mandat_erteilt_am", "mandat_gueltig_bis",
+                  "abo", "abo_betrag"]  # fmt: skip
+        localized_fields = ["abo_betrag"]  # „10,00“ wie gewohnt
+        widgets = {
+            "mandat_erteilt_am": DatumEingabe(),
+            "mandat_gueltig_bis": DatumEingabe(),
+            "iban": forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["zahlungsart"].choices = mit_vorhandenem(ZAHLUNGSARTEN,
+                                                             self.instance.zahlungsart)  # fmt: skip
+        self.fields["abo"].choices = mit_vorhandenem(SPENDEN_ABOS, self.instance.abo)
+        self.fields["abo_betrag"].widget.attrs["data-zeigen-bei"] = "abo=" + " ".join(
+            w for w, _ in SPENDEN_ABOS if w
+        )

@@ -21,6 +21,7 @@
   <address class="anschrift">{% for z in a.anschrift_zeilen %}{{ z }}<br>{% endfor %}</address>
   <dl class="angaben">
     {% if a.art == "organisation" and a.personenname %}<dt>Person</dt><dd>{{ a.anrede }} {{ a.personenname }}</dd>{% endif %}
+    {% if a.nicht_zustellbar_seit %}<dt>Post</dt><dd><span class="marke-warnung">nicht zustellbar seit {{ a.nicht_zustellbar_seit|date:"d.m.Y" }}</span></dd>{% endif %}
     {% if a.geburtsdatum %}<dt>Geburtsdatum</dt><dd>{{ a.geburtsdatum|date:"d.m.Y" }}</dd>{% endif %}
     {% if a.telefon %}<dt>Telefon</dt><dd>{{ a.telefon|anrufen }}</dd>{% endif %}
     {% if a.mobil %}<dt>Mobil</dt><dd>{{ a.mobil|anrufen }}</dd>{% endif %}
@@ -96,6 +97,23 @@
   <p>Kein Mitglied.</p>
   {% if "mitglieder.bearbeiten" in rechte %}<a class="knopf knopf-zweitrangig" href="{% url 'mitglieder:neu' %}?adresse={{ a.pk }}">Als Mitglied aufnehmen</a>{% endif %}
   {% endif %}
+</section>
+{% endif %}
+{% if zeige_bank %}
+<section class="karte" id="bankdaten">
+  <h2>Bankverbindung und Spenden-Abo</h2>
+  {% if bank %}
+  <dl class="angaben">
+    {% if bank.iban %}<dt>IBAN</dt><dd>{{ bank.iban_lesbar }}</dd>{% endif %}
+    {% if bank.zahlungsart %}<dt>Zahlungsart</dt><dd>{{ bank.zahlungsart_anzeige }}</dd>{% endif %}
+    {% if bank.mandat_art %}<dt>Art des Mandats</dt><dd>{{ bank.mandat_art }}</dd>{% endif %}
+    {% if bank.mandat_erteilt_am %}<dt>Mandat erteilt am</dt><dd>{{ bank.mandat_erteilt_am|date:"d.m.Y" }}</dd>{% endif %}
+    {% if bank.mandat_gueltig_bis %}<dt>Mandat gültig bis</dt><dd>{{ bank.mandat_gueltig_bis|date:"d.m.Y" }}</dd>{% endif %}
+    {% if bank.abo %}<dt>Spenden-Abo</dt><dd>{{ bank.abo_anzeige }}, {{ bank.abo_betrag|floatformat:2 }} €</dd>{% endif %}
+  </dl>
+  {% else %}<p>Keine Bankverbindung und kein Spenden-Abo eingetragen.</p>{% endif %}
+  <p class="hinweis">Diesen Abschnitt sieht nur, wer das Recht dafür hat (Einstellungen → Team → Rollen und Rechte).</p>
+  <div class="aktionsleiste"><a class="knopf knopf-zweitrangig" href="{% url 'adressen:bankdaten' a.pk %}">{% if bank %}Ändern{% else %}Eintragen{% endif %}</a></div>
 </section>
 {% endif %}
 {% if spenden is not None %}

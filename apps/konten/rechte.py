@@ -134,6 +134,8 @@ KATALOG = [
     Recht("adressen.bearbeiten", ADRESSEN, "Adressen anlegen und bearbeiten"),
     Recht("adressen.loeschen", ADRESSEN, "Adressen löschen"),
     Recht("adressen.importieren", ADRESSEN, "Adressen aus einer CSV-Datei importieren"),
+    Recht("adressen.bankdaten", ADRESSEN,
+          "Bankverbindung, Lastschriftmandat und Spenden-Abo einer Adresse sehen und ändern"),
     Recht("mitglieder.sehen", ADRESSEN, "Mitglieder und Beiträge ansehen und exportieren"),
     Recht("mitglieder.bearbeiten", ADRESSEN, "Mitglieder anlegen, bearbeiten und löschen"),
     Recht("serienbriefe.erstellen", ADRESSEN, "Serienbriefe und -mails an Adressen, Mitglieder "

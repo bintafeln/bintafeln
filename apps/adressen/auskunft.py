@@ -46,10 +46,13 @@ def adresse_pdf(a) -> bytes:
         ("Organisation", a.organisation),
         ("Ansprechperson", a.ansprechperson),
         ("Anrede", a.anrede),
+        ("Titel", a.titel),
         ("Vorname", a.vorname),
         ("Nachname", a.nachname),
         ("Geburtsdatum", _datum(a.geburtsdatum)),
         ("Straße und Hausnummer", a.strasse),
+        ("Zweite Adresszeile", a.zusatz),
+        ("Post nicht zustellbar seit", _datum(a.nicht_zustellbar_seit)),
         ("PLZ und Ort", f"{a.plz} {a.ort}".strip()),
         ("Land", a.land),
         ("Telefon", a.telefon),
@@ -66,6 +69,19 @@ def adresse_pdf(a) -> bytes:
         ("E-Mail seit", _datum(a.einwilligung_email)),
         ("Name darf veröffentlicht werden seit", _datum(a.veroeffentlichen)),
     ])  # fmt: skip
+    bank = getattr(a, "bank", None)
+    if bank is not None:
+        doc.ueberschrift("Bankverbindung und Spenden-Abo")
+        doc.angaben([
+            ("IBAN", bank.iban_lesbar),
+            ("Zahlungsart", bank.zahlungsart_anzeige),
+            ("Art des Mandats", bank.mandat_art),
+            ("Mandat erteilt am", _datum(bank.mandat_erteilt_am)),
+            ("Mandat gültig bis", _datum(bank.mandat_gueltig_bis)),
+            ("Spenden-Abo", bank.abo_anzeige),
+            ("Betrag des Spenden-Abos",
+             f"{bank.abo_betrag:.2f} €".replace(".", ",") if bank.abo_betrag else ""),
+        ])  # fmt: skip
     spenden = list(a.spenden.select_related("bestaetigung").order_by("datum"))
     if spenden:
         doc.ueberschrift("Spenden")

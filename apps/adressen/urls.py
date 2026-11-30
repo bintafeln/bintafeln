@@ -22,4 +22,5 @@ urlpatterns = [
     path("<int:pk>/konto-sperren/", views.konto_sperren, name="konto_sperren"),
     path("<int:pk>/konto-entsperren/", views.konto_entsperren, name="konto_entsperren"),
     path("<int:pk>/auskunft/", views.auskunft, name="auskunft"),
+    path("<int:pk>/bankdaten/", views.bankdaten, name="bankdaten"),
 ]
