@@ -83,6 +83,13 @@ def namensteile(name: str) -> dict:
     return {"art": Adresse.Art.PERSON, "vorname": " ".join(vorn)[:100], "nachname": nachname[:100]}
 
 
+def zweck_kurz(zweck: str) -> str:
+    """Der Verwendungszweck für die Spende. Sie fasst 200 Zeichen; ein längerer endet mit „…“ –
+    vollständig bleibt er am Umsatz stehen."""
+    text = " ".join(zweck.split())
+    return text if len(text) <= 200 else text[:199] + "…"
+
+
 def _abschliessen(umsatz: Umsatz, spende: Spende, wer: str) -> None:
     umsatz.stand, umsatz.spende = Umsatz.Stand.SPENDE, spende
     umsatz.bearbeitet_von, umsatz.bearbeitet_am = wer[:150], timezone.now()
@@ -96,7 +103,7 @@ def uebernehmen(umsatz: Umsatz, adresse: Adresse, wer: str) -> Spende:
     _pruefen(umsatz)
     spende = Spende.objects.create(
         art=Spende.Art.GELD, adresse=adresse, datum=umsatz.datum, betrag=umsatz.betrag,
-        zahlungsweg=ZAHLUNGSWEG, zweck=" ".join(umsatz.zweck.split())[:200],
+        zahlungsweg=ZAHLUNGSWEG, zweck=zweck_kurz(umsatz.zweck),
         eingetragen_von=wer[:150],
     )  # fmt: skip
     _abschliessen(umsatz, spende, wer)
@@ -113,3 +120,36 @@ def zuordnen(umsatz: Umsatz, spende: Spende, wer: str) -> None:
     if spende.kontoumsaetze.exists():
         raise BankFehler("Dieser Spende ist schon ein Umsatz zugeordnet.")
     _abschliessen(umsatz, spende, wer)
+
+
+def loesbar(umsatz: Umsatz) -> bool:
+    """Ob sich die Zuordnung zur Spende wieder lösen lässt."""
+    return umsatz.stand == Umsatz.Stand.SPENDE and bool(umsatz.spende_id)
+
+
+@transaction.atomic
+def loesen(umsatz: Umsatz, benutzer, spende_loeschen: bool) -> Spende | None:
+    """Nimmt eine Zuordnung zurück: Der Umsatz ist wieder offen. Mit ``spende_loeschen`` geht die
+    Spende dazu in den Papierkorb (war gar keine Spende); sonst bleibt sie in der Spendenliste
+    (falsch zugeordnet). Eine bestätigte Spende lässt sich nicht löschen – erst die
+    Zuwendungsbestätigung stornieren."""
+    from apps.core import papierkorb
+
+    umsatz = Umsatz.objects.select_for_update().get(pk=umsatz.pk)
+    if not loesbar(umsatz):
+        raise BankFehler("Diesem Umsatz ist keine Spende zugeordnet.")
+    spende = umsatz.spende
+    if spende_loeschen and spende.bestaetigt:
+        raise BankFehler(
+            f"Für diese Spende gibt es die Zuwendungsbestätigung Nr. {spende.bestaetigung.nummer}. "
+            "Bitte zuerst die Bestätigung stornieren."
+        )
+    umsatz.stand, umsatz.spende = Umsatz.Stand.OFFEN, None
+    umsatz.bearbeitet_von = (benutzer.get_full_name() or benutzer.get_username())[:150]
+    umsatz.bearbeitet_am = timezone.now()
+    umsatz.save(update_fields=["stand", "spende", "bearbeitet_von", "bearbeitet_am"])
+    if spende_loeschen:
+        papierkorb.loeschen(benutzer, "Spende", f"{spende} ({spende.adresse})", spende,
+                            recht="spenden.erfassen")  # fmt: skip
+        return None
+    return spende
