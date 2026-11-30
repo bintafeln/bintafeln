@@ -644,6 +644,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   ein, `nachts()` für den Befehl `bank_abrufen`); in Tests `dienst._anfrage` ersetzen.
   Umsatz als Spende (ADR 0188) nur über `apps/bank/spenden.py` (`vorschlaege()`, `aehnliche()` –
   vorhandene Spende `zuordnen()` statt doppelt anlegen, `uebernehmen()`); nie automatisch.
+  Zuordnung zurücknehmen nur über `spenden.loesen()` (Spende in den Papierkorb oder behalten; nie
+  bei bestätigter Spende). Liste: `views._gefiltert()` (Suche auch nach Betrag, Zeitraum, Richtung),
+  derselbe Filter für den CSV-Export.
 - Datenimport aus CSV/Excel (ADR 0078): App `datenimport` – `lesen.py` (CSV/xlsx), `zuordnung.py`
   (Spaltenvorschlag, Vorlagen), `abgleich.py` (neu/Konflikt/Ergänzung/Dublette/fehlt, Wahl je
   Feld, für alle Ziele gleich), Ziele in `ziele.py` (Ausgabestellen, Kundengruppen, Mitarbeitende, Adressbuch,
