@@ -14,7 +14,32 @@
     </tbody>
   </table>
 
-  {% if doppelt %}
+  {% if anschrift_frage %}
+  <div class="meldung warnung" id="bank-anschrift">
+    <p><strong>Im Verwendungszweck steht eine andere Anschrift als im Adressbuch.</strong> Spender schreiben oft dazu,
+      wohin die Zuwendungsbestätigung gehen soll. Bitte entscheiden Sie:</p>
+    <table class="tabelle kompakt"><tbody>
+      <tr><th>Im Adressbuch ({{ gewaehlt.name }})</th><td>{{ gewaehlt.strasse|default:"–" }}, {{ gewaehlt.plz }} {{ gewaehlt.ort }}</td></tr>
+      <tr><th>Im Verwendungszweck</th><td>{{ anschrift_frage.strasse|default:"–" }}, {{ anschrift_frage.plz }} {{ anschrift_frage.ort }}</td></tr>
+    </tbody></table>
+    {% if darf_anlegen %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="adresse" value="{{ gewaehlt.pk }}"><input type="hidden" name="anschrift" value="uebernehmen">
+      <div class="feld"><label for="a-strasse">Straße und Hausnummer</label><input type="text" name="strasse" id="a-strasse" value="{{ anschrift_frage.strasse }}" maxlength="200"></div>
+      <div class="feld"><label for="a-plz">PLZ</label><input type="text" name="plz" id="a-plz" value="{{ anschrift_frage.plz }}" maxlength="10"></div>
+      <div class="feld"><label for="a-ort">Ort</label><input type="text" name="ort" id="a-ort" value="{{ anschrift_frage.ort }}" maxlength="100"></div>
+      <p class="hinweis">Aus dem Verwendungszweck gelesen – bitte prüfen und wenn nötig berichtigen.</p>
+      <button type="submit" class="knopf">Diese Anschrift ins Adressbuch übernehmen</button>
+    </form>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="adresse" value="{{ gewaehlt.pk }}"><input type="hidden" name="anschrift" value="behalten">
+      <button type="submit" class="knopf knopf-zweitrangig">Anschrift im Adressbuch so lassen</button>
+    </form>
+  </div>
+  {% elif doppelt %}
   <div class="meldung warnung" id="bank-doppelt">
     <p><strong>Diese Spende gibt es vermutlich schon.</strong> Für {{ gewaehlt.name }} steht bereits eine Geldspende
       über denselben Betrag um denselben Tag in der Spendenliste – z. B. von Hand erfasst oder aus einem anderen
@@ -29,7 +54,7 @@
     {% endfor %}
     <form method="post">
       {% csrf_token %}
-      <input type="hidden" name="adresse" value="{{ gewaehlt.pk }}"><input type="hidden" name="trotzdem" value="1">
+      <input type="hidden" name="adresse" value="{{ gewaehlt.pk }}"><input type="hidden" name="trotzdem" value="1"><input type="hidden" name="anschrift" value="behalten">
       <button type="submit" class="knopf knopf-zweitrangig">Nein, es ist eine weitere Spende – neu anlegen</button>
     </form>
   </div>
@@ -39,9 +64,10 @@
   {% if vorschlaege %}
   <form method="post" id="bank-vorschlaege">
     {% csrf_token %}
-    <p class="hinweis">Vorschläge aus dem Adressbuch – nach dem Namen im Umsatz und danach, wem frühere Umsätze von diesem Konto zugeordnet wurden.</p>
+    <p class="hinweis">Vorschläge aus dem Adressbuch, das Sicherste zuerst: gleiche IBAN, frühere Spende von diesem Konto, gleicher Name.</p>
     {% for a in vorschlaege %}
-    <div class="feld feld-haken"><label><input type="radio" name="adresse" value="{{ a.pk }}" required{% if forloop.first and vorschlaege|length == 1 %} checked{% endif %}> <strong>{{ a.name }}</strong>{% if a.ort %}, {{ a.plz }} {{ a.ort }}{% endif %}</label></div>
+    <div class="feld feld-haken"><label><input type="radio" name="adresse" value="{{ a.pk }}" required{% if forloop.first and vorschlaege|length == 1 %} checked{% endif %}> <strong>{{ a.name }}</strong>{% if a.ort %}, {{ a.strasse }}{% if a.strasse %}, {% endif %}{{ a.plz }} {{ a.ort }}{% endif %}
+      <span class="leise">– {{ a.grund }}{% if a.spenden_bisher %} · {{ a.spenden_bisher }} Spende{{ a.spenden_bisher|pluralize:"n" }} bisher{% else %} · noch keine Spende{% endif %}</span></label></div>
     {% endfor %}
     <button type="submit" class="knopf">Als Spende übernehmen</button>
   </form>

@@ -768,3 +768,91 @@ def test_bestaetigte_spende_wird_nicht_geloescht(kasse, buchungen, recht_geben, 
     assert "zuerst die Bestätigung stornieren" in html
     u.refresh_from_db()
     assert u.stand == "spende" and Spende.objects.count() == 1
+
+
+# --- Spenden erkennen: IBAN, „hat schon gespendet“, Anschrift im Verwendungszweck -----------------
+
+
+def test_anschrift_im_verwendungszweck():
+    lesen = bankspenden.anschrift_im_zweck
+    assert lesen("Spende Erika Beispiel Musterweg 12a 12345 Musterstadt") == {
+        "strasse": "Musterweg 12a", "plz": "12345", "ort": "Musterstadt"}  # fmt: skip
+    assert lesen("SPENDE BITTE QUITTUNG AN HAUPTSTR. 5 54321 BEISPIELDORF DANKE") == {
+        "strasse": "Hauptstr. 5", "plz": "54321", "ort": "Beispieldorf"}  # fmt: skip
+    assert (
+        lesen("Bescheinigung an: Am Markt 3, 54321 Bad Beispiel bitte")["strasse"] == "Am Markt 3"
+    )
+    assert lesen("Spende November") is None and lesen("Rechnung 12345 vom 3.11.") is None
+    a = Adresse(strasse="Musterweg 12 a", plz="12345", ort="Musterstadt")
+    gleich = {"strasse": "Musterweg 12A", "plz": "12345", "ort": "Musterstadt"}
+    assert not bankspenden.anschrift_weicht_ab(a, gleich)
+    assert not bankspenden.anschrift_weicht_ab(a, None)
+    assert bankspenden.anschrift_weicht_ab(a, gleich | {"plz": "54321"})
+    assert bankspenden.anschrift_weicht_ab(a, gleich | {"strasse": "Hauptstr. 5"})
+    a.strasse = "Hauptstraße 5"
+    assert not bankspenden.anschrift_weicht_ab(a, gleich | {"strasse": "Hauptstr. 5"})
+
+
+def test_vorschlag_ueber_iban_und_vermutliche_spenden(kasse, buchungen, recht_geben):
+    from apps.adressen.models import Bankverbindung
+
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    erika, max_, werke = buchungen
+    # Eine IBAN im Adressbuch, die anders heißt als der Auftraggeber (Konto des Ehemanns)
+    kontoinhaber = Adresse.objects.create(art="person", vorname="Horst", nachname="Anders")
+    Bankverbindung.objects.create(adresse=kontoinhaber, iban="DE89 3704 0044 0532 0130 00")
+    namensgleich = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel")
+    vorschlaege = bankspenden.vorschlaege(erika)
+    assert [a.pk for a in vorschlaege] == [kontoinhaber.pk, namensgleich.pk]
+    assert vorschlaege[0].grund == "gleiche IBAN im Adressbuch"
+    assert vorschlaege[0].spenden_bisher == 0
+    html = kasse.get(reverse("bank:spende", args=[erika.pk])).content.decode()
+    assert "gleiche IBAN im Adressbuch" in html and "noch keine Spende" in html
+    # „vermutlich Spende“: das Wort im Zweck – die IBAN allein genügt nicht
+    werke.betrag, werke.zweck = Decimal("12.00"), "Gutschrift Jahresabrechnung"
+    werke.save()
+    liste = bankspenden.mit_vermutung(Umsatz.objects.all())
+    assert {u.name: u.vermutlich for u in liste} == {
+        "Erika Beispiel": True, "Max Probe": True, "Stadtwerke Musterstadt": False}  # fmt: skip
+    # hat von diesem Konto schon jemand gespendet, gilt auch die Gutschrift als vermutliche Spende
+    bankspenden.uebernehmen(erika, kontoinhaber, "karla")
+    liste = {u.name: u for u in bankspenden.mit_vermutung(Umsatz.objects.all())}
+    assert liste["Stadtwerke Musterstadt"].vermutlich and liste["Max Probe"].schon_gespendet
+    antwort = kasse.get(reverse("bank:umsaetze"), {"stand": "offen"})
+    assert "vermutlich Spende" in antwort.content.decode()
+    assert "von diesem Konto wurde schon gespendet" in antwort.content.decode()
+    max_.zweck = "Beitrag"
+    max_.iban = ""
+    max_.save()
+    antwort = kasse.get(reverse("bank:umsaetze"), {"stand": "alle", "vermutlich": "1"})
+    assert "Max Probe" not in _namen(antwort)
+    # eine Abbuchung ist nie eine vermutliche Spende
+    werke.betrag = Decimal("-12.00")
+    werke.save()
+    assert not bankspenden.mit_vermutung(Umsatz.objects.filter(pk=werke.pk)).get().vermutlich
+
+
+def test_andere_anschrift_im_zweck_fragt_nach(kasse, buchungen, recht_geben):
+    recht_geben(rollen.BUERO, "spenden.erfassen", "adressen.bearbeiten")
+    u = buchungen[0]
+    u.zweck = "Spende, Bescheinigung an Neuweg 7 54321 Beispieldorf"
+    u.save()
+    erika = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel",
+                                   strasse="Altweg 1", plz="12345", ort="Musterstadt")  # fmt: skip
+    seite = reverse("bank:spende", args=[u.pk])
+    html = kasse.post(seite, {"adresse": erika.pk}).content.decode()
+    assert "andere Anschrift als im Adressbuch" in html and 'value="Neuweg 7"' in html
+    assert not Spende.objects.exists()  # erst entscheiden
+    # übernehmen, dabei berichtigt
+    kasse.post(seite, {"adresse": erika.pk, "anschrift": "uebernehmen", "strasse": "Neuweg 7a",
+                       "plz": "54321", "ort": "Beispieldorf"})  # fmt: skip
+    erika.refresh_from_db()
+    assert (erika.strasse, erika.plz, erika.ort) == ("Neuweg 7a", "54321", "Beispieldorf")
+    assert Spende.objects.get().adresse == erika
+    # behalten: die Anschrift bleibt
+    bankspenden.loesen(u, kasse.benutzer, spende_loeschen=True)
+    erika.strasse, erika.plz = "Altweg 1", "12345"
+    erika.save()
+    kasse.post(seite, {"adresse": erika.pk, "anschrift": "behalten"})
+    erika.refresh_from_db()
+    assert erika.strasse == "Altweg 1" and Spende.objects.count() == 1

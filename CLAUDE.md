@@ -644,6 +644,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   ein, `nachts()` für den Befehl `bank_abrufen`); in Tests `dienst._anfrage` ersetzen.
   Umsatz als Spende (ADR 0188) nur über `apps/bank/spenden.py` (`vorschlaege()`, `aehnliche()` –
   vorhandene Spende `zuordnen()` statt doppelt anlegen, `uebernehmen()`); nie automatisch.
+  Hinweis „vermutlich Spende“ nur über `spenden.mit_vermutung()` (Wort im Zweck oder schon von
+  diesem Konto gespendet – nie die IBAN allein); Anschrift im Verwendungszweck über
+  `anschrift_im_zweck()`/`anschrift_weicht_ab()`, immer mit Rückfrage.
   Zuordnung zurücknehmen nur über `spenden.loesen()` (Spende in den Papierkorb oder behalten; nie
   bei bestätigter Spende). Liste: `views._gefiltert()` (Suche auch nach Betrag, Zeitraum, Richtung),
   derselbe Filter für den CSV-Export.

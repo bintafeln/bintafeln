@@ -36,3 +36,17 @@ werden.
 - Die Nachfrage bei ähnlichen Spenden macht den Parallelbetrieb mit einem anderen Programm
   möglich: Die dort bescheinigte Spende bleibt die eine Spende, der Umsatz ist trotzdem erledigt.
 - Ohne gespeicherte IBAN an der Adresse kommen keine neuen Bankdaten ins Adressbuch.
+
+## Nachtrag: Spenden erkennen
+
+- **Vorschläge, das Sicherste zuerst:** die Adresse, deren IBAN im Adressbuch steht (ADR 0190),
+  dann frühere Zuordnungen von diesem Konto, dann gleicher Name (mit der PLZ aus dem
+  Verwendungszweck vorn). Jeder Vorschlag nennt seinen Grund und die Zahl der bisherigen Spenden.
+- **„Vermutlich Spende“** ist ein Hinweis an offenen Eingängen: „Spende“ steht im
+  Verwendungszweck, oder von diesem Konto wurde schon gespendet. Die IBAN allein genügt nicht –
+  eine Gutschrift von jemandem, an den die Tafel schon überwiesen hat, ist keine Spende. Übernommen
+  wird weiterhin nie von selbst.
+- **Anschrift im Verwendungszweck:** Steht dort eine Anschrift, die vom Adressbuch abweicht, fragt
+  die Seite nach: übernehmen (vorbelegt und änderbar) oder die Anschrift lassen. Das Auslesen ist
+  nur ein Vorschlag; entschieden wird von einem Menschen.
+
