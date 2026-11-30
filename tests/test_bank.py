@@ -858,6 +858,116 @@ def test_andere_anschrift_im_zweck_fragt_nach(kasse, buchungen, recht_geben):
     assert erika.strasse == "Altweg 1" and Spende.objects.count() == 1
 
 
+# --- Sammellastschrift auf die Spenden-Abos aufteilen (ADR 0192) ----------------------------------
+
+
+@pytest.fixture
+def abos():
+    """Drei monatliche Abos (10 + 15 + 25 €), ein jährliches (120 €), eines ohne Betrag."""
+    from apps.adressen.models import Bankverbindung
+
+    angaben = [("Anna", "Abel", "monat", "10.00"), ("Bert", "Bauer", "monat", "15.00"),
+               ("Cora", "Conrad", "monat", "25.00"), ("Dora", "Dreher", "jahr", "120.00"),
+               ("Emil", "Ohne", "", None)]  # fmt: skip
+    liste = {}
+    for vorname, nachname, abo, betrag in angaben:
+        a = Adresse.objects.create(art="person", vorname=vorname, nachname=nachname)
+        liste[nachname] = Bankverbindung.objects.create(
+            adresse=a, abo=abo, abo_betrag=Decimal(betrag) if betrag else None)  # fmt: skip
+    return liste
+
+
+def _lastschrift(betrag, zweck="DATUM 27.11.2026, 11.27 UHR ANZAHL 3", schluessel="sammel"):
+    return Umsatz.objects.create(schluessel=schluessel, datum=timezone.localdate(),
+                                 betrag=Decimal(betrag), name="", zweck=zweck)  # fmt: skip
+
+
+def test_sammellastschrift_vorschlag(abos):
+    from apps.bank import sammel
+
+    liste = sammel.abos()
+    assert [b.adresse.nachname for b in liste] == ["Abel", "Bauer", "Conrad", "Dreher"]
+    u = _lastschrift("50.00")
+    assert sammel.anzahl(u) == 3
+    v = sammel.vorschlagen(u, liste)
+    assert v.passt and v.gewaehlt == {abos[n].pk for n in ("Abel", "Bauer", "Conrad")}
+    # im Monat, in dem auch das jährliche Abo fällig ist
+    jahr = _lastschrift("170.00", "DATUM 02.01.2027 ANZAHL 4", "s2")
+    assert sammel.vorschlagen(jahr, liste).gewaehlt == {b.pk for b in liste}
+    # die Summe stimmt, die Anzahl nicht: kein sicherer Vorschlag
+    falsch = _lastschrift("50.00", "ANZAHL 2", "s3")
+    assert not sammel.vorschlagen(falsch, liste).passt
+    # kein „ANZAHL“ und keine Abbuchung
+    assert sammel.anzahl(_lastschrift("50.00", "Spende", "s4")) is None
+    assert sammel.anzahl(_lastschrift("-50.00", "ANZAHL 3", "s5")) is None
+
+
+def test_sammellastschrift_aufteilen_und_zuruecknehmen(admin, anmelden, abos, kasse, recht_geben):
+    from django.test import Client
+
+    from apps.bank.models import Sammelteil
+    from apps.core.models import PapierkorbEintrag
+
+    chefin = anmelden(Client(), admin)
+    u = _lastschrift("50.00")
+    seite = reverse("bank:sammellastschrift", args=[u.pk])
+    # ohne das Recht auf die Bankdaten: kein Knopf, keine Seite
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    liste = kasse.get(reverse("bank:umsaetze")).content.decode()
+    assert "Auf Spenden-Abos aufteilen" not in liste and kasse.get(seite).status_code == 403
+    assert "Auf Spenden-Abos aufteilen" in chefin.get(reverse("bank:umsaetze")).content.decode()
+    html = chefin.get(seite).content.decode()
+    assert "ergeben genau diesen Betrag" in html and "stimmt genau" in html
+    assert html.count("checked") == 3
+    # Cora hatte die Spende schon (aus einem anderen Programm): zuordnen, nicht doppelt anlegen
+    cora = abos["Conrad"].adresse
+    vorhanden = Spende.objects.create(art="geld", adresse=cora, datum=u.datum,
+                                      betrag=Decimal("25.00"), fremdbeleg="versendet")  # fmt: skip
+    drei = [abos[n].pk for n in ("Abel", "Bauer", "Conrad")]
+    # zu wenig angehakt: nichts passiert, die Seite nennt den Unterschied
+    html = chefin.post(seite, {"aktion": "pruefen", "abo": drei[:2]}).content.decode()
+    assert "25,00 € Unterschied" in html
+    html = chefin.post(seite, {"aktion": "aufteilen", "abo": drei[:2]}).content.decode()
+    assert "nur, wenn die Summe genau stimmt" in html and not Sammelteil.objects.exists()
+    chefin.post(seite, {"aktion": "aufteilen", "abo": drei})
+    u.refresh_from_db()
+    assert u.stand == "spende" and u.teile.count() == 3
+    assert Spende.objects.count() == 3 and Spende.objects.filter(adresse=cora).get() == vorhanden
+    neu = Spende.objects.get(adresse=abos["Abel"].adresse)
+    assert (neu.betrag, neu.datum, neu.zahlungsweg) == (Decimal("10.00"), u.datum, "Lastschrift")
+    # der Umsatz gilt als erledigt: weder „Als Spende“ noch „Wieder offen“
+    assert not bankspenden.moeglich(u)
+    with pytest.raises(dienst.BankFehler):
+        ablauf.bearbeiten(u, "offen", "karla")
+    html = chefin.get(reverse("bank:umsaetze"), {"stand": "spende"}).content.decode()
+    assert "auf 3 Spenden aufgeteilt" in html and "Aufteilung ansehen" in html
+    assert "war schon vorhanden" in chefin.get(seite).content.decode()
+    # zurücknehmen: die angelegten in den Papierkorb, die vorhandene bleibt
+    chefin.post(seite)
+    u.refresh_from_db()
+    assert u.stand == "offen" and not u.teile.exists()
+    assert list(Spende.objects.all()) == [vorhanden]
+    assert PapierkorbEintrag.objects.filter(art="Spenden").exists()
+
+
+def test_aufteilung_mit_bestaetigter_spende_bleibt(admin, abos):
+    from apps.bank import sammel
+    from apps.spenden.models import Zuwendungsbestaetigung
+
+    u = _lastschrift("50.00")
+    sammel.aufteilen(u, {abos[n].pk for n in ("Abel", "Bauer", "Conrad")}, "karla")
+    spende = Spende.objects.get(adresse=abos["Abel"].adresse)
+    spende.bestaetigung = Zuwendungsbestaetigung.objects.create(
+        nummer=7, art="geld", adresse=spende.adresse, ausgestellt_am=u.datum, betrag=10
+    )
+    spende.save()
+    with pytest.raises(dienst.BankFehler, match="zuerst stornieren: Anna Abel"):
+        sammel.zuruecknehmen(u, admin)
+    assert Spende.objects.count() == 3 and u.teile.count() == 3
+    with pytest.raises(dienst.BankFehler, match="nicht aufteilen"):
+        sammel.aufteilen(u, {abos["Abel"].pk}, "karla")
+
+
 def test_vorschlag_bei_ehepaaren_und_gemeinschaftskonten(buchungen):
     paar = Adresse.objects.create(art="person", anrede="Eheleute", vorname="Irena und Horst",
                                   nachname="Mustermann", plz="12345")  # fmt: skip
@@ -918,3 +1028,151 @@ def test_vom_bankzugang_zurueck_zu_den_kontoumsaetzen(kasse, bank, benutzer_mit_
     nur_zugang = anmelden(Client(), benutzer_mit_rolle("otto", rollen.AUSGABE))
     html = nur_zugang.get(reverse("bank:zugang_neu")).content.decode()
     assert "← Mein Konto" in html and "← Kontoumsätze" not in html
+
+
+# --- Konten: Kontostand, Verlauf, Filter nach Bank und Konto, Zeilen je Seite ---------------------
+
+
+@pytest.fixture
+def zwei_konten(kasse, bank, django_user_model):
+    """Zwei Banken: Girokonto (Stand laut Bank 1.000 €) und Spendenkonto (Stand von Hand)."""
+    heute = timezone.localdate()
+    zugang = _eingerichtet(kasse, bank)
+    giro = zugang.konten.get()
+    giro.bezeichnung, giro.saldo, giro.saldo_am = "Girokonto", Decimal("1000.00"), heute
+    giro.save()
+    andere = Bankzugang.objects.create(
+        benutzer=kasse.benutzer,
+        name="Zweitbank",
+        blz="87654321",
+        adresse="https://zweitbank.example/fints",
+        anmeldename="muster2",
+        stand="fertig",
+    )
+    spenden = Bankkonto.objects.create(
+        zugang=andere,
+        aq_id="5",
+        iban="DE02500105170137075030",
+        bezeichnung="Spendenkonto",
+        stand_von_hand=Decimal("200.00"),
+        stand_von_hand_am=heute - dt.timedelta(days=20),
+    )
+    for nr, (konto, tage, betrag, name) in enumerate(
+        [
+            (giro, 0, "50.00", "Erika Beispiel"),
+            (giro, 10, "-300.00", "Vermieter Probe"),
+            (giro, 40, "100.00", "Max Probe"),
+            (spenden, 5, "25.00", "Cora Conrad"),
+            (spenden, 30, "999.00", "vor dem Stand"),
+        ]
+    ):
+        Umsatz.objects.create(
+            schluessel=f"k{nr}",
+            konto=konto,
+            konto_name=str(konto),
+            name=name,
+            datum=heute - dt.timedelta(days=tage),
+            betrag=Decimal(betrag),
+        )
+    return giro, spenden
+
+
+def test_kontostand_und_verlauf(zwei_konten):
+    from apps.bank import konten
+
+    giro, spenden = zwei_konten
+    heute = timezone.localdate()
+    # laut Bank heute 1.000 €: rückwärts gerechnet
+    assert konten.stand_am(giro, heute) == Decimal("1000.00")
+    assert konten.stand_am(giro, heute - dt.timedelta(days=1)) == Decimal("950.00")
+    assert konten.stand_am(giro, heute - dt.timedelta(days=11)) == Decimal("1250.00")
+    # von Hand vor 20 Tagen 200 €: die Buchung danach kommt dazu, die davor zählt nicht doppelt
+    assert konten.stand_am(spenden, heute) == Decimal("225.00")
+    assert konten.stand_am(spenden, heute - dt.timedelta(days=31)) == Decimal("-799.00")
+    staende = konten.uebersicht()
+    assert [(s.konto.bezeichnung, s.betrag, s.quelle) for s in staende] == [
+        ("Girokonto", Decimal("1000.00"), "bank"),
+        ("Spendenkonto", Decimal("225.00"), "hand"),
+    ]
+    assert konten.gesamt(staende) == Decimal("1225.00")
+    namen, werte = konten.verlauf([giro, spenden], heute - dt.timedelta(days=15), heute)
+    assert len(namen) == 16 and werte[-1] == 1225.0 and werte[0] == 1450.0
+    assert konten.verlauf([], heute - dt.timedelta(days=15), heute) == ([], [])
+    # ohne Bezugspunkt kein Stand
+    Bankkonto.objects.filter(pk=spenden.pk).update(stand_von_hand=None)
+    spenden.refresh_from_db()
+    assert konten.stand_am(spenden, heute) is None
+    assert konten.gesamt(konten.uebersicht()) == Decimal("1000.00")
+
+
+def test_kontokarten_filter_und_zeilen(kasse, zwei_konten):
+    giro, spenden = zwei_konten
+    seite = reverse("bank:umsaetze")
+    antwort = kasse.get(seite, {"stand": "alle"})
+    html = antwort.content.decode()
+    assert "Alle Konten" in html and "1.225,00 €" in html and "1.000,00 €" in html
+    assert "laut Bank am" in html and "gerechnet ab" in html
+    assert 'id="bank-verlauf"' in html and "<svg" in html
+    assert len(_namen(antwort)) == 5
+    # ein Konto, eine Bank
+    antwort = kasse.get(seite, {"stand": "alle", "konto": spenden.pk})
+    assert _namen(antwort) == ["Cora Conrad", "vor dem Stand"]
+    assert "Kontostand Spendenkonto" in antwort.content.decode()
+    assert "Kontostand von Hand eintragen" in antwort.content.decode()
+    antwort = kasse.get(seite, {"stand": "alle", "bank": giro.zugang_id})
+    assert _namen(antwort) == ["Erika Beispiel", "Max Probe", "Vermieter Probe"]
+    assert '<select name="bank"' in antwort.content.decode()
+    # Zeilen je Seite: 25, 50, 100, 500 oder alle
+    for i in range(30):
+        Umsatz.objects.create(
+            schluessel=f"viele{i}",
+            konto=giro,
+            konto_name="Girokonto",
+            datum=timezone.localdate(),
+            betrag=Decimal("1.00"),
+            name=f"N{i}",
+        )
+    assert len(kasse.get(seite, {"stand": "alle", "zeilen": "25"}).context["seite"]) == 25
+    assert len(kasse.get(seite, {"stand": "alle", "zeilen": "alle"}).context["seite"]) == 35
+    assert len(kasse.get(seite, {"stand": "alle", "zeilen": "7"}).context["seite"]) == 35
+    html = kasse.get(seite, {"stand": "alle", "zeilen": "500"}).content.decode()
+    assert '<option value="500" selected>' in html
+
+
+def test_kontostand_von_hand_eintragen(kasse, zwei_konten):
+    giro, spenden = zwei_konten
+    seite = reverse("bank:konto_stand", args=[spenden.pk])
+    assert (
+        "Die Bank liefert für dieses Konto keinen Kontostand" in kasse.get(seite).content.decode()
+    )
+    heute = timezone.localdate()
+    html = kasse.post(seite, {"stand_von_hand": "1500,25", "stand_von_hand_am": ""})
+    assert "zusammen angeben" in html.content.decode()
+    kasse.post(seite, {"stand_von_hand": "1500,25", "stand_von_hand_am": f"{heute:%d.%m.%Y}"})
+    spenden.refresh_from_db()
+    assert (spenden.stand_von_hand, spenden.stand_von_hand_am) == (Decimal("1500.25"), heute)
+    assert "meldet" in kasse.get(reverse("bank:konto_stand", args=[giro.pk])).content.decode()
+
+
+def test_abruf_bringt_den_kontostand_mit(kasse, bank):
+    zugang = _eingerichtet(kasse, bank)
+    konto = zugang.konten.get()
+    bank.setzen(
+        zugang.kennung,
+        stand="fertig",
+        art="abrufen",
+        ergebnis={
+            "umsaetze": bank.umsaetze,
+            "salden": {konto.aq_id: {"datum": "30.11.2026", "betrag": "1234.56"}},
+        },
+    )
+    Abruf.objects.create(zugang=zugang, ab=timezone.localdate())
+    ablauf.fortschreiben(zugang)
+    konto.refresh_from_db()
+    assert (konto.saldo, konto.saldo_am) == (Decimal("1234.56"), dt.date(2026, 11, 30))
+    # ein Abruf ohne Kontostand lässt den bekannten stehen
+    bank.setzen(zugang.kennung, stand="fertig", art="abrufen", ergebnis={"umsaetze": {}})
+    Abruf.objects.create(zugang=zugang, ab=timezone.localdate())
+    ablauf.fortschreiben(zugang)
+    konto.refresh_from_db()
+    assert konto.saldo == Decimal("1234.56")

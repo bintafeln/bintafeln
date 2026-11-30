@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titel %}Kontostand eintragen{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}?stand=alle&amp;konto={{ konto.pk }}">← Kontoumsätze</a></p>
+  <h1>Kontostand eintragen</h1>
+  <p><strong>{{ konto.bezeichnung|default:"Konto" }}</strong> {{ konto.iban_kurz }} · {{ konto.zugang.name }}</p>
+  {% if konto.saldo is not None %}<p class="hinweis">Die Bank hat am {{ konto.saldo_am|date:"d.m.Y" }} einen Kontostand von {{ konto.saldo|floatformat:2 }} € gemeldet. Es gilt der jüngere Stand; ein eigener Eintrag ist nur nötig, wenn die Bank keinen liefert.</p>
+  {% else %}<p class="hinweis">Die Bank liefert für dieses Konto keinen Kontostand. Tragen Sie einen Stand laut Kontoauszug ein; die Buchungen danach rechnet bintafeln dazu.</p>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <button type="submit" class="knopf">Speichern</button>
+  </form>
+</section>
+{% endblock %}

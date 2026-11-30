@@ -320,13 +320,38 @@ def _konten(auftrag: Auftrag, d: dict) -> dict:
     return {"konten": konten}
 
 
+SALDO_VORLAGE = "$(dateAsString)\t$(valueAsString)"
+
+
+def saldo_lesen(text: str) -> dict | None:
+    """Liest die Ausgabe von ``listbal`` mit ``SALDO_VORLAGE``; der letzte Stand gilt."""
+    zeilen = [z.split("\t") for z in text.splitlines() if "\t" in z]
+    return {"datum": zeilen[-1][0].strip(), "betrag": zeilen[-1][1].strip()} if zeilen else None
+
+
+def _saldo(auftrag: Auftrag, konto: str, ordner: Path, pinfile: Path) -> dict | None:
+    """Fragt den Kontostand ab. Liefert die Bank ihn nicht (oder nur gegen eine Freigabe, die
+    gerade niemand geben kann), geht es ohne weiter – die Umsätze sind schon da."""
+    datei = ordner / f"{konto}-saldo.ctx"
+    try:
+        _befehl(auftrag, "cli", "request", "--balance", f"--aid={konto}", "-c", str(datei),
+                pinfile=pinfile)  # fmt: skip
+        saldo = saldo_lesen(_befehl(auftrag, "cli", "listbal", "-c", str(datei), "-T",
+                                    SALDO_VORLAGE))  # fmt: skip
+    except (Hinweis, FreigabeNoetig):
+        saldo = None
+    auftrag.melden("Kontostand erhalten." if saldo else "Kontostand von der Bank nicht erhalten.",
+                   "laeuft")  # fmt: skip
+    return saldo
+
+
 def _abrufen(auftrag: Auftrag, d: dict) -> dict:
     """Holt die Umsätze der gewählten Konten ab einem Tag."""
     _zugangsnummer(auftrag)
     bekannt = {
         k["id"] for k in konten_lesen(_befehl(auftrag, "cli", "listaccs", "-T", KONTO_VORLAGE))
     }
-    umsaetze = {}
+    umsaetze, salden = {}, {}
     pinfile = _pinfile(auftrag, d["pin"])
     ordner = Path(tempfile.mkdtemp(prefix="bank-"))
     try:
@@ -341,10 +366,13 @@ def _abrufen(auftrag: Auftrag, d: dict) -> dict:
             text = _befehl(auftrag, "cli", "listtrans", "-c", str(datei), "-T", UMSATZ_VORLAGE)
             umsaetze[konto] = umsaetze_lesen(text)
             auftrag.melden(f"{len(umsaetze[konto])} Umsätze von der Bank erhalten.")
+            saldo = _saldo(auftrag, konto, ordner, pinfile)
+            if saldo:
+                salden[konto] = saldo
     finally:
         pinfile.unlink(missing_ok=True)
         shutil.rmtree(ordner, ignore_errors=True)
-    return {"umsaetze": umsaetze}
+    return {"umsaetze": umsaetze, "salden": salden}
 
 
 ARTEN = {"einrichten": _einrichten, "konten": _konten, "abrufen": _abrufen}

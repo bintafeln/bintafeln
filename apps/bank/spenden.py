@@ -27,7 +27,9 @@ ORGANISATION = re.compile(
 
 def moeglich(umsatz: Umsatz) -> bool:
     """Nur ein Eingang, der noch nicht als Spende übernommen ist."""
-    return umsatz.betrag > 0 and not (umsatz.stand == Umsatz.Stand.SPENDE and umsatz.spende_id)
+    if umsatz.stand == Umsatz.Stand.SPENDE and (umsatz.spende_id or umsatz.teile.exists()):
+        return False
+    return umsatz.betrag > 0
 
 
 def _pruefen(umsatz: Umsatz) -> None:
@@ -205,6 +207,7 @@ def aehnliche(umsatz: Umsatz, adresse: Adresse) -> list[Spende]:
     return list(Spende.objects.filter(
         adresse=adresse, art=Spende.Art.GELD, betrag=umsatz.betrag,
         datum__range=(umsatz.datum - spanne, umsatz.datum + spanne), kontoumsaetze__isnull=True,
+        sammelteile__isnull=True,
     ))  # fmt: skip
 
 
@@ -254,7 +257,7 @@ def zuordnen(umsatz: Umsatz, spende: Spende, wer: str) -> None:
     _pruefen(umsatz)
     if spende.art != Spende.Art.GELD or spende.betrag != umsatz.betrag:
         raise BankFehler("Die Spende passt nicht zu diesem Umsatz (Betrag).")
-    if spende.kontoumsaetze.exists():
+    if spende.kontoumsaetze.exists() or spende.sammelteile.exists():
         raise BankFehler("Dieser Spende ist schon ein Umsatz zugeordnet.")
     _abschliessen(umsatz, spende, wer)
 

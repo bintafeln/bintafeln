@@ -651,6 +651,13 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Hinweis „vermutlich Spende“ nur über `spenden.mit_vermutung()` (Wort im Zweck oder schon von
   diesem Konto gespendet – nie die IBAN allein); Anschrift im Verwendungszweck über
   `anschrift_im_zweck()`/`anschrift_weicht_ab()`, immer mit Rückfrage.
+  Konten und Kontostand (ADR 0193): `apps/bank/konten.py` (`uebersicht()`, `stand_am()`,
+  `verlauf()`) – Bezugspunkt ist `Bankkonto.saldo` (vom Dienst mitgeliefert, `salden` im Ergebnis)
+  oder `stand_von_hand`, von dort wird mit den Buchungen gerechnet; nie einen Stand speichern, der
+  sich errechnen lässt.
+  Sammellastschrift der Spenden-Abos (ADR 0192): nur über `apps/bank/sammel.py` (`vorschlagen()`,
+  `aufteilen()` – nur bei genau stimmender Summe, je Abo eine Spende als `Sammelteil`,
+  `zuruecknehmen()`); ein aufgeteilter Umsatz hat `teile`, kein `spende`.
   Zuordnung zurücknehmen nur über `spenden.loesen()` (Spende in den Papierkorb oder behalten; nie
   bei bestätigter Spende). Liste: `views._gefiltert()` (Suche auch nach Betrag, Zeitraum, Richtung),
   derselbe Filter für den CSV-Export.

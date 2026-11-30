@@ -9,6 +9,10 @@ urlpatterns = [
     path("umsatz/<int:pk>/", views.umsatz, name="umsatz"),
     path("umsatz/<int:pk>/spende/", views.spende, name="spende"),
     path("umsatz/<int:pk>/zuordnung/", views.loesen, name="loesen"),
+    path(
+        "umsatz/<int:pk>/sammellastschrift/", views.sammellastschrift, name="sammellastschrift"
+    ),  # fmt: skip
+    path("konto/<int:pk>/stand/", views.konto_stand, name="konto_stand"),
     path("einstellungen/", views.einstellungen, name="einstellungen"),
     path("zugang/neu/", views.zugang_neu, name="zugang_neu"),
     path("zugang/<int:pk>/", views.zugang, name="zugang"),

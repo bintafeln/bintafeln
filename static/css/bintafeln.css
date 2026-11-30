@@ -2741,3 +2741,17 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
 .bank-konsole { background: #1d1f21; color: #d6f5d6; font: .85rem/1.5 ui-monospace, Menlo, Consolas, monospace;
   padding: .6rem .8rem; border-radius: .4rem; white-space: pre-wrap; margin: .5rem 0; }
 .bank-zeiger { animation: blinken .8s steps(2) infinite alternate; }
+
+/* Kontoumsätze: Kontokarten mit Kontostand */
+.konto-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem; margin: .5rem 0 1rem; }
+.konto-karte { display: flex; flex-direction: column; gap: .15rem; padding: .7rem .9rem; border: 2px solid var(--rand);
+  border-radius: var(--radius); background: var(--flaeche); color: var(--text); text-decoration: none; min-width: 0; }
+.konto-karte:hover, .konto-karte:focus-visible { border-color: var(--akzent); text-decoration: none; }
+.konto-karte.gewaehlt { border-color: var(--akzent); background: var(--flaeche-2); }
+.konto-name { font-weight: 600; overflow-wrap: anywhere; }
+.konto-stand { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.konto-minus { color: #b3261e; }
+:root[data-nacht] .konto-minus { color: #ff8a80; }
+#bank-verlauf { margin: 0 0 .5rem; padding-left: 1.2rem; max-width: 60rem; }
+#bank-verlauf svg { overflow: visible; }
+.konto-verlauf-titel { font-size: 1.05rem; margin: .5rem 0 .2rem; }
