@@ -605,7 +605,7 @@ def test_geloeschte_spende_gibt_den_umsatz_wieder_frei(kasse, eingang):
     assert eingang.stand == "offen"
 
 
-# --- Bank-Dienst aus der Oberfläche ein- und ausschalten -----------------------------------------
+# --- Bank-Dienst aus der Oberfläche einrichten --------- -----------------------------------------
 
 
 def test_dienst_aus_der_oberflaeche_schalten(kasse, admin, anmelden, settings, tmp_path):
@@ -618,7 +618,7 @@ def test_dienst_aus_der_oberflaeche_schalten(kasse, admin, anmelden, settings, t
     zeit = timezone.localtime().strftime("%Y-%m-%dT%H:%M:%S%z")
     # ohne das Recht zum Aktualisieren: kein Knopf, kein Auftrag
     html = kasse.get(seite).content.decode()
-    assert "Nicht eingeschaltet" in html and 'value="an"' not in html
+    assert "Noch nicht eingerichtet" in html and 'value="an"' not in html
     assert kasse.post(seite, {"dienst": "an"}).status_code == 403
     # Admin ohne laufenden Update-Dienst: Hinweis auf den Befehl
     assert "sudo ./betrieb bank" in admin_client.get(seite).content.decode()
@@ -628,13 +628,13 @@ def test_dienst_aus_der_oberflaeche_schalten(kasse, admin, anmelden, settings, t
     assert (tmp_path / "dienst_auftrag.txt").read_text().startswith("dienst=bank\naktion=an\n")
     html = admin_client.get(seite).content.decode()
     assert "wird gerade eingerichtet" in html and 'value="an"' not in html
-    # eingeschaltet: Knopf zum Ausschalten
+    # eingerichtet: kein Knopf mehr; ausgeschaltet wird das Modul unter „Tafel und Module“
     (tmp_path / "dienst_auftrag.txt").unlink()
     settings.BANK_SCHLUESSEL = "ein-langer-schluessel-nur-im-test"
     html = admin_client.get(seite).content.decode()
-    assert "Eingeschaltet." in html and 'value="aus"' in html
+    assert "Eingerichtet." in html and 'name="dienst"' not in html
     admin_client.post(seite, {"dienst": "aus"})
-    assert "aktion=aus" in (tmp_path / "dienst_auftrag.txt").read_text()
+    assert not (tmp_path / "dienst_auftrag.txt").exists()
     # die Einstellungen selbst speichern weiter wie bisher
     kasse.post(seite, {"tage_zurueck": 45, "nachts_um": 4, "aufbewahren_monate": 12})
     assert BankEinstellungen.laden().tage_zurueck == 45

@@ -243,7 +243,7 @@ def spende(request, pk):
 @mit_umsaetzen
 def einstellungen(request):
     darf_schalten = rollen.hat_recht(request.user, "system.update")
-    if request.method == "POST" and request.POST.get("dienst") in ("an", "aus"):
+    if request.method == "POST" and request.POST.get("dienst") == "an":
         if not darf_schalten:
             raise PermissionDenied
         return _dienst_schalten(request)
@@ -260,10 +260,10 @@ def einstellungen(request):
 
 @nicht_in_demo
 def _dienst_schalten(request):
-    """Den Bank-Dienst auf dem Server ein- oder ausschalten – über den Dienst updater, der dafür
-    nur den festen Befehl ./betrieb bank [aus] ausführt."""
+    """Den Bank-Dienst auf dem Server einrichten – über den Dienst updater, der dafür nur den
+    festen Befehl ./betrieb bank ausführt."""
     try:
-        update.dienst_schalten("bank", request.POST["dienst"] == "an", _wer(request))
+        update.dienst_schalten("bank", True, _wer(request))
         messages.success(request, "Der Auftrag ist erteilt. Das dauert einige Minuten.")
     except update.UpdateFehler as fehler:
         messages.error(request, str(fehler))

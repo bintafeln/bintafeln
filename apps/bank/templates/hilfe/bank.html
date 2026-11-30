@@ -6,13 +6,13 @@
 <ul>
   <li><strong>Der Dienst „bank“ auf dem Server.</strong> bintafeln selbst spricht nie mit einer Bank; das übernimmt
     ein zusätzlicher Dienst mit dem freien Banking-Programm AqBanking. Wer das Programm aktualisieren darf (Admin),
-    schaltet ihn <strong>mit einem Knopf</strong> ein: Einstellungen → Verein → Kontoumsätze → „Bank-Dienst
-    einschalten“. Das dauert beim ersten Mal einige Minuten, bintafeln startet dabei kurz neu. Auf derselben Seite
-    lässt er sich wieder ausschalten; Bankzugänge und Umsätze bleiben dabei erhalten. Mit jedem Update von bintafeln
+    richtet ihn <strong>mit einem Knopf</strong> ein: Einstellungen → Verein → Kontoumsätze → „Bank-Dienst
+    einrichten“. Das dauert beim ersten Mal einige Minuten, bintafeln startet dabei kurz neu. Das ist nur einmal
+    nötig; ein- und ausgeschaltet wird das Modul wie jedes andere unter Einstellungen → Tafel → Tafel und Module. Mit jedem Update von bintafeln
     (Einstellungen → Systemsteuerung → Update) wird auch das Banking-Programm frisch geholt – darum müssen Sie sich
     nicht kümmern. Läuft auf dem Server kein Update-Dienst, geht es mit <strong>einem Befehl</strong> im Ordner der
     Installation (dort, wo die Dateien <code>betrieb</code> und <code>.env</code> liegen):
-    <code>sudo ./betrieb bank</code> (ausschalten: <code>sudo ./betrieb bank aus</code>). Beim Einschalten entsteht
+    <code>sudo ./betrieb bank</code> (ausschalten: <code>sudo ./betrieb bank aus</code>). Beim Einrichten entsteht
     von selbst einen <strong>Schlüssel</strong> – einen langen Zufallstext, mit dem sich bintafeln beim
     Dienst ausweist. Er hat nichts mit Ihrer Bank oder Ihrer PIN zu tun, und niemand muss ihn kennen oder sich
     merken.</li>
