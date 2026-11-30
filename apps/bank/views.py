@@ -1,3 +1,5 @@
+import datetime as dt
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
@@ -64,6 +66,9 @@ def _zugang_seite(request, zugang, s, **mehr):
     if aktiv and letzter and letzter.stand == Abruf.Stand.LAEUFT:
         sekunden = int((timezone.now() - letzter.gestartet_am).total_seconds())
     return {
+        "ab_vorgabe": ablauf.ab_wann(zugang) if zugang.eingerichtet else None,
+        "ab_fruehestens": timezone.localdate() - dt.timedelta(days=ablauf.MAX_ZURUECK_TAGE),
+        "heute": timezone.localdate(),
         "letzter": letzter, "lange": sekunden > LANGE_SEKUNDEN,
         "seit": f"{sekunden // 60}:{sekunden % 60:02d} min" if sekunden else "",
         "zugang": zugang, "s": s, "aktiv": aktiv, "verfuegbar": dienst.verfuegbar(),
@@ -110,7 +115,11 @@ def _aktion(request, zugang) -> None:  # noqa: C901 – eine Aktion je Knopf der
         zugang.save(update_fields=["naechtlich", "geaendert_am"])
         messages.success(request, "Gespeichert.")
     elif aktion == "abrufen":
-        ablauf.abrufen(zugang, _wer(request), pin)
+        try:
+            ab = dt.date.fromisoformat(request.POST.get("ab", ""))
+        except ValueError:
+            ab = None  # leer oder unlesbar: wie bisher kurz vor dem letzten Abruf
+        ablauf.abrufen(zugang, _wer(request), pin, ab=ab)
 
 
 @never_cache
