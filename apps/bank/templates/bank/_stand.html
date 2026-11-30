@@ -8,12 +8,26 @@
   {% if s.stand == "stoerung" %}
   <p class="meldung error">{{ s.fehler }}</p>
   {% elif s.stand == "laeuft" %}
-  <p>⏳ {{ s.schritt }}</p>
+  <div class="bank-laeuft" role="status">
+    <p><strong>⏳ bintafeln spricht gerade mit der Bank …</strong></p>
+    <div class="bank-balken"><span></span></div>
+    <p>Aktueller Schritt: <strong>{{ s.schritt|default:"Starte …" }}</strong>{% if seit %} · läuft seit {{ seit }}{% endif %}</p>
+    {% if s.verlauf %}<pre class="bank-konsole" aria-label="Was bisher passiert ist">{% for z in s.verlauf %}{{ z }}
+{% endfor %}<span class="bank-zeiger">▍</span></pre>{% endif %}
+    {% if lange %}<p class="meldung warnung">Das dauert länger als üblich. Wartet die Bank auf eine Freigabe, sehen Sie in
+      Ihrer Banking-App nach. Sonst „Abbrechen“ und noch einmal versuchen.</p>
+    {% else %}<p class="hinweis">Diese Anzeige erneuert sich alle zwei Sekunden von selbst. Ein Abruf dauert meist unter
+      einer Minute. Sie müssen nichts tun, außer die Bank bittet in Ihrer Banking-App um eine Freigabe.</p>{% endif %}
+  </div>
   {% elif s.stand == "warte_auf_freigabe" %}
-  <p><strong>Bitte geben Sie den Vorgang jetzt in Ihrer Banking-App frei.</strong> Erst danach hier bestätigen.</p>
+  <p class="meldung warnung"><strong>📱 Bitte geben Sie den Vorgang jetzt in Ihrer Banking-App frei.</strong> Erst danach hier bestätigen. bintafeln wartet so lange.</p>
+  {% if s.verlauf %}<pre class="bank-konsole" aria-label="Was bisher passiert ist">{% for z in s.verlauf %}{{ z }}
+{% endfor %}</pre>{% endif %}
   <form hx-post="{% url 'bank:zugang_stand' zugang.pk %}" hx-target="#bank-stand">{% csrf_token %}<input type="hidden" name="aktion" value="freigegeben"><button type="submit" class="knopf">In der App freigegeben</button></form>
   {% elif s.stand == "fehler" or s.stand == "freigabe_noetig" %}
   <p class="meldung error">{{ s.fehler }}</p>
+  {% if s.verlauf %}<details><summary>Was bis dahin passiert ist</summary><pre class="bank-konsole">{% for z in s.verlauf %}{{ z }}
+{% endfor %}</pre></details>{% endif %}
   <form hx-post="{% url 'bank:zugang_stand' zugang.pk %}" hx-target="#bank-stand">{% csrf_token %}<input type="hidden" name="aktion" value="verwerfen"><button type="submit" class="knopf knopf-zweitrangig">Meldung schließen</button></form>
   {% elif zugang.stand == "neu" %}
   <p class="hinweis">Der Zugang ist noch nicht mit der Bank verbunden. Bitte unten „Speichern und mit der Bank verbinden“.</p>
@@ -59,6 +73,16 @@
     </form>
     {% endif %}
   {% else %}
+  {% if letzter %}
+    {% if letzter.stand == "eingelesen" %}
+    <p class="meldung success">✓ Letzter Abruf am {{ letzter.beendet_am|date:"d.m.Y, H:i" }} Uhr: <strong>{{ letzter.neu }} neue{% if letzter.neu == 1 %}r Umsatz{% else %} Umsätze{% endif %}</strong>{% if letzter.doppelt %}, {{ letzter.doppelt }} schon vorhanden{% endif %}.
+      <a href="{% url 'bank:umsaetze' %}">Zu den Kontoumsätzen</a></p>
+    {% elif letzter.stand == "abgebrochen" %}
+    <p class="meldung warnung">Der letzte Abruf ({{ letzter.gestartet_am|date:"d.m.Y, H:i" }} Uhr) wurde abgebrochen; es wurde nichts eingelesen.</p>
+    {% elif letzter.stand == "fehler" or letzter.stand == "freigabe" %}
+    <p class="meldung error">Der letzte Abruf ({{ letzter.gestartet_am|date:"d.m.Y, H:i" }} Uhr) ist fehlgeschlagen{% if letzter.meldung %}: {{ letzter.meldung }}{% else %}.{% endif %}</p>
+    {% endif %}
+  {% endif %}
   <form method="post" action="{% url 'bank:zugang' zugang.pk %}" id="bank-abrufen">
     {% csrf_token %}
     <input type="hidden" name="aktion" value="abrufen">
@@ -70,3 +94,4 @@
   <form hx-post="{% url 'bank:zugang_stand' zugang.pk %}" hx-target="#bank-stand">{% csrf_token %}<input type="hidden" name="aktion" value="abbrechen"><button type="submit" class="knopf knopf-zweitrangig">Abbrechen</button></form>
   {% endif %}
 </div>
+{% if nachladen %}<div id="bank-abrufe" hx-swap-oob="true">{% include "bank/_abrufe.html" %}</div>{% endif %}

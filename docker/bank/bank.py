@@ -59,6 +59,9 @@ class FreigabeNoetig(RuntimeError):
     """Die Bank verlangt eine Freigabe, aber niemand ist da, der sie geben könnte."""
 
 
+VERLAUF_ZEILEN = 40
+
+
 def ohne_nummern(text: str) -> str:
     """Längere Ziffernfolgen (Kontonummern, Kennungen) unkenntlich machen."""
     return re.sub(r"[0-9]{6,}", "…", text)
@@ -75,6 +78,7 @@ class Auftrag:
         self.freigabe = threading.Event()
         self.abbrechen = False
         self.allein = False
+        self.verlauf: list[str] = []  # die Schritte dieses Auftrags mit Uhrzeit, für die Anzeige
 
     @property
     def ordner(self) -> Path:
@@ -83,6 +87,7 @@ class Auftrag:
     def melden(self, schritt: str, stand: str | None = None):
         print(f"[bank] {schritt}", flush=True)  # für „docker compose logs bank“; nie Zugangsdaten
         self.schritt = schritt
+        self.verlauf = [*self.verlauf, f"{time.strftime('%H:%M:%S')}  {schritt}"][-VERLAUF_ZEILEN:]
         if stand:
             self.stand = stand
 
@@ -96,6 +101,7 @@ class Auftrag:
             "schritt": self.schritt,
             "fehler": self.fehler,
             "art": self.art,
+            "verlauf": list(self.verlauf),
             "ergebnis": self.ergebnis if self.stand == "fertig" else {},
         }
 
@@ -163,6 +169,7 @@ def _befehl(auftrag: Auftrag, programm: str, *argumente: str, pinfile: Path | No
                         os.write(haupt, b"2\n")
                         raise Hinweis("Das Zertifikat der Bank ist nicht gültig; nicht verbunden.")
                     os.write(haupt, b"1\n")
+                    auftrag.melden("Zertifikat der Bank geprüft: gültig.")
                     zuletzt = time.monotonic()
                     continue
                 if "Approval" not in titel and "Approval" not in offen and "approval" not in offen:
@@ -326,12 +333,14 @@ def _abrufen(auftrag: Auftrag, d: dict) -> dict:
         for konto in d["konten"]:
             if konto not in bekannt:
                 raise Hinweis("Ein gewähltes Konto gibt es bei diesem Zugang nicht mehr.")
-            auftrag.melden("Hole Umsätze …")
+            nr = d["konten"].index(konto) + 1
+            auftrag.melden(f"Hole Umsätze (Konto {nr} von {len(d['konten'])}) …")
             datei = ordner / f"{konto}.ctx"
             _befehl(auftrag, "cli", "request", "--transactions", f"--aid={konto}",
                     f"--fromdate={d['ab']}", "-c", str(datei), pinfile=pinfile)  # fmt: skip
             text = _befehl(auftrag, "cli", "listtrans", "-c", str(datei), "-T", UMSATZ_VORLAGE)
             umsaetze[konto] = umsaetze_lesen(text)
+            auftrag.melden(f"{len(umsaetze[konto])} Umsätze von der Bank erhalten.")
     finally:
         pinfile.unlink(missing_ok=True)
         shutil.rmtree(ordner, ignore_errors=True)
@@ -417,6 +426,7 @@ def starten(art: str, d: dict) -> tuple[Auftrag | None, str]:
         auftrag.art, auftrag.fehler, auftrag.ergebnis = art, "", {}
         auftrag.abbrechen, auftrag.allein = False, bool(d.pop("allein", False))
         auftrag.freigabe.clear()
+        auftrag.verlauf = []
         auftrag.melden("Starte …", "laeuft")
     threading.Thread(target=ablauf, args=(auftrag, dict(d)), daemon=True).start()
     return auftrag, ""
@@ -485,6 +495,7 @@ class Anfrage(BaseHTTPRequestHandler):
             with a.sperre:
                 if a.stand not in AKTIV:
                     a.stand, a.schritt, a.fehler, a.ergebnis = "frei", "", "", {}
+                    a.verlauf = []
             return self._antwort(200, a.als_json())
         if art == "loeschen":  # Zugang entfernen: Einstellungen von AqBanking löschen
             with a.sperre:
@@ -492,6 +503,7 @@ class Anfrage(BaseHTTPRequestHandler):
                     return self._antwort(409, {"fehler": "Für diesen Zugang läuft ein Auftrag."})
                 shutil.rmtree(a.ordner, ignore_errors=True)
                 a.stand, a.schritt, a.fehler, a.ergebnis = "frei", "", "", {}
+                a.verlauf = []
             return self._antwort(200, a.als_json())
         return self._antwort(404, {"fehler": "Unbekannt."})
 
