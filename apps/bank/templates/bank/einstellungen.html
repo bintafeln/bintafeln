@@ -3,8 +3,32 @@
 {% block inhalt %}
 <section class="karte">
   <h1>Kontoumsätze – Einstellungen</h1>
-  {% if not verfuegbar %}<p class="meldung warnung">Der Bank-Dienst ist auf diesem Server nicht eingeschaltet. Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>{% endif %}
-  <p class="hinweis">Die Bankzugänge selbst sind persönlich: Jede Person trägt ihren unter „Mein Konto“ ein (oben rechts auf Ihren Namen).</p>
+  <h2>Bank-Dienst auf dem Server</h2>
+  <p id="bank-dienst"><strong>{% if verfuegbar %}Eingeschaltet.{% else %}Nicht eingeschaltet.{% endif %}</strong>
+    bintafeln selbst spricht nie mit einer Bank; das übernimmt ein zusätzlicher Dienst mit dem freien Banking-Programm
+    AqBanking. Mit jedem Update von bintafeln wird auch das Banking-Programm frisch geholt.</p>
+  {% if schalten.beschaeftigt %}
+  <p class="meldung warnung" role="status">⏳ Der Dienst wird gerade {% if schalten.aktion == "aus" or schalten.angefordert == "aus" %}ausgeschaltet{% else %}eingerichtet{% endif %}.
+    Das dauert einige Minuten; bintafeln startet dabei kurz neu. Diese Seite danach neu laden.</p>
+  {% elif schalten.zustand == "fehler" %}
+  <p class="meldung error">{{ schalten.meldung }}</p>
+  {% if schalten.protokoll %}<details><summary>Protokoll</summary><pre class="protokoll">{{ schalten.protokoll }}</pre></details>{% endif %}
+  {% endif %}
+  {% if darf_schalten and not schalten.beschaeftigt %}
+    {% if updater %}
+    <form method="post" class="aktionsleiste">
+      {% csrf_token %}
+      {% if verfuegbar %}<button type="submit" name="dienst" value="aus" class="knopf knopf-zweitrangig" onclick="return confirm('Den Bank-Dienst ausschalten? Bankzugänge und Umsätze in bintafeln bleiben; abgerufen wird dann nicht mehr.')">Bank-Dienst ausschalten</button>
+      {% else %}<button type="submit" name="dienst" value="an" class="knopf">Bank-Dienst einschalten</button>{% endif %}
+    </form>
+    {% else %}
+    <p class="hinweis">Der Update-Dienst läuft auf diesem Server nicht; ein- und ausschalten geht dann nur auf dem Server
+      im Ordner der Installation: <code>sudo ./betrieb bank</code>. Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
+    {% endif %}
+  {% elif not darf_schalten and not verfuegbar %}
+  <p class="hinweis">Einschalten kann ihn, wer das Programm aktualisieren darf (Admin).</p>
+  {% endif %}
+  <h2>Einstellungen</h2>
   <form method="post" data-autosave>
     {% csrf_token %}
     {% include "includes/formular.html" %}

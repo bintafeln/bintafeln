@@ -70,3 +70,38 @@ def test_ohne_zugriff_auf_docker_aendert_nichts_und_nennt_sudo(ordner):
     lauf = _bank(ordner)
     assert lauf.returncode != 0 and "sudo ./betrieb bank" in lauf.stderr
     assert (ordner / ".env").read_text() == "POSTGRES_PASSWORD=x\n"
+
+
+def test_aus_nimmt_profil_und_schluessel_wieder_heraus(ordner):
+    (ordner / ".env").write_text(
+        "COMPOSE_PROFILES=abruf,bank\nBINTAFELN_BANK_SCHLUESSEL=" + "a" * 40 + "\n"
+    )
+    umgebung = os.environ | {"PATH": f"{ordner / 'bin'}:{os.environ['PATH']}"}
+    lauf = subprocess.run(  # noqa: S603
+        [str(ordner / "betrieb"), "bank", "aus"], cwd=ordner, env=umgebung,
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    assert lauf.returncode == 0, lauf.stderr
+    env = _env(ordner)
+    assert env["COMPOSE_PROFILES"] == "abruf" and env["BINTAFELN_BANK_SCHLUESSEL"] == ""
+    assert (ordner / "docker.txt").read_text().splitlines() == [
+        "info",
+        "compose --profile bank rm --stop --force bank",
+        "compose up -d --wait",
+    ]
+
+
+def test_ohne_openssl_wuerfelt_der_befehl_trotzdem(ordner):
+    """Im Dienst updater gibt es kein openssl; der Schlüssel entsteht dann aus /dev/urandom."""
+    (ordner / ".env").write_text("POSTGRES_PASSWORD=x\n")
+    for name in ("bash", "grep", "sed", "cut", "tail", "head", "od", "tr", "date", "dirname",
+                 "readlink", "cat"):  # fmt: skip
+        ziel = shutil.which(name)
+        if ziel:
+            (ordner / "bin" / name).symlink_to(ziel)
+    lauf = subprocess.run(  # noqa: S603
+        [str(ordner / "betrieb"), "bank"], cwd=ordner, env={"PATH": str(ordner / "bin")},
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    assert lauf.returncode == 0, lauf.stderr
+    assert len(_env(ordner)["BINTAFELN_BANK_SCHLUESSEL"]) == 64

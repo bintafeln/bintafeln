@@ -19,6 +19,7 @@ from apps.bank.forms import (
     ZugangForm,
 )
 from apps.bank.models import Abruf, BankEinstellungen, Bankzugang, Umsatz
+from apps.core import update
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
 from apps.spenden.models import Spende
@@ -241,11 +242,29 @@ def spende(request, pk):
 @never_cache
 @mit_umsaetzen
 def einstellungen(request):
+    darf_schalten = rollen.hat_recht(request.user, "system.update")
+    if request.method == "POST" and request.POST.get("dienst") in ("an", "aus"):
+        if not darf_schalten:
+            raise PermissionDenied
+        return _dienst_schalten(request)
     form = EinstellungenForm(request.POST or None, instance=BankEinstellungen.laden())
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Gespeichert.")
         return redirect("bank:einstellungen")
     return render(request, "bank/einstellungen.html", {
-        "form": form, "verfuegbar": dienst.verfuegbar(),
+        "form": form, "verfuegbar": dienst.verfuegbar(), "darf_schalten": darf_schalten,
+        "schalten": update.dienst_stand("bank"), "updater": update.stand().erreichbar,
     })  # fmt: skip
+
+
+@nicht_in_demo
+def _dienst_schalten(request):
+    """Den Bank-Dienst auf dem Server ein- oder ausschalten – über den Dienst updater, der dafür
+    nur den festen Befehl ./betrieb bank [aus] ausführt."""
+    try:
+        update.dienst_schalten("bank", request.POST["dienst"] == "an", _wer(request))
+        messages.success(request, "Der Auftrag ist erteilt. Das dauert einige Minuten.")
+    except update.UpdateFehler as fehler:
+        messages.error(request, str(fehler))
+    return redirect("bank:einstellungen")

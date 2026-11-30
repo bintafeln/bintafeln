@@ -249,6 +249,61 @@ def anfordern(version: str, von: str) -> None:
     _schreiben("auftrag.txt", f"version={version}\nvon={von}\n")
 
 
+# Zusatzdienste, die der Dienst updater auf Wunsch ein- und ausschaltet (er kennt dieselbe Liste
+# und führt nur den festen Befehl ./betrieb NAME [aus] aus) – z. B. der Bank-Dienst (ADR 0186).
+ZUSATZDIENSTE = ("bank",)
+
+
+@dataclass
+class DienstStand:
+    """Stand des letzten Schaltens eines Zusatzdienstes."""
+
+    zustand: str = ""  # "", laeuft, ok, fehler
+    aktion: str = ""
+    meldung: str = ""
+    ende: datetime | None = None
+    protokoll: str = ""
+    angefordert: str = ""  # "an"/"aus": der Auftrag liegt noch beim Dienst
+
+    @property
+    def beschaeftigt(self) -> bool:
+        return self.zustand == "laeuft" or bool(self.angefordert)
+
+
+def dienst_stand(name: str) -> DienstStand:
+    s = DienstStand()
+    auftrag = dict(_lesen("dienst_auftrag.txt"))
+    if auftrag.get("dienst") == name:
+        s.angefordert = auftrag.get("aktion", "")
+    status = dict(_lesen("dienst_status.txt"))
+    if status.get("dienst") != name:
+        return s
+    s.zustand, s.aktion = status.get("zustand", ""), status.get("aktion", "")
+    s.meldung, s.ende = status.get("meldung", ""), _zeit(status.get("ende", ""))
+    if s.zustand == "fehler":
+        try:
+            zeilen = (_ordner() / "dienst_protokoll.txt").read_text("utf-8", errors="replace")
+            s.protokoll = "\n".join(zeilen.splitlines()[-PROTOKOLL_ZEILEN:])
+        except OSError:
+            pass
+    return s
+
+
+def dienst_schalten(name: str, an: bool, von: str) -> None:
+    """Auftrag an den Dienst updater, einen Zusatzdienst ein- oder auszuschalten."""
+    if name not in ZUSATZDIENSTE:
+        raise UpdateFehler("Diesen Dienst gibt es nicht.")
+    s = stand()
+    if not s.erreichbar:
+        raise UpdateFehler("Der Update-Dienst läuft nicht; das geht dann nur auf dem Server.")
+    if s.beschaeftigt or dienst_stand(name).beschaeftigt:
+        raise UpdateFehler(
+            "Gerade läuft ein Update oder ein anderer Auftrag. Bitte später noch einmal."
+        )
+    von = re.sub(r"[\r\n=]", " ", von)
+    _schreiben("dienst_auftrag.txt", f"dienst={name}\naktion={'an' if an else 'aus'}\nvon={von}\n")
+
+
 def jetzt_abrufen() -> None:
     _schreiben("abrufen.txt", "jetzt\n")
 

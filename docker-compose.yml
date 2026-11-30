@@ -165,7 +165,11 @@ services:
   # im internen Netz an. Im Volume liegen nur die Einstellungen der Zugänge, nie eine PIN.
   bank:
     profiles: ["bank"]
-    build: docker/bank
+    build:
+      context: docker/bank
+      args:
+        # ändert sich bei jedem Update (./betrieb): dann wird AqBanking frisch geholt
+        STAND: ${BINTAFELN_BAU_STAND:-}
     image: ${COMPOSE_PROJECT_NAME:-bintafeln}-bank:lokal
     restart: unless-stopped
     mem_limit: 256m  # Speicherobergrenze (ADR 0111)

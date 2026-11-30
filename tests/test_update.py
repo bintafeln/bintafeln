@@ -282,3 +282,83 @@ def test_fernsicherung_block_nur_mit_ziel_in_der_ferne():
     ):
         with pytest.raises(ValueError):
             rclone.block_pruefen(schlecht)
+
+
+# --- Zusatzdienste ein- und ausschalten (z. B. der Bank-Dienst, ADR 0186) ------------------------
+
+
+def test_zusatzdienst_schalten_und_stand(ordner):
+    with pytest.raises(update.UpdateFehler, match="gibt es nicht"):
+        update.dienst_schalten("proxy", True, "chefin")
+    update.dienst_schalten("bank", True, "chefin\naktion=aus")
+    auftrag = (ordner / "dienst_auftrag.txt").read_text()
+    assert (
+        auftrag.splitlines()[:2] == ["dienst=bank", "aktion=an"] and "\naktion=aus" not in auftrag
+    )
+    s = update.dienst_stand("bank")
+    assert s.beschaeftigt and s.angefordert == "an"
+    with pytest.raises(update.UpdateFehler, match="anderer Auftrag"):
+        update.dienst_schalten("bank", False, "chefin")
+    # der Dienst hat angenommen und meldet einen Fehler mit Protokoll
+    (ordner / "dienst_auftrag.txt").unlink()
+    (ordner / "dienst_status.txt").write_text(
+        "zustand=fehler\ndienst=bank\naktion=an\nbeginn=\nende=\nmeldung=Das hat nicht geklappt.\n"
+    )
+    (ordner / "dienst_protokoll.txt").write_text("Zeile 1\nFEHLER: kein Netz\n")
+    s = update.dienst_stand("bank")
+    assert not s.beschaeftigt and s.zustand == "fehler" and "kein Netz" in s.protokoll
+    assert update.dienst_stand("abruf").zustand == ""  # der Stand eines anderen Dienstes
+    # während eines Updates wird nicht geschaltet; ohne Update-Dienst gar nicht
+    (ordner / "status.txt").write_text("zustand=laeuft\nversion=2026.10.10\n")
+    with pytest.raises(update.UpdateFehler, match="Update"):
+        update.dienst_schalten("bank", True, "chefin")
+    (ordner / "status.txt").unlink()
+    (ordner / "lebenszeichen.txt").unlink()
+    with pytest.raises(update.UpdateFehler, match="läuft nicht"):
+        update.dienst_schalten("bank", True, "chefin")
+
+
+def test_dienst_nimmt_nur_bekannte_schaltauftraege_an(tmp_path):
+    """dienst_auftrag_annehmen() im Dienst: nur „bank“ mit „an“/„aus“ startet einen Lauf."""
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    sh_pfad = shutil.which("sh")
+    if not sh_pfad:
+        pytest.skip("sh fehlt")
+    skript = Path("docker/updater/updater.sh").read_text(encoding="utf-8")
+    namen = ("zeit", "schreiben", "dienst_status", "dienst_auftrag_annehmen")
+    teile = [skript[skript.index(f"{n}() {{") :] for n in namen]
+    funktionen = "\n".join(t[: t.index("\n}\n") + 3] for t in teile)
+    kopf = (
+        f'BETRIEB="{tmp_path}"\nZUSATZDIENSTE="bank"\nlog() {{ :; }}\n'
+        'eigenes() { echo x; }\nlauf_aktiv() { [ -f "$BETRIEB/update" ]; }\n'
+        "schalten_aktiv() { false; }\nschalt_name() { echo test-dienst; }\n"
+        'docker() { :; }\nals_besitzer() { echo "$@" >> "$BETRIEB/gestartet.txt"; }\n'
+    )
+
+    def annehmen(text):
+        (tmp_path / "dienst_auftrag.txt").write_text(text)
+        (tmp_path / "gestartet.txt").unlink(missing_ok=True)
+        subprocess.run([sh_pfad, "-c", f"{kopf}{funktionen}\ndienst_auftrag_annehmen"],  # noqa: S603 – Funktionen aus dem eigenen Skript
+                       check=True, capture_output=True)  # fmt: skip
+        status = dict(z.split("=", 1) for z in
+                      (tmp_path / "dienst_status.txt").read_text().splitlines())  # fmt: skip
+        gestartet = tmp_path / "gestartet.txt"
+        return status, gestartet.read_text() if gestartet.exists() else ""
+
+    status, gestartet = annehmen("dienst=bank\naktion=an\nvon=chefin\n")
+    assert status["zustand"] == "laeuft" and status["dienst"] == "bank"
+    assert "SCHALT_DIENST=bank" in gestartet and "SCHALT_AKTION=an" in gestartet
+    assert gestartet.rstrip().endswith("schalten")
+    assert not (tmp_path / "dienst_auftrag.txt").exists()
+    # fremde Dienste und andere Aktionen: nichts wird gestartet, die Angabe steht nicht im Stand
+    for text in ("dienst=db\naktion=aus\n", "dienst=bank\naktion=aus; rm -rf /\n",
+                 "dienst=bank update main\naktion=an\n"):  # fmt: skip
+        status, gestartet = annehmen(text)
+        assert status["zustand"] == "fehler" and status["dienst"] == "" and gestartet == ""
+    # während eines Updates nicht
+    (tmp_path / "update").touch()
+    status, gestartet = annehmen("dienst=bank\naktion=aus\n")
+    assert status["zustand"] == "fehler" and "Update" in status["meldung"] and gestartet == ""

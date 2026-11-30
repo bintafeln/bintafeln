@@ -208,29 +208,53 @@ befehl_sichern() {
     docker compose run --rm -T backup jetzt
 }
 
-# Dienst „bank“ einschalten (Kontoumsätze, ADR 0186): Schlüssel würfeln, Profil eintragen, starten.
-# Ein schon eingetragenes Profil (z. B. abruf) und ein vorhandener Schlüssel bleiben erhalten.
+# Langer Zufallstext; openssl, wo vorhanden (im Dienst updater gibt es es nicht)
+zufall() {
+    if command -v openssl > /dev/null 2>&1; then
+        openssl rand -hex 32
+    else
+        head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'
+    fi
+}
+
+# Dienst „bank“ ein- oder ausschalten (Kontoumsätze, ADR 0186).
+#   ./betrieb bank       Schlüssel würfeln, Profil eintragen, bauen und starten
+#   ./betrieb bank aus   Dienst stoppen, Profil und Schlüssel wieder austragen
+# Ein schon eingetragenes Profil (z. B. abruf) bleibt in beiden Richtungen erhalten.
 befehl_bank() {
     [[ -f .env ]] || fehler "Keine .env gefunden. Zuerst die Installation laut README durchführen."
-    local profile schluessel
+    local profile schluessel neu="" teil
     # Erst prüfen, dann ändern: Ohne Zugriff auf Docker bliebe sonst eine halb eingerichtete .env
     docker info > /dev/null 2>&1 \
         || fehler "Kein Zugriff auf Docker. Bitte mit sudo ausführen: sudo ./betrieb bank"
     [[ -w .env ]] || fehler "Die .env lässt sich nicht ändern. Bitte mit sudo ausführen: sudo ./betrieb bank"
+    profile=$(env_wert COMPOSE_PROFILES)
+    if [[ "${1:-}" == aus ]]; then
+        hinweis "Bank-Dienst stoppen"
+        docker compose --profile bank rm --stop --force bank
+        IFS=, read -r -a teile <<< "$profile"
+        for teil in "${teile[@]}"; do
+            [[ -n "$teil" && "$teil" != bank ]] && neu="${neu:+$neu,}$teil"
+        done
+        env_setzen COMPOSE_PROFILES "$neu"
+        env_setzen BINTAFELN_BANK_SCHLUESSEL ""
+        docker compose up -d --wait
+        echo "Der Bank-Dienst ist ausgeschaltet. Die Zugänge in bintafeln bleiben gespeichert."
+        return 0
+    fi
     schluessel=$(env_wert BINTAFELN_BANK_SCHLUESSEL)
     if [[ ${#schluessel} -ge 20 ]]; then
         echo "Der Schlüssel für den Bank-Dienst ist schon eingetragen und bleibt."
     else
-        env_setzen BINTAFELN_BANK_SCHLUESSEL "$(openssl rand -hex 32)"
+        env_setzen BINTAFELN_BANK_SCHLUESSEL "$(zufall)"
         echo "Schlüssel für den Bank-Dienst erzeugt und in die .env eingetragen."
     fi
-    profile=$(env_wert COMPOSE_PROFILES)
     if [[ ",$profile," != *",bank,"* ]]; then
         env_setzen COMPOSE_PROFILES "${profile:+$profile,}bank"
         echo "Bank-Dienst in der .env eingeschaltet (COMPOSE_PROFILES=$(env_wert COMPOSE_PROFILES))."
     fi
     hinweis "Bank-Dienst bauen und starten (beim ersten Mal einige Minuten)"
-    docker compose build bank
+    BINTAFELN_BAU_STAND=$(date +%F) docker compose build bank
     docker compose up -d --wait
     echo
     echo "Fertig. Weiter in bintafeln:"
@@ -397,7 +421,8 @@ befehl_update_fortsetzen() {
     schreibe_version
     hinweis "Images aktualisieren und neu bauen"
     docker compose pull db proxy
-    docker compose build --pull
+    # Der Tag als Stand: So holt der Bank-Dienst bei jedem Update das Banking-Programm frisch
+    BINTAFELN_BAU_STAND=$(date +%F) docker compose build --pull
     hinweis "Neu starten (Migrationen laufen automatisch)"
     if docker compose up -d --wait; then
         hinweis "Alte Images aufräumen"
@@ -427,7 +452,8 @@ auf_vorigen_stand_zurueck() {
     migrationen_zuruecksetzen "$vorher_ref"
     git checkout --quiet "$vorher_ref"
     schreibe_version
-    docker compose build --pull
+    # Der Tag als Stand: So holt der Bank-Dienst bei jedem Update das Banking-Programm frisch
+    BINTAFELN_BAU_STAND=$(date +%F) docker compose build --pull
     if docker compose up -d --wait; then
         docker image prune -f
         befehl_status
@@ -532,6 +558,7 @@ Betriebswerkzeug für bintafeln
   ./betrieb schluessel                 Schlüsselpaar für die Sicherungen erzeugen
   ./betrieb bank                       Dienst für die Kontoumsätze einschalten (Modul
                                          „Kontoumsätze“): Schlüssel erzeugen und starten
+  ./betrieb bank aus                   diesen Dienst wieder ausschalten
   ./betrieb wiederherstellen NAME [--schluessel DATEI] [--ja]
                                          eine Sicherung zurückspielen
   ./betrieb status                     Dienste, letzte Sicherung und vorhandene Stände
@@ -548,7 +575,7 @@ main() {
         _update_fortsetzen) befehl_update_fortsetzen "$@" ;;
         sichern) befehl_sichern ;;
         schluessel) befehl_schluessel ;;
-        bank) befehl_bank ;;
+        bank) befehl_bank "$@" ;;
         wiederherstellen) befehl_wiederherstellen "$@" ;;
         status) befehl_status ;;
         hilfe|-h|--help) befehl_hilfe ;;
