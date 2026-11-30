@@ -2,7 +2,9 @@
 {% block titel %}Mein Bankzugang{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a class="zurueck-knopf" href="{% url 'konten:mein_konto' %}#bankzugang">← Mein Konto</a></p>
+  <p>{% if "bank.umsaetze" in rechte %}<a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}">← Kontoumsätze</a>
+    <a class="leise" href="{% url 'konten:mein_konto' %}#bankzugang">Mein Konto</a>
+    {% else %}<a class="zurueck-knopf" href="{% url 'konten:mein_konto' %}#bankzugang">← Mein Konto</a>{% endif %}</p>
   <h1>{% if zugang %}Bankzugang „{{ zugang.name }}“{% else %}Bankzugang einrichten{% endif %}</h1>
   {% if not verfuegbar %}
   <p class="meldung warnung">Der Bank-Dienst ist auf diesem Server noch nicht eingeschaltet. Das macht die Person,
