@@ -16,8 +16,13 @@ from django.views.decorators.http import require_POST
 
 from apps.adressen import importieren
 from apps.adressen.auskunft import adresse_pdf
-from apps.adressen.forms import AdresseForm, ImportForm, SammelAdresseForm
-from apps.adressen.models import Adresse, AdressKategorie, nach_kategorie
+from apps.adressen.forms import (
+    AdresseForm,
+    BankverbindungForm,
+    ImportForm,
+    SammelAdresseForm,
+)
+from apps.adressen.models import Adresse, AdressKategorie, Bankverbindung, nach_kategorie
 from apps.core import geheimnis, listen, listenauswahl, listenexport, module, papierkorb
 from apps.core.pdf import pdf_antwort
 from apps.konten import rollen
@@ -292,6 +297,9 @@ def adresse(request, pk):
             spenden.filter(art=Spende.Art.GELD).values_list("datum__year")
             .annotate(summe=Sum("betrag")).order_by("-datum__year")
         )  # fmt: skip
+    if rollen.hat_recht(request.user, "adressen.bankdaten"):
+        kontext["bank"] = getattr(a, "bank", None)
+        kontext["zeige_bank"] = True
     if rollen.hat_recht(request.user, "mitglieder.sehen"):
         kontext["mitglied"] = getattr(a, "mitglied", None)
         kontext["zeige_mitglied"] = True
@@ -492,6 +500,27 @@ def loeschen(request, pk):
         return redirect("adressen:adresse", pk=pk)
     messages.success(request, f"Adresse „{name}“ in den Papierkorb gelegt.")
     return redirect("adressen:liste")
+
+
+@never_cache
+@rollen.recht_erforderlich("adressen.bankdaten")
+def bankdaten(request, pk):
+    """Bankverbindung, Lastschriftmandat und Spenden-Abo einer Adresse (ADR 0190)."""
+    a = get_object_or_404(Adresse, pk=pk)
+    bank = getattr(a, "bank", None) or Bankverbindung(adresse=a)
+    form = BankverbindungForm(request.POST or None, instance=bank)
+    if request.method == "POST" and form.is_valid():
+        bank = form.save(commit=False)
+        bank.geaendert_von = request.user.get_username()
+        if bank.leer:  # alles geleert: kein leerer Datensatz bleibt zurück
+            if bank.pk:
+                papierkorb.loeschen(request.user, "Bankverbindung", f"Bankverbindung von {a.name}",
+                                    bank, recht="adressen.bankdaten")  # fmt: skip
+        else:
+            bank.save()
+        messages.success(request, "Bankverbindung und Spenden-Abo gespeichert.")
+        return redirect("adressen:adresse", pk=a.pk)
+    return render(request, "adressen/bankdaten.html", {"a": a, "form": form})
 
 
 @rollen.recht_erforderlich("adressen.sehen")

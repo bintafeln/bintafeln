@@ -49,6 +49,15 @@ ZUSTAENDIGKEITEN = ["Leitung", "Stellvertretung", "Ausgabe", "Anlieferung / Logi
                     "Schlüssel", "Vermieter / Hausverwaltung", "Notfall", "Sonstiges"]  # fmt: skip
 ANREDEN = [("", "keine Angabe"), ("Frau", "Frau"), ("Herr", "Herr"), ("Divers", "Divers")]
 
+# Im Adressbuch gibt es auch Anreden für mehrere Personen an einer Anschrift (ein Spender-Ehepaar).
+ANREDEN_ADRESSE = [*ANREDEN, ("Eheleute", "Eheleute"), ("Familie", "Familie")]
+
+SPENDEN_ABOS = [("", "kein Spenden-Abo"), ("monat", "monatlich"), ("quartal", "je Quartal"),
+                ("halbjahr", "je Halbjahr"), ("jahr", "jährlich")]  # fmt: skip
+SPENDER_ZAHLUNGSARTEN = [("", "keine Angabe"), ("lastschrift", "per Lastschrift"),
+                         ("rechnung", "per Rechnung / Überweisung")]  # fmt: skip
+TITEL = ["Dr.", "Dr. med.", "Prof.", "Prof. Dr."]
+
 FAMILIENSTAENDE = [
     "ledig", "verheiratet", "eingetragene Lebenspartnerschaft", "getrennt lebend", "geschieden",
     "verwitwet",

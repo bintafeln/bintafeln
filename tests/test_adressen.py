@@ -1262,3 +1262,70 @@ def test_suche_und_sortierung_nach_strasse(admin_client):
     # ohne Groß-/Kleinschreibung; die Adresse ohne Straße steht in beiden Richtungen am Ende
     assert folge("strasse") == ["Abel", "Zander", "Kern", "Moll"]
     assert folge("-strasse") == ["Kern", "Zander", "Abel", "Moll"]
+
+
+# --- Bankverbindung, Mandat und Spenden-Abo (ADR 0190) -------------------------------------------
+
+IBAN = "DE89370400440532013000"  # die bekannte Beispiel-IBAN, kein echtes Konto
+
+
+def test_iban_pruefen():
+    from apps.adressen.models import iban_gueltig, iban_normal
+
+    assert iban_normal(" de89 3704 0044 0532 0130 00 ") == IBAN
+    assert iban_gueltig("DE89 3704 0044 0532 0130 00")
+    assert not iban_gueltig("DE89370400440532013001")  # Prüfziffer
+    assert not iban_gueltig("DE89") and not iban_gueltig("1234567890123456")
+
+
+def test_titel_zweite_zeile_und_eheleute():
+    from apps.serienbriefe.empfaenger import briefanrede
+
+    p = Adresse(art=Adresse.Art.PERSON, anrede="Eheleute", titel="Dr.", vorname="Erika und Max",
+                nachname="Muster", strasse="Weg 2", zusatz="c/o Probe", plz="12345",
+                ort="Musterstadt")  # fmt: skip
+    assert p.anschrift_zeilen == ["Eheleute Dr. Erika und Max Muster", "c/o Probe", "Weg 2",
+                                  "12345 Musterstadt"]  # fmt: skip
+    assert briefanrede("Eheleute", "Erika und Max", "Muster", False) == (
+        "Sehr geehrte Eheleute Muster,")  # fmt: skip
+    assert briefanrede("Familie", "", "Muster", False) == "Sehr geehrte Familie Muster,"
+
+
+def test_bankdaten_nur_mit_recht(admin_client, benutzer_mit_rolle, anmelden, recht_geben,
+                                 pdf_text):  # fmt: skip
+    from django.test import Client
+
+    from apps.adressen.models import Bankverbindung
+    from apps.core.models import PapierkorbEintrag
+
+    a = Adresse.objects.create(art=Adresse.Art.PERSON, vorname="Erika", nachname="Muster")
+    seite = reverse("adressen:adresse", args=[a.pk])
+    bank = reverse("adressen:bankdaten", args=[a.pk])
+    # ohne das Recht: kein Abschnitt, keine Seite
+    recht_geben(rollen.BUERO, "adressen.sehen", "adressen.bearbeiten")
+    buero = anmelden(Client(), benutzer_mit_rolle("bine", rollen.BUERO))
+    assert "Bankverbindung" not in buero.get(seite).content.decode()
+    assert buero.get(bank).status_code == 403
+    # mit dem Recht (Admin): eintragen, prüfen, ansehen
+    assert "Keine Bankverbindung" in admin_client.get(seite).content.decode()
+    angaben = {"iban": "de89 3704 0044 0532 0130 00", "zahlungsart": "lastschrift",
+               "mandat_art": "Basismandat", "mandat_erteilt_am": "03.02.2025",
+               "mandat_gueltig_bis": "", "abo": "monat", "abo_betrag": ""}  # fmt: skip
+    html = admin_client.post(bank, angaben).content.decode()
+    assert "Bitte den Betrag des Spenden-Abos angeben" in html
+    html = admin_client.post(bank, angaben | {"iban": "DE00123", "abo_betrag": "10"})
+    assert "Diese IBAN stimmt nicht" in html.content.decode()
+    admin_client.post(bank, angaben | {"abo_betrag": "10,00"})
+    b = Bankverbindung.objects.get(adresse=a)
+    assert (b.iban, b.abo, b.abo_betrag, b.mandat_erteilt_am) == (
+        IBAN, "monat", 10, dt.date(2025, 2, 3))  # fmt: skip
+    html = admin_client.get(seite).content.decode()
+    assert "DE89 3704 0044 0532 0130 00" in html and "monatlich, 10,00 €" in html
+    assert "Basismandat" in html and "03.02.2025" in html
+    # die Auskunft nennt die Bankdaten
+    text = pdf_text(admin_client.get(reverse("adressen:auskunft", args=[a.pk])))
+    assert "Bankverbindung und Spenden-Abo" in text and "DE89 3704" in text
+    # alles geleert: der Datensatz geht in den Papierkorb
+    admin_client.post(bank, dict.fromkeys(angaben, ""))
+    assert not Bankverbindung.objects.exists()
+    assert PapierkorbEintrag.objects.filter(art="Bankverbindung").exists()

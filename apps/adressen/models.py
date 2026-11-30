@@ -120,6 +120,7 @@ class Adresse(models.Model):
     art = models.CharField("Art", max_length=15, choices=Art.choices, default=Art.ORGANISATION)
     organisation = models.CharField("Organisation", max_length=200, blank=True)
     anrede = models.CharField("Anrede", max_length=30, blank=True)
+    titel = models.CharField("Titel", max_length=50, blank=True, help_text="z. B. Dr.")
     vorname = models.CharField("Vorname", max_length=100, blank=True)
     nachname = models.CharField("Nachname", max_length=100, blank=True)
     geburtsdatum = models.DateField(
@@ -131,6 +132,10 @@ class Adresse(models.Model):
         help_text="Bei Organisationen, z. B. „Frau Muster, Filialleitung“.",
     )  # fmt: skip
     strasse = models.CharField("Straße und Hausnummer", max_length=200, blank=True)
+    zusatz = models.CharField(
+        "Zweite Adresszeile", max_length=200, blank=True,
+        help_text="z. B. „c/o …“, Postfach oder Abteilung; steht im Brief über der Straße.",
+    )  # fmt: skip
     plz = models.CharField("PLZ", max_length=10, blank=True)
     ort = models.CharField("Ort", max_length=100, blank=True)
     land = models.CharField("Land", max_length=100, blank=True, help_text="Leer = Deutschland")
@@ -171,6 +176,10 @@ class Adresse(models.Model):
         "Name darf veröffentlicht werden seit", null=True, blank=True,
         help_text="Z. B. als Spender auf der Webseite oder im Jahresbericht.",
     )  # fmt: skip
+    nicht_zustellbar_seit = models.DateField(
+        "Post nicht zustellbar seit", null=True, blank=True,
+        help_text="Ein Brief kam zurück. Leeren, sobald die Anschrift wieder stimmt.",
+    )  # fmt: skip
     angelegt_am = models.DateTimeField("Angelegt am", auto_now_add=True)
     geaendert_am = models.DateTimeField("Geändert am", null=True, blank=True)
     geaendert_von = models.CharField("Geändert von", max_length=150, blank=True)
@@ -185,8 +194,8 @@ class Adresse(models.Model):
 
     # Text aus anderen Programmen (Import, ausgelesene PDFs): Ligaturen und unsichtbare Zeichen
     # erscheinen im Druck als schwarzer Block
-    TEXTFELDER = ("organisation", "vorname", "nachname", "ansprechperson", "strasse", "plz", "ort",
-                  "land")  # fmt: skip
+    TEXTFELDER = ("organisation", "titel", "vorname", "nachname", "ansprechperson", "strasse",
+                  "zusatz", "plz", "ort", "land")  # fmt: skip
 
     def save(self, *args, **kwargs):
         for feld in self.TEXTFELDER:
@@ -289,11 +298,97 @@ class Adresse(models.Model):
             if self.ansprechperson:
                 zeilen.append(self.ansprechperson)
         else:
-            zeilen.append(" ".join(t for t in (self.anrede, self.vorname, self.nachname) if t))
-        zeilen += [self.strasse, " ".join(t for t in (self.plz, self.ort) if t), self.land]
+            teile = (self.anrede, self.titel, self.vorname, self.nachname)
+            zeilen.append(" ".join(t for t in teile if t))
+        zeilen += [
+            self.zusatz,
+            self.strasse,
+            " ".join(t for t in (self.plz, self.ort) if t),
+            self.land,
+        ]
         return [z for z in zeilen if z]
 
 
+def iban_normal(text: str) -> str:
+    """IBAN ohne Leerzeichen und in Großbuchstaben – so wird sie gespeichert und verglichen."""
+    return "".join(str(text or "").split()).upper()
+
+
+def iban_gueltig(iban: str) -> bool:
+    """Prüfziffer nach ISO 13616 (Modulo 97)."""
+    iban = iban_normal(iban)
+    if not (15 <= len(iban) <= 34 and iban[:2].isalpha() and iban[2:4].isdigit()
+            and iban.isalnum() and iban.isascii()):  # fmt: skip
+        return False
+    return int("".join(str(int(z, 36)) for z in iban[4:] + iban[:4])) % 97 == 1
+
+
+class Bankverbindung(models.Model):
+    """Bankdaten, Lastschriftmandat und Spenden-Abo einer Adresse (ADR 0190). Eigenes Modell,
+    weil nur wenige sie sehen dürfen (Recht ``adressen.bankdaten``) und die meisten Adressen
+    keine haben."""
+
+    adresse = models.OneToOneField(Adresse, on_delete=models.CASCADE, related_name="bank")
+    iban = models.CharField("IBAN", max_length=34, blank=True, db_index=True)
+    zahlungsart = models.CharField("Zahlungsart", max_length=15, blank=True)
+    mandat_art = models.CharField("Art des Mandats", max_length=50, blank=True,
+                                  help_text="z. B. Basismandat")  # fmt: skip
+    mandat_erteilt_am = models.DateField("Mandat erteilt am", null=True, blank=True)
+    mandat_gueltig_bis = models.DateField("Mandat gültig bis", null=True, blank=True)
+    abo = models.CharField("Spenden-Abo", max_length=10, blank=True)
+    abo_betrag = models.DecimalField(
+        "Betrag des Spenden-Abos", max_digits=10, decimal_places=2, null=True, blank=True,
+        help_text="Je Abbuchung, in Euro.",
+    )  # fmt: skip
+    geaendert_am = models.DateTimeField("Geändert am", auto_now=True)
+    geaendert_von = models.CharField("Geändert von", max_length=150, blank=True)
+
+    class Meta:
+        verbose_name = "Bankverbindung und Spenden-Abo"
+        verbose_name_plural = "Bankverbindungen und Spenden-Abos"
+
+    def __str__(self):
+        return f"Bankverbindung von {self.adresse}"
+
+    def save(self, *args, **kwargs):
+        self.iban = iban_normal(self.iban)
+        super().save(*args, **kwargs)
+
+    def clean(self):
+        if self.iban and not iban_gueltig(self.iban):
+            raise ValidationError({"iban": "Diese IBAN stimmt nicht (Prüfziffer). Bitte prüfen."})
+        if self.abo and not self.abo_betrag:
+            raise ValidationError({"abo_betrag": "Bitte den Betrag des Spenden-Abos angeben."})
+        if (
+            self.mandat_erteilt_am
+            and self.mandat_gueltig_bis
+            and (self.mandat_gueltig_bis < self.mandat_erteilt_am)
+        ):
+            raise ValidationError({"mandat_gueltig_bis": "Liegt vor dem Tag der Erteilung."})
+
+    @property
+    def leer(self) -> bool:
+        return not any((self.iban, self.zahlungsart, self.mandat_art, self.mandat_erteilt_am,
+                        self.mandat_gueltig_bis, self.abo, self.abo_betrag))  # fmt: skip
+
+    @property
+    def iban_lesbar(self) -> str:
+        return " ".join(self.iban[i : i + 4] for i in range(0, len(self.iban), 4))
+
+    @property
+    def abo_anzeige(self) -> str:
+        from apps.core.auswahl import SPENDEN_ABOS
+
+        return dict(SPENDEN_ABOS).get(self.abo, self.abo)
+
+    @property
+    def zahlungsart_anzeige(self) -> str:
+        from apps.core.auswahl import SPENDER_ZAHLUNGSARTEN
+
+        return dict(SPENDER_ZAHLUNGSARTEN).get(self.zahlungsart, self.zahlungsart)
+
+
+auditlog.register(Bankverbindung, exclude_fields=["geaendert_am"])
 auditlog.register(Adresse, m2m_fields={"kategorien"}, exclude_fields=["geaendert_am"])
 auditlog.register(AdressKategorie)
 auditlog.register(AdressEinstellungen)

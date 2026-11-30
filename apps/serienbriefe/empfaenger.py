@@ -151,6 +151,8 @@ def briefanrede(anrede: str, vorname: str, nachname: str, organisation: bool) ->
         return f"Sehr geehrte Frau {nachname},"
     if anrede == "Herr" and nachname:
         return f"Sehr geehrter Herr {nachname},"
+    if anrede in ("Eheleute", "Familie") and nachname:  # mehrere Personen an einer Anschrift
+        return f"Sehr geehrte {anrede} {nachname},"
     if not organisation and nachname:
         return f"Guten Tag {' '.join(t for t in (vorname, nachname) if t)},"
     return "Sehr geehrte Damen und Herren,"
