@@ -33,6 +33,17 @@
         {{ spenderliste.spenderliste }}
         <button type="submit" class="knopf knopf-zweitrangig">Spenderliste ersetzen</button>
       </form>
+      {% if darf_kontakte %}
+      <form method="post" action="{% url 'vereinsportal:kontaktliste' %}" enctype="multipart/form-data" class="aktionsleiste" id="kontaktliste-form">
+        {% csrf_token %}
+        <label for="{{ kontaktliste.kontaktliste.id_for_label }}">{{ kontaktliste.kontaktliste.label }}</label>
+        {{ kontaktliste.kontaktliste }}
+        <button type="submit" class="knopf knopf-zweitrangig">Kontakte ins Adressbuch abgleichen</button>
+      </form>
+      <p class="hinweis">Die Kontaktliste bringt alle Kontakte mit Anschrift, Bankverbindung, Lastschriftmandat und
+        Spenden-Abo ins Adressbuch. Erst sehen Sie den Abgleich (neu, geändert, mögliche Dubletten), dann wird
+        übernommen; gelöscht wird nichts.</p>
+      {% endif %}
     </div>
     {% endif %}
   </div>
