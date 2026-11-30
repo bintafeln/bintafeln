@@ -48,6 +48,19 @@
   </form>
   {% endif %}
 </section>
+{% if station %}
+<section class="karte" id="abholung">
+  <h2>Abholung</h2>
+  {% if anfahrplan %}
+  <p class="hinweis">Diese Adresse ist eine Station der Abholtouren. Regelmäßig angefahren wird sie:</p>
+  <ul class="liste-schlicht">
+    {% for e in anfahrplan %}<li><strong>{{ e.tage|join:", " }}</strong> · {% if "touren.planen" in rechte %}<a href="{% url 'touren:tour' e.tour.pk %}">{{ e.tour.name }}</a>{% else %}{{ e.tour.name }}{% endif %}</li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="leise">Diese Adresse ist eine Station der Abholtouren, steht aber auf keiner regelmäßigen Tour.</p>
+  {% endif %}
+</section>
+{% endif %}
 {% if a.konto_id or dienst_einsaetze or fahr_einsaetze %}
 <section class="karte">
   <h2>Mitarbeit</h2>
