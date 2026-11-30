@@ -440,3 +440,32 @@ def test_abgleich_gleiche_felder_ohne_wahl(admin_client, bestand):
     schritt(admin_client, a, "abgleich", {"wahl_strasse": "antrag"})
     seite = schritt(admin_client, a, "pruefen").content.decode()
     assert "Neue Straße 1" in seite and "Musterstadt" in seite
+
+
+# --- Sofort speichern (Zwischenspeichern beim Ändern eines Feldes) -------------------------------
+
+
+def test_zwischenspeichern_merkt_gueltiges_und_nimmt_nie_auf(admin_client, bestand):
+    a = antrag(vorname="Max", nachname="Probe", geburtsdatum=dt.date(1990, 1, 1))
+    schritt(admin_client, a, "kunde", {"haushalt": "neu"})
+    daten = {f: getattr(a, f) or "" for f in ("anrede", "vorname", "nachname", "plz", "ort",
+                                              "telefon", "email", "familienstand",
+                                              "staatsangehoerigkeit")}  # fmt: skip
+    daten |= {"geburtsdatum": "01.01.1990", "strasse": "Neue Gasse 5"}
+    schritt(admin_client, a, "abgleich", daten)
+    # Angehörige: geändert, aber nicht „Weiter“ gedrückt – nur zwischengespeichert
+    antwort = schritt(admin_client, a, "personen", {
+        "_zwischen": "1", "anzahl": "1", "p0_vorname": "Lina", "p0_nachname": "Probe"})  # fmt: skip
+    assert antwort.json() == {"gespeichert": True}
+    assert 'value="Lina"' in schritt(admin_client, a, "personen").content.decode()
+    # Unvollständiges bleibt ungespeichert und wirft keinen Fehler auf die Seite
+    antwort = schritt(admin_client, a, "bescheid", {"_zwischen": "1", "einkommensart": ""})
+    assert antwort.json() == {"gespeichert": False}
+    # dieselbe Wahl im ersten Schritt noch einmal: Angehörige bleiben
+    schritt(admin_client, a, "kunde", {"_zwischen": "1", "haushalt": "neu"})
+    assert 'value="Lina"' in schritt(admin_client, a, "personen").content.decode()
+    # der letzte Schritt nimmt nur über den Knopf auf
+    antwort = schritt(admin_client, a, "pruefen", {"_zwischen": "1"})
+    assert antwort.json() == {"gespeichert": False}
+    a.refresh_from_db()
+    assert not a.kundennummer and a.status != Antrag.Status.ERLEDIGT

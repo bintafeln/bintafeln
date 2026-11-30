@@ -6,7 +6,7 @@ Transaktion (aufnahme.uebernehmen).
 
 from django.contrib import messages
 from django.db.models import Q
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -112,6 +112,15 @@ def schritt(request, pk, schritt):
                "nr": NAMEN.index(schritt) + 1, "gebiet_grund": gebiet.grund(e, a),
                "ausweis_pruefen": ausweis_pruefung.aktiv(e)}  # fmt: skip
     fehler = None
+    if request.method == "POST" and "_zwischen" in request.POST:
+        # Zwischenspeichern beim Ändern eines Feldes (static/js/aufnahme_speichern.js): Was
+        # gültig ist, bleibt – auch wer zurückgeht oder die Seite verlässt, findet es wieder.
+        # Der letzte Schritt nimmt auf; das geschieht nur über den Knopf.
+        if schritt != "pruefen":
+            fehler = globals()[f"_post_{schritt}"](request, a, z, h)
+            if fehler is None:
+                _speichern(request, a.pk, z)
+        return JsonResponse({"gespeichert": schritt != "pruefen" and fehler is None})
     if request.method == "POST":
         fehler = globals()[f"_post_{schritt}"](request, a, z, h)
         if fehler is None:
@@ -133,12 +142,12 @@ def _kontext_kunde(request, a, z, h):
 
 def _post_kunde(request, a, z, h):
     wahl = request.POST.get("haushalt", "")
-    if wahl == "neu":
-        z.update({"haushalt": None, "werte": {}, "personen": None})
-        return None
-    if not Haushalt.objects.filter(kundennummer=wahl).exists():
+    if wahl != "neu" and not Haushalt.objects.filter(kundennummer=wahl).exists():
         return "Bitte einen Kunden aus der Liste oder „Neuer Kunde“ wählen."
-    z.update({"haushalt": wahl, "werte": {}, "personen": None})
+    neu = None if wahl == "neu" else wahl
+    if "haushalt" in z and z["haushalt"] == neu:
+        return None  # dieselbe Wahl wie zuvor: was in den nächsten Schritten schon steht, bleibt
+    z.update({"haushalt": neu, "werte": {}, "personen": None})
     return None
 
 

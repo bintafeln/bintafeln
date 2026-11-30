@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load aufnahme_anzeige static %}
-{% block titel %}Aufnahme Antrag {{ a.nummer }}{% endblock %}
+{% block titel %}Aufnahme Antrag {{ a.nummer }}<script src="{% static 'js/aufnahme_speichern.js' %}" defer></script>
+{% endblock %}
 {% block inhalt %}
 <script src="{% static 'js/kopieren.js' %}" defer></script>
 <section class="karte">
@@ -17,13 +18,14 @@
       {% if zurueck %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'antraege:aufnahme_schritt' a.pk zurueck %}">← Zurück</a>{% endif %}
       <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'antraege:antrag' a.pk %}">Abbrechen</a>
     </div>
+    <span class="autosave-meldung autosave-ok" id="aufnahme-gespeichert" role="status" style="display:none">✓ gespeichert</span>
   </div>
   {% if gebiet_grund %}<p class="sicherung sicherung-veraltet" role="status">Die Anschrift ({{ a.plz }} {{ a.ort }}) liegt nicht im Einzugsgebiet der Tafel ({{ gebiet_grund }}).</p>{% endif %}
   {% if fehler %}<p class="sicherung sicherung-fehler" role="alert">{{ fehler }}</p>{% endif %}
   {% if h %}<p class="hinweis">Gewählt: bestehender Kunde <a href="{% url 'kunden:haushalt' h.kundennummer %}" target="_blank" rel="noopener">{{ h.kundennummer }}</a>.</p>{% endif %}
 </section>
 
-<form method="post" id="aufnahme-formular">
+<form method="post" id="aufnahme-formular"{% if schritt != "pruefen" %} data-zwischenspeichern{% endif %}>
 {% csrf_token %}
 <section class="karte">
 {% if schritt == "kunde" %}
@@ -247,4 +249,5 @@
   {% include "antraege/_nachweis_kacheln.html" %}
 </section>
 {% endif %}
+<script src="{% static 'js/aufnahme_speichern.js' %}" defer></script>
 {% endblock %}
