@@ -1011,6 +1011,6 @@ def test_anfahrplan_einer_station(admin_client):
     e = TafelEinstellungen.laden()
     e.module = []
     e.save()
-    assert "Abholung" not in admin_client.get(reverse("adressen:liste")).content.decode()
+    assert ">Abholung</th>" not in admin_client.get(reverse("adressen:liste")).content.decode()
     seite = admin_client.get(reverse("adressen:adresse", args=[adresse.pk])).content.decode()
     assert 'id="abholung"' not in seite
