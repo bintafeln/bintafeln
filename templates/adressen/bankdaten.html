@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titel %}Bankverbindung – {{ a.name }}{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a class="zurueck-knopf" href="{% url 'adressen:adresse' a.pk %}#bankdaten">← {{ a.name }}</a></p>
+  <h1>Bankverbindung und Spenden-Abo</h1>
+  <p class="hinweis">Für {{ a.name }}. Die Angaben dienen dem Zuordnen von Kontoumsätzen und Lastschriften zu
+    Spenden. Alle Felder leeren entfernt die Bankverbindung wieder.</p>
+  <form method="post"{% if form.instance.pk %} data-autosave{% endif %}>
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <button type="submit" class="knopf">{% if form.instance.pk %}Speichern{% else %}Anlegen{% endif %}</button>
+  </form>
+</section>
+{% endblock %}

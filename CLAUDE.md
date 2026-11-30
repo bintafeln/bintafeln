@@ -306,6 +306,11 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   der Admin entscheidet (Mailversand, Kartenschlüssel, ECO, Aufbewahrung).
   Werkseinstellungen eines Kontos: `verwaltung.werkseinstellungen()`; `Benutzer.ansicht_stand`
   lässt den Browser gemerkte Ansichten (localStorage `bintafeln-*`) vergessen.
+- Bankverbindung, Lastschriftmandat und Spenden-Abo einer Adresse (ADR 0190): eigenes Modell
+  `adressen.Bankverbindung` (1:1, `Adresse.bank`), sehen und ändern nur mit dem Recht
+  `adressen.bankdaten` (Seite `adressen:bankdaten`); IBAN immer über `iban_normal()` vergleichen.
+  Anreden im Adressbuch aus `auswahl.ANREDEN_ADRESSE` (mit „Eheleute“, „Familie“ – eine Adresse,
+  eine Bestätigung).
 - Adressnummern (ADR 0133): `Adresse.nummer` vergibt `Adresse.save()` über
   `adressen.models.naechste_adressnummer()` (Zähler `AdressEinstellungen`, Vorgabe 2000, überspringt
   gleich lautende Mitgliedsnummern); wer als Mitglied angelegt wird, setzt vorher

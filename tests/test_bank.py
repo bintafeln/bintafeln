@@ -768,3 +768,29 @@ def test_bestaetigte_spende_wird_nicht_geloescht(kasse, buchungen, recht_geben, 
     assert "zuerst die Bestätigung stornieren" in html
     u.refresh_from_db()
     assert u.stand == "spende" and Spende.objects.count() == 1
+
+
+def test_abruf_mit_selbst_gewaehltem_beginn(kasse, bank):
+    zugang = _eingerichtet(kasse, bank)
+    seite = reverse("bank:zugang", args=[zugang.pk])
+    heute = timezone.localdate()
+    html = kasse.get(seite).content.decode()
+    assert 'name="ab"' in html and f'value="{heute - dt.timedelta(days=30):%Y-%m-%d}"' in html
+    # ein Jahr zurück
+    ab = heute - dt.timedelta(days=365)
+    kasse.post(seite, {"aktion": "abrufen", "pin": PIN, "ab": ab.isoformat()})
+    assert bank.auftraege[-1][1]["ab"] == f"{ab:%Y%m%d}" and Abruf.objects.get().ab == ab
+    kasse.get(seite)  # einlesen
+    # derselbe Zeitraum noch einmal: nichts doppelt
+    kasse.post(seite, {"aktion": "abrufen", "pin": PIN, "ab": ab.isoformat()})
+    kasse.get(seite)
+    assert Umsatz.objects.count() == 2 and Abruf.objects.first().doppelt == 2
+    # Zukunft und mehr als drei Jahre zurück gehen nicht; ohne Angabe gilt die Vorgabe
+    anzahl = Abruf.objects.count()
+    for tag in (heute + dt.timedelta(days=1), heute - dt.timedelta(days=4 * 366)):
+        antwort = kasse.post(seite, {"aktion": "abrufen", "pin": PIN, "ab": tag.isoformat()},
+                             follow=True)  # fmt: skip
+        assert "Zukunft" in antwort.content.decode() or "drei Jahre" in antwort.content.decode()
+    assert Abruf.objects.count() == anzahl
+    kasse.post(seite, {"aktion": "abrufen", "pin": PIN, "ab": ""})
+    assert bank.auftraege[-1][1]["ab"] == f"{heute - dt.timedelta(days=3):%Y%m%d}"
