@@ -18,7 +18,7 @@
   <form class="filter-kompakt" method="get" action="{% url 'adressen:liste' %}">
     <input type="hidden" name="sort" value="{{ sort }}">
     <div class="filter-feld filter-suche"><label for="q">Suche</label>
-      <input type="search" name="q" id="q" value="{{ filter.q }}" placeholder="Name, Ort, PLZ, E-Mail oder Nummer" {% live_suche %}></div>
+      <input type="search" name="q" id="q" value="{{ filter.q }}" placeholder="Name, Straße, Ort, PLZ, E-Mail oder Nummer" {% live_suche %}></div>
     {% include "includes/kategorie_filter.html" %}
     <div class="filter-feld"><label for="verein">Im Verein</label>
       <select name="verein" id="verein" onchange="this.form.submit()">

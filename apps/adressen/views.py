@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import CharField, ProtectedError, Q, Sum, Value
-from django.db.models.functions import Cast, Coalesce, LPad
+from django.db.models.functions import Cast, Coalesce, Lower, LPad, NullIf
 from django.http import QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -74,8 +74,8 @@ def _gefiltert(user, params):
     elif q:
         adressen = adressen.filter(
             Q(organisation__icontains=q) | Q(vorname__icontains=q) | Q(nachname__icontains=q)
-            | Q(ansprechperson__icontains=q) | Q(ort__icontains=q) | Q(plz__startswith=q)
-            | Q(email__icontains=q)
+            | Q(ansprechperson__icontains=q) | Q(strasse__icontains=q) | Q(ort__icontains=q)
+            | Q(plz__startswith=q) | Q(email__icontains=q)
         )  # fmt: skip
     adressen, kategorie = nach_kategorie(adressen, params.getlist("kategorie"), "pk")
     art = params.get("art", "")
@@ -126,7 +126,8 @@ SORTIERUNG = {
     "name": ("organisation", "nachname", "vorname"),
     "vorname": ("vorname", "nachname"),
     "anrede": ("anrede",),
-    "strasse": ("strasse",),
+    # ohne Groß-/Kleinschreibung; Adressen ohne Straße stehen am Ende statt ganz vorn
+    "strasse": (NullIf(Lower("strasse"), Value("")), "ort"),
     "ort": ("ort", "plz"),
     "telefon": ("telefon", "mobil"),
     "email": ("email",),

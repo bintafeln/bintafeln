@@ -1244,3 +1244,21 @@ def test_email_eines_kontos_nicht_ueber_das_adressbuch_aendern(admin, benutzer_m
     form = AdresseForm(daten, instance=Adresse.objects.get(pk=a.pk), konto_waehlbar=True,
                        verwalter=admin)  # fmt: skip
     assert "email" not in form.errors and form.email_aenderbar()
+
+
+def test_suche_und_sortierung_nach_strasse(admin_client):
+    for name, strasse in (("Zander", "birkenweg 3"), ("Abel", "Ahornallee 12"), ("Moll", ""),
+                          ("Kern", "Cäcilienstraße 1")):  # fmt: skip
+        Adresse.objects.create(art="person", nachname=name, strasse=strasse)
+    liste = reverse("adressen:liste")
+    html = admin_client.get(liste + "?q=birkenw").content.decode()
+    assert "Zander" in html and "Abel" not in html
+    assert 'placeholder="Name, Straße, Ort' in html
+
+    def folge(sort):
+        html = admin_client.get(f"{liste}?sort={sort}").content.decode()
+        return sorted(("Abel", "Zander", "Kern", "Moll"), key=html.index)
+
+    # ohne Groß-/Kleinschreibung; die Adresse ohne Straße steht in beiden Richtungen am Ende
+    assert folge("strasse") == ["Abel", "Zander", "Kern", "Moll"]
+    assert folge("-strasse") == ["Kern", "Zander", "Abel", "Moll"]
