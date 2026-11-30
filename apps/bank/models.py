@@ -190,6 +190,30 @@ class Umsatz(models.Model):
         return self.betrag > 0
 
 
+class Sammelteil(models.Model):
+    """Ein Teil einer Sammellastschrift: der Betrag, der auf einen Abo-Spender entfällt, und die
+    Spende dazu (ADR 0192). Name und Betrag stehen als Text dabei, falls die Spende später
+    gelöscht wird."""
+
+    umsatz = models.ForeignKey(Umsatz, on_delete=models.CASCADE, related_name="teile")
+    spende = models.ForeignKey(
+        "spenden.Spende", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="sammelteile",
+    )  # fmt: skip
+    name = models.CharField("Spender", max_length=200)
+    betrag = models.DecimalField("Betrag", max_digits=10, decimal_places=2)
+    # False: Die Spende gab es schon (z. B. aus einem anderen Programm) und wurde nur zugeordnet
+    angelegt = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "Teil einer Sammellastschrift"
+        verbose_name_plural = "Teile von Sammellastschriften"
+        ordering = ["name", "pk"]
+
+    def __str__(self):
+        return f"{self.name}: {self.betrag}"
+
+
 class Abruf(models.Model):
     """Ein Abruf: wer, wann, was kam heraus. Der laufende Abruf eines Zugangs ist der ohne
     ``beendet_am``."""

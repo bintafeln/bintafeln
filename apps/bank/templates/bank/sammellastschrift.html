@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block titel %}Sammellastschrift aufteilen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}">← Kontoumsätze</a></p>
+  <h1>Sammellastschrift {% if teile %}– Aufteilung{% else %}auf Spenden-Abos aufteilen{% endif %}</h1>
+  <table class="tabelle kompakt">
+    <tbody>
+      <tr><th>Datum</th><td>{{ u.datum|date:"d.m.Y" }}</td></tr>
+      <tr><th>Betrag</th><td><strong>{{ u.betrag|floatformat:2 }} €</strong></td></tr>
+      <tr><th>Verwendungszweck</th><td>{{ u.zweck|default:"–" }}</td></tr>
+      {% if anzahl %}<tr><th>Lastschriften laut Bank</th><td>{{ anzahl }}</td></tr>{% endif %}
+    </tbody>
+  </table>
+
+  {% if teile %}
+  <p>Dieser Eingang ist auf {{ teile|length }} Spenden aufgeteilt. Sie stehen mit dem Datum des Eingangs in der
+    Spendenliste und zählen so für die Zuwendungsbestätigungen des Jahres.</p>
+  <div class="tabelle-rahmen">
+  <table class="tabelle" id="sammel-teile">
+    <thead><tr><th>Spender</th><th class="zahl">Betrag</th><th>Spende</th></tr></thead>
+    <tbody>{% for t in teile %}
+      <tr><td data-titel="Spender">{{ t.name }}</td><td data-titel="Betrag" class="zahl">{{ t.betrag|floatformat:2 }} €</td>
+        <td data-titel="Spende">{% if t.spende_id %}<a href="{% url 'spenden:bearbeiten' t.spende_id %}">ansehen</a>{% if not t.angelegt %} <span class="leise">(war schon vorhanden, nur zugeordnet)</span>{% endif %}{% else %}<span class="leise">inzwischen gelöscht</span>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  <form method="post" class="aktionsleiste" onsubmit="return confirm('Die Aufteilung zurücknehmen? Die dabei angelegten Spenden gehen in den Papierkorb.')">
+    {% csrf_token %}
+    <button type="submit" class="knopf knopf-gefahr">Aufteilung zurücknehmen</button>
+  </form>
+
+  {% else %}
+  {% if vorschlag.passt %}<p class="meldung success">✓ Die angehakten Abos ergeben genau diesen Betrag{% if anzahl %} und die Anzahl stimmt{% endif %}. Bitte die Liste prüfen und bestätigen.</p>
+  {% elif vorschlag.hinweis %}<p class="meldung warnung">{{ vorschlag.hinweis }}</p>{% endif %}
+  {% if not abos %}
+  <p class="meldung warnung">Im Adressbuch ist bei niemandem ein Spenden-Abo mit Betrag eingetragen. Das steht auf der Seite der Adresse im Abschnitt „Bankverbindung und Spenden-Abo“.</p>
+  {% else %}
+  <form method="post" id="sammel-form">
+    {% csrf_token %}
+    <div class="tabelle-rahmen">
+    <table class="tabelle" id="sammel-abos">
+      <thead><tr><th>Enthalten</th><th>Spender</th><th>Spenden-Abo</th><th class="zahl">Betrag</th></tr></thead>
+      <tbody>{% for b in abos %}
+        <tr><td><input type="checkbox" name="abo" value="{{ b.pk }}" aria-label="{{ b.adresse.name }} ist enthalten"{% if b.pk in gewaehlt %} checked{% endif %}></td>
+          <td data-titel="Spender"><a href="{% url 'adressen:adresse' b.adresse_id %}">{{ b.adresse.name }}</a></td>
+          <td data-titel="Spenden-Abo">{{ b.abo_anzeige }}</td>
+          <td data-titel="Betrag" class="zahl">{{ b.abo_betrag|floatformat:2 }} €</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    <p id="sammel-summe"><strong>Angehakt: {{ gewaehlt|length }} Abos, zusammen {{ summe|floatformat:2 }} €.</strong>
+      {% if differenz == 0 %}<span class="marke-ok">stimmt genau</span>
+      {% else %}<span class="marke-warnung">{{ differenz|floatformat:2 }} € Unterschied zum Eingang</span>{% endif %}</p>
+    <div class="aktionsleiste">
+      <button type="submit" name="aktion" value="pruefen" class="knopf knopf-zweitrangig" data-ziel="sammel-summe">Summe neu berechnen</button>
+      <button type="submit" name="aktion" value="aufteilen" class="knopf">Auf diese Spender aufteilen</button>
+    </div>
+    <p class="hinweis">Aufgeteilt wird nur, wenn die Summe auf den Cent stimmt. Je Spender entsteht eine Geldspende mit
+      dem Datum des Eingangs; steht dieselbe Spende schon in der Spendenliste (z. B. aus WISO MeinVerein), wird sie
+      zugeordnet statt doppelt angelegt. Wer in diesem Monat nicht abgebucht wurde, bekommt keinen Haken.</p>
+  </form>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

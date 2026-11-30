@@ -323,7 +323,9 @@ def fristen() -> None:
 def bearbeiten(umsatz: Umsatz, stand: str, wer: str) -> None:
     """Setzt einen Umsatz auf „übergangen“ oder wieder auf „offen“."""
     # „Als Spende übernommen“ ändert sich nur, wenn die Spende inzwischen gelöscht wurde
-    uebernommen = umsatz.stand == Umsatz.Stand.SPENDE and umsatz.spende_id
+    uebernommen = umsatz.stand == Umsatz.Stand.SPENDE and (
+        umsatz.spende_id or umsatz.teile.exists()
+    )
     if uebernommen or stand not in (Umsatz.Stand.OFFEN, Umsatz.Stand.UEBERGANGEN):
         raise BankFehler("Dieser Umsatz lässt sich so nicht ändern.")
     umsatz.stand, umsatz.bearbeitet_von, umsatz.bearbeitet_am = stand, wer[:150], timezone.now()
