@@ -1289,3 +1289,156 @@ def test_auskunft_nennt_zugang_und_abrufe(admin, berta, zugang, dienst, pdf_text
     inhalt = text(berta)
     assert "WISO MeinVerein" in inhalt and "berta@example.org" in inhalt and "01.02.2026" in inhalt
     assert "erfunden" not in inhalt
+
+
+# --- Kontaktliste ins Adressbuch (ADR 0191) – alle Angaben erfunden -------------------------------
+
+KONTAKT_KOPF = [
+    "Nr.", "Vorname", "Nachname", "Straße", "Ort", "E-Mail", "Telefon", "Erstellt am", "Anrede",
+    "Titel", "PLZ", "Kommunikations-E-Mail", "Telefon2", "Mobil", "Geburtstag", "Firma",
+    "Mitgliedsbeitrag (Betrag)", "Zahlungsart", "IBAN", "Erteilt am", "Gültig bis", "Spenden-Abo",
+    "nicht zustellbar", "immer per Post", "Ansprechpartner", "2. Adresszeile", "Mobil",
+    "Art des Mandats",
+]  # fmt: skip
+IBAN_1 = "DE89370400440532013000"  # Beispiel-IBANs mit gültiger Prüfziffer, keine echten Konten
+IBAN_2 = "DE02120300000000202051"
+
+
+def _kontakt(**angaben):
+    zeile = dict.fromkeys(KONTAKT_KOPF, "-") | {
+        "Firma": "Nein", "Zahlungsart": "per Rechnung", "Erstellt am": dt.datetime(2024, 1, 5),
+        "Geburtstag": None, "Erteilt am": None, "Gültig bis": None, "nicht zustellbar": None,
+        "E-Mail": None,
+    }  # fmt: skip
+    return [(zeile | angaben)[k] for k in KONTAKT_KOPF]
+
+
+def _kontaktliste(*zeilen):
+    mappe = Workbook()
+    blatt = mappe.active
+    blatt.title = "Kontakte"
+    blatt.append(KONTAKT_KOPF)
+    for z in zeilen:
+        blatt.append(z)
+    ziel = io.BytesIO()
+    mappe.save(ziel)
+    return ziel.getvalue()
+
+
+def _drei_kontakte():
+    return _kontaktliste(
+        _kontakt(**{"Nr.": 11, "Vorname": "Erika und Max", "Nachname": "Muster",
+                    "Anrede": "Eheleute", "Titel": "Dr.", "Straße": "Beispielweg 1",
+                    "PLZ": "​12345", "Ort": "Musterstadt", "Telefon": "​+49 30 123456",
+                    "E-Mail": "muster@example.org", "IBAN": "DE89 3704 0044 0532 0130 00",
+                    "Zahlungsart": "per Lastschrift", "Art des Mandats": "Basismandat",
+                    "Erteilt am": dt.datetime(2025, 2, 3), "Spenden-Abo": "Monat",
+                    "Mitgliedsbeitrag (Betrag)": "10,00\xa0€", "2. Adresszeile": "c/o Probe"}),
+        _kontakt(**{"Nr.": 12, "Vorname": "Bäckerei", "Nachname": "Probe GmbH", "Firma": "Ja",
+                    "Ansprechpartner": "Frau Test", "PLZ": "54321", "Ort": "Beispieldorf",
+                    "Kommunikations-E-Mail": "info@baeckerei.example",
+                    "immer per Post": "ja", "nicht zustellbar": "02.02.2026"}),
+        _kontakt(**{"Nr.": 13, "Vorname": "Willi", "Nachname": "Beispiel", "Anrede": "Herr",
+                    "Mitgliedsbeitrag (Betrag)": "25,00\xa0€", "IBAN": "DE00 falsch"}),
+        _kontakt(**{"Nr.": 14}),  # ganz ohne Namen: entfällt
+    )  # fmt: skip
+
+
+def test_kontaktliste_umschreiben():
+    from apps.vereinsportal import kontakte
+
+    tabelle = kontakte.umschreiben(_drei_kontakte())
+    assert tabelle[0] == kontakte.KOPF and len(tabelle) == 4
+    paar = dict(zip(tabelle[0], tabelle[1], strict=True))
+    assert paar["Art (Person oder Organisation)"] == "Person" and paar["Anrede"] == "Eheleute"
+    assert (paar["PLZ"], paar["Telefon"]) == ("12345", "+49 30 123456")  # ohne unsichtbare Zeichen
+    assert paar["Mandat erteilt am"] == "2025-02-03" and paar["Spenden-Abo"] == "Monat"
+    assert paar["Betrag des Spenden-Abos"] == "10,00 €" and paar["Einwilligung E-Mail seit"] == "ja"
+    firma = dict(zip(tabelle[0], tabelle[2], strict=True))
+    assert firma["Organisation"] == "Bäckerei Probe GmbH" and firma["Vorname"] == ""
+    assert firma["E-Mail"] == "info@baeckerei.example" and firma["Einwilligung E-Mail seit"] == ""
+    assert firma["Zahlungsart"] == "" and firma["Post nicht zustellbar seit"] == "02.02.2026"
+    willi = dict(zip(tabelle[0], tabelle[3], strict=True))
+    assert willi["Betrag des Spenden-Abos"] == ""  # ein Betrag ohne Abo ist kein Spenden-Abo
+    assert "11" not in tabelle[1]  # die Nummer aus dem anderen Programm kommt nicht mit
+    with pytest.raises(einlesen.EinleseFehler, match="nicht die Kontaktliste"):
+        mappe = Workbook()
+        mappe.active.append(["Name", "Ort"])
+        ziel = io.BytesIO()
+        mappe.save(ziel)
+        kontakte.umschreiben(ziel.getvalue())
+
+
+def test_kontaktliste_ins_adressbuch(admin_client, benutzer_mit_rolle, anmelden, recht_geben):
+    from django.test import Client
+
+    from apps.adressen.models import Bankverbindung
+    from apps.datenimport.models import ImportSitzung
+    from tests.test_datenimport import _alles_uebernehmen, weiter
+
+    # schon im Adressbuch: das Ehepaar (anderer Titel fehlt, alte Anschrift) und ein Fremder
+    paar = Adresse.objects.create(art="person", vorname="Erika und Max", nachname="Muster",
+                                  plz="12345", ort="Musterstadt", strasse="Altweg 9")  # fmt: skip
+    fremd = Adresse.objects.create(art="person", vorname="Nina", nachname="Niemand")
+    seite = reverse("vereinsportal:kontaktliste")
+    datei = SimpleUploadedFile("Kontakte.xlsx", _drei_kontakte())
+    # ohne das Recht zum Importieren von Adressen geht es nicht
+    recht_geben(rollen.AUSGABE, "vereinsportal.nutzen")
+    buero = anmelden(Client(), benutzer_mit_rolle("bine", rollen.AUSGABE))
+    assert buero.post(seite, {"kontaktliste": datei}).status_code == 403
+    assert "kontaktliste-form" not in buero.get(reverse("vereinsportal:start")).content.decode()
+    # Admin: hochladen führt in den Abgleich des Adressbuchs
+    assert "kontaktliste-form" in admin_client.get(reverse("vereinsportal:start")).content.decode()
+    datei.seek(0)
+    antwort = admin_client.post(seite, {"kontaktliste": datei})
+    sitzung = ImportSitzung.objects.get()
+    assert antwort.url == reverse("datenimport:zuordnen", args=[sitzung.pk])
+    assert "" not in sitzung.tabellen[0]["zuordnung"]  # jede Spalte ist zugeordnet
+    weiter(admin_client, sitzung)
+    sitzung.refresh_from_db()
+    assert [e["name"] for e in sitzung.plan["fehlt"]] == ["Nina Niemand"]
+    _alles_uebernehmen(admin_client, sitzung)  # „aktualisieren“ ist die Vorgabe der Seite
+    # das Ehepaar wurde wiedererkannt (Name und PLZ) und ergänzt – keine zweite Adresse
+    paar.refresh_from_db()
+    assert Adresse.objects.filter(nachname="Muster").count() == 1
+    assert (paar.anrede, paar.titel, paar.strasse, paar.zusatz) == (
+        "Eheleute", "Dr.", "Beispielweg 1", "c/o Probe")  # fmt: skip
+    bank = paar.bank
+    assert (bank.iban, bank.zahlungsart, bank.mandat_art, bank.mandat_erteilt_am) == (
+        IBAN_1, "lastschrift", "Basismandat", dt.date(2025, 2, 3))  # fmt: skip
+    assert (bank.abo, bank.abo_betrag) == ("monat", D("10.00"))
+    firma = Adresse.objects.get(organisation="Bäckerei Probe GmbH")
+    assert firma.art == "organisation" and firma.ansprechperson == "Frau Test"
+    assert firma.nicht_zustellbar_seit == dt.date(2026, 2, 2) and firma.einwilligung_email is None
+    assert not hasattr(firma, "bank")  # „per Rechnung“ allein ist keine Bankverbindung
+    willi = Adresse.objects.get(nachname="Beispiel")
+    assert not Bankverbindung.objects.filter(adresse=willi).exists()  # falsche IBAN bleibt leer
+    assert Adresse.objects.filter(pk=fremd.pk).exists()  # gelöscht wird nichts
+    # zweites Einlesen derselben Liste ändert nichts mehr
+    datei.seek(0)
+    admin_client.post(seite, {"kontaktliste": datei})
+    neu = ImportSitzung.objects.exclude(pk=sitzung.pk).get()
+    weiter(admin_client, neu)
+    neu.refresh_from_db()
+    assert not neu.plan["neu"] and not neu.plan["geaendert"]
+
+
+def test_bankangaben_nur_mit_recht_im_abgleich(admin, benutzer_mit_rolle, recht_geben):
+    from apps.datenimport.ziele import ZIELE
+
+    recht_geben(rollen.BUERO, "adressen.importieren")
+    bine = benutzer_mit_rolle("bine", rollen.BUERO)
+    ziel = ZIELE["adressen"]
+    werte = {"art": "Person", "vorname": "Erika", "nachname": "Muster", "iban": IBAN_2,
+             "abo": "monatlich", "abo_betrag": "5,00"}  # fmt: skip
+    ziel._adresse_setzen(Adresse(), dict(werte), bine)  # ohne adressen.bankdaten
+    a = Adresse.objects.get()
+    assert not hasattr(a, "bank") and ziel.bestand(bine)[0].werte["iban"] == ""
+    ziel._adresse_setzen(a, dict(werte), admin)
+    a.refresh_from_db()
+    assert a.bank.iban == IBAN_2 and ziel.bestand(admin)[0].werte["iban"] == IBAN_2
+    assert ziel.bestand(bine)[0].werte["iban"] == ""  # und sieht sie auch danach nicht
+    # dieselbe IBAN bei anderem Namen ist nur ein unsicherer Treffer
+    treffer = ziel.treffer_finder(ziel.bestand(admin))
+    assert treffer({"nachname": "Muster", "vorname": "Erika", "iban": IBAN_2}).sicher
+    assert not treffer({"nachname": "Anders", "vorname": "Anna", "iban": IBAN_2}).sicher

@@ -5,16 +5,18 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
 from apps.spenden.models import Spende
 from apps.vereinsportal import abruf as portal
-from apps.vereinsportal import einlesen
+from apps.vereinsportal import einlesen, kontakte
 from apps.vereinsportal.forms import (
     AbrufForm,
     EinstellungenForm,
     FinanzexportForm,
+    KontaktlisteForm,
     SpenderlisteForm,
     ZugangForm,
 )
@@ -35,6 +37,43 @@ def _finanzexport(request, datei) -> None:
 def _spenderliste(request, datei) -> None:
     anzahl, ohne_mail = einlesen.spenderliste_einlesen(datei.read())
     messages.success(request, portal.spenderliste_bericht(anzahl, ohne_mail))
+
+
+@never_cache
+@require_POST
+@rollen.recht_erforderlich("adressen.importieren")
+def kontaktliste(request):
+    """Die Kontaktliste aus WISO MeinVerein umschreiben und dem Abgleich des Adressbuchs
+    übergeben (ADR 0191). Gespeichert wird erst dort, nach dem Ansehen."""
+    from apps.datenimport import zuordnung
+    from apps.datenimport.models import ImportSitzung
+    from apps.datenimport.ziele import ZIELE
+
+    if not rollen.hat_recht(request.user, "vereinsportal.nutzen"):
+        raise PermissionDenied
+    form = KontaktlisteForm(request.POST, request.FILES)
+    if not form.is_valid():
+        messages.error(request, "Bitte eine Datei wählen.")
+        return redirect("vereinsportal:start")
+    datei = form.cleaned_data["kontaktliste"]
+    try:
+        zeilen = kontakte.umschreiben(datei.read())
+    except einlesen.EinleseFehler as fehler:
+        messages.error(request, str(fehler))
+        return redirect("vereinsportal:start")
+    ziel = ZIELE["adressen"]
+    art = ziel.arten()[0]
+    sitzung = ImportSitzung.objects.create(
+        benutzer=request.user, ziel=ziel.kennung, dateien=[datei.name],
+        tabellen=[{
+            "name": f"{datei.name} › Kontakte", "zeilen": zeilen, "kopf": 0, "aus": False,
+            "art": art.schluessel, "vorlage": "",
+            "hinweise": ["Kontaktliste aus WISO MeinVerein, in die Spalten des Adressbuchs "
+                         "umgeschrieben."],
+            "zuordnung": zuordnung.vorschlagen(zeilen[0], art, None),
+        }],
+    )  # fmt: skip
+    return redirect("datenimport:zuordnen", pk=sitzung.pk)
 
 
 def stand_je_jahr() -> list[dict]:
@@ -75,6 +114,9 @@ def start(request):
     return render(request, "vereinsportal/start.html", {
         "jahre": stand_je_jahr(), "kontakte": Kontakt.objects.count(),
         "finanzexport": FinanzexportForm(), "spenderliste": SpenderlisteForm(),
+        "kontaktliste": KontaktlisteForm(),
+        "darf_kontakte": darf_hochladen and rollen.hat_recht(request.user,
+                                                             "adressen.importieren"),
         "abruf_verfuegbar": portal.verfuegbar(), "darf_hochladen": darf_hochladen,
         "darf_abrufen": rollen.hat_recht(request.user, "vereinsportal.abruf"),
     })  # fmt: skip

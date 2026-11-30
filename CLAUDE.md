@@ -606,6 +606,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Einstellungen → Spalten“ anzukreuzen; `abruf._versandspalten()` tut das, `einlesen.stand()`
   wertet sie aus: nur echte Daten zählen, nicht der Text „Invalid Date“; ein Beleg ohne Versand in
   der Übersicht nimmt einen früheren Vermerk zurück).
+  Kontaktliste ins Adressbuch (ADR 0191): `apps/vereinsportal/kontakte.py` schreibt die Excel-Datei
+  „Kontakte“ nur in die Spalten des Adressbuch-Ziels um (`umschreiben()`), Abgleich und Übernehmen
+  macht `datenimport` (Bankangaben dort in `BANK_FELDER`, nur mit `adressen.bankdaten`); die Nummer
+  aus dem anderen Programm wird nie gespeichert.
   Automatischer Abruf (ADR 0127): Browser nur im optionalen Dienst `abruf` (`docker/abruf/abruf.py`,
   Compose-Profil `abruf`, Schlüssel `BINTAFELN_ABRUF_SCHLUESSEL`); bintafeln spricht ihn über
   `apps/vereinsportal/abruf.py` an (in Tests `abruf._anfrage` ersetzen), der Ablauf ist gegen eine
