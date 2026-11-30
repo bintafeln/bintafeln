@@ -137,14 +137,29 @@ def ab_wann(zugang: Bankzugang, heute: dt.date | None = None) -> dt.date:
     return min(tage, default=erster)
 
 
-def abrufen(zugang: Bankzugang, wer: str, pin: str = "", allein: bool = False) -> Abruf:
-    """Startet den Abruf der gewählten Konten."""
+MAX_ZURUECK_TAGE = 3 * 366  # weiter zurück liefern Banken über FinTS in aller Regel nichts
+
+
+def ab_pruefen(ab: dt.date, heute: dt.date | None = None) -> dt.date:
+    """Von Hand gewählter Beginn des Abrufs: nicht in der Zukunft, höchstens drei Jahre zurück."""
+    heute = heute or timezone.localdate()
+    if ab > heute:
+        raise BankFehler("Der Beginn des Abrufs liegt in der Zukunft.")
+    if ab < heute - dt.timedelta(days=MAX_ZURUECK_TAGE):
+        raise BankFehler("So weit zurück geht es nicht; höchstens drei Jahre.")
+    return ab
+
+
+def abrufen(zugang: Bankzugang, wer: str, pin: str = "", allein: bool = False,
+            ab: dt.date | None = None) -> Abruf:  # fmt: skip
+    """Startet den Abruf der gewählten Konten. ``ab``: Beginn von Hand (sonst kurz vor dem
+    letzten Abruf); schon vorhandene Umsätze werden beim Einlesen nicht doppelt angelegt."""
     if not zugang.eingerichtet:
         raise BankFehler("Der Zugang ist noch nicht fertig eingerichtet.")
     konten = list(zugang.konten.values_list("aq_id", flat=True))
     if not konten:
         raise BankFehler("Für diesen Zugang ist kein Konto gewählt.")
-    ab = ab_wann(zugang)
+    ab = ab_pruefen(ab) if ab else ab_wann(zugang)
     dienst.auftrag("abrufen", zugang.kennung, konten=konten, ab=f"{ab:%Y%m%d}",
                    pin=pin_von(zugang, pin), allein=allein)  # fmt: skip
     _beenden(zugang, Abruf.Stand.ABGEBROCHEN)  # Reste eines Abrufs, den der Dienst nicht mehr kennt
