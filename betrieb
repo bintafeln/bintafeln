@@ -213,6 +213,10 @@ befehl_sichern() {
 befehl_bank() {
     [[ -f .env ]] || fehler "Keine .env gefunden. Zuerst die Installation laut README durchführen."
     local profile schluessel
+    # Erst prüfen, dann ändern: Ohne Zugriff auf Docker bliebe sonst eine halb eingerichtete .env
+    docker info > /dev/null 2>&1 \
+        || fehler "Kein Zugriff auf Docker. Bitte mit sudo ausführen: sudo ./betrieb bank"
+    [[ -w .env ]] || fehler "Die .env lässt sich nicht ändern. Bitte mit sudo ausführen: sudo ./betrieb bank"
     schluessel=$(env_wert BINTAFELN_BANK_SCHLUESSEL)
     if [[ ${#schluessel} -ge 20 ]]; then
         echo "Der Schlüssel für den Bank-Dienst ist schon eingetragen und bleibt."

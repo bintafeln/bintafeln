@@ -1566,8 +1566,11 @@ nie mit der Bank: Das übernimmt ein zusätzlicher Dienst mit dem freien Banking
 Einschalten auf dem Server, im Ordner der Installation, mit **einem Befehl**:
 
 ```bash
-./betrieb bank
+cd ~/bintafeln        # der Ordner der Installation, in dem `betrieb` und `.env` liegen
+sudo ./betrieb bank
 ```
+
+(`sudo` braucht es dort, wo auch `./betrieb update` nur mit `sudo` läuft.)
 
 Der Befehl erledigt alles Nötige selbst und lässt sich gefahrlos wiederholen:
 

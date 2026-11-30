@@ -43,7 +43,7 @@ def test_traegt_schluessel_und_profil_ein_und_startet(ordner):
     assert env["POSTGRES_PASSWORD"] == "x"
     assert env["BINTAFELN_BANK_SCHLUESSEL"] not in lauf.stdout  # der Schlüssel wird nicht gezeigt
     assert (ordner / "docker.txt").read_text().splitlines() == [
-        "compose build bank", "compose up -d --wait"]  # fmt: skip
+        "info", "compose build bank", "compose up -d --wait"]  # fmt: skip
     assert "Mein Konto" in lauf.stdout
 
 
@@ -62,3 +62,11 @@ def test_vorhandenes_bleibt(ordner):
 def test_ohne_env_bricht_ab(ordner):
     lauf = _bank(ordner)
     assert lauf.returncode != 0 and "Keine .env" in lauf.stderr
+
+
+def test_ohne_zugriff_auf_docker_aendert_nichts_und_nennt_sudo(ordner):
+    (ordner / ".env").write_text("POSTGRES_PASSWORD=x\n")
+    (ordner / "bin" / "docker").write_text("#!/bin/sh\nexit 1\n")
+    lauf = _bank(ordner)
+    assert lauf.returncode != 0 and "sudo ./betrieb bank" in lauf.stderr
+    assert (ordner / ".env").read_text() == "POSTGRES_PASSWORD=x\n"

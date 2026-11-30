@@ -6,7 +6,7 @@
   <h1>{% if zugang %}Bankzugang „{{ zugang.name }}“{% else %}Bankzugang einrichten{% endif %}</h1>
   {% if not verfuegbar %}
   <p class="meldung warnung">Der Bank-Dienst ist auf diesem Server noch nicht eingeschaltet. Das macht die Person,
-    die den Server betreut, mit einem Befehl im Ordner der Installation: <code>./betrieb bank</code>. Mehr dazu im
+    die den Server betreut, mit einem Befehl im Ordner der Installation: <code>sudo ./betrieb bank</code>. Mehr dazu im
     <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
   {% endif %}
   <div class="zugang-kasten">
