@@ -187,7 +187,13 @@ def _gefiltert(params):
     f = {"stand": params.get("stand", Umsatz.Stand.OFFEN), "q": params.get("q", "").strip(),
          "richtung": params.get("richtung", ""), "von": _tag(params.get("von")),
          "bis": _tag(params.get("bis"))}  # fmt: skip
-    liste = Umsatz.objects.select_related("spende__adresse")
+    f["vermutlich"] = params.get("vermutlich") == "1"
+    liste = bankspenden.mit_vermutung(Umsatz.objects.select_related("spende__adresse"))
+    if f["vermutlich"]:
+        liste = liste.filter(vermutlich=True)
+    # unter den offenen stehen die vermutlichen Spenden oben
+    if f["stand"] == Umsatz.Stand.OFFEN:
+        liste = liste.order_by("-vermutlich", "-datum", "-pk")
     if f["stand"] in Umsatz.Stand.values:
         liste = liste.filter(stand=f["stand"])
     if f["richtung"] == "ein":
@@ -305,11 +311,12 @@ def spende(request, pk):
         messages.error(request, "Dieser Umsatz lässt sich nicht als Spende übernehmen.")
         return redirect("bank:umsaetze")
     darf_anlegen = rollen.hat_recht(request.user, "adressen.bearbeiten")
+    im_zweck = bankspenden.anschrift_im_zweck(eintrag.zweck)
     neu = NeueAdresseForm(
         request.POST if request.POST.get("aktion") == "neu" else None,
-        initial=bankspenden.namensteile(eintrag.name),
+        initial=bankspenden.namensteile(eintrag.name) | (im_zweck or {}),
     )
-    doppelt, gewaehlt = [], None
+    doppelt, gewaehlt, anschrift_frage, gewaehlt_frage = [], None, None, None
     if request.method == "POST":
         try:
             aktion = request.POST.get("aktion")
@@ -327,6 +334,14 @@ def spende(request, pk):
                 gewaehlt = Adresse.objects.filter(pk=request.POST.get("adresse") or 0).first()
                 if not gewaehlt:
                     messages.error(request, "Bitte einen Spender wählen.")
+            # Im Verwendungszweck steht eine andere Anschrift als im Adressbuch: erst entscheiden
+            if gewaehlt and aktion != "neu" and bankspenden.anschrift_weicht_ab(gewaehlt, im_zweck):
+                wahl = request.POST.get("anschrift")
+                if wahl == "uebernehmen" and darf_anlegen:
+                    bankspenden.anschrift_setzen(gewaehlt, request.POST, _wer(request))
+                elif wahl != "behalten":
+                    anschrift_frage, gewaehlt_frage = im_zweck, gewaehlt
+                    gewaehlt = None
             if gewaehlt:
                 doppelt = (
                     [] if "trotzdem" in request.POST else bankspenden.aehnliche(eintrag, gewaehlt)
@@ -342,7 +357,9 @@ def spende(request, pk):
     return render(request, "bank/spende.html", {
         "u": eintrag, "vorschlaege": bankspenden.vorschlaege(eintrag), "q": q,
         "treffer": bankspenden.nach_namen(q, 20) if q else [], "neu": neu,
-        "darf_anlegen": darf_anlegen, "doppelt": doppelt, "gewaehlt": gewaehlt,
+        "darf_anlegen": darf_anlegen, "doppelt": doppelt,
+        "gewaehlt": gewaehlt or gewaehlt_frage,
+        "anschrift_frage": anschrift_frage,
     })  # fmt: skip
 
 

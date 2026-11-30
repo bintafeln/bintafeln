@@ -7,10 +7,10 @@ import datetime as dt
 import re
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import BooleanField, Case, Count, Exists, OuterRef, Q, Value, When
 from django.utils import timezone
 
-from apps.adressen.models import Adresse
+from apps.adressen.models import Adresse, iban_normal
 from apps.bank.dienst import BankFehler
 from apps.bank.models import Umsatz
 from apps.spenden.models import Spende
@@ -47,18 +47,155 @@ def nach_namen(text: str, grenze: int = 10) -> list[Adresse]:
     return list(adressen[:grenze])
 
 
+def nach_paar(text: str, grenze: int = 10) -> list[Adresse]:
+    """Für Gemeinschaftskonten: Der Umsatz nennt zwei Personen („Irena und Horst Mustermann“,
+    „Horst Mustermann Irena Schmidt“), im Adressbuch steht nur eine davon – oder umgekehrt. Es
+    genügt, wenn ein Wort der Nachname ist und ein anderes im Vornamen vorkommt."""
+    woerter = [w for w in re.split(r"[\s,;.&+]+", text) if len(w) >= 3 and w.lower() != "und"][:8]
+    if len(woerter) < 2:
+        return []
+    treffer = Q()
+    for nachname in woerter:
+        vornamen = Q()
+        for wort in woerter:
+            if wort != nachname:
+                vornamen |= Q(vorname__icontains=wort)
+        treffer |= Q(nachname__iexact=nachname) & vornamen
+    return list(Adresse.objects.filter(treffer, art=Adresse.Art.PERSON)[:grenze])
+
+
 def vorschlaege(umsatz: Umsatz) -> list[Adresse]:
-    """Wer es sein könnte: zuerst, wem frühere Umsätze von derselben IBAN zugeordnet wurden,
-    dann Adressen mit passendem Namen."""
+    """Wer es sein könnte, das Sicherste zuerst: wessen IBAN im Adressbuch steht, wem frühere
+    Umsätze von derselben IBAN zugeordnet wurden, dann Adressen mit passendem Namen (bei einer PLZ
+    im Verwendungszweck die mit dieser PLZ vorn). Jede Adresse trägt ``grund`` (warum sie
+    vorgeschlagen wird) und ``spenden_bisher``."""
     gefunden: dict[int, Adresse] = {}
-    if umsatz.iban:
+
+    def dazu(adresse, grund):
+        if adresse.pk not in gefunden:
+            adresse.grund = grund
+            gefunden[adresse.pk] = adresse
+
+    iban = iban_normal(umsatz.iban)
+    if iban:
+        for a in Adresse.objects.filter(bank__iban=iban)[:10]:
+            dazu(a, "gleiche IBAN im Adressbuch")
         fruehere = (Umsatz.objects.filter(iban=umsatz.iban, spende__isnull=False)
                     .exclude(pk=umsatz.pk).select_related("spende__adresse")[:20])  # fmt: skip
         for u in fruehere:
-            gefunden.setdefault(u.spende.adresse_id, u.spende.adresse)
-    for adresse in nach_namen(umsatz.name):
-        gefunden.setdefault(adresse.pk, adresse)
+            dazu(u.spende.adresse, "frühere Spende von diesem Konto")
+    plz = (anschrift_im_zweck(umsatz.zweck) or {}).get("plz")
+    namen = nach_namen(umsatz.name)
+    for a in sorted(namen, key=lambda a: a.plz != plz) if plz else namen:
+        # „Horst Mustermann“ im Umsatz, „Irena und Horst Mustermann“ im Adressbuch: dieselben
+        # Spender – die Bestätigung geht an die Adresse, wie sie im Adressbuch steht
+        paar = len(a.name.split()) > len(umsatz.name.replace(",", " ").split())
+        dazu(a, ("Name steht in dieser Adresse (mehrere Personen)" if paar else "gleicher Name")
+             + (" und PLZ" if plz and a.plz == plz else ""))  # fmt: skip
+    for a in nach_paar(umsatz.name):
+        dazu(a, "eine der Personen aus dem Umsatz")
+    zahl = dict(Spende.objects.filter(adresse__in=gefunden).values_list("adresse")
+                .annotate(n=Count("pk")))  # fmt: skip
+    for a in gefunden.values():
+        a.spenden_bisher = zahl.get(a.pk, 0)
     return list(gefunden.values())
+
+
+# --- Vermutlich eine Spende? ------------------------------------------------------------------
+
+
+def mit_vermutung(umsaetze):
+    """Ergänzt ``vermutlich``: ein Eingang, bei dem „Spende“ im Verwendungszweck steht oder von
+    dessen Konto schon einmal gespendet wurde (frühere Zuordnung oder IBAN eines Spenders im
+    Adressbuch). Die IBAN allein genügt nicht – eine Gutschrift von jemandem, an den die Tafel
+    schon überwiesen hat, ist noch keine Spende. Nur ein Hinweis; übernommen wird nie von selbst."""
+    schon_von_dort = Umsatz.objects.filter(iban=OuterRef("iban"), spende__isnull=False).exclude(
+        pk=OuterRef("pk")
+    )
+    spender = Adresse.objects.filter(bank__iban=OuterRef("iban"), spenden__isnull=False)
+    return umsaetze.annotate(
+        schon_gespendet=Case(
+            When(~Q(iban=""), then=Exists(schon_von_dort) | Exists(spender)),
+            default=Value(False), output_field=BooleanField(),
+        ),
+        vermutlich=Case(
+            When(Q(betrag__gt=0) & (Q(zweck__icontains="spende") | Q(schon_gespendet=True)),
+                 then=Value(True)),
+            default=Value(False), output_field=BooleanField(),
+        ),
+    )  # fmt: skip
+
+
+# --- Anschrift im Verwendungszweck ------------------------------------------------------------
+
+_BUCHSTABEN = r"A-Za-zÄÖÜäöüß"
+_WORT = rf"[{_BUCHSTABEN}.\-]+"
+PLZ_ORT = re.compile(rf"(?<!\d)(\d{{5}})\s+([{_BUCHSTABEN}]{_WORT}(?: {_WORT}){{0,3}})")
+_ENDUNG = (r"(?:str\.?|straße|strasse|weg|platz|allee|gasse|ring|damm|ufer|hof|chaussee|pfad|"
+           r"steig|wall|markt|berg|garten|feld|kamp|busch|höhe|hoehe|grund|tal)")  # fmt: skip
+# ein oder zwei Wörter, das letzte endet wie eine Straße, dahinter die Hausnummer
+STRASSE = re.compile(
+    rf"((?:{_WORT} )?[{_BUCHSTABEN}.\-]*{_ENDUNG})\s*(\d{{1,4}}\s?[a-zA-Z]?)(?![a-zA-Z0-9])",
+    re.IGNORECASE,
+)
+_KEIN_ORT = re.compile(
+    r"\b(spende|spenden\w*|bescheinigung|quittung|danke|dank|bitte|iban|bic|vom|von|und)\b.*$",
+    re.IGNORECASE,
+)
+_ALLEIN = re.compile(rf"^{_ENDUNG}$", re.IGNORECASE)
+
+
+def _schoen(text: str) -> str:
+    text = " ".join(text.split()).strip(" ,.;:-")
+    return text.title() if text.isupper() else text
+
+
+def anschrift_im_zweck(zweck: str) -> dict | None:
+    """Sucht im Verwendungszweck eine Anschrift (Spender schreiben oft dazu, wohin die
+    Bescheinigung soll). Liefert ``{"strasse", "plz", "ort"}`` oder None; ohne PLZ mit Ort gilt
+    nichts als Anschrift. Nur ein Vorschlag zum Prüfen – Banken kürzen und schreiben groß."""
+    text = " ".join((zweck or "").split())
+    treffer = PLZ_ORT.search(text)
+    if not treffer:
+        return None
+    ort = _schoen(_KEIN_ORT.sub("", treffer.group(2)))
+    if len(ort) < 2 or not (ort[0].isupper() or text.isupper()):
+        return None
+    strasse = ""
+    funde = list(STRASSE.finditer(text[: treffer.start()])) or list(STRASSE.finditer(text))
+    if funde:
+        name, nummer = funde[-1].group(1), funde[-1].group(2)
+        woerter = name.split()
+        # „Musterweg“ steht für sich; „Am Markt“ oder „Lange Straße“ brauchen das Wort davor
+        if len(woerter) == 2 and not _ALLEIN.match(woerter[1]):
+            name = woerter[1]
+        strasse = _schoen(f"{name} {nummer}")
+    return {"strasse": strasse[:200], "plz": treffer.group(1), "ort": ort[:100]}
+
+
+def _strasse_normal(text: str) -> str:
+    text = re.sub(r"stra(ß|ss)e|str\.", "str", (text or "").lower())
+    return re.sub(r"[^a-z0-9äöüß]", "", text)
+
+
+def anschrift_weicht_ab(adresse: Adresse, gefunden: dict | None) -> bool:
+    """Ob die Anschrift aus dem Verwendungszweck etwas anderes sagt als das Adressbuch."""
+    if not gefunden:
+        return False
+    if gefunden["plz"] != (adresse.plz or "").strip():
+        return True
+    return bool(gefunden["strasse"]) and (
+        _strasse_normal(gefunden["strasse"]) != _strasse_normal(adresse.strasse)
+    )
+
+
+def anschrift_setzen(adresse: Adresse, angaben: dict, wer: str) -> None:
+    """Trägt die geprüfte Anschrift aus dem Verwendungszweck ins Adressbuch ein."""
+    adresse.strasse = angaben.get("strasse", "").strip()[:200] or adresse.strasse
+    adresse.plz = angaben.get("plz", "").strip()[:10] or adresse.plz
+    adresse.ort = angaben.get("ort", "").strip()[:100] or adresse.ort
+    adresse.geaendert_am, adresse.geaendert_von = timezone.now(), wer[:150]
+    adresse.save()
 
 
 def aehnliche(umsatz: Umsatz, adresse: Adresse) -> list[Spende]:

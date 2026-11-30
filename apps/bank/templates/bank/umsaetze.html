@@ -20,6 +20,11 @@
         <option value="ein"{% if filter.richtung == "ein" %} selected{% endif %}>Eingänge</option>
         <option value="aus"{% if filter.richtung == "aus" %} selected{% endif %}>Ausgänge</option>
       </select></div>
+    <div class="filter-feld"><label for="vermutlich">Vermutlich Spende</label>
+      <select name="vermutlich" id="vermutlich" onchange="this.form.submit()">
+        <option value="">alle</option>
+        <option value="1"{% if filter.vermutlich %} selected{% endif %}>nur vermutliche Spenden</option>
+      </select></div>
     <div class="filter-feld"><label for="von">Von</label>
       <input type="date" name="von" id="von" value="{{ filter.von|date:'Y-m-d' }}"></div>
     <div class="filter-feld"><label for="bis">Bis</label>
@@ -41,7 +46,7 @@
         <td data-titel="Datum" class="ohne-umbruch">{{ u.datum|date:"d.m.Y" }}</td>
         <td data-titel="Konto">{{ u.konto_name|default:"–" }}</td>
         <td data-titel="Auftraggeber / Empfänger">{{ u.name|default:"–" }}</td>
-        <td data-titel="Verwendungszweck">{{ u.zweck }}</td>
+        <td data-titel="Verwendungszweck">{{ u.zweck }}{% if u.vermutlich and u.stand == "offen" %}<br><span class="marke-ok" title="Hinweis, keine Entscheidung">vermutlich Spende</span> <span class="leise">{% if u.schon_gespendet %}von diesem Konto wurde schon gespendet{% else %}„Spende“ im Verwendungszweck{% endif %}</span>{% endif %}</td>
         <td data-titel="Betrag" class="zahl ohne-umbruch">{{ u.betrag|floatformat:2 }} €</td>
         <td data-titel="Stand"><span class="{% if u.stand == 'spende' %}marke-ok{% elif u.stand == 'offen' %}marke-warnung{% else %}marke-neutral{% endif %}">{{ u.get_stand_display }}</span>{% if u.stand == "spende" %}{% if u.spende_id %} <a href="{% url 'spenden:bearbeiten' u.spende_id %}">{{ u.spende.adresse.name }}</a>{% else %} <span class="leise">(Spende inzwischen gelöscht)</span>{% endif %}{% endif %}{% if u.bearbeitet_von %}<br><span class="leise">{{ u.bearbeitet_von }}, {{ u.bearbeitet_am|date:"d.m.Y" }}</span>{% endif %}</td>
         <td>{% if darf_spende and u.eingang %}{% if u.stand != "spende" or not u.spende_id %}<a class="knopf knopf-klein" href="{% url 'bank:spende' u.pk %}">Als Spende</a> {% else %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:loesen' u.pk %}">Zuordnung ändern</a>{% endif %}{% endif %}
