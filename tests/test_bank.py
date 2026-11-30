@@ -783,6 +783,13 @@ def test_anschrift_im_verwendungszweck():
         lesen("Bescheinigung an: Am Markt 3, 54321 Bad Beispiel bitte")["strasse"] == "Am Markt 3"
     )
     assert lesen("Spende November") is None and lesen("Rechnung 12345 vom 3.11.") is None
+    # mit Kommas getrennt: der Abschnitt vor der PLZ ist die Straße, vollständig
+    assert lesen("Spende 2026, Erika Beispiel, Erstes Musterfeld 3, 12345 Musterstadt") == {
+        "strasse": "Erstes Musterfeld 3", "plz": "12345", "ort": "Musterstadt"}  # fmt: skip
+    # ohne Kommas: Vorsätze wie „Erstes“, „Alte“, „Zum“ gehören zum Straßennamen, Namen nicht
+    assert lesen("Spende Erstes Musterfeld 3 12345 Musterstadt")["strasse"] == "Erstes Musterfeld 3"
+    assert lesen("Erika Beispiel Zum Mustertal 9 12345 Musterstadt")["strasse"] == "Zum Mustertal 9"
+    assert lesen("Erika Beispiel Musterfeld 3 12345 Musterstadt")["strasse"] == "Musterfeld 3"
     a = Adresse(strasse="Musterweg 12 a", plz="12345", ort="Musterstadt")
     gleich = {"strasse": "Musterweg 12A", "plz": "12345", "ort": "Musterstadt"}
     assert not bankspenden.anschrift_weicht_ab(a, gleich)
@@ -791,6 +798,12 @@ def test_anschrift_im_verwendungszweck():
     assert bankspenden.anschrift_weicht_ab(a, gleich | {"strasse": "Hauptstr. 5"})
     a.strasse = "Hauptstraße 5"
     assert not bankspenden.anschrift_weicht_ab(a, gleich | {"strasse": "Hauptstr. 5"})
+    # dieselbe Straße, einmal mit, einmal ohne Vorsatz: keine Rückfrage
+    a.strasse = "Musterfeld 3"
+    assert not bankspenden.anschrift_weicht_ab(a, gleich | {"strasse": "Erstes Musterfeld 3"})
+    a.strasse = "Erstes Musterfeld 3"
+    assert not bankspenden.anschrift_weicht_ab(a, gleich | {"strasse": "Musterfeld 3"})
+    assert bankspenden.anschrift_weicht_ab(a, gleich | {"strasse": "Zweites Musterfeld 3"})
 
 
 def test_vorschlag_ueber_iban_und_vermutliche_spenden(kasse, buchungen, recht_geben):
