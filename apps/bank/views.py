@@ -313,6 +313,8 @@ def umsaetze(request):
     return render(request, "bank/umsaetze.html", {
         "seite": seite, "filter": f, "staende": Umsatz.Stand.choices,
         "zeilen_wahl": ZEILEN_WAHL, "kopf": _konten_kopf(f),
+        "eindeutige": len(bankspenden.eindeutige(200))
+        if rollen.hat_recht(request.user, "spenden.erfassen") else 0,
         "summe": summen["s"] or 0, "eingaenge": summen["ein"] or 0, "ausgaenge": summen["aus"] or 0,
         "export": abfrage.urlencode(),
         "offen": Umsatz.objects.filter(stand=Umsatz.Stand.OFFEN).count(),
@@ -349,6 +351,26 @@ def umsatz(request, pk):
     if not zurueck.startswith(reverse("bank:umsaetze")):
         zurueck = reverse("bank:umsaetze")
     return redirect(zurueck)
+
+
+@never_cache
+@mit_umsaetzen
+@rollen.recht_erforderlich("spenden.erfassen")
+def eindeutige(request):
+    """Alle eindeutigen Spenden auf einmal: erst die Liste ansehen, dann die angehakten
+    übernehmen (ADR 0194)."""
+    paare = bankspenden.eindeutige()
+    if request.method == "POST":
+        gewaehlt = {int(w) for w in request.POST.getlist("umsatz") if w.isdigit()}
+        anzahl = bankspenden.eindeutige_uebernehmen(
+            [u for u, _ in paare if u.pk in gewaehlt], _wer(request)
+        )
+        messages.success(request, f"{anzahl} Spende{'n' if anzahl != 1 else ''} übernommen.")
+        return redirect("bank:eindeutige" if bankspenden.eindeutige(1) else "bank:umsaetze")
+    return render(request, "bank/eindeutige.html", {
+        "paare": paare, "summe": sum((u.betrag for u, _ in paare), 0),
+        "automatisch": BankEinstellungen.laden().eindeutige_automatisch,
+    })  # fmt: skip
 
 
 @never_cache

@@ -293,3 +293,118 @@ def loesen(umsatz: Umsatz, benutzer, spende_loeschen: bool) -> Spende | None:
                             recht="spenden.erfassen")  # fmt: skip
         return None
     return spende
+
+
+# --- Eindeutige Spenden: gesammelt oder von selbst übernehmen (ADR 0194) -----------------------
+
+AUTOMATISCH = "automatisch"
+
+
+def nach_anschrift(umsatz: Umsatz, gefunden: dict | None) -> Adresse | None:
+    """Die eine Adresse im Adressbuch, die an der Anschrift aus dem Verwendungszweck wohnt und
+    deren Name im Umsatz vorkommt (Auftraggeber oder Verwendungszweck) – sonst None."""
+    if not gefunden:
+        return None
+    text = f"{umsatz.name} {umsatz.zweck}".lower()
+    treffer = []
+    for a in Adresse.objects.filter(plz=gefunden["plz"])[:200]:
+        if gefunden["strasse"] and _strasse_normal(a.strasse) != _strasse_normal(
+            gefunden["strasse"]
+        ):
+            continue
+        name = (a.nachname if a.art == Adresse.Art.PERSON else a.organisation).strip().lower()
+        if len(name) >= 3 and name in text:
+            treffer.append(a)
+    return treffer[0] if len(treffer) == 1 else None
+
+
+def eindeutig(umsatz: Umsatz) -> Adresse | None:
+    """Der Spender, wenn an diesem Eingang nichts zu entscheiden ist – sonst None.
+
+    Wer es ist, muss feststehen: Im Verwendungszweck steht eine Anschrift, an der genau eine
+    Adresse mit passendem Namen wohnt (sie geht vor – dorthin soll die Bestätigung); oder die IBAN
+    gehört zu genau einer Adresse (IBAN im Adressbuch, frühere Zuordnungen von diesem Konto –
+    so lernt bintafeln die Zahler); oder der Name passt auf genau eine Adresse, die schon
+    gespendet hat.
+    Dass es eine Spende ist, muss feststehen: „Spende“ steht im Verwendungszweck (in jeder
+    Schreibweise, auch „Spendenabo“, „monatliche Spende“), oder die Adresse hat schon gespendet.
+    Die IBAN allein genügt nicht.
+    Nicht eindeutig sind: Sammellastschriften, eine andere Anschrift im Verwendungszweck ohne
+    passende Adresse, eine ähnliche schon vorhandene Spende, und ein Konto, dessen Eingänge schon
+    einmal als „keine Spende“ übergangen wurden (außer „Spende“ steht ausdrücklich da)."""
+    from apps.bank import sammel
+
+    if umsatz.stand != Umsatz.Stand.OFFEN or umsatz.betrag <= 0:
+        return None
+    if sammel.anzahl(umsatz) is not None:
+        return None
+    wort = "spende" in (umsatz.zweck or "").lower()
+    iban = iban_normal(umsatz.iban)
+    im_zweck = anschrift_im_zweck(umsatz.zweck)
+    adresse, ueber_namen = nach_anschrift(umsatz, im_zweck), False
+    if adresse is None and iban:
+        adressen = set(Adresse.objects.filter(bank__iban=iban).values_list("pk", flat=True))
+        adressen |= set(
+            Umsatz.objects.filter(iban=umsatz.iban, spende__isnull=False)
+            .exclude(pk=umsatz.pk).values_list("spende__adresse", flat=True)
+        )  # fmt: skip
+        if len(adressen) > 1:
+            return None
+        adresse = Adresse.objects.get(pk=adressen.pop()) if adressen else None
+    if adresse is None:
+        namen = nach_namen(umsatz.name, 2)
+        if len(namen) != 1:
+            return None
+        adresse, ueber_namen = namen[0], True
+    gespendet = adresse.spenden.exists()
+    if not (gespendet if ueber_namen else wort or gespendet):
+        return None
+    if (
+        not wort
+        and iban
+        and Umsatz.objects.filter(iban=umsatz.iban, stand=Umsatz.Stand.UEBERGANGEN).exists()
+    ):
+        return None
+    if aehnliche(umsatz, adresse):
+        return None
+    if anschrift_weicht_ab(adresse, im_zweck):
+        return None
+    return adresse
+
+
+def eindeutige(grenze: int = 500) -> list[tuple[Umsatz, Adresse]]:
+    """Alle offenen Eingänge, die sich ohne Entscheidung zuordnen lassen, mit ihrem Spender."""
+    # nur Eingänge, bei denen es einen Anhaltspunkt gibt – das spart die Einzelprüfung der übrigen
+    bekannt = (
+        Q(zweck__icontains="spende")
+        | Exists(Adresse.objects.filter(bank__iban=OuterRef("iban")).exclude(bank__iban=""))
+        | Exists(
+            Umsatz.objects.filter(iban=OuterRef("iban"), spende__isnull=False).exclude(iban="")
+        )
+    )
+    offen = Umsatz.objects.filter(bekannt, stand=Umsatz.Stand.OFFEN, betrag__gt=0)
+    paare = []
+    for umsatz in offen.order_by("datum", "pk")[: grenze * 4]:
+        adresse = eindeutig(umsatz)
+        if adresse is not None:
+            paare.append((umsatz, adresse))
+            if len(paare) >= grenze:
+                break
+    return paare
+
+
+def eindeutige_uebernehmen(umsaetze, wer: str) -> int:
+    """Übernimmt die genannten Umsätze als Spenden – jeden nur, wenn er in diesem Augenblick noch
+    eindeutig ist. Zwei gleiche Eingänge desselben Spenders am selben Tag sind zwei Spenden.
+    Liefert die Zahl der angelegten Spenden."""
+    anzahl = 0
+    for umsatz in umsaetze:
+        adresse = eindeutig(umsatz)
+        if adresse is None:
+            continue
+        try:
+            uebernehmen(umsatz, adresse, wer)
+        except BankFehler:
+            continue
+        anzahl += 1
+    return anzahl
