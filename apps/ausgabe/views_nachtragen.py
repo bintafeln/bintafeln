@@ -29,13 +29,27 @@ def _auswahl(request, daten):
         datum = dt.date.fromisoformat(daten.get("datum", ""))
     except ValueError:
         datum = heute
-    waehlbar = stellen_wahl.waehlbar(request.user)
+    waehlbar = _stellen(request.user)
     pk = daten.get("stelle", "")
     stelle = next((s for s in waehlbar if str(s.pk) == pk), None)
     if stelle is None:
         aktuelle = stellen_wahl.aktuelle(request.user)
         stelle = aktuelle if aktuelle in waehlbar else (waehlbar[0] if waehlbar else None)
     return datum, stelle, waehlbar
+
+
+def _stellen(benutzer):
+    """Zur Wahl stehende Ausgabestellen. Wer jeden Tag nachtragen darf, bekommt auch alle
+    geschlossenen – eine Abholung dort lässt sich sonst nach drei Monaten nicht mehr nachtragen."""
+    waehlbar = stellen_wahl.waehlbar(benutzer)
+    if nachtragen.alle_tage(benutzer) and not benutzer.stelle_id:
+        from apps.kunden import zugang
+        from apps.kunden.models import Ausgabestelle
+
+        eigene = zugang.stellen(benutzer)
+        alle = eigene if eigene is not None else Ausgabestelle.objects.order_by("name")
+        waehlbar += [s for s in alle if s not in waehlbar]
+    return waehlbar
 
 
 def _betrag(text, vorgabe):

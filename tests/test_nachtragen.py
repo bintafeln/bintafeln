@@ -206,3 +206,24 @@ def test_migration_stellt_uebernommene_abholungen_richtig(gewechselt):
     am_einlass.refresh_from_db()
     danach.refresh_from_db()
     assert am_einlass.ausgabestelle == nord and danach.ausgabestelle == nord
+
+
+def test_admin_traegt_an_jeder_auch_lange_geschlossenen_stelle_nach(chefin, ausgabe_konto, tafel):
+    mitte, nord, haushalte = tafel
+    alt = Ausgabestelle.objects.create(name="Altstadt", aktiv=False,
+                                       schliesst_am=HEUTE - dt.timedelta(days=400))  # fmt: skip
+    tag = HEUTE - dt.timedelta(days=420)
+    html = chefin.get(SEITE, {"datum": tag.isoformat(), "stelle": alt.pk}).content.decode()
+    assert "Altstadt (geschlossen)" in html
+    chefin.post(SEITE, {"datum": tag.isoformat(), "stelle": alt.pk, "einzeln": "1",
+                        "kundennummer": "00002", "betrag": "1,00"})  # fmt: skip
+    assert Abholung.objects.get(haushalt=haushalte["00002"], datum=tag).ausgabestelle == alt
+    # ohne das Recht für alle Tage steht die lange geschlossene Stelle nicht zur Wahl
+    assert "Altstadt" not in ausgabe_konto.get(SEITE).content.decode()
+
+
+@pytest.fixture
+def ausgabe_konto(admin, benutzer_mit_rolle, anmelden):
+    from django.test import Client
+
+    return anmelden(Client(), benutzer_mit_rolle("theke2", "Ausgabe"))

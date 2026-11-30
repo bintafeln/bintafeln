@@ -9,7 +9,7 @@
     <input type="date" name="datum" id="datum" value="{{ datum|date:'Y-m-d' }}" max="{{ heute|date:'Y-m-d' }}"{% if fruehester %} min="{{ fruehester|date:'Y-m-d' }}"{% endif %}>
     <label for="stelle">Ausgabestelle</label>
     <select name="stelle" id="stelle">
-      {% for s in stellen %}<option value="{{ s.pk }}"{% if s == stelle %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+      {% for s in stellen %}<option value="{{ s.pk }}"{% if s == stelle %} selected{% endif %}>{{ s.name }}{% if not s.aktiv %} (geschlossen){% endif %}</option>{% endfor %}
     </select>
     <button type="submit" class="knopf">Anzeigen</button>
   </form>
@@ -28,7 +28,7 @@
     <input type="text" name="betrag" id="betrag" inputmode="decimal" class="betrag" placeholder="Beitrag">
     <button type="submit" class="knopf">Nachtragen</button>
   </form>
-  <p class="hinweis">Ohne Betrag gilt der Beitrag des Haushalts an dem Tag. Auch für Kunden anderer Kundengruppen.</p>
+  <p class="hinweis">Ohne Betrag gilt der Beitrag des Haushalts an dem Tag. Auch für Kunden anderer Kundengruppen und anderer Ausgabestellen: Die Abholung zählt an der oben gewählten Ausgabestelle.</p>
 
   <h2>Kunden, die am {{ datum|date:"d.m.Y" }} in {{ stelle.name }} dran waren</h2>
   {% if zeilen %}
