@@ -4,6 +4,7 @@ from django.core.paginator import Paginator
 from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
@@ -53,9 +54,18 @@ def zugang_neu(request):
     })  # fmt: skip
 
 
+LANGE_SEKUNDEN = 120  # ab dann der Hinweis, dass der Abruf ungewöhnlich lange dauert
+
+
 def _zugang_seite(request, zugang, s, **mehr):
     aktiv = s["stand"] in dienst.AKTIV
+    letzter = zugang.abrufe.first()
+    sekunden = 0
+    if aktiv and letzter and letzter.stand == Abruf.Stand.LAEUFT:
+        sekunden = int((timezone.now() - letzter.gestartet_am).total_seconds())
     return {
+        "letzter": letzter, "lange": sekunden > LANGE_SEKUNDEN,
+        "seit": f"{sekunden // 60}:{sekunden % 60:02d} min" if sekunden else "",
         "zugang": zugang, "s": s, "aktiv": aktiv, "verfuegbar": dienst.verfuegbar(),
         "pin_form": PinForm(zugang=zugang),
         "abrufe": zugang.abrufe.all()[:10],
@@ -144,7 +154,8 @@ def zugang_stand(request, pk):
         except BankFehler as fehler:
             messages.error(request, str(fehler))
     s = ablauf.fortschreiben(eigener)
-    return render(request, "bank/_stand.html", _zugang_seite(request, eigener, s))
+    return render(request, "bank/_stand.html",
+                  _zugang_seite(request, eigener, s, nachladen=True))  # fmt: skip
 
 
 # --- Die Umsätze der gewählten Konten ---------------------------------------------------------

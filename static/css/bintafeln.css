@@ -2730,3 +2730,11 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
 :root[data-nacht] .geburtstagsbrief-dialog { border-color: #b85c80; }
 :root[data-nacht] .geburtstagsbrief-dialog::backdrop { background: rgba(0, 0, 0, .65); }
 :root[data-nacht] .gb-umschlag svg, :root[data-nacht] .gb-konfetti { filter: brightness(.82); }
+
+/* Bankzugang: sichtbar, dass gerade mit der Bank gesprochen wird */
+.bank-laeuft { border: 2px solid var(--akzent); border-radius: .5rem; padding: .25rem 1rem; margin-bottom: 1rem; }
+.bank-balken { height: .5rem; border-radius: .25rem; background: var(--flaeche-2); overflow: hidden; }
+.bank-balken span { display: block; width: 35%; height: 100%; border-radius: .25rem; background: var(--akzent);
+  animation: bank-balken 1.4s ease-in-out infinite alternate; }
+@keyframes bank-balken { from { transform: translateX(-20%); } to { transform: translateX(205%); } }
+@media (prefers-reduced-motion: reduce) { .bank-balken span { animation: none; width: 100%; opacity: .5; } }

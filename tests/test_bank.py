@@ -638,3 +638,31 @@ def test_dienst_aus_der_oberflaeche_schalten(kasse, admin, anmelden, settings, t
     # die Einstellungen selbst speichern weiter wie bisher
     kasse.post(seite, {"tage_zurueck": 45, "nachts_um": 4, "aufbewahren_monate": 12})
     assert BankEinstellungen.laden().tage_zurueck == 45
+
+
+def test_seite_zeigt_was_gerade_laeuft_und_das_ergebnis(kasse, bank):
+    zugang = _eingerichtet(kasse, bank)
+    seite = reverse("bank:zugang", args=[zugang.pk])
+    stand = reverse("bank:zugang_stand", args=[zugang.pk])
+    kasse.post(seite, {"aktion": "abrufen", "pin": PIN})
+    # der Abruf läuft noch: Schritt, Dauer und Abbrechen sind zu sehen, die Anzeige lädt nach
+    bank.setzen(zugang.kennung, stand="laeuft", art="abrufen", schritt="Hole Umsätze …")
+    Abruf.objects.update(gestartet_am=timezone.now() - dt.timedelta(seconds=75))
+    html = kasse.get(seite).content.decode()
+    assert "spricht gerade mit der Bank" in html and "Hole Umsätze …" in html
+    assert "läuft seit 1:15 min" in html and "Abbrechen" in html and "every 2s" in html
+    assert "länger als üblich" not in html
+    Abruf.objects.update(gestartet_am=timezone.now() - dt.timedelta(minutes=5))
+    assert "länger als üblich" in kasse.get(stand).content.decode()
+    # fertig: das Nachladen meldet das Ergebnis und erneuert auch die Liste der Abrufe
+    bank.setzen(zugang.kennung, stand="fertig", art="abrufen",
+                ergebnis={"umsaetze": bank.umsaetze})  # fmt: skip
+    html = kasse.get(stand).content.decode()
+    assert "2 neue Umsätze" in html and "Zu den Kontoumsätzen" in html
+    assert 'id="bank-abrufe" hx-swap-oob="true"' in html and "eingelesen" in html
+    assert "every 2s" not in html and "spricht gerade" not in html
+    # abgebrochen und fehlgeschlagen stehen ebenfalls da
+    Abruf.objects.update(stand="abgebrochen")
+    assert "wurde abgebrochen" in kasse.get(seite).content.decode()
+    Abruf.objects.update(stand="fehler", meldung="Die Bank antwortet nicht.")
+    assert "fehlgeschlagen: Die Bank antwortet nicht." in kasse.get(seite).content.decode()

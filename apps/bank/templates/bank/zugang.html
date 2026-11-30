@@ -60,20 +60,7 @@
     </form>
   </details>
 
-  {% if abrufe %}
-  <h2>Bisherige Abrufe</h2>
-  <div class="tabelle-rahmen">
-    <table class="tabelle">
-      <thead><tr><th>Abgerufen</th><th>Umsätze ab</th><th>Ergebnis</th><th class="zahl">Neu</th><th class="zahl">Schon da</th></tr></thead>
-      <tbody>{% for a in abrufe %}
-        <tr><td>{{ a.gestartet_am|date:"d.m.Y, H:i" }}{% if a.allein %} <span class="leise">(automatisch)</span>{% endif %}</td>
-          <td>{{ a.ab|date:"d.m.Y" }}</td>
-          <td><span class="{% if a.stand == 'eingelesen' %}marke-ok{% elif a.stand == 'fehler' or a.stand == 'freigabe' %}marke-warnung{% else %}marke-neutral{% endif %}">{{ a.get_stand_display }}</span>{% if a.meldung %} <span class="leise">{{ a.meldung }}</span>{% endif %}</td>
-          <td class="zahl">{{ a.neu }}</td><td class="zahl">{{ a.doppelt }}</td></tr>
-      {% endfor %}</tbody>
-    </table>
-  </div>
-  {% endif %}
+  <div id="bank-abrufe">{% include "bank/_abrufe.html" %}</div>
 
   <form method="post" class="aktionsleiste">
     {% csrf_token %}
