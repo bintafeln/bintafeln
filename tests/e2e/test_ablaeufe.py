@@ -1663,6 +1663,34 @@ def test_aufnahme_angehoerige_ohne_leere_zeilen(angemeldet, admin):
     expect(seite.locator("input[value=Lina]")).to_be_visible()
 
 
+def test_aufnahme_speichert_sofort_auch_vor_zurueck(angemeldet, admin):
+    """Aufnahme-Assistent: Eine Änderung ist ohne „Weiter“ gespeichert – wer „Zurück“ drückt und
+    wiederkommt, findet sie wieder."""
+    from apps.antraege.models import Antrag
+
+    a = Antrag.objects.create(
+        vorname="Erika", nachname="Beispiel", geburtsdatum=dt.date(1980, 2, 3)
+    )
+    seite = angemeldet(admin)
+    seite.goto(reverse("antraege:aufnahme", args=[a.pk]))
+    seite.get_by_role("button", name="Weiter", exact=True).click()  # neuer Kunde
+    seite.get_by_role("button", name="Weiter", exact=True).click()  # Daten abgleichen
+    expect(seite.get_by_role("heading", name="3. Angehörige")).to_be_visible()
+    seite.get_by_role("button", name="Weitere Person hinzufügen").click()
+    seite.locator(".person-karte:visible").first.get_by_label("Vorname").fill("Lina")
+    expect(seite.locator("#aufnahme-gespeichert")).to_be_visible()  # „✓ gespeichert“
+    seite.get_by_role("link", name="← Zurück").click()
+    expect(seite.get_by_role("heading", name="2. Daten abgleichen")).to_be_visible()
+    seite.get_by_role("button", name="Weiter", exact=True).click()
+    expect(seite.locator("input[value=Lina]")).to_be_visible()
+    # auch getippt und gleich „Zurück“, ohne die Wartezeit abzuwarten
+    seite.locator("input[value=Lina]").fill("Linda")
+    seite.get_by_role("link", name="← Zurück").click()
+    expect(seite.get_by_role("heading", name="2. Daten abgleichen")).to_be_visible()
+    seite.goto(reverse("antraege:aufnahme_schritt", args=[a.pk, "personen"]))
+    expect(seite.locator("input[value=Linda]")).to_be_visible()
+
+
 def test_foto_wird_sofort_gespeichert(angemeldet, admin):
     """Foto eines Nachweises: Nach der Aufnahme geht das Formular von selbst ab (kein Knopf
     „speichern“), und das Feld bleibt für die nächste Seite offen."""
