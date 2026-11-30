@@ -155,6 +155,16 @@ def _befehl(auftrag: Auftrag, programm: str, *argumente: str, pinfile: Path | No
             if offen.rstrip().endswith(FRAGE):
                 beantwortet = len(text)
                 titel = _titel(offen)
+                if "ertificate" in titel:
+                    # Erste Verbindung zu dieser Bank: AqBanking zeigt das Zertifikat und fragt.
+                    # Angenommen wird nur eines, das AqBanking selbst für gültig erklärt („-A“
+                    # täte dasselbe, wirkt aber nur ohne Rückfragen).
+                    if "The certificate is valid" not in offen:
+                        os.write(haupt, b"2\n")
+                        raise Hinweis("Das Zertifikat der Bank ist nicht gültig; nicht verbunden.")
+                    os.write(haupt, b"1\n")
+                    zuletzt = time.monotonic()
+                    continue
                 if "Approval" not in titel and "Approval" not in offen and "approval" not in offen:
                     raise Hinweis(f"Unerwartete Rückfrage des Banking-Programms: {titel or '?'}")
                 if auftrag.allein:
