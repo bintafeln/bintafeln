@@ -1579,10 +1579,13 @@ a.fd-ich { font-weight: 600; text-decoration: underline dotted; }
 .krank-melden summary.knopf-vorlage::-webkit-details-marker { display: none; }
 .krank-melden summary.knopf-vorlage:hover { background: var(--erfolg); border-style: solid; }
 .krank-melden[open] summary.knopf-vorlage { margin-bottom: .5rem; }
-/* Aufgeklappt steht der Speichern-Knopf gleich neben „Abwesend melden“ und blinkt ruhig, bis
-   gespeichert ist – der Knopf unter dem Formular bleibt. */
-.abwesend-melden[open] > summary.knopf-vorlage { display: inline-flex; margin-right: .5rem; }
-.speichern-blinkt { margin: 0 .5rem .5rem 0; vertical-align: top; animation: speichern-blinken 1.6s ease-in-out infinite; }
+/* Aufgeklappt steht der Speichern-Knopf in derselben Zeile rechts neben „Abwesend melden“ und
+   blinkt ruhig, bis gespeichert ist. Beide fließen nebeneinander; das Formular beginnt darunter. */
+.abwesend-melden[open] > summary.knopf-vorlage { float: left; margin: 0 .5rem .5rem 0; }
+.abwesend-melden[open] > .speichern-blinkt { float: left; margin: 0 0 .5rem; }
+.abwesend-melden[open] > form { clear: both; }
+.abwesend-melden[open]::after { content: ""; display: block; clear: both; }
+.speichern-blinkt { animation: speichern-blinken 1.6s ease-in-out infinite; }
 @keyframes speichern-blinken { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .speichern-blinkt { animation: none; } }
 /* „Abwesend melden“ wird oft gebraucht: fester Rahmen in der Farbe der Tafel */

@@ -44,7 +44,7 @@
   {% if krankmeldung %}
   <details class="krank-melden abwesend-melden">
     <summary class="knopf knopf-vorlage"><span aria-hidden="true">🤒 </span>Abwesend melden</summary>
-    {# Derselbe Speichern-Knopf noch einmal gleich neben „Abwesend melden“, damit ihn niemand übersieht #}
+    {# Der Speichern-Knopf steht gleich neben „Abwesend melden“, damit ihn niemand übersieht #}
     <button type="submit" form="krank-form" class="knopf speichern-blinkt">Abwesenheit speichern</button>
     {% if notiz_htmx %}
     <form method="post" id="krank-form" action="{% url 'ausgabe:krank' h.kundennummer %}" hx-post="{% url 'ausgabe:krank' h.kundennummer %}" hx-target="#einlass">
@@ -62,7 +62,6 @@
         <input type="text" name="krank_anmerkung" id="krank-anmerkung" maxlength="300"></div>
       <p class="hinweis">Die Notiz verschwindet nach dem Ende von selbst. Wer in der Zeit für den Kunden abholen darf,
         legt die Verwaltung beim Haushalt unter „Abholberechtigte“ fest.</p>
-      <button type="submit" class="knopf knopf-zweitrangig">Abwesenheit speichern</button>
     </form>
   </details>
   {% endif %}
