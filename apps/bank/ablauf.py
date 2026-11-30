@@ -1,0 +1,329 @@
+"""Regeln des Moduls „Kontoumsätze“ (ADR 0187): Bankzugang einrichten, Umsätze abholen und
+einlesen. Jede Funktion bekommt den ``Bankzugang``; die Ansichten laden ihn nur für das Konto,
+dem er gehört (``eigener()``) – niemand sonst kann damit etwas auslösen.
+"""
+
+import datetime as dt
+import hashlib
+import time
+from collections import Counter
+from decimal import Decimal, InvalidOperation
+
+from django.core.cache import cache
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+
+from apps.bank import dienst
+from apps.bank.dienst import BankFehler
+from apps.bank.models import Abruf, BankEinstellungen, Bankkonto, Bankzugang, Umsatz
+from apps.core import geheimnis
+
+UEBERLAPPUNG = 3  # Tage: so weit greift ein Abruf vor den letzten zurück (Nachbuchungen)
+NACHTS_WARTEN = 240  # Sekunden, die der automatische Abruf auf den Dienst wartet
+
+
+def eigener(benutzer, pk) -> Bankzugang:
+    """Der Zugang ``pk`` – nur, wenn er diesem Konto gehört; sonst „nicht gefunden“."""
+    return get_object_or_404(Bankzugang, pk=pk, benutzer=benutzer)
+
+
+def pin_von(zugang: Bankzugang, eingabe: str = "") -> str:
+    """Die PIN für einen Auftrag: die eingegebene, sonst die gespeicherte."""
+    if eingabe:
+        return eingabe
+    if zugang.pin_verschluesselt:
+        pin = geheimnis.entschluesseln(zugang.pin_verschluesselt)
+        if pin:
+            return pin
+        raise BankFehler("Die gespeicherte PIN ist nicht mehr lesbar; bitte neu eintragen.")
+    raise BankFehler("Bitte die PIN eingeben.")
+
+
+def pin_speichern(zugang: Bankzugang, pin: str) -> None:
+    """Speichert die PIN verschlüsselt; leer löscht sie und schaltet den nächtlichen Abruf aus."""
+    zugang.pin_verschluesselt = geheimnis.verschluesseln(pin) if pin else ""
+    if not pin:
+        zugang.naechtlich = False
+    zugang.save(update_fields=["pin_verschluesselt", "naechtlich", "geaendert_am"])
+
+
+# --- Einrichten -----------------------------------------------------------------------------
+
+
+def verbinden(zugang: Bankzugang, pin: str) -> None:
+    """Schritt 1: Zugang im Dienst anlegen und die Bank nach ihren TAN-Verfahren fragen."""
+    dienst.auftrag(
+        "einrichten", zugang.kennung, blz=zugang.blz, adresse=zugang.adresse,
+        anmeldename=zugang.anmeldename, kunde=zugang.kunde, pin=pin_von(zugang, pin),
+    )  # fmt: skip
+    zugang.stand, zugang.verfahren = Bankzugang.Stand.NEU, ""
+    zugang.save(update_fields=["stand", "verfahren", "geaendert_am"])
+
+
+def verfahren_waehlen(zugang: Bankzugang, nummer: str, pin: str) -> None:
+    """Schritt 2: TAN-Verfahren setzen, anmelden (Freigabe in der App) und die Konten holen."""
+    s = dienst.stand(zugang.kennung)
+    angeboten = {v["nummer"] for v in s.get("ergebnis", {}).get("verfahren", []) if v["verfuegbar"]}
+    if angeboten and nummer not in angeboten:
+        raise BankFehler("Dieses TAN-Verfahren bietet die Bank für Sie nicht an.")
+    if not angeboten and nummer != zugang.verfahren:
+        raise BankFehler("Bitte den Zugang noch einmal mit der Bank verbinden.")
+    dienst.auftrag("konten", zugang.kennung, verfahren=nummer, pin=pin_von(zugang, pin))
+    zugang.verfahren = nummer
+    zugang.save(update_fields=["verfahren", "geaendert_am"])
+
+
+def konten_neu_holen(zugang: Bankzugang, pin: str) -> None:
+    """Die Kontenliste noch einmal holen, um die Auswahl zu ändern."""
+    if not zugang.verfahren:
+        raise BankFehler("Bitte den Zugang zuerst mit der Bank verbinden.")
+    dienst.auftrag("konten", zugang.kennung, verfahren=zugang.verfahren, pin=pin_von(zugang, pin))
+    zugang.stand = Bankzugang.Stand.VERFAHREN
+    zugang.save(update_fields=["stand", "geaendert_am"])
+
+
+def konten_waehlen(zugang: Bankzugang, gewaehlt: dict[str, str]) -> None:
+    """Schritt 3: Speichert nur die gewählten Konten (``{Kennung: Bezeichnung}``). Die übrigen
+    Konten der Person bleiben im Dienst und werden mit dem Ergebnis verworfen."""
+    s = dienst.stand(zugang.kennung)
+    angeboten = {k["id"]: k for k in s.get("ergebnis", {}).get("konten", [])}
+    if not angeboten:
+        raise BankFehler("Die Kontenliste liegt nicht mehr vor; bitte noch einmal holen.")
+    if not gewaehlt or not set(gewaehlt) <= set(angeboten):
+        raise BankFehler("Bitte mindestens ein Konto wählen.")
+    for konto in zugang.konten.exclude(aq_id__in=gewaehlt):
+        konto.delete()  # die Umsätze bleiben (ohne Verweis); der Zugang ist persönlich
+    for aq_id, bezeichnung in gewaehlt.items():
+        k = angeboten[aq_id]
+        Bankkonto.objects.update_or_create(
+            zugang=zugang, aq_id=aq_id,
+            defaults={"iban": k.get("iban", "")[:34], "nummer": k.get("nummer", "")[:34],
+                      "bezeichnung": bezeichnung.strip()[:80]},
+        )  # fmt: skip
+    zugang.stand, zugang.freigabe_noetig = Bankzugang.Stand.FERTIG, False
+    zugang.save(update_fields=["stand", "freigabe_noetig", "geaendert_am"])
+    dienst.auftrag("fertig", zugang.kennung)
+
+
+def loeschen(zugang: Bankzugang) -> None:
+    """Entfernt den Zugang hier und seine Einstellungen im Dienst. Schon eingelesene Umsätze
+    bleiben."""
+    if dienst.verfuegbar():
+        dienst.auftrag("abbrechen", zugang.kennung)
+        dienst.auftrag("loeschen", zugang.kennung)
+    zugang.delete()  # Geheimnis: endgültig, nicht in den Papierkorb
+
+
+# --- Abrufen und einlesen -------------------------------------------------------------------
+
+
+def laufender(zugang: Bankzugang) -> Abruf | None:
+    return zugang.abrufe.filter(stand=Abruf.Stand.LAEUFT).first()
+
+
+def _beenden(zugang: Bankzugang, stand: str, meldung: str = "", **werte) -> None:
+    zugang.abrufe.filter(stand=Abruf.Stand.LAEUFT).update(
+        stand=stand, meldung=meldung[:2000], beendet_am=timezone.now(), **werte
+    )
+
+
+def ab_wann(zugang: Bankzugang, heute: dt.date | None = None) -> dt.date:
+    """Ab welchem Tag der nächste Abruf Umsätze holt: kurz vor dem letzten Abruf, beim ersten
+    Mal so weit zurück wie eingestellt."""
+    heute = heute or timezone.localdate()
+    erster = heute - dt.timedelta(days=BankEinstellungen.laden().tage_zurueck)
+    tage = [k.letzter_abruf - dt.timedelta(days=UEBERLAPPUNG) if k.letzter_abruf else erster
+            for k in zugang.konten.all()]  # fmt: skip
+    return min(tage, default=erster)
+
+
+def abrufen(zugang: Bankzugang, wer: str, pin: str = "", allein: bool = False) -> Abruf:
+    """Startet den Abruf der gewählten Konten."""
+    if not zugang.eingerichtet:
+        raise BankFehler("Der Zugang ist noch nicht fertig eingerichtet.")
+    konten = list(zugang.konten.values_list("aq_id", flat=True))
+    if not konten:
+        raise BankFehler("Für diesen Zugang ist kein Konto gewählt.")
+    ab = ab_wann(zugang)
+    dienst.auftrag("abrufen", zugang.kennung, konten=konten, ab=f"{ab:%Y%m%d}",
+                   pin=pin_von(zugang, pin), allein=allein)  # fmt: skip
+    _beenden(zugang, Abruf.Stand.ABGEBROCHEN)  # Reste eines Abrufs, den der Dienst nicht mehr kennt
+    return Abruf.objects.create(zugang=zugang, zugang_name=zugang.name, wer=wer, allein=allein,
+                                ab=ab)  # fmt: skip
+
+
+def betrag_lesen(text: str) -> Decimal | None:
+    """Liest einen Betrag, wie AqBanking ihn ausgibt („50.00“, „-12.50“, auch „1.234,56 EUR“)."""
+    wert = text.strip().split(" ")[0].split(":")[0]
+    if "," in wert:  # deutsche Schreibweise
+        wert = wert.replace(".", "").replace(",", ".")
+    try:
+        return Decimal(wert).quantize(Decimal("0.01"))
+    except (InvalidOperation, ValueError):
+        return None
+
+
+def datum_lesen(text: str) -> dt.date | None:
+    try:
+        return dt.datetime.strptime(text.strip(), "%d.%m.%Y").date()  # noqa: DTZ007 – nur das Datum
+    except ValueError:
+        return None
+
+
+def schluessel(konto: Bankkonto, datum, betrag, name, iban, zweck, nummer: int) -> str:
+    """Prüfsumme gegen doppeltes Einlesen. Die laufende Nummer unterscheidet gleiche Buchungen
+    desselben Tages (z. B. zwei gleiche Daueraufträge)."""
+    teile = [konto.iban or konto.nummer or konto.aq_id, f"{datum:%Y-%m-%d}", str(betrag),
+             name.strip(), iban.strip(), " ".join(zweck.split()), str(nummer)]  # fmt: skip
+    return hashlib.sha256("\x1f".join(teile).encode()).hexdigest()
+
+
+def einlesen(zugang: Bankzugang, ergebnis: dict) -> tuple[int, int]:
+    """Legt die abgeholten Umsätze an; liefert ``(neu, schon vorhanden)``."""
+    nur_eingaenge = BankEinstellungen.laden().nur_eingaenge
+    neu = doppelt = 0
+    heute = timezone.localdate()
+    for konto in zugang.konten.all():
+        zeilen = ergebnis.get("umsaetze", {}).get(konto.aq_id)
+        if zeilen is None:
+            continue
+        gleiche: Counter = Counter()
+        for z in zeilen:
+            datum, betrag = datum_lesen(z.get("datum", "")), betrag_lesen(z.get("betrag", ""))
+            if datum is None or betrag is None or (nur_eingaenge and betrag <= 0):
+                continue
+            name, iban, zweck = z.get("name", ""), z.get("iban", ""), z.get("zweck", "")
+            kern = (datum, betrag, name, iban, zweck)
+            gleiche[kern] += 1
+            _, angelegt = Umsatz.objects.get_or_create(
+                schluessel=schluessel(konto, *kern, gleiche[kern]),
+                defaults={"konto": konto, "konto_name": str(konto)[:80], "datum": datum,
+                          "betrag": betrag, "name": name[:200], "iban": iban[:34],
+                          "zweck": zweck},
+            )  # fmt: skip
+            neu, doppelt = neu + angelegt, doppelt + (not angelegt)
+        konto.letzter_abruf = heute
+        konto.save(update_fields=["letzter_abruf"])
+    return neu, doppelt
+
+
+def fortschreiben(zugang: Bankzugang) -> dict:
+    """Gleicht den Zugang mit dem Stand des Dienstes ab und liefert diesen Stand: Schritte des
+    Einrichtens rücken weiter, fertige Abrufe werden eingelesen, Fehler beenden den Abruf."""
+    s = dienst.stand(zugang.kennung)
+    stand, art = s["stand"], s.get("art", "")
+    if stand == "fertig" and art == "einrichten" and zugang.stand == Bankzugang.Stand.NEU:
+        zugang.stand = Bankzugang.Stand.VERFAHREN
+        zugang.save(update_fields=["stand", "geaendert_am"])
+    elif stand == "fertig" and art == "konten" and zugang.stand != Bankzugang.Stand.KONTEN:
+        zugang.stand = Bankzugang.Stand.KONTEN
+        zugang.save(update_fields=["stand", "geaendert_am"])
+    elif stand == "fertig" and art == "abrufen":
+        sperre = f"bank-einlesen-{zugang.pk}"
+        if cache.add(sperre, 1, timeout=300):  # zwei Fenster lesen nicht gleichzeitig ein
+            try:
+                neu, doppelt = einlesen(zugang, s.get("ergebnis", {}))
+                dienst.auftrag("fertig", zugang.kennung)
+                _beenden(zugang, Abruf.Stand.EINGELESEN, neu=neu, doppelt=doppelt)
+                if zugang.freigabe_noetig:
+                    zugang.freigabe_noetig = False
+                    zugang.save(update_fields=["freigabe_noetig"])
+                s = dienst.stand(zugang.kennung)
+            finally:
+                cache.delete(sperre)
+    elif art == "abrufen" and stand == "freigabe_noetig":
+        _beenden(zugang, Abruf.Stand.FREIGABE, s.get("fehler") or "")
+        if not zugang.freigabe_noetig:
+            zugang.freigabe_noetig = True
+            zugang.save(update_fields=["freigabe_noetig"])
+            _freigabe_melden(zugang)
+    elif art == "abrufen" and stand == "fehler":
+        _beenden(zugang, Abruf.Stand.FEHLER, s.get("fehler") or "")
+    elif stand == "frei":
+        _beenden(zugang, Abruf.Stand.ABGEBROCHEN)
+    return s
+
+
+def freigegeben(zugang: Bankzugang) -> None:
+    dienst.auftrag("freigegeben", zugang.kennung)
+
+
+def abbrechen(zugang: Bankzugang) -> None:
+    dienst.auftrag("abbrechen", zugang.kennung)
+
+
+def verwerfen(zugang: Bankzugang) -> None:
+    """Fehlermeldung schließen bzw. ein liegengebliebenes Ergebnis wegwerfen."""
+    dienst.auftrag("fertig", zugang.kennung)
+    _beenden(zugang, Abruf.Stand.ABGEBROCHEN)
+
+
+# --- Automatischer Abruf --------------------------------------------------------------------
+
+
+def _freigabe_melden(zugang: Bankzugang) -> None:
+    from apps.core import benachrichtigung
+
+    benachrichtigung.melden(
+        "bank_freigabe", [zugang.benutzer.email],
+        f"Kontoumsätze: Freigabe für „{zugang.name}“ nötig",
+        f"Der automatische Abruf der Kontoumsätze für „{zugang.name}“ braucht eine neue Freigabe "
+        "in Ihrer Banking-App. Bitte öffnen Sie in bintafeln „Mein Konto“, starten Sie dort den "
+        "Abruf für diesen Bankzugang und geben Sie ihn in der App frei. Bis dahin ruft bintafeln "
+        "diesen Zugang nicht mehr automatisch ab.",
+        schluessel=f"bank-{zugang.pk}",
+    )  # fmt: skip
+
+
+def faellige(jetzt: dt.datetime | None = None) -> list[Bankzugang]:
+    """Zugänge, die heute noch automatisch abzurufen sind."""
+    jetzt = timezone.localtime(jetzt)
+    if jetzt.hour < BankEinstellungen.laden().nachts_um:
+        return []
+    return list(
+        Bankzugang.objects.filter(naechtlich=True, stand=Bankzugang.Stand.FERTIG,
+                                  freigabe_noetig=False, benutzer__is_active=True)
+        .exclude(pin_verschluesselt="").exclude(nachts_am=jetzt.date())
+    )  # fmt: skip
+
+
+def nachts(warten=time.sleep) -> int:
+    """Ruft die fälligen Zugänge ab, ohne dass jemand dabei ist; liefert die Zahl der Abrufe.
+    Verlangt die Bank eine Freigabe, wird die Person benachrichtigt und der Zugang ausgesetzt."""
+    if not dienst.verfuegbar():
+        return 0
+    anzahl = 0
+    for zugang in faellige():
+        zugang.nachts_am = timezone.localdate()
+        zugang.save(update_fields=["nachts_am"])  # auch nach einem Fehler heute nicht noch einmal
+        try:
+            if dienst.stand(zugang.kennung)["stand"] in dienst.AKTIV:
+                continue  # die Person ruft gerade selbst ab
+            abrufen(zugang, "automatisch", allein=True)
+            ende = time.monotonic() + NACHTS_WARTEN
+            while fortschreiben(zugang)["stand"] in dienst.AKTIV and time.monotonic() < ende:
+                warten(2)
+        except BankFehler as fehler:
+            _beenden(zugang, Abruf.Stand.FEHLER, str(fehler))
+        anzahl += 1
+    return anzahl
+
+
+def fristen() -> None:
+    """Löscht Umsätze, die nach der eingestellten Zeit nicht als Spende übernommen wurden."""
+    monate = BankEinstellungen.laden().aufbewahren_monate
+    if monate:
+        grenze = timezone.localdate() - dt.timedelta(days=monate * 31)
+        Umsatz.objects.filter(datum__lt=grenze).exclude(stand=Umsatz.Stand.SPENDE).delete()
+
+
+# --- Liste der Umsätze ----------------------------------------------------------------------
+
+
+def bearbeiten(umsatz: Umsatz, stand: str, wer: str) -> None:
+    """Setzt einen Umsatz auf „übergangen“ oder wieder auf „offen“."""
+    if umsatz.stand == Umsatz.Stand.SPENDE or stand not in (Umsatz.Stand.OFFEN,
+                                                           Umsatz.Stand.UEBERGANGEN):  # fmt: skip
+        raise BankFehler("Dieser Umsatz lässt sich so nicht ändern.")
+    umsatz.stand, umsatz.bearbeitet_von, umsatz.bearbeitet_am = stand, wer[:150], timezone.now()
+    umsatz.save(update_fields=["stand", "bearbeitet_von", "bearbeitet_am"])

@@ -1,0 +1,451 @@
+"""Modul „Kontoumsätze“ (ADR 0187): persönlicher Bankzugang, Einrichten, Abruf, Liste. Der
+Dienst „bank“ ist hier nachgestellt (``Dienst``); gegen das nachgebaute AqBanking läuft er in
+``tests/test_bank_dienst.py``."""
+
+import datetime as dt
+from decimal import Decimal
+
+import pytest
+from django.core import mail
+from django.core.management import call_command
+from django.http import HttpResponse
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.bank import ablauf, dienst
+from apps.bank.models import Abruf, BankEinstellungen, Bankkonto, Bankzugang, Umsatz
+from apps.core import geheimnis
+from apps.core.models import TafelEinstellungen
+from apps.konten import rollen
+
+pytestmark = pytest.mark.django_db
+PIN = "geheim 1"
+VERFAHREN = [{"nummer": "6942", "name": "mobile TAN", "verfuegbar": False},
+             {"nummer": "7946", "name": "App-Freigabe", "verfuegbar": True}]  # fmt: skip
+KONTEN = [{"id": "2", "blz": "12345678", "nummer": "1111111",
+           "iban": "DE02120300000000202051", "art": "bank"},
+          {"id": "3", "blz": "12345678", "nummer": "2222222",
+           "iban": "DE02500105170137075030", "art": "savings"}]  # fmt: skip
+UMSAETZE = {"2": [
+    {"datum": "12.11.2026", "betrag": "50.00", "name": "Erika Beispiel",
+     "iban": "DE89370400440532013000", "zweck": "Spende"},
+    {"datum": "12.11.2026", "betrag": "50.00", "name": "Erika Beispiel",
+     "iban": "DE89370400440532013000", "zweck": "Spende"},
+    {"datum": "13.11.2026", "betrag": "-12.50", "name": "Stadtwerke Musterstadt", "iban": "",
+     "zweck": "Abschlag"},
+]}  # fmt: skip
+
+
+class Dienst:
+    """Der Dienst „bank“ im Kleinen: merkt sich je Kennung den Stand und die Aufträge."""
+
+    def __init__(self):
+        self.staende: dict[str, dict] = {}
+        self.auftraege: list[tuple[str, dict]] = []
+        self.freigabe = True  # verlangt die Bank beim Anmelden eine Freigabe?
+        self.umsaetze = UMSAETZE
+        self.geloescht: list[str] = []
+
+    def _leer(self):
+        return {"stand": "frei", "schritt": "", "fehler": "", "art": "", "ergebnis": {}}
+
+    def setzen(self, kennung, **werte):
+        self.staende[kennung] = self._leer() | werte
+
+    def __call__(self, pfad, daten):
+        art, kennung = pfad.strip("/"), daten["kennung"]
+        s = self.staende.setdefault(kennung, self._leer())
+        if art == "stand":
+            return dict(s)
+        self.auftraege.append((art, dict(daten)))
+        if art == "einrichten":
+            if daten["pin"] != PIN:
+                self.setzen(kennung, stand="fehler", art=art, fehler="PIN falsch, Konto …")
+            else:
+                self.setzen(kennung, stand="fertig", art=art, ergebnis={"verfahren": VERFAHREN})
+        elif art == "konten":
+            self.setzen(kennung, stand="warte_auf_freigabe" if self.freigabe else "fertig",
+                        art=art, ergebnis={"konten": KONTEN})  # fmt: skip
+        elif art == "abrufen":
+            if daten.get("allein") and self.freigabe:
+                self.setzen(
+                    kennung,
+                    stand="freigabe_noetig",
+                    art=art,
+                    fehler="Die Bank verlangt eine Freigabe in der Banking-App.",
+                )
+            else:
+                umsaetze = {k: v for k, v in self.umsaetze.items() if k in daten["konten"]}
+                self.setzen(kennung, stand="fertig", art=art, ergebnis={"umsaetze": umsaetze})
+        elif art == "freigegeben":
+            s["stand"] = "fertig"
+        elif art in ("fertig", "abbrechen"):
+            self.setzen(kennung, art=s["art"])
+        elif art == "loeschen":
+            self.geloescht.append(kennung)
+            self.setzen(kennung)
+        return dict(self.staende[kennung])
+
+
+@pytest.fixture(autouse=True)
+def modul_an(settings):
+    settings.BANK_SCHLUESSEL = "ein-langer-schluessel-nur-im-test"
+    t = TafelEinstellungen.laden()
+    t.module = ["bank"]
+    t.save()
+
+
+@pytest.fixture
+def bank(monkeypatch):
+    nachbau = Dienst()
+    monkeypatch.setattr(dienst, "_anfrage", nachbau)
+    return nachbau
+
+
+@pytest.fixture
+def kasse(benutzer_mit_rolle, recht_geben, anmelden, client):
+    """Büro-Konto mit beiden Rechten, angemeldet."""
+    recht_geben(rollen.BUERO, "bank.zugang", "bank.umsaetze")
+    benutzer = benutzer_mit_rolle("karla", rollen.BUERO)
+    benutzer.email = "karla@example.org"
+    benutzer.save()
+    anmelden(client, benutzer)
+    client.benutzer = benutzer
+    return client
+
+
+ANGABEN = {"name": "Musterbank", "blz": "12345678", "adresse": "https://bank.example/fints",
+           "anmeldename": "muster", "kunde": "", "pin": PIN}  # fmt: skip
+
+
+def _eingerichtet(kasse, bank, konten=("2",)) -> Bankzugang:
+    kasse.post(reverse("bank:zugang_neu"), ANGABEN)
+    zugang = Bankzugang.objects.get()
+    seite = reverse("bank:zugang", args=[zugang.pk])
+    kasse.get(seite)
+    kasse.post(seite, {"aktion": "verfahren", "verfahren": "7946", "pin": PIN})
+    kasse.post(reverse("bank:zugang_stand", args=[zugang.pk]), {"aktion": "freigegeben"})
+    daten = {"aktion": "konten", "konto": list(konten)} | {
+        f"name_{k}": "Spendenkonto" for k in konten
+    }
+    kasse.post(seite, daten)
+    zugang.refresh_from_db()
+    return zugang
+
+
+# --- Einrichten ----------------------------------------------------------------------------------
+
+
+def test_einrichten_in_drei_schritten(kasse, bank):
+    antwort = kasse.post(reverse("bank:zugang_neu"), ANGABEN)
+    zugang = Bankzugang.objects.get()
+    seite = reverse("bank:zugang", args=[zugang.pk])
+    assert antwort.url == seite and zugang.benutzer == kasse.benutzer
+    assert (
+        bank.auftraege[0][0] == "einrichten" and bank.auftraege[0][1]["kennung"] == zugang.kennung
+    )
+    assert not zugang.pin_gespeichert  # die PIN wird ohne ausdrücklichen Wunsch nicht gespeichert
+    # Schritt 2: nur die verfügbaren Verfahren stehen zur Wahl
+    html = kasse.get(seite).content.decode()
+    assert "App-Freigabe" in html and "mobile TAN" not in html
+    kasse.post(seite, {"aktion": "verfahren", "verfahren": "7946", "pin": PIN})
+    html = kasse.get(seite).content.decode()
+    assert "in Ihrer Banking-App frei" in html and "hx-trigger" in html
+    kasse.post(reverse("bank:zugang_stand", args=[zugang.pk]), {"aktion": "freigegeben"})
+    # Schritt 3: alle Konten des Zugangs zur Wahl, gespeichert wird nur das angehakte
+    html = kasse.get(seite).content.decode()
+    assert "DE02120300000000202051" in html and "DE02500105170137075030" in html
+    assert Bankkonto.objects.count() == 0
+    kasse.post(seite, {"aktion": "konten", "konto": ["2"], "name_2": "Spendenkonto"})
+    zugang.refresh_from_db()
+    assert zugang.eingerichtet and zugang.verfahren == "7946"
+    konto = Bankkonto.objects.get()
+    assert (konto.aq_id, konto.bezeichnung, konto.iban_kurz) == ("2", "Spendenkonto", "…2051")
+    # Der Dienst hat das Ergebnis verworfen; das andere Konto steht nirgends mehr
+    assert bank.staende[zugang.kennung]["ergebnis"] == {}
+    html = kasse.get(seite).content.decode()
+    assert "DE02500105170137075030" not in html and "Umsätze jetzt abrufen" in html
+
+
+def test_falsche_pin_zeigt_die_meldung_der_bank(kasse, bank):
+    kasse.post(reverse("bank:zugang_neu"), ANGABEN | {"pin": "falsch"})
+    zugang = Bankzugang.objects.get()
+    html = kasse.get(reverse("bank:zugang", args=[zugang.pk])).content.decode()
+    assert "PIN falsch" in html and zugang.stand == Bankzugang.Stand.NEU
+
+
+def test_angaben_werden_geprueft(kasse, bank):
+    for feld, wert, meldung in (("blz", "1234", "acht Ziffern"),
+                                ("adresse", "http://bank.example/fints", "https://")):  # fmt: skip
+        html = kasse.post(reverse("bank:zugang_neu"), ANGABEN | {feld: wert}).content.decode()
+        assert meldung in html
+    assert not Bankzugang.objects.exists() and not bank.auftraege
+
+
+def test_fremdes_verfahren_und_fremdes_konto_abgelehnt(kasse, bank):
+    kasse.post(reverse("bank:zugang_neu"), ANGABEN)
+    zugang = Bankzugang.objects.get()
+    seite = reverse("bank:zugang", args=[zugang.pk])
+    kasse.get(seite)
+    kasse.post(seite, {"aktion": "verfahren", "verfahren": "6942", "pin": PIN})  # nicht verfügbar
+    assert [a for a, _ in bank.auftraege] == ["einrichten"]
+    kasse.post(seite, {"aktion": "verfahren", "verfahren": "7946", "pin": PIN})
+    kasse.post(reverse("bank:zugang_stand", args=[zugang.pk]), {"aktion": "freigegeben"})
+    kasse.get(seite)
+    kasse.post(seite, {"aktion": "konten", "konto": ["9"]})
+    kasse.post(seite, {"aktion": "konten"})
+    assert not Bankkonto.objects.exists()
+
+
+# --- Der Zugang ist persönlich -------------------------------------------------------------------
+
+
+def test_niemand_sonst_kommt_an_den_zugang(kasse, bank, admin, client, anmelden,
+                                           django_user_model):  # fmt: skip
+    zugang = _eingerichtet(kasse, bank)
+    vorher = len(bank.auftraege)
+    # der Admin hat alle Rechte – und kommt trotzdem nicht an den Zugang einer anderen Person
+    anmelden(client, admin)
+    for name in ("bank:zugang", "bank:zugang_stand"):
+        assert client.get(reverse(name, args=[zugang.pk])).status_code == 404
+        assert client.post(reverse(name, args=[zugang.pk]),
+                           {"aktion": "abrufen", "pin": PIN}).status_code == 404  # fmt: skip
+    assert client.post(reverse("bank:zugang", args=[zugang.pk]),
+                       {"aktion": "loeschen"}).status_code == 404  # fmt: skip
+    assert len(bank.auftraege) == vorher and Bankzugang.objects.filter(pk=zugang.pk).exists()
+    # auf „Mein Konto“ des Admins steht der fremde Zugang nicht
+    html = client.get(reverse("konten:mein_konto")).content.decode()
+    assert "Bankzugang für Kontoumsätze" in html and "Musterbank" not in html
+
+
+def test_ohne_recht_und_ohne_modul(benutzer_mit_rolle, anmelden, client, bank):
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    for name in ("bank:umsaetze", "bank:zugang_neu", "bank:einstellungen"):
+        assert client.get(reverse(name)).status_code == 403
+    assert "Bankzugang" not in client.get(reverse("konten:mein_konto")).content.decode()
+    t = TafelEinstellungen.laden()
+    t.module = []
+    t.save()
+    assert client.get(reverse("bank:umsaetze")).status_code in (403, 404)
+
+
+def test_mein_konto_menue_und_handbuch(kasse, bank):
+    zugang = _eingerichtet(kasse, bank)
+    html = kasse.get(reverse("konten:mein_konto")).content.decode()
+    assert "Musterbank" in html and reverse("bank:zugang", args=[zugang.pk]) in html
+    assert reverse("bank:umsaetze") in kasse.get(reverse("core:start")).content.decode()
+    assert "Der Bankzugang ist persönlich" in kasse.get(reverse("core:hilfe")).content.decode()
+
+
+# --- PIN und automatischer Abruf -----------------------------------------------------------------
+
+
+def test_pin_speichern_ist_eine_entscheidung(kasse, bank):
+    zugang = _eingerichtet(kasse, bank)
+    seite = reverse("bank:zugang", args=[zugang.pk])
+    # automatisch ohne gespeicherte PIN geht nicht
+    kasse.post(seite, {"aktion": "speichern", "naechtlich": "on"})
+    zugang.refresh_from_db()
+    assert not zugang.naechtlich and not zugang.pin_gespeichert
+    kasse.post(seite, {"aktion": "speichern", "pin_speichern": "on"})  # ohne PIN: nichts
+    zugang.refresh_from_db()
+    assert not zugang.pin_gespeichert
+    kasse.post(
+        seite, {"aktion": "speichern", "pin_speichern": "on", "naechtlich": "on", "pin": PIN}
+    )
+    zugang.refresh_from_db()
+    assert zugang.naechtlich and PIN not in zugang.pin_verschluesselt
+    assert geheimnis.entschluesseln(zugang.pin_verschluesselt) == PIN
+    assert PIN not in kasse.get(seite).content.decode()
+    # Haken weg: PIN gelöscht, automatischer Abruf aus
+    kasse.post(seite, {"aktion": "speichern"})
+    zugang.refresh_from_db()
+    assert not zugang.pin_gespeichert and not zugang.naechtlich
+
+
+# --- Abrufen und einlesen ------------------------------------------------------------------------
+
+
+def test_abruf_liest_nur_eingaenge_und_nichts_doppelt(kasse, bank):
+    zugang = _eingerichtet(kasse, bank)
+    seite = reverse("bank:zugang", args=[zugang.pk])
+    kasse.post(seite, {"aktion": "abrufen"})  # ohne PIN
+    assert not Abruf.objects.exists()
+    kasse.post(seite, {"aktion": "abrufen", "pin": PIN})
+    art, daten = bank.auftraege[-1]
+    heute = timezone.localdate()
+    assert art == "abrufen" and daten["konten"] == ["2"] and daten["allein"] is False
+    assert daten["ab"] == f"{heute - dt.timedelta(days=30):%Y%m%d}"
+    kasse.get(seite)  # der fertige Abruf wird beim Öffnen eingelesen
+    # zwei gleiche Spenden desselben Tages sind zwei Umsätze; die Abbuchung bleibt draußen
+    assert [(u.betrag, u.name) for u in Umsatz.objects.all()] == [
+        (Decimal("50.00"), "Erika Beispiel"), (Decimal("50.00"), "Erika Beispiel")]  # fmt: skip
+    abruf = Abruf.objects.get()
+    assert (abruf.stand, abruf.neu, abruf.doppelt, abruf.wer) == ("eingelesen", 2, 0, "karla")
+    assert bank.staende[zugang.kennung]["ergebnis"] == {}  # im Dienst verworfen
+    # zweiter Abruf schließt kurz vor dem letzten an und legt nichts doppelt an
+    kasse.post(seite, {"aktion": "abrufen", "pin": PIN})
+    assert bank.auftraege[-1][1]["ab"] == f"{heute - dt.timedelta(days=3):%Y%m%d}"
+    kasse.get(seite)
+    assert Umsatz.objects.count() == 2
+    assert Abruf.objects.first().doppelt == 2
+
+
+def test_auch_ausgaenge_wenn_eingestellt(kasse, bank):
+    e = BankEinstellungen.laden()
+    e.nur_eingaenge = False
+    e.save()
+    zugang = _eingerichtet(kasse, bank)
+    ablauf.abrufen(zugang, "karla", PIN)
+    ablauf.fortschreiben(zugang)
+    assert Umsatz.objects.filter(betrag=Decimal("-12.50")).exists()
+
+
+def test_betrag_und_datum_lesen():
+    assert ablauf.betrag_lesen("50.00") == Decimal("50.00")
+    assert ablauf.betrag_lesen("-1234.5") == Decimal("-1234.50")
+    assert ablauf.betrag_lesen("1.234,56 EUR") == Decimal("1234.56")
+    assert ablauf.betrag_lesen("12.50:EUR") == Decimal("12.50")
+    assert ablauf.betrag_lesen("viel") is None
+    assert ablauf.datum_lesen("12.11.2026") == dt.date(2026, 11, 12)
+    assert ablauf.datum_lesen("gestern") is None
+
+
+def test_automatischer_abruf(kasse, bank, settings):
+    zugang = _eingerichtet(kasse, bank)
+    bank.freigabe = False
+    call_command("bank_abrufen")
+    assert not Abruf.objects.exists()  # nicht eingeschaltet
+    ablauf.pin_speichern(zugang, PIN)
+    zugang.naechtlich = True
+    zugang.save()
+    e = BankEinstellungen.laden()
+    e.nachts_um = 0
+    e.save()
+    call_command("bank_abrufen")
+    abruf = Abruf.objects.get()
+    assert (abruf.stand, abruf.allein, abruf.wer, abruf.neu) == (
+        "eingelesen",
+        True,
+        "automatisch",
+        2,
+    )
+    assert bank.auftraege[-2][1]["allein"] is True and bank.auftraege[-2][1]["pin"] == PIN
+    call_command("bank_abrufen")  # heute nicht noch einmal
+    assert Abruf.objects.count() == 1
+
+
+def test_automatischer_abruf_ruht_bei_noetiger_freigabe(kasse, bank, settings):
+    from apps.core.models import MailEinstellungen
+
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    e = MailEinstellungen.laden()
+    e.server, e.absender = "smtp.example.org", "tafel@example.org"
+    e.save()
+    zugang = _eingerichtet(kasse, bank)
+    ablauf.pin_speichern(zugang, PIN)
+    Bankzugang.objects.update(naechtlich=True)
+    BankEinstellungen.objects.update_or_create(pk=1, defaults={"nachts_um": 0})
+    bank.freigabe = True
+    mail.outbox.clear()
+    assert ablauf.nachts(warten=lambda s: None) == 1
+    zugang.refresh_from_db()
+    assert zugang.freigabe_noetig and Abruf.objects.get().stand == "freigabe"
+    assert [m.to for m in mail.outbox] == [["karla@example.org"]]
+    assert "Musterbank" in mail.outbox[0].subject and PIN not in mail.outbox[0].body
+    # ruht, bis die Person selbst abruft und freigibt
+    Bankzugang.objects.update(nachts_am=None)
+    assert ablauf.faellige() == []
+    html = kasse.get(reverse("bank:zugang", args=[zugang.pk])).content.decode()
+    assert "Der automatische Abruf ruht" in html
+    bank.freigabe = False
+    kasse.post(reverse("bank:zugang", args=[zugang.pk]), {"aktion": "abrufen"})
+    kasse.get(reverse("bank:zugang", args=[zugang.pk]))
+    zugang.refresh_from_db()
+    assert not zugang.freigabe_noetig and len(ablauf.faellige()) == 1
+
+
+def test_automatisch_nur_ab_der_eingestellten_stunde(kasse, bank):
+    zugang = _eingerichtet(kasse, bank)
+    ablauf.pin_speichern(zugang, PIN)
+    Bankzugang.objects.update(naechtlich=True)
+    tag = timezone.localtime().replace(hour=4, minute=0)
+    assert ablauf.faellige(tag) == []
+    assert len(ablauf.faellige(tag.replace(hour=5))) == 1
+
+
+# --- Löschen -------------------------------------------------------------------------------------
+
+
+def test_loeschen_entfernt_zugang_und_einstellungen_im_dienst(kasse, bank):
+    zugang = _eingerichtet(kasse, bank)
+    ablauf.abrufen(zugang, "karla", PIN)
+    ablauf.fortschreiben(zugang)
+    kasse.post(reverse("bank:zugang", args=[zugang.pk]), {"aktion": "loeschen"})
+    assert not Bankzugang.objects.exists() and not Bankkonto.objects.exists()
+    assert bank.geloescht == [zugang.kennung]
+    # die Umsätze der Tafel bleiben, mit dem Namen des Kontos als Text
+    assert Umsatz.objects.count() == 2
+    assert {u.konto_name for u in Umsatz.objects.all()} == {"Spendenkonto"}
+
+
+# --- Liste der Umsätze ---------------------------------------------------------------------------
+
+
+def test_liste_filter_und_uebergehen(kasse, bank):
+    zugang = _eingerichtet(kasse, bank)
+    ablauf.abrufen(zugang, "karla", PIN)
+    ablauf.fortschreiben(zugang)
+    liste = reverse("bank:umsaetze")
+    html = kasse.get(liste).content.decode()
+    assert html.count("Erika Beispiel") == 2 and "2 Umsätze, zusammen 100,00 €" in html
+    assert "Abrufen: Musterbank" in html
+    erster = Umsatz.objects.first()
+    antwort = kasse.post(reverse("bank:umsatz", args=[erster.pk]),
+                         {"stand": "uebergangen", "zurueck": "https://boese.example/"})  # fmt: skip
+    assert antwort.url == liste
+    erster.refresh_from_db()
+    assert erster.stand == "uebergangen" and erster.bearbeitet_von == "karla"
+    assert kasse.get(liste).content.decode().count("Erika Beispiel") == 1
+    assert kasse.get(liste + "?stand=uebergangen").content.decode().count("Erika Beispiel") == 1
+    assert kasse.get(liste + "?stand=alle&q=erika").content.decode().count("Erika Beispiel") == 2
+    assert "Keine Umsätze gefunden" in kasse.get(liste + "?q=niemand").content.decode()
+    kasse.post(reverse("bank:umsatz", args=[erster.pk]), {"stand": "offen"})
+    kasse.post(reverse("bank:umsatz", args=[erster.pk]), {"stand": "spende"})  # nicht von Hand
+    erster.refresh_from_db()
+    assert erster.stand == "offen"
+
+
+def test_einstellungen_und_frist(kasse, bank):
+    seite = reverse("bank:einstellungen")
+    html = kasse.post(
+        seite, {"tage_zurueck": 120, "nachts_um": 30, "aufbewahren_monate": 1}
+    ).content.decode()
+    assert "1 bis 90" in html and "0 bis 23" in html
+    kasse.post(seite, {"tage_zurueck": 60, "nachts_um": 3, "aufbewahren_monate": 1})
+    e = BankEinstellungen.laden()
+    assert (e.tage_zurueck, e.nachts_um, e.nur_eingaenge, e.aufbewahren_monate) == (60, 3, False, 1)
+    alt = timezone.localdate() - dt.timedelta(days=90)
+    for nr, stand in enumerate(("offen", "uebergangen", "spende")):
+        Umsatz.objects.create(schluessel=f"s{nr}", datum=alt, betrag=5, stand=stand)
+    Umsatz.objects.create(schluessel="neu", datum=timezone.localdate(), betrag=5)
+    ablauf.fristen()
+    assert sorted(Umsatz.objects.values_list("schluessel", flat=True)) == ["neu", "s2"]
+
+
+def test_ohne_dienst_erklaert_die_seite_das(kasse, settings):
+    settings.BANK_SCHLUESSEL = ""
+    assert "nicht eingeschaltet" in kasse.get(reverse("bank:zugang_neu")).content.decode()
+    assert "nicht eingeschaltet" in kasse.get(reverse("bank:umsaetze")).content.decode()
+    assert ablauf.nachts() == 0
+
+
+def test_auskunft_nennt_den_zugang_ohne_pin(kasse, bank, pdf_text):
+    from apps.konten import auskunft
+
+    zugang = _eingerichtet(kasse, bank)
+    ablauf.pin_speichern(zugang, PIN)
+    antwort = HttpResponse(auskunft.mitarbeiter_pdf(kasse.benutzer), "application/pdf")
+    text = pdf_text(antwort)
+    assert "Bankzugang für Kontoumsätze" in text and "Musterbank" in text
+    assert "PIN verschlüsselt gespeichert" in text and PIN not in text

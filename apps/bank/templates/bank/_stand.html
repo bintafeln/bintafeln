@@ -1,0 +1,72 @@
+<div{% if aktiv %} hx-get="{% url 'bank:zugang_stand' zugang.pk %}" hx-trigger="every 2s" hx-target="#bank-stand"{% endif %}>
+  <h2>Stand</h2>
+  {% for m in messages %}<p class="meldung {{ m.tags }}">{{ m }}</p>{% endfor %}
+  {% if zugang.freigabe_noetig and not aktiv %}
+  <p class="meldung warnung">Der automatische Abruf ruht: Die Bank verlangt eine neue Freigabe in Ihrer Banking-App.
+    Starten Sie unten den Abruf und geben Sie ihn in der App frei.</p>
+  {% endif %}
+  {% if s.stand == "stoerung" %}
+  <p class="meldung error">{{ s.fehler }}</p>
+  {% elif s.stand == "laeuft" %}
+  <p>⏳ {{ s.schritt }}</p>
+  {% elif s.stand == "warte_auf_freigabe" %}
+  <p><strong>Bitte geben Sie den Vorgang jetzt in Ihrer Banking-App frei.</strong> Erst danach hier bestätigen.</p>
+  <form hx-post="{% url 'bank:zugang_stand' zugang.pk %}" hx-target="#bank-stand">{% csrf_token %}<input type="hidden" name="aktion" value="freigegeben"><button type="submit" class="knopf">In der App freigegeben</button></form>
+  {% elif s.stand == "fehler" or s.stand == "freigabe_noetig" %}
+  <p class="meldung error">{{ s.fehler }}</p>
+  <form hx-post="{% url 'bank:zugang_stand' zugang.pk %}" hx-target="#bank-stand">{% csrf_token %}<input type="hidden" name="aktion" value="verwerfen"><button type="submit" class="knopf knopf-zweitrangig">Meldung schließen</button></form>
+  {% elif zugang.stand == "neu" %}
+  <p class="hinweis">Der Zugang ist noch nicht mit der Bank verbunden. Bitte unten „Speichern und mit der Bank verbinden“.</p>
+  {% elif zugang.stand == "verfahren" %}
+    {% if s.ergebnis.verfahren %}
+    <form method="post" action="{% url 'bank:zugang' zugang.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="aktion" value="verfahren">
+      <p><strong>Schritt 2: Wie geben Sie im Online-Banking frei?</strong> Wählen Sie das Verfahren mit Ihrer Banking-App (pushTAN, SecureGo plus, „Decoupled“).</p>
+      {% for v in s.ergebnis.verfahren %}{% if v.verfuegbar %}
+      <div class="feld feld-haken"><label><input type="radio" name="verfahren" value="{{ v.nummer }}" required> {{ v.name }}</label></div>
+      {% endif %}{% endfor %}
+      {% include "includes/formular.html" with form=pin_form %}
+      <p class="hinweis">Danach meldet bintafeln dieses Gerät bei der Bank an und holt die Liste Ihrer Konten. Halten Sie Ihre Banking-App bereit.</p>
+      <button type="submit" class="knopf">Weiter</button>
+    </form>
+    {% else %}
+    <p class="hinweis">Die Antwort der Bank liegt nicht mehr vor. Bitte unten noch einmal „Speichern und mit der Bank verbinden“.</p>
+    {% endif %}
+  {% elif zugang.stand == "konten" %}
+    {% if s.ergebnis.konten %}
+    <form method="post" action="{% url 'bank:zugang' zugang.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="aktion" value="konten">
+      <p><strong>Schritt 3: Welche Konten soll bintafeln abrufen?</strong> Nur die angehakten werden gespeichert und abgerufen. Die übrigen sieht außer Ihnen niemand; bintafeln merkt sie sich nicht.</p>
+      <div class="tabelle-rahmen"><table class="tabelle">
+        <thead><tr><th>Abrufen</th><th>Konto</th><th>Art</th><th>Bezeichnung in bintafeln</th></tr></thead>
+        <tbody>{% for k in s.ergebnis.konten %}
+          <tr><td><input type="checkbox" name="konto" value="{{ k.id }}" aria-label="Konto abrufen"></td>
+            <td>{{ k.iban|default:k.nummer }}</td><td>{{ k.art }}</td>
+            <td><input type="text" name="name_{{ k.id }}" maxlength="80" placeholder="z. B. Spendenkonto" aria-label="Bezeichnung"></td></tr>
+        {% endfor %}</tbody>
+      </table></div>
+      <button type="submit" class="knopf">Auswahl speichern</button>
+    </form>
+    {% else %}
+    <form method="post" action="{% url 'bank:zugang' zugang.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="aktion" value="konten_neu">
+      <p class="hinweis">Die Kontenliste liegt nicht mehr vor. Bitte noch einmal holen.</p>
+      {% include "includes/formular.html" with form=pin_form %}
+      <button type="submit" class="knopf">Kontenliste holen</button>
+    </form>
+    {% endif %}
+  {% else %}
+  <form method="post" action="{% url 'bank:zugang' zugang.pk %}" id="bank-abrufen">
+    {% csrf_token %}
+    <input type="hidden" name="aktion" value="abrufen">
+    {% if not zugang.pin_gespeichert %}{% include "includes/formular.html" with form=pin_form %}{% endif %}
+    <button type="submit" class="knopf">Umsätze jetzt abrufen</button>
+  </form>
+  {% endif %}
+  {% if aktiv %}
+  <form hx-post="{% url 'bank:zugang_stand' zugang.pk %}" hx-target="#bank-stand">{% csrf_token %}<input type="hidden" name="aktion" value="abbrechen"><button type="submit" class="knopf knopf-zweitrangig">Abbrechen</button></form>
+  {% endif %}
+</div>

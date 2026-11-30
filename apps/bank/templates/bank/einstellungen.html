@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titel %}Kontoumsätze – Einstellungen{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <h1>Kontoumsätze – Einstellungen</h1>
+  {% if not verfuegbar %}<p class="meldung warnung">Der Bank-Dienst ist auf diesem Server nicht eingeschaltet. Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>{% endif %}
+  <p class="hinweis">Die Bankzugänge selbst sind persönlich: Jede Person trägt ihren unter „Mein Konto“ ein (oben rechts auf Ihren Namen).</p>
+  <form method="post" data-autosave>
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <button type="submit" class="knopf">Speichern</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,70 @@
+<p>Mit diesem Modul holt bintafeln die <strong>Umsätze der Konten der Tafel</strong> direkt bei der Bank ab – auf
+  Knopfdruck oder jede Nacht. So sehen Sie eingegangene Spenden, ohne Kontoauszüge abzutippen oder ein anderes
+  Programm dazwischenzuschalten. Das Modul wird unter Einstellungen → Tafel → Tafel und Module eingeschaltet.</p>
+
+<h3>Was dafür nötig ist</h3>
+<ul>
+  <li><strong>Der Dienst „bank“ auf dem Server.</strong> bintafeln selbst spricht nie mit einer Bank; das übernimmt
+    ein zusätzlicher Dienst mit dem freien Banking-Programm AqBanking. Die Person, die den Server betreut, trägt dafür
+    in der Datei <code>.env</code> <code>COMPOSE_PROFILES=bank</code> und einen <code>BINTAFELN_BANK_SCHLUESSEL</code>
+    ein und führt <code>./betrieb update</code> aus.</li>
+  <li><strong>Online-Banking mit Freigabe in der App</strong> (z. B. pushTAN der Sparkassen, SecureGo plus der Volks-
+    und Raiffeisenbanken) und die <strong>FinTS-Adresse</strong> Ihrer Bank. Die Bank nennt sie auf ihren Seiten unter
+    „FinTS“ oder „HBCI“.</li>
+  <li><strong>Die Rechte</strong> unter Einstellungen → Team → Rollen und Rechte: „Eigenen Bankzugang einrichten und
+    abrufen“ für die Person mit dem Online-Banking, „Kontoumsätze sehen und bearbeiten“ für alle, die mit den
+    Umsätzen arbeiten.</li>
+</ul>
+
+<h3>Der Bankzugang ist persönlich</h3>
+<p>Sie richten Ihren Zugang unter <strong>Mein Konto</strong> ein (oben rechts auf Ihren Namen), in der Kachel
+  „Bankzugang für Kontoumsätze“. Er gehört nur zu Ihrem bintafeln-Konto:</p>
+<ul>
+  <li><strong>Niemand sonst</strong> sieht den Zugang, wählt Konten oder startet damit einen Abruf – auch kein
+    Admin.</li>
+  <li>bintafeln kann mit dem Zugang <strong>nur lesen</strong>, keine Überweisungen ausführen.</li>
+  <li>Laufen über Ihren Zugang <strong>auch andere Konten</strong> (z. B. private), wählen Sie beim Einrichten aus,
+    welche abgerufen werden. Die übrigen speichert bintafeln nicht; ihre Liste sehen nur Sie, und nur während des
+    Einrichtens.</li>
+</ul>
+
+<h3>Einrichten in drei Schritten</h3>
+<ol>
+  <li><strong>Angaben zur Bank:</strong> Bezeichnung, Bankleitzahl, FinTS-Adresse, Anmeldename und PIN. bintafeln
+    fragt die Bank, wie Sie freigeben können.</li>
+  <li><strong>Freigabe-Verfahren wählen:</strong> das Verfahren mit Ihrer Banking-App. bintafeln meldet sich bei der
+    Bank an; dabei bittet Ihre App um eine <strong>Freigabe</strong>. Erst in der App freigeben, dann in bintafeln „In
+    der App freigegeben“ drücken.</li>
+  <li><strong>Konten wählen:</strong> die Konten der Tafel anhaken und benennen (z. B. „Spendenkonto“).</li>
+</ol>
+
+<h3>PIN speichern oder jedes Mal eingeben</h3>
+<p>Das entscheiden Sie selbst auf der Seite Ihres Zugangs:</p>
+<ul>
+  <li><strong>Nicht speichern:</strong> Sie geben die PIN bei jedem Abruf ein. Ein automatischer Abruf ist dann nicht
+    möglich.</li>
+  <li><strong>Verschlüsselt speichern:</strong> Der Abruf fragt nicht mehr nach der PIN, und Sie können „Jede Nacht
+    automatisch abrufen“ einschalten.</li>
+</ul>
+<p>Etwa alle drei Monate verlangen Banken eine <strong>neue Freigabe in der App</strong>. Geschieht das beim
+  automatischen Abruf, bekommen Sie eine Nachricht, und der automatische Abruf ruht, bis Sie den Abruf einmal selbst
+  starten und freigeben.</p>
+
+<h3>Die Liste der Umsätze</h3>
+<p>Unter Verein → Spenden → Kontoumsätze stehen die abgeholten Buchungen, zunächst als <strong>offen</strong>. Was
+  keine Spende ist, nehmen Sie mit „Übergehen“ aus der Liste der offenen; „Wieder offen“ holt es zurück. Jede Buchung
+  wird nur einmal angelegt, auch wenn sich Abrufe überschneiden.</p>
+<p>Unter Einstellungen → Verein → Kontoumsätze legen Sie fest, wie weit der erste Abruf zurückreicht, ab welcher
+  Uhrzeit automatisch abgerufen wird, ob <strong>nur Eingänge</strong> gespeichert werden (Vorgabe: ja – Abbuchungen
+  wie Miete oder Löhne kommen dann gar nicht erst nach bintafeln) und wann nicht übernommene Umsätze gelöscht
+  werden.</p>
+
+<h3>Wenn etwas nicht klappt</h3>
+<ul>
+  <li><strong>„Der Bank-Dienst ist nicht erreichbar“:</strong> Der Dienst läuft nicht; siehe oben „Was dafür nötig
+    ist“.</li>
+  <li><strong>Die Bank lehnt ab:</strong> FinTS-Adresse, Anmeldename und PIN prüfen und unter „Angaben zur Bank ändern
+    und neu verbinden“ noch einmal verbinden. Meldungen der Bank zeigt bintafeln ohne Kontonummern.</li>
+  <li><strong>Die Freigabe kam nicht rechtzeitig:</strong> Sie haben fünf Minuten Zeit. Einfach noch einmal
+    starten.</li>
+</ul>

@@ -28,6 +28,8 @@ if [ "${1:-}" = "gunicorn" ]; then
             python manage.py benachrichtigungen_senden || true
             python manage.py verzeichnis_melden || true
             python manage.py auto_update || true
+            # Kontoumsätze: fällige automatische Abrufe (ADR 0187); ohne Modul tut das nichts
+            python manage.py bank_abrufen || true
         done
     ) &
     # Abgleich mit dem Kundenstamm und Doppelte Anträge alle 15 Minuten vorrechnen (ADR 0109),
