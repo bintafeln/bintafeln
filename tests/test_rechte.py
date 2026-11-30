@@ -218,3 +218,49 @@ def test_zwei_faktor_pflicht_einer_rolle_aendert_nur_wer_alle_rechte_hat():
         .fields["zwei_faktor_pflicht"]
         .disabled
     )
+
+
+# --- Wer darf was? (die Rechte von der anderen Seite) ---------------------------------------------
+
+
+def test_wer_darf_was_zeigt_rollen_und_personen(admin_client, admin, benutzer_mit_rolle,
+                                                recht_geben):  # fmt: skip
+    from django.urls import reverse
+
+    from apps.konten import views_rollen
+
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    berta = benutzer_mit_rolle("berta", rollen.BUERO)
+    berta.first_name, berta.last_name = "Berta", "Büro"
+    berta.save()
+    gesperrt = benutzer_mit_rolle("gustav", rollen.BUERO)
+    gesperrt.is_active = False
+    gesperrt.save()
+    zeilen = {z["recht"].code: z for b in views_rollen.wer_darf_was() for z in b["zeilen"]}
+    spenden = zeilen["spenden.erfassen"]
+    assert [r.name for r in spenden["rollen"]] == [rollen.BUERO]
+    assert spenden["konten"] == [berta]  # ohne den Admin, ohne das gesperrte Konto
+    # ein Recht, das keine Rolle hat: nur die Admins
+    assert zeilen["einstellungen.rollen"]["rollen"] == []
+    assert zeilen["einstellungen.rollen"]["konten"] == []
+    seite = reverse("konten:wer_darf")
+    html = admin_client.get(seite).content.decode()
+    assert "Berta Büro" in html and "gustav" not in html and "nur Admin" in html
+    assert "Admins dürfen immer alles" in html and "chefin" in html
+    # Suche nach einem Wort aus dem Recht
+    html = admin_client.get(seite + "?q=zuwendungsbestätigungen").content.decode()
+    assert "Zuwendungsbestätigungen ausstellen" in html and "Adressen löschen" not in html
+    assert "Kein Recht gefunden" in admin_client.get(seite + "?q=gibtesnicht").content.decode()
+    assert seite in admin_client.get(reverse("konten:rollen")).content.decode()
+
+
+def test_wer_darf_was_nur_mit_recht_und_ohne_ausgeschaltete_module(client, anmelden,
+                                                                   benutzer_mit_rolle):  # fmt: skip
+    from django.urls import reverse
+
+    from apps.konten import views_rollen
+
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    assert client.get(reverse("konten:wer_darf")).status_code == 403
+    codes = {z["recht"].code for b in views_rollen.wer_darf_was() for z in b["zeilen"]}
+    assert "bank.umsaetze" not in codes  # das Modul ist nicht eingeschaltet

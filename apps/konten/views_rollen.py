@@ -101,6 +101,47 @@ def liste(request):
     )
 
 
+def wer_darf_was(suche: str = "") -> list[dict]:
+    """Die Rechte von der anderen Seite: je Bereich jedes Recht mit den Rollen, die es haben, und
+    den aktiven Konten, die es dadurch dürfen. Admins dürfen immer alles und stehen deshalb nur
+    einmal oben auf der Seite, nicht bei jedem Recht."""
+    from django.contrib.auth import get_user_model
+
+    alle_rollen = list(Rolle.objects.select_related("gruppe"))
+    konten = (get_user_model().objects.filter(is_active=True).prefetch_related("groups")
+              .order_by("last_name", "first_name", "username"))  # fmt: skip
+    je_konto = [(k, rollen.rechte_von(k)) for k in konten if not rollen.ist_admin(k)]
+    woerter = suche.lower().split()
+    ergebnis = []
+    for bereich, rechte in katalog.bereiche():
+        zeilen = []
+        for r in rechte:
+            text = f"{bereich} {r.bezeichnung} {r.hilfe}".lower()
+            if not all(w in text for w in woerter):
+                continue
+            zeilen.append({
+                "recht": r,
+                "rollen": [x for x in alle_rollen if not x.ist_admin and r.code in x.rechte],
+                "konten": [k for k, seine in je_konto if r.code in seine],
+            })  # fmt: skip
+        if zeilen:
+            ergebnis.append({"bereich": bereich, "zeilen": zeilen})
+    return ergebnis
+
+
+@verwalten
+def wer_darf(request):
+    """„Wer darf was?“ – zu jedem Recht die Rollen und Personen (ADR 0033, Nachtrag)."""
+    from django.contrib.auth import get_user_model
+
+    suche = request.GET.get("q", "").strip()
+    admins = [k for k in get_user_model().objects.filter(is_active=True)
+              .order_by("last_name", "first_name", "username") if rollen.ist_admin(k)]  # fmt: skip
+    return render(request, "konten/wer_darf.html", {
+        "bereiche": wer_darf_was(suche), "q": suche, "admins": admins,
+    })  # fmt: skip
+
+
 @verwalten
 def bearbeiten(request, pk=None):
     rolle = get_object_or_404(Rolle.objects.select_related("gruppe"), pk=pk) if pk else Rolle()

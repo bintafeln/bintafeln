@@ -21,6 +21,7 @@ urlpatterns = [
         name="passwort_setzen",
     ),
     path("rollen/", views_rollen.liste, name="rollen"),
+    path("wer-darf-was/", views_rollen.wer_darf, name="wer_darf"),
     path("rollen/neu/", views_rollen.bearbeiten, name="rolle_neu"),
     path("rollen/<int:pk>/", views_rollen.bearbeiten, name="rolle"),
     path("rollen/<int:pk>/loeschen/", views_rollen.loeschen, name="rolle_loeschen"),

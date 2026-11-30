@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load liste %}
+{% block titel %}Wer darf was?{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a href="{% url 'konten:rollen' %}">← Rollen und Rechte</a></p>
+  <h1>Wer darf was?</h1>
+  <p class="hinweis">Zu jedem Recht die Rollen, die es haben, und die Personen, die es dadurch dürfen – gesperrte
+    Konten zählen nicht mit. Geändert wird ein Recht an der Rolle; ein Klick auf die Rolle führt dorthin.</p>
+  <p><strong>Admins dürfen immer alles</strong> und stehen deshalb nicht bei jedem Recht:
+    {% for k in admins %}{{ k }}{% if not forloop.last %}, {% endif %}{% empty %}–{% endfor %}.</p>
+  <form class="filter-kompakt" method="get">
+    <div class="filter-feld filter-suche"><label for="q">Recht suchen</label>
+      <input type="search" name="q" id="q" value="{{ q }}" placeholder="z. B. Kontoumsätze, Spenden, löschen" {% live_suche %}></div>
+    <button type="submit" class="knopf">Suchen</button>
+    {% filter_zuruecksetzen %}
+  </form>
+  <div id="ergebnis">
+  {% for b in bereiche %}
+  <h2>{{ b.bereich }}</h2>
+  <div class="tabelle-rahmen">
+  <table class="tabelle wer-darf">
+    <thead><tr><th>Recht</th><th>Rollen</th><th>Personen</th></tr></thead>
+    <tbody>
+    {% for z in b.zeilen %}
+      <tr>
+        <td data-titel="Recht"><strong>{{ z.recht.bezeichnung }}</strong>{% if z.recht.hilfe %}<br><span class="leise">{{ z.recht.hilfe }}</span>{% endif %}</td>
+        <td data-titel="Rollen">{% for r in z.rollen %}<a class="marke-rolle" href="{% url 'konten:rolle' r.pk %}">{{ r.name }}</a> {% empty %}<span class="marke-neutral">nur Admin</span>{% endfor %}</td>
+        <td data-titel="Personen">{% for k in z.konten %}{{ k }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="leise">{% if z.rollen %}niemand – die Rolle hat gerade kein Konto{% else %}nur die Admins{% endif %}</span>{% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% empty %}
+  <p class="hinweis">Kein Recht gefunden.</p>
+  {% endfor %}
+  </div>
+</section>
+{% endblock %}
