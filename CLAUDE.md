@@ -426,7 +426,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
 - Freiwillige Meldung im bintafeln-Verzeichnis (ADR 0089): `apps/core/verzeichnis.py` (Name,
   Kontakt, Version, Kennung – nie Personendaten), Empfang beim Herausgeber mit
   `BINTAFELN_VERZEICHNIS_EMPFANG`; in Tests `verzeichnis._senden` ersetzen.
-- Betrieb auf dem Server über `./betrieb` (update, sichern, wiederherstellen, schluessel, status).
+- Betrieb auf dem Server über `./betrieb` (update, sichern, wiederherstellen, schluessel, status,
+  bank – schaltet den Dienst `bank` ein: Schlüssel würfeln, `COMPOSE_PROFILES` ergänzen, starten).
   Erstinstallation mit einem Befehl: `installieren.sh` (holt das Repository, ruft `./betrieb
   installieren`: Server prüfen – Speicher, Ports, Domain –, Docker, `.env`, starten, warten).
   Versionen `JJJJ.M.N` vergibt `.github/workflows/version.yml` nach jedem Merge, `update` bietet

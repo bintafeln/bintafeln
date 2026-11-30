@@ -5,9 +5,11 @@
 <h3>Was dafür nötig ist</h3>
 <ul>
   <li><strong>Der Dienst „bank“ auf dem Server.</strong> bintafeln selbst spricht nie mit einer Bank; das übernimmt
-    ein zusätzlicher Dienst mit dem freien Banking-Programm AqBanking. Die Person, die den Server betreut, trägt dafür
-    in der Datei <code>.env</code> <code>COMPOSE_PROFILES=bank</code> und einen <code>BINTAFELN_BANK_SCHLUESSEL</code>
-    ein und führt <code>./betrieb update</code> aus.</li>
+    ein zusätzlicher Dienst mit dem freien Banking-Programm AqBanking. Die Person, die den Server betreut, schaltet
+    ihn mit <strong>einem Befehl</strong> im Ordner der Installation ein: <code>./betrieb bank</code>. Der Befehl
+    erzeugt dabei selbst einen <strong>Schlüssel</strong> – einen langen Zufallstext, mit dem sich bintafeln beim
+    Dienst ausweist. Er hat nichts mit Ihrer Bank oder Ihrer PIN zu tun, und niemand muss ihn kennen oder sich
+    merken. Danach nennt der Befehl die nächsten Schritte.</li>
   <li><strong>Online-Banking mit Freigabe in der App</strong> (z. B. pushTAN der Sparkassen, SecureGo plus der Volks-
     und Raiffeisenbanken) und die <strong>FinTS-Adresse</strong> Ihrer Bank. Die Bank nennt sie auf ihren Seiten unter
     „FinTS“ oder „HBCI“.</li>

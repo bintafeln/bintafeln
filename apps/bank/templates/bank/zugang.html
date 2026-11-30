@@ -5,9 +5,8 @@
   <p><a href="{% url 'konten:mein_konto' %}#bankzugang">← Mein Konto</a></p>
   <h1>{% if zugang %}Bankzugang „{{ zugang.name }}“{% else %}Bankzugang einrichten{% endif %}</h1>
   {% if not verfuegbar %}
-  <p class="meldung warnung">Der Bank-Dienst ist auf diesem Server nicht eingeschaltet. Zum Einschalten trägt die
-    Person, die den Server betreut, in der Datei <code>.env</code> <code>COMPOSE_PROFILES=bank</code> und einen
-    <code>BINTAFELN_BANK_SCHLUESSEL</code> ein und führt <code>./betrieb update</code> aus. Mehr dazu im
+  <p class="meldung warnung">Der Bank-Dienst ist auf diesem Server noch nicht eingeschaltet. Das macht die Person,
+    die den Server betreut, mit einem Befehl im Ordner der Installation: <code>./betrieb bank</code>. Mehr dazu im
     <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
   {% endif %}
   <div class="zugang-kasten">

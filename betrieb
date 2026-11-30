@@ -208,6 +208,33 @@ befehl_sichern() {
     docker compose run --rm -T backup jetzt
 }
 
+# Dienst „bank“ einschalten (Kontoumsätze, ADR 0186): Schlüssel würfeln, Profil eintragen, starten.
+# Ein schon eingetragenes Profil (z. B. abruf) und ein vorhandener Schlüssel bleiben erhalten.
+befehl_bank() {
+    [[ -f .env ]] || fehler "Keine .env gefunden. Zuerst die Installation laut README durchführen."
+    local profile schluessel
+    schluessel=$(env_wert BINTAFELN_BANK_SCHLUESSEL)
+    if [[ ${#schluessel} -ge 20 ]]; then
+        echo "Der Schlüssel für den Bank-Dienst ist schon eingetragen und bleibt."
+    else
+        env_setzen BINTAFELN_BANK_SCHLUESSEL "$(openssl rand -hex 32)"
+        echo "Schlüssel für den Bank-Dienst erzeugt und in die .env eingetragen."
+    fi
+    profile=$(env_wert COMPOSE_PROFILES)
+    if [[ ",$profile," != *",bank,"* ]]; then
+        env_setzen COMPOSE_PROFILES "${profile:+$profile,}bank"
+        echo "Bank-Dienst in der .env eingeschaltet (COMPOSE_PROFILES=$(env_wert COMPOSE_PROFILES))."
+    fi
+    hinweis "Bank-Dienst bauen und starten (beim ersten Mal einige Minuten)"
+    docker compose build bank
+    docker compose up -d --wait
+    echo
+    echo "Fertig. Weiter in bintafeln:"
+    echo "  1. Einstellungen → Tafel → Tafel und Module: Kontoumsätze einschalten"
+    echo "  2. Einstellungen → Team → Rollen und Rechte: die beiden Rechte zu Kontoumsätze vergeben"
+    echo "  3. Oben rechts auf den eigenen Namen → Mein Konto → Bankzugang einrichten"
+}
+
 befehl_schluessel() {
     [[ -f .env ]] || fehler "Keine .env gefunden. Zuerst: cp .env.example .env"
     if schluessel_eingetragen; then
@@ -499,6 +526,8 @@ Betriebswerkzeug für bintafeln
   ./betrieb update main                neuester Entwicklungsstand (zum Testen)
   ./betrieb sichern                    sofort eine Sicherung erstellen
   ./betrieb schluessel                 Schlüsselpaar für die Sicherungen erzeugen
+  ./betrieb bank                       Dienst für die Kontoumsätze einschalten (Modul
+                                         „Kontoumsätze“): Schlüssel erzeugen und starten
   ./betrieb wiederherstellen NAME [--schluessel DATEI] [--ja]
                                          eine Sicherung zurückspielen
   ./betrieb status                     Dienste, letzte Sicherung und vorhandene Stände
@@ -515,6 +544,7 @@ main() {
         _update_fortsetzen) befehl_update_fortsetzen "$@" ;;
         sichern) befehl_sichern ;;
         schluessel) befehl_schluessel ;;
+        bank) befehl_bank ;;
         wiederherstellen) befehl_wiederherstellen "$@" ;;
         status) befehl_status ;;
         hilfe|-h|--help) befehl_hilfe ;;
