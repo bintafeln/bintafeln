@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
@@ -6,12 +7,21 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from apps.adressen.models import Adresse
 from apps.bank import ablauf, dienst
+from apps.bank import spenden as bankspenden
 from apps.bank.dienst import BankFehler
-from apps.bank.forms import EinstellungenForm, PinForm, SpeichernForm, ZugangForm
+from apps.bank.forms import (
+    EinstellungenForm,
+    NeueAdresseForm,
+    PinForm,
+    SpeichernForm,
+    ZugangForm,
+)
 from apps.bank.models import Abruf, BankEinstellungen, Bankzugang, Umsatz
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
+from apps.spenden.models import Spende
 
 mit_zugang = rollen.recht_erforderlich("bank.zugang")
 mit_umsaetzen = rollen.recht_erforderlich("bank.umsaetze")
@@ -143,7 +153,7 @@ def zugang_stand(request, pk):
 @mit_umsaetzen
 def umsaetze(request):
     stand = request.GET.get("stand", Umsatz.Stand.OFFEN)
-    liste = Umsatz.objects.all()
+    liste = Umsatz.objects.select_related("spende__adresse")
     if stand in Umsatz.Stand.values:
         liste = liste.filter(stand=stand)
     q = request.GET.get("q", "").strip()
@@ -158,6 +168,7 @@ def umsaetze(request):
         "meine": Bankzugang.objects.filter(benutzer=request.user)
         if rollen.hat_recht(request.user, "bank.zugang") else [],
         "verfuegbar": dienst.verfuegbar(),
+        "darf_spende": rollen.hat_recht(request.user, "spenden.erfassen"),
     })  # fmt: skip
 
 
@@ -173,6 +184,58 @@ def umsatz(request, pk):
     if not zurueck.startswith(reverse("bank:umsaetze")):
         zurueck = reverse("bank:umsaetze")
     return redirect(zurueck)
+
+
+@never_cache
+@mit_umsaetzen
+@rollen.recht_erforderlich("spenden.erfassen")
+def spende(request, pk):
+    """Einen Eingang als Spende übernehmen: Spender wählen (Vorschläge, Suche, neu anlegen);
+    gibt es die Spende vermutlich schon, den Umsatz ihr zuordnen statt eine zweite anzulegen."""
+    eintrag = get_object_or_404(Umsatz, pk=pk)
+    if not bankspenden.moeglich(eintrag):
+        messages.error(request, "Dieser Umsatz lässt sich nicht als Spende übernehmen.")
+        return redirect("bank:umsaetze")
+    darf_anlegen = rollen.hat_recht(request.user, "adressen.bearbeiten")
+    neu = NeueAdresseForm(
+        request.POST if request.POST.get("aktion") == "neu" else None,
+        initial=bankspenden.namensteile(eintrag.name),
+    )
+    doppelt, gewaehlt = [], None
+    if request.method == "POST":
+        try:
+            aktion = request.POST.get("aktion")
+            if aktion == "zuordnen":
+                vorhandene = get_object_or_404(Spende, pk=request.POST.get("spende") or 0)
+                bankspenden.zuordnen(eintrag, vorhandene, _wer(request))
+                messages.success(request, "Der Umsatz ist der vorhandenen Spende zugeordnet.")
+                return redirect("bank:umsaetze")
+            if aktion == "neu":
+                if not darf_anlegen:
+                    raise PermissionDenied
+                if neu.is_valid():
+                    gewaehlt = neu.save()
+            else:
+                gewaehlt = Adresse.objects.filter(pk=request.POST.get("adresse") or 0).first()
+                if not gewaehlt:
+                    messages.error(request, "Bitte einen Spender wählen.")
+            if gewaehlt:
+                doppelt = (
+                    [] if "trotzdem" in request.POST else bankspenden.aehnliche(eintrag, gewaehlt)
+                )
+                if not doppelt:
+                    bankspenden.uebernehmen(eintrag, gewaehlt, _wer(request))
+                    messages.success(request, f"Als Spende von {gewaehlt.name} übernommen.")
+                    return redirect("bank:umsaetze")
+        except BankFehler as fehler:
+            messages.error(request, str(fehler))
+            return redirect("bank:umsaetze")
+    q = request.GET.get("q", "").strip()
+    return render(request, "bank/spende.html", {
+        "u": eintrag, "vorschlaege": bankspenden.vorschlaege(eintrag), "q": q,
+        "treffer": bankspenden.nach_namen(q, 20) if q else [], "neu": neu,
+        "darf_anlegen": darf_anlegen, "doppelt": doppelt, "gewaehlt": gewaehlt,
+    })  # fmt: skip
 
 
 @never_cache

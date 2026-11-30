@@ -629,6 +629,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   PIN nur auf Wunsch der Person. Regeln nur in `apps/bank/ablauf.py` (`verbinden()`,
   `verfahren_waehlen()`, `konten_waehlen()`, `abrufen()`, `fortschreiben()` liest fertige Abrufe
   ein, `nachts()` für den Befehl `bank_abrufen`); in Tests `dienst._anfrage` ersetzen.
+  Umsatz als Spende (ADR 0188) nur über `apps/bank/spenden.py` (`vorschlaege()`, `aehnliche()` –
+  vorhandene Spende `zuordnen()` statt doppelt anlegen, `uebernehmen()`); nie automatisch.
 - Datenimport aus CSV/Excel (ADR 0078): App `datenimport` – `lesen.py` (CSV/xlsx), `zuordnung.py`
   (Spaltenvorschlag, Vorlagen), `abgleich.py` (neu/Konflikt/Ergänzung/Dublette/fehlt, Wahl je
   Feld, für alle Ziele gleich), Ziele in `ziele.py` (Ausgabestellen, Kundengruppen, Mitarbeitende, Adressbuch,

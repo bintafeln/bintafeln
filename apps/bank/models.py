@@ -168,6 +168,11 @@ class Umsatz(models.Model):
     stand = models.CharField(
         "Stand", max_length=12, choices=Stand.choices, default=Stand.OFFEN, db_index=True
     )
+    # Die Spende, die aus diesem Umsatz entstanden ist oder ihm zugeordnet wurde (ADR 0188)
+    spende = models.ForeignKey(
+        "spenden.Spende", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="kontoumsaetze", editable=False,
+    )  # fmt: skip
     bearbeitet_von = models.CharField("Bearbeitet von", max_length=150, blank=True)
     bearbeitet_am = models.DateTimeField("Bearbeitet am", null=True, blank=True)
     abgerufen_am = models.DateTimeField("Abgerufen am", auto_now_add=True)

@@ -1591,6 +1591,10 @@ Tafel → Tafel und Module“):
 - **Die Umsätze** stehen unter „Verein → Spenden → Kontoumsätze“ für alle mit dem Recht
   „Kontoumsätze sehen und bearbeiten“. In der Vorgabe werden nur Eingänge gespeichert
   („Einstellungen → Verein → Kontoumsätze“).
+- **Als Spende übernehmen** (ADR 0188): Bei jedem Eingang wählt man über „Als Spende“ den
+  Spender – bintafeln schlägt passende Adressen vor – und bestätigt. Steht dieselbe Spende schon
+  in der Spendenliste (von Hand erfasst oder aus WISO MeinVerein eingelesen), lässt sich der
+  Umsatz ihr zuordnen, statt eine zweite anzulegen. Beide Wege funktionieren nebeneinander.
 
 ### Kopfzeile
 
