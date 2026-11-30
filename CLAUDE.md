@@ -625,6 +625,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   ein Ordner, die PIN nur für die Dauer eines Auftrags; Freigabe in der App über
   `warte_auf_freigabe`/`/freigegeben`, „allein“ bricht stattdessen ab. Tests gegen das nachgebaute
   AqBanking `tests/bank/nachbau.py`.
+  Ein-/Ausschalten aus der Oberfläche (ADR 0189): `update.dienst_schalten("bank", an, von)` legt nur
+  `dienst_auftrag.txt` ab; der Dienst `updater` nimmt nur Dienste aus `ZUSATZDIENSTE` mit „an“/„aus“
+  an und führt `./betrieb bank [aus]` aus (Recht `system.update`). AqBanking kommt mit jedem Update
+  frisch (`BINTAFELN_BAU_STAND` als Bau-Argument).
   Modul `bank` („Kontoumsätze“, ADR 0187): `Bankzugang` je Konto, nur auf „Mein Konto“ und nur über
   `ablauf.eigener(benutzer, pk)` laden – nie den Zugang eines anderen Kontos anzeigen oder
   benutzen, auch nicht als Admin; gespeichert werden nur die gewählten Konten (`Bankkonto`), die

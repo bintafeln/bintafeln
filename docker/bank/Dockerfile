@@ -4,6 +4,11 @@ FROM debian:trixie-slim
 
 ENV PYTHONUNBUFFERED=1
 
+# Mit jedem neuen Stand (./betrieb übergibt den Tag) holt der Bau die Pakete frisch – so kommt
+# eine neue Version von AqBanking mit jedem Update, nicht erst mit einem neuen Grundabbild.
+ARG STAND=
+RUN echo "Stand: ${STAND}" > /etc/bank-stand
+
 # AqBanking aus den Backports: Erst ab Version 6.8 kennt es das Umsatzformat (camt.052.001.08), das
 # die Volks- und Raiffeisenbanken seit Ende 2025 als einziges anbieten.
 RUN echo "deb http://deb.debian.org/debian trixie-backports main" \

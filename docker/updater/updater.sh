@@ -24,6 +24,9 @@
 #   protokoll.txt      Ausgabe des letzten Updates
 #   auftrag.txt        von bintafeln: version=…, von=…
 #   abrufen.txt        von bintafeln: sofort nach neuen Versionen suchen
+#   dienst_auftrag.txt von bintafeln: dienst=bank, aktion=an|aus, von=… (Zusatzdienst schalten)
+#   dienst_status.txt  zustand (laeuft|ok|fehler), dienst, aktion, beginn, ende, meldung
+#   dienst_protokoll.txt Ausgabe des letzten Schaltens
 set -eu
 
 PROJEKT=/projekt
@@ -219,6 +222,70 @@ auftrag_annehmen() {
     update_starten "$version"
 }
 
+# Zusatzdienste, die sich aus bintafeln ein- und ausschalten lassen. Der Auftrag nennt nur einen
+# dieser Namen und „an“ oder „aus“; ausgeführt wird der feste Befehl ./betrieb NAME [aus].
+ZUSATZDIENSTE="bank"
+
+dienst_status() {
+    {
+        echo "zustand=$1"
+        echo "dienst=$2"
+        echo "aktion=$3"
+        echo "beginn=$4"
+        echo "ende=$5"
+        echo "meldung=$6"
+    } | schreiben dienst_status.txt
+}
+
+schalt_name() {
+    echo "$(eigenes '{{index .Config.Labels "com.docker.compose.project"}}')-dienst"
+}
+
+schalten_aktiv() {
+    [ -n "$(docker ps -q -f "name=^$(schalt_name)$")" ]
+}
+
+dienst_auftrag_annehmen() {
+    datei="$BETRIEB/dienst_auftrag.txt"
+    [ -f "$datei" ] || return 0
+    name=$(sed -n 's/^dienst=//p' "$datei" | head -n 1)
+    aktion=$(sed -n 's/^aktion=//p' "$datei" | head -n 1)
+    von=$(sed -n 's/^von=//p' "$datei" | head -n 1)
+    rm -f "$datei"
+    erlaubt=""
+    for d in $ZUSATZDIENSTE; do [ "$d" = "$name" ] && erlaubt=1; done
+    if [ -z "$erlaubt" ] || { [ "$aktion" != an ] && [ "$aktion" != aus ]; }; then
+        # unbekannter Auftrag: die Angaben nicht in den Stand schreiben
+        dienst_status fehler "" "" "$(zeit)" "$(zeit)" "Diesen Auftrag gibt es nicht."
+        return 0
+    fi
+    if lauf_aktiv || schalten_aktiv; then
+        dienst_status fehler "$name" "$aktion" "$(zeit)" "$(zeit)" \
+            "Gerade läuft ein Update oder ein anderer Auftrag. Bitte später noch einmal."
+        return 0
+    fi
+    volume=$(eigenes '{{range .Mounts}}{{if eq .Destination "/betrieb"}}{{.Name}}{{end}}{{end}}')
+    image=$(eigenes '{{.Config.Image}}')
+    docker rm -f "$(schalt_name)" > /dev/null 2>&1 || true
+    dienst_status laeuft "$name" "$aktion" "$(zeit)" "" "Der Dienst wird geschaltet …"
+    rm -f "$BETRIEB/dienst_protokoll.txt"  # schreibt der Lauf als Besitzer neu
+    als_besitzer -d --name "$(schalt_name)" -v "$volume:/betrieb" \
+        -e "SCHALT_DIENST=$name" -e "SCHALT_AKTION=$aktion" -e "BEGINN=$(zeit)" \
+        "$image" schalten > /dev/null
+    log "Dienst $name: $aktion, angefordert von $von."
+}
+
+# Läuft im eigenen Container im Projektordner (wie das Update): ./betrieb bank [aus]
+schalten() {
+    if [ "$SCHALT_AKTION" = aus ]; then set -- "$SCHALT_DIENST" aus; else set -- "$SCHALT_DIENST"; fi
+    if BINTAFELN_JA=1 ./betrieb "$@" > /betrieb/dienst_protokoll.txt 2>&1; then
+        dienst_status ok "$SCHALT_DIENST" "$SCHALT_AKTION" "$BEGINN" "$(zeit)" "Erledigt."
+    else
+        dienst_status fehler "$SCHALT_DIENST" "$SCHALT_AKTION" "$BEGINN" "$(zeit)" \
+            "Das hat nicht geklappt. Details im Protokoll."
+    fi
+}
+
 dienst() {
     mkdir -p "$BETRIEB"
     chmod 1777 "$BETRIEB"
@@ -240,6 +307,7 @@ dienst() {
             letzter_abruf=$jetzt
         fi
         auftrag_annehmen || log "Auftrag konnte nicht angenommen werden."
+        dienst_auftrag_annehmen || log "Dienst-Auftrag konnte nicht angenommen werden."
         sleep 5
     done
 }
@@ -257,5 +325,6 @@ lauf() {
 case "${1:-dienst}" in
     dienst) dienst ;;
     lauf) lauf ;;
+    schalten) schalten ;;
     *) echo "Unbekannter Befehl '$1'." >&2; exit 2 ;;
 esac

@@ -1563,7 +1563,9 @@ Welche Dateien und Spalten gebraucht werden, steht im Handbuch im Programm.
 Für Tafeln, die Spenden direkt aus den Kontoumsätzen übernehmen wollen. bintafeln selbst spricht
 nie mit der Bank: Das übernimmt ein zusätzlicher Dienst mit dem freien Banking-Programm AqBanking
 (FinTS/HBCI mit PIN und Freigabe in der Banking-App). Er kann nur lesen, keine Überweisungen.
-Einschalten auf dem Server, im Ordner der Installation, mit **einem Befehl**:
+Einrichten in bintafeln unter „Einstellungen → Verein → Kontoumsätze“ mit dem Knopf
+**„Bank-Dienst einrichten“** (wer das Programm aktualisieren darf; den Auftrag führt der
+Update-Dienst aus, ADR 0189) – oder auf dem Server, im Ordner der Installation, mit **einem Befehl**:
 
 ```bash
 cd ~/bintafeln        # der Ordner der Installation, in dem `betrieb` und `.env` liegen
@@ -1582,6 +1584,10 @@ Der Befehl erledigt alles Nötige selbst und lässt sich gefahrlos wiederholen:
   wie `abruf` für WISO MeinVerein bleibt erhalten).
 - Er baut und startet den Dienst (beim ersten Mal einige Minuten) und nennt die nächsten Schritte
   in bintafeln.
+
+Das Modul selbst wird unter „Einstellungen → Tafel → Tafel und Module“ ein- und ausgeschaltet.
+Den Dienst auf dem Server nimmt `sudo ./betrieb bank aus` wieder heraus; Bankzugänge und Umsätze in bintafeln bleiben dabei erhalten. Das
+Banking-Programm AqBanking wird mit jedem Update von bintafeln frisch aus der Paketquelle geholt.
 
 Der Dienst bewahrt je Zugang nur die Einstellungen des Banking-Programms auf
 (Bank, Anmeldename, Kennung des Geräts bei der Bank), **nie die PIN**. Ob Ihre Bank mitspielt,
