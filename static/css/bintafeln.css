@@ -2760,3 +2760,12 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
 .kategorie-wahl { display: inline; margin: 0; }
 .kategorie-wahl select { max-width: 11rem; padding: .15rem .3rem; }
 .kategorie-summen { margin-top: 1rem; }
+
+/* Kontoumsätze: Hinweise werden nachgeladen – solange ein laufender Punkt */
+.bank-laedt::before {
+  content: ""; display: inline-block; width: .8em; height: .8em; margin-right: .5em;
+  border: 2px solid var(--rand); border-top-color: var(--akzent); border-radius: 50%;
+  vertical-align: -.1em; animation: bank-dreht 0.8s linear infinite;
+}
+@keyframes bank-dreht { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bank-laedt::before { animation: none; } }

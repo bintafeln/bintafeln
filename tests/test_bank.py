@@ -1350,7 +1350,8 @@ def test_eindeutige_gesammelt_uebernehmen(kasse, stammspender, recht_geben):
     a, b = _eingang("s1", "50.00", tage=3), _eingang("s2", "30.00", tage=40)
     zweifel = _eingang("s3", "10.00", zweck="Spende Neuweg 7 54321 Beispieldorf")
     liste = reverse("bank:umsaetze")
-    html = kasse.get(liste, {"stand": "alle"}).content.decode()
+    assert 'id="bank-hinweise"' in kasse.get(liste).content.decode()  # wird nachgeladen
+    html = kasse.get(reverse("bank:hinweise")).content.decode()
     assert "2 offene Eingänge sind eindeutig eine Spende" in html
     seite = reverse("bank:eindeutige")
     html = kasse.get(seite).content.decode()
@@ -1365,7 +1366,7 @@ def test_eindeutige_gesammelt_uebernehmen(kasse, stammspender, recht_geben):
     assert a.spende.adresse == stammspender and a.bearbeitet_von == "karla"
     assert kasse.post(seite, {"umsatz": [b.pk]}).url == liste
     assert Spende.objects.filter(zahlungsweg="Überweisung").count() == 2
-    assert "eindeutig eine Spende" not in kasse.get(liste, {"stand": "alle"}).content.decode()
+    assert "eindeutig eine Spende" not in kasse.get(reverse("bank:hinweise")).content.decode()
 
 
 def test_eindeutige_beim_abruf_von_selbst(kasse, bank, stammspender):
@@ -1417,7 +1418,7 @@ def test_doppelte_spenden_bereinigen(kasse, recht_geben):
     paare = doppelte.paare()
     assert [(p.weg, p.bleibt, p.abstand) for p in paare] == [(aus_bank, wiso, 4)]
     seite = reverse("bank:umsaetze")
-    assert "1 Spende steht doppelt" in kasse.get(seite).content.decode()
+    assert "1 Spende steht doppelt" in kasse.get(reverse("bank:hinweise")).content.decode()
     html = kasse.get(reverse("bank:doppelte_spenden")).content.decode()
     assert "Beleg 17" in html and "4 Tage" in html
     antwort = kasse.post(reverse("bank:doppelte_spenden"), {"paar": f"{aus_bank.pk}-{wiso.pk}"})
