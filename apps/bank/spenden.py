@@ -5,6 +5,7 @@ eine zweite anzulegen, lässt sich der Umsatz der vorhandenen zuordnen."""
 
 import datetime as dt
 import re
+from dataclasses import dataclass
 
 from django.db import transaction
 from django.db.models import BooleanField, Case, Count, Exists, OuterRef, Q, Value, When
@@ -37,9 +38,14 @@ def _pruefen(umsatz: Umsatz) -> None:
         raise BankFehler("Dieser Umsatz lässt sich nicht als Spende übernehmen.")
 
 
+# Wörter, die Banken vor oder zwischen Namen setzen; sie stehen im Adressbuch meist nicht im Namen
+FUELLWOERTER = {"und", "eheleute", "familie", "fam", "herr", "herrn", "frau", "prof", "dipl"}
+
+
 def nach_namen(text: str, grenze: int = 10) -> list[Adresse]:
     """Adressen, in deren Namen alle Wörter von ``text`` vorkommen (ab drei Buchstaben)."""
-    woerter = [w for w in re.split(r"[\s,;.]+", text) if len(w) >= 3][:6]
+    woerter = [w for w in re.split(r"[\s,;.&+]+", text)
+               if len(w) >= 3 and w.lower() not in FUELLWOERTER][:6]  # fmt: skip
     if not woerter:
         return []
     adressen = Adresse.objects.all()
@@ -345,8 +351,23 @@ def nach_anschrift(umsatz: Umsatz, gefunden: dict | None) -> Adresse | None:
     return treffer[0] if len(treffer) == 1 else None
 
 
-def eindeutig(umsatz: Umsatz) -> Adresse | None:
-    """Der Spender, wenn an diesem Eingang nichts zu entscheiden ist – sonst None.
+@dataclass
+class Pruefung:
+    """Ergebnis von ``pruefen_eindeutig()``: der Spender, eine vorhandene gleiche Spende (dann wird
+    zugeordnet statt neu angelegt) – oder der Grund, warum der Eingang nicht eindeutig ist."""
+
+    adresse: Adresse | None = None
+    vorhanden: Spende | None = None
+    grund: str = ""
+
+
+def _namen_liste(pks) -> str:
+    namen = [a.name for a in Adresse.objects.filter(pk__in=pks)[:3]]
+    return ", ".join(namen) + (" …" if len(pks) > 3 else "")
+
+
+def pruefen_eindeutig(umsatz: Umsatz) -> Pruefung:
+    """Ob an diesem Eingang nichts zu entscheiden ist – mit Spender oder mit Grund.
 
     Wer es ist, muss feststehen: Im Verwendungszweck steht eine Anschrift, an der genau eine
     Adresse mit passendem Namen wohnt (sie geht vor – dorthin soll die Bestätigung); oder die IBAN
@@ -356,15 +377,18 @@ def eindeutig(umsatz: Umsatz) -> Adresse | None:
     Dass es eine Spende ist, muss feststehen: „Spende“ steht im Verwendungszweck (in jeder
     Schreibweise, auch „Spendenabo“, „monatliche Spende“), oder die Adresse hat schon gespendet.
     Die IBAN allein genügt nicht.
+    Gibt es genau eine gleiche Spende (gleicher Spender und Betrag, Datum höchstens ``TAGE``
+    entfernt, noch keinem Umsatz zugeordnet – etwa aus WISO MeinVerein eingelesen), wird ihr
+    zugeordnet statt eine zweite angelegt.
     Nicht eindeutig sind: Sammellastschriften, eine andere Anschrift im Verwendungszweck ohne
-    passende Adresse, eine ähnliche schon vorhandene Spende, und ein Konto, dessen Eingänge schon
-    einmal als „keine Spende“ übergangen wurden (außer „Spende“ steht ausdrücklich da)."""
+    passende Adresse, mehrere gleiche Spenden, und ein Konto, dessen Eingänge schon einmal als
+    „keine Spende“ übergangen wurden (außer „Spende“ steht ausdrücklich da)."""
     from apps.bank import sammel
 
     if umsatz.stand != Umsatz.Stand.OFFEN or umsatz.betrag <= 0:
-        return None
+        return Pruefung(grund="kein offener Eingang")
     if sammel.anzahl(umsatz) is not None:
-        return None
+        return Pruefung(grund="Sammellastschrift – bitte aufteilen")
     wort = "spende" in (umsatz.zweck or "").lower()
     iban = iban_normal(umsatz.iban)
     im_zweck = anschrift_im_zweck(umsatz.zweck)
@@ -376,27 +400,44 @@ def eindeutig(umsatz: Umsatz) -> Adresse | None:
             .exclude(pk=umsatz.pk).values_list("spende__adresse", flat=True)
         )  # fmt: skip
         if len(adressen) > 1:
-            return None
+            grund = ("Von diesem Konto haben mehrere Adressen gespendet oder es steht bei "
+                     f"mehreren im Adressbuch: {_namen_liste(adressen)}")  # fmt: skip
+            return Pruefung(grund=grund)
         adresse = Adresse.objects.get(pk=adressen.pop()) if adressen else None
     if adresse is None:
-        namen = nach_namen(umsatz.name, 2)
-        if len(namen) != 1:
-            return None
+        namen = nach_namen(umsatz.name, 2) or nach_paar(umsatz.name, 2)
+        if not namen:
+            return Pruefung(grund="Kein passender Spender im Adressbuch – bitte auswählen "
+                                  "oder neu anlegen")  # fmt: skip
+        if len(namen) > 1:
+            return Pruefung(grund="Der Name passt auf mehrere Adressen – bitte auswählen")
         adresse, ueber_namen = namen[0], True
     gespendet = adresse.spenden.exists()
     if not (gespendet if ueber_namen else wort or gespendet):
-        return None
+        if ueber_namen:
+            grund = (f"Nur der Name passt ({adresse.name}), und diese Adresse hat noch nie "
+                     "gespendet – bitte bestätigen")  # fmt: skip
+            return Pruefung(grund=grund)
+        return Pruefung(grund="Weder „Spende“ im Verwendungszweck noch früher gespendet")
     if (
         not wort
         and iban
         and Umsatz.objects.filter(iban=umsatz.iban, stand=Umsatz.Stand.UEBERGANGEN).exists()
     ):
-        return None
-    if aehnliche(umsatz, adresse):
-        return None
+        return Pruefung(grund="Von diesem Konto wurde schon einmal „keine Spende“ gewählt")
     if anschrift_weicht_ab(adresse, im_zweck):
-        return None
-    return adresse
+        return Pruefung(grund=f"Die Anschrift im Verwendungszweck weicht vom Adressbuch ab "
+                              f"({adresse.name}) – bitte entscheiden")  # fmt: skip
+    gleiche = aehnliche(umsatz, adresse)
+    if len(gleiche) > 1:
+        return Pruefung(grund=f"Es gibt schon {len(gleiche)} gleiche Spenden von {adresse.name} "
+                              "um diesen Tag – bitte die richtige wählen")  # fmt: skip
+    return Pruefung(adresse=adresse, vorhanden=gleiche[0] if gleiche else None)
+
+
+def eindeutig(umsatz: Umsatz) -> Adresse | None:
+    """Der Spender, wenn an diesem Eingang nichts zu entscheiden ist – sonst None."""
+    return pruefen_eindeutig(umsatz).adresse
 
 
 def eindeutige(grenze: int = 500) -> list[tuple[Umsatz, Adresse]]:
@@ -412,9 +453,10 @@ def eindeutige(grenze: int = 500) -> list[tuple[Umsatz, Adresse]]:
     offen = Umsatz.objects.filter(bekannt, stand=Umsatz.Stand.OFFEN, betrag__gt=0)
     paare = []
     for umsatz in offen.order_by("datum", "pk")[: grenze * 4]:
-        adresse = eindeutig(umsatz)
-        if adresse is not None:
-            paare.append((umsatz, adresse))
+        pruefung = pruefen_eindeutig(umsatz)
+        if pruefung.adresse is not None:
+            umsatz.vorhanden = pruefung.vorhanden
+            paare.append((umsatz, pruefung.adresse))
             if len(paare) >= grenze:
                 break
     return paare
@@ -422,15 +464,18 @@ def eindeutige(grenze: int = 500) -> list[tuple[Umsatz, Adresse]]:
 
 def eindeutige_uebernehmen(umsaetze, wer: str) -> int:
     """Übernimmt die genannten Umsätze als Spenden – jeden nur, wenn er in diesem Augenblick noch
-    eindeutig ist. Zwei gleiche Eingänge desselben Spenders am selben Tag sind zwei Spenden.
-    Liefert die Zahl der angelegten Spenden."""
+    eindeutig ist. Gibt es die Spende schon (genau eine gleiche), wird ihr zugeordnet; zwei gleiche
+    Eingänge desselben Spenders am selben Tag sind zwei Spenden. Liefert die Zahl der Umsätze."""
     anzahl = 0
     for umsatz in umsaetze:
-        adresse = eindeutig(umsatz)
-        if adresse is None:
+        pruefung = pruefen_eindeutig(umsatz)
+        if pruefung.adresse is None:
             continue
         try:
-            uebernehmen(umsatz, adresse, wer)
+            if pruefung.vorhanden is not None:
+                zuordnen(umsatz, pruefung.vorhanden, wer)
+            else:
+                uebernehmen(umsatz, pruefung.adresse, wer)
         except BankFehler:
             continue
         anzahl += 1

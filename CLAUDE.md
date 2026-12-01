@@ -663,7 +663,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `zuruecknehmen()`); ein aufgeteilter Umsatz hat `teile`, kein `spende`.
   Eindeutige Spenden (ADR 0194): nur was `spenden.eindeutig()` als solche erkennt, darf ohne
   Einzelentscheidung zur Spende werden – gesammelt über `eindeutige_uebernehmen()` oder beim Abruf
-  mit `BankEinstellungen.eindeutige_automatisch` (Vorgabe aus).
+  mit `BankEinstellungen.eindeutige_automatisch` (Vorgabe aus). `spenden.pruefen_eindeutig()` liefert
+  Spender, eine vorhandene gleiche Spende (genau eine → zuordnen, nie doppelt) oder den Grund, der
+  in der Liste steht.
   Kategorien anderer Zahlungen (ADR 0195): `Kategorie` (pflegbar, Vorgaben per Datenmigration),
   setzen und lernen nur über `apps/bank/kategorien.py` (`setzen()`, `gleiche_setzen()`, `lernen()`
   nach jedem Abruf – Ausgänge werden übergangen, Eingänge bleiben offen; `summen()`).

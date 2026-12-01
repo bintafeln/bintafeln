@@ -1242,15 +1242,53 @@ def test_was_als_eindeutig_gilt(stammspender):
     assert bankspenden.eindeutig(_eingang("e3", iban="DE02120300000000202051")) == erika
     # im Zweck steht eine andere Anschrift, an der niemand Passendes wohnt: nachfragen
     assert bankspenden.eindeutig(_eingang("e5", zweck="Spende Neuweg 7 54321 Beispieldorf")) is None
-    # eine ähnliche Spende gibt es schon (z. B. aus einem anderen Programm): erst entscheiden
-    Spende.objects.create(art="geld", adresse=erika, datum=timezone.localdate(),
-                          betrag=Decimal("77.00"))  # fmt: skip
-    assert bankspenden.eindeutig(_eingang("e6", betrag="77.00")) is None
+    # genau eine gleiche Spende gibt es schon (z. B. aus WISO MeinVerein): eindeutig, sie wird
+    # zugeordnet statt doppelt angelegt
+    vorhanden = Spende.objects.create(art="geld", adresse=erika, datum=timezone.localdate(),
+                                      betrag=Decimal("77.00"))  # fmt: skip
+    e6 = _eingang("e6", betrag="77.00")
+    pruefung = bankspenden.pruefen_eindeutig(e6)
+    assert pruefung.adresse == erika and pruefung.vorhanden == vorhanden
+    assert bankspenden.eindeutige_uebernehmen([e6], "karla") == 1
+    e6.refresh_from_db()
+    assert e6.spende == vorhanden and Spende.objects.filter(betrag=Decimal("77.00")).count() == 1
+    # zwei gleiche Spenden: welche es ist, entscheidet ein Mensch
+    for tage in (1, 2):
+        Spende.objects.create(art="geld", adresse=erika, betrag=Decimal("66.00"),
+                              datum=timezone.localdate() - dt.timedelta(days=tage))  # fmt: skip
+    pruefung = bankspenden.pruefen_eindeutig(_eingang("e7", betrag="66.00"))
+    assert pruefung.adresse is None and "2 gleiche Spenden" in pruefung.grund
     # dieselbe IBAN bei zwei Adressen (Gemeinschaftskonto doppelt erfasst)
     zweite = Adresse.objects.create(art="person", vorname="Horst", nachname="Beispiel")
     bank = Bankverbindung.objects.create(adresse=zweite, iban="DE89370400440532013000")
-    assert bankspenden.eindeutig(Umsatz.objects.get(schluessel="e1")) is None
+    pruefung = bankspenden.pruefen_eindeutig(Umsatz.objects.get(schluessel="e1"))
+    assert pruefung.adresse is None and "mehreren im Adressbuch" in pruefung.grund
+    assert "Horst Beispiel" in pruefung.grund
     bank.delete()
+
+
+def test_namen_mit_fuellwoertern_und_paaren(stammspender):
+    """„Eheleute“, „und“, „Herrn“ im Namen laut Bank verhindern den Treffer nicht mehr."""
+    erika = stammspender
+    for nr, name in enumerate(["Eheleute Erika Beispiel", "Herrn und Frau Erika Beispiel",
+                               "ERIKA + BEISPIEL"]):  # fmt: skip
+        u = Umsatz.objects.create(schluessel=f"p{nr}", datum=timezone.localdate(), betrag=9,
+                                  name=name, zweck="Spende")  # fmt: skip
+        assert bankspenden.eindeutig(u) == erika, name
+    # zwei Namen im Umsatz, im Adressbuch steht nur einer davon
+    u = Umsatz.objects.create(schluessel="p9", datum=timezone.localdate(), betrag=8,
+                              name="Horst und Erika Beispiel", zweck="Spende")  # fmt: skip
+    assert bankspenden.eindeutig(u) == erika
+
+
+def test_grund_in_der_liste(kasse, stammspender, recht_geben):
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    Umsatz.objects.create(schluessel="g1", datum=timezone.localdate(), betrag=5,
+                          name="Unbekannt Niemand", zweck="Spende")  # fmt: skip
+    _eingang("g2")
+    html = kasse.get(reverse("bank:umsaetze"), {"stand": "offen"}).content.decode()
+    assert "Nicht eindeutig: Kein passender Spender im Adressbuch" in html
+    assert "eindeutig</span>" in html
 
 
 def test_spende_im_zweck_und_gelernte_zahler(stammspender):
