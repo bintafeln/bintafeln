@@ -1607,8 +1607,8 @@ Tafel → Tafel und Module“):
   einschalten. Verlangt die Bank dabei eine neue Freigabe, bekommt die Person eine Nachricht und
   der automatische Abruf ruht, bis sie einmal selbst abruft und freigibt.
 - **Die Umsätze** stehen unter „Verein → Finanzen → Kontoumsätze“ für alle mit dem Recht
-  „Kontoumsätze sehen und bearbeiten“. In der Vorgabe werden nur Eingänge gespeichert
-  („Einstellungen → Verein → Kontoumsätze“).
+  „Kontoumsätze sehen und bearbeiten“. Gespeichert werden Eingänge und Ausgänge; nur Eingänge
+  lässt sich unter „Einstellungen → Verein → Kontoumsätze“ einstellen.
 - **Als Spende übernehmen** (ADR 0188): Bei jedem Eingang wählt man über „Als Spende“ den
   Spender – bintafeln schlägt passende Adressen vor – und bestätigt. Steht dieselbe Spende schon
   in der Spendenliste (von Hand erfasst oder aus WISO MeinVerein eingelesen), lässt sich der
