@@ -691,6 +691,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   PayPal (ADR 0200): `Bankzugang.art = paypal`, über AqPaypal im Dienst (Auftrag `paypal`,
   `abrufen` mit `paypal`); API-Passwort und Signatur nur an den Dienst, bintafeln speichert nur
   den zufälligen Schlüssel dazu (`ablauf.paypal_verbinden()`).
+  Lastschriften (ADR 0199): Gläubiger-ID `BankEinstellungen.glaeubiger_id`, Mandatsreferenz
+  `adressen.Bankverbindung.mandatsreferenz` (eindeutig; vorhandene übernehmen, neue über
+  `bank.lastschriften.mandatsreferenz_vorschlag()`); Einreichen nur über den Dienst `bank`.
 - Datenimport aus CSV/Excel (ADR 0078): App `datenimport` – `lesen.py` (CSV/xlsx), `zuordnung.py`
   (Spaltenvorschlag, Vorlagen), `abgleich.py` (neu/Konflikt/Ergänzung/Dublette/fehlt, Wahl je
   Feld, für alle Ziele gleich), Ziele in `ziele.py` (Ausgabestellen, Kundengruppen, Mitarbeitende, Adressbuch,

@@ -23,7 +23,7 @@ KOPF = [
     "Geburtsdatum", "Ansprechperson", "Straße und Hausnummer", "Zweite Adresszeile", "PLZ", "Ort",
     "Telefon", "Mobil", "E-Mail", "Post nicht zustellbar seit", "Einwilligung E-Mail seit", "IBAN",
     "Zahlungsart", "Art des Mandats", "Mandat erteilt am", "Mandat gültig bis", "Spenden-Abo",
-    "Betrag des Spenden-Abos",
+    "Betrag des Spenden-Abos", "Mandatsreferenz",
 ]  # fmt: skip
 
 
@@ -63,10 +63,14 @@ def _umschreiben(z: _Zeile) -> list[str] | None:
     abo = z["Spenden-Abo"]
     betrag = z["Mitgliedsbeitrag (Betrag)"] if abo else ""
     iban, erteilt = z["IBAN"], z["Erteilt am"]
+    referenz = z["Mandatsreferenz"] or z["Mandatsreferenz (SEPA)"]
     mandat = z["Art des Mandats"]
     zahlungsart = z["Zahlungsart"]
     # „per Rechnung“ steht bei jedem Kontakt; als Angabe zählt es nur mit Bankdaten oder Abo
-    if not (iban or erteilt or abo or mandat) and "lastschrift" not in zahlungsart.lower():
+    if (
+        not (iban or erteilt or abo or mandat or referenz)
+        and "lastschrift" not in zahlungsart.lower()
+    ):
         zahlungsart = ""
     return [
         "Organisation" if firma else "Person",
@@ -78,6 +82,7 @@ def _umschreiben(z: _Zeile) -> list[str] | None:
         z["Telefon"] or z["Telefon2"], z["Mobil"], email, z["nicht zustellbar"],
         "ja" if email and not _ja(z["immer per Post"]) else "",
         iban, zahlungsart, mandat, erteilt, z["Gültig bis"], abo, betrag,
+        referenz,
     ]  # fmt: skip
 
 

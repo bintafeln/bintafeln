@@ -4,6 +4,8 @@ Grundlage für Spenden, Mitglieder und Serienbriefe. Kundendaten gehören nicht 
 bleiben im Kundenstamm.
 """
 
+import re
+
 from auditlog.registry import auditlog
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
@@ -314,6 +316,10 @@ def iban_normal(text: str) -> str:
     return "".join(str(text or "").split()).upper()
 
 
+# Zeichen, die eine SEPA-Mandatsreferenz enthalten darf
+MANDATSREFERENZ = re.compile(r"[A-Za-z0-9+?/\-:().,' ]{1,35}")
+
+
 def iban_gueltig(iban: str) -> bool:
     """Prüfziffer nach ISO 13616 (Modulo 97)."""
     iban = iban_normal(iban)
@@ -335,6 +341,11 @@ class Bankverbindung(models.Model):
                                   help_text="z. B. Basismandat")  # fmt: skip
     mandat_erteilt_am = models.DateField("Mandat erteilt am", null=True, blank=True)
     mandat_gueltig_bis = models.DateField("Mandat gültig bis", null=True, blank=True)
+    mandatsreferenz = models.CharField(
+        "Mandatsreferenz", max_length=35, blank=True,
+        help_text="Das Aktenzeichen des Lastschriftmandats; steht bei jeder Lastschrift auf dem "
+        "Kontoauszug des Zahlers. Bei schon eingezogenen Mandaten die bisherige übernehmen.",
+    )  # fmt: skip
     abo = models.CharField("Spenden-Abo", max_length=10, blank=True)
     abo_betrag = models.DecimalField(
         "Betrag des Spenden-Abos", max_digits=10, decimal_places=2, null=True, blank=True,
@@ -346,17 +357,28 @@ class Bankverbindung(models.Model):
     class Meta:
         verbose_name = "Bankverbindung und Spenden-Abo"
         verbose_name_plural = "Bankverbindungen und Spenden-Abos"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["mandatsreferenz"], condition=~models.Q(mandatsreferenz=""),
+                name="mandatsreferenz_eindeutig",
+            ),
+        ]  # fmt: skip
 
     def __str__(self):
         return f"Bankverbindung von {self.adresse}"
 
     def save(self, *args, **kwargs):
         self.iban = iban_normal(self.iban)
+        self.mandatsreferenz = " ".join(self.mandatsreferenz.split())
         super().save(*args, **kwargs)
 
     def clean(self):
         if self.iban and not iban_gueltig(self.iban):
             raise ValidationError({"iban": "Diese IBAN stimmt nicht (Prüfziffer). Bitte prüfen."})
+        if self.mandatsreferenz and not MANDATSREFERENZ.fullmatch(self.mandatsreferenz.strip()):
+            raise ValidationError({"mandatsreferenz": "Erlaubt sind Buchstaben ohne Umlaute, "
+                                   "Ziffern und + ? / - : ( ) . , ' sowie Leerzeichen, höchstens "
+                                   "35 Zeichen."})  # fmt: skip
         if self.abo and not self.abo_betrag:
             raise ValidationError({"abo_betrag": "Bitte den Betrag des Spenden-Abos angeben."})
         if (
