@@ -9,6 +9,7 @@ def menue(eintrag):
         # Eigener Abschnitt neben „Spenden“: Konten und Buchungen sind mehr als Spenden
         ("Verein/Finanzen", [
             ("bank.umsaetze", eintrag("Kontoumsätze", "bank:umsaetze")),
+            ("bank.lastschriften", eintrag("Lastschriften", "bank:lastschriften")),
         ]),
         ("Einstellungen/Verein", [
             ("bank.umsaetze", eintrag("Kontoumsätze", "bank:einstellungen")),
@@ -29,6 +30,20 @@ def mein_konto(request):
         return ""
     zugaenge = Bankzugang.objects.filter(benutzer=request.user)
     return render_to_string("bank/_mein_konto.html", {"zugaenge": zugaenge}, request=request)
+
+
+def auskunft_adresse(adresse, pdf):
+    from apps.bank.models import Lastschriftposten
+
+    posten = Lastschriftposten.objects.filter(adresse=adresse).select_related("lauf")
+    if not posten:
+        return
+    pdf.ueberschrift("Lastschriften")
+    pdf.tabelle(["Fällig am", "Betrag", "Verwendungszweck", "Mandatsreferenz", "Stand"], [
+        [f"{p.lauf.faellig_am:%d.%m.%Y}", f"{p.betrag:.2f} €".replace(".", ","), p.zweck,
+         p.mandatsreferenz, p.lauf.get_stand_display()]
+        for p in posten.order_by("lauf__faellig_am")
+    ], breiten=[0.15, 0.13, 0.4, 0.17, 0.15], rechts=(1,))  # fmt: skip
 
 
 def auskunft_mitarbeiter(benutzer, pdf):
@@ -79,13 +94,18 @@ MODUL = Modul(
         ("bank.umsaetze", "Kontoumsätze sehen und bearbeiten",
          "Die abgeholten Umsätze der gewählten Konten sehen, als erledigt übergehen und die "
          "Einstellungen dazu ändern. In den Umsätzen stehen Namen und Verwendungszwecke."),
+        ("bank.lastschriften", "Lastschriften erstellen und einreichen",
+         "Zahler mit Lastschriftmandat wählen, Beträge festlegen und die Lastschriften über den "
+         "eigenen Bankzugang bei der Bank einreichen. Zieht Geld von fremden Konten ein – nur "
+         "für Kasse und Vorstand."),
         ("bank.zugang", "Eigenen Bankzugang einrichten und abrufen",
          "Den eigenen Online-Banking-Zugang eintragen, Konten wählen und Umsätze abrufen. Jedes "
          "Konto sieht und nutzt nur seinen eigenen Zugang. Gedacht für Vorstand und Kasse."),
     ),
-    kapitel=(("bank", "Kontoumsätze", ("bank.umsaetze", "bank.zugang")),),
+    kapitel=(("bank", "Kontoumsätze", ("bank.umsaetze", "bank.zugang", "bank.lastschriften")),),
     menue=menue,
     auskunft_mitarbeiter=auskunft_mitarbeiter,
+    auskunft_adresse=auskunft_adresse,
     mein_konto=mein_konto,
     fristen=fristen,
     sicherung_bereich="adressen",

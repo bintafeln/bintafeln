@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titel %}Neue Lastschriften{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'bank:lastschriften' %}">← Lastschriften</a></p>
+  <h1>Neue Lastschriften</h1>
+  {% if not glaeubiger %}<p class="meldung warnung">Es fehlt die Gläubiger-Identifikationsnummer der Tafel. Bitte unter Einstellungen → Verein → Kontoumsätze eintragen.</p>{% endif %}
+  <form method="get" class="filter-kompakt">
+    <div class="filter-feld"><label for="faellig">Fällig am</label>
+      <input type="date" name="faellig" id="faellig" value="{{ faellig|date:'Y-m-d' }}" onchange="this.form.submit()"></div>
+  </form>
+  <p class="hinweis">Hier stehen alle Adressen mit gültigem Lastschriftmandat (IBAN, „Mandat erteilt am“, nicht abgelaufen).
+    Angehakt und mit Betrag vorbelegt sind die Spenden-Abos, die in diesem Monat fällig sind. Haken, Betrag und
+    Verwendungszweck lassen sich ändern. Fehlt einer Adresse die Mandatsreferenz, vergibt bintafeln eine.</p>
+  {% if zeilen %}
+  <form method="post" id="lastschriften-form">
+    {% csrf_token %}
+    <input type="hidden" name="faellig" value="{{ faellig|date:'Y-m-d' }}">
+    <div class="tabelle-rahmen">
+    <table class="tabelle" id="bank-lastschrift-auswahl">
+      <thead><tr><th><input type="checkbox" data-alle="bank" aria-label="Alle an- oder abhaken"></th><th>Zahler</th><th>Mandat</th><th>Spenden-Abo</th><th class="zahl">Betrag</th><th>Verwendungszweck</th></tr></thead>
+      <tbody>{% for z in zeilen %}
+        <tr><td><input type="checkbox" name="bank" value="{{ z.bank.pk }}"{% if z.angehakt %} checked{% endif %} aria-label="{{ z.adresse.name }} einziehen"></td>
+          <td data-titel="Zahler"><strong>{{ z.adresse.name }}</strong><br><span class="leise">{{ z.bank.iban_lesbar }}</span></td>
+          <td data-titel="Mandat">{{ z.bank.mandatsreferenz|default:"(wird vergeben)" }}<br><span class="leise">seit {{ z.bank.mandat_erteilt_am|date:"d.m.Y" }}</span></td>
+          <td data-titel="Spenden-Abo">{{ z.bank.abo_anzeige|default:"–" }}</td>
+          <td data-titel="Betrag" class="zahl"><input type="text" inputmode="decimal" name="betrag_{{ z.bank.pk }}" value="{% if z.betrag %}{{ z.betrag|floatformat:2 }}{% endif %}" size="8" aria-label="Betrag für {{ z.adresse.name }}"></td>
+          <td data-titel="Verwendungszweck"><input type="text" name="zweck_{{ z.bank.pk }}" value="{{ z.zweck }}" maxlength="140" aria-label="Verwendungszweck für {{ z.adresse.name }}"></td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    <button type="submit" class="knopf">Ansehen und prüfen</button>
+    <p class="hinweis">Noch wird nichts eingereicht – erst kommt die Übersicht mit der Summe.</p>
+  </form>
+  {% else %}
+  <p>Keine Adresse hat ein gültiges Lastschriftmandat. Mandate tragen Sie unter Verein → Adressen → Adressbuch bei der Adresse unter „Bankverbindung und Spenden-Abo“ ein.</p>
+  {% endif %}
+</section>
+<script src="{% static 'js/auswahl.js' %}" defer></script>
+{% endblock %}

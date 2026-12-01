@@ -80,6 +80,9 @@ class Dienst:
             else:
                 umsaetze = {k: v for k, v in self.umsaetze.items() if k in daten["konten"]}
                 self.setzen(kennung, stand="fertig", art=art, ergebnis={"umsaetze": umsaetze})
+        elif art == "lastschriften":
+            self.setzen(kennung, stand="warte_auf_freigabe", art=art,
+                        ergebnis={"eingereicht": len(daten["posten"])})  # fmt: skip
         elif art == "freigegeben":
             s["stand"] = "fertig"
         elif art in ("fertig", "abbrechen"):
@@ -1892,6 +1895,97 @@ def test_glaeubiger_id_und_mandatsreferenz():
         except IntegrityError:
             pass
     assert lastschriften.mandatsreferenz_vorschlag(max_) == f"BT-{max_.nummer}"
+
+
+# --- Lastschriften (ADR 0199) ----------------------------------------------------------------
+
+
+def test_lastschriften_erstellen_und_einreichen(kasse, bank, recht_geben):
+    import datetime as dt2
+
+    from apps.adressen.models import Bankverbindung
+    from apps.bank import lastschriften as ls
+    from apps.bank.models import Lastschriftlauf
+
+    recht_geben(rollen.BUERO, "bank.lastschriften")
+    zugang = _eingerichtet(kasse, bank)
+    e = BankEinstellungen.laden()
+    seite = reverse("bank:lastschriften_neu")
+    # ohne Gläubiger-ID geht es nicht
+    assert "Gläubiger-Identifikationsnummer" in kasse.get(seite).content.decode()
+    e.glaeubiger_id = "DE98ZZZ09999999999"
+    e.save()
+    faellig = dt2.date(2027, 1, 1)
+    erika = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel")
+    Bankverbindung.objects.create(adresse=erika, iban="DE89370400440532013000",
+                                  mandat_erteilt_am=dt2.date(2025, 2, 3), abo="monat",
+                                  abo_betrag=Decimal("12.50"), mandatsreferenz="MV-17")  # fmt: skip
+    max_ = Adresse.objects.create(art="person", vorname="Max", nachname="Probe")
+    bv_max = Bankverbindung.objects.create(adresse=max_, iban="DE02120300000000202051",
+                                           mandat_erteilt_am=dt2.date(2025, 1, 1),
+                                           abo="quartal", abo_betrag=Decimal("30"))  # fmt: skip
+    ohne = Adresse.objects.create(art="person", vorname="Ohne", nachname="Mandat")
+    Bankverbindung.objects.create(adresse=ohne, iban="DE02500105170137075030")
+    abgelaufen = Adresse.objects.create(art="person", vorname="Alt", nachname="Mandat")
+    Bankverbindung.objects.create(adresse=abgelaufen, iban="DE02500105170137075030",
+                                  mandat_erteilt_am=dt2.date(2020, 1, 1),
+                                  mandat_gueltig_bis=dt2.date(2026, 6, 30))  # fmt: skip
+    zeilen = ls.kandidaten(faellig)
+    assert [(z["adresse"], z["angehakt"]) for z in zeilen] == [(erika, True), (max_, True)]
+    assert [z["adresse"] for z in ls.kandidaten(dt2.date(2027, 2, 1)) if z["angehakt"]] == [erika]
+    assert ls.faellig_vorschlag(dt2.date(2026, 12, 30)) == dt2.date(2027, 1, 1)
+    assert ls.faellig_vorschlag(dt2.date(2026, 12, 31)) == dt2.date(2027, 2, 1)
+    assert ls.faellig_vorschlag(dt2.date(2026, 12, 10)) == dt2.date(2027, 1, 1)
+    html = kasse.get(seite, {"faellig": "2027-01-01"}).content.decode()
+    assert "Erika Beispiel" in html and "Ohne Mandat" not in html and "Alt Mandat" not in html
+    # Entwurf anlegen: Max bekommt eine Mandatsreferenz
+    antwort = kasse.post(seite, {"faellig": "2027-01-01", "bank": [erika.bank.pk, bv_max.pk],
+                                 f"betrag_{erika.bank.pk}": "12,50", f"zweck_{erika.bank.pk}":
+                                 "Spende Januar – Dank für Ihre Hilfe", f"betrag_{bv_max.pk}": "30",
+                                 f"zweck_{bv_max.pk}": "Spende Quartal"})  # fmt: skip
+    lauf = Lastschriftlauf.objects.get()
+    assert antwort.url == reverse("bank:lastschriftlauf", args=[lauf.pk])
+    bv_max.refresh_from_db()
+    assert bv_max.mandatsreferenz == f"BT-{max_.nummer}"
+    assert lauf.stand == "entwurf" and lauf.summe == Decimal("42.50")
+    assert [p.zweck for p in lauf.posten.order_by("name")] == [
+        "Spende Januar - Dank fuer Ihre Hilfe", "Spende Quartal"]  # fmt: skip
+    # einreichen über den eigenen Zugang
+    konto = zugang.konten.get()
+    seite_lauf = reverse("bank:lastschriftlauf", args=[lauf.pk])
+    kasse.post(seite_lauf, {"aktion": "einreichen", "konto": konto.pk, "pin": PIN})
+    art, daten = bank.auftraege[-1]
+    assert art == "lastschriften" and daten["konto"] == konto.aq_id
+    assert daten["glaeubiger"] == "DE98ZZZ09999999999" and daten["faellig"] == "20270101"
+    assert {p["mandat"] for p in daten["posten"]} == {"MV-17", f"BT-{max_.nummer}"}
+    lauf.refresh_from_db()
+    assert lauf.stand == "laeuft" and lauf.eingereicht_von == "karla"
+    assert "Bitte jetzt in der Banking-App freigeben" in kasse.get(seite_lauf).content.decode()
+    kasse.post(seite_lauf, {"aktion": "freigegeben"})
+    kasse.get(seite_lauf)
+    lauf.refresh_from_db()
+    assert lauf.stand == "eingereicht"
+    assert "bei der Bank eingereicht" in kasse.get(reverse("bank:lastschriften")).content.decode()
+
+
+def test_lastschrift_steht_in_der_auskunft(admin_client, pdf_text):
+    import datetime as dt2
+
+    from apps.bank.models import Lastschriftlauf, Lastschriftposten
+
+    erika = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel")
+    lauf = Lastschriftlauf.objects.create(faellig_am=dt2.date(2027, 1, 1),
+                                          glaeubiger_id="DE98ZZZ09999999999")  # fmt: skip
+    Lastschriftposten.objects.create(lauf=lauf, adresse=erika, name="Erika Beispiel",
+                                     iban="DE89370400440532013000", mandatsreferenz="MV-17",
+                                     mandat_datum=dt2.date(2025, 2, 3), betrag=Decimal("12.50"),
+                                     zweck="Spende Januar")  # fmt: skip
+    text = pdf_text(admin_client.get(reverse("adressen:auskunft", args=[erika.pk])))
+    assert "Lastschriften" in text and "01.01.2027" in text and "MV-17" in text
+
+
+def test_lastschriften_nur_mit_recht_und_eigenem_zugang(kasse, bank):
+    assert kasse.get(reverse("bank:lastschriften")).status_code == 403
 
 
 def test_ausgaenge_sind_nie_offen(kasse, buchungen):

@@ -744,3 +744,106 @@ def _dienst_schalten(request):
     except update.UpdateFehler as fehler:
         messages.error(request, str(fehler))
     return redirect("bank:einstellungen")
+
+
+# --- Lastschriften (ADR 0199) ----------------------------------------------------------------
+
+
+@never_cache
+@rollen.recht_erforderlich("bank.lastschriften")
+def lastschriften(request):
+    """Die Lastschriftläufe und der Weg zu neuen."""
+    from apps.bank.models import Lastschriftlauf
+
+    laeufe = Lastschriftlauf.objects.prefetch_related("posten")[:50]
+    return render(request, "bank/lastschriften.html", {
+        "laeufe": laeufe, "glaeubiger": BankEinstellungen.laden().glaeubiger_id,
+    })  # fmt: skip
+
+
+@never_cache
+@rollen.recht_erforderlich("bank.lastschriften")
+def lastschriften_neu(request):
+    """Zahler wählen (vorbelegt: fällige Spenden-Abos), Betrag und Zweck je Zahler – daraus
+    entsteht ein Entwurf, der vor dem Einreichen noch einmal angezeigt wird."""
+    from apps.bank import lastschriften as ls
+    from apps.kunden import werte
+
+    faellig = _tag(request.POST.get("faellig") or request.GET.get("faellig")) or (
+        ls.faellig_vorschlag()
+    )
+    zeilen = ls.kandidaten(faellig)
+    if request.method == "POST":
+        posten = []
+        fehler = []
+        nach_pk = {z["bank"].pk: z for z in zeilen}
+        for wert in request.POST.getlist("bank"):
+            z = nach_pk.get(int(wert)) if wert.isdigit() else None
+            if z is None:
+                continue
+            try:
+                betrag = werte.betrag(request.POST.get(f"betrag_{wert}", ""))
+            except werte.UngueltigerWert:
+                betrag = None
+            if not betrag:
+                fehler.append(z["adresse"].name)
+                continue
+            posten.append({"bank": z["bank"], "betrag": betrag,
+                           "zweck": request.POST.get(f"zweck_{wert}", "")})  # fmt: skip
+        if fehler:
+            messages.error(request, "Bitte einen Betrag eintragen für: " + ", ".join(fehler))
+        else:
+            try:
+                lauf = ls.entwurf_anlegen(posten, faellig, _wer(request))
+            except BankFehler as f:
+                messages.error(request, str(f))
+            else:
+                return redirect("bank:lastschriftlauf", pk=lauf.pk)
+    return render(request, "bank/lastschriften_neu.html", {
+        "zeilen": zeilen, "faellig": faellig,
+        "glaeubiger": BankEinstellungen.laden().glaeubiger_id,
+    })  # fmt: skip
+
+
+@never_cache
+@rollen.recht_erforderlich("bank.lastschriften")
+def lastschriftlauf(request, pk):
+    """Ein Lauf: Posten und Summe; Einreichen über den eigenen Bankzugang, Freigabe in der App,
+    Stand. Ein Entwurf lässt sich verwerfen."""
+    from apps.bank import lastschriften as ls
+    from apps.bank.models import Lastschriftlauf
+    from apps.core import papierkorb
+
+    lauf = get_object_or_404(Lastschriftlauf, pk=pk)
+    VERWERFBAR = (Lastschriftlauf.Stand.ENTWURF, Lastschriftlauf.Stand.FEHLER)
+    eigene = list(
+        Bankkonto.objects.select_related("zugang")
+        .filter(zugang__benutzer=request.user, zugang__stand=Bankzugang.Stand.FERTIG)
+    )  # fmt: skip
+    if request.method == "POST":
+        aktion = request.POST.get("aktion")
+        try:
+            if aktion == "einreichen":
+                konto = next((k for k in eigene if str(k.pk) == request.POST.get("konto")), None)
+                if konto is None:
+                    raise BankFehler("Bitte ein Konto Ihres Bankzugangs wählen.")
+                ls.einreichen(lauf, konto.zugang, konto, _wer(request), request.POST.get("pin", ""))
+            elif (
+                aktion in ("freigegeben", "abbrechen")
+                and lauf.zugang_id
+                and (lauf.zugang.benutzer_id == request.user.pk)
+            ):
+                (ablauf.freigegeben if aktion == "freigegeben" else ablauf.abbrechen)(lauf.zugang)
+            elif aktion == "verwerfen" and lauf.stand in VERWERFBAR:
+                papierkorb.loeschen(request.user, "Lastschriftlauf", str(lauf), lauf,
+                                    recht="bank.lastschriften")  # fmt: skip
+                messages.success(request, "Entwurf in den Papierkorb gelegt.")
+                return redirect("bank:lastschriften")
+        except BankFehler as f:
+            messages.error(request, str(f))
+        return redirect("bank:lastschriftlauf", pk=lauf.pk)
+    s = ls.fortschreiben(lauf)
+    return render(request, "bank/lastschriftlauf.html", {
+        "lauf": lauf, "posten": lauf.posten.all(), "konten": eigene, "s": s,
+        "eigener_zugang": lauf.zugang_id and lauf.zugang.benutzer_id == request.user.pk,
+    })  # fmt: skip
