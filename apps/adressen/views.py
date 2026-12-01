@@ -699,6 +699,50 @@ def druckliste(request):
     })  # fmt: skip
 
 
+@rollen.recht_erforderlich("adressen.bearbeiten")
+def zusammenfuehren(request):
+    """Angehakte Adressen zu einer machen (ADR 0202): erst die Vorschau mit der Wahl je Feld, dann
+    zusammenführen. Die anderen Adressen gehen in den Papierkorb – deshalb auch das Recht zu
+    löschen; doppelte Spenden nur mit dem Recht, Spenden zu erfassen."""
+    from django.core.exceptions import PermissionDenied
+
+    from apps.adressen import zusammenfuehren as zf
+
+    if not rollen.hat_recht(request.user, "adressen.loeschen"):
+        raise PermissionDenied
+    quelle = request.POST if request.method == "POST" else request.GET
+    ids = [int(i) for i in quelle.getlist("id") if i.isdigit()][: zf.HOECHSTENS + 1]
+    adressen = list(Adresse.objects.filter(pk__in=ids).prefetch_related("kategorien")
+                    .order_by("pk"))  # fmt: skip
+    gruende = zf.hindernisse(adressen)
+    darf_spenden = rollen.hat_recht(request.user, "spenden.erfassen")
+    if request.method == "POST" and not gruende:
+        post = request.POST
+        wahl = {f: int(post[f"feld_{f}"]) for f in zf.FELDER if post.get(f"feld_{f}", "").isdigit()}
+        weg = {int(i) for i in post.getlist("spende_weg") if i.isdigit()} if darf_spenden else set()
+        try:
+            bleibt = zf.zusammenfuehren(
+                request.user, adressen, int(post.get("bleibt") or 0), wahl, weg
+            )
+        except zf.Fehler as fehler:
+            messages.error(request, str(fehler))
+        else:
+            messages.success(
+                request,
+                f"{len(adressen)} Adressen zu „{bleibt.name}“ zusammengeführt. Die anderen "
+                "liegen im Papierkorb.",
+            )
+            return redirect("adressen:adresse", pk=bleibt.pk)
+    bleibt = zf.vorschlag_bleibt(adressen) if not gruende else None
+    return render(request, "adressen/zusammenfuehren.html", {
+        "adressen": adressen, "gruende": gruende, "bleibt": bleibt,
+        "unterschiede": zf.unterschiede(adressen, bleibt) if bleibt else [],
+        "haengt": zf.haengt_daran(adressen) if adressen else [],
+        "paare": zf.doppelte_spenden(adressen) if bleibt and darf_spenden else [],
+        "tage": zf.SPENDEN_TAGE,
+    })  # fmt: skip
+
+
 @rollen.recht_erforderlich("einstellungen.listen")
 def kategorien_zusammenfuehren(request):
     """Zwei Adresskategorien zu einer machen: erst ansehen, wie viele Adressen es betrifft, dann

@@ -14,6 +14,7 @@ urlpatterns = [
         views.kategorien_zusammenfuehren,
         name="kategorien_zusammenfuehren",
     ),  # fmt: skip
+    path("zusammenfuehren/", views.zusammenfuehren, name="zusammenfuehren"),
     path("neu/", views.bearbeiten, name="neu"),
     path("importieren/", views.importieren_ansicht, name="importieren"),
     path("<int:pk>/", views.adresse, name="adresse"),
