@@ -1391,10 +1391,13 @@ def test_eindeutige_gesammelt_uebernehmen(kasse, stammspender, recht_geben):
 def test_eindeutige_beim_abruf_von_selbst(kasse, bank, stammspender):
     zugang = _eingerichtet(kasse, bank)
     seite = reverse("bank:zugang", args=[zugang.pk])
-    # ohne den Haken bleibt alles offen
+    # ohne den Haken bleiben alle Eingänge offen (Ausgänge sind gleich erledigt)
     kasse.post(seite, {"aktion": "abrufen", "pin": PIN})
     kasse.get(seite)
-    assert set(Umsatz.objects.values_list("stand", flat=True)) == {"offen"}
+    assert set(Umsatz.objects.filter(betrag__gt=0).values_list("stand", flat=True)) == {"offen"}
+    assert set(Umsatz.objects.filter(betrag__lte=0).values_list("stand", flat=True)) <= {
+        "uebergangen"
+    }
     Umsatz.objects.all().delete()
     # mit dem Haken: Der Nachbau liefert zwei gleiche Eingänge von Erika am selben Tag – das sind
     # zwei Spenden
@@ -1651,7 +1654,11 @@ def test_spenden_auswaehlen_vorbelegung(kasse, stammspender, recht_geben):
     assert nach[zweifel.pk].vorwahl != auswahl.NEU and not nach[zweifel.pk].angehakt
     seite = reverse("bank:spenden_auswaehlen")
     html = kasse.get(seite).content.decode()
-    assert "Neu anlegen: Paula Neumann" in html and html.count('name="umsatz"') == 3
+    assert (
+        "<strong>Neu anlegen:</strong> Paula Neumann" in html and html.count('name="umsatz"') == 3
+    )
+    # mehrere mögliche Spender: zum Antippen statt eines Auswahlmenüs
+    assert f'name="spender_{zweifel.pk}" value="' in html and 'type="radio"' in html
     assert "„Spende“ im Verwendungszweck" in kasse.get(reverse("bank:hinweise")).content.decode()
     # übernehmen: der Zweifelsfall bleibt ohne Haken offen
     antwort = kasse.post(seite, {
@@ -1776,6 +1783,29 @@ def test_ss_und_umlaute_wie_bei_der_bank(db):
     assert bankspenden.schreibweise("Größe") == "groesse"
 
 
+def test_spende_und_bekannter_name_ist_eindeutig(kasse, recht_geben):
+    """„Spende“ im Verwendungszweck und ein Name, der auf genau eine Adresse passt (auch mit
+    weiteren Vornamen laut Bank), genügt – auch wenn die Adresse noch nie gespendet hat. Die
+    Auswahlseite zeigt solche Eingänge unter „Spender steht fest“."""
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    karla = Adresse.objects.create(art="person", vorname="Karla", nachname="Brennecke-Roos")
+    heute = timezone.localdate()
+    u = Umsatz.objects.create(
+        schluessel="k1",
+        datum=heute,
+        betrag=Decimal("100"),
+        name="Karla Gertrud Katharina Brennecke-Roos",
+        zweck="SPENDE",
+    )
+    assert bankspenden.eindeutig(u) == karla
+    ohne_wort = Umsatz.objects.create(
+        schluessel="k2", datum=heute, betrag=7, name="Karla Brennecke-Roos", zweck="Rueckzahlung"
+    )
+    assert bankspenden.eindeutig(ohne_wort) is None
+    html = kasse.get(reverse("bank:spenden_auswaehlen")).content.decode()
+    assert "Spender steht fest" in html and "Brennecke-Roos" in html
+
+
 def test_kategorie_bei_eingang_und_wieder_entfernen(kasse, buchungen, recht_geben):
     """Ein Eingang mit Kategorie (z. B. Erstattung) ist keine Spende: kein „Als Spende“ mehr.
     Wird die Kategorie entfernt, ist er wieder offen."""
@@ -1808,6 +1838,25 @@ def test_kategorie_bei_eingang_und_wieder_entfernen(kasse, buchungen, recht_gebe
     mit_wort.refresh_from_db()
     assert (neu.kategorie, neu.stand) == (erstattung, "uebergangen")
     assert (mit_wort.kategorie, mit_wort.stand) == (erstattung, "offen")
+
+
+def test_ausgaenge_sind_nie_offen(kasse, buchungen):
+    """Abbuchungen sind nie Spenden: kein „offen“, kein „Keine Spende“, nur die Kategorie."""
+    erika, max_, werke = buchungen
+    html = kasse.get(
+        reverse("bank:umsaetze"), {"stand": "alle", "q": "Stadtwerke"}
+    ).content.decode()
+    assert "Ausgang" in html and ">Keine Spende</button>" not in html
+    html = kasse.get(reverse("bank:umsaetze"), {"stand": "alle", "q": "Erika"}).content.decode()
+    assert ">Keine Spende</button>" in html
+    # Kategorie entfernen macht einen Ausgang nicht wieder offen
+    from apps.bank import kategorien
+
+    Umsatz.objects.filter(pk=werke.pk).update(stand="uebergangen")
+    werke.refresh_from_db()
+    kategorien.setzen(werke, None, "karla")
+    werke.refresh_from_db()
+    assert werke.stand == "uebergangen"
 
 
 def test_vorschlag_mit_titel_und_ganzer_anschrift(kasse, recht_geben):

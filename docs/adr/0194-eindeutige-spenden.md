@@ -61,3 +61,13 @@ Spende (nicht eindeutig, nicht „vermutlich Spende“, nicht in der Auswahl nac
 von einem Konto kommt, das bintafeln selbst abruft (`Bankkonto.iban`), oder der Auftraggeber der
 Name der Tafel ist (`TafelEinstellungen.name`, `SpendenEinstellungen.koerperschaft`, ohne
 Rechtsform). Von Hand lässt er sich weiter übernehmen.
+
+## Nachtrag: „Spende“ und ein bekannter Name genügen
+
+- Steht „Spende“ im Verwendungszweck und passt der Name auf genau eine Adresse, ist der Eingang
+  eindeutig – auch wenn die Adresse noch nie gespendet hat (Vorgabe der Tafel). Ohne das Wort
+  bleibt es bei „schon gespendet“.
+- Die Prüfung für den Hinweis oben sieht alle Kandidaten an, nicht nur die 800 ältesten; vorher
+  fehlte der Hinweis, solange unter den ältesten keine eindeutigen waren.
+- „Spenden auswählen“ (ADR 0197) zeigt eindeutige Eingänge getrennt oben („Spender steht fest“)
+  und fasst für die übrigen die Gründe zusammen.

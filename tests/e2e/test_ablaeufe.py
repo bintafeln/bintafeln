@@ -2647,15 +2647,18 @@ def test_spenden_auswaehlen_alle_abhaken(angemeldet, admin):
     t = TafelEinstellungen.laden()
     t.module = ["bank"]
     t.save()
-    for nr in range(3):
+    from apps.adressen.models import Adresse
+
+    for nr, name in enumerate(["Erika", "Paula", "Greta"]):
+        Adresse.objects.create(art="person", vorname=name, nachname="Beispiel")
         Umsatz.objects.create(schluessel=f"s{nr}", datum=dt.date.today(), betrag=Decimal("5"),
-                              name=f"Neu Spender{nr}", zweck="Spende")  # fmt: skip
+                              name=f"{name} Beispiel", zweck="Spende")  # fmt: skip
     seite = angemeldet(admin)
     seite.goto("/bank/spenden-auswaehlen/")
     haken = seite.locator('input[name="umsatz"]')
     expect(haken).to_have_count(3)
     for i in range(3):
-        expect(haken.nth(i)).to_be_checked()  # neue Spender: vorgewählt „Neu anlegen“, angehakt
+        expect(haken.nth(i)).to_be_checked()  # Spender steht fest: angehakt
     seite.locator("input[data-alle=umsatz]").check()
     seite.locator("input[data-alle=umsatz]").uncheck()
     for i in range(3):

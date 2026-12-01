@@ -246,7 +246,9 @@ def einlesen(zugang: Bankzugang, ergebnis: dict) -> tuple[int, int]:
                 schluessel=schluessel(konto, *kern, gleiche[kern]),
                 defaults={"konto": konto, "konto_name": str(konto)[:80], "datum": datum,
                           "betrag": betrag, "name": name[:200], "iban": iban[:34],
-                          "zweck": zweck},
+                          "zweck": zweck,
+                          # Ausgänge sind nie Spenden: gleich erledigt („keine Spende“)
+                          "stand": Umsatz.Stand.OFFEN if betrag > 0 else Umsatz.Stand.UEBERGANGEN},
             )  # fmt: skip
             neu, doppelt = neu + angelegt, doppelt + (not angelegt)
         konto.letzter_abruf = heute
@@ -282,8 +284,9 @@ def fortschreiben(zugang: Bankzugang) -> dict:
                 if neu:
                     from apps.bank import kategorien
 
-                    kategorien.lernen(Umsatz.objects.filter(konto__zugang=zugang,
-                                                            stand=Umsatz.Stand.OFFEN))  # fmt: skip
+                    # auch Ausgänge – die sind gleich erledigt, bekommen aber ihre Kategorie
+                    ohne = Umsatz.objects.filter(konto__zugang=zugang, kategorie__isnull=True)
+                    kategorien.lernen(ohne.exclude(stand=Umsatz.Stand.SPENDE))
                 if neu and BankEinstellungen.laden().eindeutige_automatisch:
                     from apps.bank import spenden
 
