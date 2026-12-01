@@ -13,7 +13,16 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.adressen.models import Adresse
-from apps.bank import ablauf, auswahl, dienst, doppelte, kategorien, konten, sammel
+from apps.bank import (
+    ablauf,
+    auswahl,
+    dienst,
+    doppelte,
+    kategorien,
+    konten,
+    personalkosten,
+    sammel,
+)
 from apps.bank import spenden as bankspenden
 from apps.bank.dienst import BankFehler
 from apps.bank.forms import (
@@ -335,7 +344,16 @@ def umsaetze(request):
     darf_sammel = (rollen.hat_recht(request.user, "spenden.erfassen")
                    and rollen.hat_recht(request.user, "adressen.bankdaten"))  # fmt: skip
     darf_spende = rollen.hat_recht(request.user, "spenden.erfassen")
+    darf_personen = personalkosten.darf(request.user)
+    posten: dict[int, list] = {}
+    if darf_personen:  # Personennamen nur für die, die Personal sehen dürfen (ADR 0201)
+        from apps.bank.models import Personalposten
+
+        for p in Personalposten.objects.filter(umsatz__in=[u.pk for u in seite]).select_related(
+                "person"):  # fmt: skip
+            posten.setdefault(p.umsatz_id, []).append(p)
     for u in seite:
+        u.personen = posten.get(u.pk, [])
         u.teile_anzahl = teile.get(u.pk, 0)
         u.sammel = darf_sammel and (u.teile_anzahl or sammel.anzahl(u))
         # bei vermutlichen Spenden: eindeutig – oder warum nicht
@@ -359,7 +377,7 @@ def umsaetze(request):
         "meine": Bankzugang.objects.filter(benutzer=request.user)
         if rollen.hat_recht(request.user, "bank.zugang") else [],
         "verfuegbar": dienst.verfuegbar(),
-        "darf_spende": darf_spende,
+        "darf_spende": darf_spende, "darf_personen": darf_personen,
     })  # fmt: skip
 
 
@@ -379,6 +397,77 @@ def konto_stand(request, pk):
 def _zurueck(request) -> str:
     zurueck = request.POST.get("zurueck", "")
     return zurueck if zurueck.startswith(reverse("bank:umsaetze")) else reverse("bank:umsaetze")
+
+
+PERSONEN_ZEILEN_MAX = 40  # so viele Personen kann eine Sammelüberweisung haben
+
+
+def _personen_zeilen(post) -> list[tuple[int, object]]:
+    from apps.kunden import werte
+
+    zeilen = []
+    for i in range(PERSONEN_ZEILEN_MAX):
+        person, text = post.get(f"person_{i}", ""), post.get(f"betrag_{i}", "").strip()
+        if not person and not text:
+            continue
+        try:
+            betrag = werte.betrag(text)
+        except werte.UngueltigerWert:
+            raise BankFehler(f"„{text}“ ist kein Betrag.") from None
+        zeilen.append((int(person) if person.isdigit() else 0, betrag))
+    return zeilen
+
+
+@mit_umsaetzen
+def personen_zuordnen(request, pk):
+    """Einen Umsatz (Gehalt, Krankenkasse …) einer oder mehreren Personen zuordnen (ADR 0201)."""
+    if not personalkosten.darf(request.user):
+        raise PermissionDenied
+    umsatz = get_object_or_404(Umsatz.objects.select_related("kategorie"), pk=pk)
+    vorhanden = list(umsatz.personalposten.select_related("person"))
+    herkunft = ""
+    if request.method == "POST":
+        zeilen: list = []
+        try:
+            zeilen = [] if request.POST.get("aufheben") else _personen_zeilen(request.POST)
+            personalkosten.zuordnen(umsatz, zeilen, _wer(request))
+        except BankFehler as fehler:
+            messages.error(request, str(fehler))
+        else:
+            messages.success(request, "Zuordnung gespeichert." if zeilen
+                             else "Zuordnung aufgehoben.")  # fmt: skip
+            return redirect(_zurueck(request))
+        wahl = list(zeilen)
+    elif vorhanden:
+        wahl = [(p.person_id, abs(p.betrag)) for p in vorhanden]
+    else:
+        vorschlag, herkunft = personalkosten.vorschlag(umsatz)
+        wahl = [(p.pk, b) for p, b in vorschlag]
+    leer = max(3, len(wahl) + 2)
+    zeilen = [*wahl, *[(None, None)] * (min(leer, PERSONEN_ZEILEN_MAX) - len(wahl))]
+    return render(request, "bank/personen_zuordnen.html", {
+        "u": umsatz, "zeilen": zeilen, "herkunft": herkunft, "vorhanden": vorhanden,
+        "personen": personalkosten.personen(*[p.person_id for p in vorhanden]),
+        "zuordenbar": personalkosten.zuordenbar(umsatz),
+        "zurueck": request.GET.get("zurueck") or request.POST.get("zurueck", ""),
+    })  # fmt: skip
+
+
+@mit_umsaetzen
+def personalkosten_liste(request):
+    """Personalkosten je Person und Monat eines Jahres (ADR 0201)."""
+    if not personalkosten.darf(request.user):
+        raise PermissionDenied
+    jahre = personalkosten.jahre()
+    heute = timezone.localdate()
+    jahr = int(request.GET["jahr"]) if request.GET.get("jahr", "").isdigit() else heute.year
+    return render(request, "bank/personalkosten.html", {
+        "jahr": jahr, "jahre": sorted({*jahre, heute.year}, reverse=True),
+        "daten": personalkosten.uebersicht(jahr),
+        "monate": ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov",
+                   "Dez"],
+        "kategorien": Kategorie.objects.filter(personen=True),
+    })  # fmt: skip
 
 
 @require_POST

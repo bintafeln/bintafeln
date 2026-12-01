@@ -9,13 +9,14 @@
     ergänzen oder abschalten Sie sie nach Bedarf.</p>
   <div class="tabelle-rahmen">
   <table class="tabelle" id="bank-kategorien">
-    <thead><tr><th>Name</th><th class="zahl">Reihenfolge</th><th>Aktiv</th><th class="zahl">Umsätze</th></tr></thead>
+    <thead><tr><th>Name</th><th class="zahl">Reihenfolge</th><th>Aktiv</th><th>Personalkosten</th><th class="zahl">Umsätze</th></tr></thead>
     <tbody>{% for k in liste %}
       <tr><td data-titel="Name"><a href="{% url 'bank:kategorie' k.pk %}">{{ k.name }}</a></td>
         <td data-titel="Reihenfolge" class="zahl">{{ k.reihenfolge }}</td>
         <td data-titel="Aktiv">{% if k.aktiv %}ja{% else %}<span class="leise">abgeschaltet</span>{% endif %}</td>
+        <td data-titel="Personalkosten">{% if k.personen %}Mitarbeitenden zuordnen{% else %}–{% endif %}</td>
         <td data-titel="Umsätze" class="zahl">{% if k.anzahl %}<a href="{% url 'bank:umsaetze' %}?stand=alle&amp;kategorie={{ k.pk }}">{{ k.anzahl }}</a>{% else %}0{% endif %}</td></tr>
-    {% empty %}<tr><td colspan="4">Noch keine Kategorien.</td></tr>{% endfor %}</tbody>
+    {% empty %}<tr><td colspan="5">Noch keine Kategorien.</td></tr>{% endfor %}</tbody>
   </table>
   </div>
   <h2>Neue Kategorie</h2>

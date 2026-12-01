@@ -175,6 +175,12 @@ class Kategorie(models.Model):
     aktiv = models.BooleanField("Aktiv", default=True,
                                 help_text="Nicht aktive stehen nicht mehr zur Wahl.")  # fmt: skip
     reihenfolge = models.PositiveSmallIntegerField("Reihenfolge", default=0)
+    personen = models.BooleanField(
+        "Wird Mitarbeitenden zugeordnet", default=False,
+        help_text="Z. B. Gehälter, Sozialversicherung, Krankenversicherung: Umsätze dieser "
+        "Kategorie lassen sich einer oder mehreren Personen mit Arbeitsvertrag zuordnen "
+        "(Personalkosten).",
+    )  # fmt: skip
 
     class Meta:
         verbose_name = "Kategorie der Kontoumsätze"
@@ -299,3 +305,27 @@ auditlog.register(Bankzugang, exclude_fields=["pin_verschluesselt", "kennung"])
 auditlog.register(Bankkonto)
 auditlog.register(Umsatz)
 auditlog.register(Kategorie)
+
+
+class Personalposten(models.Model):
+    """Teil eines Kontoumsatzes, der einer Person mit Arbeitsvertrag zugeordnet ist (Gehalt,
+    Krankenkasse …, ADR 0201). Der Betrag hat das Vorzeichen des Umsatzes; alle Posten eines
+    Umsatzes ergeben zusammen genau seinen Betrag."""
+
+    umsatz = models.ForeignKey(Umsatz, on_delete=models.CASCADE, related_name="personalposten")
+    person = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                               related_name="personalposten")  # fmt: skip
+    betrag = models.DecimalField("Betrag", max_digits=12, decimal_places=2)
+    zugeordnet_von = models.CharField("Zugeordnet von", max_length=150, blank=True)
+    zugeordnet_am = models.DateTimeField("Zugeordnet am", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Personalkosten-Posten"
+        verbose_name_plural = "Personalkosten-Posten"
+        ordering = ["umsatz", "pk"]
+
+    def __str__(self):
+        return f"{self.person} {self.betrag}"
+
+
+auditlog.register(Personalposten)

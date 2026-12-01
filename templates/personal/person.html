@@ -182,4 +182,5 @@
 {% endif %}
 </section>
 {% include "konten/_dokumente.html" with ziel=p %}
+{% for abschnitt in modul_abschnitte %}{{ abschnitt }}{% endfor %}
 {% endblock %}

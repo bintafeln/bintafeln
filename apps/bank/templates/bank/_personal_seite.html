@@ -1,0 +1,18 @@
+{# Abschnitt auf der Seite einer Person mit Arbeitsvertrag (ADR 0201) #}
+<section class="karte" id="personalkosten">
+  <h2>Personalkosten {{ jahr }}</h2>
+  {% if daten.zeilen %}{% with z=daten.zeilen.0 %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle kompakt">
+    <thead><tr>{% for m in monate %}<th class="zahl">{{ m }}</th>{% endfor %}<th class="zahl">Summe</th></tr></thead>
+    <tbody><tr>{% for b in z.monate %}<td class="zahl" data-titel="{% cycle 'Jan' 'Feb' 'Mär' 'Apr' 'Mai' 'Jun' 'Jul' 'Aug' 'Sep' 'Okt' 'Nov' 'Dez' %}">{% if b %}{{ b|floatformat:2 }}{% else %}–{% endif %}</td>{% endfor %}
+      <td class="zahl" data-titel="Summe"><strong>{{ z.summe|floatformat:2 }} €</strong></td></tr></tbody>
+  </table>
+  </div>
+  <p>{% for name, b in z.kategorien %}{{ name }}: {{ b|floatformat:2 }} €{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  {% endwith %}{% else %}
+  <p class="hinweis">Für {{ jahr }} ist dieser Person noch kein Kontoumsatz zugeordnet.</p>
+  {% endif %}
+  <p class="leise">Aus Verein → Finanzen → Kontoumsätze (Gehälter, Krankenkasse, Sozialversicherung). Alle Personen:
+    <a href="{% url 'bank:personalkosten' %}?jahr={{ jahr }}">Verein → Finanzen → Personalkosten</a>.</p>
+</section>
