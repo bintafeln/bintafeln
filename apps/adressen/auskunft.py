@@ -76,6 +76,7 @@ def adresse_pdf(a) -> bytes:
             ("IBAN", bank.iban_lesbar),
             ("Zahlungsart", bank.zahlungsart_anzeige),
             ("Art des Mandats", bank.mandat_art),
+            ("Mandatsreferenz", bank.mandatsreferenz),
             ("Mandat erteilt am", _datum(bank.mandat_erteilt_am)),
             ("Mandat gültig bis", _datum(bank.mandat_gueltig_bis)),
             ("Spenden-Abo", bank.abo_anzeige),

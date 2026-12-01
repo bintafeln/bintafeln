@@ -107,6 +107,7 @@
     {% if bank.iban %}<dt>IBAN</dt><dd>{{ bank.iban_lesbar }}</dd>{% endif %}
     {% if bank.zahlungsart %}<dt>Zahlungsart</dt><dd>{{ bank.zahlungsart_anzeige }}</dd>{% endif %}
     {% if bank.mandat_art %}<dt>Art des Mandats</dt><dd>{{ bank.mandat_art }}</dd>{% endif %}
+    {% if bank.mandatsreferenz %}<dt>Mandatsreferenz</dt><dd>{{ bank.mandatsreferenz }}</dd>{% endif %}
     {% if bank.mandat_erteilt_am %}<dt>Mandat erteilt am</dt><dd>{{ bank.mandat_erteilt_am|date:"d.m.Y" }}</dd>{% endif %}
     {% if bank.mandat_gueltig_bis %}<dt>Mandat gültig bis</dt><dd>{{ bank.mandat_gueltig_bis|date:"d.m.Y" }}</dd>{% endif %}
     {% if bank.abo %}<dt>Spenden-Abo</dt><dd>{{ bank.abo_anzeige }}, {{ bank.abo_betrag|floatformat:2 }} €</dd>{% endif %}

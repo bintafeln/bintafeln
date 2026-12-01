@@ -688,6 +688,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   derselbe Filter für den CSV-Export. Teure Prüfungen nicht für die ganze Liste in der Ansicht: die
   Hinweise kommen über `views.hinweise` nach (htmx, Knopf „Erneut prüfen“), der Grund je Zeile nur bis `GRUND_HOECHSTENS`.
   Filter gemerkt über `listen.filter_merken(…, views.FILTER)` – hier ausnahmsweise mit Zeitraum (frei gewählt, kein Jahr).
+  Lastschriften (ADR 0199): Gläubiger-ID `BankEinstellungen.glaeubiger_id`, Mandatsreferenz
+  `adressen.Bankverbindung.mandatsreferenz` (eindeutig; vorhandene übernehmen, neue über
+  `bank.lastschriften.mandatsreferenz_vorschlag()`); Einreichen nur über den Dienst `bank`.
 - Datenimport aus CSV/Excel (ADR 0078): App `datenimport` – `lesen.py` (CSV/xlsx), `zuordnung.py`
   (Spaltenvorschlag, Vorlagen), `abgleich.py` (neu/Konflikt/Ergänzung/Dublette/fehlt, Wahl je
   Feld, für alle Ziele gleich), Ziele in `ziele.py` (Ausgabestellen, Kundengruppen, Mitarbeitende, Adressbuch,

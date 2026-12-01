@@ -345,8 +345,8 @@ class BankverbindungForm(forms.ModelForm):
 
     class Meta:
         model = Bankverbindung
-        fields = ["iban", "zahlungsart", "mandat_art", "mandat_erteilt_am", "mandat_gueltig_bis",
-                  "abo", "abo_betrag"]  # fmt: skip
+        fields = ["iban", "zahlungsart", "mandat_art", "mandatsreferenz", "mandat_erteilt_am",
+                  "mandat_gueltig_bis", "abo", "abo_betrag"]  # fmt: skip
         localized_fields = ["abo_betrag"]  # „10,00“ wie gewohnt
         widgets = {
             "mandat_erteilt_am": DatumEingabe(),
