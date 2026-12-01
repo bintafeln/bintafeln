@@ -80,7 +80,9 @@ class Briefkopf(Flowable):
         # Anschriftfeld: 45 mm von oben, 20 mm von links, 85 x 45 mm; ohne Briefkopf (eigener,
         # vorgedruckter Briefbogen) sitzt es etwas tiefer, Rücksendeangabe und Faltmarken entfallen.
         tiefer = 0 if self.mit_kopf else TIEFER_OHNE_KOPF
-        if self.mit_kopf:  # Rücksendeangabe; auf dem vorgedruckten Briefbogen steht sie schon
+        # Rücksendeangabe; auf dem vorgedruckten Briefbogen steht sie schon, und ein Brief ohne
+        # Empfänger (allgemeiner Brief) braucht keine
+        if self.mit_kopf and self.anschrift:
             absender = " · ".join(t for t in (self.tafel.name, self.tafel.anschrift) if t)
             canvas.setFont("Helvetica", 7)
             canvas.drawString(20 * mm + 5 * mm, hoehe - 50 * mm, absender[:95])

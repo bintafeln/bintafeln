@@ -746,7 +746,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Listen unter „Verein → Team“; Quelle `liste`: die im Adressbuch unter „Liste zusammenstellen“
   gewählten Personen, nur in der Sitzung unter `emp.LISTE_SITZUNG`, nie gespeichert); in der
   Vorschau jeder Empfänger zum An- und Abhaken (`an`, gilt nur zur selben Auswahl:
-  `views._auswahl_kennung()`); „Nur mit Einwilligung“ ist zunächst aus.
+  `views._auswahl_kennung()`); „Nur mit Einwilligung“ ist zunächst aus. Brief ohne Empfänger
+  (Quelle `empfaenger.OHNE`, `ohne_empfaenger(exemplare)`): keine Anschrift, neutrale Anrede, nur
+  als PDF und für sich allein.
 - Spenden: `Spende.fremdbeleg` (ADR 0128) kennzeichnet Spenden mit Beleg aus einem anderen
   Programm (von Hand an der Spende änderbar; `fremdbeleg_von_hand` schützt das vor dem Einlesen); „versendet“ bekommt nie eine Bestätigung aus bintafeln, „offene“ bestätigt bintafeln
   selbst (eine einzeln, mehrere im Jahr als Sammelbestätigung, dann ohne den fremden Beleg) – die
