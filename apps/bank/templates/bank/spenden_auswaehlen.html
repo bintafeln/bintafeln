@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static liste %}
 {% block titel %}Spenden auswählen{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
@@ -10,6 +10,8 @@
     doppelt. Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
   {% if not darf_anlegen %}<p class="meldung warnung">Zum Neuanlegen von Spendern fehlt Ihnen das Recht, Adressen zu bearbeiten; solche Zeilen werden ausgelassen.</p>{% endif %}
   {% if zeilen %}
+  <div id="ergebnis">
+  <p class="sortier-zeile leise">Sortieren: {% for k, t in sortierwahl %}<a href="?sort={% if sort == k %}-{% endif %}{{ k }}"{% if sort == k or sort == "-"|add:k %} class="aktiv"{% endif %}>{{ t }}{% if sort == k %} ▲{% elif sort == "-"|add:k %} ▼{% endif %}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
   <form method="post" id="auswahl-form">
     {% csrf_token %}
     {% if sicher %}
@@ -23,7 +25,7 @@
         <tr><td><input type="checkbox" name="umsatz" value="{{ z.umsatz.pk }}" checked aria-label="Umsatz von {{ z.umsatz.name }} übernehmen"><input type="hidden" name="spender_{{ z.umsatz.pk }}" value="{{ z.vorwahl }}"></td>
           <td data-titel="Eingang" class="ohne-umbruch"><strong>{{ z.umsatz.betrag|floatformat:2 }} €</strong><br><span class="leise">{{ z.umsatz.datum|date:"d.m.Y" }}</span></td>
           <td data-titel="Laut Bank">{{ z.umsatz.name|default:"–" }}<br><span class="leise">{{ z.umsatz.zweck|truncatechars:60 }}</span></td>
-          <td data-titel="Spender"><strong>{{ z.vorschlaege.0.name }}</strong>{% if z.vorschlaege.0.ort %}<br><span class="leise">{{ z.vorschlaege.0.plz }} {{ z.vorschlaege.0.ort }}</span>{% endif %}{% if z.hinweis %}<br><span class="leise">{{ z.hinweis }}</span>{% endif %}</td>
+          <td data-titel="Spender"><strong>{{ z.vorschlaege.0.name }}</strong><br><span class="leise">{{ z.vorschlaege.0.anschrift|default:"ohne Anschrift im Adressbuch" }}</span>{% if z.hinweis %}<br><span class="leise">{{ z.hinweis }}</span>{% endif %}</td>
           <td><a class="leise" href="{% url 'bank:spende' z.umsatz.pk %}" title="Einzeln übernehmen, z. B. um einen anderen Spender zu wählen">einzeln</a></td></tr>
       {% endfor %}</tbody>
     </table>
@@ -34,20 +36,20 @@
     {% if gruende %}<p class="hinweis">Warum nicht von selbst: {% for grund, n in gruende %}{{ n }} × {{ grund }}{% if not forloop.last %} · {% endif %}{% endfor %}.</p>{% endif %}
     <div class="tabelle-rahmen">
     <table class="tabelle spenden-wahl" id="bank-spenden-auswahl">
-      <thead><tr><th></th><th>Eingang</th><th>Laut Bank</th><th>Spender</th><th></th></tr></thead>
+      <thead><tr><th></th>{% sortkopf "Eingang" "datum" sort %}{% sortkopf "Laut Bank" "name" sort %}{% sortkopf "Spender" "spender" sort %}<th></th></tr></thead>
       <tbody>{% for z in pruefen %}
         <tr><td><input type="checkbox" name="umsatz" value="{{ z.umsatz.pk }}"{% if z.angehakt %} checked{% endif %} aria-label="Umsatz von {{ z.umsatz.name }} übernehmen"></td>
           <td data-titel="Eingang" class="ohne-umbruch"><strong>{{ z.umsatz.betrag|floatformat:2 }} €</strong><br><span class="leise">{{ z.umsatz.datum|date:"d.m.Y" }}</span></td>
           <td data-titel="Laut Bank">{{ z.umsatz.name|default:"–" }}<br><span class="leise">{{ z.umsatz.zweck|truncatechars:60 }}</span></td>
           <td data-titel="Spender">
             {% if z.vorschlaege|length > 1 %}
-              {% for a in z.vorschlaege %}<label class="spender-wahl"><input type="radio" name="spender_{{ z.umsatz.pk }}" value="{{ a.pk }}"{% if z.vorwahl == a.pk|stringformat:'s' %} checked{% endif %}> <strong>{{ a.name }}</strong> <span class="leise">{% if a.ort %}{{ a.plz }} {{ a.ort }} · {% endif %}Nr. {{ a.nummer_anzeige }}</span>{% if a.grund %} <span class="marke-neutral">{{ a.grund }}</span>{% endif %}</label>{% endfor %}
-              {% if darf_anlegen %}<label class="spender-wahl"><input type="radio" name="spender_{{ z.umsatz.pk }}" value="{{ neu }}"{% if z.vorwahl == neu %} checked{% endif %}> Neu anlegen: {{ z.neu_name|default:"(ohne Namen)" }}</label>{% endif %}
+              {% for a in z.vorschlaege %}<label class="spender-wahl"><input type="radio" name="spender_{{ z.umsatz.pk }}" value="{{ a.pk }}"{% if z.vorwahl == a.pk|stringformat:'s' %} checked{% endif %}> <strong>{{ a.name }}</strong> <span class="leise">{{ a.anschrift|default:"ohne Anschrift im Adressbuch" }} · Nr. {{ a.nummer_anzeige }}</span>{% if a.grund %} <span class="marke-neutral">{{ a.grund }}</span>{% endif %}</label>{% endfor %}
+              {% if darf_anlegen %}<label class="spender-wahl"><input type="radio" name="spender_{{ z.umsatz.pk }}" value="{{ neu }}"{% if z.vorwahl == neu %} checked{% endif %}> Neu anlegen: {{ z.neu_name|default:"(ohne Namen)" }}{% if z.neu_anschrift %} <span class="leise">– {{ z.neu_anschrift }}</span>{% endif %}</label>{% endif %}
             {% else %}
-              {% if z.vorschlaege %}<strong>{{ z.vorschlaege.0.name }}</strong>{% if z.vorschlaege.0.ort %} <span class="leise">{{ z.vorschlaege.0.plz }} {{ z.vorschlaege.0.ort }}</span>{% endif %}{% elif darf_anlegen %}<strong>Neu anlegen:</strong> {{ z.neu_name|default:"(ohne Namen)" }}{% else %}<span class="leise">kein passender Spender</span>{% endif %}
+              {% if z.vorschlaege %}<strong>{{ z.vorschlaege.0.name }}</strong><br><span class="leise">Im Adressbuch: {{ z.vorschlaege.0.anschrift|default:"ohne Anschrift" }} · Nr. {{ z.vorschlaege.0.nummer_anzeige }}</span>{% elif darf_anlegen %}<strong>Neu anlegen:</strong> {{ z.neu_name|default:"(ohne Namen)" }}{% else %}<span class="leise">kein passender Spender</span>{% endif %}
               {% if z.vorschlaege and darf_anlegen %}<details class="anderer-spender"><summary>anderen wählen</summary>
-                <label class="spender-wahl"><input type="radio" name="spender_{{ z.umsatz.pk }}" value="{{ z.vorschlaege.0.pk }}" checked> {{ z.vorschlaege.0.name }}</label>
-                <label class="spender-wahl"><input type="radio" name="spender_{{ z.umsatz.pk }}" value="{{ neu }}"> Neu anlegen: {{ z.neu_name|default:"(ohne Namen)" }}</label>
+                <label class="spender-wahl"><input type="radio" name="spender_{{ z.umsatz.pk }}" value="{{ z.vorschlaege.0.pk }}" checked> {{ z.vorschlaege.0.name }} <span class="leise">– im Adressbuch: {{ z.vorschlaege.0.anschrift|default:"ohne Anschrift" }}</span></label>
+                <label class="spender-wahl"><input type="radio" name="spender_{{ z.umsatz.pk }}" value="{{ neu }}"> Neu anlegen: {{ z.neu_name|default:"(ohne Namen)" }}{% if z.neu_anschrift %} <span class="leise">– {{ z.neu_anschrift }}</span>{% endif %}</label>
               </details>{% elif z.vorschlaege %}<input type="hidden" name="spender_{{ z.umsatz.pk }}" value="{{ z.vorschlaege.0.pk }}">{% else %}<input type="hidden" name="spender_{{ z.umsatz.pk }}" value="{{ neu }}">{% endif %}
             {% endif %}
             {% if z.hinweis %}<div class="leise">{{ z.hinweis }}</div>{% endif %}</td>
@@ -58,10 +60,11 @@
     {% endif %}
     <p><strong>{{ zeilen|length }} Eingänge auf dieser Seite, zusammen {{ summe|floatformat:2 }} €</strong>{% if anzahl > zeilen|length %} – insgesamt {{ anzahl }} offene Eingänge mit „Spende“{% endif %}.</p>
     <button type="submit" class="knopf">Angehakte als Spenden übernehmen</button>
-    {% if seite > 1 %}<a class="knopf knopf-zweitrangig" href="?seite={{ seite|add:'-1' }}">Vorige 100</a>{% endif %}
-    {% if weiter %}<a class="knopf knopf-zweitrangig" href="?seite={{ seite|add:'1' }}">Nächste 100</a>{% endif %}
+    {% if seite > 1 %}<a class="knopf knopf-zweitrangig" href="?seite={{ seite|add:'-1' }}&amp;sort={{ sort }}">Vorige 100</a>{% endif %}
+    {% if weiter %}<a class="knopf knopf-zweitrangig" href="?seite={{ seite|add:'1' }}&amp;sort={{ sort }}">Nächste 100</a>{% endif %}
     <p class="hinweis">Jede Übernahme lässt sich später unter Verein → Finanzen → Kontoumsätze über „Zuordnung ändern“ zurücknehmen.</p>
   </form>
+  </div>
   {% else %}
   <p>Es gibt keine offenen Eingänge mit „Spende“ im Verwendungszweck.</p>
   {% endif %}

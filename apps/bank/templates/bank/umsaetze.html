@@ -85,14 +85,14 @@
     <div class="filter-feld filter-suche"><label for="q">Suche</label>
       <input type="search" name="q" id="q" value="{{ filter.q }}" placeholder="Auftraggeber, Verwendungszweck, IBAN, Betrag" {% live_suche 1 %}></div>
     <button type="submit" class="knopf">Suchen</button>
-    {% filter_zuruecksetzen %}
+    {% filter_zuruecksetzen %}<input type="hidden" name="sort" value="{{ filter.sort }}">
   </form>
   <div id="ergebnis">
   <div class="liste-aktionen"><span class="hinweis">{{ seite.paginator.count }} Umsätze, zusammen {{ summe|floatformat:2 }} €{% if ausgaenge %} (Eingänge {{ eingaenge|floatformat:2 }} €, Ausgänge {{ ausgaenge|floatformat:2 }} €){% endif %} · {{ offen }} offen</span>
     <a class="knopf knopf-zweitrangig knopf-klein" href="?{{ export }}">Als CSV herunterladen</a></div>
   <div class="tabelle-rahmen">
   <table class="tabelle" id="bank-umsaetze">
-    <thead><tr><th>Datum</th><th>Konto</th><th>Auftraggeber / Empfänger</th><th>Verwendungszweck</th><th class="zahl">Betrag</th><th>Kategorie</th><th>Stand</th><th></th></tr></thead>
+    <thead><tr>{% sortkopf "Datum" "datum" filter.sort %}{% sortkopf "Konto" "konto" filter.sort %}{% sortkopf "Auftraggeber / Empfänger" "name" filter.sort %}{% sortkopf "Verwendungszweck" "zweck" filter.sort %}{% sortkopf "Betrag" "betrag" filter.sort "zahl" %}{% sortkopf "Kategorie" "kategorie" filter.sort %}{% sortkopf "Stand" "stand" filter.sort %}<th></th></tr></thead>
     <tbody>
     {% for u in seite %}
       <tr>

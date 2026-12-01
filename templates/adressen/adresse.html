@@ -125,17 +125,17 @@
   {% if "spenden.erfassen" in rechte %}<form method="post" action="{% url 'spenden:mehrere_loeschen' a.pk %}" id="spenden-auswahl" data-auswahl
     onsubmit="return confirm('Die angehakten Spenden in den Papierkorb legen?')">{% csrf_token %}</form>{% endif %}
   <div class="tabelle-rahmen">
-  <table class="tabelle" id="adresse-spenden">
-    <thead><tr>{% if "spenden.erfassen" in rechte %}<th><input type="checkbox" data-alle="spende" form="spenden-auswahl" aria-label="Alle an- oder abhaken"></th>{% endif %}<th>Datum</th><th>Art</th><th class="zahl">Betrag/Wert</th><th>Bezeichnung</th><th>Bestätigung</th></tr></thead>
+  <table class="tabelle" data-sortierbar id="adresse-spenden">
+    <thead><tr>{% if "spenden.erfassen" in rechte %}<th><input type="checkbox" data-alle="spende" form="spenden-auswahl" aria-label="Alle an- oder abhaken"></th>{% endif %}<th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Datum</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Art</button></th><th class="zahl" aria-sort="none"><button type="button" class="sortieren" data-sort="zahl">Betrag/Wert</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Bezeichnung</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Bestätigung</button></th></tr></thead>
     <tbody>
     {% for s in spenden %}
       <tr>
         {% if "spenden.erfassen" in rechte %}<td>{% if not s.bestaetigt %}<input type="checkbox" name="spende" value="{{ s.pk }}" form="spenden-auswahl" aria-label="Spende vom {{ s.datum|date:'d.m.Y' }} anhaken">{% endif %}</td>{% endif %}
-        <td data-titel="Datum">{% if "spenden.erfassen" in rechte and not s.bestaetigt %}<a href="{% url 'spenden:bearbeiten' s.pk %}">{{ s.datum|date:"d.m.Y" }}</a>{% else %}{{ s.datum|date:"d.m.Y" }}{% endif %}</td>
+        <td data-titel="Datum" data-wert="{{ s.datum|date:'Y-m-d' }}">{% if "spenden.erfassen" in rechte and not s.bestaetigt %}<a href="{% url 'spenden:bearbeiten' s.pk %}">{{ s.datum|date:"d.m.Y" }}</a>{% else %}{{ s.datum|date:"d.m.Y" }}{% endif %}</td>
         <td data-titel="Art">{{ s.get_art_display }}{% if s.mitgliedsbeitrag %} (Mitgliedsbeitrag){% endif %}</td>
-        <td data-titel="Betrag/Wert" class="zahl">{% if s.betrag %}{{ s.betrag|floatformat:2 }} €{% else %}–{% endif %}</td>
+        <td data-titel="Betrag/Wert" class="zahl" data-wert="{{ s.betrag|default:0|stringformat:'s' }}">{% if s.betrag %}{{ s.betrag|floatformat:2 }} €{% else %}–{% endif %}</td>
         <td data-titel="Bezeichnung">{{ s.beschreibung|default:s.zweck|default:"–" }}{% if s.menge %} ({{ s.menge|floatformat:"-2" }} {{ s.einheit }}){% endif %}</td>
-        <td data-titel="Bestätigung">{% if s.bestaetigt %}Nr. {{ s.bestaetigung.nummer }}{% else %}–{% endif %}</td>
+        <td data-titel="Bestätigung" data-wert="{% if s.bestaetigt %}{{ s.bestaetigung.nummer|stringformat:'08d' }}{% endif %}">{% if s.bestaetigt %}Nr. {{ s.bestaetigung.nummer }}{% else %}–{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>

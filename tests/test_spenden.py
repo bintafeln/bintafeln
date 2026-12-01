@@ -400,6 +400,9 @@ def test_adresse_zeigt_alle_spenden_und_loescht_angehakte(spender, admin_client)
     html = admin_client.get(seite).content.decode()
     assert html.count('name="spende"') == 29  # alle unbestätigten, die bestätigte ohne Haken
     assert spenden[0].datum.strftime("%d.%m.%Y") in html  # auch die älteste
+    # nach Spalten sortierbar (im Browser), Datum mit sortierbarem Wert
+    assert 'data-sortierbar id="adresse-spenden"' in html
+    assert f'data-wert="{spenden[0].datum:%Y-%m-%d}"' in html
     weg = [spenden[0].pk, spenden[1].pk, bestaetigt.pk, fremd.pk]
     antwort = admin_client.post(
         reverse("spenden:mehrere_loeschen", args=[spender.pk]), {"spende": weg}

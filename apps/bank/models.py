@@ -7,6 +7,7 @@ Die Umsätze der gewählten Konten sehen alle mit dem Recht ``bank.umsaetze``.
 """
 
 import secrets
+from decimal import Decimal
 
 from auditlog.registry import auditlog
 from django.conf import settings
@@ -314,6 +315,79 @@ class Abruf(models.Model):
         return f"Abruf {self.gestartet_am:%d.%m.%Y %H:%M}"
 
 
+class Lastschriftlauf(models.Model):
+    """Eine Sammellastschrift (ADR 0199): mehrere Einzüge mit demselben Fälligkeitstag, über
+    das Konto eines Bankzugangs eingereicht. Bleibt als Nachweis stehen."""
+
+    class Stand(models.TextChoices):
+        ENTWURF = "entwurf", "Entwurf"
+        LAEUFT = "laeuft", "wird eingereicht"
+        EINGEREICHT = "eingereicht", "bei der Bank eingereicht"
+        FEHLER = "fehler", "fehlgeschlagen"
+
+    erstellt_am = models.DateTimeField("Erstellt am", auto_now_add=True)
+    erstellt_von = models.CharField("Erstellt von", max_length=150, blank=True)
+    faellig_am = models.DateField("Fällig am")
+    glaeubiger_id = models.CharField("Gläubiger-ID", max_length=35)
+    zugang = models.ForeignKey(Bankzugang, null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name="lastschriftlaeufe")  # fmt: skip
+    konto = models.ForeignKey(Bankkonto, null=True, blank=True, on_delete=models.SET_NULL,
+                              related_name="lastschriftlaeufe")  # fmt: skip
+    konto_name = models.CharField("Konto", max_length=80, blank=True)
+    stand = models.CharField(max_length=12, choices=Stand.choices, default=Stand.ENTWURF)
+    meldung = models.TextField("Meldung", blank=True)
+    eingereicht_am = models.DateTimeField("Eingereicht am", null=True, blank=True)
+    eingereicht_von = models.CharField("Eingereicht von", max_length=150, blank=True)
+
+    class Meta:
+        verbose_name = "Lastschriftlauf"
+        verbose_name_plural = "Lastschriftläufe"
+        ordering = ["-erstellt_am", "-pk"]
+
+    def __str__(self):
+        return f"Lastschriften zum {self.faellig_am:%d.%m.%Y}"
+
+    @property
+    def summe(self):
+        return sum((p.betrag for p in self.posten.all()), Decimal("0"))
+
+
+class Lastschriftposten(models.Model):
+    """Ein Einzug in einem Lastschriftlauf. Name, IBAN und Mandat stehen als Text dabei – so
+    bleibt nachvollziehbar, was eingereicht wurde, auch wenn sich die Adresse später ändert."""
+
+    class Folge(models.TextChoices):
+        FOLGE = "following", "Folgelastschrift"
+        ERSTE = "first", "Erstlastschrift"
+        EINMAL = "once", "einmalige Lastschrift"
+
+    lauf = models.ForeignKey(Lastschriftlauf, on_delete=models.CASCADE, related_name="posten")
+    adresse = models.ForeignKey(
+        "adressen.Adresse",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="lastschriftposten",
+    )
+    name = models.CharField("Zahler", max_length=70)
+    iban = models.CharField("IBAN", max_length=34)
+    mandatsreferenz = models.CharField("Mandatsreferenz", max_length=35)
+    mandat_datum = models.DateField("Mandat erteilt am")
+    betrag = models.DecimalField("Betrag", max_digits=10, decimal_places=2)
+    zweck = models.CharField("Verwendungszweck", max_length=140)
+    folge = models.CharField("Art", max_length=10, choices=Folge.choices, default=Folge.FOLGE)
+
+    class Meta:
+        verbose_name = "Lastschrift"
+        verbose_name_plural = "Lastschriften"
+        ordering = ["name", "pk"]
+
+    def __str__(self):
+        return f"{self.name}: {self.betrag} €"
+
+
+auditlog.register(Lastschriftlauf)
+auditlog.register(Lastschriftposten)
 auditlog.register(BankEinstellungen)
 auditlog.register(Bankzugang, exclude_fields=["pin_verschluesselt", "kennung"])
 auditlog.register(Bankkonto)

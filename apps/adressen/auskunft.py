@@ -125,6 +125,9 @@ def adresse_pdf(a) -> bytes:
         doc.angaben(angaben)
     if a.art == a.Art.PERSON:
         _einsaetze_abschnitt(doc, a)
+    from apps.core import module
+
+    module.auskunft_adresse(a, doc)
     from apps.serienbriefe.models import Versand
 
     versaende = Versand.objects.filter(empfaenger__contains=[f"a:{a.pk}"])

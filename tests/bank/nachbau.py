@@ -160,6 +160,17 @@ def main() -> int:
         elif konto == "2":
             print(f"12.11.2026\t50.00\tErika Beispiel\tDE89370400440532013000\tSpende ab {ab}")
             print("13.11.2026\t-12.50\tStadtwerke Musterstadt\t\tAbschlag November")
+    elif befehl == "sepadebitnotes":
+        if not pin_pruefen():
+            return 3
+        if not frage("Decoupled Mode: Waiting for Approval", "Your approval is required."):
+            print("Aborted by user.")
+            return 5
+        if (ordner / "lastschrift_abgelehnt").exists():
+            print("HBCI: 9210 - Lastschrift abgelehnt")
+            return 3
+        # was eingereicht wurde, für die Tests aufheben
+        (ordner / "lastschriften.csv").write_text(Path(wert("-f")).read_text())
     else:
         print(f"unbekannter Befehl {befehl}")
         return 9

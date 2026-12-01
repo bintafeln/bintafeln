@@ -92,7 +92,10 @@
 
 <h3>Die Liste der Umsätze</h3>
 <p>Unter Verein → Finanzen → Kontoumsätze stehen <strong>alle</strong> abgeholten Buchungen, immer in derselben
-  Reihenfolge wie auf dem Kontoauszug (neueste oben). Neue <strong>Eingänge</strong> sind zunächst
+  Reihenfolge wie auf dem Kontoauszug (neueste oben). Ein Klick auf eine <strong>Spaltenüberschrift</strong> sortiert
+  nach dieser Spalte (Datum, Auftraggeber, Verwendungszweck, Betrag), ein zweiter Klick dreht die Richtung; die
+  Sortierung bleibt gemerkt. Ebenso lassen sich „Spenden auswählen“, „Eindeutige Spenden“ und „Doppelte Spenden“
+  sortieren. Neue <strong>Eingänge</strong> sind zunächst
   <strong>offen</strong> – bei ihnen ist zu entscheiden, ob sie eine Spende sind. <strong>Ausgänge</strong> sind nie
   Spenden; sie stehen gleich als erledigt da (in der Spalte „Stand“ steht „Ausgang“), bei ihnen gibt es nur die
   Kategorie. Was Sie als Spende übernehmen, bleibt in der Liste stehen – mit dem Stand „Spende“ und dem Spender; die
@@ -211,6 +214,10 @@
   <li><strong>Mehrere mögliche Spender</strong> oder Bedenken (andere Anschrift im Verwendungszweck, mehrere gleiche
     Spenden): der wahrscheinlichste ist vorgewählt, der Haken aber aus – bitte prüfen und selbst anhaken.</li>
 </ul>
+<p>Bei jedem vorgeschlagenen Spender steht seine <strong>Anschrift aus dem Adressbuch</strong> (Straße, PLZ, Ort) und
+  seine Nummer; bei „Neu anlegen“ die Anschrift aus dem Verwendungszweck, die die neue Adresse bekäme. Weicht die
+  Anschrift im Verwendungszweck ab, sehen Sie so beide nebeneinander und können entscheiden, ob es dieselbe Person
+  ist (umgezogen?) oder jemand anderes mit gleichem Namen.</p>
 <p>Mit „Angehakte als Spenden übernehmen“ werden alle angehakten Zeilen übernommen. Steht dieselbe Spende schon in
   der Spendenliste, wird der Umsatz ihr zugeordnet. Neue Spender anlegen darf nur, wer das Recht hat, Adressen zu
   bearbeiten (Einstellungen → Team → Rollen und Rechte).</p>
@@ -262,6 +269,29 @@
   <li>Die neue Spende steht danach unter Verein → Spenden → Spendenliste, mit Datum, Betrag, Zahlungsweg „Überweisung“
     und dem Verwendungszweck. Bestätigung und Dankesbrief laufen wie bei jeder anderen Spende.</li>
 </ul>
+
+<h3>Lastschriften einziehen</h3>
+<p>Unter <strong>Verein → Finanzen → Lastschriften</strong> ziehen Sie Spenden-Abos und andere Beträge per
+  SEPA-Lastschrift ein. Nötig sind die Gläubiger-Identifikationsnummer der Tafel (Einstellungen → Verein →
+  Kontoumsätze), ein Konto, das bei der Bank für Lastschriften freigeschaltet ist, und Ihr eigener Bankzugang
+  (Mein Konto). Wer Lastschriften erstellen darf, legt das Recht „Lastschriften erstellen und einreichen“ fest.</p>
+<ol>
+  <li><strong>„Neue Lastschriften“:</strong> Die Liste zeigt alle Adressen mit IBAN und gültigem Lastschriftmandat
+    (Verein → Adressen → Adressbuch, Adresse öffnen, „Bankverbindung“). Fälligkeit ist der nächste Monatserste, der
+    noch mindestens zwei Tage entfernt ist; ändern Sie das Datum, wird die Liste neu berechnet. Angehakt sind die
+    Spenden-Abos, die in diesem Monat fällig sind (monatlich, im Quartal im Januar, April, Juli und Oktober, halbjährlich
+    im Januar und Juli, jährlich im Januar), mit dem Betrag des Abos. Betrag und Verwendungszweck lassen sich je Zeile
+    ändern, weitere Zahler anhaken.</li>
+  <li><strong>„Ansehen und prüfen“:</strong> Es entsteht ein Entwurf; bintafeln prüft Gläubiger-ID, Beträge und Mandate. Wer noch keine
+    Mandatsreferenz hat, bekommt eine („BT-“ und die Adressnummer). Umlaute im Verwendungszweck werden für die Bank
+    umgeschrieben (ä → ae).</li>
+  <li><strong>Einreichen:</strong> Im Entwurf Konto wählen, PIN eingeben (falls nicht gespeichert) und „… Lastschriften einreichen“.
+    Bestätigen Sie den Auftrag, wenn die Seite es verlangt, in Ihrer Banking-App und dann mit „In der App freigegeben“. Die
+    Seite erneuert sich von selbst und zeigt am Ende „eingereicht“ oder die Meldung der Bank.</li>
+</ol>
+<p>Ein Entwurf oder ein fehlgeschlagener Lauf lässt sich mit „Entwurf verwerfen“ löschen (er kommt in den Papierkorb); ein eingereichter
+  Lauf bleibt mit allen Posten stehen. Den Zahlern wird keine eigene Mail geschickt – die Vorabinformation steht im
+  Mandat („Einzug monatlich zum 1.“). Rücklastschriften bearbeitet bintafeln nicht.</p>
 
 <h3>Wenn etwas nicht klappt</h3>
 <ul>

@@ -9,7 +9,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Count, Q, Sum, Value
-from django.db.models.functions import Coalesce, NullIf
+from django.db.models.functions import Coalesce, Lower, NullIf
 from django.http import Http404, HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -70,6 +70,8 @@ SORTIERUNG = {
     "vorname": ("adresse__vorname", "sortname", "datum"),
     "art": ("art",),
     "betrag": ("betrag",),
+    "zweck": (Lower("beschreibung"), Lower("zweck"), "datum"),
+    "bescheinigung": ("bestaetigung__nummer", "fremdbeleg", "datum"),
 } | {
     # die wählbaren Adressfelder des Spenders
     feld: (f"adresse__{feld}", "sortname", "datum")

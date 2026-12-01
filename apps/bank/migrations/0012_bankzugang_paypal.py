@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("bank", "0010_lastschrift_grundlagen"),
+        ("bank", "0011_lastschriftlaeufe"),
     ]
 
     operations = [

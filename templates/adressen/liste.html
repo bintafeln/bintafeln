@@ -30,6 +30,7 @@
         <option value="">alle</option>
         {% for wert, name in arten %}<option value="{{ wert }}"{% if filter.art == wert %} selected{% endif %}>{{ name }}</option>{% endfor %}
       </select></div>
+    <div class="filter-feld filter-haken"><label><input type="checkbox" name="doppelte" value="1"{% if filter.doppelte %} checked{% endif %} onchange="this.form.submit()"> Nur doppelte Namen</label></div>
     <div class="filter-feld"><label for="anzahl">Anzeigen</label>
       <select name="anzahl" id="anzahl" onchange="this.form.submit()">
         {% for a in anzahl_wahl %}<option value="{{ a }}"{% if a == filter.anzahl or forloop.first and not filter.anzahl %} selected{% endif %}>{% if a == "alle" %}alle{% else %}{{ a }} je Seite{% endif %}</option>{% endfor %}
@@ -40,7 +41,7 @@
   <div id="ergebnis">
   {% auswahl_formular "" %}
   <div class="liste-aktionen">
-    <span class="hinweis">{{ anzahl }} Adresse{{ anzahl|pluralize:"n" }}</span>
+    <span class="hinweis">{{ anzahl }} Adresse{{ anzahl|pluralize:"n" }}{% if filter.doppelte %} mit einem Namen, der mehrfach vorkommt – gleiche stehen untereinander (Vor- und Nachname auch vertauscht oder in einem Feld){% endif %}</span>
     <span class="hinweis" data-auswahl-zahl="auswahl"></span>
   </div>
   {% url 'adressen:spalten' as spalten_aktion %}{% include "includes/spalten_wahl.html" %}
@@ -52,7 +53,7 @@
     {% for a in seite %}
       <tr><td class="auswahl"><input type="checkbox" name="id" value="{{ a.pk }}" form="auswahl" aria-label="Zeile auswählen"></td>
         {% spalte "nummer" %}{% if "nummer" in sichtbar %}<td data-titel="Nr." class="zahl" title="{% if a.mitgliedsnummer %}Mitgliedsnummer{% else %}Adressnummer{% endif %}">{{ a.nummer_anzeige }}</td>{% endif %}
-        {% spalte "name" %}<td data-titel="Nachname"><a href="{% url 'adressen:adresse' a.pk %}{% if blaetter_abfrage %}?{{ blaetter_abfrage }}{% endif %}">{{ a.nachname|default:a.organisation }}</a>{% if a.art == "organisation" and a.ansprechperson %}<br><small class="leise">{{ a.ansprechperson }}</small>{% endif %}</td>
+        {% spalte "name" %}<td data-titel="Nachname"><a href="{% url 'adressen:adresse' a.pk %}{% if blaetter_abfrage %}?{{ blaetter_abfrage }}{% endif %}">{{ a.nachname|default:a.organisation }}</a>{% if a.art == "organisation" and a.ansprechperson %}<br><small class="leise">{{ a.ansprechperson }}</small>{% endif %}{% if a.gleiche %}<br><small class="leise">auch als: {% for g in a.gleiche %}<a href="{% url 'adressen:adresse' g.pk %}">{{ g.name }} (Nr. {{ g.nummer }})</a>{% if not forloop.last %}, {% endif %}{% endfor %}</small>{% endif %}</td>
         {% spalte "vorname" %}{% if "vorname" in sichtbar %}<td data-titel="Vorname">{{ a.vorname }}</td>{% endif %}
         {% spalte "anrede" %}{% if "anrede" in sichtbar %}<td data-titel="Anrede">{{ a.anrede }}</td>{% endif %}
         {% spalte "strasse" %}{% if "strasse" in sichtbar %}<td data-titel="Straße">{{ a.strasse }}</td>{% endif %}
