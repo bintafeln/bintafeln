@@ -326,6 +326,21 @@ def test_vorhandene_adresse_und_vorhandene_spende_werden_wiederverwendet(export)
     assert vorhanden.fremdbeleg == OFFEN and vorhanden.belege.count() == 1
 
 
+def test_beleg_haengt_sich_an_dieselbe_spende_ohne_beleg(export):
+    """Dieselbe Spende steht schon ohne Beleg da (z. B. aus dem Kontoumsatz, Datum ein paar Tage
+    anders): keine zweite – Beleg, Belegnummer und Datum aus WISO MeinVerein kommen dazu."""
+    erika = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel",
+                                   plz="54321")  # fmt: skip
+    aus_bank = Spende.objects.create(adresse=erika, datum=dt.date(2026, 3, 17), betrag=D("25"),
+                                     zahlungsweg="Überweisung")  # fmt: skip
+    e = einlesen.finanzexport_einlesen(export, "buero")
+    assert (e.neu, e.doppelt) == (2, 1)
+    aus_bank.refresh_from_db()
+    assert (aus_bank.belegnummer, aus_bank.fremdbeleg, aus_bank.datum) == (
+        "2", OFFEN, dt.date(2026, 3, 14))  # fmt: skip
+    assert aus_bank.belege.count() == 1 and erika.spenden.count() == 2
+
+
 def test_finanzexport_ohne_uebersicht():
     e = einlesen.finanzexport_einlesen(
         archiv({"Spendenbeleg_000001.pdf": beleg_pdf(),

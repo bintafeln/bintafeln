@@ -13,7 +13,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.adressen.models import Adresse
-from apps.bank import ablauf, dienst, kategorien, konten, sammel
+from apps.bank import ablauf, dienst, doppelte, kategorien, konten, sammel
 from apps.bank import spenden as bankspenden
 from apps.bank.dienst import BankFehler
 from apps.bank.forms import (
@@ -329,6 +329,8 @@ def umsaetze(request):
     return render(request, "bank/umsaetze.html", {
         "seite": seite, "filter": f, "staende": Umsatz.Stand.choices,
         "zeilen_wahl": ZEILEN_WAHL, "kopf": _konten_kopf(f),
+        "doppelte": len(doppelte.paare())
+        if rollen.hat_recht(request.user, "spenden.erfassen") else 0,
         "kategorien": kategorien.waehlbar(), "alle_kategorien": Kategorie.objects.all(),
         "kategorie_summen": kategorien.summen(liste), "nachfrage": _nachfrage(request),
         "eindeutige": len(bankspenden.eindeutige(200))
@@ -447,6 +449,26 @@ def umsatz(request, pk):
     if not zurueck.startswith(reverse("bank:umsaetze")):
         zurueck = reverse("bank:umsaetze")
     return redirect(zurueck)
+
+
+@never_cache
+@mit_umsaetzen
+@rollen.recht_erforderlich("spenden.erfassen")
+def doppelte_spenden(request):
+    """Doppelte Spenden (aus dem Kontoumsatz und aus einem anderen Programm): erst ansehen, dann
+    die angehakten zusammenführen (ADR 0196)."""
+    paare = doppelte.paare()
+    if request.method == "POST":
+        gewaehlt = set(request.POST.getlist("paar"))
+        anzahl = doppelte.zusammenfuehren(
+            [p for p in paare if f"{p.weg.pk}-{p.bleibt.pk}" in gewaehlt], request.user
+        )
+        messages.success(request, f"{anzahl} doppelte Spende{'n' if anzahl != 1 else ''} in den "
+                                  "Papierkorb gelegt; die Kontoumsätze bleiben.")  # fmt: skip
+        return redirect("bank:doppelte_spenden" if doppelte.paare() else "bank:umsaetze")
+    return render(request, "bank/doppelte.html", {
+        "paare": paare, "summe": sum((p.weg.betrag for p in paare), 0),
+    })  # fmt: skip
 
 
 @never_cache

@@ -7,6 +7,7 @@ app_name = "bank"
 urlpatterns = [
     path("", views.umsaetze, name="umsaetze"),
     path("eindeutige/", views.eindeutige, name="eindeutige"),
+    path("doppelte-spenden/", views.doppelte_spenden, name="doppelte_spenden"),
     path("kategorien/", views.kategorien_pflegen, name="kategorien"),
     path("kategorien/<int:pk>/", views.kategorie, name="kategorie"),
     path("umsatz/<int:pk>/kategorie/", views.kategorie_setzen, name="kategorie_setzen"),

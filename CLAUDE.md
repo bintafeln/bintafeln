@@ -666,6 +666,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   mit `BankEinstellungen.eindeutige_automatisch` (Vorgabe aus). `spenden.pruefen_eindeutig()` liefert
   Spender, eine vorhandene gleiche Spende (genau eine → zuordnen, nie doppelt) oder den Grund, der
   in der Liste steht.
+  Doppelte Spenden (ADR 0196): `apps/bank/doppelte.py` (`paare()` – Spende am Umsatz + gleiche
+  ohne Umsatz, höchstens `TAGE`; `zusammenfuehren()` – die eingelesene bleibt, der Umsatz wird ihr
+  zugeordnet, die andere in den Papierkorb; nie bei bestätigter). Der Finanzexport von WISO
+  MeinVerein hängt Belege an eine gleiche Spende ohne Beleg (`einlesen._gleiche_ohne_beleg()`).
   Kategorien anderer Zahlungen (ADR 0195): `Kategorie` (pflegbar, Vorgaben per Datenmigration),
   setzen und lernen nur über `apps/bank/kategorien.py` (`setzen()`, `gleiche_setzen()`, `lernen()`
   nach jedem Abruf – Ausgänge werden übergangen, Eingänge bleiben offen; `summen()`).

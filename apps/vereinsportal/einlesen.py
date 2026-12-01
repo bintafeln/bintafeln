@@ -430,6 +430,21 @@ def kontakt_anwenden(adresse: Adresse, kontakt: Kontakt | None) -> bool:
     return vorher != (adresse.email, adresse.anrede, adresse.einwilligung_email)
 
 
+GLEICHE_TAGE = 7  # so weit darf eine schon erfasste Spende vom Datum auf dem Beleg abweichen
+
+
+def _gleiche_ohne_beleg(adresse_id: int, angaben) -> Spende | None:
+    """Die eine Geldspende desselben Spenders über denselben Betrag um denselben Tag, die noch
+    keinen Beleg hat – sonst None (bei mehreren entscheidet niemand automatisch)."""
+    spanne = dt.timedelta(days=GLEICHE_TAGE)
+    gleiche = list(Spende.objects.filter(
+        adresse_id=adresse_id, art=Spende.Art.GELD, betrag=angaben.betrag, belegnummer="",
+        fremdbeleg=Spende.Fremdbeleg.KEINER, bestaetigung__isnull=True,
+        datum__range=(angaben.datum - spanne, angaben.datum + spanne),
+    )[:2])  # fmt: skip
+    return gleiche[0] if len(gleiche) == 1 else None
+
+
 @transaction.atomic
 def finanzexport_einlesen(datei, von: str) -> Ergebnis:
     """Der Finanzexport als ZIP: neue Belege als Spenden anlegen, Versendetes vermerken."""
@@ -480,6 +495,16 @@ def finanzexport_einlesen(datei, von: str) -> Ergebnis:
         inhalt = archiv.read(eintrag)
         nummer = belegnummer(name)
         spende = nach_nummer.get(nummer) if nummer else None
+        if spende is None:
+            # dieselbe Spende schon ohne Beleg erfasst (von Hand oder aus dem Kontoumsatz):
+            # Beleg daran hängen statt eine zweite anlegen; Datum wie auf dem Beleg
+            spende = _gleiche_ohne_beleg(buch.adresse(angaben), angaben)
+            if spende is not None:
+                spende.belegnummer, spende.fremdbeleg = nummer, Spende.Fremdbeleg.OFFEN
+                spende.datum = angaben.datum
+                spende.save(update_fields=["belegnummer", "fremdbeleg", "datum"])
+                if nummer:
+                    nach_nummer[nummer] = spende
         if spende is None:
             spende = Spende.objects.create(
                 art=Spende.Art.GELD, adresse_id=buch.adresse(angaben), datum=angaben.datum,
