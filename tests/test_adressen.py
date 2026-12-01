@@ -1345,3 +1345,35 @@ def test_filter_ohne_kategorie(admin_client, markt):
     antwort = admin_client.get(LISTE, {"kategorie": ["ohne", kat], "anzahl": "alle"})
     gefunden = {a.pk for a in antwort.context["seite"]}
     assert {ohne.pk, presse.pk} <= gefunden and markt.pk not in gefunden
+
+
+def test_doppelte_namen_finden(admin_client):
+    """„Nur doppelte Namen“: gleiche Namenswörter, egal in welchem Feld und in welcher
+    Reihenfolge; Umlaute, Titel und Satzzeichen zählen nicht. Gleiche stehen untereinander."""
+    from apps.adressen import doppelte
+
+    p = Adresse.Art.PERSON
+    clara = [
+        Adresse.objects.create(art=p, vorname="Clara", nachname="Mustermann"),
+        Adresse.objects.create(art=p, vorname="", nachname="Clara Mustermann"),
+        Adresse.objects.create(art=p, vorname="Mustermann", nachname="Clara"),
+        Adresse.objects.create(art=p, vorname="", nachname="MUSTERMANN, Clara"),
+        Adresse.objects.create(art=p, titel="Dr.", vorname="Dr. Clara", nachname="Mustermann"),
+    ]
+    juergen = [Adresse.objects.create(art=p, vorname="Jürgen", nachname="Groß"),
+               Adresse.objects.create(art=p, vorname="", nachname="Juergen Gross")]  # fmt: skip
+    Adresse.objects.create(art=p, vorname="Max", nachname="Mustermann")
+    Adresse.objects.create(art=p, vorname="Clara", nachname="Beispiel")
+    assert doppelte.schluessel("Mustermann", "Clara") == doppelte.schluessel("", "Clara Mustermann")
+    antwort = admin_client.get(reverse("adressen:liste"), {"doppelte": "1", "anzahl": "alle"})
+    reihe = [a.pk for a in antwort.context["seite"]]
+    assert sorted(reihe) == sorted(a.pk for a in clara + juergen)
+    # Gleiche stehen untereinander
+    positionen = sorted(reihe.index(a.pk) for a in clara)
+    assert positionen == list(range(positionen[0], positionen[0] + len(clara)))
+    html = antwort.content.decode()
+    assert "Nur doppelte Namen" in html and "auch als:" in html
+    # zusammen mit anderen Filtern
+    antwort = admin_client.get(reverse("adressen:liste"), {"doppelte": "1", "q": "Gross"})
+    assert {a.pk for a in antwort.context["seite"]} == {juergen[1].pk}
+    assert "Groß" in antwort.content.decode()  # der andere Eintrag als „auch als“
