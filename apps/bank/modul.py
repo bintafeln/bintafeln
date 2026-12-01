@@ -12,6 +12,7 @@ def menue(eintrag):
         ]),
         ("Einstellungen/Verein", [
             ("bank.umsaetze", eintrag("Kontoumsätze", "bank:einstellungen")),
+            ("bank.umsaetze", eintrag("Kategorien der Kontoumsätze", "bank:kategorien")),
         ]),
     ]  # fmt: skip
 

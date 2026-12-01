@@ -244,6 +244,11 @@ def fortschreiben(zugang: Bankzugang) -> dict:
                 neu, doppelt = einlesen(zugang, s.get("ergebnis", {}))
                 dienst.auftrag("fertig", zugang.kennung)
                 _beenden(zugang, Abruf.Stand.EINGELESEN, neu=neu, doppelt=doppelt)
+                if neu:
+                    from apps.bank import kategorien
+
+                    kategorien.lernen(Umsatz.objects.filter(konto__zugang=zugang,
+                                                            stand=Umsatz.Stand.OFFEN))  # fmt: skip
                 if neu and BankEinstellungen.laden().eindeutige_automatisch:
                     from apps.bank import spenden
 

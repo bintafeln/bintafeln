@@ -664,6 +664,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Eindeutige Spenden (ADR 0194): nur was `spenden.eindeutig()` als solche erkennt, darf ohne
   Einzelentscheidung zur Spende werden – gesammelt über `eindeutige_uebernehmen()` oder beim Abruf
   mit `BankEinstellungen.eindeutige_automatisch` (Vorgabe aus).
+  Kategorien anderer Zahlungen (ADR 0195): `Kategorie` (pflegbar, Vorgaben per Datenmigration),
+  setzen und lernen nur über `apps/bank/kategorien.py` (`setzen()`, `gleiche_setzen()`, `lernen()`
+  nach jedem Abruf – Ausgänge werden übergangen, Eingänge bleiben offen; `summen()`).
   Zuordnung zurücknehmen nur über `spenden.loesen()` (Spende in den Papierkorb oder behalten; nie
   bei bestätigter Spende). Liste: `views._gefiltert()` (Suche auch nach Betrag, Zeitraum, Richtung),
   derselbe Filter für den CSV-Export.

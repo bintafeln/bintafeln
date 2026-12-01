@@ -3,7 +3,7 @@ from django.db import models
 from django.utils import timezone
 
 from apps.adressen.models import Adresse
-from apps.bank.models import BankEinstellungen, Bankkonto, Bankzugang
+from apps.bank.models import BankEinstellungen, Bankkonto, Bankzugang, Kategorie
 from apps.konten.forms import DatumEingabe
 
 
@@ -101,6 +101,19 @@ class EinstellungenForm(forms.ModelForm):
         if stunde > 23:
             raise forms.ValidationError("Bitte eine Stunde von 0 bis 23.")
         return stunde
+
+
+class KategorieForm(forms.ModelForm):
+    class Meta:
+        model = Kategorie
+        fields = ["name", "reihenfolge", "aktiv"]
+
+    def clean_name(self):
+        name = " ".join(self.cleaned_data["name"].split())
+        andere = Kategorie.objects.filter(name__iexact=name).exclude(pk=self.instance.pk)
+        if andere.exists():
+            raise forms.ValidationError("Diese Kategorie gibt es schon.")
+        return name
 
 
 class KontostandForm(forms.ModelForm):

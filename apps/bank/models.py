@@ -166,6 +166,24 @@ class Bankkonto(models.Model):
         return f"…{wert[-4:]}" if len(wert) > 4 else wert
 
 
+class Kategorie(models.Model):
+    """Wofür ein Kontoumsatz war (Einkäufe, Gehälter, Versicherung …), damit er sich leichter
+    finden und zusammenzählen lässt (ADR 0195). Die Tafel legt ihre Kategorien selbst an."""
+
+    name = models.CharField("Name", max_length=80, unique=True)
+    aktiv = models.BooleanField("Aktiv", default=True,
+                                help_text="Nicht aktive stehen nicht mehr zur Wahl.")  # fmt: skip
+    reihenfolge = models.PositiveSmallIntegerField("Reihenfolge", default=0)
+
+    class Meta:
+        verbose_name = "Kategorie der Kontoumsätze"
+        verbose_name_plural = "Kategorien der Kontoumsätze"
+        ordering = ["reihenfolge", "name"]
+
+    def __str__(self):
+        return self.name
+
+
 class Umsatz(models.Model):
     """Eine Buchung auf einem gewählten Konto. Bleibt bestehen, auch wenn der Zugang gelöscht
     wird – der Name des Kontos steht deshalb als Text dabei."""
@@ -194,6 +212,12 @@ class Umsatz(models.Model):
         "spenden.Spende", null=True, blank=True, on_delete=models.SET_NULL,
         related_name="kontoumsaetze", editable=False,
     )  # fmt: skip
+    kategorie = models.ForeignKey(
+        Kategorie, null=True, blank=True, on_delete=models.SET_NULL, related_name="umsaetze",
+        verbose_name="Kategorie",
+    )  # fmt: skip
+    # Von bintafeln vorgeschlagen (gleiches Konto wie ein früherer Umsatz), nicht von Hand gewählt
+    kategorie_gelernt = models.BooleanField(default=False, editable=False)
     bearbeitet_von = models.CharField("Bearbeitet von", max_length=150, blank=True)
     bearbeitet_am = models.DateTimeField("Bearbeitet am", null=True, blank=True)
     abgerufen_am = models.DateTimeField("Abgerufen am", auto_now_add=True)
@@ -273,3 +297,4 @@ auditlog.register(BankEinstellungen)
 auditlog.register(Bankzugang, exclude_fields=["pin_verschluesselt", "kennung"])
 auditlog.register(Bankkonto)
 auditlog.register(Umsatz)
+auditlog.register(Kategorie)
