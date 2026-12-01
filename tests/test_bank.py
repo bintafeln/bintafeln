@@ -1684,6 +1684,26 @@ def test_spenden_auswaehlen_ordnet_vorhandene_zu_und_braucht_recht(
     assert fremd.stand == "offen" and not Adresse.objects.filter(nachname="Bekannt").exists()
 
 
+def test_filter_der_kontoumsaetze_bleiben_gemerkt(kasse, buchungen):
+    seite = reverse("bank:umsaetze")
+    kasse.get(seite, {"stand": "offen", "richtung": "ein", "q": "erika"})
+    # nach „Übergehen“, „Als Spende“ usw. geht es ohne Angaben zur Liste zurück: dieselbe Auswahl
+    antwort = kasse.get(seite)
+    assert antwort.status_code == 302 and "richtung=ein" in antwort.url and "q=erika" in antwort.url
+    assert "stand=offen" in antwort.url
+    # CSV und Blättern ändern nichts am Gemerkten
+    assert kasse.get(seite, {"export": "csv"}).status_code == 200
+    # „Zurücksetzen“ vergisst sie
+    kasse.get(seite, {"filter": "zuruecksetzen"})
+    assert kasse.get(seite).status_code == 200
+
+
+def test_hinweise_erneut_pruefen(kasse, recht_geben):
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    html = kasse.get(reverse("bank:hinweise")).content.decode()
+    assert 'id="bank-erneut-pruefen"' in html and "Keine eindeutigen oder doppelten" in html
+
+
 def test_umbuchung_von_eigenem_konto_ist_nie_eine_spende(kasse, stammspender, recht_geben):
     """Ein Eingang vom eigenen Konto der Tafel (oder mit ihrem Namen) ist keine Spende – auch wenn
     dieselbe IBAN im Adressbuch bei jemandem steht, der schon gespendet hat."""
