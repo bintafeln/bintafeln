@@ -41,7 +41,7 @@
   <div id="ergebnis">
   {% auswahl_formular "" %}
   <div class="liste-aktionen">
-    <span class="hinweis">{{ anzahl }} Adresse{{ anzahl|pluralize:"n" }}{% if filter.doppelte %} mit einem Namen, der mehrfach vorkommt – gleiche stehen untereinander (Vor- und Nachname auch vertauscht oder in einem Feld){% endif %}</span>
+    <span class="hinweis">{{ anzahl }} Adresse{{ anzahl|pluralize:"n" }}{% if filter.doppelte %} mit einem Namen, der mehrfach vorkommt – gleiche stehen untereinander (Vor- und Nachname auch vertauscht oder in einem Feld; Organisationen nur bei gleicher Anschrift){% endif %}</span>
     <span class="hinweis" data-auswahl-zahl="auswahl"></span>
   </div>
   {% url 'adressen:spalten' as spalten_aktion %}{% include "includes/spalten_wahl.html" %}

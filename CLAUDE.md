@@ -322,7 +322,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Adressnummer). Zwei Adresskategorien zu einer machen: `apps/adressen/kategorien.py`
   (`zusammenfuehren()` – die wegfallende in den Papierkorb; was bintafeln selbst setzt, `feste()`,
   kann nicht wegfallen). Doppelte Namen finden (Filter „Nur doppelte Namen“, `?doppelte=1`):
-  `apps/adressen/doppelte.py` (`schluessel()` – Namenswörter sortiert, egal in welchem Feld; nur
+  `apps/adressen/doppelte.py` (`schluessel()` – Namenswörter sortiert, egal in welchem Feld;
+  Organisationen nur bei gleicher Anschrift, `anschrift()` – Filialen sind keine Doppelten; nur
   finden, nie zusammenlegen).
 - Mitarbeitende: Logik und Schutzregeln in `apps/konten/verwaltung.py` (nie löschen, nur
   sperren; ADR 0015). Liste in `apps/konten/views_mitarbeitende.py` (getrennte Namen, wählbare
