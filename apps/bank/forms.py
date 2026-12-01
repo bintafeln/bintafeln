@@ -1,4 +1,5 @@
 from django import forms
+from django.core.validators import RegexValidator
 from django.db import models
 from django.utils import timezone
 
@@ -47,6 +48,40 @@ class ZugangForm(forms.ModelForm):
         return adresse
 
 
+API_ANGABE = r"^[A-Za-z0-9_.@+][A-Za-z0-9_.@+=/-]{0,199}\Z"
+
+
+def _api_feld(label: str, hilfe: str) -> forms.CharField:
+    return forms.CharField(
+        label=label, max_length=200, strip=True, help_text=hilfe,
+        widget=forms.PasswordInput(attrs={"autocomplete": "off"}),
+        validators=[RegexValidator(API_ANGABE, "Bitte genau so eintragen, wie PayPal es anzeigt.")],
+    )  # fmt: skip
+
+
+class PaypalForm(forms.ModelForm):
+    """PayPal-Zugang (ADR 0200): API-Benutzername, API-Passwort und Signatur aus PayPal. Passwort
+    und Signatur werden nur an den Dienst weitergegeben, nicht in bintafeln gespeichert."""
+
+    class Meta:
+        model = Bankzugang
+        fields = ["name", "anmeldename"]
+        labels = {"anmeldename": "API-Benutzername"}
+        help_texts = {
+            "name": "Zum Wiedererkennen, z. B. „PayPal“.",
+            "anmeldename": "Aus den API-Zugangsdaten von PayPal (NVP/SOAP, mit Signatur); "
+            "er sieht etwa so aus: name_api1.example.org",
+        }  # fmt: skip
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["anmeldename"].validators.append(
+            RegexValidator(API_ANGABE, "Bitte genau so eintragen, wie PayPal ihn anzeigt.")
+        )
+        self.fields["api_passwort"] = _api_feld("API-Passwort", "Steht bei PayPal darunter.")
+        self.fields["signatur"] = _api_feld("Signatur", "Die lange Zeichenfolge darunter.")
+
+
 class PinForm(forms.Form):
     """Die PIN für einen einzelnen Auftrag."""
 
@@ -74,9 +109,14 @@ class SpeichernForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.zugang = zugang
         self.fields["pin"].help_text = "Nur nötig, wenn Sie die PIN neu speichern lassen."
+        if zugang.paypal:  # keine PIN: der Schlüssel ist immer gespeichert
+            del self.fields["pin_speichern"], self.fields["pin"]
+            self.fields["naechtlich"].help_text = ""
 
     def clean(self):
         daten = super().clean()
+        if self.zugang.paypal:
+            return daten
         if daten.get("naechtlich") and not daten.get("pin_speichern"):
             self.add_error("naechtlich", "Der automatische Abruf braucht die gespeicherte PIN.")
         if daten.get("pin_speichern") and not daten.get("pin") and not self.zugang.pin_gespeichert:

@@ -32,6 +32,7 @@ from apps.bank.forms import (
     KategorieForm,
     KontostandForm,
     NeueAdresseForm,
+    PaypalForm,
     PinForm,
     SpeichernForm,
     ZugangForm,
@@ -85,16 +86,24 @@ def _wer(request) -> str:
 @mit_zugang
 @nicht_in_demo
 def zugang_neu(request):
-    form = ZugangForm(request.POST or None, instance=Bankzugang(benutzer=request.user))
+    """Neuer Zugang; ``?art=paypal`` für PayPal (ADR 0200), sonst Online-Banking."""
+    paypal = request.GET.get("art") == Bankzugang.Art.PAYPAL
+    art = Bankzugang.Art.PAYPAL if paypal else Bankzugang.Art.FINTS
+    leer = Bankzugang(benutzer=request.user, art=art, name="PayPal" if paypal else "")
+    form = (PaypalForm if paypal else ZugangForm)(request.POST or None, instance=leer)
     if request.method == "POST" and form.is_valid():
         neu = form.save()
         try:
-            ablauf.verbinden(neu, form.cleaned_data["pin"])
+            if paypal:
+                ablauf.paypal_verbinden(neu, form.cleaned_data["api_passwort"],
+                                        form.cleaned_data["signatur"])  # fmt: skip
+            else:
+                ablauf.verbinden(neu, form.cleaned_data["pin"])
         except BankFehler as fehler:
             messages.error(request, str(fehler))
         return redirect("bank:zugang", pk=neu.pk)
     return render(request, "bank/zugang.html", {
-        "form": form, "zugang": None, "verfuegbar": dienst.verfuegbar(),
+        "form": form, "zugang": None, "paypal": paypal, "verfuegbar": dienst.verfuegbar(),
     })  # fmt: skip
 
 
@@ -116,7 +125,8 @@ def _zugang_seite(request, zugang, s, **mehr):
         "zugang": zugang, "s": s, "aktiv": aktiv, "verfuegbar": dienst.verfuegbar(),
         "pin_form": PinForm(zugang=zugang),
         "abrufe": zugang.abrufe.all()[:10],
-        "form": ZugangForm(instance=zugang),
+        "form": (PaypalForm if zugang.paypal else ZugangForm)(instance=zugang),
+        "paypal": zugang.paypal,
         "speichern_form": SpeichernForm(zugang=zugang, initial={
             "pin_speichern": zugang.pin_gespeichert, "naechtlich": zugang.naechtlich}),
         **mehr,
@@ -127,13 +137,17 @@ def _aktion(request, zugang) -> None:  # noqa: C901 – eine Aktion je Knopf der
     """Führt den Knopf der Zugangs-Seite aus. Alles hier gilt nur für den eigenen Zugang."""
     aktion, pin = request.POST.get("aktion", ""), request.POST.get("pin", "")
     if aktion == "verbinden":
-        form = ZugangForm(request.POST, instance=zugang)
+        form = (PaypalForm if zugang.paypal else ZugangForm)(request.POST, instance=zugang)
         if not form.is_valid():
             for fehler in form.errors.values():
                 messages.error(request, " ".join(fehler))
             return
         form.save()
-        ablauf.verbinden(zugang, pin)
+        if zugang.paypal:
+            ablauf.paypal_verbinden(zugang, form.cleaned_data["api_passwort"],
+                                    form.cleaned_data["signatur"])  # fmt: skip
+        else:
+            ablauf.verbinden(zugang, pin)
     elif aktion == "verfahren":
         ablauf.verfahren_waehlen(zugang, request.POST.get("verfahren", ""), pin)
     elif aktion == "konten_neu":
@@ -149,7 +163,9 @@ def _aktion(request, zugang) -> None:  # noqa: C901 – eine Aktion je Knopf der
                 messages.error(request, " ".join(fehler))
             return
         d = form.cleaned_data
-        if not d["pin_speichern"]:
+        if zugang.paypal:
+            pass
+        elif not d["pin_speichern"]:
             ablauf.pin_speichern(zugang, "")
         elif d["pin"]:
             ablauf.pin_speichern(zugang, d["pin"])
