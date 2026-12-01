@@ -13,7 +13,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.adressen.models import Adresse
-from apps.bank import ablauf, dienst, doppelte, kategorien, konten, sammel
+from apps.bank import ablauf, auswahl, dienst, doppelte, kategorien, konten, sammel
 from apps.bank import spenden as bankspenden
 from apps.bank.dienst import BankFehler
 from apps.bank.forms import (
@@ -466,6 +466,40 @@ def hinweise(request):
     Umsätzen dauert; die Liste steht schon vorher da."""
     return render(request, "bank/_hinweise.html", {
         "doppelte": len(doppelte.paare()), "eindeutige": len(bankspenden.eindeutige(200)),
+        "mit_wort": auswahl.offene().count(),
+    })  # fmt: skip
+
+
+@never_cache
+@mit_umsaetzen
+@rollen.recht_erforderlich("spenden.erfassen")
+def spenden_auswaehlen(request):
+    """Alle offenen Eingänge mit „Spende“ im Verwendungszweck: Spender je Zeile vorgewählt,
+    angehakte auf einmal übernehmen (ADR 0197)."""
+    darf_anlegen = rollen.hat_recht(request.user, "adressen.bearbeiten")
+    if request.method == "POST":
+        wahl = {}
+        for wert in request.POST.getlist("umsatz"):
+            if wert.isdigit():
+                ziel = request.POST.get(f"spender_{wert}", "")
+                if ziel == auswahl.NEU or ziel.isdigit():
+                    wahl[int(wert)] = ziel
+        fertig, ausgelassen = auswahl.uebernehmen(wahl, _wer(request), darf_anlegen)
+        text = f"{fertig} Spende{'n' if fertig != 1 else ''} übernommen."
+        if ausgelassen:
+            text += (f" {ausgelassen} ausgelassen (inzwischen erledigt, mehrere gleiche Spenden "
+                     "oder kein Recht, Adressen anzulegen) – bitte einzeln prüfen.")  # fmt: skip
+        messages.success(request, text)
+        return redirect("bank:spenden_auswaehlen")
+    try:
+        seite = max(int(request.GET.get("seite", "1")), 1)
+    except ValueError:
+        seite = 1
+    zeilen, anzahl = auswahl.zeilen(seite)
+    return render(request, "bank/spenden_auswaehlen.html", {
+        "zeilen": zeilen, "anzahl": anzahl, "seite": seite, "neu": auswahl.NEU,
+        "weiter": seite * auswahl.JE_SEITE < anzahl, "darf_anlegen": darf_anlegen,
+        "summe": sum((z.umsatz.betrag for z in zeilen), 0),
     })  # fmt: skip
 
 

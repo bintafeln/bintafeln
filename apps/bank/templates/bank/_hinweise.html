@@ -9,4 +9,9 @@
     – Spender und Spende stehen fest.
     <a class="knopf knopf-klein" href="{% url 'bank:eindeutige' %}">Ansehen und übernehmen</a></p>
   {% endif %}
+  {% if mit_wort %}
+  <p class="meldung" id="bank-mit-wort"><strong>{{ mit_wort }} offene{% if mit_wort == 1 %}r Eingang hat{% else %} Eingänge haben{% endif %} „Spende“ im Verwendungszweck</strong>
+    – Spender je Zeile vorgewählt, viele auf einmal übernehmen.
+    <a class="knopf knopf-klein" href="{% url 'bank:spenden_auswaehlen' %}">Spenden auswählen</a></p>
+  {% endif %}
 </div>

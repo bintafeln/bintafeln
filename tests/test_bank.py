@@ -564,8 +564,10 @@ def test_neuer_spender_aus_dem_umsatz(kasse, eingang, recht_nehmen):
                        "nachname": "Beispiel", "plz": "54321", "ort": "Beispieldorf"})  # fmt: skip
     adresse = Adresse.objects.get()
     assert Spende.objects.get().adresse == adresse and adresse.nummer
+    # „Nachname, Vorname“, wie Banken oft schreiben
     assert bankspenden.namensteile("BEISPIEL, ERIKA") == {
-        "art": "person", "vorname": "Beispiel", "nachname": "Erika"}  # fmt: skip
+        "art": "person", "vorname": "Erika", "nachname": "Beispiel"}  # fmt: skip
+    assert bankspenden.namensteile("ERIKA BEISPIEL")["nachname"] == "Beispiel"
     assert bankspenden.namensteile("Bäckerei Probe GmbH")["organisation"] == "Bäckerei Probe GmbH"
     # ohne das Recht, Adressen anzulegen, gibt es den Abschnitt nicht
     recht_nehmen(rollen.BUERO, "adressen.bearbeiten")
@@ -1604,3 +1606,79 @@ def test_kategorie_wird_beim_abruf_gelernt(kasse, bank):
     assert kategorien.lernen(Umsatz.objects.filter(pk=gutschrift.pk)) == 0
     html = kasse.get(reverse("bank:umsaetze"), {"stand": "alle"}).content.decode()
     assert "gelernt" in html
+
+
+# --- Viele Spenden auf einmal auswählen (ADR 0197) ------------------------------------------------
+
+
+def test_spenden_auswaehlen_vorbelegung(kasse, stammspender, recht_geben):
+    from apps.bank import auswahl
+
+    recht_geben(rollen.BUERO, "spenden.erfassen", "adressen.bearbeiten")
+    erika = stammspender
+    eindeutig = _eingang("w1", "50.00")
+    neu = Umsatz.objects.create(
+        schluessel="w2",
+        datum=timezone.localdate(),
+        betrag=Decimal("15"),
+        name="NEUMANN, PAULA",
+        zweck="Spende Feldweg 4 54321 Beispieldorf",
+    )
+    # zwei mögliche Spender mit demselben Namen
+    for vorname in ("Max", "Max"):
+        Adresse.objects.create(art="person", vorname=vorname, nachname="Zweifach")
+    zweifel = Umsatz.objects.create(schluessel="w3", datum=timezone.localdate(), betrag=7,
+                                    name="Max Zweifach", zweck="Spende")  # fmt: skip
+    Umsatz.objects.create(schluessel="w4", datum=timezone.localdate(), betrag=9, name="X",
+                          zweck="Rechnung")  # ohne „Spende“: nicht dabei  # fmt: skip
+    zeilen, anzahl = auswahl.zeilen()
+    nach = {z.umsatz.pk: z for z in zeilen}
+    assert anzahl == 3 and set(nach) == {eindeutig.pk, neu.pk, zweifel.pk}
+    assert (nach[eindeutig.pk].vorwahl, nach[eindeutig.pk].angehakt) == (str(erika.pk), True)
+    assert (nach[neu.pk].vorwahl, nach[neu.pk].angehakt) == (auswahl.NEU, True)
+    assert nach[neu.pk].neu_name == "Paula Neumann"
+    assert nach[zweifel.pk].vorwahl != auswahl.NEU and not nach[zweifel.pk].angehakt
+    seite = reverse("bank:spenden_auswaehlen")
+    html = kasse.get(seite).content.decode()
+    assert "Neu anlegen: Paula Neumann" in html and html.count('name="umsatz"') == 3
+    assert "„Spende“ im Verwendungszweck" in kasse.get(reverse("bank:hinweise")).content.decode()
+    # übernehmen: der Zweifelsfall bleibt ohne Haken offen
+    antwort = kasse.post(seite, {
+        "umsatz": [eindeutig.pk, neu.pk], f"spender_{eindeutig.pk}": erika.pk,
+        f"spender_{neu.pk}": auswahl.NEU, f"spender_{zweifel.pk}": nach[zweifel.pk].vorwahl,
+    })  # fmt: skip
+    assert antwort.url == seite
+    for u in (eindeutig, neu, zweifel):
+        u.refresh_from_db()
+    assert eindeutig.spende.adresse == erika and zweifel.stand == "offen"
+    paula = neu.spende.adresse
+    assert (paula.vorname, paula.nachname, paula.strasse, paula.plz) == (
+        "Paula", "Neumann", "Feldweg 4", "54321")  # fmt: skip
+
+
+def test_spenden_auswaehlen_ordnet_vorhandene_zu_und_braucht_recht(
+    kasse, stammspender, recht_geben
+):
+    from apps.bank import auswahl
+    from apps.konten.models import Rolle
+
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    rolle = Rolle.objects.get(gruppe__name=rollen.BUERO)
+    rolle.rechte = [r for r in rolle.rechte if r != "adressen.bearbeiten"]
+    rolle.save()
+    erika = stammspender
+    vorhanden = Spende.objects.create(art="geld", adresse=erika, datum=timezone.localdate(),
+                                      betrag=Decimal("44"))  # fmt: skip
+    u = _eingang("v1", "44.00")
+    fremd = Umsatz.objects.create(schluessel="v2", datum=timezone.localdate(), betrag=3,
+                                  name="Niemand Bekannt", zweck="Spende")  # fmt: skip
+    html = kasse.get(reverse("bank:spenden_auswaehlen")).content.decode()
+    assert "steht schon in der Spendenliste" in html and "kein Recht" not in html
+    assert "Recht, Adressen zu bearbeiten" in html
+    kasse.post(reverse("bank:spenden_auswaehlen"), {
+        "umsatz": [u.pk, fremd.pk], f"spender_{u.pk}": erika.pk, f"spender_{fremd.pk}": auswahl.NEU,
+    })  # fmt: skip
+    u.refresh_from_db()
+    fremd.refresh_from_db()
+    assert u.spende == vorhanden and Spende.objects.filter(betrag=Decimal("44")).count() == 1
+    assert fremd.stand == "offen" and not Adresse.objects.filter(nachname="Bekannt").exists()
