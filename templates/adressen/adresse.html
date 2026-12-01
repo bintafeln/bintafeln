@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load liste %}
+{% load liste static %}
 {% block titel %}{{ a.name }}{% endblock %}
 {% block inhalt %}
 <div class="seiten-raster">
@@ -121,12 +121,15 @@
   <h2>Spenden{% if spenden_anzahl %} <small class="leise">({{ spenden_anzahl }})</small>{% endif %}</h2>
   {% if spenden_jahre %}<p>Geldspenden je Jahr: {% for jahr, summe in spenden_jahre %}<strong>{{ jahr }}</strong> {{ summe|floatformat:2 }} €{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
   {% if spenden %}
+  {% if "spenden.erfassen" in rechte %}<form method="post" action="{% url 'spenden:mehrere_loeschen' a.pk %}" id="spenden-auswahl" data-auswahl
+    onsubmit="return confirm('Die angehakten Spenden in den Papierkorb legen?')">{% csrf_token %}</form>{% endif %}
   <div class="tabelle-rahmen">
-  <table class="tabelle">
-    <thead><tr><th>Datum</th><th>Art</th><th class="zahl">Betrag/Wert</th><th>Bezeichnung</th><th>Bestätigung</th></tr></thead>
+  <table class="tabelle" id="adresse-spenden">
+    <thead><tr>{% if "spenden.erfassen" in rechte %}<th><input type="checkbox" data-alle="spende" form="spenden-auswahl" aria-label="Alle an- oder abhaken"></th>{% endif %}<th>Datum</th><th>Art</th><th class="zahl">Betrag/Wert</th><th>Bezeichnung</th><th>Bestätigung</th></tr></thead>
     <tbody>
     {% for s in spenden %}
       <tr>
+        {% if "spenden.erfassen" in rechte %}<td>{% if not s.bestaetigt %}<input type="checkbox" name="spende" value="{{ s.pk }}" form="spenden-auswahl" aria-label="Spende vom {{ s.datum|date:'d.m.Y' }} anhaken">{% endif %}</td>{% endif %}
         <td data-titel="Datum">{% if "spenden.erfassen" in rechte and not s.bestaetigt %}<a href="{% url 'spenden:bearbeiten' s.pk %}">{{ s.datum|date:"d.m.Y" }}</a>{% else %}{{ s.datum|date:"d.m.Y" }}{% endif %}</td>
         <td data-titel="Art">{{ s.get_art_display }}{% if s.mitgliedsbeitrag %} (Mitgliedsbeitrag){% endif %}</td>
         <td data-titel="Betrag/Wert" class="zahl">{% if s.betrag %}{{ s.betrag|floatformat:2 }} €{% else %}–{% endif %}</td>
@@ -139,10 +142,12 @@
   </div>
   {% else %}<p>Noch keine Spenden.</p>{% endif %}
   <div class="aktionsleiste">
+    {% if "spenden.erfassen" in rechte and spenden %}<button type="submit" form="spenden-auswahl" class="knopf knopf-gefahr" id="spenden-loeschen">Angehakte in den Papierkorb</button>{% endif %}
     {% if "spenden.erfassen" in rechte %}<a class="knopf" href="{% url 'spenden:neu' %}?adresse={{ a.pk }}">Spende erfassen</a>{% endif %}
     {% if "spenden.bestaetigen" in rechte and spenden %}<a class="knopf knopf-zweitrangig" href="{% url 'spenden:bestaetigungen' %}">Zuwendungsbestätigungen</a>{% endif %}
   </div>
 </section>
 {% endif %}
 </div>
+<script src="{% static 'js/auswahl.js' %}" defer></script>
 {% endblock %}

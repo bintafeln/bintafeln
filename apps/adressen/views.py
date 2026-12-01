@@ -291,7 +291,7 @@ def adresse(request, pk):
         from apps.spenden.models import Spende
 
         spenden = a.spenden.select_related("bestaetigung")
-        kontext["spenden"] = spenden[:20]
+        kontext["spenden"] = spenden  # alle – die Liste darf keine verschweigen
         kontext["spenden_anzahl"] = spenden.count()
         kontext["spenden_jahre"] = (
             spenden.filter(art=Spende.Art.GELD).values_list("datum__year")
