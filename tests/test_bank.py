@@ -1781,3 +1781,39 @@ def test_kategorie_bei_eingang_und_wieder_entfernen(kasse, buchungen, recht_gebe
     mit_wort.refresh_from_db()
     assert (neu.kategorie, neu.stand) == (erstattung, "uebergangen")
     assert (mit_wort.kategorie, mit_wort.stand) == (erstattung, "offen")
+
+
+def test_glaeubiger_id_und_mandatsreferenz():
+    """Grundlagen der Lastschriften: Gläubiger-ID mit Prüfziffer, Mandatsreferenz eindeutig."""
+    from django.core.exceptions import ValidationError
+    from django.db import IntegrityError, transaction
+
+    from apps.adressen.models import Bankverbindung
+    from apps.bank import lastschriften
+    from apps.bank.forms import EinstellungenForm
+
+    assert lastschriften.glaeubiger_id_gueltig("DE98ZZZ09999999999")
+    assert lastschriften.glaeubiger_id_gueltig("de98 zzz0 9999 9999 99")
+    assert not lastschriften.glaeubiger_id_gueltig("DE97ZZZ09999999999")
+    daten = {"tage_zurueck": 30, "nachts_um": 5, "aufbewahren_monate": 24,
+             "glaeubiger_id": "de98zzz09999999999"}  # fmt: skip
+    form = EinstellungenForm(daten, instance=BankEinstellungen.laden())
+    assert form.is_valid() and form.cleaned_data["glaeubiger_id"] == "DE98ZZZ09999999999"
+    assert not EinstellungenForm(daten | {"glaeubiger_id": "DE97ZZZ09999999999"},
+                                 instance=BankEinstellungen.laden()).is_valid()  # fmt: skip
+    erika = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel")
+    max_ = Adresse.objects.create(art="person", vorname="Max", nachname="Probe")
+    bv = Bankverbindung(adresse=erika, mandatsreferenz="Ü-1")
+    try:
+        bv.full_clean()
+        raise AssertionError("Umlaut in der Mandatsreferenz muss abgelehnt werden")
+    except ValidationError as fehler:
+        assert "mandatsreferenz" in fehler.message_dict
+    Bankverbindung.objects.create(adresse=erika, mandatsreferenz="WISO-17")
+    with transaction.atomic():
+        try:
+            Bankverbindung.objects.create(adresse=max_, mandatsreferenz="WISO-17")
+            raise AssertionError("doppelte Mandatsreferenz")
+        except IntegrityError:
+            pass
+    assert lastschriften.mandatsreferenz_vorschlag(max_) == f"BT-{max_.nummer}"
