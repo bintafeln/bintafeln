@@ -36,7 +36,8 @@ def test_zwei_adressen_werden_eine(admin_client):
     spenden = [_geld(a, dt.date(2026, 3, 1)), _geld(b, dt.date(2026, 6, 1), "20"),
                _geld(b, dt.date(2026, 9, 1), "30")]  # fmt: skip
     Bankverbindung.objects.create(adresse=b, iban="DE89370400440532013000", abo="monat",
-                                  abo_betrag=Decimal("10"), mandatsreferenz="MV-7")  # fmt: skip
+                                  abo_betrag=Decimal("10"), mandatsreferenz="MV-7",
+                                  abo_naechster_einzug=dt.date(2027, 3, 1))  # fmt: skip
     # auch was aus einem Modul an der Adresse hängt, zieht um (hier: eine Lastschrift)
     from apps.bank.models import Lastschriftlauf, Lastschriftposten
 
@@ -66,6 +67,7 @@ def test_zwei_adressen_werden_eine(admin_client):
     assert presse in a.kategorien.all()
     assert {s.adresse_id for s in Spende.objects.filter(pk__in=[s.pk for s in spenden])} == {a.pk}
     assert a.bank.iban == "DE89370400440532013000" and a.bank.mandatsreferenz == "MV-7"
+    assert a.bank.abo_naechster_einzug == dt.date(2027, 3, 1)
     posten.refresh_from_db()
     assert posten.adresse_id == a.pk
     assert not Adresse.objects.filter(pk=b.pk).exists()
