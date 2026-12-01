@@ -380,3 +380,32 @@ def test_spenderuebersicht_zeigt_alle_spender(einstellungen, admin_client):
     assert "Alle Spender haben ihre Bescheinigung." in seite
     leer = admin_client.get(reverse("spenden:bestaetigungen"), {"jahr": 2020}).content.decode()
     assert "Keine Geldspenden im Jahr 2020." in leer
+
+
+def test_adresse_zeigt_alle_spenden_und_loescht_angehakte(spender, admin_client):
+    """Auf der Adressseite stehen alle Spenden (nicht nur die neuesten 20); angehakte lassen sich
+    auf einmal in den Papierkorb legen – bestätigte und fremde nie."""
+    from apps.core.models import PapierkorbEintrag
+
+    spenden = [
+        geld(spender, dt.date(2024, 1, 1) + dt.timedelta(days=10 * i), "5") for i in range(29)
+    ]
+    zb = Zuwendungsbestaetigung.objects.create(
+        nummer=1, art="geld", adresse=spender, ausgestellt_am=dt.date(2024, 1, 1), betrag=D("7")
+    )
+    bestaetigt = geld(spender, dt.date(2023, 5, 1), "7", bestaetigung=zb)
+    andere = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel")
+    fremd = geld(andere, dt.date(2024, 2, 2), "9")
+    seite = reverse("adressen:adresse", args=[spender.pk])
+    html = admin_client.get(seite).content.decode()
+    assert html.count('name="spende"') == 29  # alle unbestätigten, die bestätigte ohne Haken
+    assert spenden[0].datum.strftime("%d.%m.%Y") in html  # auch die älteste
+    weg = [spenden[0].pk, spenden[1].pk, bestaetigt.pk, fremd.pk]
+    antwort = admin_client.post(
+        reverse("spenden:mehrere_loeschen", args=[spender.pk]), {"spende": weg}
+    )
+    assert antwort.url == seite
+    assert not Spende.objects.filter(pk__in=weg[:2]).exists()
+    assert Spende.objects.filter(pk__in=[bestaetigt.pk, fremd.pk]).count() == 2
+    eintrag = PapierkorbEintrag.objects.get(art="Spende")
+    assert eintrag.bezeichnung.startswith("2 Spenden von") and "10,00 €" in eintrag.bezeichnung
