@@ -13,18 +13,26 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.adressen.models import Adresse
-from apps.bank import ablauf, dienst, konten, sammel
+from apps.bank import ablauf, dienst, kategorien, konten, sammel
 from apps.bank import spenden as bankspenden
 from apps.bank.dienst import BankFehler
 from apps.bank.forms import (
     EinstellungenForm,
+    KategorieForm,
     KontostandForm,
     NeueAdresseForm,
     PinForm,
     SpeichernForm,
     ZugangForm,
 )
-from apps.bank.models import Abruf, BankEinstellungen, Bankkonto, Bankzugang, Umsatz
+from apps.bank.models import (
+    Abruf,
+    BankEinstellungen,
+    Bankkonto,
+    Bankzugang,
+    Kategorie,
+    Umsatz,
+)
 from apps.core import listenexport, update
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
@@ -194,9 +202,14 @@ def _gefiltert(params):
          "richtung": params.get("richtung", ""), "von": _tag(params.get("von")),
          "bis": _tag(params.get("bis"))}  # fmt: skip
     f["vermutlich"] = params.get("vermutlich") == "1"
+    f["kategorie"] = params.get("kategorie", "")
     f["konto"] = params.get("konto", "") if params.get("konto", "").isdigit() else ""
     f["bank"] = params.get("bank", "") if params.get("bank", "").isdigit() else ""
-    liste = bankspenden.mit_vermutung(Umsatz.objects.select_related("spende__adresse"))
+    liste = bankspenden.mit_vermutung(Umsatz.objects.select_related("spende__adresse", "kategorie"))
+    if f["kategorie"] == "ohne":
+        liste = liste.filter(kategorie__isnull=True)
+    elif f["kategorie"].isdigit():
+        liste = liste.filter(kategorie_id=f["kategorie"])
     if f["konto"]:
         liste = liste.filter(konto_id=f["konto"])
     elif f["bank"]:
@@ -231,11 +244,13 @@ def _als_csv(liste) -> HttpResponse:
     puffer = io.StringIO()
     w = listenexport.schreiber(puffer)
     w.writerow(["Datum", "Konto", "Auftraggeber / Empfänger", "IBAN", "Verwendungszweck",
-                "Betrag", "Stand", "Spender", "Bearbeitet von", "Bearbeitet am"])  # fmt: skip
+                "Betrag", "Kategorie", "Stand", "Spender", "Bearbeitet von",
+                "Bearbeitet am"])  # fmt: skip
     for u in liste.iterator(chunk_size=2000):
         w.writerow([
             f"{u.datum:%d.%m.%Y}", u.konto_name, u.name, u.iban, " ".join(u.zweck.split()),
-            f"{u.betrag:.2f}".replace(".", ","), u.get_stand_display(),
+            f"{u.betrag:.2f}".replace(".", ","), u.kategorie.name if u.kategorie_id else "",
+            u.get_stand_display(),
             u.spende.adresse.name if u.spende_id else "", u.bearbeitet_von,
             f"{timezone.localtime(u.bearbeitet_am):%d.%m.%Y}" if u.bearbeitet_am else "",
         ])  # fmt: skip
@@ -310,6 +325,8 @@ def umsaetze(request):
     return render(request, "bank/umsaetze.html", {
         "seite": seite, "filter": f, "staende": Umsatz.Stand.choices,
         "zeilen_wahl": ZEILEN_WAHL, "kopf": _konten_kopf(f),
+        "kategorien": kategorien.waehlbar(), "alle_kategorien": Kategorie.objects.all(),
+        "kategorie_summen": kategorien.summen(liste), "nachfrage": _nachfrage(request),
         "eindeutige": len(bankspenden.eindeutige(200))
         if rollen.hat_recht(request.user, "spenden.erfassen") else 0,
         "summe": summen["s"] or 0, "eingaenge": summen["ein"] or 0, "ausgaenge": summen["aus"] or 0,
@@ -334,6 +351,84 @@ def konto_stand(request, pk):
         messages.success(request, "Kontostand gespeichert.")
         return redirect(f"{reverse('bank:umsaetze')}?stand=alle&konto={konto.pk}")
     return render(request, "bank/konto_stand.html", {"konto": konto, "form": form})
+
+
+NACHFRAGE = "bank_kategorie_nachfrage"
+
+
+def _nachfrage(request):
+    """Nach dem Einordnen: Gibt es weitere Umsätze vom selben Konto ohne Kategorie, fragt die
+    Liste einmal, ob sie ebenso eingeordnet werden sollen."""
+    pk = request.session.pop(NACHFRAGE, None)
+    umsatz = Umsatz.objects.select_related("kategorie").filter(pk=pk).first() if pk else None
+    if umsatz is None or umsatz.kategorie_id is None:
+        return None
+    anzahl = kategorien.gleiche(umsatz).count()
+    return {"umsatz": umsatz, "anzahl": anzahl} if anzahl else None
+
+
+def _zurueck(request) -> str:
+    zurueck = request.POST.get("zurueck", "")
+    return zurueck if zurueck.startswith(reverse("bank:umsaetze")) else reverse("bank:umsaetze")
+
+
+@require_POST
+@mit_umsaetzen
+def kategorie_setzen(request, pk):
+    """Kategorie eines Umsatzes setzen; mit ``alle_gleichen`` auch für alle weiteren vom selben
+    Konto ohne Kategorie."""
+    eintrag = get_object_or_404(Umsatz, pk=pk)
+    if request.POST.get("alle_gleichen"):
+        anzahl = kategorien.gleiche_setzen(eintrag, _wer(request))
+        messages.success(request, f"{anzahl} weitere Umsätze als „{eintrag.kategorie}“ "
+                         "eingeordnet.")  # fmt: skip
+        return redirect(_zurueck(request))
+    wert = request.POST.get("kategorie", "")
+    kategorie = Kategorie.objects.filter(pk=wert).first() if wert.isdigit() else None
+    if wert and kategorie is None:
+        messages.error(request, "Diese Kategorie gibt es nicht mehr.")
+        return redirect(_zurueck(request))
+    kategorien.setzen(eintrag, kategorie, _wer(request))
+    if kategorie is not None:
+        request.session[NACHFRAGE] = eintrag.pk
+    return redirect(_zurueck(request))
+
+
+@never_cache
+@mit_umsaetzen
+def kategorien_pflegen(request):
+    """Die Kategorien der Tafel: anlegen, umbenennen, Reihenfolge, abschalten."""
+    form = KategorieForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        neu = form.save()
+        messages.success(request, f"Kategorie „{neu}“ angelegt.")
+        return redirect("bank:kategorien")
+    return render(request, "bank/kategorien.html", {
+        "form": form,
+        "liste": Kategorie.objects.annotate(anzahl=Count("umsaetze")),
+    })  # fmt: skip
+
+
+@never_cache
+@mit_umsaetzen
+def kategorie(request, pk):
+    eintrag = get_object_or_404(Kategorie, pk=pk)
+    if request.method == "POST" and request.POST.get("aktion") == "loeschen":
+        from apps.core import papierkorb
+
+        papierkorb.loeschen(request.user, "Kategorie der Kontoumsätze", eintrag.name, eintrag,
+                            recht="bank.umsaetze")  # fmt: skip
+        messages.success(request, f"Kategorie „{eintrag}“ liegt im Papierkorb; ihre Umsätze "
+                         "sind jetzt ohne Kategorie.")  # fmt: skip
+        return redirect("bank:kategorien")
+    form = KategorieForm(request.POST or None, instance=eintrag)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Gespeichert.")
+        return redirect("bank:kategorie", pk=eintrag.pk)
+    return render(request, "bank/kategorie.html", {
+        "form": form, "k": eintrag, "anzahl": eintrag.umsaetze.count(),
+    })  # fmt: skip
 
 
 @require_POST
