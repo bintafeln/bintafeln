@@ -26,6 +26,39 @@ ORGANISATION = re.compile(
 )
 
 
+def _ohne_rechtsform(text: str) -> str:
+    text = re.sub(r"[^a-z0-9äöüß]+", " ", (text or "").lower())
+    return " ".join(
+        re.sub(r"\b(e v|ev|ggmbh|gmbh|gemeinnuetzig|gemeinnützig)\b", " ", text).split()
+    )
+
+
+def eigene() -> tuple[set[str], set[str]]:
+    """IBANs der eigenen Konten (alle Konten, die bintafeln abruft) und Namen der Tafel (aus den
+    Tafel-Einstellungen und der Körperschaft für Zuwendungsbestätigungen)."""
+    from apps.bank.models import Bankkonto
+    from apps.core.models import TafelEinstellungen
+    from apps.spenden.models import SpendenEinstellungen
+
+    ibans = {iban_normal(i) for i in Bankkonto.objects.values_list("iban", flat=True) if i}
+    namen = {
+        _ohne_rechtsform(n)
+        for n in (TafelEinstellungen.laden().name, SpendenEinstellungen.laden().koerperschaft)
+        if n
+    }
+    return ibans, namen - {""}
+
+
+def umbuchung(umsatz: Umsatz, eigen: tuple[set[str], set[str]] | None = None) -> bool:
+    """Ein Eingang von einem eigenen Konto der Tafel (gleiche IBAN wie ein abgerufenes Konto) oder
+    mit dem Namen der Tafel als Auftraggeber – eine Umbuchung, nie eine Spende."""
+    ibans, namen = eigen or eigene()
+    return bool(
+        (umsatz.iban and iban_normal(umsatz.iban) in ibans)
+        or (umsatz.name and _ohne_rechtsform(umsatz.name) in namen)
+    )
+
+
 def moeglich(umsatz: Umsatz) -> bool:
     """Nur ein Eingang, der noch nicht als Spende übernommen ist."""
     if umsatz.stand == Umsatz.Stand.SPENDE and (umsatz.spende_id or umsatz.teile.exists()):
@@ -121,12 +154,15 @@ def mit_vermutung(umsaetze):
         pk=OuterRef("pk")
     )
     spender = Adresse.objects.filter(bank__iban=OuterRef("iban"), spenden__isnull=False)
+    eigene_ibans, _ = eigene()
     return umsaetze.annotate(
         schon_gespendet=Case(
+            When(Q(iban="") | Q(iban__in=eigene_ibans), then=Value(False)),
             When(~Q(iban=""), then=Exists(schon_von_dort) | Exists(spender)),
             default=Value(False), output_field=BooleanField(),
         ),
         vermutlich=Case(
+            When(Q(iban__in=eigene_ibans), then=Value(False)),
             When(Q(betrag__gt=0) & (Q(zweck__icontains="spende") | Q(schon_gespendet=True)),
                  then=Value(True)),
             default=Value(False), output_field=BooleanField(),
@@ -395,6 +431,8 @@ def pruefen_eindeutig(umsatz: Umsatz) -> Pruefung:
         return Pruefung(grund="kein offener Eingang")
     if sammel.anzahl(umsatz) is not None:
         return Pruefung(grund="Sammellastschrift – bitte aufteilen")
+    if umbuchung(umsatz):
+        return Pruefung(grund="Umbuchung von einem eigenen Konto der Tafel – keine Spende")
     wort = "spende" in (umsatz.zweck or "").lower()
     iban = iban_normal(umsatz.iban)
     im_zweck = anschrift_im_zweck(umsatz.zweck)

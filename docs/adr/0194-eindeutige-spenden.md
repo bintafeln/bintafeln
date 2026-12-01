@@ -52,3 +52,12 @@ MeinVerein eingelesen), und eine „ähnliche“ Spende schloss den Eingang aus.
 - Füllwörter der Banken („Eheleute“, „Herrn“, „Frau“, „und“) zählen beim Namensabgleich nicht;
   nennt der Umsatz zwei Personen und das Adressbuch nur eine (oder umgekehrt), gilt
   `nach_paar()` – aber nur bei genau einem Treffer.
+
+## Nachtrag: Umbuchungen zwischen eigenen Konten
+
+Eine Umbuchung von einem eigenen Konto der Tafel galt als eindeutige Spende, weil dieselbe IBAN im
+Adressbuch bei einer Person stand, die schon gespendet hatte. Deshalb ist ein Eingang nie eine
+Spende (nicht eindeutig, nicht „vermutlich Spende“, nicht in der Auswahl nach ADR 0197), wenn er
+von einem Konto kommt, das bintafeln selbst abruft (`Bankkonto.iban`), oder der Auftraggeber der
+Name der Tafel ist (`TafelEinstellungen.name`, `SpendenEinstellungen.koerperschaft`, ohne
+Rechtsform). Von Hand lässt er sich weiter übernehmen.
