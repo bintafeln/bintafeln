@@ -1331,6 +1331,22 @@ def test_bankdaten_nur_mit_recht(admin_client, benutzer_mit_rolle, anmelden, rec
     assert PapierkorbEintrag.objects.filter(art="Bankverbindung").exists()
 
 
+def test_filter_ohne_kategorie(admin_client, markt):
+    """Kategorie „– ohne Kategorie –“ zeigt Adressen, die keine tragen – auch zusammen mit einer
+    gewählten Kategorie (dann genügt eines von beiden)."""
+    ohne = Adresse.objects.create(art="person", vorname="Ole", nachname="Ohnekat")
+    presse = Adresse.objects.create(art="person", vorname="Pia", nachname="Presse")
+    presse.kategorien.add(AdressKategorie.objects.get(name="Presse"))
+    antwort = admin_client.get(LISTE, {"kategorie": "ohne", "anzahl": "alle"})
+    gefunden = {a.pk for a in antwort.context["seite"]}
+    assert ohne.pk in gefunden and markt.pk not in gefunden and presse.pk not in gefunden
+    assert "– ohne Kategorie –" in antwort.content.decode()
+    kat = AdressKategorie.objects.get(name="Presse").pk
+    antwort = admin_client.get(LISTE, {"kategorie": ["ohne", kat], "anzahl": "alle"})
+    gefunden = {a.pk for a in antwort.context["seite"]}
+    assert {ohne.pk, presse.pk} <= gefunden and markt.pk not in gefunden
+
+
 def test_doppelte_namen_finden(admin_client):
     """„Nur doppelte Namen“: gleiche Namenswörter, egal in welchem Feld und in welcher
     Reihenfolge; Umlaute, Titel und Satzzeichen zählen nicht. Gleiche stehen untereinander."""
