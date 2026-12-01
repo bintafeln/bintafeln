@@ -11,20 +11,21 @@
       <input type="date" name="faellig" id="faellig" value="{{ faellig|date:'Y-m-d' }}" onchange="this.form.submit()"></div>
   </form>
   <p class="hinweis">Hier stehen alle Adressen mit gültigem Lastschriftmandat (IBAN, „Mandat erteilt am“, nicht abgelaufen).
-    Angehakt und mit Betrag vorbelegt sind die Spenden-Abos, die in diesem Monat fällig sind. Haken, Betrag und
-    Verwendungszweck lassen sich ändern. Fehlt einer Adresse die Mandatsreferenz, vergibt bintafeln eine.</p>
+    <strong>Angehakt ist nichts:</strong> Haken Sie jeden an, der eingezogen werden soll. Spenden-Abos, die in diesem
+    Monat fällig sind, stehen oben, sind mit „fällig“ gekennzeichnet und haben ihren Betrag schon eingetragen; Betrag
+    und Verwendungszweck lassen sich ändern. Fehlt einer Adresse die Mandatsreferenz, vergibt bintafeln eine.</p>
   {% if zeilen %}
   <form method="post" id="lastschriften-form">
     {% csrf_token %}
     <input type="hidden" name="faellig" value="{{ faellig|date:'Y-m-d' }}">
     <div class="tabelle-rahmen">
     <table class="tabelle" id="bank-lastschrift-auswahl">
-      <thead><tr><th><input type="checkbox" data-alle="bank" aria-label="Alle an- oder abhaken"></th><th>Zahler</th><th>Mandat</th><th>Spenden-Abo</th><th class="zahl">Betrag</th><th>Verwendungszweck</th></tr></thead>
+      <thead><tr><th>Einziehen</th><th>Zahler</th><th>Mandat</th><th>Spenden-Abo</th><th class="zahl">Betrag</th><th>Verwendungszweck</th></tr></thead>
       <tbody>{% for z in zeilen %}
-        <tr><td><input type="checkbox" name="bank" value="{{ z.bank.pk }}"{% if z.angehakt %} checked{% endif %} aria-label="{{ z.adresse.name }} einziehen"></td>
+        <tr><td><input type="checkbox" name="bank" value="{{ z.bank.pk }}" aria-label="{{ z.adresse.name }} einziehen"></td>
           <td data-titel="Zahler"><strong>{{ z.adresse.name }}</strong><br><span class="leise">{{ z.bank.iban_lesbar }}</span></td>
           <td data-titel="Mandat">{{ z.bank.mandatsreferenz|default:"(wird vergeben)" }}<br><span class="leise">seit {{ z.bank.mandat_erteilt_am|date:"d.m.Y" }}</span></td>
-          <td data-titel="Spenden-Abo">{{ z.bank.abo_anzeige|default:"–" }}</td>
+          <td data-titel="Spenden-Abo">{{ z.bank.abo_anzeige|default:"–" }}{% if z.abo_faellig %} <span class="marke-warnung">fällig</span>{% endif %}</td>
           <td data-titel="Betrag" class="zahl"><input type="text" inputmode="decimal" name="betrag_{{ z.bank.pk }}" value="{% if z.betrag %}{{ z.betrag|floatformat:2 }}{% endif %}" size="8" aria-label="Betrag für {{ z.adresse.name }}"></td>
           <td data-titel="Verwendungszweck"><input type="text" name="zweck_{{ z.bank.pk }}" value="{{ z.zweck }}" maxlength="140" aria-label="Verwendungszweck für {{ z.adresse.name }}"></td></tr>
       {% endfor %}</tbody>
