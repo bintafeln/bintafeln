@@ -1384,10 +1384,13 @@ def test_eindeutige_gesammelt_uebernehmen(kasse, stammspender, recht_geben):
 def test_eindeutige_beim_abruf_von_selbst(kasse, bank, stammspender):
     zugang = _eingerichtet(kasse, bank)
     seite = reverse("bank:zugang", args=[zugang.pk])
-    # ohne den Haken bleibt alles offen
+    # ohne den Haken bleiben alle Eingänge offen (Ausgänge sind gleich erledigt)
     kasse.post(seite, {"aktion": "abrufen", "pin": PIN})
     kasse.get(seite)
-    assert set(Umsatz.objects.values_list("stand", flat=True)) == {"offen"}
+    assert set(Umsatz.objects.filter(betrag__gt=0).values_list("stand", flat=True)) == {"offen"}
+    assert set(Umsatz.objects.filter(betrag__lte=0).values_list("stand", flat=True)) <= {
+        "uebergangen"
+    }
     Umsatz.objects.all().delete()
     # mit dem Haken: Der Nachbau liefert zwei gleiche Eingänge von Erika am selben Tag – das sind
     # zwei Spenden
@@ -1828,6 +1831,25 @@ def test_kategorie_bei_eingang_und_wieder_entfernen(kasse, buchungen, recht_gebe
     mit_wort.refresh_from_db()
     assert (neu.kategorie, neu.stand) == (erstattung, "uebergangen")
     assert (mit_wort.kategorie, mit_wort.stand) == (erstattung, "offen")
+
+
+def test_ausgaenge_sind_nie_offen(kasse, buchungen):
+    """Abbuchungen sind nie Spenden: kein „offen“, kein „Keine Spende“, nur die Kategorie."""
+    erika, max_, werke = buchungen
+    html = kasse.get(
+        reverse("bank:umsaetze"), {"stand": "alle", "q": "Stadtwerke"}
+    ).content.decode()
+    assert "Ausgang" in html and ">Keine Spende</button>" not in html
+    html = kasse.get(reverse("bank:umsaetze"), {"stand": "alle", "q": "Erika"}).content.decode()
+    assert ">Keine Spende</button>" in html
+    # Kategorie entfernen macht einen Ausgang nicht wieder offen
+    from apps.bank import kategorien
+
+    Umsatz.objects.filter(pk=werke.pk).update(stand="uebergangen")
+    werke.refresh_from_db()
+    kategorien.setzen(werke, None, "karla")
+    werke.refresh_from_db()
+    assert werke.stand == "uebergangen"
 
 
 def test_vorschlag_mit_titel_und_ganzer_anschrift(kasse, recht_geben):
