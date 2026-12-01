@@ -357,6 +357,32 @@ def loeschen(request, pk):
     return redirect("adressen:adresse", pk=s.adresse_id)
 
 
+@require_POST
+@rollen.recht_erforderlich("spenden.erfassen")
+def mehrere_loeschen(request, pk):
+    """Angehakte Spenden einer Adresse auf einmal in den Papierkorb (ein Eintrag, zusammen
+    wiederherstellbar). Bestätigte Spenden bleiben."""
+    from apps.adressen.models import Adresse
+
+    adresse = get_object_or_404(Adresse, pk=pk)
+    gewaehlt = [int(w) for w in request.POST.getlist("spende") if w.isdigit()]
+    spenden = list(adresse.spenden.filter(pk__in=gewaehlt, bestaetigung__isnull=True))
+    if spenden:
+        summe = sum((s.betrag or 0 for s in spenden), 0)
+        papierkorb.loeschen(
+            request.user, "Spende",
+            f"{len(spenden)} Spende{'n' if len(spenden) != 1 else ''} von {adresse} "
+            f"({summe:.2f} €)".replace(".", ","),
+            *spenden, recht="spenden.erfassen",
+        )  # fmt: skip
+        messages.success(request, f"{len(spenden)} Spende{'n' if len(spenden) != 1 else ''} in "
+                                  "den Papierkorb gelegt.")  # fmt: skip
+    else:
+        messages.error(request, "Keine Spende angehakt (bestätigte Spenden lassen sich nicht "
+                                "löschen).")  # fmt: skip
+    return redirect("adressen:adresse", pk=adresse.pk)
+
+
 def _belege_und_sammel(spenden) -> None:
     """Für die Zeilen einer Seite der Spendenliste: der angehängte Beleg aus einem anderen
     Programm (zum Öffnen) und – bei noch nicht bestätigten Geldspenden – wie viele Spenden des

@@ -364,7 +364,7 @@ def umsaetze(request):
         "seite": seite, "filter": f, "staende": Umsatz.Stand.choices,
         "zeilen_wahl": ZEILEN_WAHL, "kopf": _konten_kopf(f),
         "kategorien": kategorien.waehlbar(), "alle_kategorien": Kategorie.objects.all(),
-        "kategorie_summen": kategorien.summen(liste), "nachfrage": _nachfrage(request),
+        "kategorie_summen": kategorien.summen(liste),
         "summe": summen["s"] or 0, "eingaenge": summen["ein"] or 0, "ausgaenge": summen["aus"] or 0,
         "export": abfrage.urlencode(),
         "offen": Umsatz.objects.filter(stand=Umsatz.Stand.OFFEN).count(),
@@ -387,20 +387,6 @@ def konto_stand(request, pk):
         messages.success(request, "Kontostand gespeichert.")
         return redirect(f"{reverse('bank:umsaetze')}?stand=alle&konto={konto.pk}")
     return render(request, "bank/konto_stand.html", {"konto": konto, "form": form})
-
-
-NACHFRAGE = "bank_kategorie_nachfrage"
-
-
-def _nachfrage(request):
-    """Nach dem Einordnen: Gibt es weitere Umsätze vom selben Konto ohne Kategorie, fragt die
-    Liste einmal, ob sie ebenso eingeordnet werden sollen."""
-    pk = request.session.pop(NACHFRAGE, None)
-    umsatz = Umsatz.objects.select_related("kategorie").filter(pk=pk).first() if pk else None
-    if umsatz is None or umsatz.kategorie_id is None:
-        return None
-    anzahl = kategorien.gleiche(umsatz).count()
-    return {"umsatz": umsatz, "anzahl": anzahl} if anzahl else None
 
 
 def _zurueck(request) -> str:
@@ -426,7 +412,13 @@ def kategorie_setzen(request, pk):
         return redirect(_zurueck(request))
     kategorien.setzen(eintrag, kategorie, _wer(request))
     if kategorie is not None:
-        request.session[NACHFRAGE] = eintrag.pk
+        # gilt gleich für alle weiteren mit demselben Empfänger ohne Kategorie (änderbar)
+        anzahl = kategorien.gleiche_setzen(eintrag, _wer(request))
+        if anzahl:
+            messages.success(request, f"Auch {anzahl} weitere{'r' if anzahl == 1 else ''} "
+                             f"Umsatz{'' if anzahl == 1 else 'e'} mit demselben Empfänger als "
+                             f"„{kategorie}“ eingeordnet; künftige bekommen sie beim Abruf von "
+                             "selbst.")  # fmt: skip
     return redirect(_zurueck(request))
 
 
@@ -686,6 +678,13 @@ def spende(request, pk):
                 gewaehlt = Adresse.objects.filter(pk=request.POST.get("adresse") or 0).first()
                 if not gewaehlt:
                     messages.error(request, "Bitte einen Spender wählen.")
+                elif (titel := request.POST.get(f"titel_{gewaehlt.pk}", "").strip()[:50]) and (
+                    darf_anlegen and not gewaehlt.titel
+                ):
+                    # Titel laut Bank ins Adressbuch übernehmen (nur wenn dort noch keiner steht)
+                    gewaehlt.titel, gewaehlt.geaendert_von = titel, _wer(request)[:150]
+                    gewaehlt.geaendert_am = timezone.now()
+                    gewaehlt.save()
             # Im Verwendungszweck steht eine andere Anschrift als im Adressbuch: erst entscheiden
             if gewaehlt and aktion != "neu" and bankspenden.anschrift_weicht_ab(gewaehlt, im_zweck):
                 wahl = request.POST.get("anschrift")
@@ -708,7 +707,8 @@ def spende(request, pk):
     q = request.GET.get("q", "").strip()
     return render(request, "bank/spende.html", {
         "u": eintrag, "vorschlaege": bankspenden.vorschlaege(eintrag), "q": q,
-        "treffer": bankspenden.nach_namen(q, 20) if q else [], "neu": neu,
+        "treffer": [bankspenden.anzeigen(a) for a in bankspenden.nach_namen(q, 20)] if q else [],
+        "neu": neu, "titel_bank": bankspenden.titel_laut_bank(eintrag.name),
         "darf_anlegen": darf_anlegen, "doppelt": doppelt,
         "gewaehlt": gewaehlt or gewaehlt_frage,
         "anschrift_frage": anschrift_frage,

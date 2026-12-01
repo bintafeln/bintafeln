@@ -1545,11 +1545,9 @@ def test_einordnen_filtern_summen_und_csv(kasse, buchungen):
                {"kategorie": strom.pk, "zurueck": seite + "?stand=alle"})  # fmt: skip
     werke.refresh_from_db()
     assert werke.kategorie == strom and werke.stand == "uebergangen"  # keine Spende mehr offen
-    # die Liste fragt einmal nach den weiteren vom selben Konto (gleiche Richtung)
+    # gilt gleich für die weiteren vom selben Konto in dieselbe Richtung (ohne Nachfrage)
     html = kasse.get(seite, {"stand": "alle"}).content.decode()
-    assert "noch 1 Umsatz ohne Kategorie" in html and "Alle als „Strom, Gas, Wasser“" in html
-    assert "noch 1 Umsatz" not in kasse.get(seite, {"stand": "alle"}).content.decode()  # einmal
-    kasse.post(reverse("bank:kategorie_setzen", args=[werke.pk]), {"alle_gleichen": "1"})
+    assert "Auch 1 weiterer Umsatz mit demselben Empfänger als „Strom, Gas, Wasser“" in html
     weitere.refresh_from_db()
     andere_richtung.refresh_from_db()
     assert weitere.kategorie == strom and andere_richtung.kategorie is None
@@ -1585,23 +1583,29 @@ def test_kategorie_wird_beim_abruf_gelernt(kasse, bank):
     kasse.get(seite)
     ausgang = Umsatz.objects.get(betrag__lt=0)
     kategorien.setzen(ausgang, _kategorie("Strom, Gas, Wasser"), "karla")
-    # ein späterer Ausgang vom selben Konto bekommt die Kategorie vorgeschlagen
+    # ein späterer Ausgang an denselben Empfänger (gleicher Name, Groß-/Kleinschreibung egal)
+    # bekommt die Kategorie – auch von einem anderen Konto
     spaeter = Umsatz.objects.create(
         schluessel="spaeter",
         konto=ausgang.konto,
         iban="DE11",
         datum=ausgang.datum,
         betrag=Decimal("-50.00"),
-        name="X",
+        name=ausgang.name.upper(),
     )
-    Umsatz.objects.filter(pk=ausgang.pk).update(iban="DE11")
-    assert kategorien.lernen(Umsatz.objects.filter(pk=spaeter.pk)) == 1
+    anderer = Umsatz.objects.create(schluessel="anders", iban=ausgang.iban, datum=ausgang.datum,
+                                    betrag=Decimal("-7.00"), name="Ganz Anderer")  # fmt: skip
+    assert kategorien.lernen(Umsatz.objects.filter(pk__in=[spaeter.pk, anderer.pk])) == 1
     spaeter.refresh_from_db()
     assert spaeter.kategorie.name == "Strom, Gas, Wasser" and spaeter.kategorie_gelernt
     assert spaeter.stand == "uebergangen"
-    # ein Eingang vom selben Konto lernt nichts aus einem Ausgang und bleibt offen
+    # ein Eingang vom selben Empfänger lernt nichts aus einem Ausgang und bleibt offen
     gutschrift = Umsatz.objects.create(
-        schluessel="gut", iban="DE11", datum=ausgang.datum, betrag=Decimal("5.00"), name="X"
+        schluessel="gut",
+        iban="DE11",
+        datum=ausgang.datum,
+        betrag=Decimal("5.00"),
+        name=ausgang.name,
     )
     assert kategorien.lernen(Umsatz.objects.filter(pk=gutschrift.pk)) == 0
     html = kasse.get(reverse("bank:umsaetze"), {"stand": "alle"}).content.decode()
@@ -1815,3 +1819,74 @@ def test_listen_nach_spalten_sortieren(kasse, buchungen, recht_geben):
     for name in ("spenden_auswaehlen", "eindeutige"):
         html = kasse.get(reverse(f"bank:{name}"), {"sort": "-name"}).content.decode()
         assert 'class="sortieren' in html
+
+
+def test_kategorie_bei_eingang_und_wieder_entfernen(kasse, buchungen, recht_geben):
+    """Ein Eingang mit Kategorie (z. B. Erstattung) ist keine Spende: kein „Als Spende“ mehr.
+    Wird die Kategorie entfernt, ist er wieder offen."""
+    from apps.bank import kategorien
+
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    erika, max_, werke = buchungen
+    seite = reverse("bank:umsaetze")
+    erstattung = _kategorie("Erstattungen")
+    kasse.post(reverse("bank:kategorie_setzen", args=[max_.pk]), {"kategorie": erstattung.pk})
+    max_.refresh_from_db()
+    erika.refresh_from_db()
+    assert max_.stand == "uebergangen"
+    # vom selben Konto, aber „Spende“ im Verwendungszweck: nicht mit eingeordnet
+    assert erika.kategorie is None and erika.stand == "offen"
+    html = kasse.get(seite, {"stand": "alle", "q": "Probe"}).content.decode()
+    assert reverse("bank:spende", args=[max_.pk]) not in html and "Zurück zu „offen“" not in html
+    kasse.post(reverse("bank:kategorie_setzen", args=[max_.pk]), {"kategorie": ""})
+    max_.refresh_from_db()
+    assert max_.stand == "offen" and max_.kategorie is None
+    # gelernt: ein späterer Eingang vom selben Konto bekommt die Kategorie und ist erledigt –
+    # außer „Spende“ steht im Verwendungszweck
+    kategorien.setzen(max_, erstattung, "karla")
+    neu = Umsatz.objects.create(schluessel="m2", datum=max_.datum, betrag=Decimal("9"),
+                                iban=max_.iban, name=max_.name, zweck="Erstattung Mai")  # fmt: skip
+    mit_wort = Umsatz.objects.create(schluessel="m3", datum=max_.datum, betrag=Decimal("8"),
+                                     iban=max_.iban, name=max_.name, zweck="Spende")  # fmt: skip
+    kategorien.lernen(Umsatz.objects.filter(pk__in=[neu.pk, mit_wort.pk]))
+    neu.refresh_from_db()
+    mit_wort.refresh_from_db()
+    assert (neu.kategorie, neu.stand) == (erstattung, "uebergangen")
+    assert (mit_wort.kategorie, mit_wort.stand) == (erstattung, "offen")
+
+
+def test_vorschlag_mit_titel_und_ganzer_anschrift(kasse, recht_geben):
+    """Vorschläge zeigen den Titel und die ganze Anschrift; nennt die Bank einen Titel, der im
+    Adressbuch fehlt, lässt er sich beim Übernehmen dorthin übertragen."""
+    recht_geben(rollen.BUERO, "spenden.erfassen", "adressen.bearbeiten")
+    paul = Adresse.objects.create(art="person", vorname="Paul Rüdiger", nachname="Beispiel",
+                                  strasse="Feldweg 2", plz="12345", ort="Musterstadt")  # fmt: skip
+    heute = timezone.localdate()
+    u = Umsatz.objects.create(
+        schluessel="t1",
+        datum=heute,
+        betrag=Decimal("20"),
+        name="Dr. Paul Rüdiger Beispiel",
+        zweck="Spende und Dank",
+    )
+    assert bankspenden.titel_laut_bank(u.name) == "Dr."
+    assert bankspenden.titel_laut_bank("Prof. Dr. med. Erika Muster") == "Prof. Dr. med."
+    assert bankspenden.titel_laut_bank("Drago Muster") == ""
+    seite = reverse("bank:spende", args=[u.pk])
+    html = kasse.get(seite).content.decode()
+    assert "Paul Rüdiger Beispiel</strong>, Feldweg 2, 12345 Musterstadt" in html
+    assert "Laut Bank „Dr.“ – im Adressbuch steht kein Titel" in html
+    kasse.post(seite, {"adresse": paul.pk, f"titel_{paul.pk}": "Dr.", "anschrift": "behalten"})
+    paul.refresh_from_db()
+    u.refresh_from_db()
+    assert paul.titel == "Dr." and u.stand == "spende"
+    # steht der Titel im Adressbuch, wird er angezeigt
+    u2 = Umsatz.objects.create(
+        schluessel="t2",
+        datum=heute,
+        betrag=Decimal("21"),
+        name="Dr. Paul Rüdiger Beispiel",
+        zweck="Spende",
+    )
+    html = kasse.get(reverse("bank:spende", args=[u2.pk])).content.decode()
+    assert "Dr. Paul Rüdiger Beispiel</strong>" in html and "steht kein Titel" not in html
