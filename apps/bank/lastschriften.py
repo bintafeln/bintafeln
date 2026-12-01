@@ -68,7 +68,8 @@ def mandat_gueltig(bank, am) -> bool:
 
 def kandidaten(faellig) -> list[dict]:
     """Alle Adressen mit gültigem Mandat zum Fälligkeitstag – vorbelegt mit dem Betrag ihres
-    Spenden-Abos und angehakt, wenn das Abo in diesem Monat fällig ist."""
+    Spenden-Abos. ``abo_faellig`` ist nur ein Hinweis (das Abo ist in diesem Monat fällig):
+    Angehakt wird nichts von selbst – wer eingezogen wird, hakt die Person einzeln an."""
     from apps.adressen.models import Bankverbindung
 
     zeilen = []
@@ -79,11 +80,11 @@ def kandidaten(faellig) -> list[dict]:
         faellig_abo = bool(bank.abo and bank.abo_betrag and faellig.month in ABO_MONATE.get(
             bank.abo, ()))  # fmt: skip
         zeilen.append({
-            "bank": bank, "adresse": bank.adresse, "angehakt": faellig_abo,
+            "bank": bank, "adresse": bank.adresse, "abo_faellig": faellig_abo,
             "betrag": bank.abo_betrag if bank.abo_betrag else None,
             "zweck": f"Spende {_monat(faellig)}",
         })  # fmt: skip
-    return sorted(zeilen, key=lambda z: (not z["angehakt"], z["adresse"].name.lower()))
+    return sorted(zeilen, key=lambda z: (not z["abo_faellig"], z["adresse"].name.lower()))
 
 
 MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",

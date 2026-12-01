@@ -1953,13 +1953,17 @@ def test_lastschriften_erstellen_und_einreichen(kasse, bank, recht_geben):
                                   mandat_erteilt_am=dt2.date(2020, 1, 1),
                                   mandat_gueltig_bis=dt2.date(2026, 6, 30))  # fmt: skip
     zeilen = ls.kandidaten(faellig)
-    assert [(z["adresse"], z["angehakt"]) for z in zeilen] == [(erika, True), (max_, True)]
-    assert [z["adresse"] for z in ls.kandidaten(dt2.date(2027, 2, 1)) if z["angehakt"]] == [erika]
+    assert [(z["adresse"], z["abo_faellig"]) for z in zeilen] == [(erika, True), (max_, True)]
+    assert [z["adresse"] for z in ls.kandidaten(dt2.date(2027, 2, 1)) if z["abo_faellig"]] == [
+        erika]  # fmt: skip
     assert ls.faellig_vorschlag(dt2.date(2026, 12, 30)) == dt2.date(2027, 1, 1)
     assert ls.faellig_vorschlag(dt2.date(2026, 12, 31)) == dt2.date(2027, 2, 1)
     assert ls.faellig_vorschlag(dt2.date(2026, 12, 10)) == dt2.date(2027, 1, 1)
     html = kasse.get(seite, {"faellig": "2027-01-01"}).content.decode()
     assert "Erika Beispiel" in html and "Ohne Mandat" not in html and "Alt Mandat" not in html
+    # nichts ist von selbst angehakt, es gibt auch kein „alle anhaken“
+    assert " checked" not in html.split('id="bank-lastschrift-auswahl"')[1].split("</table>")[0]
+    assert 'data-alle="bank"' not in html and "fällig</span>" in html
     # Entwurf anlegen: Max bekommt eine Mandatsreferenz
     antwort = kasse.post(seite, {"faellig": "2027-01-01", "bank": [erika.bank.pk, bv_max.pk],
                                  f"betrag_{erika.bank.pk}": "12,50", f"zweck_{erika.bank.pk}":

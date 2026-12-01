@@ -19,7 +19,8 @@ das über das Finanzmodul gehen – „einfach ganz normal Lastschriften“, son
     („BT-<Adressnummer>“).
 - **Einzug (Schritt 2):** Seite „Verein → Finanzen → Lastschriften“ (Recht
   `bank.lastschriften`): Zahler mit gültigem Mandat wählen (`lastschriften.kandidaten()`,
-  vorbelegt mit den im Monat fälligen Spenden-Abos), Betrag und Verwendungszweck je Zahler,
+  im Monat fällige Spenden-Abos stehen oben mit ihrem Betrag, angehakt ist nichts – jeder Zahler
+  wird einzeln angehakt), Betrag und Verwendungszweck je Zahler,
   Fälligkeit (Vorschlag: nächster Monatserster mit zwei Tagen Vorlauf). Daraus wird ein
   `Lastschriftlauf` mit `Lastschriftposten` (Entwurf, `entwurf_anlegen()`; Name, IBAN, Mandat und
   Zweck stehen als Text im Posten, Zweck in SEPA-Zeichen). Eingereicht wird über den eigenen
