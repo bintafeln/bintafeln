@@ -89,15 +89,22 @@ def emails_ordnen(text: str, haupt: str = "") -> list[str]:
     return liste
 
 
+OHNE_KATEGORIE = "ohne"  # Wert im Filter „Kategorie“ für Adressen, die keine tragen
+
+
 def nach_kategorie(queryset, werte, adresse="adresse"):
     """Filter „Kategorie“ (mehrere wählbar) für Listen, deren Zeilen an einer Adresse hängen
     (Team, Mitglieder, Spenden): nur Zeilen, deren Adresse eine der Kategorien trägt. ``adresse``
     ist der Weg von der Zeile zur Adresse („pk“ im Adressbuch selbst). Liefert die gefilterte
-    Abfrage und die geprüften Werte (leer = alle)."""
-    werte = [w for w in werte if str(w).isdigit()]
+    Abfrage und die geprüften Werte (leer = alle). Der Wert ``OHNE_KATEGORIE`` steht für Adressen
+    ohne jede Kategorie."""
+    werte = [w for w in werte if str(w).isdigit() or w == OHNE_KATEGORIE]
     if werte:
         # über eine Unterabfrage: keine doppelten Zeilen, wenn eine Adresse mehrere davon trägt
-        mit = Adresse.objects.filter(kategorien__pk__in=werte).values("pk")
+        wahl = models.Q(kategorien__pk__in=[w for w in werte if w != OHNE_KATEGORIE])
+        if OHNE_KATEGORIE in werte:  # Adressen ganz ohne Kategorie
+            wahl |= models.Q(kategorien__isnull=True)
+        mit = Adresse.objects.filter(wahl).values("pk")
         queryset = queryset.filter(**{f"{adresse}__in": mit})
     return queryset, werte
 

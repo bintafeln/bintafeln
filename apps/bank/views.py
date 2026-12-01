@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Q, Sum
+from django.db.models.functions import Lower
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -59,7 +60,17 @@ ALLE_HOECHSTENS = 5000  # „alle“ auf einer Seite; darüber wird doch geblät
 GRUND_HOECHSTENS = 100
 # Filter der Liste, die am Konto gemerkt werden (auch der Zeitraum: er ist frei gewählt, kein Jahr)
 FILTER = ("bank", "konto", "kategorie", "stand", "richtung", "vermutlich", "von", "bis", "zeilen",
-          "q")  # fmt: skip
+          "q", "sort")  # fmt: skip
+# Sortierbare Spalten der Umsätze (?sort=…, „-“ = absteigend); Vorgabe: neueste oben
+SORTIERUNG = {
+    "datum": ("datum", "pk"),
+    "konto": ("konto_name", "datum", "pk"),
+    "name": (Lower("name"), "datum", "pk"),
+    "zweck": (Lower("zweck"), "datum", "pk"),
+    "betrag": ("betrag", "datum", "pk"),
+    "kategorie": ("kategorie__name", "datum", "pk"),
+    "stand": ("stand", "datum", "pk"),
+}
 VERLAUF_TAGE = 90  # so weit reicht die Grafik zurück, wenn kein Zeitraum gewählt ist
 
 
@@ -233,8 +244,9 @@ def _gefiltert(params):
         liste = liste.filter(konto__zugang_id=f["bank"])
     if f["vermutlich"]:
         liste = liste.filter(vermutlich=True)
-    # immer dieselbe Reihenfolge wie auf dem Kontoauszug; erledigte bleiben stehen
-    liste = liste.order_by("-datum", "-pk")
+    # Vorgabe wie auf dem Kontoauszug (neueste oben); erledigte bleiben stehen. Über die
+    # Spaltenköpfe lässt sich nach jeder Spalte sortieren.
+    liste, f["sort"] = listen.sortieren(liste, params.get("sort", ""), SORTIERUNG, "-datum")
     if f["stand"] in Umsatz.Stand.values:
         liste = liste.filter(stand=f["stand"])
     if f["richtung"] == "ein":
@@ -326,8 +338,8 @@ def umsaetze(request):
     # Filter am Konto merken: Nach „Als Spende“, „Übergehen“ usw. kommt man zur selben Auswahl
     # zurück. Nicht bei CSV-Export und Blättern (die tragen ihre Filter selbst mit).
     if not ("export" in request.GET or "seite" in request.GET):
-        umleiten = listen.filter_merken(request, "bank_umsaetze", FILTER,
-                                        {"stand": "alle", "zeilen": str(JE_SEITE)})  # fmt: skip
+        vorgaben = {"stand": "alle", "zeilen": str(JE_SEITE), "sort": "-datum"}
+        umleiten = listen.filter_merken(request, "bank_umsaetze", FILTER, vorgaben)
         if umleiten:
             return umleiten
     liste, f = _gefiltert(request.GET)
@@ -587,12 +599,15 @@ def spenden_auswaehlen(request):
         seite = max(int(request.GET.get("seite", "1")), 1)
     except ValueError:
         seite = 1
-    zeilen, anzahl = auswahl.zeilen(seite)
+    zeilen, anzahl, sort = auswahl.zeilen(seite, request.GET.get("sort", ""))
     pruefen = [z for z in zeilen if not z.sicher]
     gruende = Counter(z.hinweis.split(" – ")[0].split(" (")[0] for z in pruefen if z.hinweis)
     return render(request, "bank/spenden_auswaehlen.html", {
         "sicher": [z for z in zeilen if z.sicher], "pruefen": pruefen,
         "gruende": gruende.most_common(), "zeilen": zeilen, "anzahl": anzahl, "seite": seite,
+        "sort": sort, "sortierwahl": [("datum", "Datum"), ("betrag", "Betrag"),
+                                      ("name", "Name laut Bank"), ("zweck", "Verwendungszweck"),
+                                      ("spender", "Spender")],
         "neu": auswahl.NEU,
         "weiter": seite * auswahl.JE_SEITE < anzahl, "darf_anlegen": darf_anlegen,
         "summe": sum((z.umsatz.betrag for z in zeilen), 0),
@@ -633,8 +648,13 @@ def eindeutige(request):
         )
         messages.success(request, f"{anzahl} Spende{'n' if anzahl != 1 else ''} übernommen.")
         return redirect("bank:eindeutige" if bankspenden.eindeutige(1) else "bank:umsaetze")
+    paare, sort = listen.sortieren_liste(paare, request.GET.get("sort", ""), {
+        "datum": lambda p: (p[0].datum, p[0].pk), "betrag": lambda p: p[0].betrag,
+        "name": lambda p: p[0].name.lower(), "zweck": lambda p: p[0].zweck.lower(),
+        "spender": lambda p: p[1].name.lower(),
+    }, "datum")  # fmt: skip
     return render(request, "bank/eindeutige.html", {
-        "paare": paare, "summe": sum((u.betrag for u, _ in paare), 0),
+        "paare": paare, "summe": sum((u.betrag for u, _ in paare), 0), "sort": sort,
         "automatisch": BankEinstellungen.laden().eindeutige_automatisch,
     })  # fmt: skip
 
@@ -813,3 +833,106 @@ def _dienst_schalten(request):
     except update.UpdateFehler as fehler:
         messages.error(request, str(fehler))
     return redirect("bank:einstellungen")
+
+
+# --- Lastschriften (ADR 0199) ----------------------------------------------------------------
+
+
+@never_cache
+@rollen.recht_erforderlich("bank.lastschriften")
+def lastschriften(request):
+    """Die Lastschriftläufe und der Weg zu neuen."""
+    from apps.bank.models import Lastschriftlauf
+
+    laeufe = Lastschriftlauf.objects.prefetch_related("posten")[:50]
+    return render(request, "bank/lastschriften.html", {
+        "laeufe": laeufe, "glaeubiger": BankEinstellungen.laden().glaeubiger_id,
+    })  # fmt: skip
+
+
+@never_cache
+@rollen.recht_erforderlich("bank.lastschriften")
+def lastschriften_neu(request):
+    """Zahler wählen (vorbelegt: fällige Spenden-Abos), Betrag und Zweck je Zahler – daraus
+    entsteht ein Entwurf, der vor dem Einreichen noch einmal angezeigt wird."""
+    from apps.bank import lastschriften as ls
+    from apps.kunden import werte
+
+    faellig = _tag(request.POST.get("faellig") or request.GET.get("faellig")) or (
+        ls.faellig_vorschlag()
+    )
+    zeilen = ls.kandidaten(faellig)
+    if request.method == "POST":
+        posten = []
+        fehler = []
+        nach_pk = {z["bank"].pk: z for z in zeilen}
+        for wert in request.POST.getlist("bank"):
+            z = nach_pk.get(int(wert)) if wert.isdigit() else None
+            if z is None:
+                continue
+            try:
+                betrag = werte.betrag(request.POST.get(f"betrag_{wert}", ""))
+            except werte.UngueltigerWert:
+                betrag = None
+            if not betrag:
+                fehler.append(z["adresse"].name)
+                continue
+            posten.append({"bank": z["bank"], "betrag": betrag,
+                           "zweck": request.POST.get(f"zweck_{wert}", "")})  # fmt: skip
+        if fehler:
+            messages.error(request, "Bitte einen Betrag eintragen für: " + ", ".join(fehler))
+        else:
+            try:
+                lauf = ls.entwurf_anlegen(posten, faellig, _wer(request))
+            except BankFehler as f:
+                messages.error(request, str(f))
+            else:
+                return redirect("bank:lastschriftlauf", pk=lauf.pk)
+    return render(request, "bank/lastschriften_neu.html", {
+        "zeilen": zeilen, "faellig": faellig,
+        "glaeubiger": BankEinstellungen.laden().glaeubiger_id,
+    })  # fmt: skip
+
+
+@never_cache
+@rollen.recht_erforderlich("bank.lastschriften")
+def lastschriftlauf(request, pk):
+    """Ein Lauf: Posten und Summe; Einreichen über den eigenen Bankzugang, Freigabe in der App,
+    Stand. Ein Entwurf lässt sich verwerfen."""
+    from apps.bank import lastschriften as ls
+    from apps.bank.models import Lastschriftlauf
+    from apps.core import papierkorb
+
+    lauf = get_object_or_404(Lastschriftlauf, pk=pk)
+    VERWERFBAR = (Lastschriftlauf.Stand.ENTWURF, Lastschriftlauf.Stand.FEHLER)
+    eigene = list(
+        Bankkonto.objects.select_related("zugang")
+        .filter(zugang__benutzer=request.user, zugang__stand=Bankzugang.Stand.FERTIG)
+    )  # fmt: skip
+    if request.method == "POST":
+        aktion = request.POST.get("aktion")
+        try:
+            if aktion == "einreichen":
+                konto = next((k for k in eigene if str(k.pk) == request.POST.get("konto")), None)
+                if konto is None:
+                    raise BankFehler("Bitte ein Konto Ihres Bankzugangs wählen.")
+                ls.einreichen(lauf, konto.zugang, konto, _wer(request), request.POST.get("pin", ""))
+            elif (
+                aktion in ("freigegeben", "abbrechen")
+                and lauf.zugang_id
+                and (lauf.zugang.benutzer_id == request.user.pk)
+            ):
+                (ablauf.freigegeben if aktion == "freigegeben" else ablauf.abbrechen)(lauf.zugang)
+            elif aktion == "verwerfen" and lauf.stand in VERWERFBAR:
+                papierkorb.loeschen(request.user, "Lastschriftlauf", str(lauf), lauf,
+                                    recht="bank.lastschriften")  # fmt: skip
+                messages.success(request, "Entwurf in den Papierkorb gelegt.")
+                return redirect("bank:lastschriften")
+        except BankFehler as f:
+            messages.error(request, str(f))
+        return redirect("bank:lastschriftlauf", pk=lauf.pk)
+    s = ls.fortschreiben(lauf)
+    return render(request, "bank/lastschriftlauf.html", {
+        "lauf": lauf, "posten": lauf.posten.all(), "konten": eigene, "s": s,
+        "eigener_zugang": lauf.zugang_id and lauf.zugang.benutzer_id == request.user.pk,
+    })  # fmt: skip

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titel %}{{ lauf }}{% endblock %}
+{% block inhalt %}
+<section class="karte breit" id="lauf-inhalt"{% if lauf.stand == "laeuft" %} hx-get="{% url 'bank:lastschriftlauf' lauf.pk %}" hx-trigger="every 3s" hx-select="#lauf-inhalt" hx-target="this" hx-swap="outerHTML"{% endif %}>
+  <p><a class="zurueck-knopf" href="{% url 'bank:lastschriften' %}">← Lastschriften</a></p>
+  <h1>{{ lauf }}</h1>
+  <dl class="angaben">
+    <dt>Stand</dt><dd><span class="{% if lauf.stand == 'eingereicht' %}marke-ok{% elif lauf.stand == 'fehler' %}marke-warnung{% else %}marke-neutral{% endif %}">{{ lauf.get_stand_display }}</span>{% if lauf.meldung %} <span class="leise">{{ lauf.meldung }}</span>{% endif %}</dd>
+    <dt>Anzahl</dt><dd>{{ posten|length }}</dd>
+    <dt>Summe</dt><dd><strong>{{ lauf.summe|floatformat:2 }} €</strong></dd>
+    <dt>Gläubiger-ID</dt><dd>{{ lauf.glaeubiger_id }}</dd>
+    {% if lauf.konto_name %}<dt>Konto</dt><dd>{{ lauf.konto_name }}</dd>{% endif %}
+    <dt>Erstellt</dt><dd>{{ lauf.erstellt_am|date:"d.m.Y H:i" }} · {{ lauf.erstellt_von }}</dd>
+    {% if lauf.eingereicht_am %}<dt>Eingereicht</dt><dd>{{ lauf.eingereicht_am|date:"d.m.Y H:i" }} · {{ lauf.eingereicht_von }}</dd>{% endif %}
+  </dl>
+
+  {% if lauf.stand == "laeuft" %}
+  <div class="meldung" id="lastschrift-stand" role="status">
+    <p class="bank-laedt">{% if s.stand == "warte_auf_freigabe" %}<strong>Bitte jetzt in der Banking-App freigeben.</strong>{% else %}{{ s.schritt|default:"Wird eingereicht …" }}{% endif %}</p>
+    {% if eigener_zugang %}<form method="post" class="aktionsleiste">{% csrf_token %}
+      {% if s.stand == "warte_auf_freigabe" %}<button type="submit" name="aktion" value="freigegeben" class="knopf">In der App freigegeben</button>{% endif %}
+      <button type="submit" name="aktion" value="abbrechen" class="knopf knopf-zweitrangig">Abbrechen</button>
+    </form>{% endif %}
+  </div>
+  {% endif %}
+
+  <div class="tabelle-rahmen">
+  <table class="tabelle" id="bank-lastschriftposten">
+    <thead><tr><th>Zahler</th><th>IBAN</th><th>Mandat</th><th>Verwendungszweck</th><th class="zahl">Betrag</th></tr></thead>
+    <tbody>{% for p in posten %}
+      <tr><td data-titel="Zahler">{% if p.adresse_id %}<a href="{% url 'adressen:adresse' p.adresse_id %}">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}</td>
+        <td data-titel="IBAN" class="ohne-umbruch">{{ p.iban }}</td>
+        <td data-titel="Mandat">{{ p.mandatsreferenz }}<br><span class="leise">{{ p.mandat_datum|date:"d.m.Y" }} · {{ p.get_folge_display }}</span></td>
+        <td data-titel="Verwendungszweck">{{ p.zweck }}</td>
+        <td data-titel="Betrag" class="zahl ohne-umbruch">{{ p.betrag|floatformat:2 }} €</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+
+  {% if lauf.stand == "entwurf" or lauf.stand == "fehler" %}
+  <h2>Bei der Bank einreichen</h2>
+  {% if konten %}
+  <form method="post" id="lastschrift-einreichen">
+    {% csrf_token %}
+    <div class="feld"><label for="konto">Einziehen auf das Konto</label>
+      <select name="konto" id="konto" required>{% for k in konten %}<option value="{{ k.pk }}">{{ k }} ({{ k.zugang.name }})</option>{% endfor %}</select></div>
+    <div class="feld"><label for="pin">PIN fürs Online-Banking</label>
+      <input type="password" name="pin" id="pin" autocomplete="off"><span class="hilfetext">Leer lassen, wenn die PIN bei Ihrem Bankzugang gespeichert ist.</span></div>
+    <button type="submit" name="aktion" value="einreichen" class="knopf" onclick="return confirm('{{ posten|length }} Lastschriften über {{ lauf.summe|floatformat:2 }} € jetzt bei der Bank einreichen?')">{{ posten|length }} Lastschriften einreichen</button>
+  </form>
+  {% else %}
+  <p class="meldung warnung">Zum Einreichen brauchen Sie einen eingerichteten eigenen Bankzugang (Mein Konto → Bankzugang).</p>
+  {% endif %}
+  <form method="post" class="abseits" onsubmit="return confirm('Diesen Entwurf verwerfen?')">{% csrf_token %}<button type="submit" name="aktion" value="verwerfen" class="knopf knopf-gefahr">Entwurf verwerfen</button></form>
+  {% endif %}
+</section>
+{% endblock %}

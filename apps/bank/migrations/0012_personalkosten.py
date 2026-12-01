@@ -16,7 +16,7 @@ def vorbelegen(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("bank", "0010_lastschrift_grundlagen"),
+        ("bank", "0011_lastschriftlaeufe"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

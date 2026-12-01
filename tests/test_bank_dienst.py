@@ -276,3 +276,63 @@ def test_ohne_kontostand_gibt_es_trotzdem_die_umsaetze(dienst):
     stand = _warten(dienst, "fertig")
     assert len(stand["ergebnis"]["umsaetze"]["2"]) == 2 and stand["ergebnis"]["salden"] == {}
     assert "Kontostand von der Bank nicht erhalten." in " ".join(stand["verlauf"])
+
+
+# --- Lastschriften (ADR 0199) ---------------------------------------------------------------
+
+POSTEN = [{"name": "Erika Beispiel", "iban": "DE89370400440532013000", "betrag": "12.50",
+           "mandat": "BT-2045", "mandat_datum": "20250203", "zweck": "Spende Januar 2027",
+           "folge": "following"}]  # fmt: skip
+
+
+def _lastschriften(dienst, **mehr):
+    daten = {"kennung": KENNUNG, "konto": "2", "posten": POSTEN, "glaeubiger": "DE98ZZZ09999999999",
+             "faellig": "20270101", "name": "Tafel Muster e.V.", "pin": PIN} | mehr  # fmt: skip
+    return _post(dienst, "/lastschriften", **daten)
+
+
+def test_lastschriften_einreichen(dienst):
+    _eingerichtet(dienst)
+    status, _ = _lastschriften(dienst)
+    assert status == 200
+    _warten(dienst, "warte_auf_freigabe")
+    assert _post(dienst, "/freigegeben", kennung=KENNUNG)[0] == 200
+    stand = _warten(dienst, "fertig")
+    assert stand["ergebnis"] == {"eingereicht": 1}
+    befehle = (dienst.DATEN / KENNUNG / "befehle.txt").read_text()
+    assert "sepadebitnotes --aid=2" in befehle and "--profile=sepadebitnotes" in befehle
+    datei = (dienst.DATEN / KENNUNG / "lastschriften.csv").read_text().splitlines()
+    assert datei[0].startswith('"localBic";"localIban";"remoteBic";"remoteIban";"date"')
+    assert datei[1] == (
+        '"";"";"";"DE89370400440532013000";"2027/01/01";"12.50";"EUR";"Tafel Muster e.V.";'
+        '"Erika Beispiel";"DE98ZZZ09999999999";"BT-2045";"2025/02/03";"Erika Beispiel";'
+        '"following";"Spende Januar 2027";"";"";""'
+    )
+    # die PIN liegt nirgends, die Datei ist wieder weg
+    assert not list(Path("/dev/shm").glob("bank-*"))  # noqa: S108
+
+
+def test_lastschriften_angaben_werden_geprueft(dienst):
+    _eingerichtet(dienst)
+    for falsch in (
+        {"konto": "--zwei"},
+        {"faellig": "2027-01-01"},
+        {"glaeubiger": "DE98 ZZZ"},
+        {"posten": []},
+        {"posten": [POSTEN[0] | {"name": 'Erika"; rm'}]},
+        {"posten": [POSTEN[0] | {"betrag": "0.00"}]},
+        {"posten": [POSTEN[0] | {"iban": "x"}]},
+        {"posten": [POSTEN[0] | {"folge": "--dryRun"}]},
+    ):
+        status, antwort = _lastschriften(dienst, **falsch)
+        assert status == 409 and "läuft schon" not in antwort["fehler"], falsch
+
+
+def test_lastschrift_abgelehnt_meldet_fehler(dienst):
+    _eingerichtet(dienst)
+    (dienst.DATEN / KENNUNG / "lastschrift_abgelehnt").touch()
+    _lastschriften(dienst)
+    _warten(dienst, "warte_auf_freigabe")
+    _post(dienst, "/freigegeben", kennung=KENNUNG)
+    stand = _warten(dienst, "fehler")
+    assert "abgelehnt" in stand["fehler"]

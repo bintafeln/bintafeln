@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from django.db import transaction
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 from apps.adressen.models import Adresse
@@ -32,6 +33,7 @@ class Zeile:
     angehakt: bool = True
     hinweis: str = ""
     neu_name: str = ""
+    neu_anschrift: str = ""  # Anschrift aus dem Verwendungszweck, die ein neuer Spender bekäme
     sicher: bool = False  # eindeutig: Spender steht fest, nichts zu entscheiden
 
 
@@ -42,9 +44,23 @@ def offene():
             .exclude(iban__in=ibans).order_by("datum", "pk"))  # fmt: skip
 
 
-def zeilen(seite: int = 1) -> tuple[list[Zeile], int]:
-    """Die Zeilen einer Seite (ohne Sammellastschriften) und die Zahl aller offenen Eingänge."""
-    alle = offene()
+# Sortierbare Spalten (?sort=…); „spender“ sortiert die Zeilen der Seite nach dem vorgewählten
+# Spender, alle anderen die ganze Liste in der Datenbank
+SORTIERUNG = {
+    "datum": ("datum", "pk"),
+    "betrag": ("betrag", "datum", "pk"),
+    "name": (Lower("name"), "datum", "pk"),
+    "zweck": (Lower("zweck"), "datum", "pk"),
+}
+
+
+def zeilen(seite: int = 1, sort: str = "") -> tuple[list[Zeile], int, str]:
+    """Die Zeilen einer Seite (ohne Sammellastschriften), die Zahl aller offenen Eingänge und die
+    verwendete Sortierung."""
+    from apps.core import listen
+
+    nach_spender = sort.lstrip("-") == "spender"
+    alle, sort_db = listen.sortieren(offene(), "" if nach_spender else sort, SORTIERUNG, "datum")
     anzahl = alle.count()
     start = (max(seite, 1) - 1) * JE_SEITE
     ergebnis = []
@@ -53,7 +69,14 @@ def zeilen(seite: int = 1) -> tuple[list[Zeile], int]:
         if sammel.anzahl(u) is not None or bs.umbuchung(u, eigen):
             continue
         ergebnis.append(_zeile(u))
-    return ergebnis, anzahl
+    if nach_spender:
+
+        def spender(z):
+            return z.vorschlaege[0].name.lower() if z.vorschlaege else "~" + z.neu_name.lower()
+
+        ergebnis.sort(key=spender, reverse=sort.startswith("-"))
+        return ergebnis, anzahl, sort
+    return ergebnis, anzahl, sort_db
 
 
 def _neu_name(u: Umsatz) -> str:
@@ -64,6 +87,18 @@ def _neu_name(u: Umsatz) -> str:
 
 
 def _zeile(u: Umsatz) -> Zeile:
+    """Die Zeile eines Umsatzes; jeder Vorschlag mit seiner ganzen Anschrift aus dem Adressbuch
+    (``anschrift``), damit sich entscheiden lässt, ob er gemeint ist."""
+    z = _zeile_ohne_anschrift(u)
+    for a in z.vorschlaege:
+        bs.anzeigen(a)
+    im_zweck = bs.anschrift_im_zweck(u.zweck) or {}
+    ort = " ".join(t for t in (im_zweck.get("plz", ""), im_zweck.get("ort", "")) if t)
+    z.neu_anschrift = ", ".join(t for t in (im_zweck.get("strasse", ""), ort) if t)
+    return z
+
+
+def _zeile_ohne_anschrift(u: Umsatz) -> Zeile:
     z = Zeile(umsatz=u, vorschlaege=bs.vorschlaege(u), neu_name=_neu_name(u))
     pruefung = bs.pruefen_eindeutig(u)
     if pruefung.adresse is not None:

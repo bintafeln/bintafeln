@@ -14,15 +14,15 @@
   <form method="post" id="doppelte-form">
     {% csrf_token %}
     <div class="tabelle-rahmen">
-    <table class="tabelle" id="bank-doppelte-liste">
-      <thead><tr><th>Bereinigen</th><th>Spender</th><th class="zahl">Betrag</th><th>Bleibt</th><th>Geht in den Papierkorb</th><th class="zahl">Abstand</th></tr></thead>
+    <table class="tabelle" data-sortierbar id="bank-doppelte-liste">
+      <thead><tr><th>Bereinigen</th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Spender</button></th><th class="zahl" aria-sort="none"><button type="button" class="sortieren" data-sort="zahl">Betrag</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Bleibt</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Geht in den Papierkorb</button></th><th class="zahl" aria-sort="none"><button type="button" class="sortieren" data-sort="zahl">Abstand</button></th></tr></thead>
       <tbody>{% for p in paare %}
         <tr><td>{% if p.blockiert %}<span class="leise">{{ p.blockiert }}</span>{% else %}<input type="checkbox" name="paar" value="{{ p.weg.pk }}-{{ p.bleibt.pk }}" checked aria-label="Spende von {{ p.bleibt.adresse.name }} bereinigen">{% endif %}</td>
           <td data-titel="Spender"><a href="{% url 'adressen:adresse' p.bleibt.adresse_id %}">{{ p.bleibt.adresse.name }}</a></td>
-          <td data-titel="Betrag" class="zahl ohne-umbruch">{{ p.bleibt.betrag|floatformat:2 }} €</td>
-          <td data-titel="Bleibt"><a href="{% url 'spenden:bearbeiten' p.bleibt.pk %}">{{ p.bleibt.datum|date:"d.m.Y" }}</a>{% if p.bleibt.belegnummer %} <span class="leise">Beleg {{ p.bleibt.belegnummer }}</span>{% endif %}{% if p.bleibt.fremdbeleg %}<br><span class="leise">{{ p.bleibt.get_fremdbeleg_display }}</span>{% endif %}</td>
-          <td data-titel="Geht in den Papierkorb"><a href="{% url 'spenden:bearbeiten' p.weg.pk %}">{{ p.weg.datum|date:"d.m.Y" }}</a>{% if p.umsatz %}<br><span class="leise">Kontoumsatz: {{ p.umsatz.name }}, {{ p.umsatz.zweck|truncatechars:60 }}</span>{% else %}<br><span class="leise">aus einer Sammellastschrift</span>{% endif %}</td>
-          <td data-titel="Abstand" class="zahl">{{ p.abstand }} Tag{% if p.abstand != 1 %}e{% endif %}</td></tr>
+          <td data-titel="Betrag" class="zahl ohne-umbruch" data-wert="{{ p.bleibt.betrag|stringformat:'s' }}">{{ p.bleibt.betrag|floatformat:2 }} €</td>
+          <td data-titel="Bleibt" data-wert="{{ p.bleibt.datum|date:'Y-m-d' }}"><a href="{% url 'spenden:bearbeiten' p.bleibt.pk %}">{{ p.bleibt.datum|date:"d.m.Y" }}</a>{% if p.bleibt.belegnummer %} <span class="leise">Beleg {{ p.bleibt.belegnummer }}</span>{% endif %}{% if p.bleibt.fremdbeleg %}<br><span class="leise">{{ p.bleibt.get_fremdbeleg_display }}</span>{% endif %}</td>
+          <td data-titel="Geht in den Papierkorb" data-wert="{{ p.weg.datum|date:'Y-m-d' }}"><a href="{% url 'spenden:bearbeiten' p.weg.pk %}">{{ p.weg.datum|date:"d.m.Y" }}</a>{% if p.umsatz %}<br><span class="leise">Kontoumsatz: {{ p.umsatz.name }}, {{ p.umsatz.zweck|truncatechars:60 }}</span>{% else %}<br><span class="leise">aus einer Sammellastschrift</span>{% endif %}</td>
+          <td data-titel="Abstand" class="zahl" data-wert="{{ p.abstand }}">{{ p.abstand }} Tag{% if p.abstand != 1 %}e{% endif %}</td></tr>
       {% endfor %}</tbody>
     </table>
     </div>

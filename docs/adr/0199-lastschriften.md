@@ -17,10 +17,15 @@ das über das Finanzmodul gehen – „einfach ganz normal Lastschriften“, son
     Bestehende Mandate behalten ihre Referenz (Übernahme aus WISO MeinVerein bzw. jeder Tabelle
     mit einer Spalte „Mandatsreferenz“); neue bekommen `lastschriften.mandatsreferenz_vorschlag()`
     („BT-<Adressnummer>“).
-- **Einzug (Schritt 2, folgt):** Seite „Verein → Finanzen → Lastschriften“: Zahler mit gültigem
-  Mandat wählen (vorbelegt mit fälligen Spenden-Abos), Betrag und Verwendungszweck je Zahler,
-  Fälligkeit, Vorschau, Einreichen. Jeder Lauf mit allen Posten wird gespeichert; die spätere
-  Sammelbuchung in den Kontoumsätzen wird den Posten zugeordnet.
+- **Einzug (Schritt 2):** Seite „Verein → Finanzen → Lastschriften“ (Recht
+  `bank.lastschriften`): Zahler mit gültigem Mandat wählen (`lastschriften.kandidaten()`,
+  vorbelegt mit den im Monat fälligen Spenden-Abos), Betrag und Verwendungszweck je Zahler,
+  Fälligkeit (Vorschlag: nächster Monatserster mit zwei Tagen Vorlauf). Daraus wird ein
+  `Lastschriftlauf` mit `Lastschriftposten` (Entwurf, `entwurf_anlegen()`; Name, IBAN, Mandat und
+  Zweck stehen als Text im Posten, Zweck in SEPA-Zeichen). Eingereicht wird über den eigenen
+  Bankzugang (`einreichen()`, Auftrag `lastschriften` im Dienst, der alle Angaben noch einmal
+  prüft); `fortschreiben()` übernimmt das Ergebnis. Später (Schritt 3) wird die Sammelbuchung in
+  den Kontoumsätzen den Posten zugeordnet.
 - **Nicht dabei:** Rücklastschriften bearbeiten, Vorabinformation per Mail (die Tafel nutzt den
   Satz „Einzug monatlich zum 1.“ im Mandat), Mitgliedsbeiträge, Rechnungen.
 

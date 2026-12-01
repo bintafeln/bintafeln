@@ -88,6 +88,9 @@ class Modul:
     # Auskunft nach Art. 15 zu Mitarbeitenden: auskunft_mitarbeiter(benutzer, pdf); läuft auch
     # bei ausgeschaltetem Modul.
     auskunft_mitarbeiter: Callable | None = None
+    # Auskunft nach Art. 15 zu einer Adresse im Adressbuch: auskunft_adresse(adresse, pdf); läuft
+    # auch bei ausgeschaltetem Modul.
+    auskunft_adresse: Callable | None = None
     # Fristen und Automatik (z. B. Status nach Tagen, Löschfristen); läuft wie die Fristen der
     # übrigen Apps beim Aufruf der Startseite, nur bei eingeschaltetem Modul. Aufruf ohne Argumente.
     fristen: Callable | None = None
@@ -191,6 +194,12 @@ def auskunft_haushalt(haushalt, pdf) -> None:
     for m in alle():
         if m.auskunft_haushalt:
             m.auskunft_haushalt(haushalt, pdf)
+
+
+def auskunft_adresse(adresse, pdf) -> None:
+    for m in alle():
+        if m.auskunft_adresse:
+            m.auskunft_adresse(adresse, pdf)
 
 
 def auskunft_mitarbeiter(benutzer, pdf) -> None:
