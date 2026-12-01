@@ -30,7 +30,7 @@
 {% endfor %}</pre></details>{% endif %}
   <form hx-post="{% url 'bank:zugang_stand' zugang.pk %}" hx-target="#bank-stand">{% csrf_token %}<input type="hidden" name="aktion" value="verwerfen"><button type="submit" class="knopf knopf-zweitrangig">Meldung schließen</button></form>
   {% elif zugang.stand == "neu" %}
-  <p class="hinweis">Der Zugang ist noch nicht mit der Bank verbunden. Bitte unten „Speichern und mit der Bank verbinden“.</p>
+  {% if zugang.paypal %}<p class="hinweis">Der Zugang ist noch nicht mit PayPal verbunden. Bitte unten „Speichern und mit PayPal verbinden“ und die API-Zugangsdaten noch einmal eintragen.</p>{% else %}<p class="hinweis">Der Zugang ist noch nicht mit der Bank verbunden. Bitte unten „Speichern und mit der Bank verbinden“.</p>{% endif %}
   {% elif zugang.stand == "verfahren" %}
     {% if s.ergebnis.verfahren %}
     <form method="post" action="{% url 'bank:zugang' zugang.pk %}">

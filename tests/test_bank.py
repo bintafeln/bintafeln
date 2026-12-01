@@ -66,6 +66,13 @@ class Dienst:
                 self.setzen(kennung, stand="fehler", art=art, fehler="PIN falsch, Konto …")
             else:
                 self.setzen(kennung, stand="fertig", art=art, ergebnis={"verfahren": VERFAHREN})
+        elif art == "paypal":
+            if daten["signatur"] == "abgelehnt":
+                self.setzen(kennung, stand="fehler", art=art, fehler="Security header is not valid")
+            else:
+                self.setzen(kennung, stand="fertig", art=art, ergebnis={"konten": [
+                    {"id": "2", "blz": "PAYPAL", "nummer": "bintafeln", "iban": "",
+                     "art": "unspecified"}]})  # fmt: skip
         elif art == "konten":
             self.setzen(kennung, stand="warte_auf_freigabe" if self.freigabe else "fertig",
                         art=art, ergebnis={"konten": KONTEN})  # fmt: skip
@@ -2056,3 +2063,51 @@ def test_vorschlag_mit_titel_und_ganzer_anschrift(kasse, recht_geben):
     )
     html = kasse.get(reverse("bank:spende", args=[u2.pk])).content.decode()
     assert "Dr. Paul Rüdiger Beispiel</strong>" in html and "steht kein Titel" not in html
+
+
+def test_paypal_zugang_einrichten_und_abrufen(kasse, bank):
+    """PayPal (ADR 0200): API-Benutzername, API-Passwort und Signatur statt Bank und PIN; das eine
+    Konto wird ohne Auswahl übernommen; bintafeln speichert nur den Schlüssel, nie Passwort oder
+    Signatur."""
+    from apps.core import geheimnis
+
+    bank.umsaetze = {"2": [{"datum": "20.11.2026", "betrag": "15.00", "name": "Max Probe",
+                            "iban": "", "zweck": "Spende per PayPal"}]}  # fmt: skip
+    seite = reverse("bank:zugang_neu") + "?art=paypal"
+    html = kasse.get(seite).content.decode()
+    assert "PayPal-Zugang einrichten" in html and "API-Benutzername" in html
+    assert "Bankleitzahl" not in html and "Online-Banking-PIN" not in html
+    antwort = kasse.post(seite, {"name": "PayPal", "anmeldename": "-x", "api_passwort": "A",
+                                 "signatur": "S"})  # fmt: skip
+    assert antwort.status_code == 200 and not Bankzugang.objects.exists()
+    antwort = kasse.post(seite, {"name": "PayPal", "anmeldename": "verein_api1.example.org",
+                                 "api_passwort": "APIPASSWORTTEST",
+                                 "signatur": "Signatur-erfunden.123"})  # fmt: skip
+    zugang = Bankzugang.objects.get()
+    assert antwort.url == reverse("bank:zugang", args=[zugang.pk])
+    art, daten = bank.auftraege[-1]
+    assert art == "paypal" and daten["api_benutzer"] == "verein_api1.example.org"
+    assert daten["signatur"] == "Signatur-erfunden.123"
+    assert zugang.paypal and geheimnis.entschluesseln(zugang.pin_verschluesselt) == daten["pin"]
+    for feld in Bankzugang._meta.fields:  # Passwort und Signatur nirgends gespeichert
+        wert = str(getattr(zugang, feld.attname))
+        assert "APIPASSWORTTEST" not in wert and "Signatur-erfunden" not in wert
+    html = kasse.get(reverse("bank:zugang", args=[zugang.pk])).content.decode()
+    zugang.refresh_from_db()
+    assert zugang.eingerichtet and zugang.konten.get().bezeichnung == "PayPal"
+    assert "Andere Konten wählen" not in html and "Automatischer Abruf" in html
+    # nächtlicher Abruf ohne PIN-Frage
+    kasse.post(reverse("bank:zugang", args=[zugang.pk]), {"aktion": "speichern",
+                                                          "naechtlich": "on"})  # fmt: skip
+    zugang.refresh_from_db()
+    assert zugang.naechtlich and zugang.pin_gespeichert
+    kasse.post(reverse("bank:zugang", args=[zugang.pk]), {"aktion": "abrufen"})
+    art, daten = bank.auftraege[-1]
+    assert art == "abrufen" and daten["paypal"] is True and daten["konten"] == ["2"]
+    kasse.get(reverse("bank:zugang", args=[zugang.pk]))
+    assert Umsatz.objects.get().name == "Max Probe"
+    # abgelehnte Zugangsdaten: Meldung, kein Konto
+    kasse.post(reverse("bank:zugang", args=[zugang.pk]), {
+        "aktion": "verbinden", "name": "PayPal", "anmeldename": "verein_api1.example.org",
+        "api_passwort": "APIPASSWORTTEST", "signatur": "abgelehnt"})  # fmt: skip
+    assert "Security header" in kasse.get(reverse("bank:zugang", args=[zugang.pk])).content.decode()

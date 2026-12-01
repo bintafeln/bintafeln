@@ -690,6 +690,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   derselbe Filter für den CSV-Export. Teure Prüfungen nicht für die ganze Liste in der Ansicht: die
   Hinweise kommen über `views.hinweise` nach (htmx, Knopf „Erneut prüfen“), der Grund je Zeile nur bis `GRUND_HOECHSTENS`.
   Filter gemerkt über `listen.filter_merken(…, views.FILTER)` – hier ausnahmsweise mit Zeitraum (frei gewählt, kein Jahr).
+  PayPal (ADR 0200): `Bankzugang.art = paypal`, über AqPaypal im Dienst (Auftrag `paypal`,
+  `abrufen` mit `paypal`); API-Passwort und Signatur nur an den Dienst, bintafeln speichert nur
+  den zufälligen Schlüssel dazu (`ablauf.paypal_verbinden()`).
   Lastschriften (ADR 0199): Gläubiger-ID `BankEinstellungen.glaeubiger_id`, Mandatsreferenz
   `adressen.Bankverbindung.mandatsreferenz` (eindeutig; vorhandene übernehmen, neue über
   `bank.lastschriften.mandatsreferenz_vorschlag()`); Einreichen nur über den Dienst `bank`.

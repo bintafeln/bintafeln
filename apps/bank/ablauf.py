@@ -5,6 +5,7 @@ dem er gehört (``eigener()``) – niemand sonst kann damit etwas auslösen.
 
 import datetime as dt
 import hashlib
+import secrets
 import time
 from collections import Counter
 from decimal import Decimal, InvalidOperation
@@ -40,7 +41,10 @@ def pin_von(zugang: Bankzugang, eingabe: str = "") -> str:
 
 
 def pin_speichern(zugang: Bankzugang, pin: str) -> None:
-    """Speichert die PIN verschlüsselt; leer löscht sie und schaltet den nächtlichen Abruf aus."""
+    """Speichert die PIN verschlüsselt; leer löscht sie und schaltet den nächtlichen Abruf aus.
+    Bei PayPal gibt es keine PIN: der Schlüssel bleibt."""
+    if zugang.paypal:
+        return
     zugang.pin_verschluesselt = geheimnis.verschluesseln(pin) if pin else ""
     if not pin:
         zugang.naechtlich = False
@@ -58,6 +62,33 @@ def verbinden(zugang: Bankzugang, pin: str) -> None:
     )  # fmt: skip
     zugang.stand, zugang.verfahren = Bankzugang.Stand.NEU, ""
     zugang.save(update_fields=["stand", "verfahren", "geaendert_am"])
+
+
+def paypal_verbinden(zugang: Bankzugang, api_passwort: str, signatur: str) -> None:
+    """PayPal (ADR 0200): Die API-Zugangsdaten gehen einmal an den Dienst, der sie mit einem
+    zufälligen Schlüssel verschlüsselt ablegt. bintafeln speichert nur diesen Schlüssel
+    (verschlüsselt) – nie das API-Passwort oder die Signatur."""
+    schluessel = secrets.token_urlsafe(32)
+    dienst.auftrag("paypal", zugang.kennung, api_benutzer=zugang.anmeldename,
+                   api_passwort=api_passwort, signatur=signatur, pin=schluessel)  # fmt: skip
+    zugang.pin_verschluesselt = geheimnis.verschluesseln(schluessel)
+    zugang.stand, zugang.verfahren = Bankzugang.Stand.NEU, ""
+    zugang.save(update_fields=["pin_verschluesselt", "stand", "verfahren", "geaendert_am"])
+
+
+def _paypal_konto(zugang: Bankzugang, ergebnis: dict) -> None:
+    """Ein PayPal-Zugang hat genau ein Konto; es wird ohne Auswahl übernommen."""
+    konten = ergebnis.get("konten") or []
+    if not konten:
+        return
+    zugang.konten.exclude(aq_id=konten[0]["id"]).delete()
+    Bankkonto.objects.update_or_create(
+        zugang=zugang, aq_id=konten[0]["id"],
+        defaults={"nummer": "PayPal", "bezeichnung": zugang.name[:80]},
+    )  # fmt: skip
+    zugang.stand, zugang.freigabe_noetig = Bankzugang.Stand.FERTIG, False
+    zugang.save(update_fields=["stand", "freigabe_noetig", "geaendert_am"])
+    dienst.auftrag("fertig", zugang.kennung)
 
 
 def verfahren_waehlen(zugang: Bankzugang, nummer: str, pin: str) -> None:
@@ -160,8 +191,9 @@ def abrufen(zugang: Bankzugang, wer: str, pin: str = "", allein: bool = False,
     if not konten:
         raise BankFehler("Für diesen Zugang ist kein Konto gewählt.")
     ab = ab_pruefen(ab) if ab else ab_wann(zugang)
+    mehr = {"paypal": True} if zugang.paypal else {}
     dienst.auftrag("abrufen", zugang.kennung, konten=konten, ab=f"{ab:%Y%m%d}",
-                   pin=pin_von(zugang, pin), allein=allein)  # fmt: skip
+                   pin=pin_von(zugang, pin), allein=allein, **mehr)  # fmt: skip
     _beenden(zugang, Abruf.Stand.ABGEBROCHEN)  # Reste eines Abrufs, den der Dienst nicht mehr kennt
     return Abruf.objects.create(zugang=zugang, zugang_name=zugang.name, wer=wer, allein=allein,
                                 ab=ab)  # fmt: skip
@@ -233,7 +265,10 @@ def fortschreiben(zugang: Bankzugang) -> dict:
     Einrichtens rücken weiter, fertige Abrufe werden eingelesen, Fehler beenden den Abruf."""
     s = dienst.stand(zugang.kennung)
     stand, art = s["stand"], s.get("art", "")
-    if stand == "fertig" and art == "einrichten" and zugang.stand == Bankzugang.Stand.NEU:
+    if stand == "fertig" and art == "paypal" and zugang.stand == Bankzugang.Stand.NEU:
+        _paypal_konto(zugang, s.get("ergebnis", {}))
+        s = dienst.stand(zugang.kennung)
+    elif stand == "fertig" and art == "einrichten" and zugang.stand == Bankzugang.Stand.NEU:
         zugang.stand = Bankzugang.Stand.VERFAHREN
         zugang.save(update_fields=["stand", "geaendert_am"])
     elif stand == "fertig" and art == "konten" and zugang.stand != Bankzugang.Stand.KONTEN:
