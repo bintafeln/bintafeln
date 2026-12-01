@@ -1377,3 +1377,22 @@ def test_doppelte_namen_finden(admin_client):
     antwort = admin_client.get(reverse("adressen:liste"), {"doppelte": "1", "q": "Gross"})
     assert {a.pk for a in antwort.context["seite"]} == {juergen[1].pk}
     assert "Groß" in antwort.content.decode()  # der andere Eintrag als „auch als“
+
+
+def test_gleiche_maerkte_an_verschiedenen_orten_sind_nicht_doppelt(admin_client):
+    """Organisationen mit gleichem Namen sind nur doppelt, wenn auch die Anschrift gleich ist –
+    Filialen einer Kette an verschiedenen Standorten nicht."""
+    from apps.adressen import doppelte
+
+    def markt(strasse, plz, ort="Musterstadt"):
+        return Adresse.objects.create(art="organisation", organisation="Frischmarkt Discount",
+                                      strasse=strasse, plz=plz, ort=ort)  # fmt: skip
+
+    a = markt("Hauptstraße 12", "12345")
+    b = markt("Hauptstr. 12", "12345")  # derselbe Standort, anders geschrieben
+    markt("Bahnhofstraße 3", "12345")  # andere Filiale
+    markt("Hauptstraße 12", "54321", "Anderswo")  # gleiche Straße, anderer Ort
+    assert doppelte.anschrift("Hauptstraße 12", "12345", "") == doppelte.anschrift(
+        "Hauptstr.12", "12345 ", "Musterstadt")  # fmt: skip
+    antwort = admin_client.get(reverse("adressen:liste"), {"doppelte": "1", "anzahl": "alle"})
+    assert {x.pk for x in antwort.context["seite"]} == {a.pk, b.pk}
