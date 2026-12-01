@@ -32,15 +32,10 @@
   {% if kopf.nur_eingaenge %}<p class="hinweis">Es werden nur Eingänge gespeichert; der Verlauf zeigt deshalb die Ausgaben nicht. Für den echten Verlauf unter Einstellungen → Verein → Kontoumsätze den Haken „Nur Eingänge speichern“ entfernen und den Zeitraum neu abrufen.</p>{% endif %}
   {% endif %}
   {% endif %}
-  {% if doppelte %}
-  <p class="meldung warnung" id="bank-doppelte"><strong>{{ doppelte }} Spende{% if doppelte != 1 %}n stehen{% else %} steht{% endif %} doppelt in der Spendenliste</strong>
-    – einmal aus dem Kontoumsatz angelegt, einmal aus einem anderen Programm eingelesen.
-    <a class="knopf knopf-klein" href="{% url 'bank:doppelte_spenden' %}">Ansehen und bereinigen</a></p>
-  {% endif %}
-  {% if eindeutige %}
-  <p class="meldung success" id="bank-eindeutige"><strong>{{ eindeutige }}{% if eindeutige == 200 %} oder mehr{% endif %} offene{% if eindeutige == 1 %}r Eingang ist{% else %} Eingänge sind{% endif %} eindeutig eine Spende</strong>
-    – Spender und Spende stehen fest.
-    <a class="knopf knopf-klein" href="{% url 'bank:eindeutige' %}">Ansehen und übernehmen</a></p>
+  {% if darf_spende %}
+  <div id="bank-hinweise" hx-get="{% url 'bank:hinweise' %}" hx-trigger="load" hx-swap="outerHTML">
+    <p class="hinweis bank-laedt" role="status">Prüfe eindeutige und doppelte Spenden …</p>
+  </div>
   {% endif %}
   <form class="filter-kompakt" method="get">
     {% if kopf.banken|length > 1 %}

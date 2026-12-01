@@ -202,7 +202,7 @@ class Umsatz(models.Model):
     datum = models.DateField("Datum", db_index=True)
     betrag = models.DecimalField("Betrag", max_digits=12, decimal_places=2)
     name = models.CharField("Auftraggeber / Empfänger", max_length=200, blank=True)
-    iban = models.CharField("IBAN", max_length=34, blank=True)
+    iban = models.CharField("IBAN", max_length=34, blank=True, db_index=True)
     zweck = models.TextField("Verwendungszweck", blank=True)
     stand = models.CharField(
         "Stand", max_length=12, choices=Stand.choices, default=Stand.OFFEN, db_index=True
