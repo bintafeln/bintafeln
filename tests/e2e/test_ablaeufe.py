@@ -2614,6 +2614,9 @@ def test_kontoumsaetze_suchen_und_filtern_sofort(angemeldet, admin):
     seite.goto("/bank/")
     ergebnis = seite.locator("#ergebnis")
     expect(ergebnis).to_contain_text("Max Probe")
+    # die Hinweise auf eindeutige/doppelte Spenden kommen nach; die Anzeige „Prüfe …“ verschwindet
+    expect(seite.locator(".bank-laedt")).to_have_count(0)
+    expect(seite.locator("#bank-hinweise")).to_have_count(1)
     seite.locator("#q").press_sequentially("7", delay=50)  # ein Zeichen genügt (Betrag)
     expect(ergebnis).not_to_contain_text("Erika Beispiel")
     expect(ergebnis).to_contain_text("Max Probe")

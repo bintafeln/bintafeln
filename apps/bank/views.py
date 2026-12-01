@@ -31,6 +31,7 @@ from apps.bank.models import (
     Bankkonto,
     Bankzugang,
     Kategorie,
+    Sammelteil,
     Umsatz,
 )
 from apps.core import listenexport, update
@@ -42,7 +43,10 @@ mit_zugang = rollen.recht_erforderlich("bank.zugang")
 mit_umsaetzen = rollen.recht_erforderlich("bank.umsaetze")
 JE_SEITE = 100
 ZEILEN_WAHL = ("25", "50", "100", "500", "alle")
-ALLE_HOECHSTENS = 5000  # „alle“ auf einer Seite; darüber wird doch geblättert
+ALLE_HOECHSTENS = 5000
+# Den Grund „eindeutig / nicht eindeutig“ gibt es nur bei bis zu so vielen Zeilen je Seite – je
+# Zeile sind es mehrere Abfragen
+GRUND_HOECHSTENS = 100  # „alle“ auf einer Seite; darüber wird doch geblättert
 VERLAUF_TAGE = 90  # so weit reicht die Grafik zurück, wenn kein Zeitraum gewählt ist
 
 
@@ -311,15 +315,22 @@ def umsaetze(request):
         return _als_csv(liste)
     f["zeilen"] = _zeilen(request.GET)
     je = ALLE_HOECHSTENS if f["zeilen"] == "alle" else int(f["zeilen"])
-    seite = Paginator(liste.annotate(teile_anzahl=Count("teile")),
-                      je).get_page(request.GET.get("seite"))  # fmt: skip
+    seite = Paginator(liste, je).get_page(request.GET.get("seite"))
+    # Teile von Sammellastschriften nur für die angezeigten Zeilen zählen – ein Zählen über die
+    # ganze Liste (GROUP BY) machte die Seite bei vielen Umsätzen sehr langsam
+    teile = dict(
+        Sammelteil.objects.filter(umsatz__in=[u.pk for u in seite])
+        .values("umsatz").annotate(n=Count("pk")).values_list("umsatz", "n")
+    )  # fmt: skip
     darf_sammel = (rollen.hat_recht(request.user, "spenden.erfassen")
                    and rollen.hat_recht(request.user, "adressen.bankdaten"))  # fmt: skip
     darf_spende = rollen.hat_recht(request.user, "spenden.erfassen")
     for u in seite:
+        u.teile_anzahl = teile.get(u.pk, 0)
         u.sammel = darf_sammel and (u.teile_anzahl or sammel.anzahl(u))
         # bei vermutlichen Spenden: eindeutig – oder warum nicht
-        if darf_spende and u.vermutlich and u.stand == Umsatz.Stand.OFFEN and not u.sammel:
+        if (darf_spende and len(seite) <= GRUND_HOECHSTENS and u.vermutlich
+                and u.stand == Umsatz.Stand.OFFEN and not u.sammel):  # fmt: skip
             u.pruefung = bankspenden.pruefen_eindeutig(u)
     summen = liste.aggregate(s=Sum("betrag"), ein=Sum("betrag", filter=Q(betrag__gt=0)),
                              aus=Sum("betrag", filter=Q(betrag__lt=0)))  # fmt: skip
@@ -329,12 +340,8 @@ def umsaetze(request):
     return render(request, "bank/umsaetze.html", {
         "seite": seite, "filter": f, "staende": Umsatz.Stand.choices,
         "zeilen_wahl": ZEILEN_WAHL, "kopf": _konten_kopf(f),
-        "doppelte": len(doppelte.paare())
-        if rollen.hat_recht(request.user, "spenden.erfassen") else 0,
         "kategorien": kategorien.waehlbar(), "alle_kategorien": Kategorie.objects.all(),
         "kategorie_summen": kategorien.summen(liste), "nachfrage": _nachfrage(request),
-        "eindeutige": len(bankspenden.eindeutige(200))
-        if rollen.hat_recht(request.user, "spenden.erfassen") else 0,
         "summe": summen["s"] or 0, "eingaenge": summen["ein"] or 0, "ausgaenge": summen["aus"] or 0,
         "export": abfrage.urlencode(),
         "offen": Umsatz.objects.filter(stand=Umsatz.Stand.OFFEN).count(),
@@ -449,6 +456,17 @@ def umsatz(request, pk):
     if not zurueck.startswith(reverse("bank:umsaetze")):
         zurueck = reverse("bank:umsaetze")
     return redirect(zurueck)
+
+
+@never_cache
+@mit_umsaetzen
+@rollen.recht_erforderlich("spenden.erfassen")
+def hinweise(request):
+    """Die Hinweise auf eindeutige und doppelte Spenden – nachgeladen, weil das Prüfen bei vielen
+    Umsätzen dauert; die Liste steht schon vorher da."""
+    return render(request, "bank/_hinweise.html", {
+        "doppelte": len(doppelte.paare()), "eindeutige": len(bankspenden.eindeutige(200)),
+    })  # fmt: skip
 
 
 @never_cache
