@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("bank", "0008_ausgaenge_speichern"),
+        ("bank", "0009_ausgaenge_erledigt"),
     ]
 
     operations = [
