@@ -321,7 +321,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `adresse.als_mitglied = True`. Angezeigt wird `Adresse.nummer_anzeige` (Mitgliedsnummer vor
   Adressnummer). Zwei Adresskategorien zu einer machen: `apps/adressen/kategorien.py`
   (`zusammenfuehren()` – die wegfallende in den Papierkorb; was bintafeln selbst setzt, `feste()`,
-  kann nicht wegfallen).
+  kann nicht wegfallen). Doppelte Namen finden (Filter „Nur doppelte Namen“, `?doppelte=1`):
+  `apps/adressen/doppelte.py` (`schluessel()` – Namenswörter sortiert, egal in welchem Feld; nur
+  finden, nie zusammenlegen).
 - Mitarbeitende: Logik und Schutzregeln in `apps/konten/verwaltung.py` (nie löschen, nur
   sperren; ADR 0015). Liste in `apps/konten/views_mitarbeitende.py` (getrennte Namen, wählbare
   Spalten über `apps/core/listen.py`, Export über `apps/core/listenexport.py`, Suche). Das PDF

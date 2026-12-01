@@ -5,7 +5,16 @@ import base64
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import CharField, ProtectedError, Q, Sum, Value
+from django.db.models import (
+    Case,
+    CharField,
+    IntegerField,
+    ProtectedError,
+    Q,
+    Sum,
+    Value,
+    When,
+)
 from django.db.models.functions import Cast, Coalesce, Lower, LPad, NullIf
 from django.http import QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
@@ -66,7 +75,7 @@ def _im_verein(adressen, wahl: str):
 
 # Schlüssel, die die Reihenfolge der Liste bestimmen (Filter + Sortierung) – ohne Blättern/Auswahl.
 # Sie werden an die Adresse weitergereicht, damit man dort vor/zurück blättern kann (ADR 0097).
-BLAETTER_SCHLUESSEL = ("q", "kategorie", "art", "verein", "sort")
+BLAETTER_SCHLUESSEL = ("q", "kategorie", "art", "verein", "doppelte", "sort")
 
 
 def _gefiltert(user, params):
@@ -90,7 +99,25 @@ def _gefiltert(user, params):
     if verein not in dict(_verein_wahl(user)):
         verein = ""
     adressen = _im_verein(adressen, verein)
-    return adressen.distinct(), {"q": q, "kategorie": kategorie, "art": art, "verein": verein}
+    filter_ = {"q": q, "kategorie": kategorie, "art": art, "verein": verein, "doppelte": False}
+    if params.get("doppelte") == "1":  # nur Namen, die im Adressbuch mehrfach vorkommen
+        from apps.adressen import doppelte
+
+        filter_["doppelte"], filter_["gruppen"] = True, doppelte.gruppen()
+        adressen = adressen.filter(pk__in=doppelte.zuordnung(filter_["gruppen"]))
+    return adressen.distinct(), filter_
+
+
+def _gleiche_zuerst(adressen, gruppen):
+    """Doppelte stehen beieinander: zuerst nach ihrem gemeinsamen Namen, darin wie gewählt."""
+    from apps.adressen import doppelte
+
+    stelle = {s: i for i, s in enumerate(sorted(gruppen))}
+    faelle = [When(pk=pk, then=Value(stelle[s])) for pk, s in doppelte.zuordnung(gruppen).items()]
+    if not faelle:
+        return adressen
+    gruppe = Case(*faelle, default=Value(len(stelle)), output_field=IntegerField())
+    return adressen.order_by(gruppe, *adressen.query.order_by)
 
 
 def _blaetter_abfrage(params) -> str:
@@ -106,8 +133,10 @@ def _blaetter_abfrage(params) -> str:
 
 def _reihenfolge(user, params) -> list[int]:
     """Die Adress-pks in genau der Reihenfolge der Liste (Filter + Sortierung), ohne Blättern."""
-    adressen, _ = _gefiltert(user, params)
+    adressen, filter_ = _gefiltert(user, params)
     adressen, _ = listen.sortieren(_mit_nr(adressen), params.get("sort", ""), SORTIERUNG, "name")
+    if filter_["doppelte"]:
+        adressen = _gleiche_zuerst(adressen, filter_["gruppen"])
     return list(adressen.values_list("pk", flat=True))
 
 
@@ -163,6 +192,8 @@ def liste(request):
     adressen, sort = listen.sortieren(
         _mit_nr(adressen), request.GET.get("sort", ""), SORTIERUNG, "name"
     )
+    if filter_["doppelte"]:
+        adressen = _gleiche_zuerst(adressen, filter_["gruppen"])
     if request.GET.get("aktion"):
         adressen = listenauswahl.filtern(request, adressen)
         basis = f"adressen-{timezone.localdate():%Y-%m-%d}"
@@ -181,6 +212,12 @@ def liste(request):
     ).get_page(request.GET.get("seite"))
     abfrage = request.GET.copy()
     abfrage.pop("seite", None)
+    if filter_["doppelte"]:  # je Zeile die anderen Einträge mit demselben Namen
+        from apps.adressen import doppelte
+
+        zu = doppelte.zuordnung(filter_["gruppen"])
+        for a in seite:
+            a.gleiche = [g for g in filter_["gruppen"].get(zu.get(a.pk), []) if g["pk"] != a.pk]
     # Spalte „Abholung“: Tage und Tour der Stationen (Modul Touren)
     mit_touren = module.aktiv("touren")
     if mit_touren:
