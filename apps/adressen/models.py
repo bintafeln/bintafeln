@@ -133,6 +133,19 @@ class Adresse(models.Model):
     titel = models.CharField("Titel", max_length=50, blank=True, help_text="z. B. Dr.")
     vorname = models.CharField("Vorname", max_length=100, blank=True)
     nachname = models.CharField("Nachname", max_length=100, blank=True)
+    # Zweite Person an derselben Adresse (Ehepaar, Gemeinschaftskonto): eine Adresse, eine
+    # Zuwendungsbestätigung, beide Namen (ADR 0203)
+    anrede2 = models.CharField("Anrede der zweiten Person", max_length=30, blank=True)
+    vorname2 = models.CharField("Vorname der zweiten Person", max_length=100, blank=True)
+    nachname2 = models.CharField(
+        "Nachname der zweiten Person", max_length=100, blank=True,
+        help_text="Leer = derselbe Nachname wie die erste Person.",
+    )  # fmt: skip
+    zweite_zuerst = models.BooleanField(
+        "Zweite Person zuerst nennen", default=False,
+        help_text="In Anschrift, Briefanrede und Zuwendungsbestätigung steht dann die zweite "
+        "Person vor der ersten.",
+    )  # fmt: skip
     geburtsdatum = models.DateField(
         "Geburtsdatum", null=True, blank=True,
         help_text="Nur bei Personen, z. B. für Geburtstagslisten.",
@@ -204,8 +217,8 @@ class Adresse(models.Model):
 
     # Text aus anderen Programmen (Import, ausgelesene PDFs): Ligaturen und unsichtbare Zeichen
     # erscheinen im Druck als schwarzer Block
-    TEXTFELDER = ("organisation", "titel", "vorname", "nachname", "ansprechperson", "strasse",
-                  "zusatz", "plz", "ort", "land")  # fmt: skip
+    TEXTFELDER = ("organisation", "titel", "vorname", "nachname", "vorname2", "nachname2",
+                  "ansprechperson", "strasse", "zusatz", "plz", "ort", "land")  # fmt: skip
 
     def save(self, *args, **kwargs):
         for feld in self.TEXTFELDER:
@@ -285,7 +298,41 @@ class Adresse(models.Model):
         return ([self.email] if self.email else []) + weitere
 
     @property
+    def hat_zweite(self) -> bool:
+        return bool(self.art == self.Art.PERSON and self.vorname2.strip())
+
+    @property
+    def personen(self) -> list[tuple[str, str, str, str]]:
+        """Die Personen der Adresse in der Reihenfolge, in der sie genannt werden: je (Anrede,
+        Titel, Vorname, Nachname). Die zweite Person trägt den Nachnamen der ersten, wenn kein
+        eigener eingetragen ist."""
+        erste = (self.anrede, self.titel, self.vorname, self.nachname)
+        if not self.hat_zweite:
+            return [erste]
+        zweite = (self.anrede2, "", self.vorname2, self.nachname2 or self.nachname)
+        return [zweite, erste] if self.zweite_zuerst else [erste, zweite]
+
+    def _zusammen(self, mit_anrede: bool) -> str:
+        """„Erika und Max Mustermann“ bei gleichem Nachnamen, sonst beide Namen ganz."""
+        personen = self.personen
+
+        def teil(p, mit_nachname=True):
+            anrede = p[0] if mit_anrede and p[0] in ("Frau", "Herr") else ""
+            stuecke = (anrede, p[1] if mit_anrede else "", p[2], p[3] if mit_nachname else "")
+            return " ".join(t for t in stuecke if t)
+
+        if len(personen) == 1:
+            return teil(personen[0])
+        gleich = personen[0][3] == personen[1][3]
+        text = f"{teil(personen[0], not gleich)} und {teil(personen[1])}"
+        if mit_anrede and self.anrede in ("Eheleute", "Familie"):
+            text = f"{self.anrede} {text}"
+        return text
+
+    @property
     def personenname(self) -> str:
+        if self.hat_zweite:
+            return self._zusammen(mit_anrede=False)
         return " ".join(t for t in (self.vorname, self.nachname) if t)
 
     @property
@@ -308,8 +355,11 @@ class Adresse(models.Model):
             if self.ansprechperson:
                 zeilen.append(self.ansprechperson)
         else:
-            teile = (self.anrede, self.titel, self.vorname, self.nachname)
-            zeilen.append(" ".join(t for t in teile if t))
+            if self.hat_zweite:
+                zeilen.append(self._zusammen(mit_anrede=True))
+            else:
+                teile = (self.anrede, self.titel, self.vorname, self.nachname)
+                zeilen.append(" ".join(t for t in teile if t))
         zeilen += [
             self.zusatz,
             self.strasse,

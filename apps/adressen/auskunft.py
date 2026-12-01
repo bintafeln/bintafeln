@@ -49,6 +49,7 @@ def adresse_pdf(a) -> bytes:
         ("Titel", a.titel),
         ("Vorname", a.vorname),
         ("Nachname", a.nachname),
+        ("Zweite Person", " ".join(t for t in (a.anrede2, a.vorname2, a.nachname2) if t)),
         ("Geburtsdatum", _datum(a.geburtsdatum)),
         ("Straße und Hausnummer", a.strasse),
         ("Zweite Adresszeile", a.zusatz),

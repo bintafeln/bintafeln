@@ -94,6 +94,7 @@ def _gefiltert(user, params):
     elif q:
         adressen = adressen.filter(
             Q(organisation__icontains=q) | Q(vorname__icontains=q) | Q(nachname__icontains=q)
+            | Q(vorname2__icontains=q) | Q(nachname2__icontains=q)
             | Q(ansprechperson__icontains=q) | Q(strasse__icontains=q) | Q(ort__icontains=q)
             | Q(plz__startswith=q) | Q(email__icontains=q)
         )  # fmt: skip
