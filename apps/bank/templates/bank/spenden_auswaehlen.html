@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static liste %}
 {% block titel %}Spenden auswählen{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
@@ -10,6 +10,8 @@
     doppelt. Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
   {% if not darf_anlegen %}<p class="meldung warnung">Zum Neuanlegen von Spendern fehlt Ihnen das Recht, Adressen zu bearbeiten; solche Zeilen werden ausgelassen.</p>{% endif %}
   {% if zeilen %}
+  <div id="ergebnis">
+  <p class="sortier-zeile leise">Sortieren: {% for k, t in sortierwahl %}<a href="?sort={% if sort == k %}-{% endif %}{{ k }}"{% if sort == k or sort == "-"|add:k %} class="aktiv"{% endif %}>{{ t }}{% if sort == k %} ▲{% elif sort == "-"|add:k %} ▼{% endif %}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
   <form method="post" id="auswahl-form">
     {% csrf_token %}
     {% if sicher %}
@@ -34,7 +36,7 @@
     {% if gruende %}<p class="hinweis">Warum nicht von selbst: {% for grund, n in gruende %}{{ n }} × {{ grund }}{% if not forloop.last %} · {% endif %}{% endfor %}.</p>{% endif %}
     <div class="tabelle-rahmen">
     <table class="tabelle spenden-wahl" id="bank-spenden-auswahl">
-      <thead><tr><th></th><th>Eingang</th><th>Laut Bank</th><th>Spender</th><th></th></tr></thead>
+      <thead><tr><th></th>{% sortkopf "Eingang" "datum" sort %}{% sortkopf "Laut Bank" "name" sort %}{% sortkopf "Spender" "spender" sort %}<th></th></tr></thead>
       <tbody>{% for z in pruefen %}
         <tr><td><input type="checkbox" name="umsatz" value="{{ z.umsatz.pk }}"{% if z.angehakt %} checked{% endif %} aria-label="Umsatz von {{ z.umsatz.name }} übernehmen"></td>
           <td data-titel="Eingang" class="ohne-umbruch"><strong>{{ z.umsatz.betrag|floatformat:2 }} €</strong><br><span class="leise">{{ z.umsatz.datum|date:"d.m.Y" }}</span></td>
@@ -58,10 +60,11 @@
     {% endif %}
     <p><strong>{{ zeilen|length }} Eingänge auf dieser Seite, zusammen {{ summe|floatformat:2 }} €</strong>{% if anzahl > zeilen|length %} – insgesamt {{ anzahl }} offene Eingänge mit „Spende“{% endif %}.</p>
     <button type="submit" class="knopf">Angehakte als Spenden übernehmen</button>
-    {% if seite > 1 %}<a class="knopf knopf-zweitrangig" href="?seite={{ seite|add:'-1' }}">Vorige 100</a>{% endif %}
-    {% if weiter %}<a class="knopf knopf-zweitrangig" href="?seite={{ seite|add:'1' }}">Nächste 100</a>{% endif %}
+    {% if seite > 1 %}<a class="knopf knopf-zweitrangig" href="?seite={{ seite|add:'-1' }}&amp;sort={{ sort }}">Vorige 100</a>{% endif %}
+    {% if weiter %}<a class="knopf knopf-zweitrangig" href="?seite={{ seite|add:'1' }}&amp;sort={{ sort }}">Nächste 100</a>{% endif %}
     <p class="hinweis">Jede Übernahme lässt sich später unter Verein → Finanzen → Kontoumsätze über „Zuordnung ändern“ zurücknehmen.</p>
   </form>
+  </div>
   {% else %}
   <p>Es gibt keine offenen Eingänge mit „Spende“ im Verwendungszweck.</p>
   {% endif %}

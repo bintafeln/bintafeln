@@ -1631,7 +1631,7 @@ def test_spenden_auswaehlen_vorbelegung(kasse, stammspender, recht_geben):
                                     name="Max Zweifach", zweck="Spende")  # fmt: skip
     Umsatz.objects.create(schluessel="w4", datum=timezone.localdate(), betrag=9, name="X",
                           zweck="Rechnung")  # ohne „Spende“: nicht dabei  # fmt: skip
-    zeilen, anzahl = auswahl.zeilen()
+    zeilen, anzahl, _ = auswahl.zeilen()
     nach = {z.umsatz.pk: z for z in zeilen}
     assert anzahl == 3 and set(nach) == {eindeutig.pk, neu.pk, zweifel.pk}
     assert (nach[eindeutig.pk].vorwahl, nach[eindeutig.pk].angehakt) == (str(erika.pk), True)
@@ -1790,3 +1790,28 @@ def test_spende_und_bekannter_name_ist_eindeutig(kasse, recht_geben):
     assert bankspenden.eindeutig(ohne_wort) is None
     html = kasse.get(reverse("bank:spenden_auswaehlen")).content.decode()
     assert "Spender steht fest" in html and "Brennecke-Roos" in html
+
+
+def test_listen_nach_spalten_sortieren(kasse, buchungen, recht_geben):
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+
+    def _reihe(antwort):
+        return [u.name for u in antwort.context["seite"]]
+
+    seite = reverse("bank:umsaetze")
+    # Vorgabe: neueste oben
+    assert _reihe(kasse.get(seite, {"stand": "alle"}))[0] == "Erika Beispiel"
+    antwort = kasse.get(seite, {"stand": "alle", "sort": "name"})
+    assert _reihe(antwort) == ["Erika Beispiel", "Max Probe", "Stadtwerke Musterstadt"]
+    antwort = kasse.get(seite, {"stand": "alle", "sort": "-betrag"})
+    assert _reihe(antwort) == ["Max Probe", "Erika Beispiel", "Stadtwerke Musterstadt"]
+    assert 'aria-sort="descending"' in antwort.content.decode()
+    # die Sortierung bleibt gemerkt
+    assert "sort=-betrag" in kasse.get(seite).url
+    # unbekannte Spalte: Vorgabe
+    assert _reihe(kasse.get(seite, {"stand": "alle", "sort": "pk; drop"}))[0] == "Erika Beispiel"
+    # „Spenden auswählen“ und „Eindeutige Spenden“ lassen sich ebenso sortieren
+    Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel")
+    for name in ("spenden_auswaehlen", "eindeutige"):
+        html = kasse.get(reverse(f"bank:{name}"), {"sort": "-name"}).content.decode()
+        assert 'class="sortieren' in html
