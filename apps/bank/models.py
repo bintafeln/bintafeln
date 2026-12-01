@@ -197,7 +197,7 @@ class Umsatz(models.Model):
 
     class Stand(models.TextChoices):
         OFFEN = "offen", "offen"
-        UEBERGANGEN = "uebergangen", "übergangen"
+        UEBERGANGEN = "uebergangen", "keine Spende"
         SPENDE = "spende", "als Spende übernommen"
 
     konto = models.ForeignKey(

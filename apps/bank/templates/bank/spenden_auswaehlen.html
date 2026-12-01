@@ -5,32 +5,57 @@
 <section class="karte breit">
   <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}">← Kontoumsätze</a></p>
   <h1>Spenden auswählen</h1>
-  <p class="hinweis">Alle offenen Eingänge mit „Spende“ im Verwendungszweck. Je Zeile ist der Spender vorgewählt:
-    der eindeutige, sonst der wahrscheinlichste Vorschlag, und wo niemand Passendes im Adressbuch steht, „Neu anlegen“
-    mit dem Namen laut Bank (bitte prüfen – Banken schreiben Namen oft groß oder vertauscht). Angehakt ist, was sicher
-    aussieht; bei mehreren möglichen Spendern oder Bedenken ist der Haken aus. Steht dieselbe Spende schon in der
-    Spendenliste, wird der Umsatz ihr zugeordnet, nichts doppelt. Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
+  <p class="hinweis">Alle offenen Eingänge mit „Spende“ im Verwendungszweck. Oben die, bei denen der Spender feststeht,
+    darunter die zu prüfenden. Steht dieselbe Spende schon in der Spendenliste, wird der Umsatz ihr zugeordnet – nichts
+    doppelt. Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
   {% if not darf_anlegen %}<p class="meldung warnung">Zum Neuanlegen von Spendern fehlt Ihnen das Recht, Adressen zu bearbeiten; solche Zeilen werden ausgelassen.</p>{% endif %}
   {% if zeilen %}
   <form method="post" id="auswahl-form">
     {% csrf_token %}
+    {% if sicher %}
+    <h2 id="sicher">Spender steht fest <small class="leise">({{ sicher|length }})</small></h2>
+    <p class="hinweis">Name, Konto oder Anschrift passen auf genau eine Adresse, und es ist eine Spende. Nur noch
+      übernehmen – Haken entfernen, wo etwas nicht stimmt.</p>
     <div class="tabelle-rahmen">
-    <table class="tabelle" id="bank-spenden-auswahl">
-      <thead><tr><th><input type="checkbox" data-alle="umsatz" aria-label="Alle an- oder abhaken"></th><th>Datum</th><th>Auftraggeber laut Bank</th><th>Verwendungszweck</th><th class="zahl">Betrag</th><th>Spender</th></tr></thead>
-      <tbody>{% for z in zeilen %}
-        <tr><td><input type="checkbox" name="umsatz" value="{{ z.umsatz.pk }}"{% if z.angehakt %} checked{% endif %} aria-label="Umsatz von {{ z.umsatz.name }} übernehmen"></td>
-          <td data-titel="Datum" class="ohne-umbruch">{{ z.umsatz.datum|date:"d.m.Y" }}</td>
-          <td data-titel="Auftraggeber laut Bank">{{ z.umsatz.name|default:"–" }}</td>
-          <td data-titel="Verwendungszweck">{{ z.umsatz.zweck }}</td>
-          <td data-titel="Betrag" class="zahl ohne-umbruch">{{ z.umsatz.betrag|floatformat:2 }} €</td>
-          <td data-titel="Spender"><select name="spender_{{ z.umsatz.pk }}" aria-label="Spender für {{ z.umsatz.name }}">
-            {% for a in z.vorschlaege %}<option value="{{ a.pk }}"{% if z.vorwahl == a.pk|stringformat:'s' %} selected{% endif %}>{{ a.name }}{% if a.plz or a.ort %} ({{ a.plz }} {{ a.ort }}){% endif %}{% if a.grund %} – {{ a.grund }}{% endif %}</option>{% endfor %}
-            {% if darf_anlegen %}<option value="{{ neu }}"{% if z.vorwahl == neu %} selected{% endif %}>Neu anlegen: {{ z.neu_name|default:"(ohne Namen)" }}</option>{% endif %}
-          </select>{% if z.hinweis %}<br><span class="leise">{{ z.hinweis }}</span>{% endif %}
-            <br><a class="leise" href="{% url 'bank:spende' z.umsatz.pk %}">einzeln übernehmen …</a></td></tr>
+    <table class="tabelle spenden-wahl" id="bank-spenden-sicher">
+      <thead><tr><th><input type="checkbox" data-alle="umsatz" aria-label="Alle an- oder abhaken"></th><th>Eingang</th><th>Laut Bank</th><th>Spender</th><th></th></tr></thead>
+      <tbody>{% for z in sicher %}
+        <tr><td><input type="checkbox" name="umsatz" value="{{ z.umsatz.pk }}" checked aria-label="Umsatz von {{ z.umsatz.name }} übernehmen"><input type="hidden" name="spender_{{ z.umsatz.pk }}" value="{{ z.vorwahl }}"></td>
+          <td data-titel="Eingang" class="ohne-umbruch"><strong>{{ z.umsatz.betrag|floatformat:2 }} €</strong><br><span class="leise">{{ z.umsatz.datum|date:"d.m.Y" }}</span></td>
+          <td data-titel="Laut Bank">{{ z.umsatz.name|default:"–" }}<br><span class="leise">{{ z.umsatz.zweck|truncatechars:60 }}</span></td>
+          <td data-titel="Spender"><strong>{{ z.vorschlaege.0.name }}</strong>{% if z.vorschlaege.0.ort %}<br><span class="leise">{{ z.vorschlaege.0.plz }} {{ z.vorschlaege.0.ort }}</span>{% endif %}{% if z.hinweis %}<br><span class="leise">{{ z.hinweis }}</span>{% endif %}</td>
+          <td><a class="leise" href="{% url 'bank:spende' z.umsatz.pk %}" title="Einzeln übernehmen, z. B. um einen anderen Spender zu wählen">einzeln</a></td></tr>
       {% endfor %}</tbody>
     </table>
     </div>
+    {% endif %}
+    {% if pruefen %}
+    <h2 id="pruefen">Bitte prüfen <small class="leise">({{ pruefen|length }})</small></h2>
+    {% if gruende %}<p class="hinweis">Warum nicht von selbst: {% for grund, n in gruende %}{{ n }} × {{ grund }}{% if not forloop.last %} · {% endif %}{% endfor %}.</p>{% endif %}
+    <div class="tabelle-rahmen">
+    <table class="tabelle spenden-wahl" id="bank-spenden-auswahl">
+      <thead><tr><th></th><th>Eingang</th><th>Laut Bank</th><th>Spender</th><th></th></tr></thead>
+      <tbody>{% for z in pruefen %}
+        <tr><td><input type="checkbox" name="umsatz" value="{{ z.umsatz.pk }}"{% if z.angehakt %} checked{% endif %} aria-label="Umsatz von {{ z.umsatz.name }} übernehmen"></td>
+          <td data-titel="Eingang" class="ohne-umbruch"><strong>{{ z.umsatz.betrag|floatformat:2 }} €</strong><br><span class="leise">{{ z.umsatz.datum|date:"d.m.Y" }}</span></td>
+          <td data-titel="Laut Bank">{{ z.umsatz.name|default:"–" }}<br><span class="leise">{{ z.umsatz.zweck|truncatechars:60 }}</span></td>
+          <td data-titel="Spender">
+            {% if z.vorschlaege|length > 1 %}
+              {% for a in z.vorschlaege %}<label class="spender-wahl"><input type="radio" name="spender_{{ z.umsatz.pk }}" value="{{ a.pk }}"{% if z.vorwahl == a.pk|stringformat:'s' %} checked{% endif %}> <strong>{{ a.name }}</strong> <span class="leise">{% if a.ort %}{{ a.plz }} {{ a.ort }} · {% endif %}Nr. {{ a.nummer_anzeige }}</span>{% if a.grund %} <span class="marke-neutral">{{ a.grund }}</span>{% endif %}</label>{% endfor %}
+              {% if darf_anlegen %}<label class="spender-wahl"><input type="radio" name="spender_{{ z.umsatz.pk }}" value="{{ neu }}"{% if z.vorwahl == neu %} checked{% endif %}> Neu anlegen: {{ z.neu_name|default:"(ohne Namen)" }}</label>{% endif %}
+            {% else %}
+              {% if z.vorschlaege %}<strong>{{ z.vorschlaege.0.name }}</strong>{% if z.vorschlaege.0.ort %} <span class="leise">{{ z.vorschlaege.0.plz }} {{ z.vorschlaege.0.ort }}</span>{% endif %}{% elif darf_anlegen %}<strong>Neu anlegen:</strong> {{ z.neu_name|default:"(ohne Namen)" }}{% else %}<span class="leise">kein passender Spender</span>{% endif %}
+              {% if z.vorschlaege and darf_anlegen %}<details class="anderer-spender"><summary>anderen wählen</summary>
+                <label class="spender-wahl"><input type="radio" name="spender_{{ z.umsatz.pk }}" value="{{ z.vorschlaege.0.pk }}" checked> {{ z.vorschlaege.0.name }}</label>
+                <label class="spender-wahl"><input type="radio" name="spender_{{ z.umsatz.pk }}" value="{{ neu }}"> Neu anlegen: {{ z.neu_name|default:"(ohne Namen)" }}</label>
+              </details>{% elif z.vorschlaege %}<input type="hidden" name="spender_{{ z.umsatz.pk }}" value="{{ z.vorschlaege.0.pk }}">{% else %}<input type="hidden" name="spender_{{ z.umsatz.pk }}" value="{{ neu }}">{% endif %}
+            {% endif %}
+            {% if z.hinweis %}<div class="leise">{{ z.hinweis }}</div>{% endif %}</td>
+          <td><a class="leise" href="{% url 'bank:spende' z.umsatz.pk %}" title="Einzeln übernehmen: Adressbuch durchsuchen oder Spender mit allen Angaben neu anlegen">einzeln</a></td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    {% endif %}
     <p><strong>{{ zeilen|length }} Eingänge auf dieser Seite, zusammen {{ summe|floatformat:2 }} €</strong>{% if anzahl > zeilen|length %} – insgesamt {{ anzahl }} offene Eingänge mit „Spende“{% endif %}.</p>
     <button type="submit" class="knopf">Angehakte als Spenden übernehmen</button>
     {% if seite > 1 %}<a class="knopf knopf-zweitrangig" href="?seite={{ seite|add:'-1' }}">Vorige 100</a>{% endif %}

@@ -2777,3 +2777,10 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
   border: 2px solid var(--rand); border-top-color: var(--akzent); border-radius: 50%;
   vertical-align: -.1em; animation: bank-dreht 0.8s linear infinite;
 }
+
+/* Kontoumsätze → Spenden auswählen: kompakte Zeilen, Spender zum Antippen */
+.spenden-wahl td { vertical-align: top; }
+.spenden-wahl .spender-wahl { display: block; padding: .15rem 0; cursor: pointer; }
+.spenden-wahl .spender-wahl .marke-neutral { font-size: .8em; }
+.spenden-wahl details.anderer-spender { margin-top: .2rem; font-size: .9em; }
+.spenden-wahl details.anderer-spender summary { cursor: pointer; color: var(--akzent); }

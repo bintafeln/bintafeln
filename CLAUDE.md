@@ -688,6 +688,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   derselbe Filter für den CSV-Export. Teure Prüfungen nicht für die ganze Liste in der Ansicht: die
   Hinweise kommen über `views.hinweise` nach (htmx, Knopf „Erneut prüfen“), der Grund je Zeile nur bis `GRUND_HOECHSTENS`.
   Filter gemerkt über `listen.filter_merken(…, views.FILTER)` – hier ausnahmsweise mit Zeitraum (frei gewählt, kein Jahr).
+  Personalkosten (ADR 0201): `Personalposten` je Umsatz und Person, nur in Kategorien mit
+  `Kategorie.personen`; Regeln nur in `apps/bank/personalkosten.py` (`zuordnen()` – Summe auf den
+  Cent, `vorschlag()` – nie automatisch, `uebersicht()`), sehen nur mit `personalkosten.darf()`
+  (`bank.umsaetze` und `personal.sehen`); Abschnitt auf der Personalseite über `Modul.personal_seite`.
 - Datenimport aus CSV/Excel (ADR 0078): App `datenimport` – `lesen.py` (CSV/xlsx), `zuordnung.py`
   (Spaltenvorschlag, Vorlagen), `abgleich.py` (neu/Konflikt/Ergänzung/Dublette/fehlt, Wahl je
   Feld, für alle Ziele gleich), Ziele in `ziele.py` (Ausgabestellen, Kundengruppen, Mitarbeitende, Adressbuch,
