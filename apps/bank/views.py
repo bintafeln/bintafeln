@@ -578,6 +578,21 @@ def umsatz(request, pk):
     return redirect(zurueck)
 
 
+@require_POST
+@mit_umsaetzen
+def umsatz_loeschen(request, pk):
+    """Einen Umsatz von Hand in den Papierkorb legen (z. B. eine doppelt gelistete Buchung)."""
+    eintrag = get_object_or_404(Umsatz, pk=pk)
+    try:
+        ablauf.loeschen_umsatz(eintrag, request.user)
+    except BankFehler as fehler:
+        messages.error(request, str(fehler))
+    else:
+        messages.success(request, "Der Umsatz liegt im Papierkorb. Nennt die Bank ihn beim "
+                         "nächsten Abruf noch, steht er danach wieder in der Liste.")  # fmt: skip
+    return redirect(_zurueck(request))
+
+
 @never_cache
 @mit_umsaetzen
 @rollen.recht_erforderlich("spenden.erfassen")

@@ -11,6 +11,7 @@ from collections import Counter
 from decimal import Decimal, InvalidOperation
 
 from django.core.cache import cache
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
@@ -228,20 +229,33 @@ def schluessel(konto: Bankkonto, datum, betrag, name, iban, zweck, nummer: int) 
 VORGEMERKT_TAGE = 7  # so weit liegen Vormerkung und Buchung höchstens auseinander
 
 
-def _vorgemerkte_entfernen(konto: Bankkonto, gelesen: set[str], kerne: list[tuple]) -> int:
+def _gleich(text: str) -> str:
+    """Zum Vergleichen: ohne Unterschiede in Leerzeichen, Zeilenwechseln und Großschreibung."""
+    return " ".join((text or "").split()).lower()
+
+
+def _vorgemerkte_entfernen(konto: Bankkonto, gelesen: set[str], kerne: list[tuple],
+                           ab: dt.date | None = None) -> int:  # fmt: skip
     """Räumt Umsätze weg, die früher als „vorgemerkt“ mit abgeholt wurden und inzwischen mit
     anderem Datum gebucht sind: Die Bank nennt sie im abgeholten Zeitraum nicht mehr, wohl aber
     dieselbe Buchung (Betrag, Name, IBAN, Verwendungszweck) höchstens ``VORGEMERKT_TAGE`` entfernt.
     Nur Unberührtes – nichts, was eine Spende ist, aufgeteilt oder von jemandem bearbeitet wurde –
-    und in den Papierkorb."""
+    und in den Papierkorb. ``ab``: Beginn des Abrufs (der abgeholte Zeitraum reicht mindestens so
+    weit zurück, auch wenn die Bank für die ersten Tage nichts nennt). Verglichen wird ohne
+    Unterschiede in Leerzeichen und Großschreibung – die Bank schreibt Vormerkung und Buchung nicht
+    immer zeichengleich. Auch Umsätze, deren Konto nach einem neuen Einrichten nicht mehr verknüpft
+    ist (gleicher Kontoname), zählen dazu."""
     if not kerne:
         return 0
-    reste = (Umsatz.objects.filter(konto=konto, datum__gte=min(k[0] for k in kerne),
-                                   spende__isnull=True, teile__isnull=True, bearbeitet_von="")
+    beginn = min([k[0] for k in kerne] + ([ab] if ab else []))
+    dieses = Q(konto=konto) | Q(konto__isnull=True, konto_name=str(konto)[:80])
+    reste = (Umsatz.objects.filter(dieses, datum__gte=beginn, spende__isnull=True,
+                                   teile__isnull=True, bearbeitet_von="")
              .exclude(stand=Umsatz.Stand.SPENDE).exclude(schluessel__in=gelesen))  # fmt: skip
     weg = [
         u for u in reste
-        if any(b == u.betrag and n[:200] == u.name and i[:34] == u.iban and z == u.zweck
+        if any(b == u.betrag and _gleich(n[:200]) == _gleich(u.name)
+               and _gleich(i[:34]) == _gleich(u.iban) and _gleich(z) == _gleich(u.zweck)
                and 0 < abs((d - u.datum).days) <= VORGEMERKT_TAGE for d, b, n, i, z in kerne)
     ]  # fmt: skip
     if weg:
@@ -254,7 +268,24 @@ def _vorgemerkte_entfernen(konto: Bankkonto, gelesen: set[str], kerne: list[tupl
     return len(weg)
 
 
-def einlesen(zugang: Bankzugang, ergebnis: dict) -> tuple[int, int]:
+def loeschen_umsatz(umsatz: Umsatz, benutzer) -> None:
+    """Einen einzelnen Umsatz von Hand in den Papierkorb legen – z. B. eine Buchung, die doppelt
+    in der Liste steht. Nicht, solange eine Spende, eine Aufteilung oder eine Zuordnung zu Personen
+    daran hängt."""
+    from apps.core import papierkorb
+
+    if umsatz.spende_id or umsatz.teile.exists() or umsatz.personalposten.exists():
+        raise BankFehler("An diesem Umsatz hängt eine Spende oder eine Zuordnung. Bitte erst die "
+                         "Zuordnung zurücknehmen.")  # fmt: skip
+    betrag = f"{umsatz.betrag:.2f} €".replace(".", ",")
+    papierkorb.loeschen(
+        benutzer, "Kontoumsatz",
+        f"Kontoumsatz vom {umsatz.datum:%d.%m.%Y}, {betrag}, {umsatz.name or umsatz.zweck[:60]}",
+        umsatz, recht="bank.umsaetze",
+    )  # fmt: skip
+
+
+def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> tuple[int, int]:
     """Legt die abgeholten Umsätze an; liefert ``(neu, schon vorhanden)``."""
     nur_eingaenge = BankEinstellungen.laden().nur_eingaenge
     neu = doppelt = 0
@@ -283,7 +314,7 @@ def einlesen(zugang: Bankzugang, ergebnis: dict) -> tuple[int, int]:
                           "stand": Umsatz.Stand.OFFEN if betrag > 0 else Umsatz.Stand.UEBERGANGEN},
             )  # fmt: skip
             neu, doppelt = neu + angelegt, doppelt + (not angelegt)
-        _vorgemerkte_entfernen(konto, gelesen, kerne)
+        _vorgemerkte_entfernen(konto, gelesen, kerne, ab)
         konto.letzter_abruf = heute
         saldo = ergebnis.get("salden", {}).get(konto.aq_id) or {}
         stand, vom = betrag_lesen(saldo.get("betrag", "")), datum_lesen(saldo.get("datum", ""))
@@ -311,7 +342,9 @@ def fortschreiben(zugang: Bankzugang) -> dict:
         sperre = f"bank-einlesen-{zugang.pk}"
         if cache.add(sperre, 1, timeout=300):  # zwei Fenster lesen nicht gleichzeitig ein
             try:
-                neu, doppelt = einlesen(zugang, s.get("ergebnis", {}))
+                abruf = laufender(zugang)
+                neu, doppelt = einlesen(zugang, s.get("ergebnis", {}),
+                                        abruf.ab if abruf else None)  # fmt: skip
                 dienst.auftrag("fertig", zugang.kennung)
                 _beenden(zugang, Abruf.Stand.EINGELESEN, neu=neu, doppelt=doppelt)
                 if neu:

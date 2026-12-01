@@ -122,7 +122,8 @@
           {% elif not u.eingang %}{# Ausgänge sind nie Spenden – nichts zu entscheiden #}
           {% elif u.stand == "offen" %}<button type="submit" name="stand" value="uebergangen" class="knopf knopf-zweitrangig knopf-klein" title="Dieser Eingang ist keine Spende (z. B. Erstattung, Rückzahlung) – aus den offenen nehmen">Keine Spende</button>
           {% elif not u.kategorie_id %}<button type="submit" name="stand" value="offen" class="knopf knopf-zweitrangig knopf-klein" title="„Keine Spende“ zurücknehmen: Der Eingang kommt zurück zu den offenen, z. B. weil er doch eine Spende ist.">Zurück zu „offen“</button>{% endif %}
-        </form>{% endif %}{% endif %}</td>
+        </form>{% endif %}{% endif %}
+          {% if not u.spende_id and not u.teile_anzahl and not u.personen %}<form method="post" action="{% url 'bank:umsatz_loeschen' u.pk %}" onsubmit="return confirm('Diesen Umsatz ({{ u.datum|date:"d.m.Y" }}, {{ u.betrag|floatformat:2 }} €) in den Papierkorb legen? Gedacht für Buchungen, die doppelt in der Liste stehen.')">{% csrf_token %}<input type="hidden" name="zurueck" value="{{ request.get_full_path }}"><button type="submit" class="link leise" title="Diesen Umsatz in den Papierkorb legen – z. B. wenn dieselbe Buchung doppelt in der Liste steht">löschen</button></form>{% endif %}</td>
       </tr>
     {% empty %}
       <tr><td colspan="8">Keine Umsätze gefunden.</td></tr>
