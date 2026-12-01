@@ -66,8 +66,9 @@
     {% csrf_token %}
     <p class="hinweis">Vorschläge aus dem Adressbuch, das Sicherste zuerst: gleiche IBAN, frühere Spende von diesem Konto, gleicher Name.</p>
     {% for a in vorschlaege %}
-    <div class="feld feld-haken"><label><input type="radio" name="adresse" value="{{ a.pk }}" required{% if forloop.first and vorschlaege|length == 1 %} checked{% endif %}> <strong>{{ a.name }}</strong>{% if a.ort %}, {{ a.strasse }}{% if a.strasse %}, {% endif %}{{ a.plz }} {{ a.ort }}{% endif %}
-      <span class="leise">– {{ a.grund }}{% if a.spenden_bisher %} · {{ a.spenden_bisher }} Spende{{ a.spenden_bisher|pluralize:"n" }} bisher{% else %} · noch keine Spende{% endif %}</span></label></div>
+    <div class="feld feld-haken"><label><input type="radio" name="adresse" value="{{ a.pk }}" required{% if forloop.first and vorschlaege|length == 1 %} checked{% endif %}> <strong>{{ a.voller_name }}</strong>{% if a.anschrift %}, {{ a.anschrift }}{% else %} <span class="leise">(keine Anschrift im Adressbuch)</span>{% endif %}
+      <span class="leise">– {{ a.grund }}{% if a.spenden_bisher %} · {{ a.spenden_bisher }} Spende{{ a.spenden_bisher|pluralize:"n" }} bisher{% else %} · noch keine Spende{% endif %}</span></label>
+      {% if titel_bank and not a.titel and a.art == "person" %}<div class="leise titel-hinweis">Laut Bank „{{ titel_bank }}“ – im Adressbuch steht kein Titel.{% if darf_anlegen %} <label><input type="checkbox" name="titel_{{ a.pk }}" value="{{ titel_bank }}"> „{{ titel_bank }}“ ins Adressbuch übernehmen</label>{% endif %}</div>{% endif %}</div>
     {% endfor %}
     <button type="submit" class="knopf">Als Spende übernehmen</button>
   </form>
@@ -85,7 +86,7 @@
   <form method="post" id="bank-treffer">
     {% csrf_token %}
     {% for a in treffer %}
-    <div class="feld feld-haken"><label><input type="radio" name="adresse" value="{{ a.pk }}" required> <strong>{{ a.name }}</strong>{% if a.ort %}, {{ a.plz }} {{ a.ort }}{% endif %}</label></div>
+    <div class="feld feld-haken"><label><input type="radio" name="adresse" value="{{ a.pk }}" required> <strong>{{ a.voller_name }}</strong>{% if a.anschrift %}, {{ a.anschrift }}{% endif %} <span class="leise">Nr. {{ a.nummer_anzeige }}</span></label></div>
     {% endfor %}
     <button type="submit" class="knopf">Als Spende übernehmen</button>
   </form>
