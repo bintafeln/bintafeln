@@ -27,7 +27,8 @@ from apps.core import papierkorb
 HOECHSTENS = 6  # so viele Adressen auf einmal
 SPENDEN_TAGE = 2
 # Felder, bei denen die Person wählt, welcher Wert gilt (in der Reihenfolge der Vorschau)
-FELDER = ("art", "organisation", "anrede", "titel", "vorname", "nachname", "geburtsdatum",
+FELDER = ("art", "organisation", "anrede", "titel", "vorname", "nachname", "anrede2", "vorname2",
+          "nachname2", "geburtsdatum",
           "ansprechperson", "strasse", "zusatz", "plz", "ort", "land", "telefon", "mobil", "email",
           "webseite", "einwilligung_post", "einwilligung_email", "veroeffentlichen",
           "nicht_zustellbar_seit")  # fmt: skip

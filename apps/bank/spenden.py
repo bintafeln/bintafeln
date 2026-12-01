@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from django.db import transaction
 from django.db.models import BooleanField, Case, Count, Exists, OuterRef, Q, Value, When
-from django.db.models.functions import Lower, Replace
+from django.db.models.functions import Concat, Lower, Replace
 from django.utils import timezone
 
 from apps.adressen.models import Adresse, iban_normal
@@ -91,7 +91,7 @@ def schreibweise(text: str) -> str:
     return text
 
 
-def _schreibweise_db(feld: str):
+def _schreibweise_db(feld):
     """Dieselbe Schreibweise in der Datenbank (für Filter auf Namen)."""
     ausdruck = Lower(feld)
     for alt, neu in _ERSATZ:
@@ -100,9 +100,14 @@ def _schreibweise_db(feld: str):
 
 
 def _mit_namen(adressen):
-    return adressen.annotate(n_org=_schreibweise_db("organisation"),
-                             n_vor=_schreibweise_db("vorname"),
-                             n_nach=_schreibweise_db("nachname"))  # fmt: skip
+    """Namen in der Vergleichs-Schreibweise; Vor- und Nachname der zweiten Person an der Adresse
+    (Ehepaar, Gemeinschaftskonto) zählen mit."""
+    return adressen.annotate(
+        n_org=_schreibweise_db("organisation"),
+        n_vor=_schreibweise_db(Concat("vorname", Value(" "), "vorname2")),
+        n_nach=_schreibweise_db("nachname"),
+        n_nach2=_schreibweise_db("nachname2"),
+    )
 
 
 def nach_namen(text: str, grenze: int = 10) -> list[Adresse]:
@@ -115,7 +120,8 @@ def nach_namen(text: str, grenze: int = 10) -> list[Adresse]:
     adressen = _mit_namen(Adresse.objects.all())
     for wort in woerter:
         adressen = adressen.filter(Q(n_org__contains=wort) | Q(n_vor__contains=wort)
-                                   | Q(n_nach__contains=wort))  # fmt: skip
+                                   | Q(n_nach__contains=wort)
+                                   | Q(n_nach2__contains=wort))  # fmt: skip
     return list(adressen[:grenze])
 
 
@@ -133,7 +139,7 @@ def nach_paar(text: str, grenze: int = 10) -> list[Adresse]:
         for wort in woerter:
             if wort != nachname:
                 vornamen |= Q(n_vor__contains=wort)
-        treffer |= Q(n_nach=nachname) & vornamen
+        treffer |= (Q(n_nach=nachname) | Q(n_nach2=nachname)) & vornamen
     return list(_mit_namen(Adresse.objects.filter(art=Adresse.Art.PERSON)).filter(treffer)[:grenze])
 
 

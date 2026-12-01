@@ -158,6 +158,30 @@ def briefanrede(anrede: str, vorname: str, nachname: str, organisation: bool) ->
     return "Sehr geehrte Damen und Herren,"
 
 
+def briefanrede_zwei(personen: list, familie: str = "") -> str:
+    """Briefanrede für zwei Personen an einer Adresse (``Adresse.personen``): „Sehr geehrte Frau
+    Mustermann, sehr geehrter Herr Mustermann,“ – ohne beide Anreden „Guten Tag Erika und Max
+    Mustermann,“. Mit „Eheleute“/„Familie“ wie bisher nach dem Nachnamen der ersten Person."""
+    if familie in ("Eheleute", "Familie") and personen[0][3] == personen[1][3]:
+        return f"Sehr geehrte {familie} {personen[0][3]},"
+    foermlich = {"Frau": "sehr geehrte Frau", "Herr": "sehr geehrter Herr"}
+    if all(p[0] in foermlich and p[3] for p in personen):
+        text = ", ".join(f"{foermlich[p[0]]} {p[3]}" for p in personen)
+        return text[0].upper() + text[1:] + ","
+    if personen[0][3] == personen[1][3]:
+        return f"Guten Tag {personen[0][2]} und {personen[1][2]} {personen[1][3]},"
+    return "Guten Tag " + " und ".join(f"{p[2]} {p[3]}".strip() for p in personen) + ","
+
+
+def anrede_du_zwei(personen: list) -> str:
+    """„Liebe Erika, lieber Max,“ – ohne beide Anreden „Hallo Erika und Max,“."""
+    lieb = {"Frau": "liebe", "Herr": "lieber"}
+    if all(p[0] in lieb for p in personen):
+        text = ", ".join(f"{lieb[p[0]]} {p[2]}" for p in personen)
+        return text[0].upper() + text[1:] + ","
+    return f"Hallo {personen[0][2]} und {personen[1][2]},"
+
+
 def anrede_du(anrede: str, vorname: str, nachname: str, organisation: bool) -> str:
     """Persönliche Anrede mit Vornamen: „Liebe Erika,“ / „Lieber Max,“ nach der Anrede.
 
@@ -194,9 +218,15 @@ def _aus_adresse(a, jahr: int, **mehr) -> Empfaenger:
 
     org = a.art == a.Art.ORGANISATION
     summe = a.spenden.filter(art=Spende.Art.GELD, datum__year=jahr).aggregate(s=Sum("betrag"))
-    werte = {
-        "anrede": briefanrede("" if org else a.anrede, a.vorname, a.nachname, org),
-        "anrede_du": anrede_du("" if org else a.anrede, a.vorname, a.nachname, org),
+    if a.hat_zweite:  # zwei Personen an einer Adresse: beide ansprechen
+        anreden = {"anrede": briefanrede_zwei(a.personen, a.anrede),
+                   "anrede_du": anrede_du_zwei(a.personen)}  # fmt: skip
+    else:
+        anreden = {
+            "anrede": briefanrede("" if org else a.anrede, a.vorname, a.nachname, org),
+            "anrede_du": anrede_du("" if org else a.anrede, a.vorname, a.nachname, org),
+        }
+    werte = anreden | {
         "name": a.name, "vorname": a.vorname, "nachname": a.nachname,
         "organisation": a.organisation, "spendensumme": _euro(summe["s"]),
     } | mehr  # fmt: skip

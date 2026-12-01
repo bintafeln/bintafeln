@@ -3,6 +3,7 @@ from django.db.models import Q
 
 from apps.adressen.models import Adresse, AdressKategorie, Bankverbindung
 from apps.core.auswahl import (
+    ANREDEN,
     ANREDEN_ADRESSE,
     SPENDEN_ABOS,
     SPENDER_ZAHLUNGSARTEN,
@@ -31,6 +32,7 @@ TITEL_WAHL = [("", "kein Titel"), *((t, t) for t in TITEL)]
 
 class AdresseForm(forms.ModelForm):
     anrede = forms.ChoiceField(label="Anrede", required=False)
+    anrede2 = forms.ChoiceField(label="Anrede der zweiten Person", required=False)
     titel = forms.ChoiceField(label="Titel", required=False)
     webseite = forms.URLField(label="Webseite", required=False, assume_scheme="https")
     kategorien = forms.ModelMultipleChoiceField(
@@ -68,6 +70,7 @@ class AdresseForm(forms.ModelForm):
 
     ABSCHNITTE = [
         ("Name", ["art", "organisation", "ansprechperson", "anrede", "titel", "vorname", "nachname",
+                  "anrede2", "vorname2", "nachname2", "zweite_zuerst",
                   "geburtsdatum", "kategorien"]),
         ("Anschrift und Kontakt", ["strasse", "zusatz", "plz", "ort", "land",
                                    "nicht_zustellbar_seit", "telefon", "mobil", "email",
@@ -82,6 +85,7 @@ class AdresseForm(forms.ModelForm):
         model = Adresse
         fields = [
             "art", "organisation", "ansprechperson", "anrede", "titel", "vorname", "nachname",
+            "anrede2", "vorname2", "nachname2", "zweite_zuerst",
             "geburtsdatum", "kategorien",
             "strasse", "zusatz", "plz", "ort", "land", "nicht_zustellbar_seit",
             "telefon", "mobil", "email", "email_weitere",
@@ -102,6 +106,14 @@ class AdresseForm(forms.ModelForm):
         self.fields["anrede"].choices = mit_vorhandenem(ANREDEN_ADRESSE, self.instance.anrede)
         self.fields["titel"].choices = mit_vorhandenem(TITEL_WAHL, self.instance.titel)
         self.fields["titel"].widget.attrs["data-zeigen-bei"] = "art=person"
+        # Zweite Person (Ehepaar, Gemeinschaftskonto): nur bei einer Person
+        self.fields["anrede2"].choices = mit_vorhandenem(ANREDEN, self.instance.anrede2)
+        for name in ("anrede2", "vorname2", "nachname2", "zweite_zuerst"):
+            self.fields[name].widget.attrs["data-zeigen-bei"] = "art=person"
+        self.fields["vorname2"].help_text = (
+            "Für Ehepaare und Gemeinschaftskonten: eine Adresse, eine Zuwendungsbestätigung, "
+            "beide Namen."
+        )
         # Organisation und Ansprechperson gibt es nur bei einer Organisation (zeigen_bei.js blendet
         # das ganze Feld samt Label ein/aus; ohne JavaScript bleibt alles sichtbar).
         for name in ("organisation", "ansprechperson"):
