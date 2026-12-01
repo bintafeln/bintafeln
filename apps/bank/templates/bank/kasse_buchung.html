@@ -6,11 +6,21 @@
   <h1>{% if umsatz %}Buchung ändern{% else %}Buchung eintragen{% endif %}</h1>
   <p><strong>{{ konto.bezeichnung }}</strong> · Konto ohne Bank{% if stand is not None %} · Stand heute {{ stand|floatformat:2 }} €{% endif %}</p>
   {% if umsatz %}<p class="hinweis">Eingetragen von {{ umsatz.eingetragen_von|default:"–" }}{% if umsatz.spende_id %}. An dieser Buchung hängt eine Spende: Datum und Betrag bleiben, wie sie sind{% endif %}.</p>{% endif %}
-  <form method="post">
+  <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {% include "includes/formular.html" %}
     <button type="submit" class="knopf">{% if umsatz %}Speichern{% else %}Eintragen{% endif %}</button>
     {% if not umsatz %}<button type="submit" name="weitere" value="1" class="knopf knopf-zweitrangig">Eintragen und weitere Buchung</button>{% endif %}
   </form>
+  {% if umsatz %}
+  <h2 id="belege">Belege</h2>
+  {% if belege %}
+  <ul>{% for b in belege %}
+    <li><a href="{% url 'bank:beleg' b.pk %}" target="_blank">Beleg {{ forloop.counter }} ansehen</a>
+      <span class="leise">{{ b.hochgeladen_am|date:"d.m.Y" }}{% if b.hochgeladen_von_name %}, {{ b.hochgeladen_von_name }}{% endif %}</span>
+      <form method="post" action="{% url 'bank:beleg_weg' b.pk %}" class="inline" onsubmit="return confirm('Diesen Beleg in den Papierkorb legen?')">{% csrf_token %}<button type="submit" class="link leise">entfernen</button></form></li>
+  {% endfor %}</ul>
+  {% else %}<p class="leise">Noch kein Beleg. Oben unter „Beleg“ ein Foto oder PDF wählen und speichern.</p>{% endif %}
+  {% endif %}
 </section>
 {% endblock %}

@@ -19,7 +19,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.bank.dienst import BankFehler
-from apps.bank.models import Bankkonto, Kategorie, Umsatz
+from apps.bank.models import Bankkonto, Beleg, Kategorie, Umsatz
 
 NULL = Decimal("0.00")
 
@@ -248,3 +248,34 @@ def entfernen(konto: Bankkonto, benutzer) -> None:
         raise BankFehler("In diesem Konto stehen Buchungen; es lässt sich nicht löschen.")
     papierkorb.loeschen(benutzer, "Konto ohne Bank", f"Konto ohne Bank „{konto}“", konto,
                         recht="bank.kasse")  # fmt: skip
+
+
+# --- Belege (ADR 0205) -----------------------------------------------------------------------
+
+BELEG_MB = 10
+BELEGE_HOECHSTENS = 10  # je Buchung
+
+
+def beleg_ablegen(umsatz: Umsatz, datei, wer: str) -> Beleg:
+    """Legt ein Foto oder PDF als Beleg an eine von Hand eingetragene Buchung."""
+    from apps.core import privatdateien
+
+    if not umsatz.von_hand:
+        raise BankFehler("Belege gibt es nur zu von Hand eingetragenen Buchungen.")
+    if umsatz.belege.count() >= BELEGE_HOECHSTENS:
+        raise BankFehler(f"An einer Buchung hängen höchstens {BELEGE_HOECHSTENS} Belege.")
+    try:
+        name = privatdateien.speichern(Beleg.ORDNER, datei, max_mb=BELEG_MB)
+    except privatdateien.DateiFehler as grund:
+        raise BankFehler(str(grund)) from grund
+    return Beleg.objects.create(umsatz=umsatz, datei=name, datei_typ=datei.content_type,
+                                hochgeladen_von_name=wer[:150])  # fmt: skip
+
+
+def beleg_entfernen(beleg: Beleg, benutzer) -> None:
+    from apps.core import papierkorb
+
+    u = beleg.umsatz
+    papierkorb.loeschen(benutzer, "Beleg zur Buchung",
+                        f"Beleg zur Buchung vom {u.datum:%d.%m.%Y}, {u.name or u.zweck[:60]}",
+                        beleg, recht="bank.kasse")  # fmt: skip

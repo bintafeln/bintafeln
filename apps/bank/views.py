@@ -46,6 +46,7 @@ from apps.bank.models import (
     BankEinstellungen,
     Bankkonto,
     Bankzugang,
+    Beleg,
     Kategorie,
     Sammelteil,
     Umsatz,
@@ -390,7 +391,11 @@ def umsaetze(request):
         for p in Personalposten.objects.filter(umsatz__in=[u.pk for u in seite]).select_related(
                 "person"):  # fmt: skip
             posten.setdefault(p.umsatz_id, []).append(p)
+    belege: dict[int, list] = {}
+    for b in Beleg.objects.filter(umsatz__in=[u.pk for u in seite]):
+        belege.setdefault(b.umsatz_id, []).append(b)
     for u in seite:
+        u.beleg_liste = belege.get(u.pk, [])
         u.personen = posten.get(u.pk, [])
         u.teile_anzahl = teile.get(u.pk, 0)
         u.sammel = darf_sammel and (u.teile_anzahl or sammel.anzahl(u))
@@ -486,12 +491,17 @@ def _buchung_speichern(request, form, konto, umsatz=None) -> bool:
                d["kategorie"], d["umbuchung"])  # fmt: skip
     try:
         if umsatz is None:
-            kasse.buchen(konto, *angaben)
+            umsatz = kasse.buchen(konto, *angaben)
         else:
             kasse.aendern(umsatz, *angaben)
     except BankFehler as fehler:
         form.add_error(None, str(fehler))
         return False
+    if d.get("beleg"):
+        try:
+            kasse.beleg_ablegen(umsatz, d["beleg"], _wer(request))
+        except BankFehler as fehler:  # die Buchung steht; nur der Beleg fehlt
+            messages.warning(request, f"Der Beleg wurde nicht abgelegt: {fehler}")
     return True
 
 
@@ -501,7 +511,7 @@ def _buchung_speichern(request, form, konto, umsatz=None) -> bool:
 def kasse_buchung(request, pk):
     """Eine Buchung von Hand in ein Konto ohne Bank eintragen."""
     konto = _kasse(pk)
-    form = BuchungForm(request.POST or None)
+    form = BuchungForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid() and _buchung_speichern(request, form, konto):
         messages.success(request, "Buchung eingetragen.")
         if "weitere" in request.POST:
@@ -519,14 +529,48 @@ def kasse_buchung_aendern(request, pk):
     """Eine von Hand eingetragene Buchung ändern (abgerufene Bankumsätze nie)."""
     eintrag = get_object_or_404(Umsatz, pk=pk, von_hand=True, konto__zugang__isnull=True,
                                 konto__isnull=False)  # fmt: skip
-    form = BuchungForm(request.POST or None, umsatz=eintrag)
+    form = BuchungForm(request.POST or None, request.FILES or None, umsatz=eintrag)
     if (request.method == "POST" and form.is_valid()
             and _buchung_speichern(request, form, eintrag.konto, eintrag)):  # fmt: skip
         messages.success(request, "Buchung geändert.")
         return redirect(_zur_kasse(eintrag.konto))
     return render(request, "bank/kasse_buchung.html", {
-        "konto": eintrag.konto, "form": form, "umsatz": eintrag,
+        "konto": eintrag.konto, "form": form, "umsatz": eintrag, "belege": eintrag.belege.all(),
     })  # fmt: skip
+
+
+@never_cache
+@mit_umsaetzen
+def beleg(request, pk):
+    """Einen Beleg ansehen – wer die Kontoumsätze sieht, sieht auch die Belege."""
+    from django.http import Http404
+
+    from apps.core import privatdateien
+
+    eintrag = get_object_or_404(Beleg.objects.select_related("umsatz"), pk=pk)
+    inhalt = privatdateien.lesen(Beleg.ORDNER, eintrag.datei)
+    if inhalt is None:
+        raise Http404("Keine lesbare Datei.")
+    endung = {"application/pdf": "pdf", "image/png": "png", "image/webp": "webp"}.get(
+        eintrag.datei_typ, "jpg"
+    )
+    antwort = HttpResponse(inhalt, content_type=eintrag.datei_typ or "application/octet-stream")
+    antwort["Content-Disposition"] = (
+        f'inline; filename="beleg-{eintrag.umsatz.datum:%Y-%m-%d}-{eintrag.pk}.{endung}"'
+    )
+    antwort["X-Content-Type-Options"] = "nosniff"
+    return antwort
+
+
+@require_POST
+@mit_umsaetzen
+@mit_kasse
+def beleg_weg(request, pk):
+    eintrag = get_object_or_404(Beleg.objects.select_related("umsatz"), pk=pk)
+    umsatz_pk = eintrag.umsatz_id
+    kasse.beleg_entfernen(eintrag, request.user)
+    messages.success(request, "Der Beleg liegt im Papierkorb.")
+    return redirect("bank:kasse_buchung_aendern", pk=umsatz_pk)
 
 
 @never_cache
