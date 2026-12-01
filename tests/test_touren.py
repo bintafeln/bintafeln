@@ -306,20 +306,28 @@ def test_ausgabestelle_station_und_adressbuch_bleiben_gleich():
         "mitte@example.org",
         "Frau Probe",
     )
-    adresse.organisation = "Ausgabe Mitte am Ring"
+    # der Name im Adressbuch (z. B. der Verein, eingelesen aus einem anderen Programm) benennt die
+    # Ausgabestelle nicht um – die heißt, wie sie unter Einstellungen heißt
+    adresse.organisation = "Musterstädter Tafel e. V."
     adresse.save()
     stelle.refresh_from_db()
     s.refresh_from_db()
-    assert (stelle.ort, stelle.email, stelle.name) == (
-        "Neustadt", "mitte@example.org", "Ausgabe Mitte am Ring"
-    )  # fmt: skip
-    assert (s.ort, s.email, s.name) == ("Neustadt", "mitte@example.org", "Ausgabe Mitte am Ring")
+    adresse.refresh_from_db()
+    assert (stelle.ort, stelle.email, stelle.name) == ("Neustadt", "mitte@example.org",
+                                                       "Ausgabe Mitte")  # fmt: skip
+    assert (s.ort, s.email, s.name) == ("Neustadt", "mitte@example.org", "Ausgabe Mitte")
+    assert adresse.organisation == "Musterstädter Tafel e. V."  # im Adressbuch bleibt er
     assert s.ansprechpartner == "Frau Probe"  # steht nur an der Station
-    # ein Name, den eine andere Ausgabestelle trägt, wird nicht übernommen
-    adresse.organisation, adresse.plz = "ausgabe nord", "54321"
+    adresse.plz = "54321"
     adresse.save()
     stelle.refresh_from_db()
-    assert stelle.name == "Ausgabe Mitte am Ring" and stelle.plz == "54321"
+    assert stelle.name == "Ausgabe Mitte" and stelle.plz == "54321"
+    # umbenennen geht nur an der Ausgabestelle selbst; Station und Adressbuch folgen
+    stelle.name = "Ausgabe Mitte am Ring"
+    stelle.save()
+    s.refresh_from_db()
+    adresse.refresh_from_db()
+    assert s.name == adresse.organisation == "Ausgabe Mitte am Ring"
 
 
 # --- Seiten ------------------------------------------------------------------------------------

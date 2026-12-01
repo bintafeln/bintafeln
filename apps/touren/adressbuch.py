@@ -210,14 +210,10 @@ def nach_speichern(sender, instance, raw=False, **kwargs):
 
 
 def _zur_ausgabestelle(stelle, werte: dict) -> None:
-    """Schreibt im Adressbuch geänderte Angaben in die Ausgabestelle. Ein Name, den schon eine
-    andere Ausgabestelle trägt oder der dort nicht hineinpasst, wird nicht übernommen."""
-    if "name" in werte:
-        name = werte["name"].strip()
-        zu_lang = len(name) > stelle._meta.get_field("name").max_length
-        vergeben = type(stelle).objects.filter(name__iexact=name).exclude(pk=stelle.pk).exists()
-        if zu_lang or vergeben:
-            del werte["name"]
+    """Schreibt im Adressbuch geänderte Angaben in die Ausgabestelle – nie den Namen: Wie eine
+    Ausgabestelle heißt, entscheidet nur „Einstellungen → Ausgabe → Ausgabestellen“. Im Adressbuch
+    darf derselbe Ort anders heißen (z. B. der Name des Vereins für Briefe)."""
+    werte.pop("name", None)
     anders = {f: w for f, w in werte.items() if (getattr(stelle, f) or "") != w}
     if not anders:
         return
