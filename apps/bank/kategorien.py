@@ -1,10 +1,11 @@
 """Kategorien der Kontoumsätze (ADR 0195): wofür ein Umsatz war – Einkäufe, Gehälter,
 Versicherung … –, damit er sich leichter finden und zusammenzählen lässt.
 
-Eine Kategorie setzt ein Mensch; sie gilt sofort auch für alle weiteren Umsätze vom selben Konto
-ohne Kategorie (``gleiche_setzen()``). bintafeln lernt daraus: Ein neuer Umsatz vom selben Konto
-(IBAN) und in dieselbe Richtung bekommt beim Abruf die Kategorie des letzten eingeordneten
-(``kategorie_gelernt``), sichtbar und jederzeit änderbar.
+Eine Kategorie setzt ein Mensch; sie gilt sofort auch für alle weiteren Umsätze mit demselben
+Empfänger bzw. Auftraggeber ohne Kategorie (``gleiche_setzen()``). bintafeln lernt daraus: Ein
+neuer Umsatz mit demselben Namen und in dieselbe Richtung bekommt beim Abruf die Kategorie des
+letzten eingeordneten (``kategorie_gelernt``), sichtbar und jederzeit änderbar. Nicht an der IBAN:
+Über dasselbe Konto laufen auch Umbuchungen und Parallelbuchungen.
 """
 
 from django.db.models import Q, Sum
@@ -25,17 +26,28 @@ def _richtung(umsatz: Umsatz) -> Q:
     return Q(betrag__gt=0) if umsatz.betrag > 0 else Q(betrag__lt=0)
 
 
+def _empfaenger(umsatz: Umsatz) -> str:
+    """Der Empfänger bzw. Auftraggeber laut Bank, ohne Unterschiede bei Groß-/Kleinschreibung und
+    Leerzeichen – daran hängt die Kategorie, nicht an der IBAN: Dieselbe Krankenkasse, derselbe
+    Laden ist fast immer dieselbe Kategorie, ein Konto dagegen nimmt auch Umbuchungen u. Ä. auf."""
+    return " ".join((umsatz.name or "").split())
+
+
+def _nicht_zu_lernen(umsatz: Umsatz) -> bool:
+    """Ohne Namen oder bei Umbuchungen zwischen eigenen Konten wird nichts übertragen."""
+    from apps.bank import spenden
+
+    return not _empfaenger(umsatz) or spenden.umbuchung(umsatz)
+
+
 def gleiche(umsatz: Umsatz):
-    """Andere Umsätze ohne Kategorie vom selben Konto (IBAN, sonst gleicher Name) und in dieselbe
-    Richtung – Kandidaten für „alle ebenso einordnen“."""
-    if umsatz.iban:
-        q = Q(iban=umsatz.iban)
-    elif umsatz.name.strip():
-        q = Q(iban="", name__iexact=umsatz.name.strip())
-    else:
+    """Andere Umsätze ohne Kategorie mit demselben Empfänger bzw. Auftraggeber und in dieselbe
+    Richtung – sie bekommen dieselbe Kategorie."""
+    if _nicht_zu_lernen(umsatz):
         return Umsatz.objects.none()
     # Eingänge mit „Spende“ im Verwendungszweck nie mit einordnen – über die entscheidet ein Mensch
-    return (Umsatz.objects.filter(q, _richtung(umsatz), kategorie__isnull=True)
+    return (Umsatz.objects.filter(_richtung(umsatz), name__iexact=_empfaenger(umsatz),
+                                  kategorie__isnull=True)
             .exclude(pk=umsatz.pk).exclude(betrag__gt=0, zweck__icontains="spende"))  # fmt: skip
 
 
@@ -68,12 +80,14 @@ def gleiche_setzen(umsatz: Umsatz, wer: str) -> int:
 
 def lernen(umsaetze) -> int:
     """Gibt neuen Umsätzen ohne Kategorie die Kategorie des letzten eingeordneten Umsatzes vom
-    selben Konto in dieselbe Richtung (z. B. jeden Monat dieselbe Miete, dieselbe Erstattung).
+    selben Empfänger in dieselbe Richtung (z. B. jeden Monat dieselbe Miete, dieselbe Erstattung).
     Damit gelten sie als erledigt – außer ein Eingang trägt „Spende“ im Verwendungszweck: Der
     bleibt offen, damit keine Spende übersehen wird."""
     anzahl = 0
-    for umsatz in umsaetze.filter(kategorie__isnull=True).exclude(iban=""):
-        vorbild = (Umsatz.objects.filter(_richtung(umsatz), iban=umsatz.iban,
+    for umsatz in umsaetze.filter(kategorie__isnull=True).exclude(name=""):
+        if _nicht_zu_lernen(umsatz):
+            continue
+        vorbild = (Umsatz.objects.filter(_richtung(umsatz), name__iexact=_empfaenger(umsatz),
                                          kategorie__isnull=False)
                    .exclude(pk=umsatz.pk).order_by("-datum", "-pk").first())  # fmt: skip
         if vorbild is None:

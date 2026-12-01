@@ -1547,7 +1547,7 @@ def test_einordnen_filtern_summen_und_csv(kasse, buchungen):
     assert werke.kategorie == strom and werke.stand == "uebergangen"  # keine Spende mehr offen
     # gilt gleich für die weiteren vom selben Konto in dieselbe Richtung (ohne Nachfrage)
     html = kasse.get(seite, {"stand": "alle"}).content.decode()
-    assert "Auch 1 weiterer Umsatz vom selben Konto als „Strom, Gas, Wasser“" in html
+    assert "Auch 1 weiterer Umsatz mit demselben Empfänger als „Strom, Gas, Wasser“" in html
     weitere.refresh_from_db()
     andere_richtung.refresh_from_db()
     assert weitere.kategorie == strom and andere_richtung.kategorie is None
@@ -1583,23 +1583,29 @@ def test_kategorie_wird_beim_abruf_gelernt(kasse, bank):
     kasse.get(seite)
     ausgang = Umsatz.objects.get(betrag__lt=0)
     kategorien.setzen(ausgang, _kategorie("Strom, Gas, Wasser"), "karla")
-    # ein späterer Ausgang vom selben Konto bekommt die Kategorie vorgeschlagen
+    # ein späterer Ausgang an denselben Empfänger (gleicher Name, Groß-/Kleinschreibung egal)
+    # bekommt die Kategorie – auch von einem anderen Konto
     spaeter = Umsatz.objects.create(
         schluessel="spaeter",
         konto=ausgang.konto,
         iban="DE11",
         datum=ausgang.datum,
         betrag=Decimal("-50.00"),
-        name="X",
+        name=ausgang.name.upper(),
     )
-    Umsatz.objects.filter(pk=ausgang.pk).update(iban="DE11")
-    assert kategorien.lernen(Umsatz.objects.filter(pk=spaeter.pk)) == 1
+    anderer = Umsatz.objects.create(schluessel="anders", iban=ausgang.iban, datum=ausgang.datum,
+                                    betrag=Decimal("-7.00"), name="Ganz Anderer")  # fmt: skip
+    assert kategorien.lernen(Umsatz.objects.filter(pk__in=[spaeter.pk, anderer.pk])) == 1
     spaeter.refresh_from_db()
     assert spaeter.kategorie.name == "Strom, Gas, Wasser" and spaeter.kategorie_gelernt
     assert spaeter.stand == "uebergangen"
-    # ein Eingang vom selben Konto lernt nichts aus einem Ausgang und bleibt offen
+    # ein Eingang vom selben Empfänger lernt nichts aus einem Ausgang und bleibt offen
     gutschrift = Umsatz.objects.create(
-        schluessel="gut", iban="DE11", datum=ausgang.datum, betrag=Decimal("5.00"), name="X"
+        schluessel="gut",
+        iban="DE11",
+        datum=ausgang.datum,
+        betrag=Decimal("5.00"),
+        name=ausgang.name,
     )
     assert kategorien.lernen(Umsatz.objects.filter(pk=gutschrift.pk)) == 0
     html = kasse.get(reverse("bank:umsaetze"), {"stand": "alle"}).content.decode()

@@ -399,11 +399,11 @@ def kategorie_setzen(request, pk):
         return redirect(_zurueck(request))
     kategorien.setzen(eintrag, kategorie, _wer(request))
     if kategorie is not None:
-        # gilt gleich für alle weiteren vom selben Konto ohne Kategorie – ändern geht jederzeit
+        # gilt gleich für alle weiteren mit demselben Empfänger ohne Kategorie (änderbar)
         anzahl = kategorien.gleiche_setzen(eintrag, _wer(request))
         if anzahl:
             messages.success(request, f"Auch {anzahl} weitere{'r' if anzahl == 1 else ''} "
-                             f"Umsatz{'' if anzahl == 1 else 'e'} vom selben Konto als "
+                             f"Umsatz{'' if anzahl == 1 else 'e'} mit demselben Empfänger als "
                              f"„{kategorie}“ eingeordnet; künftige bekommen sie beim Abruf von "
                              "selbst.")  # fmt: skip
     return redirect(_zurueck(request))
