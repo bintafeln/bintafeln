@@ -19,6 +19,8 @@
     <h2 class="abschnitt-titel">2. Empfänger</h2>
     <div class="formular-raster">
       {% with feld=form.quelle %}{% include "includes/feld.html" %}{% endwith %}
+      <div data-zeigen-bei="quelle=ohne">{% with feld=form.exemplare %}{% include "includes/feld.html" %}{% endwith %}
+        <p class="hinweis">Der Brief hat keine Anschrift; als Anrede steht „Sehr geehrte Damen und Herren,“ (persönliche Form: „Hallo,“). Platzhalter zur Person bleiben leer.</p></div>
       <div data-zeigen-bei="quelle=spender">{% with feld=form.mindestbetrag %}{% include "includes/feld.html" %}{% endwith %}</div>
       <div data-zeigen-bei="quelle=mitglieder">{% with feld=form.mitgliedsarten %}{% include "includes/feld.html" %}{% endwith %}</div>
       {% if form.nur_offen %}<div data-zeigen-bei="quelle=mitglieder">{% with feld=form.nur_offen %}{% include "includes/feld.html" %}{% endwith %}</div>{% endif %}

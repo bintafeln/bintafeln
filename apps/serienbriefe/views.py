@@ -154,7 +154,7 @@ def _auswahl_kennung(d: dict) -> str:
     teile = []
     for name in ("quelle", "versandart", "jahr", "nur_einwilligung",
                  "mindestbetrag", "mitgliedsarten", "nur_offen", "kundengruppen",
-                 "liste_ids"):  # fmt: skip
+                 "liste_ids", "exemplare"):  # fmt: skip
         wert = d.get(name)
         if hasattr(wert, "values_list"):
             wert = sorted(wert.values_list("pk", flat=True))
@@ -192,8 +192,11 @@ def erstellen(request):
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         d["liste_ids"] = liste_ids if "liste" in d["quelle"] else []
-        alle = emp.zusammen(d["quelle"], d, request.user)
-        erreichbar, ohne = emp.aufteilen(alle, d["versandart"])
+        if emp.OHNE in d["quelle"]:  # allgemeiner Brief: keine Anschrift nötig
+            erreichbar, ohne = emp.ohne_empfaenger(d.get("exemplare") or 1), []
+        else:
+            alle = emp.zusammen(d["quelle"], d, request.user)
+            erreichbar, ohne = emp.aufteilen(alle, d["versandart"])
         # Einzelne Empfänger abgehakt? Gilt nur, solange die Auswahl darüber dieselbe ist –
         # sonst wären nach einem anderen Filter alle neu Dazugekommenen stillschweigend aus.
         kennung = _auswahl_kennung(d)

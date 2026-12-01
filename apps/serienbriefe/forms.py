@@ -64,6 +64,12 @@ class AuswahlForm(forms.Form):
         "einmal.",
         error_messages={"required": "Bitte mindestens eine Gruppe oder Kategorie anhaken."},
     )  # fmt: skip
+    exemplare = forms.IntegerField(
+        label="Exemplare", initial=1, min_value=1, max_value=empfaenger.EXEMPLARE_HOECHSTENS,
+        required=False,
+        help_text="So oft steht der Brief im PDF. Mit 1 drucken Sie die gewünschte Zahl einfach "
+        "im Druckdialog.",
+    )  # fmt: skip
     versandart = forms.ChoiceField(label="Versand", choices=Versand.Art.choices,
                                    widget=forms.RadioSelect, initial=Versand.Art.BRIEF)  # fmt: skip
     jahr = forms.TypedChoiceField(
@@ -107,3 +113,15 @@ class AuswahlForm(forms.Form):
             self.fields[
                 "jahr"
             ].help_text = "Für Spender und die Platzhalter {spendensumme}, {jahr}."
+
+    def clean(self):
+        daten = super().clean()
+        quelle = daten.get("quelle") or []
+        if empfaenger.OHNE in quelle:  # der allgemeine Brief steht für sich und wird gedruckt
+            if len(quelle) > 1:
+                self.add_error("quelle", "„Ohne Empfänger“ lässt sich nicht mit Gruppen oder "
+                               "Kategorien verbinden – bitte nur das eine anhaken.")  # fmt: skip
+            if daten.get("versandart") == Versand.Art.EMAIL:
+                self.add_error("versandart", "Ein Brief ohne Empfänger lässt sich nur drucken, "
+                               "nicht per E-Mail senden.")  # fmt: skip
+        return daten

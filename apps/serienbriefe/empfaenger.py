@@ -34,6 +34,10 @@ LISTE_HOECHSTENS = 2000
 # seiner Stelle jede Adresskategorie einzeln als „kat:<pk>“.
 GRUPPEN = ("mitglieder", "ehrenamtliche", "angestellte", "ehemalige", "spender", "kunden")
 KATEGORIE = "kat:"
+# Allgemeiner Brief ohne Empfänger: keine Anschrift, neutrale Anrede, zum mehrfachen Ausdrucken
+OHNE = "ohne"
+OHNE_TITEL = "Ohne Empfänger – allgemeiner Brief zum Ausdrucken"
+EXEMPLARE_HOECHSTENS = 500
 # Adresskategorien, die genauso heißen wie eine feste Gruppe, stehen nicht noch einmal zur Wahl
 DOPPELT = {"mitglieder", "spender"}
 
@@ -45,7 +49,8 @@ def wahl(kunden: bool = False, liste: int = 0) -> list[tuple[str, str]]:
     from apps.adressen.models import AdressKategorie
 
     namen = dict(QUELLEN)
-    erg = [(g, namen[g]) for g in GRUPPEN if g != "kunden" or kunden]
+    erg = [(OHNE, OHNE_TITEL)]
+    erg += [(g, namen[g]) for g in GRUPPEN if g != "kunden" or kunden]
     if liste:
         erg.append(("liste", f"{namen['liste']} ({liste} Adresse{'' if liste == 1 else 'n'})"))
     erg += [
@@ -54,6 +59,15 @@ def wahl(kunden: bool = False, liste: int = 0) -> list[tuple[str, str]]:
         if k.name.strip().lower() not in DOPPELT
     ]
     return erg
+
+
+def ohne_empfaenger(exemplare: int = 1) -> list["Empfaenger"]:
+    """Der allgemeine Brief: je Exemplar ein „Empfänger“ ohne Anschrift und ohne Namen, mit der
+    neutralen Anrede. Alle Platzhalter zur Person bleiben leer."""
+    anzahl = max(1, min(int(exemplare or 1), EXEMPLARE_HOECHSTENS))
+    werte = {"anrede": "Sehr geehrte Damen und Herren,", "anrede_du": "Hallo,"}
+    return [Empfaenger(f"{OHNE}:{i}", f"Exemplar {i}", [], "", dict(werte))
+            for i in range(1, anzahl + 1)]  # fmt: skip
 
 
 def zusammen(gewaehlt: list[str], d: dict, benutzer=None) -> list["Empfaenger"]:
