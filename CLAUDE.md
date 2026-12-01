@@ -277,6 +277,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
 - Datumsfelder immer TT.MM.JJJJ: im Formular `DatumEingabe` (`apps/konten/forms.py`); ein
   einfaches `<input type="date">` stellt `static/js/datum.js` selbst um (Textfeld TT.MM.JJJJ, das
   versteckte Feld mit dem Namen schickt weiter JJJJ-MM-TT). Öffentliche Seiten binden `datum.js` ein.
+  Getipptes großzügig lesen (ADR 0198): `apps/core/datumstext.py` (`lesen()`, `deutsch()`, auch in
+  `DatumEingabe.value_from_datadict`) und dieselbe Regel in `datum.js` (`ausDeutsch()`, beim Verlassen).
 - Nach dem Absenden eines Formulars an dieselbe Seite bleibt die Position (`static/js/position.js`);
   Knöpfe, deren Ergebnis weiter unten erscheint (Vorschau, Prüfen), bekommen `data-ziel="<id>"`.
   PDFs in einem neuen Fenster öffnen per Link oder GET-Formular mit `target="_blank"`

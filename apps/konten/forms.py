@@ -272,6 +272,13 @@ class DatumEingabe(forms.DateInput):
             basis.update(attrs)
         super().__init__(attrs=basis, format="%d.%m.%Y", **kwargs)
 
+    def value_from_datadict(self, data, files, name):
+        # „30062026“, „30.06.26“ usw. wie „30.06.2026“ annehmen (ADR 0198)
+        from apps.core import datumstext
+
+        wert = super().value_from_datadict(data, files, name)
+        return datumstext.deutsch(wert) if isinstance(wert, str) and wert.strip() else wert
+
 
 class StammdatenForm(forms.ModelForm):
     """Feste Werte und registrierte Mitarbeitende immer als Auswahl, nie als Freitext."""

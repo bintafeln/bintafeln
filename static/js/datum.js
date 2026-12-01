@@ -11,12 +11,35 @@
 (function () {
   "use strict";
 
+  // Großzügig lesen (ADR 0198, dieselbe Regel wie apps/core/datumstext.py): „30.06.2026“,
+  // „30062026“, „30.06.26“, „300626“, „30.6.26“, „30/06/2026“, „30-06-2026“, „30 06 2026“.
+  // Zweistellige Jahre bis heute + 20 Jahre als 20xx, sonst 19xx („15.03.80“ = 1980).
+  function jahr(zwei) {
+    var j = 2000 + zwei;
+    return j <= new Date().getFullYear() + 20 ? j : j - 100;
+  }
   function ausDeutsch(text) {
-    var iso = /^\s*(\d{4})-(\d{2})-(\d{2})\s*$/.exec(text || "");  // auch so getippt
-    if (iso) return iso[1] + "-" + iso[2] + "-" + iso[3];
-    var m = /^\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*$/.exec(text || "");
-    if (!m) return "";
-    return m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+    text = String(text || "").trim().replace(/\s+/g, " ");
+    var t, mo, j, m;
+    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text))) {
+      j = +m[1]; mo = +m[2]; t = +m[3];
+    } else if ((m = /^(\d{1,2})[.\-/ ]+(\d{1,2})[.\-/ ]+(\d{2}|\d{4})\.?$/.exec(text))) {
+      t = +m[1]; mo = +m[2]; j = m[3].length === 2 ? jahr(+m[3]) : +m[3];
+    } else if (/^\d{6}$|^\d{8}$/.test(text)) {
+      t = +text.slice(0, 2); mo = +text.slice(2, 4);
+      j = text.length === 6 ? jahr(+text.slice(4)) : +text.slice(4);
+    } else {
+      return "";
+    }
+    var d = new Date(j, mo - 1, t);
+    if (d.getFullYear() !== j || d.getMonth() !== mo - 1 || d.getDate() !== t) return "";
+    return String(j).padStart(4, "0") + "-" + String(mo).padStart(2, "0") + "-" +
+      String(t).padStart(2, "0");
+  }
+  // Beim Verlassen eines Datumsfelds die übliche Schreibweise TT.MM.JJJJ einsetzen
+  function aufraeumen(feld) {
+    var iso = ausDeutsch(feld.value);
+    if (iso && nachDeutsch(iso) !== feld.value) feld.value = nachDeutsch(iso);
   }
   function nachDeutsch(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
@@ -128,6 +151,7 @@
       alt.dispatchEvent(new Event("input", { bubbles: true }));
     });
     feld.addEventListener("change", function () {
+      aufraeumen(feld);
       uebertragen();
       if (!feld.validationMessage) alt.dispatchEvent(new Event("change", { bubbles: true }));
     });
@@ -137,6 +161,18 @@
     (wurzel || document).querySelectorAll('input[type="date"]').forEach(umstellen);
     (wurzel || document).querySelectorAll("input[data-datum]").forEach(ausstatten);
   }
+
+  // Getipptes Datum vor allen anderen Skripten (Autosave, htmx, „Bis“-Feld) in die übliche
+  // Schreibweise bringen – deshalb in der Capture-Phase.
+  document.addEventListener("change", function (e) {
+    var f = e.target;
+    if (f.matches && f.matches("input[data-datum]")) aufraeumen(f);
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    // Enter schickt das Formular ab, ohne dass vorher „change“ kommt
+    var f = e.target;
+    if (e.key === "Enter" && f.matches && f.matches("input[data-datum], input.datum")) aufraeumen(f);
+  }, true);
 
   // Verhalten über Delegation, damit es auch für später eingefügte Felder gilt (htmx, neue Zeilen).
   function teile(element) {
