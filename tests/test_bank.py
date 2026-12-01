@@ -1640,7 +1640,11 @@ def test_spenden_auswaehlen_vorbelegung(kasse, stammspender, recht_geben):
     assert nach[zweifel.pk].vorwahl != auswahl.NEU and not nach[zweifel.pk].angehakt
     seite = reverse("bank:spenden_auswaehlen")
     html = kasse.get(seite).content.decode()
-    assert "Neu anlegen: Paula Neumann" in html and html.count('name="umsatz"') == 3
+    assert (
+        "<strong>Neu anlegen:</strong> Paula Neumann" in html and html.count('name="umsatz"') == 3
+    )
+    # mehrere mögliche Spender: zum Antippen statt eines Auswahlmenüs
+    assert f'name="spender_{zweifel.pk}" value="' in html and 'type="radio"' in html
     assert "„Spende“ im Verwendungszweck" in kasse.get(reverse("bank:hinweise")).content.decode()
     # übernehmen: der Zweifelsfall bleibt ohne Haken offen
     antwort = kasse.post(seite, {
