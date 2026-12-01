@@ -2617,10 +2617,17 @@ def test_kontoumsaetze_suchen_und_filtern_sofort(angemeldet, admin):
     # die Hinweise auf eindeutige/doppelte Spenden kommen nach; die Anzeige „Prüfe …“ verschwindet
     expect(seite.locator(".bank-laedt")).to_have_count(0)
     expect(seite.locator("#bank-hinweise")).to_have_count(1)
+    # „Erneut prüfen“ lädt die Hinweise neu, ohne die Seite zu verlassen
+    seite.locator("#bank-erneut-pruefen").click()
+    expect(seite.locator("#bank-erneut-pruefen")).to_have_count(1)
+    expect(seite.locator(".htmx-request")).to_have_count(0)
     seite.locator("#q").press_sequentially("7", delay=50)  # ein Zeichen genügt (Betrag)
     expect(ergebnis).not_to_contain_text("Erika Beispiel")
     expect(ergebnis).to_contain_text("Max Probe")
-    seite.goto("/bank/")
+    seite.goto("/bank/")  # die Suche ist gemerkt
+    expect(seite.locator("#q")).to_have_value("7")
+    seite.goto("/bank/?filter=zuruecksetzen")
+    expect(seite.locator("#q")).to_have_value("")
     von = seite.locator("#von")
     von.fill((heute - dt.timedelta(days=5)).strftime("%d.%m.%Y"))
     von.press("Tab")  # verlassen genügt, kein „Suchen“

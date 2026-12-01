@@ -34,7 +34,7 @@ from apps.bank.models import (
     Sammelteil,
     Umsatz,
 )
-from apps.core import listenexport, update
+from apps.core import listen, listenexport, update
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
 from apps.spenden.models import Spende
@@ -43,10 +43,13 @@ mit_zugang = rollen.recht_erforderlich("bank.zugang")
 mit_umsaetzen = rollen.recht_erforderlich("bank.umsaetze")
 JE_SEITE = 100
 ZEILEN_WAHL = ("25", "50", "100", "500", "alle")
-ALLE_HOECHSTENS = 5000
+ALLE_HOECHSTENS = 5000  # „alle“ auf einer Seite; darüber wird doch geblättert
 # Den Grund „eindeutig / nicht eindeutig“ gibt es nur bei bis zu so vielen Zeilen je Seite – je
 # Zeile sind es mehrere Abfragen
-GRUND_HOECHSTENS = 100  # „alle“ auf einer Seite; darüber wird doch geblättert
+GRUND_HOECHSTENS = 100
+# Filter der Liste, die am Konto gemerkt werden (auch der Zeitraum: er ist frei gewählt, kein Jahr)
+FILTER = ("bank", "konto", "kategorie", "stand", "richtung", "vermutlich", "von", "bis", "zeilen",
+          "q")  # fmt: skip
 VERLAUF_TAGE = 90  # so weit reicht die Grafik zurück, wenn kein Zeitraum gewählt ist
 
 
@@ -310,6 +313,13 @@ def _zeilen(params) -> str:
 @never_cache
 @mit_umsaetzen
 def umsaetze(request):
+    # Filter am Konto merken: Nach „Als Spende“, „Übergehen“ usw. kommt man zur selben Auswahl
+    # zurück. Nicht bei CSV-Export und Blättern (die tragen ihre Filter selbst mit).
+    if not ("export" in request.GET or "seite" in request.GET):
+        umleiten = listen.filter_merken(request, "bank_umsaetze", FILTER,
+                                        {"stand": "alle", "zeilen": str(JE_SEITE)})  # fmt: skip
+        if umleiten:
+            return umleiten
     liste, f = _gefiltert(request.GET)
     if request.GET.get("export") == "csv":
         return _als_csv(liste)

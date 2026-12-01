@@ -14,4 +14,9 @@
     – Spender je Zeile vorgewählt, viele auf einmal übernehmen.
     <a class="knopf knopf-klein" href="{% url 'bank:spenden_auswaehlen' %}">Spenden auswählen</a></p>
   {% endif %}
+  <p class="bank-pruefen">{% if not doppelte and not eindeutige and not mit_wort %}<span class="leise">Keine eindeutigen oder doppelten Spenden gefunden.</span> {% endif %}
+    <button type="button" class="knopf knopf-zweitrangig knopf-klein" id="bank-erneut-pruefen"
+      hx-get="{% url 'bank:hinweise' %}" hx-target="#bank-hinweise" hx-swap="outerHTML"
+      hx-indicator="#bank-hinweise">Erneut prüfen</button>
+    <span class="bank-laedt-nur-waehrend leise" role="status">Prüfe …</span></p>
 </div>

@@ -2769,3 +2769,11 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
 }
 @keyframes bank-dreht { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .bank-laedt::before { animation: none; } }
+/* „Erneut prüfen“: Anzeige nur, solange die Prüfung läuft (htmx setzt .htmx-request) */
+.bank-laedt-nur-waehrend { display: none; }
+.htmx-request .bank-laedt-nur-waehrend { display: inline; }
+.htmx-request .bank-laedt-nur-waehrend::before {
+  content: ""; display: inline-block; width: .8em; height: .8em; margin-right: .4em;
+  border: 2px solid var(--rand); border-top-color: var(--akzent); border-radius: 50%;
+  vertical-align: -.1em; animation: bank-dreht 0.8s linear infinite;
+}

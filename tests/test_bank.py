@@ -1672,3 +1672,23 @@ def test_spenden_auswaehlen_ordnet_vorhandene_zu_und_braucht_recht(
     fremd.refresh_from_db()
     assert u.spende == vorhanden and Spende.objects.filter(betrag=Decimal("44")).count() == 1
     assert fremd.stand == "offen" and not Adresse.objects.filter(nachname="Bekannt").exists()
+
+
+def test_filter_der_kontoumsaetze_bleiben_gemerkt(kasse, buchungen):
+    seite = reverse("bank:umsaetze")
+    kasse.get(seite, {"stand": "offen", "richtung": "ein", "q": "erika"})
+    # nach „Übergehen“, „Als Spende“ usw. geht es ohne Angaben zur Liste zurück: dieselbe Auswahl
+    antwort = kasse.get(seite)
+    assert antwort.status_code == 302 and "richtung=ein" in antwort.url and "q=erika" in antwort.url
+    assert "stand=offen" in antwort.url
+    # CSV und Blättern ändern nichts am Gemerkten
+    assert kasse.get(seite, {"export": "csv"}).status_code == 200
+    # „Zurücksetzen“ vergisst sie
+    kasse.get(seite, {"filter": "zuruecksetzen"})
+    assert kasse.get(seite).status_code == 200
+
+
+def test_hinweise_erneut_pruefen(kasse, recht_geben):
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    html = kasse.get(reverse("bank:hinweise")).content.decode()
+    assert 'id="bank-erneut-pruefen"' in html and "Keine eindeutigen oder doppelten" in html
