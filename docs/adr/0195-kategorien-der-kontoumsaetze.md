@@ -29,3 +29,16 @@ Eine einfache, frei pflegbare Liste deckt die Bedürfnisse ohne Buchhaltungsrege
 Steuersphären), die bintafeln nicht abbilden soll. Das Lernen über das Konto des Zahlungspartners
 folgt dem bewährten Muster der Spenden (ADR 0194); Eingänge werden nie von selbst erledigt, damit
 keine Spende übersehen wird.
+
+## Nachtrag: sofort für alle vom selben Konto, auch Eingänge
+
+- Eine von Hand gesetzte Kategorie gilt sofort für alle weiteren Umsätze mit demselben
+  Empfänger bzw. Auftraggeber (Name laut Bank) in dieselbe Richtung ohne Kategorie (vorher erst
+  nach einer Rückfrage); Eingänge mit „Spende“ im Verwendungszweck nie.
+- Gelernt und übertragen wird über den **Namen**, nicht mehr über die IBAN: Dieselbe Krankenkasse,
+  derselbe Laden ist fast immer dieselbe Kategorie; über ein Konto laufen dagegen auch Umbuchungen
+  und Parallelbuchungen. Umbuchungen zwischen eigenen Konten (`spenden.umbuchung()`) nie.
+- Beim Abruf gelernte Kategorien machen auch Eingänge erledigt (z. B. Erstattungen,
+  Gehaltsrückzahlungen) – außer mit „Spende“ im Verwendungszweck.
+- Ein Umsatz mit Kategorie zeigt kein „Als Spende“; „– keine –“ macht ihn wieder offen.
+- „Wieder offen“ heißt jetzt „Zurück zu „offen““, mit Erklärung am Knopf und im Handbuch.
