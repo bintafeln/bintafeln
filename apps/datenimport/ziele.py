@@ -1084,6 +1084,12 @@ BANK_FELDER = [
     Feld("zahlungsart", "Zahlungsart", ("zahlweise",), laenge=30),
     Feld("mandat_art", "Art des Mandats", ("mandatsart", "mandat"), laenge=50),
     Feld(
+        "mandatsreferenz",
+        "Mandatsreferenz",
+        ("mandatsreferenz", "mandats-referenz", "mandatsref", "mandat referenz"),
+        laenge=35,
+    ),
+    Feld(
         "mandat_erteilt_am",
         "Mandat erteilt am",
         ("erteilt am", "mandat erteilt", "mandatsdatum"),
@@ -1119,6 +1125,7 @@ def _bank_werte(a) -> dict[str, str]:
         return dict.fromkeys(BANK, "")
     return {
         "iban": bank.iban, "zahlungsart": bank.zahlungsart_anzeige, "mandat_art": bank.mandat_art,
+        "mandatsreferenz": bank.mandatsreferenz,
         "mandat_erteilt_am": _datum_text(bank.mandat_erteilt_am),
         "mandat_gueltig_bis": _datum_text(bank.mandat_gueltig_bis),
         "abo": bank.abo_anzeige, "abo_betrag": _euro_text(bank.abo_betrag),
@@ -1153,7 +1160,7 @@ def _bank_setzen(a, werte, verwalter) -> None:
         bank.abo = ""  # ein Abo ohne Betrag sagt nichts
     bank.geaendert_von = str(verwalter)[:150]
     # nur die Zahlungsart allein ist noch keine Bankverbindung
-    nur_art = not any((bank.iban, bank.mandat_art, bank.mandat_erteilt_am,
+    nur_art = not any((bank.iban, bank.mandat_art, bank.mandatsreferenz, bank.mandat_erteilt_am,
                        bank.mandat_gueltig_bis, bank.abo))  # fmt: skip
     if bank.pk or not nur_art:
         bank.save()

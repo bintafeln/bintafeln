@@ -46,6 +46,11 @@ class BankEinstellungen(models.Model):
         "ist („Spende“ im Verwendungszweck, oder die Adresse hat schon gespendet) und nichts "
         "dagegen spricht. Ohne Haken schlägt bintafeln diese Fälle nur vor.",
     )  # fmt: skip
+    glaeubiger_id = models.CharField(
+        "Gläubiger-Identifikationsnummer", max_length=35, blank=True,
+        help_text="Für Lastschriften: die Gläubiger-ID der Tafel von der Bundesbank, z. B. "
+        "DE98ZZZ09999999999.",
+    )  # fmt: skip
     aufbewahren_monate = models.PositiveSmallIntegerField(
         "Übergangene Umsätze löschen nach (Monaten)", default=24,
         help_text="Umsätze, die nicht als Spende übernommen wurden, werden danach gelöscht. "

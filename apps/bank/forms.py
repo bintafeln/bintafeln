@@ -88,7 +88,18 @@ class EinstellungenForm(forms.ModelForm):
     class Meta:
         model = BankEinstellungen
         fields = ["tage_zurueck", "nachts_um", "nur_eingaenge", "eindeutige_automatisch",
-                  "aufbewahren_monate"]  # fmt: skip
+                  "aufbewahren_monate", "glaeubiger_id"]  # fmt: skip
+
+    def clean_glaeubiger_id(self):
+        from apps.bank.lastschriften import glaeubiger_id_gueltig
+
+        wert = "".join(self.cleaned_data["glaeubiger_id"].split()).upper()
+        if wert and not glaeubiger_id_gueltig(wert):
+            raise forms.ValidationError(
+                "Diese Gläubiger-ID stimmt nicht (Form DE98ZZZ09999999999, Prüfziffer). "
+                "Bitte prüfen."
+            )
+        return wert
 
     def clean_tage_zurueck(self):
         tage = self.cleaned_data["tage_zurueck"]

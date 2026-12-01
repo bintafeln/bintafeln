@@ -1313,7 +1313,7 @@ KONTAKT_KOPF = [
     "Titel", "PLZ", "Kommunikations-E-Mail", "Telefon2", "Mobil", "Geburtstag", "Firma",
     "Mitgliedsbeitrag (Betrag)", "Zahlungsart", "IBAN", "Erteilt am", "Gültig bis", "Spenden-Abo",
     "nicht zustellbar", "immer per Post", "Ansprechpartner", "2. Adresszeile", "Mobil",
-    "Art des Mandats",
+    "Art des Mandats", "Mandatsreferenz",
 ]  # fmt: skip
 IBAN_1 = "DE89370400440532013000"  # Beispiel-IBANs mit gültiger Prüfziffer, keine echten Konten
 IBAN_2 = "DE02120300000000202051"
@@ -1347,6 +1347,7 @@ def _drei_kontakte():
                     "PLZ": "​12345", "Ort": "Musterstadt", "Telefon": "​+49 30 123456",
                     "E-Mail": "muster@example.org", "IBAN": "DE89 3704 0044 0532 0130 00",
                     "Zahlungsart": "per Lastschrift", "Art des Mandats": "Basismandat",
+                    "Mandatsreferenz": "MV-000017",
                     "Erteilt am": dt.datetime(2025, 2, 3), "Spenden-Abo": "Monat",
                     "Mitgliedsbeitrag (Betrag)": "10,00\xa0€", "2. Adresszeile": "c/o Probe"}),
         _kontakt(**{"Nr.": 12, "Vorname": "Bäckerei", "Nachname": "Probe GmbH", "Firma": "Ja",
@@ -1368,6 +1369,7 @@ def test_kontaktliste_umschreiben():
     assert paar["Art (Person oder Organisation)"] == "Person" and paar["Anrede"] == "Eheleute"
     assert (paar["PLZ"], paar["Telefon"]) == ("12345", "+49 30 123456")  # ohne unsichtbare Zeichen
     assert paar["Mandat erteilt am"] == "2025-02-03" and paar["Spenden-Abo"] == "Monat"
+    assert paar["Mandatsreferenz"] == "MV-000017"  # die Referenz des Mandats bleibt
     assert paar["Betrag des Spenden-Abos"] == "10,00 €" and paar["Einwilligung E-Mail seit"] == "ja"
     firma = dict(zip(tabelle[0], tabelle[2], strict=True))
     assert firma["Organisation"] == "Bäckerei Probe GmbH" and firma["Vorname"] == ""
