@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load liste %}
 {% block titel %}Eindeutige Spenden übernehmen{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
@@ -12,11 +13,12 @@
     die übernehmen Sie einzeln in der Liste der Kontoumsätze. Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
   {% if automatisch %}<p class="hinweis">Beim Abruf werden eindeutige Spenden schon von selbst übernommen (Einstellungen → Verein → Kontoumsätze). Hier steht, was davor oder seither dazugekommen ist.</p>{% endif %}
   {% if paare %}
+  <div id="ergebnis">
   <form method="post" id="eindeutige-form">
     {% csrf_token %}
     <div class="tabelle-rahmen">
     <table class="tabelle" id="bank-eindeutige-liste">
-      <thead><tr><th>Übernehmen</th><th>Datum</th><th>Auftraggeber laut Bank</th><th>Verwendungszweck</th><th class="zahl">Betrag</th><th>Spender im Adressbuch</th></tr></thead>
+      <thead><tr><th>Übernehmen</th>{% sortkopf "Datum" "datum" sort %}{% sortkopf "Auftraggeber laut Bank" "name" sort %}{% sortkopf "Verwendungszweck" "zweck" sort %}{% sortkopf "Betrag" "betrag" sort "zahl" %}{% sortkopf "Spender im Adressbuch" "spender" sort %}</tr></thead>
       <tbody>{% for u, a in paare %}
         <tr><td><input type="checkbox" name="umsatz" value="{{ u.pk }}" checked aria-label="Umsatz von {{ u.name }} übernehmen"></td>
           <td data-titel="Datum" class="ohne-umbruch">{{ u.datum|date:"d.m.Y" }}</td>
@@ -31,6 +33,7 @@
     <button type="submit" class="knopf">Angehakte als Spenden übernehmen</button>
     <p class="hinweis">Haken entfernen, wo etwas nicht stimmt – der Umsatz bleibt dann offen. Jede Übernahme lässt sich später über „Zuordnung ändern“ zurücknehmen.</p>
   </form>
+  </div>
   {% else %}
   <p>Im Augenblick gibt es keine eindeutigen Eingänge. Alle offenen Umsätze stehen in der Liste der Kontoumsätze.</p>
   {% endif %}

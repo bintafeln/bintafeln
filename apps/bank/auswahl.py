@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from django.db import transaction
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 from apps.adressen.models import Adresse
@@ -42,9 +43,23 @@ def offene():
             .exclude(iban__in=ibans).order_by("datum", "pk"))  # fmt: skip
 
 
-def zeilen(seite: int = 1) -> tuple[list[Zeile], int]:
-    """Die Zeilen einer Seite (ohne Sammellastschriften) und die Zahl aller offenen Eingänge."""
-    alle = offene()
+# Sortierbare Spalten (?sort=…); „spender“ sortiert die Zeilen der Seite nach dem vorgewählten
+# Spender, alle anderen die ganze Liste in der Datenbank
+SORTIERUNG = {
+    "datum": ("datum", "pk"),
+    "betrag": ("betrag", "datum", "pk"),
+    "name": (Lower("name"), "datum", "pk"),
+    "zweck": (Lower("zweck"), "datum", "pk"),
+}
+
+
+def zeilen(seite: int = 1, sort: str = "") -> tuple[list[Zeile], int, str]:
+    """Die Zeilen einer Seite (ohne Sammellastschriften), die Zahl aller offenen Eingänge und die
+    verwendete Sortierung."""
+    from apps.core import listen
+
+    nach_spender = sort.lstrip("-") == "spender"
+    alle, sort_db = listen.sortieren(offene(), "" if nach_spender else sort, SORTIERUNG, "datum")
     anzahl = alle.count()
     start = (max(seite, 1) - 1) * JE_SEITE
     ergebnis = []
@@ -53,7 +68,14 @@ def zeilen(seite: int = 1) -> tuple[list[Zeile], int]:
         if sammel.anzahl(u) is not None or bs.umbuchung(u, eigen):
             continue
         ergebnis.append(_zeile(u))
-    return ergebnis, anzahl
+    if nach_spender:
+
+        def spender(z):
+            return z.vorschlaege[0].name.lower() if z.vorschlaege else "~" + z.neu_name.lower()
+
+        ergebnis.sort(key=spender, reverse=sort.startswith("-"))
+        return ergebnis, anzahl, sort
+    return ergebnis, anzahl, sort_db
 
 
 def _neu_name(u: Umsatz) -> str:

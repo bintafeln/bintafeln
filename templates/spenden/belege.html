@@ -18,8 +18,8 @@
 
   {% if offen %}
   <h2>Noch zuzuordnen</h2>
-  <table class="tabelle kompakt">
-    <thead><tr><th>Datei</th><th>Spender</th><th></th></tr></thead>
+  <table class="tabelle kompakt" data-sortierbar>
+    <thead><tr><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Datei</button></th><th>Spender</th><th></th></tr></thead>
     <tbody>
       {% for b in offen %}
       <tr>
@@ -35,15 +35,15 @@
   {% endif %}
 
   <h2>Zugeordnete Belege {{ jahr }}</h2>
-  <table class="tabelle kompakt">
-    <thead><tr><th>Datei</th><th>Spender</th><th>Spende</th><th>Beigelegt</th><th></th></tr></thead>
+  <table class="tabelle kompakt" data-sortierbar>
+    <thead><tr><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Datei</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Spender</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Spende</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Beigelegt</button></th><th></th></tr></thead>
     <tbody>
       {% for b in zugeordnet %}
       <tr>
         <td><a href="{% url 'spenden:beleg' b.pk %}" target="_blank" rel="noopener">{{ b.dateiname }}</a></td>
         <td>{{ b.adresse.name }}</td>
-        <td>{% if b.spende %}{{ b.spende.datum|date:"d.m.Y" }}{% if b.spende.belegnummer %} · {{ b.spende.belegnummer }}{% endif %}{% else %}–{% endif %}</td>
-        <td>{{ b.beigelegt_am|date:"d.m.Y"|default:"noch nicht" }}</td>
+        <td data-wert="{{ b.spende.datum|date:'Y-m-d' }}">{% if b.spende %}{{ b.spende.datum|date:"d.m.Y" }}{% if b.spende.belegnummer %} · {{ b.spende.belegnummer }}{% endif %}{% else %}–{% endif %}</td>
+        <td data-wert="{{ b.beigelegt_am|date:'Y-m-d' }}">{{ b.beigelegt_am|date:"d.m.Y"|default:"noch nicht" }}</td>
         <td><form method="post" class="inline" onsubmit="return confirm('Beleg löschen?');">{% csrf_token %}<input type="hidden" name="aktion" value="loeschen"><input type="hidden" name="beleg" value="{{ b.pk }}"><button type="submit" class="link">löschen</button></form></td>
       </tr>
       {% empty %}
