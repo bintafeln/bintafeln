@@ -14,14 +14,35 @@
   {% if zeilen %}
   <form method="post" id="auswahl-form">
     {% csrf_token %}
+    {% if sicher %}
+    <h2 id="sicher">Spender steht fest <small class="leise">({{ sicher|length }})</small></h2>
+    <p class="hinweis">Name, Konto oder Anschrift passen auf genau eine Adresse, und es ist eine Spende. Sie müssen nur
+      noch übernehmen – Haken entfernen, wo etwas nicht stimmt.</p>
+    <div class="tabelle-rahmen">
+    <table class="tabelle" id="bank-spenden-sicher">
+      <thead><tr><th><input type="checkbox" data-alle="umsatz" aria-label="Alle an- oder abhaken"></th><th>Datum</th><th>Auftraggeber laut Bank</th><th>Verwendungszweck</th><th class="zahl">Betrag</th><th>Spender im Adressbuch</th></tr></thead>
+      <tbody>{% for z in sicher %}
+        <tr><td><input type="checkbox" name="umsatz" value="{{ z.umsatz.pk }}" checked aria-label="Umsatz von {{ z.umsatz.name }} übernehmen"><input type="hidden" name="spender_{{ z.umsatz.pk }}" value="{{ z.vorwahl }}"></td>
+          <td data-titel="Datum" class="ohne-umbruch">{{ z.umsatz.datum|date:"d.m.Y" }}</td>
+          <td data-titel="Auftraggeber laut Bank">{{ z.umsatz.name|default:"–" }}</td>
+          <td data-titel="Verwendungszweck">{{ z.umsatz.zweck|truncatechars:80 }}</td>
+          <td data-titel="Betrag" class="zahl ohne-umbruch">{{ z.umsatz.betrag|floatformat:2 }} €</td>
+          <td data-titel="Spender im Adressbuch"><strong>{{ z.vorschlaege.0.name }}</strong>{% if z.vorschlaege.0.ort %} <span class="leise">{{ z.vorschlaege.0.plz }} {{ z.vorschlaege.0.ort }}</span>{% endif %}{% if z.hinweis %}<br><span class="leise">{{ z.hinweis }}</span>{% endif %}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    {% endif %}
+    {% if pruefen %}
+    <h2 id="pruefen">Bitte prüfen <small class="leise">({{ pruefen|length }})</small></h2>
+    {% if gruende %}<p class="hinweis">Warum nicht von selbst: {% for grund, n in gruende %}{{ n }} × {{ grund }}{% if not forloop.last %} · {% endif %}{% endfor %}.</p>{% endif %}
     <div class="tabelle-rahmen">
     <table class="tabelle" id="bank-spenden-auswahl">
-      <thead><tr><th><input type="checkbox" data-alle="umsatz" aria-label="Alle an- oder abhaken"></th><th>Datum</th><th>Auftraggeber laut Bank</th><th>Verwendungszweck</th><th class="zahl">Betrag</th><th>Spender</th></tr></thead>
-      <tbody>{% for z in zeilen %}
+      <thead><tr><th></th><th>Datum</th><th>Auftraggeber laut Bank</th><th>Verwendungszweck</th><th class="zahl">Betrag</th><th>Spender</th></tr></thead>
+      <tbody>{% for z in pruefen %}
         <tr><td><input type="checkbox" name="umsatz" value="{{ z.umsatz.pk }}"{% if z.angehakt %} checked{% endif %} aria-label="Umsatz von {{ z.umsatz.name }} übernehmen"></td>
           <td data-titel="Datum" class="ohne-umbruch">{{ z.umsatz.datum|date:"d.m.Y" }}</td>
           <td data-titel="Auftraggeber laut Bank">{{ z.umsatz.name|default:"–" }}</td>
-          <td data-titel="Verwendungszweck">{{ z.umsatz.zweck }}</td>
+          <td data-titel="Verwendungszweck">{{ z.umsatz.zweck|truncatechars:80 }}</td>
           <td data-titel="Betrag" class="zahl ohne-umbruch">{{ z.umsatz.betrag|floatformat:2 }} €</td>
           <td data-titel="Spender"><select name="spender_{{ z.umsatz.pk }}" aria-label="Spender für {{ z.umsatz.name }}">
             {% for a in z.vorschlaege %}<option value="{{ a.pk }}"{% if z.vorwahl == a.pk|stringformat:'s' %} selected{% endif %}>{{ a.name }}{% if a.plz or a.ort %} ({{ a.plz }} {{ a.ort }}){% endif %}{% if a.grund %} – {{ a.grund }}{% endif %}</option>{% endfor %}
@@ -31,6 +52,7 @@
       {% endfor %}</tbody>
     </table>
     </div>
+    {% endif %}
     <p><strong>{{ zeilen|length }} Eingänge auf dieser Seite, zusammen {{ summe|floatformat:2 }} €</strong>{% if anzahl > zeilen|length %} – insgesamt {{ anzahl }} offene Eingänge mit „Spende“{% endif %}.</p>
     <button type="submit" class="knopf">Angehakte als Spenden übernehmen</button>
     {% if seite > 1 %}<a class="knopf knopf-zweitrangig" href="?seite={{ seite|add:'-1' }}">Vorige 100</a>{% endif %}

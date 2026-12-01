@@ -1,5 +1,6 @@
 import datetime as dt
 import io
+from collections import Counter
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -506,8 +507,12 @@ def spenden_auswaehlen(request):
     except ValueError:
         seite = 1
     zeilen, anzahl = auswahl.zeilen(seite)
+    pruefen = [z for z in zeilen if not z.sicher]
+    gruende = Counter(z.hinweis.split(" – ")[0].split(" (")[0] for z in pruefen if z.hinweis)
     return render(request, "bank/spenden_auswaehlen.html", {
-        "zeilen": zeilen, "anzahl": anzahl, "seite": seite, "neu": auswahl.NEU,
+        "sicher": [z for z in zeilen if z.sicher], "pruefen": pruefen,
+        "gruende": gruende.most_common(), "zeilen": zeilen, "anzahl": anzahl, "seite": seite,
+        "neu": auswahl.NEU,
         "weiter": seite * auswahl.JE_SEITE < anzahl, "darf_anlegen": darf_anlegen,
         "summe": sum((z.umsatz.betrag for z in zeilen), 0),
     })  # fmt: skip

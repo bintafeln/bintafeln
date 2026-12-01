@@ -1763,3 +1763,26 @@ def test_ss_und_umlaute_wie_bei_der_bank(db):
     )
     assert bankspenden.nach_anschrift(u, bankspenden.anschrift_im_zweck(u.zweck)) == flossdorf
     assert bankspenden.schreibweise("Größe") == "groesse"
+
+
+def test_spende_und_bekannter_name_ist_eindeutig(kasse, recht_geben):
+    """„Spende“ im Verwendungszweck und ein Name, der auf genau eine Adresse passt (auch mit
+    weiteren Vornamen laut Bank), genügt – auch wenn die Adresse noch nie gespendet hat. Die
+    Auswahlseite zeigt solche Eingänge unter „Spender steht fest“."""
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    karla = Adresse.objects.create(art="person", vorname="Karla", nachname="Brennecke-Roos")
+    heute = timezone.localdate()
+    u = Umsatz.objects.create(
+        schluessel="k1",
+        datum=heute,
+        betrag=Decimal("100"),
+        name="Karla Gertrud Katharina Brennecke-Roos",
+        zweck="SPENDE",
+    )
+    assert bankspenden.eindeutig(u) == karla
+    ohne_wort = Umsatz.objects.create(
+        schluessel="k2", datum=heute, betrag=7, name="Karla Brennecke-Roos", zweck="Rueckzahlung"
+    )
+    assert bankspenden.eindeutig(ohne_wort) is None
+    html = kasse.get(reverse("bank:spenden_auswaehlen")).content.decode()
+    assert "Spender steht fest" in html and "Brennecke-Roos" in html

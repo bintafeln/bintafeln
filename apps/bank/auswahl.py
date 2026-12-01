@@ -32,6 +32,7 @@ class Zeile:
     angehakt: bool = True
     hinweis: str = ""
     neu_name: str = ""
+    sicher: bool = False  # eindeutig: Spender steht fest, nichts zu entscheiden
 
 
 def offene():
@@ -68,7 +69,7 @@ def _zeile(u: Umsatz) -> Zeile:
     if pruefung.adresse is not None:
         if pruefung.adresse.pk not in {a.pk for a in z.vorschlaege}:
             z.vorschlaege.insert(0, pruefung.adresse)
-        z.vorwahl, z.angehakt = str(pruefung.adresse.pk), True
+        z.vorwahl, z.angehakt, z.sicher = str(pruefung.adresse.pk), True, True
         if pruefung.vorhanden is not None:
             z.hinweis = (f"Die Spende vom {pruefung.vorhanden.datum:%d.%m.%Y} steht schon in der "
                          "Spendenliste – der Umsatz wird ihr zugeordnet.")  # fmt: skip

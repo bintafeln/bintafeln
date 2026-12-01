@@ -444,8 +444,8 @@ def pruefen_eindeutig(umsatz: Umsatz) -> Pruefung:
     Wer es ist, muss feststehen: Im Verwendungszweck steht eine Anschrift, an der genau eine
     Adresse mit passendem Namen wohnt (sie geht vor – dorthin soll die Bestätigung); oder die IBAN
     gehört zu genau einer Adresse (IBAN im Adressbuch, frühere Zuordnungen von diesem Konto –
-    so lernt bintafeln die Zahler); oder der Name passt auf genau eine Adresse, die schon
-    gespendet hat.
+    so lernt bintafeln die Zahler); oder der Name passt auf genau eine Adresse – mit „Spende“ im
+    Verwendungszweck genügt das, sonst muss sie schon gespendet haben.
     Dass es eine Spende ist, muss feststehen: „Spende“ steht im Verwendungszweck (in jeder
     Schreibweise, auch „Spendenabo“, „monatliche Spende“), oder die Adresse hat schon gespendet.
     Die IBAN allein genügt nicht.
@@ -486,11 +486,12 @@ def pruefen_eindeutig(umsatz: Umsatz) -> Pruefung:
         if len(namen) > 1:
             return Pruefung(grund="Der Name passt auf mehrere Adressen – bitte auswählen")
         adresse, ueber_namen = namen[0], True
-    gespendet = adresse.spenden.exists()
-    if not (gespendet if ueber_namen else wort or gespendet):
+    # „Spende“ im Verwendungszweck macht es zur Spende; dann genügt ein Name, der auf genau eine
+    # Adresse passt. Ohne das Wort muss die Adresse schon gespendet haben.
+    if not (wort or adresse.spenden.exists()):
         if ueber_namen:
-            grund = (f"Nur der Name passt ({adresse.name}), und diese Adresse hat noch nie "
-                     "gespendet – bitte bestätigen")  # fmt: skip
+            grund = (f"Nur der Name passt ({adresse.name}), kein „Spende“ im Verwendungszweck und "
+                     "noch nie gespendet – bitte bestätigen")  # fmt: skip
             return Pruefung(grund=grund)
         return Pruefung(grund="Weder „Spende“ im Verwendungszweck noch früher gespendet")
     if (
@@ -526,7 +527,8 @@ def eindeutige(grenze: int = 500) -> list[tuple[Umsatz, Adresse]]:
     )
     offen = Umsatz.objects.filter(bekannt, stand=Umsatz.Stand.OFFEN, betrag__gt=0)
     paare = []
-    for umsatz in offen.order_by("datum", "pk")[: grenze * 4]:
+    # alle Kandidaten ansehen (nicht nur die ältesten), bis ``grenze`` gefunden sind
+    for umsatz in offen.order_by("datum", "pk"):
         pruefung = pruefen_eindeutig(umsatz)
         if pruefung.adresse is not None:
             umsatz.vorhanden = pruefung.vorhanden
