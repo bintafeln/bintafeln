@@ -33,6 +33,7 @@ class Zeile:
     angehakt: bool = True
     hinweis: str = ""
     neu_name: str = ""
+    neu_anschrift: str = ""  # Anschrift aus dem Verwendungszweck, die ein neuer Spender bekäme
     sicher: bool = False  # eindeutig: Spender steht fest, nichts zu entscheiden
 
 
@@ -86,6 +87,18 @@ def _neu_name(u: Umsatz) -> str:
 
 
 def _zeile(u: Umsatz) -> Zeile:
+    """Die Zeile eines Umsatzes; jeder Vorschlag mit seiner ganzen Anschrift aus dem Adressbuch
+    (``anschrift``), damit sich entscheiden lässt, ob er gemeint ist."""
+    z = _zeile_ohne_anschrift(u)
+    for a in z.vorschlaege:
+        bs.anzeigen(a)
+    im_zweck = bs.anschrift_im_zweck(u.zweck) or {}
+    ort = " ".join(t for t in (im_zweck.get("plz", ""), im_zweck.get("ort", "")) if t)
+    z.neu_anschrift = ", ".join(t for t in (im_zweck.get("strasse", ""), ort) if t)
+    return z
+
+
+def _zeile_ohne_anschrift(u: Umsatz) -> Zeile:
     z = Zeile(umsatz=u, vorschlaege=bs.vorschlaege(u), neu_name=_neu_name(u))
     pruefung = bs.pruefen_eindeutig(u)
     if pruefung.adresse is not None:

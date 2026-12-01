@@ -1670,6 +1670,20 @@ def test_spenden_auswaehlen_vorbelegung(kasse, stammspender, recht_geben):
         "Paula", "Neumann", "Feldweg 4", "54321")  # fmt: skip
 
 
+def test_spenden_auswaehlen_zeigt_die_anschrift_aus_dem_adressbuch(kasse, stammspender,
+                                                                    recht_geben):  # fmt: skip
+    """Weicht die Anschrift im Verwendungszweck ab, steht die aus dem Adressbuch daneben – sonst
+    lässt sich nicht entscheiden, ob es dieselbe Person ist."""
+    recht_geben(rollen.BUERO, "spenden.erfassen", "adressen.bearbeiten")
+    Umsatz.objects.create(schluessel="an1", datum=timezone.localdate(), betrag=Decimal("30"),
+                          name="Erika Beispiel", iban="DE02120300000000202051",
+                          zweck="Spende Erika Beispiel, Neuweg 9, 54321 Anderswo")  # fmt: skip
+    html = kasse.get(reverse("bank:spenden_auswaehlen")).content.decode()
+    assert "Im Adressbuch: Altweg 1, 12345 Musterstadt" in html
+    assert "weicht vom Adressbuch ab (Erika Beispiel: Altweg 1, 12345 Musterstadt)" in html
+    assert "Neuweg 9, 54321 Anderswo</span>" in html  # was „Neu anlegen“ eintragen würde
+
+
 def test_spenden_auswaehlen_ordnet_vorhandene_zu_und_braucht_recht(
     kasse, stammspender, recht_geben
 ):
