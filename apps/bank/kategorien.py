@@ -60,7 +60,7 @@ def setzen(umsatz: Umsatz, kategorie: Kategorie | None, wer: str) -> None:
     if kategorie is not None and umsatz.stand == Umsatz.Stand.OFFEN:
         umsatz.stand = Umsatz.Stand.UEBERGANGEN
         felder.append("stand")
-    elif kategorie is None and umsatz.stand == Umsatz.Stand.UEBERGANGEN:
+    elif kategorie is None and umsatz.stand == Umsatz.Stand.UEBERGANGEN and umsatz.betrag > 0:
         # Kategorie entfernt: wieder offen, damit er neu entschieden wird (z. B. doch Spende)
         umsatz.stand = Umsatz.Stand.OFFEN
         felder.append("stand")
