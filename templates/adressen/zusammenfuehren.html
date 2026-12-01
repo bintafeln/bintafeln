@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block titel %}Adressen zusammenführen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'adressen:liste' %}">← Adressbuch</a></p>
+  <h1>Adressen zusammenführen</h1>
+  {% for m in messages %}<p class="meldung {{ m.tags }}">{{ m }}</p>{% endfor %}
+  {% if gruende %}
+  <p class="meldung warnung"><strong>Diese Adressen lassen sich so nicht zusammenführen:</strong>
+    {% for g in gruende %}{{ g }} {% endfor %}</p>
+  {% if adressen|length > 1 %}<p class="hinweis">Was je Adresse nur einmal geht (Mitgliedschaft, Benutzerkonto, Station,
+    Bankverbindung), rät bintafeln nicht. Bitte erst an einer der Adressen bereinigen, dann noch einmal
+    zusammenführen.</p>{% endif %}
+  <ul>{% for a in adressen %}<li><a href="{% url 'adressen:adresse' a.pk %}">{{ a.name }}</a> <span class="leise">Nr. {{ a.nummer_anzeige }}</span></li>{% endfor %}</ul>
+  {% else %}
+  <p class="hinweis">Aus diesen {{ adressen|length }} Adressen wird eine. Wählen Sie, welche bleibt und welcher Wert je
+    Feld gilt. Alles, was an den anderen hängt, zieht um; die anderen Adressen kommen in den Papierkorb.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% for a in adressen %}<input type="hidden" name="id" value="{{ a.pk }}">{% endfor %}
+    <h2>Welche Adresse bleibt?</h2>
+    <div class="tabelle-rahmen">
+    <table class="tabelle" id="zusammen-adressen">
+      <thead><tr><th>Bleibt</th><th>Nr.</th><th>Name</th><th>Anschrift</th><th>E-Mail</th><th>Kategorien</th></tr></thead>
+      <tbody>{% for a in adressen %}
+        <tr><td data-titel="Bleibt"><input type="radio" name="bleibt" value="{{ a.pk }}"{% if a.pk == bleibt.pk %} checked{% endif %} required aria-label="{{ a.name }} bleibt"></td>
+          <td data-titel="Nr." class="zahl">{{ a.nummer_anzeige }}</td>
+          <td data-titel="Name"><a href="{% url 'adressen:adresse' a.pk %}" target="_blank" rel="noopener">{{ a.name|default:"(ohne Namen)" }}</a></td>
+          <td data-titel="Anschrift">{{ a.strasse }}{% if a.strasse and a.ort %}, {% endif %}{{ a.plz }} {{ a.ort }}</td>
+          <td data-titel="E-Mail">{{ a.email|default:"–" }}</td>
+          <td data-titel="Kategorien">{% for k in a.kategorien.all %}{{ k.name }}{% if not forloop.last %}, {% endif %}{% empty %}–{% endfor %}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    <p class="hinweis">Vorgewählt ist die Adresse, an der am meisten hängt. Ihre Adressnummer bleibt.</p>
+
+    {% if unterschiede %}
+    <h2>Wo sich die Angaben unterscheiden</h2>
+    <div class="tabelle-rahmen">
+    <table class="tabelle" id="zusammen-felder">
+      <thead><tr><th>Feld</th>{% for a in adressen %}<th>Nr. {{ a.nummer_anzeige }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for z in unterschiede %}
+        <tr><th scope="row">{{ z.titel }}</th>
+          {% for pk, wert in z.werte %}<td>{% if wert %}<label><input type="radio" name="feld_{{ z.feld }}" value="{{ pk }}"{% if pk == z.vorwahl %} checked{% endif %}> {{ wert }}</label>{% else %}<span class="leise">leer</span>{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    {% endif %}
+    <p class="hinweis">Felder, die nur bei einer Adresse ausgefüllt sind, werden von selbst übernommen. Kategorien
+      werden vereint, Notizen untereinandergeschrieben, weitere E-Mail-Adressen bleiben als „Weitere
+      E-Mail-Adressen“ erhalten.</p>
+
+    {% if paare %}
+    <h2>Doppelte Spenden</h2>
+    <p class="hinweis">Gleicher Betrag, höchstens {{ tage }} Tage auseinander, an verschiedenen dieser Adressen:
+      vermutlich dieselbe Spende zweimal. Angehakte kommen in den Papierkorb – Haken entfernen, wo es wirklich zwei
+      Spenden waren.</p>
+    <div class="tabelle-rahmen">
+    <table class="tabelle" id="zusammen-spenden">
+      <thead><tr><th>Entfernen</th><th class="zahl">Betrag</th><th>Bleibt</th><th>Geht in den Papierkorb</th></tr></thead>
+      <tbody>{% for p in paare %}
+        <tr><td data-titel="Entfernen"><input type="checkbox" name="spende_weg" value="{{ p.weg.pk }}" checked aria-label="Doppelte Spende vom {{ p.weg.datum|date:'d.m.Y' }} entfernen"></td>
+          <td data-titel="Betrag" class="zahl ohne-umbruch">{{ p.bleibt.betrag|floatformat:2 }} €</td>
+          <td data-titel="Bleibt">{{ p.bleibt.datum|date:"d.m.Y" }} <span class="leise">{{ p.bleibt.adresse.name }}{% if p.bleibt.belegnummer %} · Beleg {{ p.bleibt.belegnummer }}{% endif %}{% if p.bleibt.bestaetigung_id %} · bestätigt{% endif %}</span></td>
+          <td data-titel="Geht in den Papierkorb">{{ p.weg.datum|date:"d.m.Y" }} <span class="leise">{{ p.weg.adresse.name }}{% if p.weg.belegnummer %} · Beleg {{ p.weg.belegnummer }}{% endif %}</span></td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    {% endif %}
+
+    {% if haengt %}
+    <h2>Was danach an der einen Adresse steht</h2>
+    <p>{% for titel, anzahl in haengt %}{{ anzahl }} × {{ titel }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+    {% endif %}
+
+    <button type="submit" class="knopf" onclick="return confirm('Diese {{ adressen|length }} Adressen zu einer zusammenführen?')">Zusammenführen</button>
+    <a class="knopf knopf-zweitrangig" href="{% url 'adressen:liste' %}">Abbrechen</a>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

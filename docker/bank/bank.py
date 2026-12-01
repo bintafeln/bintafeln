@@ -411,7 +411,9 @@ def _abrufen(auftrag: Auftrag, d: dict) -> dict:
             datei = ordner / f"{konto}.ctx"
             _befehl(auftrag, "cli", "request", "--transactions", f"--aid={konto}",
                     f"--fromdate={d['ab']}", "-c", str(datei), pinfile=pinfile)  # fmt: skip
-            text = _befehl(auftrag, "cli", "listtrans", "-c", str(datei), "-T", UMSATZ_VORLAGE)
+            # nur gebuchte Umsätze: Vorgemerkte kämen sonst nach der Buchung ein zweites Mal
+            text = _befehl(auftrag, "cli", "listtrans", "-tt", "statement", "-c", str(datei),
+                           "-T", UMSATZ_VORLAGE)  # fmt: skip
             umsaetze[konto] = umsaetze_lesen(text)
             auftrag.melden(f"{len(umsaetze[konto])} Umsätze von der Bank erhalten.")
             saldo = _saldo(auftrag, konto, ordner, pinfile)

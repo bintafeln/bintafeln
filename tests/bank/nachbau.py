@@ -160,6 +160,8 @@ def main() -> int:
         elif konto == "2":
             print(f"12.11.2026\t50.00\tErika Beispiel\tDE89370400440532013000\tSpende ab {ab}")
             print("13.11.2026\t-12.50\tStadtwerke Musterstadt\t\tAbschlag November")
+            if wert("-tt") != "statement":  # ohne Filter kommen auch vorgemerkte Umsätze
+                print("14.11.2026\t99.00\tVorgemerkt\t\tnoch nicht gebucht")
     elif befehl == "sepadebitnotes":
         if not pin_pruefen():
             return 3

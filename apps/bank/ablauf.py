@@ -225,6 +225,35 @@ def schluessel(konto: Bankkonto, datum, betrag, name, iban, zweck, nummer: int) 
     return hashlib.sha256("\x1f".join(teile).encode()).hexdigest()
 
 
+VORGEMERKT_TAGE = 7  # so weit liegen Vormerkung und Buchung höchstens auseinander
+
+
+def _vorgemerkte_entfernen(konto: Bankkonto, gelesen: set[str], kerne: list[tuple]) -> int:
+    """Räumt Umsätze weg, die früher als „vorgemerkt“ mit abgeholt wurden und inzwischen mit
+    anderem Datum gebucht sind: Die Bank nennt sie im abgeholten Zeitraum nicht mehr, wohl aber
+    dieselbe Buchung (Betrag, Name, IBAN, Verwendungszweck) höchstens ``VORGEMERKT_TAGE`` entfernt.
+    Nur Unberührtes – nichts, was eine Spende ist, aufgeteilt oder von jemandem bearbeitet wurde –
+    und in den Papierkorb."""
+    if not kerne:
+        return 0
+    reste = (Umsatz.objects.filter(konto=konto, datum__gte=min(k[0] for k in kerne),
+                                   spende__isnull=True, teile__isnull=True, bearbeitet_von="")
+             .exclude(stand=Umsatz.Stand.SPENDE).exclude(schluessel__in=gelesen))  # fmt: skip
+    weg = [
+        u for u in reste
+        if any(b == u.betrag and n[:200] == u.name and i[:34] == u.iban and z == u.zweck
+               and 0 < abs((d - u.datum).days) <= VORGEMERKT_TAGE for d, b, n, i, z in kerne)
+    ]  # fmt: skip
+    if weg:
+        from apps.core import papierkorb
+
+        papierkorb.loeschen(
+            None, "Kontoumsatz", f"{len(weg)} vorgemerkte Umsätze, inzwischen gebucht", *weg,
+            recht="bank.umsaetze", still=True, von="automatisch",
+        )  # fmt: skip
+    return len(weg)
+
+
 def einlesen(zugang: Bankzugang, ergebnis: dict) -> tuple[int, int]:
     """Legt die abgeholten Umsätze an; liefert ``(neu, schon vorhanden)``."""
     nur_eingaenge = BankEinstellungen.laden().nur_eingaenge
@@ -235,6 +264,7 @@ def einlesen(zugang: Bankzugang, ergebnis: dict) -> tuple[int, int]:
         if zeilen is None:
             continue
         gleiche: Counter = Counter()
+        gelesen, kerne = set(), []
         for z in zeilen:
             datum, betrag = datum_lesen(z.get("datum", "")), betrag_lesen(z.get("betrag", ""))
             if datum is None or betrag is None or (nur_eingaenge and betrag <= 0):
@@ -242,6 +272,8 @@ def einlesen(zugang: Bankzugang, ergebnis: dict) -> tuple[int, int]:
             name, iban, zweck = z.get("name", ""), z.get("iban", ""), z.get("zweck", "")
             kern = (datum, betrag, name, iban, zweck)
             gleiche[kern] += 1
+            kerne.append(kern)
+            gelesen.add(schluessel(konto, *kern, gleiche[kern]))
             _, angelegt = Umsatz.objects.get_or_create(
                 schluessel=schluessel(konto, *kern, gleiche[kern]),
                 defaults={"konto": konto, "konto_name": str(konto)[:80], "datum": datum,
@@ -251,6 +283,7 @@ def einlesen(zugang: Bankzugang, ergebnis: dict) -> tuple[int, int]:
                           "stand": Umsatz.Stand.OFFEN if betrag > 0 else Umsatz.Stand.UEBERGANGEN},
             )  # fmt: skip
             neu, doppelt = neu + angelegt, doppelt + (not angelegt)
+        _vorgemerkte_entfernen(konto, gelesen, kerne)
         konto.letzter_abruf = heute
         saldo = ergebnis.get("salden", {}).get(konto.aq_id) or {}
         stand, vom = betrag_lesen(saldo.get("betrag", "")), datum_lesen(saldo.get("datum", ""))

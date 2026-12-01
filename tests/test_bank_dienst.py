@@ -163,6 +163,8 @@ def test_umsaetze_nur_fuer_gewaehlte_konten(dienst):
     ]}  # fmt: skip
     befehle = (dienst.DATEN / KENNUNG / "befehle.txt").read_text()
     assert "--aid=2" in befehle and "--aid=3" not in befehle
+    # nur gebuchte Umsätze – vorgemerkte kämen nach der Buchung ein zweites Mal
+    assert "listtrans -tt statement" in befehle
     # die Bank meldet auch den Kontostand; der letzte genannte gilt
     assert stand["ergebnis"]["salden"] == {"2": {"datum": "30.11.2026", "betrag": "1234.56"}}
     # der Verlauf nennt die Schritte mit Uhrzeit – und nichts vom Zugang
