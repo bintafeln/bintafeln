@@ -528,8 +528,9 @@ def pruefen_eindeutig(umsatz: Umsatz) -> Pruefung:
     ):
         return Pruefung(grund="Von diesem Konto wurde schon einmal „keine Spende“ gewählt")
     if anschrift_weicht_ab(adresse, im_zweck):
+        dort = anzeigen(adresse).anschrift or "dort ohne Anschrift"
         return Pruefung(grund=f"Die Anschrift im Verwendungszweck weicht vom Adressbuch ab "
-                              f"({adresse.name}) – bitte entscheiden")  # fmt: skip
+                              f"({adresse.name}: {dort}) – bitte entscheiden")  # fmt: skip
     gleiche = aehnliche(umsatz, adresse)
     if len(gleiche) > 1:
         return Pruefung(grund=f"Es gibt schon {len(gleiche)} gleiche Spenden von {adresse.name} "
