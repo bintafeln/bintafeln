@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titel %}Doppelte Spenden bereinigen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}">← Kontoumsätze</a></p>
+  <h1>Doppelte Spenden bereinigen</h1>
+  <p class="hinweis">Diese Spenden stehen zweimal in der Spendenliste: einmal aus dem Kontoumsatz angelegt, einmal aus
+    einem anderen Programm wie WISO MeinVerein eingelesen – gleicher Spender, gleicher Betrag, höchstens 7 Tage
+    auseinander. Beim Bereinigen <strong>bleibt die eingelesene Spende</strong> (mit Beleg und Versandvermerk), der
+    Kontoumsatz wird ihr zugeordnet und bleibt unter Verein → Finanzen → Kontoumsätze stehen. Nur die aus dem
+    Kontoumsatz angelegte Spende geht in den Papierkorb und lässt sich dort wiederherstellen.
+    Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
+  {% if paare %}
+  <form method="post" id="doppelte-form">
+    {% csrf_token %}
+    <div class="tabelle-rahmen">
+    <table class="tabelle" id="bank-doppelte-liste">
+      <thead><tr><th>Bereinigen</th><th>Spender</th><th class="zahl">Betrag</th><th>Bleibt</th><th>Geht in den Papierkorb</th><th class="zahl">Abstand</th></tr></thead>
+      <tbody>{% for p in paare %}
+        <tr><td>{% if p.blockiert %}<span class="leise">{{ p.blockiert }}</span>{% else %}<input type="checkbox" name="paar" value="{{ p.weg.pk }}-{{ p.bleibt.pk }}" checked aria-label="Spende von {{ p.bleibt.adresse.name }} bereinigen">{% endif %}</td>
+          <td data-titel="Spender"><a href="{% url 'adressen:adresse' p.bleibt.adresse_id %}">{{ p.bleibt.adresse.name }}</a></td>
+          <td data-titel="Betrag" class="zahl ohne-umbruch">{{ p.bleibt.betrag|floatformat:2 }} €</td>
+          <td data-titel="Bleibt"><a href="{% url 'spenden:bearbeiten' p.bleibt.pk %}">{{ p.bleibt.datum|date:"d.m.Y" }}</a>{% if p.bleibt.belegnummer %} <span class="leise">Beleg {{ p.bleibt.belegnummer }}</span>{% endif %}{% if p.bleibt.fremdbeleg %}<br><span class="leise">{{ p.bleibt.get_fremdbeleg_display }}</span>{% endif %}</td>
+          <td data-titel="Geht in den Papierkorb"><a href="{% url 'spenden:bearbeiten' p.weg.pk %}">{{ p.weg.datum|date:"d.m.Y" }}</a>{% if p.umsatz %}<br><span class="leise">Kontoumsatz: {{ p.umsatz.name }}, {{ p.umsatz.zweck|truncatechars:60 }}</span>{% else %}<br><span class="leise">aus einer Sammellastschrift</span>{% endif %}</td>
+          <td data-titel="Abstand" class="zahl">{{ p.abstand }} Tag{% if p.abstand != 1 %}e{% endif %}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    <p><strong>{{ paare|length }} doppelte Spenden, zusammen {{ summe|floatformat:2 }} €.</strong></p>
+    <button type="submit" class="knopf">Angehakte bereinigen</button>
+    <p class="hinweis">Haken entfernen, wo es zwei verschiedene Spenden sind – dann bleibt beides stehen.</p>
+  </form>
+  {% else %}
+  <p>Im Augenblick stehen keine Spenden doppelt in der Spendenliste.</p>
+  {% endif %}
+</section>
+{% endblock %}

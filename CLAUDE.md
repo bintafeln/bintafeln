@@ -664,6 +664,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Eindeutige Spenden (ADR 0194): nur was `spenden.eindeutig()` als solche erkennt, darf ohne
   Einzelentscheidung zur Spende werden – gesammelt über `eindeutige_uebernehmen()` oder beim Abruf
   mit `BankEinstellungen.eindeutige_automatisch` (Vorgabe aus).
+  Doppelte Spenden (ADR 0196): `apps/bank/doppelte.py` (`paare()` – Spende am Umsatz + gleiche
+  ohne Umsatz, höchstens `TAGE`; `zusammenfuehren()` – die eingelesene bleibt, der Umsatz wird ihr
+  zugeordnet, die andere in den Papierkorb; nie bei bestätigter). Der Finanzexport von WISO
+  MeinVerein hängt Belege an eine gleiche Spende ohne Beleg (`einlesen._gleiche_ohne_beleg()`).
   Zuordnung zurücknehmen nur über `spenden.loesen()` (Spende in den Papierkorb oder behalten; nie
   bei bestätigter Spende). Liste: `views._gefiltert()` (Suche auch nach Betrag, Zeitraum, Richtung),
   derselbe Filter für den CSV-Export.

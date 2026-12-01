@@ -1351,3 +1351,76 @@ def test_eindeutige_beim_abruf_von_selbst(kasse, bank, stammspender):
     assert (
         "automatisch" in kasse.get(reverse("bank:umsaetze"), {"stand": "spende"}).content.decode()
     )
+
+
+# --- Doppelte Spenden bereinigen (ADR 0196) -------------------------------------------------------
+
+
+def test_doppelte_spenden_bereinigen(kasse, recht_geben):
+    from apps.bank import doppelte
+    from apps.core.models import PapierkorbEintrag
+
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    erika = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel")
+    tag = dt.date(2025, 6, 2)
+    # aus dem Kontoumsatz angelegt …
+    umsatz = Umsatz.objects.create(schluessel="d1", datum=tag, betrag=Decimal("30"),
+                                   name="ERIKA BEISPIEL", zweck="Spende Juni")  # fmt: skip
+    aus_bank = bankspenden.uebernehmen(umsatz, erika, "karla")
+    # … und aus WISO MeinVerein mit anderem Datum eingelesen
+    wiso = Spende.objects.create(adresse=erika, datum=tag - dt.timedelta(days=4),
+                                 betrag=Decimal("30"), belegnummer="17",
+                                 fremdbeleg=Spende.Fremdbeleg.VERSENDET)  # fmt: skip
+    # Vormonat (zu weit weg) und anderer Betrag sind keine Doppelten
+    Spende.objects.create(adresse=erika, datum=tag - dt.timedelta(days=30), betrag=Decimal("30"))
+    Spende.objects.create(adresse=erika, datum=tag, betrag=Decimal("31"))
+    paare = doppelte.paare()
+    assert [(p.weg, p.bleibt, p.abstand) for p in paare] == [(aus_bank, wiso, 4)]
+    seite = reverse("bank:umsaetze")
+    assert "1 Spende steht doppelt" in kasse.get(seite).content.decode()
+    html = kasse.get(reverse("bank:doppelte_spenden")).content.decode()
+    assert "Beleg 17" in html and "4 Tage" in html
+    antwort = kasse.post(reverse("bank:doppelte_spenden"), {"paar": f"{aus_bank.pk}-{wiso.pk}"})
+    assert antwort.url == seite
+    # der Kontoumsatz bleibt und gehört jetzt zur WISO-Spende, die andere liegt im Papierkorb
+    umsatz.refresh_from_db()
+    assert umsatz.stand == "spende" and umsatz.spende == wiso
+    assert not Spende.objects.filter(pk=aus_bank.pk).exists()
+    assert PapierkorbEintrag.objects.filter(art="Spende").count() == 1
+    wiso.refresh_from_db()
+    assert wiso.zweck == "Spende Juni" and wiso.fremdbeleg == "versendet"
+    assert doppelte.paare() == []
+
+
+def test_doppelte_mit_bestaetigung_und_ohne_haken(kasse, recht_geben):
+    from apps.bank import doppelte
+
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    erika = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel")
+    tag = dt.date(2025, 6, 2)
+    u1 = Umsatz.objects.create(schluessel="x1", datum=tag, betrag=Decimal("40"), name="E")
+    s1 = bankspenden.uebernehmen(u1, erika, "karla")
+    Spende.objects.create(adresse=erika, datum=tag, betrag=Decimal("40"))
+    u2 = Umsatz.objects.create(schluessel="x2", datum=tag, betrag=Decimal("41"), name="E")
+    s2 = bankspenden.uebernehmen(u2, erika, "karla")
+    Spende.objects.create(adresse=erika, datum=tag, betrag=Decimal("41"))
+    Spende.objects.filter(pk=s1.pk).update(bestaetigung=_bestaetigung(erika))
+    blockiert = {p.weg.pk: p.blockiert for p in doppelte.paare()}
+    assert "Zuwendungsbestätigung" in blockiert[s1.pk] and not blockiert[s2.pk]
+    # ohne Haken passiert nichts; auch erzwungen nicht bei der bestätigten
+    kasse.post(reverse("bank:doppelte_spenden"), {})
+    assert len(doppelte.paare()) == 2
+    assert doppelte.zusammenfuehren(doppelte.paare(), kasse.benutzer) == 1
+    assert Spende.objects.filter(pk=s1.pk).exists() and not Spende.objects.filter(pk=s2.pk).exists()
+
+
+def _bestaetigung(adresse):
+    from apps.spenden.models import Zuwendungsbestaetigung
+
+    return Zuwendungsbestaetigung.objects.create(
+        nummer=990001,
+        art=Zuwendungsbestaetigung.Art.choices[0][0],
+        adresse=adresse,
+        ausgestellt_am=dt.date(2025, 7, 1),
+        betrag=Decimal("40"),
+    )
