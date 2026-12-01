@@ -79,23 +79,32 @@ class Bankzugang(models.Model):
         KONTEN = "konten", "Konten wählen"
         FERTIG = "fertig", "eingerichtet"
 
+    class Art(models.TextChoices):
+        FINTS = "fints", "Online-Banking (FinTS)"
+        PAYPAL = "paypal", "PayPal (API-Zugangsdaten)"
+
     benutzer = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="bankzugaenge"
     )
+    art = models.CharField("Art", max_length=8, choices=Art.choices, default=Art.FINTS,
+                           editable=False)  # fmt: skip
     name = models.CharField(
         "Bezeichnung", max_length=80, help_text="Zum Wiedererkennen, z. B. der Name der Bank."
     )
-    blz = models.CharField("Bankleitzahl", max_length=8)
+    blz = models.CharField("Bankleitzahl", max_length=8, blank=True)
     adresse = models.URLField(
-        "FinTS-Adresse der Bank", max_length=300,
+        "FinTS-Adresse der Bank", max_length=300, blank=True,
         help_text="Die „FinTS-/HBCI-Adresse (PIN/TAN)“; die Bank nennt sie auf ihren Seiten.",
     )  # fmt: skip
+    # bei PayPal der API-Benutzername
     anmeldename = models.CharField("Anmeldename fürs Online-Banking", max_length=64)
     kunde = models.CharField(
         "Kundennummer", max_length=64, blank=True, help_text="Nur, wenn die Bank eine verlangt."
     )
     # Name des Ordners im Dienst; zufällig, damit er nichts über die Person verrät
     kennung = models.CharField(max_length=64, unique=True, default=neue_kennung, editable=False)
+    # die PIN; bei PayPal der zufällige Schlüssel, mit dem der Dienst die API-Zugangsdaten
+    # verschlüsselt ablegt (ohne ihn sind sie dort nicht lesbar)
     pin_verschluesselt = models.TextField(blank=True, editable=False)
     verfahren = models.CharField("TAN-Verfahren", max_length=6, blank=True, editable=False)
     stand = models.CharField(max_length=12, choices=Stand.choices, default=Stand.NEU)
@@ -119,6 +128,10 @@ class Bankzugang(models.Model):
     @property
     def pin_gespeichert(self) -> bool:
         return bool(self.pin_verschluesselt)
+
+    @property
+    def paypal(self) -> bool:
+        return self.art == self.Art.PAYPAL
 
     @property
     def eingerichtet(self) -> bool:
@@ -164,6 +177,8 @@ class Bankkonto(models.Model):
     def iban_kurz(self) -> str:
         """Für Listen: die letzten vier Stellen genügen zum Wiedererkennen."""
         wert = self.iban or self.nummer
+        if not self.iban and not wert.isdigit():  # z. B. „PayPal“
+            return wert
         return f"…{wert[-4:]}" if len(wert) > 4 else wert
 
 

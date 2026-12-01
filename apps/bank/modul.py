@@ -40,10 +40,14 @@ def auskunft_mitarbeiter(benutzer, pdf):
         return
     pdf.ueberschrift("Bankzugang für Kontoumsätze")
     for z in zugaenge:
+        if z.paypal:
+            zugang = (f"{z.name}: PayPal, API-Benutzername {z.anmeldename}, Schlüssel zu den "
+                      "API-Zugangsdaten verschlüsselt gespeichert, ")  # fmt: skip
+        else:
+            pin = "PIN verschlüsselt gespeichert" if z.pin_gespeichert else "PIN nicht gespeichert"
+            zugang = f"{z.name}: Bankleitzahl {z.blz}, Anmeldename {z.anmeldename}, {pin}, "
         pdf.absatz(
-            f"{z.name}: Bankleitzahl {z.blz}, Anmeldename {z.anmeldename}, "
-            f"{'PIN verschlüsselt gespeichert' if z.pin_gespeichert else 'PIN nicht gespeichert'}, "
-            f"{'Abruf jede Nacht' if z.naechtlich else 'Abruf von Hand'}, "
+            zugang + f"{'Abruf jede Nacht' if z.naechtlich else 'Abruf von Hand'}, "
             f"{z.konten.count()} Konto/Konten für den Abruf gewählt "
             f"(geändert am {z.geaendert_am:%d.%m.%Y})."
         )

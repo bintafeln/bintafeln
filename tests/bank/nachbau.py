@@ -6,6 +6,7 @@ Einstellungsordner (``-D``)."""
 import json
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 PIN = "geheim%201"  # „geheim 1“, so wie AqBanking Sonderzeichen in seinen Dateien schreibt
 
@@ -41,6 +42,16 @@ def main() -> int:
         p.write(" ".join([befehl, *rest]) + "\n")
 
     def pin_pruefen() -> bool:
+        if stand.get("paypal"):  # Kennwort der verschlüsselten API-Zugangsdaten
+            erwartet = f'.sec = "{quote(stand["paypal"], safe="")}"'
+            if (
+                pinfile
+                and pinfile.read_text().startswith("PASSWORD_")
+                and erwartet in (pinfile.read_text())
+            ):
+                return True
+            print("gwen: padd.c: First byte is not a 0x60")
+            return False
         if pinfile and f'"{PIN}"' in pinfile.read_text():
             return True
         print("HBCI: 9931 - Anmeldung gesperrt oder PIN falsch, Konto 1234567890")
@@ -52,11 +63,28 @@ def main() -> int:
                 return a.split("=", 1)[1]
         return rest[rest.index(name) + 1] if name in rest else ""
 
-    if befehl == "adduser":
+    if befehl == "adduser" and "-U" in rest:  # aqpaypal-tool: fragt nach dem Kennwort
+        sys.stdout.write("===== Enter Password =====\nPlease enter the password for \n"
+                         f"Paypal user {wert('-u')}\n\nInput: ")  # fmt: skip
+        sys.stdout.flush()
+        eins = sys.stdin.readline().rstrip("\n")
+        sys.stdout.write("Again: ")
+        sys.stdout.flush()
+        if sys.stdin.readline().rstrip("\n") != eins or not eins:
+            print("Passwords do not match")
+            return 3
+        if wert("-S") == "abgelehnt":
+            print("PayPal: 10002 - Security header is not valid")
+            return 3
+        stand.update(nutzer=True, paypal=eins)
+        merken()
+    elif befehl == "adduser":
         stand["nutzer"] = True
         merken()
     elif befehl == "listusers":
-        if stand.get("nutzer"):
+        if stand.get("paypal"):
+            print("User 0: Bank: de/PAYPAL User Id: bintafeln Customer Id: bintafeln Unique Id: 1")
+        elif stand.get("nutzer"):
             print("User 0: Bank: de/12345678 User Id: muster  Customer Id: muster Unique Id: 1")
     elif befehl == "mkpinlist":
         Path(wert("-o")).write_text('# PIN-Liste\nPIN_12345678_muster = ""\n')
@@ -99,7 +127,9 @@ def main() -> int:
         stand.setdefault("camt", []).append(wert("-a"))
         merken()
     elif befehl == "listaccs":
-        if stand.get("nutzer"):
+        if stand.get("paypal"):
+            print("Konto\t2\tPAYPAL\tbintafeln\t\tunspecified")
+        elif stand.get("nutzer"):
             print("Konto\t2\t12345678\t1111111\tDE02120300000000202051\tbank")
             print("Konto\t3\t12345678\t2222222\tDE02500105170137075030\tsavings")
     elif befehl == "request":
@@ -125,7 +155,9 @@ def main() -> int:
             print("30.11.2026\t1234.56")
     elif befehl == "listtrans":
         konto, ab = Path(wert("-c")).read_text().split("|")
-        if konto == "2":
+        if konto == "2" and stand.get("paypal"):
+            print(f"20.11.2026\t15.00\tMax Probe\t\tSpende per PayPal ab {ab}")
+        elif konto == "2":
             print(f"12.11.2026\t50.00\tErika Beispiel\tDE89370400440532013000\tSpende ab {ab}")
             print("13.11.2026\t-12.50\tStadtwerke Musterstadt\t\tAbschlag November")
     else:

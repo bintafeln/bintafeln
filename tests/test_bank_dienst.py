@@ -25,11 +25,13 @@ def dienst(tmp_path, monkeypatch):
     spec = importlib.util.spec_from_file_location("bank_dienst", PFAD)
     modul = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modul)
-    for name in ("aqhbci-tool4", "aqbanking-cli"):
+    for name in ("aqhbci-tool4", "aqbanking-cli", "aqpaypal-tool"):
         (tmp_path / name).write_text(f'#!/bin/sh\nexec "{sys.executable}" "{NACHBAU}" "$@"\n')
         (tmp_path / name).chmod(0o755)
-    monkeypatch.setattr(modul, "PROGRAMME", {"tool": str(tmp_path / "aqhbci-tool4"),
-                                             "cli": str(tmp_path / "aqbanking-cli")})  # fmt: skip
+    monkeypatch.setattr(modul, "PROGRAMME", {
+        name: str(tmp_path / datei) for name, datei in
+        (("tool", "aqhbci-tool4"), ("cli", "aqbanking-cli"), ("paypal", "aqpaypal-tool"))
+    })  # fmt: skip
     monkeypatch.setattr(modul, "DATEN", tmp_path / "daten")
     monkeypatch.setattr(modul, "ZEITEN", {"freigabe": 3, "stille": 10})
     modul.Anfrage.schluessel = SCHLUESSEL
@@ -276,3 +278,43 @@ def test_ohne_kontostand_gibt_es_trotzdem_die_umsaetze(dienst):
     stand = _warten(dienst, "fertig")
     assert len(stand["ergebnis"]["umsaetze"]["2"]) == 2 and stand["ergebnis"]["salden"] == {}
     assert "Kontostand von der Bank nicht erhalten." in " ".join(stand["verlauf"])
+
+
+PAYPAL = {"api_benutzer": "verein_api1.example.org", "api_passwort": "APIPASSWORTTEST",
+          "signatur": "Signatur-erfunden.123", "pin": "zufall/schluessel+1"}  # fmt: skip
+
+
+def test_paypal_einrichten_und_abrufen(dienst):
+    """PayPal über AqPaypal: API-Zugangsdaten anlegen (verschlüsselt mit dem Schlüssel von
+    bintafeln), das eine Konto nennen, Umsätze abrufen – ohne Freigabe in einer App."""
+    assert _post(dienst, "/paypal", kennung=KENNUNG, **PAYPAL)[0] == 200
+    stand = _warten(dienst, "fertig")
+    assert stand["ergebnis"]["konten"] == [
+        {"id": "2", "blz": "PAYPAL", "nummer": "bintafeln", "iban": "", "art": "unspecified"}
+    ]
+    assert _post(dienst, "/fertig", kennung=KENNUNG)[0] == 200
+    status, _ = _post(dienst, "/abrufen", kennung=KENNUNG, konten=["2"], ab="20261101",
+                      pin=PAYPAL["pin"], paypal=True)  # fmt: skip
+    assert status == 200
+    stand = _warten(dienst, "fertig")
+    assert stand["ergebnis"]["umsaetze"]["2"] == [
+        {"datum": "20.11.2026", "betrag": "15.00", "name": "Max Probe", "iban": "",
+         "zweck": "Spende per PayPal ab 20261101"},
+    ]  # fmt: skip
+    # mit falschem Schlüssel lassen sich die API-Zugangsdaten nicht lesen
+    _post(dienst, "/fertig", kennung=KENNUNG)
+    _post(dienst, "/abrufen", kennung=KENNUNG, konten=["2"], ab="20261101", pin="anders",
+          paypal=True)  # fmt: skip
+    assert "0x60" in _warten(dienst, "fehler")["fehler"]
+    assert not list(Path("/dev/shm").glob("bank-*"))  # noqa: S108
+
+
+def test_paypal_lehnt_ab_und_prueft_die_angaben(dienst):
+    _post(dienst, "/paypal", kennung=KENNUNG, **(PAYPAL | {"signatur": "abgelehnt"}))
+    fehler = _warten(dienst, "fehler")["fehler"]
+    assert "Security header" in fehler and PAYPAL["pin"] not in fehler
+    for feld in ("api_benutzer", "api_passwort", "signatur"):
+        status, antwort = _post(dienst, "/paypal", kennung=KENNUNG, **(PAYPAL | {feld: "-x"}))
+        assert status == 409 and "ungültig" in antwort["fehler"]
+    status, antwort = _post(dienst, "/paypal", kennung=KENNUNG, **(PAYPAL | {"signatur": ""}))
+    assert status == 409 and "signatur" in antwort["fehler"]

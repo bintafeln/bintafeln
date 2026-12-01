@@ -1,4 +1,5 @@
-"""Dienst „bank“: holt Kontoumsätze mit AqBanking (FinTS/HBCI, PIN/TAN) bei der Bank ab (ADR 0186).
+"""Dienst „bank“: holt Kontoumsätze mit AqBanking (FinTS/HBCI, PIN/TAN) bei der Bank ab (ADR 0186),
+PayPal über den PayPal-Zugang von AqBanking (AqPaypal, API-Zugangsdaten; ADR 0200).
 
 bintafeln selbst spricht nie mit einer Bank. Dieser kleine Dienst läuft nur bei Tafeln, die ihn
 einschalten (Compose-Profil ``bank``), ist von außen nicht erreichbar und nimmt Aufträge nur mit
@@ -33,7 +34,8 @@ from urllib.parse import quote
 PORT = 8701
 DATEN = Path(os.environ.get("BANK_DATEN", "/daten"))
 # Namen der Programme; Tests ersetzen sie durch nachgebaute
-PROGRAMME = {"tool": "aqhbci-tool4", "cli": "aqbanking-cli"}
+PROGRAMME = {"tool": "aqhbci-tool4", "cli": "aqbanking-cli", "paypal": "aqpaypal-tool"}
+PAYPAL_NUTZER = "bintafeln"  # Name des Zugangs in AqPaypal (je Ordner nur einer)
 NUR_HTTPS = True  # Tests schalten das ab
 
 # Wartezeiten in Sekunden; Tests setzen sie herunter
@@ -121,12 +123,19 @@ def _titel(text: str) -> str:
     return treffer[-1] if treffer else ""
 
 
-def _befehl(auftrag: Auftrag, programm: str, *argumente: str, pinfile: Path | None = None) -> str:
+def _befehl(
+    auftrag: Auftrag,
+    programm: str,
+    *argumente: str,
+    pinfile: Path | None = None,
+    kennwort: str = "",
+) -> str:
     """Führt einen Befehl von AqBanking aus und liefert seine Ausgabe.
 
     Der Befehl läuft an einem Pseudo-Terminal, damit Rückfragen sichtbar werden: Die Frage nach
     der Freigabe in der App wird erst beantwortet, wenn bintafeln die Freigabe meldet. Jede
-    andere Rückfrage beendet den Befehl mit einer Störung."""
+    andere Rückfrage beendet den Befehl mit einer Störung. ``kennwort`` beantwortet die Frage nach
+    dem Kennwort, mit dem AqPaypal die API-Zugangsdaten verschlüsselt (beim Anlegen zweimal)."""
     auftrag.pruefen()
     befehl = [PROGRAMME[programm], "-D", str(auftrag.ordner), "-A"]
     if pinfile:
@@ -138,7 +147,7 @@ def _befehl(auftrag: Auftrag, programm: str, *argumente: str, pinfile: Path | No
         env={"PATH": os.environ.get("PATH", ""), "HOME": str(auftrag.ordner), "LANG": "C"},
     )  # fmt: skip
     os.close(neben)
-    text, beantwortet, zuletzt = "", 0, time.monotonic()
+    text, beantwortet, zuletzt, kennwortfrage = "", 0, time.monotonic(), False
     try:
         while True:
             if auftrag.abbrechen:
@@ -158,6 +167,14 @@ def _befehl(auftrag: Auftrag, programm: str, *argumente: str, pinfile: Path | No
             elif time.monotonic() - zuletzt > ZEITEN["stille"]:
                 raise Hinweis("Die Bank antwortet nicht (Zeit abgelaufen).")
             offen = text[beantwortet:]
+            kennwortfrage = kennwortfrage or "Enter Password" in offen
+            if kennwortfrage and re.search(r"(Input|Again):\s*$", offen):
+                if not kennwort:
+                    raise Hinweis("Unerwartete Frage nach einem Kennwort.")
+                beantwortet = len(text)
+                os.write(haupt, kennwort.encode() + b"\n")
+                zuletzt = time.monotonic()
+                continue
             if offen.rstrip().endswith(FRAGE):
                 beantwortet = len(text)
                 titel = _titel(offen)
@@ -196,6 +213,8 @@ def _befehl(auftrag: Auftrag, programm: str, *argumente: str, pinfile: Path | No
             prozess.wait()
         os.close(haupt)
     if code != 0:
+        if kennwort:  # falls das Terminal die Eingabe zeigt
+            text = text.replace(kennwort, "…")
         ende = "\n".join(text.strip().splitlines()[-6:])
         raise Hinweis(ohne_nummern(ende) or f"Der Befehl endete mit Fehler {code}.")
     return text
@@ -221,8 +240,20 @@ def _pinfile(auftrag: Auftrag, pin: str) -> Path:
     return pfad
 
 
-def _zugangsnummer(auftrag: Auftrag) -> str:
-    text = _befehl(auftrag, "tool", "listusers")
+def _paypal_pinfile(auftrag: Auftrag, schluessel: str) -> Path:
+    """Das Kennwort für die verschlüsselten API-Zugangsdaten, so wie AqPaypal es erfragt."""
+    ordner = Path("/dev/shm") if Path("/dev/shm").is_dir() else None  # noqa: S108 – Arbeitsspeicher
+    fd, name = tempfile.mkstemp(prefix="bank-", dir=ordner)
+    os.close(fd)
+    pfad = Path(name)
+    pfad.chmod(0o600)
+    datei = auftrag.ordner.resolve() / "backends" / "aqpaypal" / "data" / f"{PAYPAL_NUTZER}.sec"
+    pfad.write_text(f'PASSWORD_{quote(str(datei), safe="")} = "{quote(schluessel, safe="")}"\n')
+    return pfad
+
+
+def _zugangsnummer(auftrag: Auftrag, programm: str = "tool") -> str:
+    text = _befehl(auftrag, programm, "listusers")
     treffer = re.search(r"Unique Id:\s*(\d+)", text)
     if not treffer:
         raise Hinweis("Der Zugang ist nicht eingerichtet.")
@@ -293,6 +324,22 @@ def _einrichten(auftrag: Auftrag, d: dict) -> dict:
     return {"verfahren": verfahren}
 
 
+def _paypal(auftrag: Auftrag, d: dict) -> dict:
+    """PayPal-Zugang anlegen: API-Zugangsdaten verschlüsselt (mit dem Schlüssel, den bintafeln
+    mitschickt) bei AqPaypal ablegen und das PayPal-Konto nennen."""
+    shutil.rmtree(auftrag.ordner, ignore_errors=True)
+    auftrag.ordner.mkdir(parents=True, mode=0o700)
+    auftrag.melden("Lege den PayPal-Zugang an …")
+    _befehl(auftrag, "paypal", "adduser", "-u", PAYPAL_NUTZER, "-N", "bintafeln",
+            "-U", d["api_benutzer"], "-P", d["api_passwort"], "-S", d["signatur"],
+            kennwort=d["pin"])  # fmt: skip
+    _zugangsnummer(auftrag, "paypal")
+    konten = konten_lesen(_befehl(auftrag, "cli", "listaccs", "-T", KONTO_VORLAGE))
+    if not konten:
+        raise Hinweis("AqBanking hat kein PayPal-Konto angelegt.")
+    return {"konten": konten[:1]}
+
+
 def _konten(auftrag: Auftrag, d: dict) -> dict:
     """Schritt 2: TAN-Verfahren setzen, anmelden (Freigabe in der App), Konten holen."""
     nummer = _zugangsnummer(auftrag)
@@ -347,12 +394,13 @@ def _saldo(auftrag: Auftrag, konto: str, ordner: Path, pinfile: Path) -> dict | 
 
 def _abrufen(auftrag: Auftrag, d: dict) -> dict:
     """Holt die Umsätze der gewählten Konten ab einem Tag."""
-    _zugangsnummer(auftrag)
+    paypal = bool(d.get("paypal"))
+    _zugangsnummer(auftrag, "paypal" if paypal else "tool")
     bekannt = {
         k["id"] for k in konten_lesen(_befehl(auftrag, "cli", "listaccs", "-T", KONTO_VORLAGE))
     }
     umsaetze, salden = {}, {}
-    pinfile = _pinfile(auftrag, d["pin"])
+    pinfile = _paypal_pinfile(auftrag, d["pin"]) if paypal else _pinfile(auftrag, d["pin"])
     ordner = Path(tempfile.mkdtemp(prefix="bank-"))
     try:
         for konto in d["konten"]:
@@ -375,7 +423,7 @@ def _abrufen(auftrag: Auftrag, d: dict) -> dict:
     return {"umsaetze": umsaetze, "salden": salden}
 
 
-ARTEN = {"einrichten": _einrichten, "konten": _konten, "abrufen": _abrufen}
+ARTEN = {"einrichten": _einrichten, "konten": _konten, "abrufen": _abrufen, "paypal": _paypal}
 
 
 def ablauf(auftrag: Auftrag, d: dict):
@@ -402,7 +450,11 @@ PFLICHT = {
     "einrichten": ("blz", "adresse", "anmeldename", "pin"),
     "konten": ("verfahren", "pin"),
     "abrufen": ("konten", "ab", "pin"),
+    "paypal": ("api_benutzer", "api_passwort", "signatur", "pin"),
 }
+# API-Zugangsdaten von PayPal: Benutzername wie „name_api1.example.org“, Passwort und Signatur aus
+# Buchstaben, Ziffern und wenigen Zeichen; nie etwas, das wie eine Option aussieht
+API_ANGABE = re.compile(r"[A-Za-z0-9_.@+][A-Za-z0-9_.@+=/-]{0,199}")
 
 
 def _pruefen(art: str, d: dict) -> str:
@@ -423,6 +475,11 @@ def _pruefen(art: str, d: dict) -> str:
             return "Der Anmeldename ist ungültig."
         if d.get("kunde") and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", str(d["kunde"])):
             return "Die Kundennummer ist ungültig."
+    if art == "paypal" and not all(
+        isinstance(d[f], str) and API_ANGABE.fullmatch(d[f])
+        for f in ("api_benutzer", "api_passwort", "signatur")
+    ):
+        return "Die API-Zugangsdaten von PayPal sind ungültig."
     if art == "konten" and not re.fullmatch(r"\d{1,6}", str(d["verfahren"])):
         return "Das TAN-Verfahren ist ungültig."
     if art == "abrufen":
