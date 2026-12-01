@@ -77,8 +77,10 @@
 <p>Unter Verein → Finanzen → Kontoumsätze stehen <strong>alle</strong> abgeholten Buchungen, immer in derselben
   Reihenfolge wie auf dem Kontoauszug (neueste oben). Neue sind zunächst <strong>offen</strong>. Was Sie als Spende
   übernehmen, bleibt in der Liste stehen – mit dem Stand „Spende“ und dem Spender; die Spende selbst steht zusätzlich
-  unter Verein → Spenden. Was keine Spende ist, setzen Sie mit „Übergehen“ auf „übergangen“; „Wieder offen“ holt es
-  zurück. Über den Filter „Stand“ sehen Sie nur die offenen, die Spenden oder die übergangenen. Jede Buchung wird nur
+  unter Verein → Spenden. Was keine Spende ist, setzen Sie mit „Übergehen“ auf „übergangen“ – oder Sie geben ihm eine
+  Kategorie (siehe unten). <strong>„Zurück zu „offen““</strong> nimmt das Übergehen zurück: Der Umsatz steht wieder
+  bei den offenen, etwa weil er doch eine Spende ist. Denselben Knopf gibt es bei einem Umsatz, dessen Spende
+  inzwischen gelöscht wurde – dann lässt er sich neu zuordnen. Über den Filter „Stand“ sehen Sie nur die offenen, die Spenden oder die übergangenen. Jede Buchung wird nur
   einmal angelegt, auch wenn sich Abrufe überschneiden.</p>
 <p><strong>Vermutlich eine Spende:</strong> Eingänge, die bintafeln für eine Spende hält, tragen den Hinweis
   „vermutlich Spende“ (der Filter „Vermutlich Spende“ zeigt nur sie) – weil „Spende“ im Verwendungszweck steht oder weil von diesem Konto
@@ -196,12 +198,17 @@
 <h3>Andere Zahlungen in Kategorien einordnen</h3>
 <p>Was keine Spende ist – Einkäufe, Gehälter, Miete, Versicherungen, Benzin und so weiter –, ordnen Sie unter
   Verein → Finanzen → Kontoumsätze in der Spalte <strong>„Kategorie“</strong> ein: Kategorie auswählen, fertig. Ein
-  eingeordneter Umsatz gilt nicht mehr als offen. Danach fragt die Liste einmal nach, ob alle weiteren Umsätze von
-  demselben Konto (gleiche Richtung, noch ohne Kategorie) dieselbe Kategorie bekommen sollen.</p>
-<p><strong>bintafeln lernt dabei:</strong> Neue Umsätze von einem Konto, das Sie schon eingeordnet haben, bekommen
-  beim Abruf dieselbe Kategorie; in der Liste steht dann „gelernt“. Ausgänge gelten damit als erledigt; Eingänge
-  bleiben offen, weil sie auch eine Spende sein können. Jede Kategorie lässt sich jederzeit ändern oder wieder
-  entfernen („– keine –“).</p>
+  eingeordneter Umsatz gilt nicht mehr als offen und ist keine Spende – bei ihm steht deshalb auch kein „Als Spende“
+  mehr. Die Kategorie gilt sofort auch für alle weiteren Umsätze mit demselben Empfänger bzw. Auftraggeber (gleicher
+  Name laut Bank) in dieselbe Richtung, die noch
+  keine haben (außer Eingängen mit „Spende“ im Verwendungszweck); eine Meldung sagt, wie viele es waren. Wählen Sie
+  „– keine –“, ist der Umsatz wieder offen. Maßgeblich ist der Name, nicht die IBAN: Dieselbe Krankenkasse oder
+  derselbe Laden ist fast immer dieselbe Kategorie, während über ein Konto auch Umbuchungen laufen. Umbuchungen
+  zwischen eigenen Konten werden nie übertragen.</p>
+<p><strong>bintafeln lernt dabei:</strong> Neue Umsätze von einem Empfänger, den Sie schon eingeordnet haben, bekommen
+  beim Abruf dieselbe Kategorie – etwa jeden Monat dieselbe Miete oder Gehaltsrückzahlung; in der Liste steht dann
+  „gelernt“. Sie gelten damit als erledigt; nur ein Eingang mit „Spende“ im Verwendungszweck bleibt offen, damit keine
+  Spende übersehen wird. Jede Kategorie lässt sich jederzeit ändern oder wieder entfernen („– keine –“).</p>
 <p>Der Filter „Kategorie“ zeigt nur die Umsätze einer Kategorie oder alle ohne; „Summen je Kategorie“ unter der
   Liste rechnet Eingänge, Ausgänge und Saldo für die gerade gefilterten Umsätze zusammen, die CSV enthält die
   Kategorie als Spalte.</p>
