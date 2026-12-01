@@ -693,7 +693,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   setzen und lernen nur über `apps/bank/kategorien.py` (`setzen()`, `gleiche_setzen()`, `lernen()`
   nach jedem Abruf – erledigt, nur Eingänge mit „Spende“ bleiben offen; von Hand gesetzt gilt sie
   sofort für alle `gleiche()` – gleicher Name laut Bank, nicht IBAN, nie Umbuchungen; `summen()`).
-  Zuordnung zurücknehmen nur über `spenden.loesen()` (Spende in den Papierkorb oder behalten; nie
+  Einzelnen Umsatz von Hand in den Papierkorb (doppelt gelistete Buchung): `ablauf.loeschen_umsatz()`
+  – nie mit Spende, Aufteilung oder Personalposten. Zuordnung zurücknehmen nur über `spenden.loesen()` (Spende in den Papierkorb oder behalten; nie
   bei bestätigter Spende). Liste: `views._gefiltert()` (Vorgabe: alle Umsätze, feste Reihenfolge nach
   Datum – erledigte bleiben stehen; Suche auch nach Betrag, Zeitraum, Richtung),
   derselbe Filter für den CSV-Export. Teure Prüfungen nicht für die ganze Liste in der Ansicht: die

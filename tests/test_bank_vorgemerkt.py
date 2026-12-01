@@ -54,3 +54,13 @@ def test_echte_gleiche_buchungen_und_bearbeitete_bleiben(zugang):
     ablauf.einlesen(zugang, {"umsaetze": {"2": [_zeile("22.11.2026", "5.00", "Max Probe", "A")]}})
     assert Umsatz.objects.filter(betrag=Decimal("5.00")).count() == 2
     assert not PapierkorbEintrag.objects.exists()
+
+
+def test_vormerkung_mit_anderen_leerzeichen_und_vor_dem_ersten_umsatz(zugang):
+    """Die Bank schreibt Vormerkung und Buchung nicht immer zeichengleich, und im abgeholten
+    Zeitraum kann vor der Vormerkung nichts liegen: Beides darf das Aufräumen nicht verhindern."""
+    ablauf.einlesen(zugang, {"umsaetze": {"2": [_zeile("27.11.2026", zweck="DATUM 27.11.2026,  "
+                                                       "11.27 UHR\nANZAHL 69")]}})  # fmt: skip
+    # der Abruf reicht bis zum 20.11. zurück, die Bank nennt aber nur die Buchung vom 01.12.
+    ablauf.einlesen(zugang, {"umsaetze": {"2": [_zeile("01.12.2026")]}}, ab=dt.date(2026, 11, 20))
+    assert list(Umsatz.objects.values_list("datum", flat=True)) == [dt.date(2026, 12, 1)]
