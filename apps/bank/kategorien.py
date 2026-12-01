@@ -1,0 +1,98 @@
+"""Kategorien der Kontoumsätze (ADR 0195): wofür ein Umsatz war – Einkäufe, Gehälter,
+Versicherung … –, damit er sich leichter finden und zusammenzählen lässt.
+
+Eine Kategorie setzt ein Mensch. bintafeln lernt daraus: Ein neuer Umsatz vom selben Konto (IBAN)
+und in dieselbe Richtung bekommt die Kategorie des letzten eingeordneten als Vorschlag
+(``kategorie_gelernt``), sichtbar und jederzeit änderbar.
+"""
+
+from django.db.models import Q, Sum
+from django.utils import timezone
+
+from apps.bank.models import Kategorie, Umsatz
+
+
+def waehlbar(dazu: Kategorie | None = None) -> list[Kategorie]:
+    """Aktive Kategorien; eine schon gesetzte, inzwischen abgeschaltete bleibt wählbar."""
+    liste = list(Kategorie.objects.filter(aktiv=True))
+    if dazu is not None and dazu not in liste:
+        liste.append(dazu)
+    return liste
+
+
+def _richtung(umsatz: Umsatz) -> Q:
+    return Q(betrag__gt=0) if umsatz.betrag > 0 else Q(betrag__lt=0)
+
+
+def gleiche(umsatz: Umsatz):
+    """Andere Umsätze ohne Kategorie vom selben Konto (IBAN, sonst gleicher Name) und in dieselbe
+    Richtung – Kandidaten für „alle ebenso einordnen“."""
+    if umsatz.iban:
+        q = Q(iban=umsatz.iban)
+    elif umsatz.name.strip():
+        q = Q(iban="", name__iexact=umsatz.name.strip())
+    else:
+        return Umsatz.objects.none()
+    return (Umsatz.objects.filter(q, _richtung(umsatz), kategorie__isnull=True)
+            .exclude(pk=umsatz.pk))  # fmt: skip
+
+
+def setzen(umsatz: Umsatz, kategorie: Kategorie | None, wer: str) -> None:
+    """Setzt (oder löscht) die Kategorie von Hand. Ein offener Umsatz mit Kategorie ist keine
+    Spende und verschwindet aus der Liste der offenen („übergangen“)."""
+    felder = ["kategorie", "kategorie_gelernt", "bearbeitet_von", "bearbeitet_am"]
+    umsatz.kategorie, umsatz.kategorie_gelernt = kategorie, False
+    umsatz.bearbeitet_von, umsatz.bearbeitet_am = wer[:150], timezone.now()
+    if kategorie is not None and umsatz.stand == Umsatz.Stand.OFFEN:
+        umsatz.stand = Umsatz.Stand.UEBERGANGEN
+        felder.append("stand")
+    umsatz.save(update_fields=felder)
+
+
+def gleiche_setzen(umsatz: Umsatz, wer: str) -> int:
+    """Gibt allen ``gleiche()`` die Kategorie dieses Umsatzes; liefert die Anzahl."""
+    if umsatz.kategorie_id is None:
+        return 0
+    anzahl = 0
+    for anderer in gleiche(umsatz):
+        setzen(anderer, umsatz.kategorie, wer)
+        anzahl += 1
+    return anzahl
+
+
+def lernen(umsaetze) -> int:
+    """Schlägt neuen Umsätze ohne Kategorie die Kategorie des letzten eingeordneten Umsatzes vom
+    selben Konto in dieselbe Richtung vor. Ausgänge sind nie Spenden und gelten damit als
+    erledigt; Eingänge bleiben offen, bis jemand über die Spende entschieden hat."""
+    anzahl = 0
+    for umsatz in umsaetze.filter(kategorie__isnull=True).exclude(iban=""):
+        vorbild = (Umsatz.objects.filter(_richtung(umsatz), iban=umsatz.iban,
+                                         kategorie__isnull=False)
+                   .exclude(pk=umsatz.pk).order_by("-datum", "-pk").first())  # fmt: skip
+        if vorbild is None:
+            continue
+        umsatz.kategorie, umsatz.kategorie_gelernt = vorbild.kategorie, True
+        felder = ["kategorie", "kategorie_gelernt"]
+        if umsatz.betrag < 0 and umsatz.stand == Umsatz.Stand.OFFEN:
+            umsatz.stand = Umsatz.Stand.UEBERGANGEN
+            felder.append("stand")
+        umsatz.save(update_fields=felder)
+        anzahl += 1
+    return anzahl
+
+
+def summen(umsaetze) -> list[dict]:
+    """Eingänge, Ausgänge und Saldo je Kategorie (ohne Kategorie zuletzt), größte Bewegung oben."""
+    zeilen = (
+        umsaetze.order_by()
+        .values("kategorie", "kategorie__name")
+        .annotate(
+            ein=Sum("betrag", filter=Q(betrag__gt=0)),
+            aus=Sum("betrag", filter=Q(betrag__lt=0)),
+            summe=Sum("betrag"),
+        )
+    )
+    liste = [{"pk": z["kategorie"], "name": z["kategorie__name"] or "ohne Kategorie",
+              "ein": z["ein"] or 0, "aus": z["aus"] or 0, "summe": z["summe"] or 0}
+             for z in zeilen]  # fmt: skip
+    return sorted(liste, key=lambda z: (z["pk"] is None, -(z["ein"] - z["aus"])))

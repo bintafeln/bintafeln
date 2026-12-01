@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titel %}Kategorie {{ k.name }}{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a class="zurueck-knopf" href="{% url 'bank:kategorien' %}">← Kategorien</a></p>
+  <h1>Kategorie „{{ k.name }}“</h1>
+  <p class="hinweis">{{ anzahl }} Umsatz{{ anzahl|pluralize:"e" }} in dieser Kategorie. Umbenennen gilt auch für sie;
+    abgeschaltet steht die Kategorie nicht mehr zur Wahl, bleibt an den Umsätzen aber stehen.</p>
+  <form method="post" data-autosave>
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <button type="submit" class="knopf">Speichern</button>
+  </form>
+  <form method="post" class="aktionsleiste" onsubmit="return confirm('Die Kategorie in den Papierkorb legen? Ihre Umsätze sind danach ohne Kategorie.')">
+    {% csrf_token %}
+    <input type="hidden" name="aktion" value="loeschen">
+    <button type="submit" class="knopf knopf-gefahr">In den Papierkorb</button>
+  </form>
+</section>
+{% endblock %}

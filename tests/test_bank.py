@@ -1424,3 +1424,119 @@ def _bestaetigung(adresse):
         ausgestellt_am=dt.date(2025, 7, 1),
         betrag=Decimal("40"),
     )
+
+
+# --- Kategorien der Kontoumsätze (ADR 0195) -------------------------------------------------------
+
+
+def _kategorie(name):
+    from apps.bank.models import Kategorie
+
+    return Kategorie.objects.get(name=name)
+
+
+def test_vorgaben_und_pflegen(kasse):
+    from apps.bank.models import Kategorie
+    from apps.core.models import PapierkorbEintrag
+
+    namen = list(Kategorie.objects.values_list("name", flat=True))
+    assert "Einkäufe" in namen and "Gehälter" in namen and "Versicherungen" in namen
+    seite = reverse("bank:kategorien")
+    kasse.post(seite, {"name": "  Lebensmittel  Einkauf ", "reihenfolge": 5, "aktiv": "on"})
+    neu = Kategorie.objects.get(name="Lebensmittel Einkauf")
+    html = kasse.post(seite, {"name": "einkäufe", "reihenfolge": 1, "aktiv": "on"})
+    assert "gibt es schon" in html.content.decode()
+    kasse.post(reverse("bank:kategorie", args=[neu.pk]),
+               {"name": "Lebensmittel", "reihenfolge": 5})  # fmt: skip
+    neu.refresh_from_db()
+    assert neu.name == "Lebensmittel" and not neu.aktiv
+    kasse.post(reverse("bank:kategorie", args=[neu.pk]), {"aktion": "loeschen"})
+    assert not Kategorie.objects.filter(pk=neu.pk).exists()
+    assert PapierkorbEintrag.objects.filter(art="Kategorie der Kontoumsätze").exists()
+
+
+def test_einordnen_filtern_summen_und_csv(kasse, buchungen):
+    erika, max_, werke = buchungen
+    weitere = Umsatz.objects.create(
+        schluessel="w2",
+        datum=werke.datum,
+        betrag=Decimal("-45.10"),
+        name=werke.name,
+        iban=werke.iban,
+        zweck="Abschlag Dezember",
+    )
+    andere_richtung = Umsatz.objects.create(
+        schluessel="w3",
+        datum=werke.datum,
+        betrag=12,
+        name=werke.name,
+        iban=werke.iban,
+        zweck="Gutschrift",
+    )
+    seite = reverse("bank:umsaetze")
+    strom = _kategorie("Strom, Gas, Wasser")
+    kasse.post(reverse("bank:kategorie_setzen", args=[werke.pk]),
+               {"kategorie": strom.pk, "zurueck": seite + "?stand=alle"})  # fmt: skip
+    werke.refresh_from_db()
+    assert werke.kategorie == strom and werke.stand == "uebergangen"  # keine Spende mehr offen
+    # die Liste fragt einmal nach den weiteren vom selben Konto (gleiche Richtung)
+    html = kasse.get(seite, {"stand": "alle"}).content.decode()
+    assert "noch 1 Umsatz ohne Kategorie" in html and "Alle als „Strom, Gas, Wasser“" in html
+    assert "noch 1 Umsatz" not in kasse.get(seite, {"stand": "alle"}).content.decode()  # einmal
+    kasse.post(reverse("bank:kategorie_setzen", args=[werke.pk]), {"alle_gleichen": "1"})
+    weitere.refresh_from_db()
+    andere_richtung.refresh_from_db()
+    assert weitere.kategorie == strom and andere_richtung.kategorie is None
+    # filtern
+    antwort = kasse.get(seite, {"stand": "alle", "kategorie": strom.pk})
+    assert _namen(antwort) == ["Stadtwerke Musterstadt", "Stadtwerke Musterstadt"]
+    antwort = kasse.get(seite, {"stand": "alle", "kategorie": "ohne"})
+    assert "Erika Beispiel" in _namen(antwort) and len(_namen(antwort)) == 3
+    # Summen je Kategorie
+    html = kasse.get(seite, {"stand": "alle"}).content.decode()
+    assert "Summen je Kategorie" in html and "-135,00 €" in html
+    # CSV mit Kategorie
+    zeilen = kasse.get(seite, {"stand": "alle", "kategorie": strom.pk, "export": "csv"})
+    text = zeilen.content.decode("utf-8-sig")
+    assert ";Kategorie;" in text.splitlines()[0] and text.count("Strom, Gas, Wasser") == 2
+    # Kategorie wieder entfernen
+    kasse.post(reverse("bank:kategorie_setzen", args=[werke.pk]), {"kategorie": ""})
+    werke.refresh_from_db()
+    assert werke.kategorie is None
+
+
+def test_kategorie_wird_beim_abruf_gelernt(kasse, bank):
+    from apps.bank import kategorien
+
+    zugang = _eingerichtet(kasse, bank)
+    seite = reverse("bank:zugang", args=[zugang.pk])
+    kasse.post(seite, {"aktion": "abrufen", "pin": PIN})
+    kasse.get(seite)
+    # Abschlag der Stadtwerke (Ausgang) wird nur mit „nur Eingänge“ aus gar nicht gespeichert
+    BankEinstellungen.objects.update(nur_eingaenge=False)
+    Umsatz.objects.all().delete()
+    kasse.post(seite, {"aktion": "abrufen", "pin": PIN})
+    kasse.get(seite)
+    ausgang = Umsatz.objects.get(betrag__lt=0)
+    kategorien.setzen(ausgang, _kategorie("Strom, Gas, Wasser"), "karla")
+    # ein späterer Ausgang vom selben Konto bekommt die Kategorie vorgeschlagen
+    spaeter = Umsatz.objects.create(
+        schluessel="spaeter",
+        konto=ausgang.konto,
+        iban="DE11",
+        datum=ausgang.datum,
+        betrag=Decimal("-50.00"),
+        name="X",
+    )
+    Umsatz.objects.filter(pk=ausgang.pk).update(iban="DE11")
+    assert kategorien.lernen(Umsatz.objects.filter(pk=spaeter.pk)) == 1
+    spaeter.refresh_from_db()
+    assert spaeter.kategorie.name == "Strom, Gas, Wasser" and spaeter.kategorie_gelernt
+    assert spaeter.stand == "uebergangen"
+    # ein Eingang vom selben Konto lernt nichts aus einem Ausgang und bleibt offen
+    gutschrift = Umsatz.objects.create(
+        schluessel="gut", iban="DE11", datum=ausgang.datum, betrag=Decimal("5.00"), name="X"
+    )
+    assert kategorien.lernen(Umsatz.objects.filter(pk=gutschrift.pk)) == 0
+    html = kasse.get(reverse("bank:umsaetze"), {"stand": "alle"}).content.decode()
+    assert "gelernt" in html
