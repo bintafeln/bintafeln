@@ -75,15 +75,15 @@
         <option value="1"{% if filter.vermutlich %} selected{% endif %}>nur vermutliche Spenden</option>
       </select></div>
     <div class="filter-feld"><label for="von">Von</label>
-      <input type="date" name="von" id="von" value="{{ filter.von|date:'Y-m-d' }}"></div>
+      <input type="date" name="von" id="von" value="{{ filter.von|date:'Y-m-d' }}" onchange="this.form.submit()"></div>
     <div class="filter-feld"><label for="bis">Bis</label>
-      <input type="date" name="bis" id="bis" value="{{ filter.bis|date:'Y-m-d' }}"></div>
+      <input type="date" name="bis" id="bis" value="{{ filter.bis|date:'Y-m-d' }}" onchange="this.form.submit()"></div>
     <div class="filter-feld"><label for="zeilen">Je Seite</label>
       <select name="zeilen" id="zeilen" onchange="this.form.submit()">
         {% for z in zeilen_wahl %}<option value="{{ z }}"{% if filter.zeilen == z %} selected{% endif %}>{{ z }}</option>{% endfor %}
       </select></div>
     <div class="filter-feld filter-suche"><label for="q">Suche</label>
-      <input type="search" name="q" id="q" value="{{ filter.q }}" placeholder="Auftraggeber, Verwendungszweck, IBAN, Betrag" {% live_suche %}></div>
+      <input type="search" name="q" id="q" value="{{ filter.q }}" placeholder="Auftraggeber, Verwendungszweck, IBAN, Betrag" {% live_suche 1 %}></div>
     <button type="submit" class="knopf">Suchen</button>
     {% filter_zuruecksetzen %}
   </form>

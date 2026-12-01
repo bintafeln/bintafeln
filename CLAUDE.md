@@ -670,7 +670,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   setzen und lernen nur über `apps/bank/kategorien.py` (`setzen()`, `gleiche_setzen()`, `lernen()`
   nach jedem Abruf – Ausgänge werden übergangen, Eingänge bleiben offen; `summen()`).
   Zuordnung zurücknehmen nur über `spenden.loesen()` (Spende in den Papierkorb oder behalten; nie
-  bei bestätigter Spende). Liste: `views._gefiltert()` (Suche auch nach Betrag, Zeitraum, Richtung),
+  bei bestätigter Spende). Liste: `views._gefiltert()` (Vorgabe: alle Umsätze, feste Reihenfolge nach
+  Datum – erledigte bleiben stehen; Suche auch nach Betrag, Zeitraum, Richtung),
   derselbe Filter für den CSV-Export.
 - Datenimport aus CSV/Excel (ADR 0078): App `datenimport` – `lesen.py` (CSV/xlsx), `zuordnung.py`
   (Spaltenvorschlag, Vorlagen), `abgleich.py` (neu/Konflikt/Ergänzung/Dublette/fehlt, Wahl je
