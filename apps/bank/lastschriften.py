@@ -33,3 +33,163 @@ def mandatsreferenz_vorschlag(adresse) -> str:
         n += 1
         vorschlag = f"{basis}-{n}"
     return vorschlag
+
+
+# --- Lastschriftlauf (Schritt 2) -----------------------------------------------------------------
+
+# In welchen Monaten ein Spenden-Abo fällig ist (Einzug zum 1.)
+ABO_MONATE = {"monat": range(1, 13), "quartal": (1, 4, 7, 10), "halbjahr": (1, 7), "jahr": (1,)}
+VORLAUF_TAGE = 2  # so viele Tage vor der Fälligkeit muss die Lastschrift bei der Bank sein
+
+
+def faellig_vorschlag(heute=None):
+    """Der nächste Monatserste, der noch mindestens ``VORLAUF_TAGE`` entfernt ist."""
+    import datetime as dt
+
+    from django.utils import timezone
+
+    heute = heute or timezone.localdate()
+    tag = heute + dt.timedelta(days=VORLAUF_TAGE)
+    if tag.day != 1:
+        tag = (tag.replace(day=1) + dt.timedelta(days=32)).replace(day=1)
+    return tag
+
+
+def mandat_gueltig(bank, am) -> bool:
+    """Lässt sich von dieser Bankverbindung zum Tag ``am`` einziehen?"""
+    from apps.adressen.models import iban_gueltig
+
+    return bool(
+        bank.iban and iban_gueltig(bank.iban) and bank.mandat_erteilt_am
+        and bank.mandat_erteilt_am <= am
+        and (bank.mandat_gueltig_bis is None or bank.mandat_gueltig_bis >= am)
+    )  # fmt: skip
+
+
+def kandidaten(faellig) -> list[dict]:
+    """Alle Adressen mit gültigem Mandat zum Fälligkeitstag – vorbelegt mit dem Betrag ihres
+    Spenden-Abos und angehakt, wenn das Abo in diesem Monat fällig ist."""
+    from apps.adressen.models import Bankverbindung
+
+    zeilen = []
+    for bank in (Bankverbindung.objects.select_related("adresse")
+                 .exclude(iban="").filter(mandat_erteilt_am__isnull=False)):  # fmt: skip
+        if not mandat_gueltig(bank, faellig):
+            continue
+        faellig_abo = bool(bank.abo and bank.abo_betrag and faellig.month in ABO_MONATE.get(
+            bank.abo, ()))  # fmt: skip
+        zeilen.append({
+            "bank": bank, "adresse": bank.adresse, "angehakt": faellig_abo,
+            "betrag": bank.abo_betrag if bank.abo_betrag else None,
+            "zweck": f"Spende {_monat(faellig)}",
+        })  # fmt: skip
+    return sorted(zeilen, key=lambda z: (not z["angehakt"], z["adresse"].name.lower()))
+
+
+MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
+          "Oktober", "November", "Dezember"]  # fmt: skip
+
+
+def _monat(tag) -> str:
+    return f"{MONATE[tag.month - 1]} {tag.year}"
+
+
+def _sepa_text(text: str, laenge: int) -> str:
+    """Nur Zeichen, die SEPA erlaubt: Umlaute umschreiben, Rest weglassen."""
+    import re
+
+    for alt, neu in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("Ä", "Ae"), ("Ö", "Oe"),
+                     ("Ü", "Ue"), ("ß", "ss"), ("&", "+"), ("–", "-"), ("—", "-"), ("„", "'"),
+                     ("“", "'"), ("€", "EUR")):  # fmt: skip
+        text = text.replace(alt, neu)
+    return " ".join(re.sub(r"[^A-Za-z0-9+?/\-:().,' ]", " ", text).split())[:laenge]
+
+
+def entwurf_anlegen(posten: list[dict], faellig, wer: str):
+    """Legt einen Lastschriftlauf als Entwurf an. ``posten``: je Einzug {"bank", "betrag",
+    "zweck"}. Fehlt einer Bankverbindung die Mandatsreferenz, bekommt sie jetzt eine."""
+    from decimal import Decimal
+
+    from django.db import transaction
+
+    from apps.bank.dienst import BankFehler
+    from apps.bank.models import BankEinstellungen, Lastschriftlauf, Lastschriftposten
+
+    glaeubiger = BankEinstellungen.laden().glaeubiger_id
+    if not glaeubiger_id_gueltig(glaeubiger):
+        raise BankFehler("Bitte zuerst unter Einstellungen → Verein → Kontoumsätze die "
+                         "Gläubiger-Identifikationsnummer der Tafel eintragen.")  # fmt: skip
+    if not posten:
+        raise BankFehler("Bitte mindestens einen Zahler anhaken.")
+    with transaction.atomic():
+        lauf = Lastschriftlauf.objects.create(faellig_am=faellig, glaeubiger_id=glaeubiger,
+                                              erstellt_von=wer[:150])  # fmt: skip
+        for p in posten:
+            bank, betrag = p["bank"], Decimal(p["betrag"])
+            if betrag <= 0:
+                raise BankFehler(f"Der Betrag für {bank.adresse.name} muss größer als 0 sein.")
+            if not mandat_gueltig(bank, faellig):
+                raise BankFehler(f"Für {bank.adresse.name} gibt es kein gültiges Mandat.")
+            if not bank.mandatsreferenz:
+                bank.mandatsreferenz = mandatsreferenz_vorschlag(bank.adresse)
+                bank.geaendert_von = wer[:150]
+                bank.save()
+            Lastschriftposten.objects.create(
+                lauf=lauf, adresse=bank.adresse, name=_sepa_text(bank.adresse.name, 70),
+                iban=bank.iban, mandatsreferenz=bank.mandatsreferenz,
+                mandat_datum=bank.mandat_erteilt_am, betrag=betrag,
+                zweck=_sepa_text(p.get("zweck") or f"Spende {_monat(faellig)}", 140),
+            )  # fmt: skip
+    return lauf
+
+
+def einreichen(lauf, zugang, konto, wer: str, pin: str = ""):
+    """Schickt den Lauf über den Bank-Dienst an die Bank (eine Sammellastschrift). Freigabe in
+    der Banking-App wie beim Abruf; das Ergebnis liest ``fortschreiben()`` ein."""
+    from django.utils import timezone
+
+    from apps.bank import ablauf, dienst
+    from apps.bank.dienst import BankFehler
+    from apps.bank.models import Lastschriftlauf
+
+    if lauf.stand not in (Lastschriftlauf.Stand.ENTWURF, Lastschriftlauf.Stand.FEHLER):
+        raise BankFehler("Dieser Lauf ist schon eingereicht.")
+    if konto.zugang_id != zugang.pk:
+        raise BankFehler("Das Konto gehört nicht zu diesem Bankzugang.")
+    posten = [{
+        "name": p.name, "iban": p.iban, "betrag": f"{p.betrag:.2f}",
+        "mandat": p.mandatsreferenz, "mandat_datum": f"{p.mandat_datum:%Y%m%d}",
+        "zweck": p.zweck, "folge": p.folge,
+    } for p in lauf.posten.all()]  # fmt: skip
+    dienst.auftrag("lastschriften", zugang.kennung, konto=konto.aq_id, posten=posten,
+                   glaeubiger=lauf.glaeubiger_id, faellig=f"{lauf.faellig_am:%Y%m%d}",
+                   name=_sepa_text(konto.bezeichnung or zugang.name, 70),
+                   pin=ablauf.pin_von(zugang, pin))  # fmt: skip
+    lauf.zugang, lauf.konto, lauf.konto_name = zugang, konto, str(konto)[:80]
+    lauf.stand, lauf.meldung = Lastschriftlauf.Stand.LAEUFT, ""
+    lauf.eingereicht_von, lauf.eingereicht_am = wer[:150], timezone.now()
+    lauf.save()
+
+
+def fortschreiben(lauf) -> dict:
+    """Gleicht einen laufenden Lauf mit dem Bank-Dienst ab; liefert dessen Stand."""
+    from apps.bank import dienst
+    from apps.bank.models import Lastschriftlauf
+
+    if lauf.stand != Lastschriftlauf.Stand.LAEUFT or lauf.zugang is None:
+        return {}
+    s = dienst.stand(lauf.zugang.kennung)
+    if s.get("art") != "lastschriften":
+        return s
+    if s["stand"] == "fertig":
+        lauf.stand, lauf.meldung = Lastschriftlauf.Stand.EINGEREICHT, ""
+        dienst.auftrag("fertig", lauf.zugang.kennung)
+    elif s["stand"] in ("fehler", "freigabe_noetig"):
+        lauf.stand = Lastschriftlauf.Stand.FEHLER
+        lauf.meldung = (s.get("fehler") or "Fehlgeschlagen.")[:2000]
+    elif s["stand"] == "frei":
+        lauf.stand, lauf.meldung = Lastschriftlauf.Stand.FEHLER, "Abgebrochen."
+    else:
+        return s
+    lauf.save(update_fields=["stand", "meldung"])
+    return s

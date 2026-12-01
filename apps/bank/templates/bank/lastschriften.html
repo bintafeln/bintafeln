@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titel %}Lastschriften{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Lastschriften</h1>
+  <p class="hinweis">Spenden-Abos und andere Beträge per SEPA-Lastschrift einziehen: Zahler wählen, prüfen, über den
+    eigenen Bankzugang einreichen und in der Banking-App freigeben. Jeder Lauf bleibt hier als Nachweis stehen.
+    Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
+  {% if not glaeubiger %}<p class="meldung warnung">Es fehlt die Gläubiger-Identifikationsnummer der Tafel. Bitte unter Einstellungen → Verein → Kontoumsätze eintragen.</p>{% endif %}
+  <p><a class="knopf" href="{% url 'bank:lastschriften_neu' %}">Neue Lastschriften</a></p>
+  {% if laeufe %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle" id="bank-lastschriftlaeufe">
+    <thead><tr><th>Fällig am</th><th class="zahl">Anzahl</th><th class="zahl">Summe</th><th>Stand</th><th>Erstellt</th></tr></thead>
+    <tbody>{% for l in laeufe %}
+      <tr><td data-titel="Fällig am"><a href="{% url 'bank:lastschriftlauf' l.pk %}">{{ l.faellig_am|date:"d.m.Y" }}</a></td>
+        <td data-titel="Anzahl" class="zahl">{{ l.posten.all|length }}</td>
+        <td data-titel="Summe" class="zahl ohne-umbruch">{{ l.summe|floatformat:2 }} €</td>
+        <td data-titel="Stand"><span class="{% if l.stand == 'eingereicht' %}marke-ok{% elif l.stand == 'fehler' %}marke-warnung{% else %}marke-neutral{% endif %}">{{ l.get_stand_display }}</span></td>
+        <td data-titel="Erstellt">{{ l.erstellt_am|date:"d.m.Y" }} · {{ l.erstellt_von }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% else %}<p>Noch keine Lastschriften.</p>{% endif %}
+</section>
+{% endblock %}

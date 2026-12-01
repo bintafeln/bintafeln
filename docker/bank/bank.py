@@ -375,7 +375,46 @@ def _abrufen(auftrag: Auftrag, d: dict) -> dict:
     return {"umsaetze": umsaetze, "salden": salden}
 
 
-ARTEN = {"einrichten": _einrichten, "konten": _konten, "abrufen": _abrufen}
+LASTSCHRIFT_KOPF = ["localBic", "localIban", "remoteBic", "remoteIban", "date", "value/value",
+                   "value/currency", "localName", "remoteName", "creditorSchemeId", "mandateId",
+                   "mandateDate", "mandateDebitorName", "sequence", "purpose[0]", "purpose[1]",
+                   "purpose[2]", "purpose[3]"]  # fmt: skip
+
+
+def _lastschriften(auftrag: Auftrag, d: dict) -> dict:
+    """Reicht die Lastschriften als eine Sammellastschrift ein (aqbanking-cli sepadebitnotes,
+    Profil „sepadebitnotes“)."""
+    _zugangsnummer(auftrag)
+    bekannt = {
+        k["id"] for k in konten_lesen(_befehl(auftrag, "cli", "listaccs", "-T", KONTO_VORLAGE))
+    }
+    if d["konto"] not in bekannt:
+        raise Hinweis("Das gewählte Konto gibt es bei diesem Zugang nicht mehr.")
+    faellig = f"{d['faellig'][:4]}/{d['faellig'][4:6]}/{d['faellig'][6:]}"
+    zeilen = [LASTSCHRIFT_KOPF]
+    for p in d["posten"]:
+        datum = f"{p['mandat_datum'][:4]}/{p['mandat_datum'][4:6]}/{p['mandat_datum'][6:]}"
+        zeilen.append(["", "", "", p["iban"], faellig, p["betrag"], "EUR", d["name"], p["name"],
+                       d["glaeubiger"], p["mandat"], datum, p["name"], p["folge"],
+                       p["zweck"][:35], p["zweck"][35:70], p["zweck"][70:105],
+                       p["zweck"][105:140]])  # fmt: skip
+    pinfile = _pinfile(auftrag, d["pin"])
+    ordner = Path(tempfile.mkdtemp(prefix="bank-"))
+    try:
+        datei = ordner / "lastschriften.csv"
+        datei.write_text("\n".join(";".join(f'"{w}"' for w in z) for z in zeilen) + "\n")
+        auftrag.melden(f"Reiche {len(d['posten'])} Lastschriften ein …")
+        _befehl(auftrag, "cli", "sepadebitnotes", f"--aid={d['konto']}", "-f", str(datei),
+                "--importer=csv", "--profile=sepadebitnotes", "-c", str(ordner / "ergebnis.ctx"),
+                pinfile=pinfile)  # fmt: skip
+    finally:
+        pinfile.unlink(missing_ok=True)
+        shutil.rmtree(ordner, ignore_errors=True)
+    return {"eingereicht": len(d["posten"])}
+
+
+ARTEN = {"einrichten": _einrichten, "konten": _konten, "abrufen": _abrufen,
+         "lastschriften": _lastschriften}  # fmt: skip
 
 
 def ablauf(auftrag: Auftrag, d: dict):
@@ -402,7 +441,43 @@ PFLICHT = {
     "einrichten": ("blz", "adresse", "anmeldename", "pin"),
     "konten": ("verfahren", "pin"),
     "abrufen": ("konten", "ab", "pin"),
+    "lastschriften": ("konto", "posten", "glaeubiger", "faellig", "name", "pin"),
 }
+# Was in eine Lastschrift darf: nur SEPA-Zeichen, keine Anführungszeichen oder Semikolons (die
+# Datei für AqBanking ist eine CSV mit „;“ und „"“)
+SEPA_TEXT = re.compile(r"[A-Za-z0-9+?/\-:().,' ]*")
+
+
+def _lastschriften_pruefen(d: dict) -> str:
+    d["konto"] = str(d["konto"])
+    if not re.fullmatch(r"\d{1,9}", d["konto"]):
+        return "Das Konto ist ungültig."
+    if not re.fullmatch(r"\d{8}", str(d["faellig"])):
+        return "Das Fälligkeitsdatum ist ungültig."
+    if not re.fullmatch(r"[A-Z]{2}\d{2}[A-Z0-9]{3}[A-Z0-9]{1,28}", str(d["glaeubiger"])):
+        return "Die Gläubiger-ID ist ungültig."
+    if not SEPA_TEXT.fullmatch(str(d["name"])) or len(str(d["name"])) > 70:
+        return "Der Name des Kontos ist ungültig."
+    posten = d["posten"]
+    if not isinstance(posten, list) or not 1 <= len(posten) <= 1000:
+        return "Die Lastschriften sind ungültig."
+    for p in posten:
+        if not isinstance(p, dict):
+            return "Die Lastschriften sind ungültig."
+        p = {k: str(p.get(k, "")) for k in ("name", "iban", "betrag", "mandat", "mandat_datum",
+                                            "zweck", "folge")}  # fmt: skip
+        if not (re.fullmatch(r"[A-Z]{2}\d{2}[A-Z0-9]{11,30}", p["iban"])
+                and re.fullmatch(r"\d{1,7}\.\d{2}", p["betrag"]) and p["betrag"] != "0.00"
+                and re.fullmatch(r"\d{8}", p["mandat_datum"])
+                and p["folge"] in ("first", "following", "once")
+                and p["name"] and len(p["name"]) <= 70 and SEPA_TEXT.fullmatch(p["name"])
+                and p["mandat"] and len(p["mandat"]) <= 35 and SEPA_TEXT.fullmatch(p["mandat"])
+                and len(p["zweck"]) <= 140 and SEPA_TEXT.fullmatch(p["zweck"])):  # fmt: skip
+            return "Eine Lastschrift ist ungültig (IBAN, Betrag, Mandat oder Text)."
+    d["posten"] = [{k: str(p.get(k, "")) for k in ("name", "iban", "betrag", "mandat",
+                                                   "mandat_datum", "zweck", "folge")}
+                   for p in posten]  # fmt: skip
+    return ""
 
 
 def _pruefen(art: str, d: dict) -> str:
@@ -434,6 +509,10 @@ def _pruefen(art: str, d: dict) -> str:
         d["konten"] = [str(k) for k in konten]
         if not re.fullmatch(r"\d{8}", str(d["ab"])):
             return "Das Datum ist ungültig."
+    if art == "lastschriften":
+        fehler = _lastschriften_pruefen(d)
+        if fehler:
+            return fehler
     if not isinstance(d["pin"], str) or len(d["pin"]) > 100 or "\n" in d["pin"]:
         return "Die PIN ist ungültig."
     return ""

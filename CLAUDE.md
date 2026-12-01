@@ -690,6 +690,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Lastschriften (ADR 0199): Gläubiger-ID `BankEinstellungen.glaeubiger_id`, Mandatsreferenz
   `adressen.Bankverbindung.mandatsreferenz` (eindeutig; vorhandene übernehmen, neue über
   `bank.lastschriften.mandatsreferenz_vorschlag()`); Einreichen nur über den Dienst `bank`.
+  Läufe (`Lastschriftlauf`/`Lastschriftposten`) nur über `apps/bank/lastschriften.py`
+  (`kandidaten()`, `entwurf_anlegen()`, `einreichen()` über den eigenen Bankzugang,
+  `fortschreiben()`); Recht `bank.lastschriften`; Auskunft über `Modul.auskunft_adresse`.
 - Datenimport aus CSV/Excel (ADR 0078): App `datenimport` – `lesen.py` (CSV/xlsx), `zuordnung.py`
   (Spaltenvorschlag, Vorlagen), `abgleich.py` (neu/Konflikt/Ergänzung/Dublette/fehlt, Wahl je
   Feld, für alle Ziele gleich), Ziele in `ziele.py` (Ausgabestellen, Kundengruppen, Mitarbeitende, Adressbuch,
