@@ -2660,3 +2660,24 @@ def test_spenden_auswaehlen_alle_abhaken(angemeldet, admin):
     seite.locator("input[data-alle=umsatz]").uncheck()
     for i in range(3):
         expect(haken.nth(i)).not_to_be_checked()
+
+
+def test_adresse_spenden_anhaken_und_loeschen(angemeldet, admin):
+    """Adressseite: Kopf-Kästchen hakt alle Spenden an, „Angehakte in den Papierkorb“ löscht sie."""
+    from decimal import Decimal
+
+    from apps.adressen.models import Adresse
+    from apps.spenden.models import Spende
+
+    a = Adresse.objects.create(art="person", vorname="Max", nachname="Probe")
+    for tag in (1, 2, 3):
+        Spende.objects.create(adresse=a, datum=dt.date(2025, 1, tag), betrag=Decimal("5"))
+    seite = angemeldet(admin)
+    seite.goto(reverse("adressen:adresse", args=[a.pk]))
+    seite.locator("input[data-alle=spende]").check()
+    expect(seite.locator('input[name="spende"]:checked')).to_have_count(3)
+    seite.locator('input[name="spende"]').first.uncheck()
+    seite.once("dialog", lambda d: d.accept())
+    seite.locator("#spenden-loeschen").click()
+    expect(seite.locator(".meldung")).to_contain_text("2 Spenden in den Papierkorb")
+    assert Spende.objects.filter(adresse=a).count() == 1
