@@ -246,12 +246,18 @@ def aehnliche(umsatz: Umsatz, adresse: Adresse) -> list[Spende]:
 
 def namensteile(name: str) -> dict:
     """Vorbelegung für eine neue Adresse aus dem Namen im Umsatz. Banken schreiben Namen
-    unterschiedlich, deshalb ist das nur ein Vorschlag zum Ändern."""
-    name = " ".join((name or "").replace(",", " ").split())
+    unterschiedlich, deshalb ist das nur ein Vorschlag zum Ändern. „MUSTERMANN, ERIKA“ (Nachname
+    vor dem Komma) wird zu Erika Mustermann."""
+    name = " ".join((name or "").split())
     if name.isupper():
         name = name.title()
     if ORGANISATION.search(name):
-        return {"art": Adresse.Art.ORGANISATION, "organisation": name[:200]}
+        return {"art": Adresse.Art.ORGANISATION, "organisation": name.replace(",", "")[:200]}
+    if name.count(",") == 1:
+        nach, vor = (t.strip() for t in name.split(","))
+        if nach and vor:
+            return {"art": Adresse.Art.PERSON, "vorname": vor[:100], "nachname": nach[:100]}
+    name = " ".join(name.replace(",", " ").split())
     *vorn, nachname = name.split() or [""]
     return {"art": Adresse.Art.PERSON, "vorname": " ".join(vorn)[:100], "nachname": nachname[:100]}
 

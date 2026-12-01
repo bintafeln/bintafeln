@@ -670,6 +670,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   ohne Umsatz, höchstens `TAGE`; `zusammenfuehren()` – die eingelesene bleibt, der Umsatz wird ihr
   zugeordnet, die andere in den Papierkorb; nie bei bestätigter). Der Finanzexport von WISO
   MeinVerein hängt Belege an eine gleiche Spende ohne Beleg (`einlesen._gleiche_ohne_beleg()`).
+  Viele Spenden auf einmal (ADR 0197): `apps/bank/auswahl.py` (`zeilen()` – offene Eingänge mit
+  „Spende“, Vorwahl und Haken je Zeile; `uebernehmen()` – neu anlegen nur mit `adressen.bearbeiten`,
+  vorhandene gleiche Spende zuordnen). „Nachname, Vorname“ der Bank liest `spenden.namensteile()`.
   Kategorien anderer Zahlungen (ADR 0195): `Kategorie` (pflegbar, Vorgaben per Datenmigration),
   setzen und lernen nur über `apps/bank/kategorien.py` (`setzen()`, `gleiche_setzen()`, `lernen()`
   nach jedem Abruf – Ausgänge werden übergangen, Eingänge bleiben offen; `summen()`).

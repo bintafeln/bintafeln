@@ -9,6 +9,7 @@ urlpatterns = [
     path("eindeutige/", views.eindeutige, name="eindeutige"),
     path("doppelte-spenden/", views.doppelte_spenden, name="doppelte_spenden"),
     path("hinweise/", views.hinweise, name="hinweise"),
+    path("spenden-auswaehlen/", views.spenden_auswaehlen, name="spenden_auswaehlen"),
     path("kategorien/", views.kategorien_pflegen, name="kategorien"),
     path("kategorien/<int:pk>/", views.kategorie, name="kategorie"),
     path("umsatz/<int:pk>/kategorie/", views.kategorie_setzen, name="kategorie_setzen"),

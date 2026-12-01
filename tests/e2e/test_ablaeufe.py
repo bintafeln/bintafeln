@@ -2627,3 +2627,29 @@ def test_kontoumsaetze_suchen_und_filtern_sofort(angemeldet, admin):
     seite.wait_for_url("**von=**")
     expect(ergebnis).not_to_contain_text("Max Probe")
     expect(ergebnis).to_contain_text("Erika Beispiel")
+
+
+def test_spenden_auswaehlen_alle_abhaken(angemeldet, admin):
+    """Auf „Spenden auswählen“ hakt das Kästchen im Kopf alle Zeilen ab und wieder an."""
+    import datetime as dt
+    from decimal import Decimal
+
+    from apps.bank.models import Umsatz
+    from apps.core.models import TafelEinstellungen
+
+    t = TafelEinstellungen.laden()
+    t.module = ["bank"]
+    t.save()
+    for nr in range(3):
+        Umsatz.objects.create(schluessel=f"s{nr}", datum=dt.date.today(), betrag=Decimal("5"),
+                              name=f"Neu Spender{nr}", zweck="Spende")  # fmt: skip
+    seite = angemeldet(admin)
+    seite.goto("/bank/spenden-auswaehlen/")
+    haken = seite.locator('input[name="umsatz"]')
+    expect(haken).to_have_count(3)
+    for i in range(3):
+        expect(haken.nth(i)).to_be_checked()  # neue Spender: vorgewählt „Neu anlegen“, angehakt
+    seite.locator("input[data-alle=umsatz]").check()
+    seite.locator("input[data-alle=umsatz]").uncheck()
+    for i in range(3):
+        expect(haken.nth(i)).not_to_be_checked()
