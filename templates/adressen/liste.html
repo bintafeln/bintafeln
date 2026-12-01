@@ -43,6 +43,7 @@
   <div class="liste-aktionen">
     <span class="hinweis">{{ anzahl }} Adresse{{ anzahl|pluralize:"n" }}{% if filter.doppelte %} mit einem Namen, der mehrfach vorkommt – gleiche stehen untereinander (Vor- und Nachname auch vertauscht oder in einem Feld; Organisationen nur bei gleicher Anschrift){% endif %}</span>
     <span class="hinweis" data-auswahl-zahl="auswahl"></span>
+    {% if "adressen.bearbeiten" in rechte and "adressen.loeschen" in rechte %}<button type="submit" form="auswahl" formaction="{% url 'adressen:zusammenfuehren' %}" class="knopf knopf-klein knopf-zweitrangig" title="Zwei oder mehr angehakte Adressen zu einer machen – erst kommt eine Vorschau">Angehakte zusammenführen</button>{% endif %}
   </div>
   {% url 'adressen:spalten' as spalten_aktion %}{% include "includes/spalten_wahl.html" %}
   {% blaettern seite %}

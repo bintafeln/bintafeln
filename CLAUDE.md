@@ -314,7 +314,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `adressen.Bankverbindung` (1:1, `Adresse.bank`), sehen und ändern nur mit dem Recht
   `adressen.bankdaten` (Seite `adressen:bankdaten`); IBAN immer über `iban_normal()` vergleichen.
   Anreden im Adressbuch aus `auswahl.ANREDEN_ADRESSE` (mit „Eheleute“, „Familie“ – eine Adresse,
-  eine Bestätigung).
+  eine Bestätigung). Doppelte Adressen zusammenführen (ADR 0202): nur über
+  `apps/adressen/zusammenfuehren.py` (`hindernisse()`, `unterschiede()`, `doppelte_spenden()`,
+  `zusammenfuehren()` – hängt alles über `Adresse._meta.related_objects` um, die anderen in den
+  Papierkorb); ein neues Modell mit 1:1-Verweis auf `Adresse` ist dort von selbst ein Hindernis.
 - Adressnummern (ADR 0133): `Adresse.nummer` vergibt `Adresse.save()` über
   `adressen.models.naechste_adressnummer()` (Zähler `AdressEinstellungen`, Vorgabe 2000, überspringt
   gleich lautende Mitgliedsnummern); wer als Mitglied angelegt wird, setzt vorher
