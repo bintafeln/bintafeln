@@ -9,6 +9,7 @@ import re
 from auditlog.registry import auditlog
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
+from django.utils import timezone
 
 from apps.core import zeichen
 
@@ -336,6 +337,18 @@ def iban_gueltig(iban: str) -> bool:
     return int("".join(str(int(z, 36)) for z in iban[4:] + iban[:4])) % 97 == 1
 
 
+# Spenden-Abo: Abstand in Monaten und – solange kein Tag eingetragen ist – die Monate, in denen
+# zum Ersten eingezogen wird
+ABO_ABSTAND = {"monat": 1, "quartal": 3, "halbjahr": 6, "jahr": 12}
+ABO_MONATE = {"monat": range(1, 13), "quartal": (1, 4, 7, 10), "halbjahr": (1, 7), "jahr": (1,)}
+
+
+def _monate_weiter(tag, monate: int):
+    """Der Monatserste ``monate`` Monate nach dem Monat von ``tag``."""
+    nummer = tag.year * 12 + tag.month - 1 + monate
+    return tag.replace(year=nummer // 12, month=nummer % 12 + 1, day=1)
+
+
 class Bankverbindung(models.Model):
     """Bankdaten, Lastschriftmandat und Spenden-Abo einer Adresse (ADR 0190). Eigenes Modell,
     weil nur wenige sie sehen dürfen (Recht ``adressen.bankdaten``) und die meisten Adressen
@@ -357,6 +370,12 @@ class Bankverbindung(models.Model):
     abo_betrag = models.DecimalField(
         "Betrag des Spenden-Abos", max_digits=10, decimal_places=2, null=True, blank=True,
         help_text="Je Abbuchung, in Euro.",
+    )  # fmt: skip
+    abo_naechster_einzug = models.DateField(
+        "Nächster Einzug am", null=True, blank=True,
+        help_text="Wann das Spenden-Abo das nächste Mal eingezogen wird. Rückt nach jedem "
+        "eingereichten Lastschriftlauf von selbst weiter. Leer = nach dem Rhythmus zum nächsten "
+        "Monatsersten (je Quartal 1.1./1.4./1.7./1.10., je Halbjahr 1.1./1.7., jährlich 1.1.).",
     )  # fmt: skip
     geaendert_am = models.DateTimeField("Geändert am", auto_now=True)
     geaendert_von = models.CharField("Geändert von", max_length=150, blank=True)
@@ -388,6 +407,8 @@ class Bankverbindung(models.Model):
                                    "35 Zeichen."})  # fmt: skip
         if self.abo and not self.abo_betrag:
             raise ValidationError({"abo_betrag": "Bitte den Betrag des Spenden-Abos angeben."})
+        if not self.abo:
+            self.abo_naechster_einzug = None  # ohne Abo kein Einzug
         if (
             self.mandat_erteilt_am
             and self.mandat_gueltig_bis
@@ -403,6 +424,30 @@ class Bankverbindung(models.Model):
     @property
     def iban_lesbar(self) -> str:
         return " ".join(self.iban[i : i + 4] for i in range(0, len(self.iban), 4))
+
+    def naechster_einzug(self, heute=None):
+        """Wann das Spenden-Abo das nächste Mal eingezogen wird: der eingetragene Tag (auch wenn
+        er schon vorbei ist – dann ist der Einzug überfällig), sonst der nächste Monatserste im
+        Rhythmus des Abos. ``None`` ohne Abo."""
+        if not self.abo or not self.abo_betrag:
+            return None
+        if self.abo_naechster_einzug:
+            return self.abo_naechster_einzug
+        heute = heute or timezone.localdate()
+        tag = heute if heute.day == 1 else _monate_weiter(heute, 1)
+        monate = ABO_MONATE.get(self.abo)
+        if not monate:
+            return None
+        while tag.month not in monate:
+            tag = _monate_weiter(tag, 1)
+        return tag
+
+    def einzug_weiter(self, eingezogen_am) -> None:
+        """Nach einem Einzug: der nächste ist einen Abstand später (zum Monatsersten)."""
+        abstand = ABO_ABSTAND.get(self.abo)
+        if abstand:
+            self.abo_naechster_einzug = _monate_weiter(eingezogen_am, abstand)
+            self.save(update_fields=["abo_naechster_einzug", "geaendert_am"])
 
     @property
     def abo_anzeige(self) -> str:

@@ -1,0 +1,74 @@
+"""Spenden-Abo: Art und nächster Einzug an der Adresse; der Tag rückt nach einem eingereichten
+Lastschriftlauf weiter."""
+
+import datetime as dt
+from decimal import Decimal
+
+import pytest
+from django.urls import reverse
+
+from apps.adressen.models import Adresse, Bankverbindung
+from apps.bank import lastschriften as ls
+from apps.bank.models import Lastschriftlauf, Lastschriftposten
+
+pytestmark = pytest.mark.django_db
+IBAN = "DE89370400440532013000"
+
+
+def _abo(abo, **mehr):
+    a = Adresse.objects.create(art="person", vorname="Erika", nachname=f"Beispiel-{abo}")
+    return Bankverbindung.objects.create(adresse=a, iban=IBAN if abo == "monat" else "",
+                                         mandat_erteilt_am=dt.date(2025, 1, 1), abo=abo,
+                                         abo_betrag=Decimal("12.50"), **mehr)  # fmt: skip
+
+
+def test_naechster_einzug_nach_rhythmus_und_eingetragen():
+    heute = dt.date(2026, 12, 1)
+    assert _abo("monat").naechster_einzug(heute) == dt.date(2026, 12, 1)
+    assert _abo("monat").naechster_einzug(dt.date(2026, 12, 2)) == dt.date(2027, 1, 1)
+    assert _abo("quartal").naechster_einzug(dt.date(2027, 2, 10)) == dt.date(2027, 4, 1)
+    assert _abo("halbjahr").naechster_einzug(dt.date(2027, 2, 10)) == dt.date(2027, 7, 1)
+    assert _abo("jahr").naechster_einzug(dt.date(2027, 2, 10)) == dt.date(2028, 1, 1)
+    # ein eingetragener Tag gilt, auch wenn er schon vorbei ist (überfällig)
+    eigen = _abo("jahr", abo_naechster_einzug=dt.date(2026, 6, 1))
+    assert eigen.naechster_einzug(heute) == dt.date(2026, 6, 1)
+    eigen.einzug_weiter(dt.date(2026, 6, 1))
+    assert eigen.abo_naechster_einzug == dt.date(2027, 6, 1)
+    ohne = Bankverbindung(abo="", abo_betrag=None)
+    assert ohne.naechster_einzug(heute) is None
+
+
+def test_adressseite_zeigt_abo_und_naechsten_einzug(admin_client):
+    bank = _abo("quartal", abo_naechster_einzug=dt.date(2027, 4, 1))
+    html = admin_client.get(reverse("adressen:adresse", args=[bank.adresse_id])).content.decode()
+    assert "je Quartal" in html and "Nächster Einzug" in html and "01.04.2027" in html
+    nur_iban = Adresse.objects.create(art="person", vorname="Max", nachname="Probe")
+    Bankverbindung.objects.create(adresse=nur_iban, iban=IBAN)
+    html = admin_client.get(reverse("adressen:adresse", args=[nur_iban.pk])).content.decode()
+    assert "kein Spenden-Abo eingetragen" in html and "Nächster Einzug" not in html
+    # das Feld steht im Formular der Bankverbindung
+    html = admin_client.get(reverse("adressen:bankdaten", args=[bank.adresse_id])).content.decode()
+    assert "Nächster Einzug am" in html
+
+
+def test_faellig_nach_eingetragenem_tag_und_weiter_nach_dem_einreichen():
+    jahr = _abo("monat")
+    jahr.abo, jahr.abo_naechster_einzug = "jahr", dt.date(2027, 3, 1)
+    jahr.save()
+    # Jahres-Abo mit Termin im März: im Januar nicht fällig, im März schon
+    assert [z["abo_faellig"] for z in ls.kandidaten(dt.date(2027, 1, 1))] == [False]
+    zeile = ls.kandidaten(dt.date(2027, 3, 1))[0]
+    assert zeile["abo_faellig"] and zeile["naechster"] == dt.date(2027, 3, 1)
+    lauf = Lastschriftlauf.objects.create(faellig_am=dt.date(2027, 3, 1),
+                                          glaeubiger_id="DE98ZZZ09999999999")  # fmt: skip
+    Lastschriftposten.objects.create(lauf=lauf, adresse=jahr.adresse, name="Erika", iban=IBAN,
+                                     mandatsreferenz="MV-1", mandat_datum=dt.date(2025, 1, 1),
+                                     betrag=Decimal("12.50"))  # fmt: skip
+    ls._abos_weiter(lauf)
+    jahr.refresh_from_db()
+    assert jahr.abo_naechster_einzug == dt.date(2028, 3, 1)
+    # ein anderer Betrag war nicht das Abo: der Termin bleibt
+    Lastschriftposten.objects.filter(lauf=lauf).update(betrag=Decimal("99"))
+    ls._abos_weiter(lauf)
+    jahr.refresh_from_db()
+    assert jahr.abo_naechster_einzug == dt.date(2028, 3, 1)
