@@ -36,8 +36,9 @@ class Zeile:
 
 def offene():
     """Offene Eingänge mit „Spende“ im Verwendungszweck, älteste zuerst."""
-    return Umsatz.objects.filter(stand=Umsatz.Stand.OFFEN, betrag__gt=0,
-                                 zweck__icontains="spende").order_by("datum", "pk")  # fmt: skip
+    ibans, _ = bs.eigene()
+    return (Umsatz.objects.filter(stand=Umsatz.Stand.OFFEN, betrag__gt=0, zweck__icontains="spende")
+            .exclude(iban__in=ibans).order_by("datum", "pk"))  # fmt: skip
 
 
 def zeilen(seite: int = 1) -> tuple[list[Zeile], int]:
@@ -46,8 +47,9 @@ def zeilen(seite: int = 1) -> tuple[list[Zeile], int]:
     anzahl = alle.count()
     start = (max(seite, 1) - 1) * JE_SEITE
     ergebnis = []
+    eigen = bs.eigene()
     for u in alle[start : start + JE_SEITE]:
-        if sammel.anzahl(u) is not None:
+        if sammel.anzahl(u) is not None or bs.umbuchung(u, eigen):
             continue
         ergebnis.append(_zeile(u))
     return ergebnis, anzahl
@@ -103,8 +105,12 @@ def uebernehmen(wahl: dict[int, str], wer: str, darf_anlegen: bool) -> tuple[int
     fertig = ausgelassen = 0
     adressen = {str(a.pk): a for a in Adresse.objects.filter(
         pk__in=[int(w) for w in wahl.values() if w.isdigit()])}  # fmt: skip
+    eigen = bs.eigene()
     for umsatz in Umsatz.objects.filter(pk__in=wahl, stand=Umsatz.Stand.OFFEN, betrag__gt=0):
         ziel = wahl[umsatz.pk]
+        if bs.umbuchung(umsatz, eigen):
+            ausgelassen += 1
+            continue
         try:
             with transaction.atomic():
                 if ziel == NEU:

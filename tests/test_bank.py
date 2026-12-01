@@ -1672,3 +1672,44 @@ def test_spenden_auswaehlen_ordnet_vorhandene_zu_und_braucht_recht(
     fremd.refresh_from_db()
     assert u.spende == vorhanden and Spende.objects.filter(betrag=Decimal("44")).count() == 1
     assert fremd.stand == "offen" and not Adresse.objects.filter(nachname="Bekannt").exists()
+
+
+def test_umbuchung_von_eigenem_konto_ist_nie_eine_spende(kasse, stammspender, recht_geben):
+    """Ein Eingang vom eigenen Konto der Tafel (oder mit ihrem Namen) ist keine Spende – auch wenn
+    dieselbe IBAN im Adressbuch bei jemandem steht, der schon gespendet hat."""
+    from apps.bank import auswahl
+    from apps.core.models import TafelEinstellungen
+
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    t = TafelEinstellungen.laden()
+    t.name = "Beispieltafel e.V."
+    t.save()
+    eigenes = "DE02120300000000202051"
+    Bankkonto.objects.create(
+        zugang=Bankzugang.objects.create(
+            benutzer=kasse.benutzer, name="Musterbank", blz="12345678", anmeldename="muster"
+        ),
+        nummer="9",
+        iban=eigenes,
+    )
+    # versehentlich hat die IBAN des eigenen Kontos eine Spenderin im Adressbuch
+    from apps.adressen.models import Bankverbindung
+
+    Bankverbindung.objects.filter(adresse=stammspender).update(iban=eigenes)
+    umbuchung = Umsatz.objects.create(schluessel="ub1", datum=timezone.localdate(),
+                                      betrag=Decimal("10000"), name="Sonstwer", iban=eigenes,
+                                      zweck="Umbuchung")  # fmt: skip
+    mit_namen = Umsatz.objects.create(
+        schluessel="ub2",
+        datum=timezone.localdate(),
+        betrag=5,
+        name="BEISPIELTAFEL EV",
+        zweck="Spende weitergeleitet",
+    )
+    for u in (umbuchung, mit_namen):
+        p = bankspenden.pruefen_eindeutig(u)
+        assert p.adresse is None and "eigenen Konto" in p.grund
+    assert bankspenden.eindeutige() == []
+    assert not bankspenden.mit_vermutung(Umsatz.objects.filter(pk=umbuchung.pk)).get().vermutlich
+    assert [z.umsatz for z in auswahl.zeilen()[0]] == []
+    assert auswahl.uebernehmen({mit_namen.pk: str(stammspender.pk)}, "karla", True) == (0, 1)
