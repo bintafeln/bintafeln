@@ -1329,3 +1329,19 @@ def test_bankdaten_nur_mit_recht(admin_client, benutzer_mit_rolle, anmelden, rec
     admin_client.post(bank, dict.fromkeys(angaben, ""))
     assert not Bankverbindung.objects.exists()
     assert PapierkorbEintrag.objects.filter(art="Bankverbindung").exists()
+
+
+def test_filter_ohne_kategorie(admin_client, markt):
+    """Kategorie „– ohne Kategorie –“ zeigt Adressen, die keine tragen – auch zusammen mit einer
+    gewählten Kategorie (dann genügt eines von beiden)."""
+    ohne = Adresse.objects.create(art="person", vorname="Ole", nachname="Ohnekat")
+    presse = Adresse.objects.create(art="person", vorname="Pia", nachname="Presse")
+    presse.kategorien.add(AdressKategorie.objects.get(name="Presse"))
+    antwort = admin_client.get(LISTE, {"kategorie": "ohne", "anzahl": "alle"})
+    gefunden = {a.pk for a in antwort.context["seite"]}
+    assert ohne.pk in gefunden and markt.pk not in gefunden and presse.pk not in gefunden
+    assert "– ohne Kategorie –" in antwort.content.decode()
+    kat = AdressKategorie.objects.get(name="Presse").pk
+    antwort = admin_client.get(LISTE, {"kategorie": ["ohne", kat], "anzahl": "alle"})
+    gefunden = {a.pk for a in antwort.context["seite"]}
+    assert {ohne.pk, presse.pk} <= gefunden and markt.pk not in gefunden

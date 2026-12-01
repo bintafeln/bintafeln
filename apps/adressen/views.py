@@ -22,7 +22,13 @@ from apps.adressen.forms import (
     ImportForm,
     SammelAdresseForm,
 )
-from apps.adressen.models import Adresse, AdressKategorie, Bankverbindung, nach_kategorie
+from apps.adressen.models import (
+    OHNE_KATEGORIE,
+    Adresse,
+    AdressKategorie,
+    Bankverbindung,
+    nach_kategorie,
+)
 from apps.core import geheimnis, listen, listenauswahl, listenexport, module, papierkorb
 from apps.core.pdf import pdf_antwort
 from apps.konten import rollen
@@ -197,7 +203,8 @@ def liste(request):
         "mit_touren": mit_touren,
         "seite": seite, "filter": filter_, "anzahl": seite.paginator.count, "sort": sort,
         "anzahl_wahl": ANZAHL_WAHL,
-        "kategorien": list(AdressKategorie.objects.values_list("pk", "name")),
+        "kategorien": [(OHNE_KATEGORIE, "– ohne Kategorie –"),
+                       *AdressKategorie.objects.values_list("pk", "name")],
         "kategorie": filter_["kategorie"], "arten": Adresse.Art.choices,
         "sichtbar": listen.sichtbare_spalten(request.user, "adressen",
                                              [k for k, _ in SPALTEN], SPALTEN_FEST),
