@@ -37,3 +37,18 @@ Die Regel ist bewusst eng: Sie stützt sich auf die Bankverbindung, nicht auf de
 verlangt eine frühere Spende. Alles, wobei ein Mensch etwas abwägen müsste, bleibt offen. So wird
 die Routine erledigt, ohne dass falsche Spender – und damit falsche Zuwendungsbestätigungen –
 entstehen.
+
+## Nachtrag: Gründe anzeigen, vorhandene Spende zuordnen
+
+In der Praxis galten viele Eingänge mit „Spende“ im Verwendungszweck nicht als eindeutig, ohne
+dass man sah, warum. Häufigster Fall: Die Spende stand schon in der Spendenliste (aus WISO
+MeinVerein eingelesen), und eine „ähnliche“ Spende schloss den Eingang aus. Deshalb:
+
+- `spenden.pruefen_eindeutig()` liefert neben dem Spender den **Grund**, warum ein Eingang nicht
+  eindeutig ist; die Liste der Kontoumsätze zeigt ihn bei jedem Eingang mit „vermutlich Spende“.
+- Gibt es **genau eine** gleiche Spende (gleicher Spender und Betrag, höchstens `TAGE` entfernt,
+  noch keinem Umsatz zugeordnet), ist der Eingang eindeutig: Er wird ihr zugeordnet, es entsteht
+  keine zweite. Bei mehreren entscheidet weiter ein Mensch.
+- Füllwörter der Banken („Eheleute“, „Herrn“, „Frau“, „und“) zählen beim Namensabgleich nicht;
+  nennt der Umsatz zwei Personen und das Adressbuch nur eine (oder umgekehrt), gilt
+  `nach_paar()` – aber nur bei genau einem Treffer.
