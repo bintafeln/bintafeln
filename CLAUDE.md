@@ -670,6 +670,11 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `verlauf()`) – Bezugspunkt ist `Bankkonto.saldo` (vom Dienst mitgeliefert, `salden` im Ergebnis)
   oder `stand_von_hand`, von dort wird mit den Buchungen gerechnet; nie einen Stand speichern, der
   sich errechnen lässt.
+  Konten ohne Bank, z. B. Barkasse (ADR 0204): `Bankkonto` ohne Zugang (`ohne_bank`; `konto.zugang`
+  kann also leer sein), Buchungen als `Umsatz` mit `von_hand`; Regeln nur in `apps/bank/kasse.py`
+  (`buchen()`, `aendern()`, `lesen()`/`uebernehmen()` aus CSV/Excel, `entfernen()`), Recht
+  `bank.kasse`; Kassensturz über `konten.differenz()`; `Umsatz.umbuchung` zählt nicht in den
+  Kategorie-Summen und ist nie Spende. Abgerufene Bankumsätze nie von Hand ändern.
   Sammellastschrift der Spenden-Abos (ADR 0192): nur über `apps/bank/sammel.py` (`vorschlagen()`,
   `aufteilen()` – nur bei genau stimmender Summe, je Abo eine Spende als `Sammelteil`,
   `zuruecknehmen()`); ein aufgeteilter Umsatz hat `teile`, kein `spende`.

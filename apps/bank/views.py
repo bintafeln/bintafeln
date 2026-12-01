@@ -20,6 +20,7 @@ from apps.bank import (
     auswahl,
     dienst,
     doppelte,
+    kasse,
     kategorien,
     konten,
     personalkosten,
@@ -28,7 +29,10 @@ from apps.bank import (
 from apps.bank import spenden as bankspenden
 from apps.bank.dienst import BankFehler
 from apps.bank.forms import (
+    BuchungForm,
     EinstellungenForm,
+    KasseForm,
+    KasseImportForm,
     KategorieForm,
     KontostandForm,
     NeueAdresseForm,
@@ -53,6 +57,8 @@ from apps.spenden.models import Spende
 
 mit_zugang = rollen.recht_erforderlich("bank.zugang")
 mit_umsaetzen = rollen.recht_erforderlich("bank.umsaetze")
+mit_kasse = rollen.recht_erforderlich("bank.kasse")
+OHNE = "ohne"  # Filter „Bank“: die Konten ohne Bank
 JE_SEITE = 100
 ZEILEN_WAHL = ("25", "50", "100", "500", "alle")
 ALLE_HOECHSTENS = 5000  # „alle“ auf einer Seite; darüber wird doch geblättert
@@ -248,7 +254,8 @@ def _gefiltert(params):
     f["vermutlich"] = params.get("vermutlich") == "1"
     f["kategorie"] = params.get("kategorie", "")
     f["konto"] = params.get("konto", "") if params.get("konto", "").isdigit() else ""
-    f["bank"] = params.get("bank", "") if params.get("bank", "").isdigit() else ""
+    bank = params.get("bank", "")
+    f["bank"] = bank if bank.isdigit() or bank == OHNE else ""
     liste = bankspenden.mit_vermutung(Umsatz.objects.select_related("spende__adresse", "kategorie"))
     if f["kategorie"] == "ohne":
         liste = liste.filter(kategorie__isnull=True)
@@ -256,6 +263,8 @@ def _gefiltert(params):
         liste = liste.filter(kategorie_id=f["kategorie"])
     if f["konto"]:
         liste = liste.filter(konto_id=f["konto"])
+    elif f["bank"] == OHNE:
+        liste = liste.filter(konto__isnull=False, konto__zugang__isnull=True)
     elif f["bank"]:
         liste = liste.filter(konto__zugang_id=f["bank"])
     if f["vermutlich"]:
@@ -315,7 +324,7 @@ def _konten_kopf(f: dict) -> dict:
     gewaehlt = [
         s for s in staende
         if (str(s.konto.pk) == f["konto"] if f["konto"]
-            else not f["bank"] or str(s.konto.zugang_id) == f["bank"])
+            else not f["bank"] or str(s.konto.zugang_id or OHNE) == f["bank"])
     ]  # fmt: skip
     heute = timezone.localdate()
     bis = min(f["bis"] or heute, heute)
@@ -329,11 +338,11 @@ def _konten_kopf(f: dict) -> dict:
                                f"{titel}, {von:%d.%m.%Y} bis {bis:%d.%m.%Y}", " €")  # fmt: skip
     banken = {}
     for s in staende:
-        banken.setdefault(s.konto.zugang_id, s.bank)
+        banken.setdefault(s.konto.zugang_id or OHNE, s.bank)
     return {
         "staende": staende,
         "gesamt": konten.gesamt(staende),
-        "banken": sorted(banken.items()),
+        "banken": sorted(banken.items(), key=lambda b: b[1].lower()),
         "auswahl_stand": konten.gesamt(gewaehlt),
         "verlauf": mark_safe(svg),  # noqa: S308 – SVG aus diagramme, Texte dort maskiert
         "nur_eingaenge": BankEinstellungen.laden().nur_eingaenge,
@@ -407,20 +416,179 @@ def umsaetze(request):
         if rollen.hat_recht(request.user, "bank.zugang") else [],
         "verfuegbar": dienst.verfuegbar(),
         "darf_spende": darf_spende, "darf_personen": darf_personen,
+        "darf_kasse": rollen.hat_recht(request.user, "bank.kasse"),
     })  # fmt: skip
 
 
 @never_cache
 @mit_umsaetzen
 def konto_stand(request, pk):
-    """Kontostand von Hand eintragen, wenn die Bank keinen liefert."""
+    """Kontostand von Hand eintragen, wenn die Bank keinen liefert. Bei einem Konto ohne Bank:
+    Name, Bestand und Kassensturz (nur mit dem Recht ``bank.kasse``)."""
+    ohne_bank = Bankkonto.objects.filter(pk=pk, zugang__isnull=True).exists()
+    if ohne_bank and not rollen.hat_recht(request.user, "bank.kasse"):
+        raise PermissionDenied
     konto = get_object_or_404(Bankkonto.objects.select_related("zugang"), pk=pk)
-    form = KontostandForm(request.POST or None, instance=konto)
+    formular = KasseForm if konto.ohne_bank else KontostandForm
+    form = formular(request.POST or None, instance=konto)
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, "Kontostand gespeichert.")
+        messages.success(request, "Gespeichert." if konto.ohne_bank else "Kontostand gespeichert.")
+        if konto.ohne_bank:
+            return redirect("bank:konto_stand", pk=konto.pk)
         return redirect(f"{reverse('bank:umsaetze')}?stand=alle&konto={konto.pk}")
-    return render(request, "bank/konto_stand.html", {"konto": konto, "form": form})
+    return render(request, "bank/konto_stand.html", {
+        "konto": konto, "form": form, "differenz": konten.differenz(konto),
+        "errechnet": konten.stand_am(konto, konto.gezaehlt_am) if konto.gezaehlt_am else None,
+    })  # fmt: skip
+
+
+# --- Konten ohne Bank, z. B. die Barkasse (ADR 0204) -----------------------------------------
+
+
+def _kasse(pk) -> Bankkonto:
+    return get_object_or_404(kasse.konten(), pk=pk)
+
+
+def _zur_kasse(konto) -> str:
+    return f"{reverse('bank:umsaetze')}?stand=alle&konto={konto.pk}"
+
+
+@never_cache
+@mit_umsaetzen
+@mit_kasse
+def kassen(request):
+    """Konten ohne Bank: Übersicht und neues Konto anlegen."""
+    form = KasseForm(request.POST or None, initial={
+        "stand_von_hand": 0, "stand_von_hand_am": timezone.localdate() - dt.timedelta(days=1),
+    })  # fmt: skip
+    if request.method == "POST" and "loeschen" in request.POST:
+        try:
+            kasse.entfernen(_kasse(request.POST["loeschen"]), request.user)
+        except BankFehler as fehler:
+            messages.error(request, str(fehler))
+        else:
+            messages.success(request, "Das Konto liegt im Papierkorb.")
+        return redirect("bank:kassen")
+    if request.method == "POST" and form.is_valid():
+        konto = form.save()
+        messages.success(request, f"Konto „{konto}“ angelegt.")
+        return redirect("bank:kassen")
+    heute = timezone.localdate()
+    liste = [{"konto": k, "stand": konten.stand_am(k, heute), "differenz": konten.differenz(k),
+              "buchungen": k.umsaetze.count()} for k in kasse.konten()]  # fmt: skip
+    return render(request, "bank/kassen.html", {"liste": liste, "form": form})
+
+
+def _buchung_speichern(request, form, konto, umsatz=None) -> bool:
+    d = form.cleaned_data
+    angaben = (d["datum"], form.betrag_mit_vorzeichen, d["name"], d["zweck"], _wer(request),
+               d["kategorie"], d["umbuchung"])  # fmt: skip
+    try:
+        if umsatz is None:
+            kasse.buchen(konto, *angaben)
+        else:
+            kasse.aendern(umsatz, *angaben)
+    except BankFehler as fehler:
+        form.add_error(None, str(fehler))
+        return False
+    return True
+
+
+@never_cache
+@mit_umsaetzen
+@mit_kasse
+def kasse_buchung(request, pk):
+    """Eine Buchung von Hand in ein Konto ohne Bank eintragen."""
+    konto = _kasse(pk)
+    form = BuchungForm(request.POST or None)
+    if request.method == "POST" and form.is_valid() and _buchung_speichern(request, form, konto):
+        messages.success(request, "Buchung eingetragen.")
+        if "weitere" in request.POST:
+            return redirect("bank:kasse_buchung", pk=konto.pk)
+        return redirect(_zur_kasse(konto))
+    return render(request, "bank/kasse_buchung.html", {
+        "konto": konto, "form": form, "stand": konten.stand_am(konto, timezone.localdate()),
+    })  # fmt: skip
+
+
+@never_cache
+@mit_umsaetzen
+@mit_kasse
+def kasse_buchung_aendern(request, pk):
+    """Eine von Hand eingetragene Buchung ändern (abgerufene Bankumsätze nie)."""
+    eintrag = get_object_or_404(Umsatz, pk=pk, von_hand=True, konto__zugang__isnull=True,
+                                konto__isnull=False)  # fmt: skip
+    form = BuchungForm(request.POST or None, umsatz=eintrag)
+    if (request.method == "POST" and form.is_valid()
+            and _buchung_speichern(request, form, eintrag.konto, eintrag)):  # fmt: skip
+        messages.success(request, "Buchung geändert.")
+        return redirect(_zur_kasse(eintrag.konto))
+    return render(request, "bank/kasse_buchung.html", {
+        "konto": eintrag.konto, "form": form, "umsatz": eintrag,
+    })  # fmt: skip
+
+
+@never_cache
+@mit_umsaetzen
+@mit_kasse
+def kasse_import(request, pk):
+    """Alten Stand und Buchungen aus einer Tabelle einlesen: erst ansehen, dann übernehmen."""
+    from decimal import Decimal
+
+    from apps.kunden import werte
+
+    konto = _kasse(pk)
+    merk = f"bank_kasse_import_{konto.pk}"
+    form = KasseImportForm()
+    vorschau = None
+    if request.method == "POST" and "uebernehmen" in request.POST:
+        daten = request.session.get(merk)
+        if not daten:
+            messages.error(request, "Bitte die Datei noch einmal hochladen.")
+            return redirect("bank:kasse_import", pk=konto.pk)
+        try:
+            text = request.POST.get("anfangsbestand", "").strip()
+            anfang = werte.betrag(text) if text else None
+        except werte.UngueltigerWert:
+            messages.error(request, "Der Bestand vor der ersten Buchung ist nicht lesbar.")
+            return redirect("bank:kasse_import", pk=konto.pk)
+        neu, doppelt = kasse.uebernehmen(konto, daten["zeilen"], _wer(request))
+        if anfang is not None:
+            kasse.anfang_setzen(konto, anfang, daten["zeilen"])
+        del request.session[merk]
+        messages.success(
+            request,
+            f"{neu} Buchungen eingelesen, {doppelt} waren schon vorhanden."
+            + (" Der alte Stand ist eingetragen." if anfang is not None else ""),
+        )
+        return redirect(_zur_kasse(konto))
+    if request.method == "POST":
+        form = KasseImportForm(request.POST, request.FILES)
+        if form.is_valid():
+            datei = form.cleaned_data["datei"]
+            v = kasse.lesen(datei.name, datei.read())
+            request.session[merk] = v.als_dict()
+            return redirect("bank:kasse_import", pk=konto.pk)
+        request.session.pop(merk, None)  # Fehler am Formular zeigen, nicht die alte Vorschau
+    elif "neu" in request.GET:
+        request.session.pop(merk, None)
+    daten = request.session.get(merk)
+    if daten:
+        zeilen = [{**z, "datum": dt.date.fromisoformat(z["datum"]), "betrag": Decimal(z["betrag"])}
+                  for z in daten["zeilen"]]  # fmt: skip
+        vorschau = {
+            "zeilen": zeilen[:50],
+            "anzahl": len(zeilen),
+            "fehler": daten["fehler"],
+            "summe": sum((z["betrag"] for z in zeilen), Decimal("0.00")),
+            "unbekannte_kategorien": daten["unbekannte_kategorien"],
+            "anfangsbestand": daten["anfangsbestand"].replace(".", ","),
+            "erster": min((z["datum"] for z in zeilen), default=None),
+        }
+    return render(request, "bank/kasse_import.html", {
+        "konto": konto, "form": form, "vorschau": vorschau,
+    })  # fmt: skip
 
 
 def _zurueck(request) -> str:
@@ -583,12 +751,15 @@ def umsatz(request, pk):
 def umsatz_loeschen(request, pk):
     """Einen Umsatz von Hand in den Papierkorb legen (z. B. eine doppelt gelistete Buchung)."""
     eintrag = get_object_or_404(Umsatz, pk=pk)
+    if eintrag.von_hand and not rollen.hat_recht(request.user, "bank.kasse"):
+        raise PermissionDenied  # von Hand Gebuchtes löscht nur, wer das Konto führen darf
     try:
         ablauf.loeschen_umsatz(eintrag, request.user)
     except BankFehler as fehler:
         messages.error(request, str(fehler))
     else:
-        messages.success(request, "Der Umsatz liegt im Papierkorb. Nennt die Bank ihn beim "
+        messages.success(request, "Die Buchung liegt im Papierkorb." if eintrag.von_hand else
+                         "Der Umsatz liegt im Papierkorb. Nennt die Bank ihn beim "
                          "nächsten Abruf noch, steht er danach wieder in der Liste.")  # fmt: skip
     return redirect(_zurueck(request))
 

@@ -26,6 +26,10 @@ urlpatterns = [
         "umsatz/<int:pk>/sammellastschrift/", views.sammellastschrift, name="sammellastschrift"
     ),  # fmt: skip
     path("konto/<int:pk>/stand/", views.konto_stand, name="konto_stand"),
+    path("ohne-bank/", views.kassen, name="kassen"),
+    path("ohne-bank/<int:pk>/buchung/", views.kasse_buchung, name="kasse_buchung"),
+    path("ohne-bank/<int:pk>/einlesen/", views.kasse_import, name="kasse_import"),
+    path("buchung/<int:pk>/", views.kasse_buchung_aendern, name="kasse_buchung_aendern"),
     path("einstellungen/", views.einstellungen, name="einstellungen"),
     path("zugang/neu/", views.zugang_neu, name="zugang_neu"),
     path("zugang/<int:pk>/", views.zugang, name="zugang"),

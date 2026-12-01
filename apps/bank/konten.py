@@ -16,6 +16,7 @@ from django.utils import timezone
 from apps.bank.models import Bankkonto, Umsatz
 
 NULL = Decimal("0.00")
+OHNE_BANK = "Ohne Bank"  # so heißt die „Bank“ der von Hand geführten Konten (Barkasse)
 PUNKTE = 45  # so viele Punkte zeigt der Verlauf höchstens
 
 
@@ -28,7 +29,7 @@ class Stand:
 
     @property
     def bank(self) -> str:
-        return self.konto.zugang.name
+        return self.konto.zugang.name if self.konto.zugang_id else OHNE_BANK
 
 
 def _bezug(konto: Bankkonto) -> tuple[Decimal | None, dt.date | None, str]:
@@ -51,6 +52,15 @@ def stand_am(konto: Bankkonto, tag: dt.date) -> Decimal | None:
         return betrag + (dazu or NULL)
     weg = konto.umsaetze.filter(datum__gt=tag, datum__lte=vom).aggregate(s=Sum("betrag"))["s"]
     return betrag - (weg or NULL)
+
+
+def differenz(konto: Bankkonto) -> Decimal | None:
+    """Kassensturz: gezählter Bestand minus errechneter Stand am selben Tag (0 = stimmt; positiv =
+    mehr in der Kasse als gebucht). ``None`` ohne Zählung oder ohne Bezugspunkt."""
+    if konto.gezaehlt is None or not konto.gezaehlt_am:
+        return None
+    errechnet = stand_am(konto, konto.gezaehlt_am)
+    return None if errechnet is None else konto.gezaehlt - errechnet
 
 
 def uebersicht(heute: dt.date | None = None) -> list[Stand]:

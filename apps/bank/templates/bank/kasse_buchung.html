@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titel %}{% if umsatz %}Buchung ändern{% else %}Buchung eintragen{% endif %}{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}?stand=alle&amp;konto={{ konto.pk }}">← Kontoumsätze</a></p>
+  <h1>{% if umsatz %}Buchung ändern{% else %}Buchung eintragen{% endif %}</h1>
+  <p><strong>{{ konto.bezeichnung }}</strong> · Konto ohne Bank{% if stand is not None %} · Stand heute {{ stand|floatformat:2 }} €{% endif %}</p>
+  {% if umsatz %}<p class="hinweis">Eingetragen von {{ umsatz.eingetragen_von|default:"–" }}{% if umsatz.spende_id %}. An dieser Buchung hängt eine Spende: Datum und Betrag bleiben, wie sie sind{% endif %}.</p>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <button type="submit" class="knopf">{% if umsatz %}Speichern{% else %}Eintragen{% endif %}</button>
+    {% if not umsatz %}<button type="submit" name="weitere" value="1" class="knopf knopf-zweitrangig">Eintragen und weitere Buchung</button>{% endif %}
+  </form>
+</section>
+{% endblock %}
