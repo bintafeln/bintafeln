@@ -76,13 +76,15 @@ def _pruefen(umsatz: Umsatz) -> None:
 FUELLWOERTER = {"und", "eheleute", "familie", "fam", "herr", "herrn", "frau", "prof", "dipl"}
 
 
-# Banken schreiben ohne ß und Umlaute: „Floßdorf“ kommt als „FLOSSDORF“, „Müller“ als „MUELLER“.
-# Verglichen wird deshalb immer in dieser einfachen Schreibweise.
-_ERSATZ = (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss"))
+# Banken schreiben ohne ß und Umlaute: „Floßdorf“ kommt als „FLOSSDORF“, „Müller“ als „MUELLER“ –
+# oder nur als „MULLER“. Verglichen wird deshalb immer in der einfachsten Schreibweise, in der
+# ü, ue und u dasselbe sind (ebenso ä/ae/a und ö/oe/o); die Reihenfolge der Ersetzungen zählt.
+_ERSATZ = (("ä", "a"), ("ö", "o"), ("ü", "u"), ("ß", "ss"), ("ae", "a"), ("oe", "o"), ("ue", "u"))
 
 
 def schreibweise(text: str) -> str:
-    """Kleinbuchstaben, ä→ae, ö→oe, ü→ue, ß→ss – so werden Namen verglichen."""
+    """Kleinbuchstaben, ä/ae→a, ö/oe→o, ü/ue→u, ß→ss – so werden Namen verglichen („Müller“,
+    „Mueller“ und „Muller“ sind gleich). Nur zum Vergleichen, nie zum Anzeigen."""
     text = (text or "").lower()
     for alt, neu in _ERSATZ:
         text = text.replace(alt, neu)
@@ -105,7 +107,7 @@ def _mit_namen(adressen):
 
 def nach_namen(text: str, grenze: int = 10) -> list[Adresse]:
     """Adressen, in deren Namen alle Wörter von ``text`` vorkommen (ab drei Buchstaben; ß und ss,
-    ä und ae usw. gelten als gleich)."""
+    ä, ae und a usw. gelten als gleich)."""
     woerter = [schreibweise(w) for w in re.split(r"[\s,;.&+]+", text or "")
                if len(w) >= 3 and w.lower() not in FUELLWOERTER][:6]  # fmt: skip
     if not woerter:
