@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load liste %}
 {% block titel %}Umsatz als Spende übernehmen{% endblock %}
 {% block inhalt %}
 <section class="karte">
@@ -78,9 +79,10 @@
 
   <h2>Im Adressbuch suchen</h2>
   <form method="get" class="filter-kompakt">
-    <div class="filter-feld filter-suche"><label for="q">Name</label><input type="search" name="q" id="q" value="{{ q }}"></div>
+    <div class="filter-feld filter-suche"><label for="q">Name</label><input type="search" name="q" id="q" value="{{ q }}" placeholder="ab drei Buchstaben – sucht beim Tippen" {% live_suche 3 %}></div>
     <button type="submit" class="knopf knopf-zweitrangig">Suchen</button>
   </form>
+  <div id="ergebnis">
   {% if q %}
   {% if treffer %}
   <form method="post" id="bank-treffer">
@@ -92,6 +94,7 @@
   </form>
   {% else %}<p class="hinweis">Nichts gefunden.</p>{% endif %}
   {% endif %}
+  </div>
 
   {% if darf_anlegen %}
   <details{% if neu.errors %} open{% endif %}>

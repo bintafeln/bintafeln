@@ -1798,7 +1798,7 @@ def test_ss_und_umlaute_wie_bei_der_bank(db):
         zweck="Spende Flossdorf Lindenstrasse 3 12345 Musterstadt",
     )
     assert bankspenden.nach_anschrift(u, bankspenden.anschrift_im_zweck(u.zweck)) == flossdorf
-    assert bankspenden.schreibweise("Größe") == "groesse"
+    assert bankspenden.schreibweise("Größe") == bankspenden.schreibweise("Groesse") == "grosse"
 
 
 def test_spende_und_bekannter_name_ist_eindeutig(kasse, recht_geben):
