@@ -1545,11 +1545,9 @@ def test_einordnen_filtern_summen_und_csv(kasse, buchungen):
                {"kategorie": strom.pk, "zurueck": seite + "?stand=alle"})  # fmt: skip
     werke.refresh_from_db()
     assert werke.kategorie == strom and werke.stand == "uebergangen"  # keine Spende mehr offen
-    # die Liste fragt einmal nach den weiteren vom selben Konto (gleiche Richtung)
+    # gilt gleich für die weiteren vom selben Konto in dieselbe Richtung (ohne Nachfrage)
     html = kasse.get(seite, {"stand": "alle"}).content.decode()
-    assert "noch 1 Umsatz ohne Kategorie" in html and "Alle als „Strom, Gas, Wasser“" in html
-    assert "noch 1 Umsatz" not in kasse.get(seite, {"stand": "alle"}).content.decode()  # einmal
-    kasse.post(reverse("bank:kategorie_setzen", args=[werke.pk]), {"alle_gleichen": "1"})
+    assert "Auch 1 weiterer Umsatz vom selben Konto als „Strom, Gas, Wasser“" in html
     weitere.refresh_from_db()
     andere_richtung.refresh_from_db()
     assert weitere.kategorie == strom and andere_richtung.kategorie is None
@@ -1743,3 +1741,37 @@ def test_umbuchung_von_eigenem_konto_ist_nie_eine_spende(kasse, stammspender, re
     assert not bankspenden.mit_vermutung(Umsatz.objects.filter(pk=umbuchung.pk)).get().vermutlich
     assert [z.umsatz for z in auswahl.zeilen()[0]] == []
     assert auswahl.uebernehmen({mit_namen.pk: str(stammspender.pk)}, "karla", True) == (0, 1)
+
+
+def test_kategorie_bei_eingang_und_wieder_entfernen(kasse, buchungen, recht_geben):
+    """Ein Eingang mit Kategorie (z. B. Erstattung) ist keine Spende: kein „Als Spende“ mehr.
+    Wird die Kategorie entfernt, ist er wieder offen."""
+    from apps.bank import kategorien
+
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    erika, max_, werke = buchungen
+    seite = reverse("bank:umsaetze")
+    erstattung = _kategorie("Erstattungen")
+    kasse.post(reverse("bank:kategorie_setzen", args=[max_.pk]), {"kategorie": erstattung.pk})
+    max_.refresh_from_db()
+    erika.refresh_from_db()
+    assert max_.stand == "uebergangen"
+    # vom selben Konto, aber „Spende“ im Verwendungszweck: nicht mit eingeordnet
+    assert erika.kategorie is None and erika.stand == "offen"
+    html = kasse.get(seite, {"stand": "alle", "q": "Probe"}).content.decode()
+    assert reverse("bank:spende", args=[max_.pk]) not in html and "Zurück zu „offen“" not in html
+    kasse.post(reverse("bank:kategorie_setzen", args=[max_.pk]), {"kategorie": ""})
+    max_.refresh_from_db()
+    assert max_.stand == "offen" and max_.kategorie is None
+    # gelernt: ein späterer Eingang vom selben Konto bekommt die Kategorie und ist erledigt –
+    # außer „Spende“ steht im Verwendungszweck
+    kategorien.setzen(max_, erstattung, "karla")
+    neu = Umsatz.objects.create(schluessel="m2", datum=max_.datum, betrag=Decimal("9"),
+                                iban=max_.iban, name=max_.name, zweck="Erstattung Mai")  # fmt: skip
+    mit_wort = Umsatz.objects.create(schluessel="m3", datum=max_.datum, betrag=Decimal("8"),
+                                     iban=max_.iban, name=max_.name, zweck="Spende")  # fmt: skip
+    kategorien.lernen(Umsatz.objects.filter(pk__in=[neu.pk, mit_wort.pk]))
+    neu.refresh_from_db()
+    mit_wort.refresh_from_db()
+    assert (neu.kategorie, neu.stand) == (erstattung, "uebergangen")
+    assert (mit_wort.kategorie, mit_wort.stand) == (erstattung, "offen")

@@ -1,8 +1,9 @@
 """Kategorien der Kontoumsätze (ADR 0195): wofür ein Umsatz war – Einkäufe, Gehälter,
 Versicherung … –, damit er sich leichter finden und zusammenzählen lässt.
 
-Eine Kategorie setzt ein Mensch. bintafeln lernt daraus: Ein neuer Umsatz vom selben Konto (IBAN)
-und in dieselbe Richtung bekommt die Kategorie des letzten eingeordneten als Vorschlag
+Eine Kategorie setzt ein Mensch; sie gilt sofort auch für alle weiteren Umsätze vom selben Konto
+ohne Kategorie (``gleiche_setzen()``). bintafeln lernt daraus: Ein neuer Umsatz vom selben Konto
+(IBAN) und in dieselbe Richtung bekommt beim Abruf die Kategorie des letzten eingeordneten
 (``kategorie_gelernt``), sichtbar und jederzeit änderbar.
 """
 
@@ -33,8 +34,9 @@ def gleiche(umsatz: Umsatz):
         q = Q(iban="", name__iexact=umsatz.name.strip())
     else:
         return Umsatz.objects.none()
+    # Eingänge mit „Spende“ im Verwendungszweck nie mit einordnen – über die entscheidet ein Mensch
     return (Umsatz.objects.filter(q, _richtung(umsatz), kategorie__isnull=True)
-            .exclude(pk=umsatz.pk))  # fmt: skip
+            .exclude(pk=umsatz.pk).exclude(betrag__gt=0, zweck__icontains="spende"))  # fmt: skip
 
 
 def setzen(umsatz: Umsatz, kategorie: Kategorie | None, wer: str) -> None:
@@ -45,6 +47,10 @@ def setzen(umsatz: Umsatz, kategorie: Kategorie | None, wer: str) -> None:
     umsatz.bearbeitet_von, umsatz.bearbeitet_am = wer[:150], timezone.now()
     if kategorie is not None and umsatz.stand == Umsatz.Stand.OFFEN:
         umsatz.stand = Umsatz.Stand.UEBERGANGEN
+        felder.append("stand")
+    elif kategorie is None and umsatz.stand == Umsatz.Stand.UEBERGANGEN:
+        # Kategorie entfernt: wieder offen, damit er neu entschieden wird (z. B. doch Spende)
+        umsatz.stand = Umsatz.Stand.OFFEN
         felder.append("stand")
     umsatz.save(update_fields=felder)
 
@@ -61,9 +67,10 @@ def gleiche_setzen(umsatz: Umsatz, wer: str) -> int:
 
 
 def lernen(umsaetze) -> int:
-    """Schlägt neuen Umsätze ohne Kategorie die Kategorie des letzten eingeordneten Umsatzes vom
-    selben Konto in dieselbe Richtung vor. Ausgänge sind nie Spenden und gelten damit als
-    erledigt; Eingänge bleiben offen, bis jemand über die Spende entschieden hat."""
+    """Gibt neuen Umsätzen ohne Kategorie die Kategorie des letzten eingeordneten Umsatzes vom
+    selben Konto in dieselbe Richtung (z. B. jeden Monat dieselbe Miete, dieselbe Erstattung).
+    Damit gelten sie als erledigt – außer ein Eingang trägt „Spende“ im Verwendungszweck: Der
+    bleibt offen, damit keine Spende übersehen wird."""
     anzahl = 0
     for umsatz in umsaetze.filter(kategorie__isnull=True).exclude(iban=""):
         vorbild = (Umsatz.objects.filter(_richtung(umsatz), iban=umsatz.iban,
@@ -73,7 +80,8 @@ def lernen(umsaetze) -> int:
             continue
         umsatz.kategorie, umsatz.kategorie_gelernt = vorbild.kategorie, True
         felder = ["kategorie", "kategorie_gelernt"]
-        if umsatz.betrag < 0 and umsatz.stand == Umsatz.Stand.OFFEN:
+        spende = umsatz.betrag > 0 and "spende" in (umsatz.zweck or "").lower()
+        if not spende and umsatz.stand == Umsatz.Stand.OFFEN:
             umsatz.stand = Umsatz.Stand.UEBERGANGEN
             felder.append("stand")
         umsatz.save(update_fields=felder)
