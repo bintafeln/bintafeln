@@ -2593,3 +2593,34 @@ def test_pdf_fenster_am_handy_im_hochformat(angemeldet, admin, live_server):
     # Der Kopf bleibt eine schmale Leiste; darunter ist das PDF zu sehen
     assert kopf["height"] < 120
     assert bild.bounding_box()["y"] < rahmen["y"] + rahmen["height"]
+
+
+def test_kontoumsaetze_suchen_und_filtern_sofort(angemeldet, admin):
+    """Suche schon ab dem ersten Zeichen, Datum filtert ohne „Suchen“."""
+    import datetime as dt
+    from decimal import Decimal
+
+    from apps.bank.models import Umsatz
+    from apps.core.models import TafelEinstellungen
+
+    t = TafelEinstellungen.laden()
+    t.module = ["bank"]
+    t.save()
+    heute = dt.date.today()
+    Umsatz.objects.create(schluessel="a", datum=heute, betrag=Decimal("50"), name="Erika Beispiel")
+    Umsatz.objects.create(schluessel="b", datum=heute - dt.timedelta(days=60), betrag=Decimal("7"),
+                          name="Max Probe")  # fmt: skip
+    seite = angemeldet(admin)
+    seite.goto("/bank/")
+    ergebnis = seite.locator("#ergebnis")
+    expect(ergebnis).to_contain_text("Max Probe")
+    seite.locator("#q").press_sequentially("7", delay=50)  # ein Zeichen genügt (Betrag)
+    expect(ergebnis).not_to_contain_text("Erika Beispiel")
+    expect(ergebnis).to_contain_text("Max Probe")
+    seite.goto("/bank/")
+    von = seite.locator("#von")
+    von.fill((heute - dt.timedelta(days=5)).strftime("%d.%m.%Y"))
+    von.press("Tab")  # verlassen genügt, kein „Suchen“
+    seite.wait_for_url("**von=**")
+    expect(ergebnis).not_to_contain_text("Max Probe")
+    expect(ergebnis).to_contain_text("Erika Beispiel")

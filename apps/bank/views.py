@@ -198,7 +198,7 @@ def _gefiltert(params):
     Auftraggeber, Verwendungszweck, IBAN und Betrag („50“, „50,00“ – mit oder ohne Minus)."""
     from apps.kunden import werte
 
-    f = {"stand": params.get("stand", Umsatz.Stand.OFFEN), "q": params.get("q", "").strip(),
+    f = {"stand": params.get("stand", "alle"), "q": params.get("q", "").strip(),
          "richtung": params.get("richtung", ""), "von": _tag(params.get("von")),
          "bis": _tag(params.get("bis"))}  # fmt: skip
     f["vermutlich"] = params.get("vermutlich") == "1"
@@ -216,11 +216,8 @@ def _gefiltert(params):
         liste = liste.filter(konto__zugang_id=f["bank"])
     if f["vermutlich"]:
         liste = liste.filter(vermutlich=True)
-    # unter den offenen stehen die vermutlichen Spenden oben
-    if f["stand"] == Umsatz.Stand.OFFEN:
-        liste = liste.order_by("-vermutlich", "-datum", "-pk")
-    else:
-        liste = liste.order_by("-datum", "-pk")
+    # immer dieselbe Reihenfolge wie auf dem Kontoauszug; erledigte bleiben stehen
+    liste = liste.order_by("-datum", "-pk")
     if f["stand"] in Umsatz.Stand.values:
         liste = liste.filter(stand=f["stand"])
     if f["richtung"] == "ein":
