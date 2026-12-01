@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titel %}Konten ohne Bank{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Konten ohne Bank</h1>
+  <p class="hinweis">Für Geld, das nicht über eine Bank läuft – zum Beispiel die Barkasse. Die Buchungen tragen Sie von Hand ein oder lesen sie aus einer Tabelle ein; sie stehen danach unter „Verein → Finanzen → Kontoumsätze“ neben den Bankkonten.</p>
+  {% if liste %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle" id="bank-kassen">
+    <thead><tr><th>Konto</th><th class="zahl">Stand heute</th><th>Kassensturz</th><th class="zahl">Buchungen</th><th></th></tr></thead>
+    <tbody>{% for z in liste %}
+      <tr>
+        <td data-titel="Konto"><a href="{% url 'bank:umsaetze' %}?stand=alle&amp;konto={{ z.konto.pk }}">{{ z.konto.bezeichnung }}</a></td>
+        <td data-titel="Stand heute" class="zahl ohne-umbruch">{% if z.stand is not None %}{{ z.stand|floatformat:2 }} €{% else %}–{% endif %}</td>
+        <td data-titel="Kassensturz">{% if z.differenz is None %}<span class="leise">noch nicht gezählt</span>{% elif z.differenz == 0 %}<span class="marke-ok">stimmt</span> <span class="leise">{{ z.konto.gezaehlt_am|date:"d.m.Y" }}</span>{% else %}<span class="marke-warnung">Differenz {{ z.differenz|floatformat:2 }} €</span> <span class="leise">{{ z.konto.gezaehlt_am|date:"d.m.Y" }}</span>{% endif %}</td>
+        <td data-titel="Buchungen" class="zahl">{{ z.buchungen }}</td>
+        <td><a class="knopf knopf-klein" href="{% url 'bank:kasse_buchung' z.konto.pk %}">Buchung eintragen</a>
+          <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:kasse_import' z.konto.pk %}">Buchungen einlesen</a>
+          <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:konto_stand' z.konto.pk %}">Bestand und Kassensturz</a>
+          {% if not z.buchungen %}<form method="post" onsubmit="return confirm('Dieses Konto in den Papierkorb legen?')">{% csrf_token %}<button type="submit" name="loeschen" value="{{ z.konto.pk }}" class="link leise">löschen</button></form>{% endif %}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% else %}<p>Noch kein Konto ohne Bank angelegt.</p>{% endif %}
+  <h2>Neues Konto ohne Bank</h2>
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <button type="submit" class="knopf">Anlegen</button>
+  </form>
+</section>
+{% endblock %}

@@ -53,6 +53,8 @@ def eigene() -> tuple[set[str], set[str]]:
 def umbuchung(umsatz: Umsatz, eigen: tuple[set[str], set[str]] | None = None) -> bool:
     """Ein Eingang von einem eigenen Konto der Tafel (gleiche IBAN wie ein abgerufenes Konto) oder
     mit dem Namen der Tafel als Auftraggeber – eine Umbuchung, nie eine Spende."""
+    if umsatz.umbuchung:  # von Hand so gekennzeichnet (z. B. Einzahlung der Barkasse)
+        return True
     ibans, namen = eigen or eigene()
     return bool(
         (umsatz.iban and iban_normal(umsatz.iban) in ibans)

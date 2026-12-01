@@ -146,10 +146,13 @@ class Bankzugang(models.Model):
 
 class Bankkonto(models.Model):
     """Ein Konto, das die Person für den Abruf gewählt hat. Andere Konten desselben Zugangs
-    werden nicht gespeichert."""
+    werden nicht gespeichert. Ohne Zugang ist es ein Konto ohne Bank (z. B. die Barkasse,
+    ADR 0204): Die Buchungen werden von Hand eingetragen oder aus einer Tabelle eingelesen."""
 
-    zugang = models.ForeignKey(Bankzugang, on_delete=models.CASCADE, related_name="konten")
-    aq_id = models.CharField(max_length=9, editable=False)  # Kennung des Kontos im Dienst
+    zugang = models.ForeignKey(Bankzugang, null=True, blank=True, on_delete=models.CASCADE,
+                               related_name="konten")  # fmt: skip
+    # Kennung des Kontos im Dienst; leer bei einem Konto ohne Bank
+    aq_id = models.CharField(max_length=9, blank=True, editable=False)
     iban = models.CharField("IBAN", max_length=34, blank=True)
     nummer = models.CharField("Kontonummer", max_length=34, blank=True)
     bezeichnung = models.CharField("Bezeichnung", max_length=80, blank=True)
@@ -167,6 +170,10 @@ class Bankkonto(models.Model):
         "Stand am Ende des Tages", null=True, blank=True,
         help_text="Buchungen nach diesem Tag rechnet bintafeln dazu.",
     )  # fmt: skip
+    # Kassensturz bei einem Konto ohne Bank: der gezählte Bestand zum Vergleich mit dem errechneten
+    gezaehlt = models.DecimalField("Gezählter Bestand", max_digits=14, decimal_places=2,
+                                   null=True, blank=True, help_text="In Euro.")  # fmt: skip
+    gezaehlt_am = models.DateField("Gezählt am Ende des Tages", null=True, blank=True)
 
     class Meta:
         verbose_name = "Bankkonto"
@@ -178,6 +185,10 @@ class Bankkonto(models.Model):
 
     def __str__(self):
         return self.bezeichnung or self.iban_kurz
+
+    @property
+    def ohne_bank(self) -> bool:
+        return self.zugang_id is None
 
     @property
     def iban_kurz(self) -> str:
@@ -249,6 +260,12 @@ class Umsatz(models.Model):
     bearbeitet_von = models.CharField("Bearbeitet von", max_length=150, blank=True)
     bearbeitet_am = models.DateTimeField("Bearbeitet am", null=True, blank=True)
     abgerufen_am = models.DateTimeField("Abgerufen am", auto_now_add=True)
+    # von Hand eingetragen oder eingelesen (Konto ohne Bank): nur solche lassen sich ändern
+    von_hand = models.BooleanField(default=False, editable=False)
+    eingetragen_von = models.CharField("Eingetragen von", max_length=150, blank=True)
+    # Geld zwischen eigenen Konten (z. B. Einzahlung der Barkasse aufs Bankkonto): weder Spende
+    # noch Einnahme oder Ausgabe
+    umbuchung = models.BooleanField("Umbuchung zwischen eigenen Konten", default=False)
 
     class Meta:
         verbose_name = "Kontoumsatz"

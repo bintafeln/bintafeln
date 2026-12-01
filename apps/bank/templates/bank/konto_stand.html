@@ -1,12 +1,22 @@
 {% extends "base.html" %}
-{% block titel %}Kontostand eintragen{% endblock %}
+{% block titel %}{% if konto.ohne_bank %}Bestand und Kassensturz{% else %}Kontostand eintragen{% endif %}{% endblock %}
 {% block inhalt %}
 <section class="karte">
   <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}?stand=alle&amp;konto={{ konto.pk }}">← Kontoumsätze</a></p>
+  {% if konto.ohne_bank %}
+  <h1>Bestand und Kassensturz</h1>
+  <p><strong>{{ konto.bezeichnung }}</strong> · Konto ohne Bank</p>
+  <p class="hinweis">Der Bestand gilt für das Ende des eingetragenen Tages; alle Buchungen danach rechnet bintafeln dazu. Beim Kassensturz tragen Sie ein, was beim Zählen wirklich in der Kasse war – bintafeln zeigt, ob das zu den Buchungen passt.</p>
+  {% if differenz is not None %}
+  <p class="meldung {% if differenz == 0 %}erfolg{% else %}warnung{% endif %}" id="kassensturz">Kassensturz vom {{ konto.gezaehlt_am|date:"d.m.Y" }}: gezählt {{ konto.gezaehlt|floatformat:2 }} €, laut Buchungen {{ errechnet|floatformat:2 }} €.
+    {% if differenz == 0 %}Die Kasse stimmt.{% elif differenz > 0 %}In der Kasse sind {{ differenz|floatformat:2 }} € mehr als gebucht – vermutlich fehlt eine Einnahme.{% else %}In der Kasse fehlen {{ differenz|cut:"-"|floatformat:2 }} € – vermutlich fehlt eine Ausgabe.{% endif %}</p>
+  {% endif %}
+  {% else %}
   <h1>Kontostand eintragen</h1>
   <p><strong>{{ konto.bezeichnung|default:"Konto" }}</strong> {{ konto.iban_kurz }} · {{ konto.zugang.name }}</p>
   {% if konto.saldo is not None %}<p class="hinweis">Die Bank hat am {{ konto.saldo_am|date:"d.m.Y" }} einen Kontostand von {{ konto.saldo|floatformat:2 }} € gemeldet. Es gilt der jüngere Stand; ein eigener Eintrag ist nur nötig, wenn die Bank keinen liefert.</p>
   {% else %}<p class="hinweis">Die Bank liefert für dieses Konto keinen Kontostand. Tragen Sie einen Stand laut Kontoauszug ein; die Buchungen danach rechnet bintafeln dazu.</p>{% endif %}
+  {% endif %}
   <form method="post">
     {% csrf_token %}
     {% include "includes/formular.html" %}

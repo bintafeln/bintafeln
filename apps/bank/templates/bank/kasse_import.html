@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titel %}Buchungen einlesen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'bank:kassen' %}">← Konten ohne Bank</a></p>
+  <h1>Buchungen einlesen</h1>
+  <p><strong>{{ konto.bezeichnung }}</strong> · Konto ohne Bank</p>
+  {% if not vorschau %}
+  <p class="hinweis">Zum Übernehmen eines bisher anders geführten Kassenbuchs: eine Tabelle (CSV oder Excel) mit einer Zeile je Buchung. Steht in einer Zeile als Verwendungszweck „Anfangsbestand“ oder „Saldovortrag“, wird ihr Betrag als alter Stand vorgeschlagen. Es wird erst gespeichert, nachdem Sie die Vorschau gesehen haben; dieselbe Datei noch einmal einzulesen legt nichts doppelt an.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <button type="submit" class="knopf" data-ziel="vorschau">Ansehen</button>
+  </form>
+  {% else %}
+  <div id="vorschau">
+  {% for f in vorschau.fehler %}{% if forloop.first %}<div class="meldung warnung"><p>Diese Zeilen werden nicht eingelesen:</p><ul>{% endif %}<li>{{ f }}</li>{% if forloop.last %}</ul></div>{% endif %}{% endfor %}
+  {% if vorschau.unbekannte_kategorien %}<p class="meldung warnung">Diese Kategorien gibt es in bintafeln nicht; die Buchungen kommen ohne Kategorie: {{ vorschau.unbekannte_kategorien|join:", " }}. Kategorien legen Sie unter „Einstellungen → Verein → Kategorien der Kontoumsätze“ an.</p>{% endif %}
+  {% if vorschau.anzahl %}
+  <p><strong>{{ vorschau.anzahl }} Buchungen</strong>, zusammen {{ vorschau.summe|floatformat:2 }} €{% if vorschau.anzahl > 50 %} (hier die ersten 50){% endif %}.</p>
+  <div class="tabelle-rahmen">
+  <table class="tabelle kompakt" id="bank-kasse-vorschau">
+    <thead><tr><th>Datum</th><th>Von / An</th><th>Verwendungszweck</th><th>Kategorie</th><th class="zahl">Betrag</th></tr></thead>
+    <tbody>{% for z in vorschau.zeilen %}
+      <tr><td data-titel="Datum" class="ohne-umbruch">{{ z.datum|date:"d.m.Y" }}</td><td data-titel="Von / An">{{ z.name|default:"–" }}</td><td data-titel="Verwendungszweck">{{ z.zweck }}</td><td data-titel="Kategorie">{{ z.kategorie|default:"–" }}</td><td data-titel="Betrag" class="zahl ohne-umbruch">{{ z.betrag|floatformat:2 }} €</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    <p><label for="anfangsbestand">Bestand vor der ersten Buchung (alter Stand, in Euro)</label>
+      <input type="text" name="anfangsbestand" id="anfangsbestand" value="{{ vorschau.anfangsbestand }}" inputmode="decimal">
+      <span class="hilfe">Wenn ausgefüllt, gilt dieser Bestand für den Tag vor dem {{ vorschau.erster|date:"d.m.Y" }}, und bintafeln rechnet von dort mit den Buchungen weiter. Leer lassen, wenn der Bestand des Kontos bleiben soll, wie er eingetragen ist.</span></p>
+    <button type="submit" name="uebernehmen" value="1" class="knopf">{{ vorschau.anzahl }} Buchungen übernehmen</button>
+    <a class="knopf knopf-zweitrangig" href="?neu=1">Andere Datei wählen</a>
+  </form>
+  {% else %}
+  <p>In der Datei steht keine Buchung, die sich einlesen lässt.</p>
+  <p><a class="knopf knopf-zweitrangig" href="?neu=1">Andere Datei wählen</a></p>
+  {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

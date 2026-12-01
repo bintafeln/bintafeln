@@ -15,6 +15,7 @@ def menue(eintrag):
         ("Einstellungen/Verein", [
             ("bank.umsaetze", eintrag("Kontoumsätze", "bank:einstellungen")),
             ("bank.umsaetze", eintrag("Kategorien der Kontoumsätze", "bank:kategorien")),
+            ("bank.kasse", eintrag("Konten ohne Bank", "bank:kassen")),
         ]),
     ]  # fmt: skip
 
@@ -126,11 +127,16 @@ MODUL = Modul(
          "Zahler mit Lastschriftmandat wählen, Beträge festlegen und die Lastschriften über den "
          "eigenen Bankzugang bei der Bank einreichen. Zieht Geld von fremden Konten ein – nur "
          "für Kasse und Vorstand."),
+        ("bank.kasse", "Konten ohne Bank führen (z. B. Barkasse)",
+         "Ein Konto ohne Bank anlegen, Buchungen von Hand eintragen, ändern und aus einer Tabelle "
+         "einlesen, Belege ablegen und den gezählten Bestand eintragen. Zunächst nur für den "
+         "Admin."),
         ("bank.zugang", "Eigenen Bankzugang einrichten und abrufen",
          "Den eigenen Online-Banking-Zugang eintragen, Konten wählen und Umsätze abrufen. Jedes "
          "Konto sieht und nutzt nur seinen eigenen Zugang. Gedacht für Vorstand und Kasse."),
     ),
-    kapitel=(("bank", "Kontoumsätze", ("bank.umsaetze", "bank.zugang", "bank.lastschriften")),),
+    kapitel=(("bank", "Kontoumsätze", ("bank.umsaetze", "bank.zugang", "bank.lastschriften",
+                                      "bank.kasse")),),  # fmt: skip
     menue=menue,
     auskunft_mitarbeiter=auskunft_mitarbeiter,
     personal_seite=personal_seite,

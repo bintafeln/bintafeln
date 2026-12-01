@@ -104,9 +104,11 @@ def lernen(umsaetze) -> int:
 
 
 def summen(umsaetze) -> list[dict]:
-    """Eingänge, Ausgänge und Saldo je Kategorie (ohne Kategorie zuletzt), größte Bewegung oben."""
+    """Eingänge, Ausgänge und Saldo je Kategorie (ohne Kategorie zuletzt), größte Bewegung oben.
+    Umbuchungen zwischen eigenen Konten zählen nicht mit."""
     zeilen = (
         umsaetze.order_by()
+        .filter(umbuchung=False)  # Geld zwischen eigenen Konten ist weder Einnahme noch Ausgabe
         .values("kategorie", "kategorie__name")
         .annotate(
             ein=Sum("betrag", filter=Q(betrag__gt=0)),

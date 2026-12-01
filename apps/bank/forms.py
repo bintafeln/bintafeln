@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django import forms
 from django.core.validators import RegexValidator
 from django.db import models
@@ -185,6 +187,104 @@ class KontostandForm(forms.ModelForm):
         if am and am > timezone.localdate():
             raise forms.ValidationError("Der Tag liegt in der Zukunft.")
         return daten
+
+
+class KasseForm(forms.ModelForm):
+    """Ein Konto ohne Bank (z. B. Barkasse): Name, Bestand an einem Tag und – nach dem Anlegen –
+    der gezählte Bestand (Kassensturz)."""
+
+    class Meta:
+        model = Bankkonto
+        fields = ["bezeichnung", "stand_von_hand", "stand_von_hand_am", "gezaehlt", "gezaehlt_am"]
+        localized_fields = ["stand_von_hand", "gezaehlt"]
+        widgets = {"stand_von_hand_am": DatumEingabe(), "gezaehlt_am": DatumEingabe()}
+        labels = {"stand_von_hand": "Bestand", "stand_von_hand_am": "Bestand am Ende des Tages"}
+        help_texts = {
+            "bezeichnung": "Zum Beispiel „Barkasse“.",
+            "stand_von_hand": "In Euro. Von diesem Bestand aus rechnet bintafeln mit den "
+            "Buchungen weiter.",
+            "stand_von_hand_am": "Buchungen ab dem Tag danach kommen dazu.",
+            "gezaehlt": "Kassensturz: was beim Zählen wirklich in der Kasse war.",
+        }  # fmt: skip
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("bezeichnung", "stand_von_hand", "stand_von_hand_am"):
+            self.fields[name].required = True
+        if not self.instance.pk:  # gezählt wird erst, wenn es das Konto gibt
+            del self.fields["gezaehlt"], self.fields["gezaehlt_am"]
+
+    def clean(self):
+        daten = super().clean()
+        heute = timezone.localdate()
+        for feld in ("stand_von_hand_am", "gezaehlt_am"):
+            if daten.get(feld) and daten[feld] > heute:
+                self.add_error(feld, "Der Tag liegt in der Zukunft.")
+        if (daten.get("gezaehlt") is None) != (daten.get("gezaehlt_am") is None):
+            raise forms.ValidationError("Bitte gezählten Bestand und Tag zusammen angeben (oder "
+                                        "beide leeren).")  # fmt: skip
+        return daten
+
+
+class BuchungForm(forms.Form):
+    """Eine Buchung von Hand in ein Konto ohne Bank."""
+
+    datum = forms.DateField(label="Datum", widget=DatumEingabe())
+    richtung = forms.ChoiceField(
+        label="Art", choices=[("ein", "Einnahme"), ("aus", "Ausgabe")], widget=forms.RadioSelect,
+    )  # fmt: skip
+    betrag = forms.DecimalField(label="Betrag in Euro", max_digits=12, decimal_places=2,
+                                min_value=Decimal("0.01"), localize=True)  # fmt: skip
+    name = forms.CharField(label="Von / An", max_length=200, required=False,
+                           help_text="Von wem das Geld kam oder an wen es ging.")  # fmt: skip
+    zweck = forms.CharField(label="Verwendungszweck", max_length=500, required=False)
+    kategorie = forms.ModelChoiceField(label="Kategorie", queryset=Kategorie.objects.none(),
+                                       required=False, empty_label="–")  # fmt: skip
+    umbuchung = forms.BooleanField(
+        label="Umbuchung zwischen eigenen Konten", required=False,
+        help_text="Zum Beispiel Bargeld zur Bank gebracht oder von der Bank geholt. Zählt weder "
+        "als Einnahme noch als Ausgabe und ist nie eine Spende.",
+    )  # fmt: skip
+
+    def __init__(self, *args, umsatz=None, **kwargs):
+        if umsatz is not None:
+            kwargs["initial"] = {
+                "datum": umsatz.datum, "richtung": "aus" if umsatz.betrag < 0 else "ein",
+                "betrag": abs(umsatz.betrag), "name": umsatz.name, "zweck": umsatz.zweck,
+                "kategorie": umsatz.kategorie_id, "umbuchung": umsatz.umbuchung,
+            }  # fmt: skip
+        else:
+            kwargs["initial"] = {"datum": timezone.localdate(), "richtung": "ein"}
+        super().__init__(*args, **kwargs)
+        feld = self.fields["kategorie"]
+        feld.queryset = Kategorie.objects.filter(
+            models.Q(aktiv=True) | models.Q(pk=umsatz.kategorie_id if umsatz else None)
+        )
+
+    def clean(self):
+        daten = super().clean()
+        if not (daten.get("name") or daten.get("zweck")):
+            raise forms.ValidationError("Bitte „Von / An“ oder einen Verwendungszweck eintragen.")
+        return daten
+
+    @property
+    def betrag_mit_vorzeichen(self) -> Decimal:
+        betrag = self.cleaned_data["betrag"]
+        return -betrag if self.cleaned_data["richtung"] == "aus" else betrag
+
+
+class KasseImportForm(forms.Form):
+    datei = forms.FileField(
+        label="Tabelle (CSV oder Excel)",
+        help_text="Mit den Spalten „Datum“ und „Betrag“ (Ausgaben mit Minus) – oder „Einnahme“ "
+        "und „Ausgabe“ –, dazu nach Wunsch „Von/An“, „Verwendungszweck“ und „Kategorie“.",
+    )  # fmt: skip
+
+    def clean_datei(self):
+        datei = self.cleaned_data["datei"]
+        if datei.size > 5 * 1024 * 1024:
+            raise forms.ValidationError("Die Datei ist größer als 5 MB.")
+        return datei
 
 
 class NeueAdresseForm(forms.ModelForm):
