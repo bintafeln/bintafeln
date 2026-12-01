@@ -2681,3 +2681,23 @@ def test_adresse_spenden_anhaken_und_loeschen(angemeldet, admin):
     seite.locator("#spenden-loeschen").click()
     expect(seite.locator(".meldung")).to_contain_text("2 Spenden in den Papierkorb")
     assert Spende.objects.filter(adresse=a).count() == 1
+
+
+def test_datum_ohne_punkte_und_kurzes_jahr(angemeldet, admin):
+    """„30062026“ oder „30.06.26“ wird beim Verlassen des Feldes zu 30.06.2026 (ADR 0198)."""
+    seite = angemeldet(admin)
+    seite.goto(reverse("adressen:neu"))
+    datum = seite.locator("#id_geburtsdatum")
+    datum.fill("30062026")
+    datum.press("Tab")
+    expect(datum).to_have_value("30.06.2026")
+    datum.fill("15.3.80")
+    datum.press("Tab")
+    expect(datum).to_have_value("15.03.1980")
+    # einfache Kalenderfelder ebenso; zum Server geht JJJJ-MM-TT
+    seite.goto(reverse("statistik:uebersicht") + "?zeitraum=eigen")
+    von = seite.get_by_label("von", exact=True)
+    von.fill("011026")
+    with seite.expect_navigation():
+        von.press("Tab")
+    assert "von=2026-10-01" in seite.url
