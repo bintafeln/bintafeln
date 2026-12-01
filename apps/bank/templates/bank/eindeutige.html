@@ -6,8 +6,9 @@
   <h1>Eindeutige Spenden übernehmen</h1>
   <p class="hinweis">Diese offenen Eingänge lassen sich ohne Entscheidung zuordnen: Der Spender steht fest (Anschrift im
     Verwendungszweck, Konto oder Name passen auf genau eine Adresse), und es ist eine Spende („Spende“ steht im
-    Verwendungszweck, oder die Adresse hat schon gespendet). Nicht dabei sind Eingänge, bei denen es schon eine
-    ähnliche Spende gibt, zur Anschrift im Verwendungszweck keine Adresse passt oder die eine Sammellastschrift sind;
+    Verwendungszweck, oder die Adresse hat schon gespendet). Steht dieselbe Spende schon in der Spendenliste (z. B. aus WISO MeinVerein
+    eingelesen), wird der Umsatz ihr zugeordnet statt eine zweite anzulegen. Nicht dabei sind Eingänge, zu denen es mehrere
+    gleiche Spenden gibt, zur Anschrift im Verwendungszweck keine Adresse passt oder die eine Sammellastschrift sind;
     die übernehmen Sie einzeln in der Liste der Kontoumsätze. Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
   {% if automatisch %}<p class="hinweis">Beim Abruf werden eindeutige Spenden schon von selbst übernommen (Einstellungen → Verein → Kontoumsätze). Hier steht, was davor oder seither dazugekommen ist.</p>{% endif %}
   {% if paare %}
@@ -22,7 +23,7 @@
           <td data-titel="Auftraggeber laut Bank">{{ u.name|default:"–" }}</td>
           <td data-titel="Verwendungszweck">{{ u.zweck }}</td>
           <td data-titel="Betrag" class="zahl ohne-umbruch">{{ u.betrag|floatformat:2 }} €</td>
-          <td data-titel="Spender im Adressbuch"><a href="{% url 'adressen:adresse' a.pk %}">{{ a.name }}</a>{% if a.ort %}<br><span class="leise">{{ a.plz }} {{ a.ort }}</span>{% endif %}</td></tr>
+          <td data-titel="Spender im Adressbuch"><a href="{% url 'adressen:adresse' a.pk %}">{{ a.name }}</a>{% if a.ort %}<br><span class="leise">{{ a.plz }} {{ a.ort }}</span>{% endif %}{% if u.vorhanden %}<br><span class="leise">Die Spende vom {{ u.vorhanden.datum|date:"d.m.Y" }} steht schon in der Spendenliste – der Umsatz wird ihr zugeordnet, nichts doppelt.</span>{% endif %}</td></tr>
       {% endfor %}</tbody>
     </table>
     </div>

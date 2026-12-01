@@ -303,8 +303,12 @@ def umsaetze(request):
                       je).get_page(request.GET.get("seite"))  # fmt: skip
     darf_sammel = (rollen.hat_recht(request.user, "spenden.erfassen")
                    and rollen.hat_recht(request.user, "adressen.bankdaten"))  # fmt: skip
+    darf_spende = rollen.hat_recht(request.user, "spenden.erfassen")
     for u in seite:
         u.sammel = darf_sammel and (u.teile_anzahl or sammel.anzahl(u))
+        # bei vermutlichen Spenden: eindeutig – oder warum nicht
+        if darf_spende and u.vermutlich and u.stand == Umsatz.Stand.OFFEN and not u.sammel:
+            u.pruefung = bankspenden.pruefen_eindeutig(u)
     summen = liste.aggregate(s=Sum("betrag"), ein=Sum("betrag", filter=Q(betrag__gt=0)),
                              aus=Sum("betrag", filter=Q(betrag__lt=0)))  # fmt: skip
     abfrage = request.GET.copy()
@@ -322,7 +326,7 @@ def umsaetze(request):
         "meine": Bankzugang.objects.filter(benutzer=request.user)
         if rollen.hat_recht(request.user, "bank.zugang") else [],
         "verfuegbar": dienst.verfuegbar(),
-        "darf_spende": rollen.hat_recht(request.user, "spenden.erfassen"),
+        "darf_spende": darf_spende,
     })  # fmt: skip
 
 
