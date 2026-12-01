@@ -1828,3 +1828,40 @@ def test_kategorie_bei_eingang_und_wieder_entfernen(kasse, buchungen, recht_gebe
     mit_wort.refresh_from_db()
     assert (neu.kategorie, neu.stand) == (erstattung, "uebergangen")
     assert (mit_wort.kategorie, mit_wort.stand) == (erstattung, "offen")
+
+
+def test_vorschlag_mit_titel_und_ganzer_anschrift(kasse, recht_geben):
+    """Vorschläge zeigen den Titel und die ganze Anschrift; nennt die Bank einen Titel, der im
+    Adressbuch fehlt, lässt er sich beim Übernehmen dorthin übertragen."""
+    recht_geben(rollen.BUERO, "spenden.erfassen", "adressen.bearbeiten")
+    paul = Adresse.objects.create(art="person", vorname="Paul Rüdiger", nachname="Beispiel",
+                                  strasse="Feldweg 2", plz="12345", ort="Musterstadt")  # fmt: skip
+    heute = timezone.localdate()
+    u = Umsatz.objects.create(
+        schluessel="t1",
+        datum=heute,
+        betrag=Decimal("20"),
+        name="Dr. Paul Rüdiger Beispiel",
+        zweck="Spende und Dank",
+    )
+    assert bankspenden.titel_laut_bank(u.name) == "Dr."
+    assert bankspenden.titel_laut_bank("Prof. Dr. med. Erika Muster") == "Prof. Dr. med."
+    assert bankspenden.titel_laut_bank("Drago Muster") == ""
+    seite = reverse("bank:spende", args=[u.pk])
+    html = kasse.get(seite).content.decode()
+    assert "Paul Rüdiger Beispiel</strong>, Feldweg 2, 12345 Musterstadt" in html
+    assert "Laut Bank „Dr.“ – im Adressbuch steht kein Titel" in html
+    kasse.post(seite, {"adresse": paul.pk, f"titel_{paul.pk}": "Dr.", "anschrift": "behalten"})
+    paul.refresh_from_db()
+    u.refresh_from_db()
+    assert paul.titel == "Dr." and u.stand == "spende"
+    # steht der Titel im Adressbuch, wird er angezeigt
+    u2 = Umsatz.objects.create(
+        schluessel="t2",
+        datum=heute,
+        betrag=Decimal("21"),
+        name="Dr. Paul Rüdiger Beispiel",
+        zweck="Spende",
+    )
+    html = kasse.get(reverse("bank:spende", args=[u2.pk])).content.decode()
+    assert "Dr. Paul Rüdiger Beispiel</strong>" in html and "steht kein Titel" not in html

@@ -169,7 +169,34 @@ def vorschlaege(umsatz: Umsatz) -> list[Adresse]:
                 .annotate(n=Count("pk")))  # fmt: skip
     for a in gefunden.values():
         a.spenden_bisher = zahl.get(a.pk, 0)
+        anzeigen(a)
     return list(gefunden.values())
+
+
+TITEL = re.compile(
+    r"\b((?:Prof\.?\s*)?Dr\.?(?:\s*(?:med|rer\.?\s*nat|phil|jur|h\.?\s*c)\.?)*|Prof\.?)\s",
+    re.IGNORECASE,
+)
+
+
+def titel_laut_bank(name: str) -> str:
+    """Ein akademischer Titel im Namen laut Bank („Dr. Paul …“ → „Dr.“), sonst ""."""
+    treffer = TITEL.search((name or "") + " ")
+    return " ".join(treffer.group(1).split()) if treffer else ""
+
+
+def anzeigen(adresse: Adresse) -> Adresse:
+    """Für Vorschläge: Name mit Titel und die ganze Anschrift in einer Zeile."""
+    if adresse.art == Adresse.Art.PERSON:
+        teile = (adresse.titel, adresse.vorname, adresse.nachname)
+        adresse.voller_name = " ".join(t for t in teile if t) or adresse.name
+    else:
+        adresse.voller_name = adresse.name
+    ort = " ".join(t for t in (adresse.plz, adresse.ort) if t)
+    adresse.anschrift = ", ".join(
+        t for t in (adresse.zusatz, adresse.strasse, ort, adresse.land) if t
+    )
+    return adresse
 
 
 # --- Vermutlich eine Spende? ------------------------------------------------------------------
