@@ -25,7 +25,10 @@ Lieferanten“ weitere entstanden und ein Serienbrief nicht alle erreichte.
 - **Ausgabestellen der Tafel** (ADR 0171) hängen mit drin: Speichern der Ausgabestelle zieht die
   Station sofort nach (nicht erst im täglichen Lauf) und über sie das Adressbuch; eine Änderung im
   Adressbuch geht an die Ausgabestelle, die Station folgt. An der Station bleiben diese Angaben
-  gesperrt. Ein Name, den schon eine andere Ausgabestelle trägt, wird nicht übernommen.
+  gesperrt. **Der Name** geht nie vom Adressbuch an die Ausgabestelle (Nachtrag): Wie eine
+  Ausgabestelle heißt, entscheidet nur die Seite der Ausgabestellen; im Adressbuch darf derselbe
+  Ort anders heißen, etwa wie der Verein. Anlass: Ein Abgleich der Kontaktliste aus einem anderen
+  Programm hatte die Ausgabestelle „Zentrale“ nach dem Verein umbenannt.
 
 ## Begründung
 
