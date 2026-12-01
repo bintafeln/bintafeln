@@ -157,7 +157,7 @@ class EinstellungenForm(forms.ModelForm):
 class KategorieForm(forms.ModelForm):
     class Meta:
         model = Kategorie
-        fields = ["name", "reihenfolge", "aktiv"]
+        fields = ["name", "reihenfolge", "aktiv", "personen"]
 
     def clean_name(self):
         name = " ".join(self.cleaned_data["name"].split())

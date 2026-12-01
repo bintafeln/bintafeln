@@ -691,6 +691,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   derselbe Filter für den CSV-Export. Teure Prüfungen nicht für die ganze Liste in der Ansicht: die
   Hinweise kommen über `views.hinweise` nach (htmx, Knopf „Erneut prüfen“), der Grund je Zeile nur bis `GRUND_HOECHSTENS`.
   Filter gemerkt über `listen.filter_merken(…, views.FILTER)` – hier ausnahmsweise mit Zeitraum (frei gewählt, kein Jahr).
+  Personalkosten (ADR 0201): `Personalposten` je Umsatz und Person, nur in Kategorien mit
+  `Kategorie.personen`; Regeln nur in `apps/bank/personalkosten.py` (`zuordnen()` – Summe auf den
+  Cent, `vorschlag()` – nie automatisch, `uebersicht()`), sehen nur mit `personalkosten.darf()`
+  (`bank.umsaetze` und `personal.sehen`); Abschnitt auf der Personalseite über `Modul.personal_seite`.
   PayPal (ADR 0200): `Bankzugang.art = paypal`, über AqPaypal im Dienst (Auftrag `paypal`,
   `abrufen` mit `paypal`); API-Passwort und Signatur nur an den Dienst, bintafeln speichert nur
   den zufälligen Schlüssel dazu (`ablauf.paypal_verbinden()`).

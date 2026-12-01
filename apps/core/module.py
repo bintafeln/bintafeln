@@ -113,6 +113,9 @@ class Modul:
     # Kachel auf „Mein Konto“: mein_konto(request) -> HTML (render_to_string, ein
     # <div class="konto-kachel"> mit <h2>) oder ""
     mein_konto: Callable | None = None
+    # Abschnitt auf der Seite einer Person unter „Verträge & Zeiten“: personal_seite(request,
+    # person, jahr) -> HTML oder "" (nur bei eingeschaltetem Modul; Rechte prüft das Modul)
+    personal_seite: Callable | None = None
     # Eigene Einsätze auf der gemeinsamen Seite „Meine Einsätze“ (Dienstpläne): einsaetze_recht
     # ist das Recht, mit dem die Seite im Menü steht; meine_einsaetze(request) -> HTML (ein
     # <section class="karte"> mit <h2>) oder "".
@@ -248,6 +251,13 @@ def mein_konto(request) -> list[str]:
     """HTML-Abschnitte der eingeschalteten Module für „Mein Konto“ (leere fallen weg)."""
     an = eingeschaltet()
     teile = [m.mein_konto(request) for m in alle() if m.kennung in an and m.mein_konto]
+    return [t for t in teile if t]
+
+
+def personal_seite(request, person, jahr) -> list[str]:
+    an = eingeschaltet()
+    teile = [m.personal_seite(request, person, jahr) for m in alle()
+             if m.kennung in an and m.personal_seite]  # fmt: skip
     return [t for t in teile if t]
 
 

@@ -9,6 +9,7 @@ def menue(eintrag):
         # Eigener Abschnitt neben „Spenden“: Konten und Buchungen sind mehr als Spenden
         ("Verein/Finanzen", [
             ("bank.umsaetze", eintrag("Kontoumsätze", "bank:umsaetze")),
+            ("personal.sehen", eintrag("Personalkosten", "bank:personalkosten")),
             ("bank.lastschriften", eintrag("Lastschriften", "bank:lastschriften")),
         ]),
         ("Einstellungen/Verein", [
@@ -46,9 +47,32 @@ def auskunft_adresse(adresse, pdf):
     ], breiten=[0.15, 0.13, 0.4, 0.17, 0.15], rechts=(1,))  # fmt: skip
 
 
-def auskunft_mitarbeiter(benutzer, pdf):
-    from apps.bank.models import Abruf, Bankzugang
+def personal_seite(request, person, jahr):
+    """Personalkosten der Person im Jahr auf ihrer Seite unter „Verträge & Zeiten“ (ADR 0201)."""
+    from django.template.loader import render_to_string
 
+    from apps.bank import personalkosten
+
+    if not personalkosten.darf(request.user):
+        return ""
+    return render_to_string("bank/_personal_seite.html", {
+        "jahr": jahr, "daten": personalkosten.uebersicht(jahr, person),
+        "monate": ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov",
+                   "Dez"],
+    }, request=request)  # fmt: skip
+
+
+def auskunft_mitarbeiter(benutzer, pdf):
+    from apps.bank.models import Abruf, Bankzugang, Personalposten
+
+    posten = Personalposten.objects.filter(person=benutzer).select_related("umsatz__kategorie")
+    if posten.exists():
+        pdf.ueberschrift("Personalkosten aus den Kontoumsätzen")
+        pdf.tabelle(["Datum", "Kategorie", "Betrag"], [
+            [f"{p.umsatz.datum:%d.%m.%Y}", str(p.umsatz.kategorie or "–"),
+             f"{-p.betrag:.2f} €".replace(".", ",")]
+            for p in posten.order_by("umsatz__datum")
+        ], breiten=[0.25, 0.5, 0.25], rechts=(2,))  # fmt: skip
     zugaenge = Bankzugang.objects.filter(benutzer=benutzer)
     abrufe = Abruf.objects.filter(zugang__benutzer=benutzer)
     if not zugaenge.exists():
@@ -109,6 +133,7 @@ MODUL = Modul(
     kapitel=(("bank", "Kontoumsätze", ("bank.umsaetze", "bank.zugang", "bank.lastschriften")),),
     menue=menue,
     auskunft_mitarbeiter=auskunft_mitarbeiter,
+    personal_seite=personal_seite,
     auskunft_adresse=auskunft_adresse,
     mein_konto=mein_konto,
     fristen=fristen,

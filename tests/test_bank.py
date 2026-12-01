@@ -19,6 +19,7 @@ from apps.bank.models import Abruf, BankEinstellungen, Bankkonto, Bankzugang, Um
 from apps.core import geheimnis
 from apps.core.models import TafelEinstellungen
 from apps.konten import rollen
+from apps.konten.models import Benutzer
 from apps.spenden.models import Spende
 
 pytestmark = pytest.mark.django_db
@@ -2063,6 +2064,111 @@ def test_vorschlag_mit_titel_und_ganzer_anschrift(kasse, recht_geben):
     )
     html = kasse.get(reverse("bank:spende", args=[u2.pk])).content.decode()
     assert "Dr. Paul Rüdiger Beispiel</strong>" in html and "steht kein Titel" not in html
+
+
+def _mitarbeitende():
+    from apps.personal.models import Arbeitsvertrag
+
+    leute = []
+    for benutzername, vor, nach in (("ute", "Ute", "Beispiel"), ("jan", "Jan", "Probe")):
+        p = Benutzer.objects.create_user(benutzername, first_name=vor, last_name=nach)
+        Arbeitsvertrag.objects.create(benutzer=p, beginn=dt.date(2025, 1, 1), wochenstunden=20,
+                                      urlaubstage=24)  # fmt: skip
+        leute.append(p)
+    return leute
+
+
+def test_personalkosten_zuordnen_vorschlagen_und_auswerten(kasse, recht_geben, pdf_text):
+    """Gehälter und Krankenkasse den Mitarbeitenden zuordnen (ADR 0201): nur in Kategorien mit
+    „Wird Mitarbeitenden zugeordnet“, Summe auf den Cent, Vorschläge nach Name und nach dem letzten
+    Mal, Übersicht je Person und Monat, Abschnitt auf der Seite der Person, Auskunft."""
+    from apps.bank import personalkosten
+    from apps.bank.models import Personalposten
+    from apps.konten import auskunft
+
+    ute, jan = _mitarbeitende()
+    gehalt, kasse_kat = _kategorie("Gehälter"), _kategorie("Krankenversicherung")
+    assert gehalt.personen and kasse_kat.personen and not _kategorie("Einkäufe").personen
+    u1 = Umsatz.objects.create(
+        schluessel="g1",
+        datum=dt.date(2026, 3, 31),
+        betrag=Decimal("-1500"),
+        name="UTE BEISPIEL",
+        zweck="Gehalt März",
+        kategorie=gehalt,
+    )
+    kk = Umsatz.objects.create(
+        schluessel="k1",
+        datum=dt.date(2026, 3, 15),
+        betrag=Decimal("-700"),
+        name="AOK Musterland",
+        zweck="Beitrag 03",
+        kategorie=kasse_kat,
+    )
+    seite = reverse("bank:personen_zuordnen", args=[u1.pk])
+    # ohne das Recht „Personal“ weder Seite noch Namen in der Liste
+    assert kasse.get(seite).status_code == 403
+    assert "Personen zuordnen" not in kasse.get(reverse("bank:umsaetze")).content.decode()
+    recht_geben(rollen.BUERO, "personal.sehen")
+    assert "Personen zuordnen" in kasse.get(reverse("bank:umsaetze")).content.decode()
+    # Vorschlag nach dem Namen laut Bank
+    antwort = kasse.get(seite)
+    assert "Name laut Bank" in antwort.content.decode()
+    assert antwort.context["zeilen"][0] == (ute.pk, Decimal("1500"))
+    kasse.post(seite, {"person_0": ute.pk, "betrag_0": "1500,00"})
+    assert [(p.person, p.betrag) for p in u1.personalposten.all()] == [(ute, Decimal("-1500"))]
+    # Krankenkasse aufgeteilt: Summe muss stimmen
+    seite_kk = reverse("bank:personen_zuordnen", args=[kk.pk])
+    antwort = kasse.post(seite_kk, {"person_0": ute.pk, "betrag_0": "400",
+                                    "person_1": jan.pk, "betrag_1": "200"})  # fmt: skip
+    assert "ergeben 600,00 €" in antwort.content.decode() and not kk.personalposten.exists()
+    assert len(antwort.context["zeilen"]) == 4  # zwei eingetragene, zwei leere mehr
+    kasse.post(seite_kk, {"person_0": ute.pk, "betrag_0": "400", "person_1": jan.pk,
+                          "betrag_1": "300"})  # fmt: skip
+    assert kk.personalposten.count() == 2
+    # im nächsten Monat: gleicher Empfänger, gleicher Betrag → Vorschlag wie damals
+    kk2 = Umsatz.objects.create(
+        schluessel="k2",
+        datum=dt.date(2026, 4, 15),
+        betrag=Decimal("-700"),
+        name="AOK Musterland",
+        zweck="Beitrag 04",
+        kategorie=kasse_kat,
+    )
+    vorschlag, herkunft = personalkosten.vorschlag(kk2)
+    assert {(p, b) for p, b in vorschlag} == {(ute, Decimal("400")), (jan, Decimal("300"))}
+    assert "15.03.2026" in herkunft
+    # nur Personen mit Arbeitsvertrag, nur passende Kategorien
+    fremd = Benutzer.objects.create_user("fremd")
+    antwort = kasse.post(reverse("bank:personen_zuordnen", args=[kk2.pk]),
+                         {"person_0": fremd.pk, "betrag_0": "700"})  # fmt: skip
+    assert "Arbeitsvertrag" in antwort.content.decode()
+    strom = Umsatz.objects.create(schluessel="s1", datum=dt.date(2026, 3, 1), betrag=Decimal("-9"),
+                                  name="Stadtwerke", kategorie=_kategorie("Einkäufe"))  # fmt: skip
+    antwort = kasse.post(reverse("bank:personen_zuordnen", args=[strom.pk]),
+                         {"person_0": ute.pk, "betrag_0": "9"})  # fmt: skip
+    assert not strom.personalposten.exists()
+    # Liste zeigt die Namen, Übersicht rechnet je Person und Monat
+    html = kasse.get(reverse("bank:umsaetze")).content.decode()
+    assert "Ute Beispiel, Jan Probe" in html or "Jan Probe, Ute Beispiel" in html
+    daten = personalkosten.uebersicht(2026)
+    zeilen = {z["person"]: z for z in daten["zeilen"]}
+    assert zeilen[ute]["summe"] == Decimal("1900") and zeilen[ute]["monate"][2] == Decimal("1900")
+    assert dict(zeilen[ute]["kategorien"]) == {"Gehälter": Decimal("1500"),
+                                               "Krankenversicherung": Decimal("400")}  # fmt: skip
+    assert daten["summe"] == Decimal("2200")
+    html = kasse.get(reverse("bank:personalkosten"), {"jahr": "2026"}).content.decode()
+    assert "Personalkosten 2026" in html and "2200,00" in html
+    html = kasse.get(reverse("personal:person", args=[ute.pk]), {"jahr": "2026"}).content.decode()
+    assert 'id="personalkosten"' in html and "1900,00" in html
+    # Zuordnung aufheben
+    kasse.post(seite_kk, {"aufheben": "1"})
+    assert not kk.personalposten.exists()
+    # Auskunft der Person
+    antwort = HttpResponse(auskunft.mitarbeiter_pdf(ute), "application/pdf")
+    text = pdf_text(antwort)
+    assert "Personalkosten aus den Kontoumsätzen" in text and "1500,00" in text
+    assert Personalposten.objects.filter(person=jan).count() == 0
 
 
 def test_paypal_zugang_einrichten_und_abrufen(kasse, bank):
