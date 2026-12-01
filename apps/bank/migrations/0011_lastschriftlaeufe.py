@@ -8,7 +8,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("adressen", "0020_lastschrift_grundlagen"),
-        ("bank", "0009_lastschrift_grundlagen"),
+        ("bank", "0010_lastschrift_grundlagen"),
     ]
 
     operations = [
