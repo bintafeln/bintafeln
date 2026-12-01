@@ -666,6 +666,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   mit `BankEinstellungen.eindeutige_automatisch` (Vorgabe aus). `spenden.pruefen_eindeutig()` liefert
   Spender, eine vorhandene gleiche Spende (genau eine → zuordnen, nie doppelt) oder den Grund, der
   in der Liste steht.
+  Kategorien anderer Zahlungen (ADR 0195): `Kategorie` (pflegbar, Vorgaben per Datenmigration),
+  setzen und lernen nur über `apps/bank/kategorien.py` (`setzen()`, `gleiche_setzen()`, `lernen()`
+  nach jedem Abruf – Ausgänge werden übergangen, Eingänge bleiben offen; `summen()`).
   Zuordnung zurücknehmen nur über `spenden.loesen()` (Spende in den Papierkorb oder behalten; nie
   bei bestätigter Spende). Liste: `views._gefiltert()` (Suche auch nach Betrag, Zeitraum, Richtung),
   derselbe Filter für den CSV-Export.
