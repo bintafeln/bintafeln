@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from django.db import transaction
 from django.db.models import BooleanField, Case, Count, Exists, OuterRef, Q, Value, When
+from django.db.models.functions import Lower, Replace
 from django.utils import timezone
 
 from apps.adressen.models import Adresse, iban_normal
@@ -75,16 +76,44 @@ def _pruefen(umsatz: Umsatz) -> None:
 FUELLWOERTER = {"und", "eheleute", "familie", "fam", "herr", "herrn", "frau", "prof", "dipl"}
 
 
+# Banken schreiben ohne ß und Umlaute: „Floßdorf“ kommt als „FLOSSDORF“, „Müller“ als „MUELLER“.
+# Verglichen wird deshalb immer in dieser einfachen Schreibweise.
+_ERSATZ = (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss"))
+
+
+def schreibweise(text: str) -> str:
+    """Kleinbuchstaben, ä→ae, ö→oe, ü→ue, ß→ss – so werden Namen verglichen."""
+    text = (text or "").lower()
+    for alt, neu in _ERSATZ:
+        text = text.replace(alt, neu)
+    return text
+
+
+def _schreibweise_db(feld: str):
+    """Dieselbe Schreibweise in der Datenbank (für Filter auf Namen)."""
+    ausdruck = Lower(feld)
+    for alt, neu in _ERSATZ:
+        ausdruck = Replace(ausdruck, Value(alt), Value(neu))
+    return ausdruck
+
+
+def _mit_namen(adressen):
+    return adressen.annotate(n_org=_schreibweise_db("organisation"),
+                             n_vor=_schreibweise_db("vorname"),
+                             n_nach=_schreibweise_db("nachname"))  # fmt: skip
+
+
 def nach_namen(text: str, grenze: int = 10) -> list[Adresse]:
-    """Adressen, in deren Namen alle Wörter von ``text`` vorkommen (ab drei Buchstaben)."""
-    woerter = [w for w in re.split(r"[\s,;.&+]+", text)
+    """Adressen, in deren Namen alle Wörter von ``text`` vorkommen (ab drei Buchstaben; ß und ss,
+    ä und ae usw. gelten als gleich)."""
+    woerter = [schreibweise(w) for w in re.split(r"[\s,;.&+]+", text or "")
                if len(w) >= 3 and w.lower() not in FUELLWOERTER][:6]  # fmt: skip
     if not woerter:
         return []
-    adressen = Adresse.objects.all()
+    adressen = _mit_namen(Adresse.objects.all())
     for wort in woerter:
-        adressen = adressen.filter(Q(organisation__icontains=wort) | Q(vorname__icontains=wort)
-                                   | Q(nachname__icontains=wort))  # fmt: skip
+        adressen = adressen.filter(Q(n_org__contains=wort) | Q(n_vor__contains=wort)
+                                   | Q(n_nach__contains=wort))  # fmt: skip
     return list(adressen[:grenze])
 
 
@@ -92,7 +121,8 @@ def nach_paar(text: str, grenze: int = 10) -> list[Adresse]:
     """Für Gemeinschaftskonten: Der Umsatz nennt zwei Personen („Irena und Horst Mustermann“,
     „Horst Mustermann Irena Schmidt“), im Adressbuch steht nur eine davon – oder umgekehrt. Es
     genügt, wenn ein Wort der Nachname ist und ein anderes im Vornamen vorkommt."""
-    woerter = [w for w in re.split(r"[\s,;.&+]+", text) if len(w) >= 3 and w.lower() != "und"][:8]
+    woerter = [schreibweise(w) for w in re.split(r"[\s,;.&+]+", text or "")
+               if len(w) >= 3 and w.lower() != "und"][:8]  # fmt: skip
     if len(woerter) < 2:
         return []
     treffer = Q()
@@ -100,9 +130,9 @@ def nach_paar(text: str, grenze: int = 10) -> list[Adresse]:
         vornamen = Q()
         for wort in woerter:
             if wort != nachname:
-                vornamen |= Q(vorname__icontains=wort)
-        treffer |= Q(nachname__iexact=nachname) & vornamen
-    return list(Adresse.objects.filter(treffer, art=Adresse.Art.PERSON)[:grenze])
+                vornamen |= Q(n_vor__contains=wort)
+        treffer |= Q(n_nach=nachname) & vornamen
+    return list(_mit_namen(Adresse.objects.filter(art=Adresse.Art.PERSON)).filter(treffer)[:grenze])
 
 
 def vorschlaege(umsatz: Umsatz) -> list[Adresse]:
@@ -139,7 +169,34 @@ def vorschlaege(umsatz: Umsatz) -> list[Adresse]:
                 .annotate(n=Count("pk")))  # fmt: skip
     for a in gefunden.values():
         a.spenden_bisher = zahl.get(a.pk, 0)
+        anzeigen(a)
     return list(gefunden.values())
+
+
+TITEL = re.compile(
+    r"\b((?:Prof\.?\s*)?Dr\.?(?:\s*(?:med|rer\.?\s*nat|phil|jur|h\.?\s*c)\.?)*|Prof\.?)\s",
+    re.IGNORECASE,
+)
+
+
+def titel_laut_bank(name: str) -> str:
+    """Ein akademischer Titel im Namen laut Bank („Dr. Paul …“ → „Dr.“), sonst ""."""
+    treffer = TITEL.search((name or "") + " ")
+    return " ".join(treffer.group(1).split()) if treffer else ""
+
+
+def anzeigen(adresse: Adresse) -> Adresse:
+    """Für Vorschläge: Name mit Titel und die ganze Anschrift in einer Zeile."""
+    if adresse.art == Adresse.Art.PERSON:
+        teile = (adresse.titel, adresse.vorname, adresse.nachname)
+        adresse.voller_name = " ".join(t for t in teile if t) or adresse.name
+    else:
+        adresse.voller_name = adresse.name
+    ort = " ".join(t for t in (adresse.plz, adresse.ort) if t)
+    adresse.anschrift = ", ".join(
+        t for t in (adresse.zusatz, adresse.strasse, ort, adresse.land) if t
+    )
+    return adresse
 
 
 # --- Vermutlich eine Spende? ------------------------------------------------------------------
@@ -242,8 +299,8 @@ def anschrift_im_zweck(zweck: str) -> dict | None:
 
 
 def _strasse_normal(text: str) -> str:
-    text = re.sub(r"stra(ß|ss)e|str\.", "str", (text or "").lower())
-    return re.sub(r"[^a-z0-9äöüß]", "", text)
+    text = re.sub(r"strasse|str\.", "str", schreibweise(text))
+    return re.sub(r"[^a-z0-9]", "", text)
 
 
 def anschrift_weicht_ab(adresse: Adresse, gefunden: dict | None) -> bool:
@@ -380,14 +437,14 @@ def nach_anschrift(umsatz: Umsatz, gefunden: dict | None) -> Adresse | None:
     deren Name im Umsatz vorkommt (Auftraggeber oder Verwendungszweck) – sonst None."""
     if not gefunden:
         return None
-    text = f"{umsatz.name} {umsatz.zweck}".lower()
+    text = schreibweise(f"{umsatz.name} {umsatz.zweck}")
     treffer = []
     for a in Adresse.objects.filter(plz=gefunden["plz"])[:200]:
         if gefunden["strasse"] and _strasse_normal(a.strasse) != _strasse_normal(
             gefunden["strasse"]
         ):
             continue
-        name = (a.nachname if a.art == Adresse.Art.PERSON else a.organisation).strip().lower()
+        name = schreibweise((a.nachname if a.art == Adresse.Art.PERSON else a.organisation).strip())
         if len(name) >= 3 and name in text:
             treffer.append(a)
     return treffer[0] if len(treffer) == 1 else None

@@ -1752,6 +1752,26 @@ def test_umbuchung_von_eigenem_konto_ist_nie_eine_spende(kasse, stammspender, re
     assert auswahl.uebernehmen({mit_namen.pk: str(stammspender.pk)}, "karla", True) == (0, 1)
 
 
+def test_ss_und_umlaute_wie_bei_der_bank(db):
+    """Banken schreiben ohne ß und Umlaute: „FLOSSDORF“ ist Floßdorf, „MUELLER“ ist Müller."""
+    flossdorf = Adresse.objects.create(art="person", vorname="Jürgen", nachname="Floßdorf",
+                                       strasse="Lindenstraße 3", plz="12345")  # fmt: skip
+    mueller = Adresse.objects.create(art="person", vorname="Käthe", nachname="Müller")
+    assert bankspenden.nach_namen("JUERGEN FLOSSDORF") == [flossdorf]
+    assert bankspenden.nach_namen("Floßdorf") == [flossdorf]
+    assert bankspenden.nach_namen("MUELLER, KAETHE") == [mueller]
+    assert bankspenden.nach_paar("Kaethe und Hans Mueller") == [mueller]
+    u = Umsatz.objects.create(
+        schluessel="fl1",
+        datum=timezone.localdate(),
+        betrag=20,
+        name="X",
+        zweck="Spende Flossdorf Lindenstrasse 3 12345 Musterstadt",
+    )
+    assert bankspenden.nach_anschrift(u, bankspenden.anschrift_im_zweck(u.zweck)) == flossdorf
+    assert bankspenden.schreibweise("Größe") == "groesse"
+
+
 def test_kategorie_bei_eingang_und_wieder_entfernen(kasse, buchungen, recht_geben):
     """Ein Eingang mit Kategorie (z. B. Erstattung) ist keine Spende: kein „Als Spende“ mehr.
     Wird die Kategorie entfernt, ist er wieder offen."""
@@ -1803,3 +1823,40 @@ def test_ausgaenge_sind_nie_offen(kasse, buchungen):
     kategorien.setzen(werke, None, "karla")
     werke.refresh_from_db()
     assert werke.stand == "uebergangen"
+
+
+def test_vorschlag_mit_titel_und_ganzer_anschrift(kasse, recht_geben):
+    """Vorschläge zeigen den Titel und die ganze Anschrift; nennt die Bank einen Titel, der im
+    Adressbuch fehlt, lässt er sich beim Übernehmen dorthin übertragen."""
+    recht_geben(rollen.BUERO, "spenden.erfassen", "adressen.bearbeiten")
+    paul = Adresse.objects.create(art="person", vorname="Paul Rüdiger", nachname="Beispiel",
+                                  strasse="Feldweg 2", plz="12345", ort="Musterstadt")  # fmt: skip
+    heute = timezone.localdate()
+    u = Umsatz.objects.create(
+        schluessel="t1",
+        datum=heute,
+        betrag=Decimal("20"),
+        name="Dr. Paul Rüdiger Beispiel",
+        zweck="Spende und Dank",
+    )
+    assert bankspenden.titel_laut_bank(u.name) == "Dr."
+    assert bankspenden.titel_laut_bank("Prof. Dr. med. Erika Muster") == "Prof. Dr. med."
+    assert bankspenden.titel_laut_bank("Drago Muster") == ""
+    seite = reverse("bank:spende", args=[u.pk])
+    html = kasse.get(seite).content.decode()
+    assert "Paul Rüdiger Beispiel</strong>, Feldweg 2, 12345 Musterstadt" in html
+    assert "Laut Bank „Dr.“ – im Adressbuch steht kein Titel" in html
+    kasse.post(seite, {"adresse": paul.pk, f"titel_{paul.pk}": "Dr.", "anschrift": "behalten"})
+    paul.refresh_from_db()
+    u.refresh_from_db()
+    assert paul.titel == "Dr." and u.stand == "spende"
+    # steht der Titel im Adressbuch, wird er angezeigt
+    u2 = Umsatz.objects.create(
+        schluessel="t2",
+        datum=heute,
+        betrag=Decimal("21"),
+        name="Dr. Paul Rüdiger Beispiel",
+        zweck="Spende",
+    )
+    html = kasse.get(reverse("bank:spende", args=[u2.pk])).content.decode()
+    assert "Dr. Paul Rüdiger Beispiel</strong>" in html and "steht kein Titel" not in html
