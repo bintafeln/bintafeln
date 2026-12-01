@@ -1743,3 +1743,23 @@ def test_umbuchung_von_eigenem_konto_ist_nie_eine_spende(kasse, stammspender, re
     assert not bankspenden.mit_vermutung(Umsatz.objects.filter(pk=umbuchung.pk)).get().vermutlich
     assert [z.umsatz for z in auswahl.zeilen()[0]] == []
     assert auswahl.uebernehmen({mit_namen.pk: str(stammspender.pk)}, "karla", True) == (0, 1)
+
+
+def test_ss_und_umlaute_wie_bei_der_bank(db):
+    """Banken schreiben ohne ß und Umlaute: „FLOSSDORF“ ist Floßdorf, „MUELLER“ ist Müller."""
+    flossdorf = Adresse.objects.create(art="person", vorname="Jürgen", nachname="Floßdorf",
+                                       strasse="Lindenstraße 3", plz="12345")  # fmt: skip
+    mueller = Adresse.objects.create(art="person", vorname="Käthe", nachname="Müller")
+    assert bankspenden.nach_namen("JUERGEN FLOSSDORF") == [flossdorf]
+    assert bankspenden.nach_namen("Floßdorf") == [flossdorf]
+    assert bankspenden.nach_namen("MUELLER, KAETHE") == [mueller]
+    assert bankspenden.nach_paar("Kaethe und Hans Mueller") == [mueller]
+    u = Umsatz.objects.create(
+        schluessel="fl1",
+        datum=timezone.localdate(),
+        betrag=20,
+        name="X",
+        zweck="Spende Flossdorf Lindenstrasse 3 12345 Musterstadt",
+    )
+    assert bankspenden.nach_anschrift(u, bankspenden.anschrift_im_zweck(u.zweck)) == flossdorf
+    assert bankspenden.schreibweise("Größe") == "groesse"

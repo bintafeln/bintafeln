@@ -672,6 +672,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   MeinVerein hängt Belege an eine gleiche Spende ohne Beleg (`einlesen._gleiche_ohne_beleg()`).
   Umbuchungen von eigenen Konten (`spenden.umbuchung()`, `eigene()`: IBAN eines `Bankkonto` oder Name der Tafel)
   sind nie eine Spende – nie eindeutig, nie vermutlich, nie in der Auswahl.
+  Namen und Straßen vergleicht `spenden.schreibweise()` (ß=ss, ä=ae …, in Filtern `_mit_namen()`).
   Viele Spenden auf einmal (ADR 0197): `apps/bank/auswahl.py` (`zeilen()` – offene Eingänge mit
   „Spende“, Vorwahl und Haken je Zeile; `uebernehmen()` – neu anlegen nur mit `adressen.bearbeiten`,
   vorhandene gleiche Spende zuordnen). „Nachname, Vorname“ der Bank liest `spenden.namensteile()`.
