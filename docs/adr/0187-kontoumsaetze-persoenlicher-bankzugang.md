@@ -56,3 +56,10 @@ von beiden nutzen oder beide nebeneinander.
 - Sperrt die Tafel das Konto der Person, läuft für deren Zugänge kein automatischer Abruf mehr.
 - Die Auskunft für Mitarbeitende nennt den Zugang (ohne PIN) und die Abrufe.
 - Das Übernehmen eines Umsatzes als Spende folgt in einem eigenen Schritt.
+
+## Nachtrag: Ausgänge werden gespeichert
+
+Die Vorgabe „Nur Eingänge speichern“ ist aufgehoben (Migration `bank/0008` setzt sie auch bei
+bestehenden Installationen aus): bintafeln soll die gesamte Finanzverwaltung der Tafel tragen –
+Kategorien (ADR 0195), Kontostand und Verlauf (ADR 0193), künftig Lastschriften. Dafür braucht es
+alle Buchungen. Wer nur Spenden abgleichen will, kann den Haken weiter setzen.

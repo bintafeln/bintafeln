@@ -68,9 +68,8 @@
     bintafeln rechnet die Buchungen danach dazu („gerechnet ab …“).</li>
   <li><strong>Der Verlauf</strong> darunter zeigt den Kontostand über die Zeit – für das gewählte Konto oder für alle
     zusammen, im gewählten Zeitraum (ohne Angabe die letzten 90 Tage). Er wird aus dem Kontostand und den
-    gespeicherten Buchungen gerechnet und stimmt deshalb nur, wenn auch die Ausgänge gespeichert werden
-    (Einstellungen → Verein → Kontoumsätze, Haken „Nur Eingänge speichern“ entfernen) und der Zeitraum abgerufen
-    ist.</li>
+    gespeicherten Buchungen gerechnet und stimmt deshalb nur, wenn auch die Ausgänge gespeichert werden (Vorgabe)
+    und der Zeitraum abgerufen ist.</li>
   <li><strong>Je Seite</strong> lassen sich 25, 50, 100, 500 oder alle Buchungen anzeigen.</li>
 </ul>
 
@@ -155,9 +154,10 @@
   fehlgeschlagen ist. Dauert es länger als zwei Minuten, weist die Seite darauf hin; dann „Abbrechen“ und noch einmal
   versuchen.</p>
 <p>Unter Einstellungen → Verein → Kontoumsätze legen Sie fest, wie weit der erste Abruf zurückreicht, ab welcher
-  Uhrzeit automatisch abgerufen wird, ob <strong>nur Eingänge</strong> gespeichert werden (Vorgabe: ja – Abbuchungen
-  wie Miete oder Löhne kommen dann gar nicht erst nach bintafeln) und wann nicht übernommene Umsätze gelöscht
-  werden.</p>
+  Uhrzeit automatisch abgerufen wird, ob <strong>nur Eingänge</strong> gespeichert werden (Vorgabe: nein – alle Buchungen,
+  auch Miete, Löhne und Lastschriften, stehen in bintafeln) und wann nicht übernommene Umsätze gelöscht werden.
+  Waren bisher nur Eingänge eingestellt, holt ein Abruf mit früherem Datum bei „Umsätze ab“ die fehlenden Ausgänge
+  nach; Eingänge werden dabei nicht doppelt angelegt.</p>
 
 <h3>Viele Spenden auf einmal auswählen</h3>
 <p>Stehen viele offene Eingänge mit „Spende“ im Verwendungszweck da, erscheint unter Verein → Finanzen →
@@ -196,8 +196,7 @@
   entfernen („– keine –“).</p>
 <p>Der Filter „Kategorie“ zeigt nur die Umsätze einer Kategorie oder alle ohne; „Summen je Kategorie“ unter der
   Liste rechnet Eingänge, Ausgänge und Saldo für die gerade gefilterten Umsätze zusammen, die CSV enthält die
-  Kategorie als Spalte. Damit Ausgänge überhaupt ankommen, muss unter Einstellungen → Verein → Kontoumsätze der Haken
-  „Nur Eingänge speichern“ entfernt sein.</p>
+  Kategorie als Spalte.</p>
 <p>Die Kategorien selbst pflegen Sie unter Einstellungen → Verein → <strong>Kategorien der Kontoumsätze</strong>:
   neue anlegen, umbenennen, Reihenfolge festlegen, nicht mehr benötigte auf „nicht aktiv“ setzen oder in den
   Papierkorb legen. Mitgeliefert sind gängige Kategorien wie Einkäufe, Gehälter, Sozialversicherung,

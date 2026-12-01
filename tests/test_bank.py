@@ -269,7 +269,14 @@ def test_pin_speichern_ist_eine_entscheidung(kasse, bank):
 # --- Abrufen und einlesen ------------------------------------------------------------------------
 
 
+def _nur_eingaenge():
+    """Wie früher in der Vorgabe: Abbuchungen werden nicht gespeichert."""
+    BankEinstellungen.laden()
+    BankEinstellungen.objects.update(nur_eingaenge=True)
+
+
 def test_abruf_liest_nur_eingaenge_und_nichts_doppelt(kasse, bank):
+    _nur_eingaenge()
     zugang = _eingerichtet(kasse, bank)
     seite = reverse("bank:zugang", args=[zugang.pk])
     kasse.post(seite, {"aktion": "abrufen"})  # ohne PIN
@@ -294,10 +301,8 @@ def test_abruf_liest_nur_eingaenge_und_nichts_doppelt(kasse, bank):
     assert Abruf.objects.first().doppelt == 2
 
 
-def test_auch_ausgaenge_wenn_eingestellt(kasse, bank):
-    e = BankEinstellungen.laden()
-    e.nur_eingaenge = False
-    e.save()
+def test_ausgaenge_werden_in_der_vorgabe_gespeichert(kasse, bank):
+    assert BankEinstellungen.laden().nur_eingaenge is False
     zugang = _eingerichtet(kasse, bank)
     ablauf.abrufen(zugang, "karla", PIN)
     ablauf.fortschreiben(zugang)
@@ -315,6 +320,7 @@ def test_betrag_und_datum_lesen():
 
 
 def test_automatischer_abruf(kasse, bank, settings):
+    _nur_eingaenge()
     zugang = _eingerichtet(kasse, bank)
     bank.freigabe = False
     call_command("bank_abrufen")
@@ -381,6 +387,7 @@ def test_automatisch_nur_ab_der_eingestellten_stunde(kasse, bank):
 
 
 def test_loeschen_entfernt_zugang_und_einstellungen_im_dienst(kasse, bank):
+    _nur_eingaenge()
     zugang = _eingerichtet(kasse, bank)
     ablauf.abrufen(zugang, "karla", PIN)
     ablauf.fortschreiben(zugang)
@@ -396,6 +403,7 @@ def test_loeschen_entfernt_zugang_und_einstellungen_im_dienst(kasse, bank):
 
 
 def test_liste_filter_und_uebergehen(kasse, bank):
+    _nur_eingaenge()
     zugang = _eingerichtet(kasse, bank)
     ablauf.abrufen(zugang, "karla", PIN)
     ablauf.fortschreiben(zugang)
@@ -648,6 +656,7 @@ def test_dienst_aus_der_oberflaeche_schalten(kasse, admin, anmelden, settings, t
 
 
 def test_seite_zeigt_was_gerade_laeuft_und_das_ergebnis(kasse, bank):
+    _nur_eingaenge()
     zugang = _eingerichtet(kasse, bank)
     seite = reverse("bank:zugang", args=[zugang.pk])
     stand = reverse("bank:zugang_stand", args=[zugang.pk])
@@ -1008,6 +1017,7 @@ def test_vorschlag_bei_ehepaaren_und_gemeinschaftskonten(buchungen):
 
 
 def test_abruf_mit_selbst_gewaehltem_beginn(kasse, bank):
+    _nur_eingaenge()
     zugang = _eingerichtet(kasse, bank)
     seite = reverse("bank:zugang", args=[zugang.pk])
     heute = timezone.localdate()

@@ -33,9 +33,10 @@ class BankEinstellungen(models.Model):
         "denen der automatische Abruf eingeschaltet ist.",
     )  # fmt: skip
     nur_eingaenge = models.BooleanField(
-        "Nur Eingänge speichern", default=True,
-        help_text="Abbuchungen und Überweisungen der Tafel (z. B. Miete, Löhne) werden dann gar "
-        "nicht erst gespeichert. Für Spenden genügen die Eingänge.",
+        "Nur Eingänge speichern", default=False,
+        help_text="Abbuchungen und Überweisungen der Tafel (z. B. Miete, Löhne, Lastschriften) "
+        "werden dann gar nicht erst gespeichert. Ohne Haken (Vorgabe) stehen alle Buchungen da – "
+        "nötig für Kategorien, Kontostand und die Verwaltung der Finanzen.",
     )  # fmt: skip
     eindeutige_automatisch = models.BooleanField(
         "Eindeutige Spenden beim Abruf von selbst übernehmen", default=False,
