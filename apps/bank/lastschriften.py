@@ -37,8 +37,6 @@ def mandatsreferenz_vorschlag(adresse) -> str:
 
 # --- Lastschriftlauf (Schritt 2) -----------------------------------------------------------------
 
-# In welchen Monaten ein Spenden-Abo fällig ist (Einzug zum 1.)
-ABO_MONATE = {"monat": range(1, 13), "quartal": (1, 4, 7, 10), "halbjahr": (1, 7), "jahr": (1,)}
 VORLAUF_TAGE = 2  # so viele Tage vor der Fälligkeit muss die Lastschrift bei der Bank sein
 
 
@@ -66,21 +64,37 @@ def mandat_gueltig(bank, am) -> bool:
     )  # fmt: skip
 
 
+def _abos_weiter(lauf) -> None:
+    """Nach dem Einreichen: Bei jedem Posten, der das Spenden-Abo der Adresse war (gleicher
+    Betrag), rückt „Nächster Einzug am“ um einen Abstand weiter."""
+    from apps.adressen.models import Bankverbindung
+
+    for posten in lauf.posten.exclude(adresse=None):
+        bank = Bankverbindung.objects.filter(adresse_id=posten.adresse_id).first()
+        if bank and bank.abo and bank.abo_betrag == posten.betrag:
+            bank.einzug_weiter(lauf.faellig_am)
+
+
 def kandidaten(faellig) -> list[dict]:
     """Alle Adressen mit gültigem Mandat zum Fälligkeitstag – vorbelegt mit dem Betrag ihres
     Spenden-Abos. ``abo_faellig`` ist nur ein Hinweis (das Abo ist in diesem Monat fällig):
     Angehakt wird nichts von selbst – wer eingezogen wird, hakt die Person einzeln an."""
-    from apps.adressen.models import Bankverbindung
+    from apps.adressen.models import ABO_MONATE, Bankverbindung
 
     zeilen = []
     for bank in (Bankverbindung.objects.select_related("adresse")
                  .exclude(iban="").filter(mandat_erteilt_am__isnull=False)):  # fmt: skip
         if not mandat_gueltig(bank, faellig):
             continue
-        faellig_abo = bool(bank.abo and bank.abo_betrag and faellig.month in ABO_MONATE.get(
-            bank.abo, ()))  # fmt: skip
+        # fällig: der eingetragene nächste Einzug ist erreicht – ohne Eintrag nach dem Rhythmus
+        if bank.abo and bank.abo_betrag and bank.abo_naechster_einzug:
+            faellig_abo = bank.abo_naechster_einzug <= faellig
+        else:
+            faellig_abo = bool(bank.abo and bank.abo_betrag
+                               and faellig.month in ABO_MONATE.get(bank.abo, ()))  # fmt: skip
         zeilen.append({
             "bank": bank, "adresse": bank.adresse, "abo_faellig": faellig_abo,
+            "naechster": bank.naechster_einzug(faellig),
             "betrag": bank.abo_betrag if bank.abo_betrag else None,
             "zweck": f"Spende {_monat(faellig)}",
         })  # fmt: skip
@@ -185,6 +199,7 @@ def fortschreiben(lauf) -> dict:
     if s["stand"] == "fertig":
         lauf.stand, lauf.meldung = Lastschriftlauf.Stand.EINGEREICHT, ""
         dienst.auftrag("fertig", lauf.zugang.kennung)
+        _abos_weiter(lauf)
     elif s["stand"] in ("fehler", "freigabe_noetig"):
         lauf.stand = Lastschriftlauf.Stand.FEHLER
         lauf.meldung = (s.get("fehler") or "Fehlgeschlagen.")[:2000]

@@ -25,7 +25,7 @@
         <tr><td><input type="checkbox" name="bank" value="{{ z.bank.pk }}" aria-label="{{ z.adresse.name }} einziehen"></td>
           <td data-titel="Zahler"><strong>{{ z.adresse.name }}</strong><br><span class="leise">{{ z.bank.iban_lesbar }}</span></td>
           <td data-titel="Mandat">{{ z.bank.mandatsreferenz|default:"(wird vergeben)" }}<br><span class="leise">seit {{ z.bank.mandat_erteilt_am|date:"d.m.Y" }}</span></td>
-          <td data-titel="Spenden-Abo">{{ z.bank.abo_anzeige|default:"–" }}{% if z.abo_faellig %} <span class="marke-warnung">fällig</span>{% endif %}</td>
+          <td data-titel="Spenden-Abo">{{ z.bank.abo_anzeige|default:"–" }}{% if z.abo_faellig %} <span class="marke-warnung">fällig</span>{% endif %}{% if z.naechster %}<br><span class="leise">nächster Einzug {{ z.naechster|date:"d.m.Y" }}</span>{% endif %}</td>
           <td data-titel="Betrag" class="zahl"><input type="text" inputmode="decimal" name="betrag_{{ z.bank.pk }}" value="{% if z.betrag %}{{ z.betrag|floatformat:2 }}{% endif %}" size="8" aria-label="Betrag für {{ z.adresse.name }}"></td>
           <td data-titel="Verwendungszweck"><input type="text" name="zweck_{{ z.bank.pk }}" value="{{ z.zweck }}" maxlength="140" aria-label="Verwendungszweck für {{ z.adresse.name }}"></td></tr>
       {% endfor %}</tbody>

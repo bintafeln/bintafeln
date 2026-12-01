@@ -313,6 +313,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
 - Bankverbindung, Lastschriftmandat und Spenden-Abo einer Adresse (ADR 0190): eigenes Modell
   `adressen.Bankverbindung` (1:1, `Adresse.bank`), sehen und ändern nur mit dem Recht
   `adressen.bankdaten` (Seite `adressen:bankdaten`); IBAN immer über `iban_normal()` vergleichen.
+  Wann ein Spenden-Abo das nächste Mal eingezogen wird, sagt nur `Bankverbindung.naechster_einzug()`
+  (Feld `abo_naechster_einzug`, sonst Rhythmus `ABO_MONATE`); weiter rückt es `einzug_weiter()`.
   Anreden im Adressbuch aus `auswahl.ANREDEN_ADRESSE` (mit „Eheleute“, „Familie“ – eine Adresse,
   eine Bestätigung). Doppelte Adressen zusammenführen (ADR 0202): nur über
   `apps/adressen/zusammenfuehren.py` (`hindernisse()`, `unterschiede()`, `doppelte_spenden()`,
