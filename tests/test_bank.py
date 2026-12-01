@@ -409,7 +409,9 @@ def test_liste_filter_und_uebergehen(kasse, bank):
     assert antwort.url == liste
     erster.refresh_from_db()
     assert erster.stand == "uebergangen" and erster.bearbeitet_von == "karla"
-    assert kasse.get(liste).content.decode().count("Erika Beispiel") == 1
+    # die Liste zeigt alle Umsätze, erledigte bleiben stehen; „offen“ grenzt ein
+    assert kasse.get(liste).content.decode().count("Erika Beispiel") == 2
+    assert kasse.get(liste + "?stand=offen").content.decode().count("Erika Beispiel") == 1
     assert kasse.get(liste + "?stand=uebergangen").content.decode().count("Erika Beispiel") == 1
     assert kasse.get(liste + "?stand=alle&q=erika").content.decode().count("Erika Beispiel") == 2
     assert "Keine Umsätze gefunden" in kasse.get(liste + "?q=niemand").content.decode()
@@ -1424,6 +1426,19 @@ def _bestaetigung(adresse):
         ausgestellt_am=dt.date(2025, 7, 1),
         betrag=Decimal("40"),
     )
+
+
+def test_als_spende_uebernommene_bleiben_in_der_liste(kasse, buchungen):
+    """Eine übernommene Spende bleibt ein Kontoumsatz – an derselben Stelle der Liste."""
+    erika, max_, werke = buchungen
+    seite = reverse("bank:umsaetze")
+    vorher = [u.pk for u in kasse.get(seite).context["seite"]]
+    adresse = Adresse.objects.create(nachname="Beispiel", vorname="Erika")
+    bankspenden.uebernehmen(erika, adresse, "karla")
+    antwort = kasse.get(seite)
+    assert [u.pk for u in antwort.context["seite"]] == vorher
+    assert "Erika Beispiel" in antwort.content.decode()
+    assert [u.pk for u in kasse.get(seite, {"stand": "spende"}).context["seite"]] == [erika.pk]
 
 
 # --- Kategorien der Kontoumsätze (ADR 0195) -------------------------------------------------------

@@ -50,3 +50,11 @@ werden.
   die Seite nach: übernehmen (vorbelegt und änderbar) oder die Anschrift lassen. Das Auslesen ist
   nur ein Vorschlag; entschieden wird von einem Menschen.
 
+
+## Nachtrag: Übernommene Umsätze bleiben in der Liste
+
+Die Liste „Verein → Finanzen → Kontoumsätze“ zeigte in der Vorgabe nur offene Umsätze; ein als
+Spende übernommener Umsatz verschwand daraus. Ein Kontoumsatz bleibt aber ein Kontoumsatz.
+Deshalb zeigt die Liste jetzt in der Vorgabe **alle** Umsätze, immer in derselben Reihenfolge wie
+auf dem Kontoauszug (Datum, neueste oben); vermutliche Spenden werden nicht mehr nach oben
+sortiert. Der Filter „Stand“ grenzt auf offene, Spenden oder übergangene ein.
