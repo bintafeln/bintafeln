@@ -5,7 +5,6 @@ dem er gehört (``eigener()``) – niemand sonst kann damit etwas auslösen.
 
 import datetime as dt
 import hashlib
-import secrets
 import time
 from collections import Counter
 from decimal import Decimal, InvalidOperation
@@ -65,28 +64,38 @@ def verbinden(zugang: Bankzugang, pin: str) -> None:
     zugang.save(update_fields=["stand", "verfahren", "geaendert_am"])
 
 
-def paypal_verbinden(zugang: Bankzugang, api_passwort: str, signatur: str) -> None:
-    """PayPal (ADR 0200): Die API-Zugangsdaten gehen einmal an den Dienst, der sie mit einem
-    zufälligen Schlüssel verschlüsselt ablegt. bintafeln speichert nur diesen Schlüssel
-    (verschlüsselt) – nie das API-Passwort oder die Signatur."""
-    schluessel = secrets.token_urlsafe(32)
-    dienst.auftrag("paypal", zugang.kennung, api_benutzer=zugang.anmeldename,
-                   api_passwort=api_passwort, signatur=signatur, pin=schluessel)  # fmt: skip
-    zugang.pin_verschluesselt = geheimnis.verschluesseln(schluessel)
-    zugang.stand, zugang.verfahren = Bankzugang.Stand.NEU, ""
-    zugang.save(update_fields=["pin_verschluesselt", "stand", "verfahren", "geaendert_am"])
+def paypal_verbinden(zugang: Bankzugang, secret: str = "") -> None:
+    """PayPal über die REST-API (ADR 0207): Der Dienst meldet sich mit Client-ID und Secret an und
+    prüft, ob die Umsätze lesbar sind – das ist zugleich „Verbindung testen“. Das Secret liegt
+    verschlüsselt bei bintafeln (wie eine gespeicherte PIN) und wird nie angezeigt; ohne neues
+    Secret gilt das gespeicherte."""
+    if secret:
+        zugang.pin_verschluesselt = geheimnis.verschluesseln(secret)
+        zugang.save(update_fields=["pin_verschluesselt", "geaendert_am"])
+    dienst.auftrag("paypal", zugang.kennung, **_paypal_angaben(zugang))
+    if not zugang.eingerichtet:
+        zugang.stand, zugang.verfahren = Bankzugang.Stand.NEU, ""
+        zugang.save(update_fields=["stand", "verfahren", "geaendert_am"])
+
+
+def _paypal_angaben(zugang: Bankzugang) -> dict:
+    return {"client_id": zugang.anmeldename, "pin": pin_von(zugang, ""),
+            "umgebung": "sandbox" if zugang.sandbox else "live"}  # fmt: skip
 
 
 def _paypal_konto(zugang: Bankzugang, ergebnis: dict) -> None:
-    """Ein PayPal-Zugang hat genau ein Konto; es wird ohne Auswahl übernommen."""
+    """Ein PayPal-Zugang hat genau ein Konto; es wird ohne Auswahl übernommen. Ein schon
+    vorhandenes bleibt (mit seinen Umsätzen), auch wenn der Zugang neu verbunden wird."""
     konten = ergebnis.get("konten") or []
     if not konten:
         return
-    zugang.konten.exclude(aq_id=konten[0]["id"]).delete()
-    Bankkonto.objects.update_or_create(
-        zugang=zugang, aq_id=konten[0]["id"],
-        defaults={"nummer": "PayPal", "bezeichnung": zugang.name[:80]},
-    )  # fmt: skip
+    konto = zugang.konten.order_by("pk").first()
+    if konto is None:
+        Bankkonto.objects.create(zugang=zugang, aq_id=konten[0]["id"], nummer="PayPal",
+                                 bezeichnung=zugang.name[:80])  # fmt: skip
+    elif konto.aq_id != konten[0]["id"]:
+        konto.aq_id = konten[0]["id"]
+        konto.save(update_fields=["aq_id"])
     zugang.stand, zugang.freigabe_noetig = Bankzugang.Stand.FERTIG, False
     zugang.save(update_fields=["stand", "freigabe_noetig", "geaendert_am"])
     dienst.auftrag("fertig", zugang.kennung)
@@ -192,9 +201,12 @@ def abrufen(zugang: Bankzugang, wer: str, pin: str = "", allein: bool = False,
     if not konten:
         raise BankFehler("Für diesen Zugang ist kein Konto gewählt.")
     ab = ab_pruefen(ab) if ab else ab_wann(zugang)
-    mehr = {"paypal": True} if zugang.paypal else {}
-    dienst.auftrag("abrufen", zugang.kennung, konten=konten, ab=f"{ab:%Y%m%d}",
-                   pin=pin_von(zugang, pin), allein=allein, **mehr)  # fmt: skip
+    if zugang.paypal:
+        mehr = {"paypal": True} | _paypal_angaben(zugang)
+    else:
+        mehr = {"pin": pin_von(zugang, pin)}
+    dienst.auftrag("abrufen", zugang.kennung, konten=konten, ab=f"{ab:%Y%m%d}", allein=allein,
+                   **mehr)  # fmt: skip
     _beenden(zugang, Abruf.Stand.ABGEBROCHEN)  # Reste eines Abrufs, den der Dienst nicht mehr kennt
     return Abruf.objects.create(zugang=zugang, zugang_name=zugang.name, wer=wer, allein=allein,
                                 ab=ab)  # fmt: skip
@@ -329,9 +341,9 @@ def fortschreiben(zugang: Bankzugang) -> dict:
     Einrichtens rücken weiter, fertige Abrufe werden eingelesen, Fehler beenden den Abruf."""
     s = dienst.stand(zugang.kennung)
     stand, art = s["stand"], s.get("art", "")
-    if stand == "fertig" and art == "paypal" and zugang.stand == Bankzugang.Stand.NEU:
+    if stand == "fertig" and art == "paypal":
         _paypal_konto(zugang, s.get("ergebnis", {}))
-        s = dienst.stand(zugang.kennung)
+        s = dienst.stand(zugang.kennung) | {"paypal_ok": True}
     elif stand == "fertig" and art == "einrichten" and zugang.stand == Bankzugang.Stand.NEU:
         zugang.stand = Bankzugang.Stand.VERFAHREN
         zugang.save(update_fields=["stand", "geaendert_am"])

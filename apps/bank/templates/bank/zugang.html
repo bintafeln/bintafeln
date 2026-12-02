@@ -14,11 +14,11 @@
   <div class="zugang-kasten">
     <div><strong>🔒 Nur für Ihr Konto: {{ request.user.get_full_name|default:request.user.get_username }}</strong>
       {% if paypal %}
-      <p>Tragen Sie hier die <strong>API-Zugangsdaten</strong> des PayPal-Kontos der Tafel ein: API-Benutzername,
-        API-Passwort und Signatur (in PayPal unter den API-Zugangsdaten für NVP/SOAP mit Signatur). Nur Sie sehen
-        diesen Zugang und starten Abrufe – niemand sonst, auch kein Admin. bintafeln holt damit nur die Umsätze ab.
-        API-Passwort und Signatur speichert bintafeln nicht selbst: Der Bank-Dienst legt sie verschlüsselt ab, den
-        Schlüssel dazu verwahrt bintafeln verschlüsselt. Eine PIN oder Freigabe in einer App gibt es hier nicht.</p></div>
+      <p>Tragen Sie hier <strong>Client-ID</strong> und <strong>Secret</strong> der App ein, die bei PayPal für das
+        Konto der Tafel angelegt ist (developer.paypal.com → „Apps &amp; Credentials“, mit eingeschalteter Funktion
+        „Transaction Search“). Nur Sie sehen diesen Zugang und starten Abrufe – niemand sonst, auch kein Admin.
+        bintafeln holt damit nur die Umsätze ab. Das Secret wird verschlüsselt gespeichert und nie wieder angezeigt.
+        Eine PIN oder Freigabe in einer App gibt es hier nicht.</p></div>
       {% else %}
       <p>Tragen Sie hier Ihren <strong>eigenen</strong> Online-Banking-Zugang ein. Nur Sie sehen ihn, wählen die
         Konten und starten Abrufe – niemand sonst, auch kein Admin. bintafeln kann mit dem Zugang nur lesen, keine
@@ -50,6 +50,13 @@
       <button type="submit" class="knopf knopf-zweitrangig">Kontenliste holen</button>
     </form>
   </details>
+  {% else %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="aktion" value="testen">
+    <p class="hinweis">{% if zugang.sandbox %}<strong>Sandbox:</strong> Dieser Zugang spricht mit der Testumgebung von PayPal, nicht mit dem echten Konto. {% endif %}„Verbindung testen“ meldet sich mit der gespeicherten Client-ID und dem Secret bei PayPal an und prüft, ob die Umsätze lesbar sind.</p>
+    <button type="submit" class="knopf knopf-zweitrangig">Verbindung testen</button>
+  </form>
   {% endif %}
 
   <h2>{% if paypal %}Automatischer Abruf{% else %}PIN und automatischer Abruf{% endif %}</h2>
@@ -63,7 +70,7 @@
   {% endif %}
 
   <details{% if zugang.stand == "neu" and not aktiv %} open{% endif %}>
-    <summary>{% if paypal %}API-Zugangsdaten ändern und neu verbinden{% else %}Angaben zur Bank ändern und neu verbinden{% endif %}</summary>
+    <summary>{% if paypal %}Client-ID oder Secret ändern und neu verbinden{% else %}Angaben zur Bank ändern und neu verbinden{% endif %}</summary>
     <form method="post">
       {% csrf_token %}
       <input type="hidden" name="aktion" value="verbinden">

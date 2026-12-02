@@ -1,14 +1,16 @@
 """Dienst „bank“ (ADR 0186) gegen ein nachgebautes AqBanking (``tests/bank/nachbau.py``):
 Einrichten, Freigabe in der App, Konten, Umsätze – und was nicht geht."""
 
+import base64
 import importlib.util
 import json
 import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
-from http.server import ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -25,12 +27,12 @@ def dienst(tmp_path, monkeypatch):
     spec = importlib.util.spec_from_file_location("bank_dienst", PFAD)
     modul = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modul)
-    for name in ("aqhbci-tool4", "aqbanking-cli", "aqpaypal-tool"):
+    for name in ("aqhbci-tool4", "aqbanking-cli"):
         (tmp_path / name).write_text(f'#!/bin/sh\nexec "{sys.executable}" "{NACHBAU}" "$@"\n')
         (tmp_path / name).chmod(0o755)
     monkeypatch.setattr(modul, "PROGRAMME", {
         name: str(tmp_path / datei) for name, datei in
-        (("tool", "aqhbci-tool4"), ("cli", "aqbanking-cli"), ("paypal", "aqpaypal-tool"))
+        (("tool", "aqhbci-tool4"), ("cli", "aqbanking-cli"))
     })  # fmt: skip
     monkeypatch.setattr(modul, "DATEN", tmp_path / "daten")
     monkeypatch.setattr(modul, "ZEITEN", {"freigabe": 3, "stille": 10})
@@ -282,44 +284,164 @@ def test_ohne_kontostand_gibt_es_trotzdem_die_umsaetze(dienst):
     assert "Kontostand von der Bank nicht erhalten." in " ".join(stand["verlauf"])
 
 
-PAYPAL = {"api_benutzer": "verein_api1.example.org", "api_passwort": "APIPASSWORTTEST",
-          "signatur": "Signatur-erfunden.123", "pin": "zufall/schluessel+1"}  # fmt: skip
+# --- PayPal über die REST-API (ADR 0207), gegen ein nachgebautes PayPal ----------------------
+
+PAYPAL = {"client_id": "AbCdEf-erfundene_Client-ID-0123456789", "umgebung": "sandbox",
+          "pin": "EfGh_erfundenes-Secret-0123456789"}  # fmt: skip
 
 
-def test_paypal_einrichten_und_abrufen(dienst):
-    """PayPal über AqPaypal: API-Zugangsdaten anlegen (verschlüsselt mit dem Schlüssel von
-    bintafeln), das eine Konto nennen, Umsätze abrufen – ohne Freigabe in einer App."""
+class _Paypal(BaseHTTPRequestHandler):
+    """Die drei Adressen, die der Dienst bei PayPal aufruft."""
+
+    anfragen: list = []
+    darf_lesen = True
+    saldo = True
+
+    def log_message(self, *args):
+        pass
+
+    def _antwort(self, status, daten):
+        inhalt = json.dumps(daten).encode()
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(inhalt)))
+        self.end_headers()
+        self.wfile.write(inhalt)
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        erwartet = base64.b64encode(f"{PAYPAL['client_id']}:{PAYPAL['pin']}".encode()).decode()
+        if self.headers.get("Authorization") != f"Basic {erwartet}":
+            return self._antwort(401, {"error": "invalid_client"})
+        return self._antwort(200, {"access_token": "marke-erfunden", "expires_in": 32400})
+
+    def do_GET(self):
+        pfad, _, frage = self.path.partition("?")
+        werte = dict(urllib.parse.parse_qsl(frage))
+        type(self).anfragen.append((pfad, werte))
+        if self.headers.get("Authorization") != "Bearer marke-erfunden":
+            return self._antwort(401, {})
+        if not self.darf_lesen:
+            return self._antwort(403, {"message": "Authorization failed"})
+        if pfad == "/v1/reporting/balances":
+            if not self.saldo:
+                return self._antwort(500, {"message": "kaputt"})
+            return self._antwort(200, {"balances": [{"total_balance": {"value": "321.09"}}]})
+        seite = int(werte.get("page", 1))
+        zeilen = []
+        if werte["start_date"].startswith("2026-11-01") and "payer_info" in werte["fields"]:
+            zeilen = [[
+                {"transaction_info": {
+                    "transaction_id": "ERFUNDEN0001", "transaction_status": "S",
+                    "transaction_initiation_date": "2026-11-20T23:30:00+0000",
+                    "transaction_amount": {"currency_code": "EUR", "value": "15.00"},
+                    "fee_amount": {"currency_code": "EUR", "value": "-0.67"},
+                    "transaction_subject": "Spende", "transaction_note": "Spende"},
+                 "payer_info": {"email_address": "max@example.org",
+                                "payer_name": {"given_name": "Max", "surname": "Probe"}}},
+                {"transaction_info": {
+                    "transaction_id": "ERFUNDEN0002", "transaction_status": "P",
+                    "transaction_initiation_date": "2026-11-21T10:00:00+0000",
+                    "transaction_amount": {"currency_code": "EUR", "value": "99.00"}}},
+            ], [
+                {"transaction_info": {
+                    "transaction_id": "ERFUNDEN0003", "transaction_status": "S",
+                    "transaction_initiation_date": "2026-11-22T10:00:00Z",
+                    "transaction_amount": {"currency_code": "USD", "value": "-20.00"},
+                    "fee_amount": {"value": "0.00"}},
+                 "payer_info": {"email_address": "laden@example.org"}},
+            ]][seite - 1]  # fmt: skip
+        return self._antwort(200, {"transaction_details": zeilen, "total_pages": 2 if zeilen
+                                   or seite == 2 else 1})  # fmt: skip
+
+
+@pytest.fixture
+def paypal(dienst, monkeypatch):
+    _Paypal.anfragen, _Paypal.darf_lesen, _Paypal.saldo = [], True, True
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _Paypal)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    adresse = f"http://127.0.0.1:{server.server_port}"
+    monkeypatch.setattr(dienst, "PAYPAL_ADRESSEN", {"live": adresse, "sandbox": adresse})
+    yield _Paypal
+    server.shutdown()
+    server.server_close()
+
+
+def test_paypal_verbinden_und_abrufen(dienst, paypal):
+    """Verbinden prüft Anmeldung und Leserecht; der Abruf holt in Abschnitten von 31 Tagen, nimmt
+    nur abgeschlossene Buchungen, die Gebühr als eigene Zeile und den Kontostand."""
     assert _post(dienst, "/paypal", kennung=KENNUNG, **PAYPAL)[0] == 200
     stand = _warten(dienst, "fertig")
     assert stand["ergebnis"]["konten"] == [
-        {"id": "2", "blz": "PAYPAL", "nummer": "bintafeln", "iban": "", "art": "unspecified"}
+        {"id": "1", "blz": "PAYPAL", "nummer": "PayPal", "iban": "", "art": "paypal"}
     ]
-    assert _post(dienst, "/fertig", kennung=KENNUNG)[0] == 200
-    status, _ = _post(dienst, "/abrufen", kennung=KENNUNG, konten=["2"], ab="20261101",
-                      pin=PAYPAL["pin"], paypal=True)  # fmt: skip
+    assert not (dienst.DATEN / KENNUNG).exists()  # nichts auf der Platte, auch kein Secret
+    _post(dienst, "/fertig", kennung=KENNUNG)
+    paypal.anfragen.clear()
+    status, _ = _post(dienst, "/abrufen", kennung=KENNUNG, konten=["7"], ab="20261101",
+                      paypal=True, **PAYPAL)  # fmt: skip
     assert status == 200
     stand = _warten(dienst, "fertig")
-    assert stand["ergebnis"]["umsaetze"]["2"] == [
-        {"datum": "20.11.2026", "betrag": "15.00", "name": "Max Probe", "iban": "",
-         "zweck": "Spende per PayPal ab 20261101"},
+    assert stand["ergebnis"]["umsaetze"]["7"] == [
+        # 23:30 Uhr Weltzeit ist in Deutschland schon der nächste Tag
+        {"datum": "21.11.2026", "betrag": "15.00", "name": "Max Probe", "iban": "",
+         "zweck": "Spende · PayPal ERFUNDEN0001"},
+        {"datum": "21.11.2026", "betrag": "-0.67", "name": "PayPal", "iban": "",
+         "zweck": "Gebühr zu PayPal ERFUNDEN0001"},
+        {"datum": "22.11.2026", "betrag": "-20.00", "name": "laden@example.org", "iban": "",
+         "zweck": "USD · PayPal ERFUNDEN0003"},
     ]  # fmt: skip
-    # mit falschem Schlüssel lassen sich die API-Zugangsdaten nicht lesen
-    _post(dienst, "/fertig", kennung=KENNUNG)
-    _post(dienst, "/abrufen", kennung=KENNUNG, konten=["2"], ab="20261101", pin="anders",
-          paypal=True)  # fmt: skip
-    assert "0x60" in _warten(dienst, "fehler")["fehler"]
-    assert not list(Path("/dev/shm").glob("bank-*"))  # noqa: S108
+    assert stand["ergebnis"]["salden"]["7"]["betrag"] == "321.09"
+    abschnitte = sorted({w["start_date"][:10] for p, w in paypal.anfragen if "transactions" in p})
+    assert abschnitte[:2] == ["2026-11-01", "2026-12-02"]  # je 31 Tage
+    assert PAYPAL["pin"] not in json.dumps(stand)
 
 
-def test_paypal_lehnt_ab_und_prueft_die_angaben(dienst):
-    _post(dienst, "/paypal", kennung=KENNUNG, **(PAYPAL | {"signatur": "abgelehnt"}))
+def test_paypal_lehnt_ab_und_prueft_die_angaben(dienst, paypal):
+    _post(dienst, "/paypal", kennung=KENNUNG, **(PAYPAL | {"pin": "Falsches-Secret-0123456789"}))
     fehler = _warten(dienst, "fehler")["fehler"]
-    assert "Security header" in fehler and PAYPAL["pin"] not in fehler
-    for feld in ("api_benutzer", "api_passwort", "signatur"):
-        status, antwort = _post(dienst, "/paypal", kennung=KENNUNG, **(PAYPAL | {feld: "-x"}))
-        assert status == 409 and "ungültig" in antwort["fehler"]
-    status, antwort = _post(dienst, "/paypal", kennung=KENNUNG, **(PAYPAL | {"signatur": ""}))
-    assert status == 409 and "signatur" in antwort["fehler"]
+    assert "lehnt Client-ID oder Secret ab" in fehler and "Falsches" not in fehler
+    _post(dienst, "/fertig", kennung=KENNUNG)
+    paypal.darf_lesen = False  # „Transaction Search“ ist in der App nicht eingeschaltet
+    _post(dienst, "/paypal", kennung=KENNUNG, **PAYPAL)
+    assert "Transaction Search" in _warten(dienst, "fehler")["fehler"]
+    _post(dienst, "/fertig", kennung=KENNUNG)
+    for aenderung in ({"client_id": "-x"}, {"pin": "kurz"}, {"umgebung": "anders"}):
+        status, antwort = _post(dienst, "/paypal", kennung=KENNUNG, **(PAYPAL | aenderung))
+        assert status == 409, aenderung
+    status, antwort = _post(dienst, "/paypal", kennung=KENNUNG, client_id=PAYPAL["client_id"],
+                            pin=PAYPAL["pin"])  # fmt: skip
+    assert status == 409 and "umgebung" in antwort["fehler"]
+    status, _ = _post(dienst, "/abrufen", kennung=KENNUNG, konten=["1"], ab="20261101",
+                      paypal=True, pin=PAYPAL["pin"])  # fmt: skip
+    assert status == 409
+
+
+def test_paypal_ohne_kontostand_und_nicht_erreichbar(dienst, paypal, monkeypatch):
+    paypal.saldo = False
+    heute = time.strftime("%Y%m%d")
+    _post(dienst, "/abrufen", kennung=KENNUNG, konten=["1"], ab=heute, paypal=True, **PAYPAL)
+    stand = _warten(dienst, "fertig")
+    assert stand["ergebnis"] == {"umsaetze": {"1": []}, "salden": {}}
+    assert "Kontostand von PayPal nicht erhalten." in " ".join(stand["verlauf"])
+    _post(dienst, "/fertig", kennung=KENNUNG)
+    monkeypatch.setattr(dienst, "PAYPAL_ADRESSEN", {"live": "http://127.0.0.1:9",
+                                                    "sandbox": "http://127.0.0.1:9"})  # fmt: skip
+    _post(dienst, "/paypal", kennung=KENNUNG, **PAYPAL)
+    assert "nicht erreichbar" in _warten(dienst, "fehler")["fehler"]
+
+
+def test_paypal_umsaetze_lesen(dienst):
+    lesen = dienst.paypal_umsaetze
+    assert lesen([{}, {"transaction_info": {"transaction_status": "S"}}]) == []
+    zeile = {"transaction_info": {
+        "transaction_id": "X1", "transaction_status": "S",
+        "transaction_initiation_date": "unlesbar",
+        "transaction_amount": {"value": "5.00"}}}  # fmt: skip
+    assert lesen([zeile]) == []
+    zeile["transaction_info"]["transaction_initiation_date"] = "2026-11-20T10:00:00.000Z"
+    zeile["payer_info"] = {"payer_name": {"alternate_full_name": "Erika Beispiel"}}
+    assert lesen([zeile]) == [{"datum": "20.11.2026", "betrag": "5.00", "iban": "",
+                               "zweck": "PayPal X1", "name": "Erika Beispiel"}]  # fmt: skip
 
 
 # --- Lastschriften (ADR 0199) ---------------------------------------------------------------

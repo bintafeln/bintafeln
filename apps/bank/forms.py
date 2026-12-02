@@ -50,38 +50,35 @@ class ZugangForm(forms.ModelForm):
         return adresse
 
 
-API_ANGABE = r"^[A-Za-z0-9_.@+][A-Za-z0-9_.@+=/-]{0,199}\Z"
-
-
-def _api_feld(label: str, hilfe: str) -> forms.CharField:
-    return forms.CharField(
-        label=label, max_length=200, strip=True, help_text=hilfe,
-        widget=forms.PasswordInput(attrs={"autocomplete": "off"}),
-        validators=[RegexValidator(API_ANGABE, "Bitte genau so eintragen, wie PayPal es anzeigt.")],
-    )  # fmt: skip
+API_ANGABE = r"^[A-Za-z0-9_-]{10,200}\Z"
+API_FEHLER = "Bitte genau so eintragen, wie PayPal es anzeigt (ohne Leerzeichen)."
 
 
 class PaypalForm(forms.ModelForm):
-    """PayPal-Zugang (ADR 0200): API-Benutzername, API-Passwort und Signatur aus PayPal. Passwort
-    und Signatur werden nur an den Dienst weitergegeben, nicht in bintafeln gespeichert."""
+    """PayPal-Zugang über die REST-API (ADR 0207): Client-ID und Secret einer App bei PayPal. Das
+    Secret wird verschlüsselt gespeichert und nie wieder angezeigt."""
 
     class Meta:
         model = Bankzugang
-        fields = ["name", "anmeldename"]
-        labels = {"anmeldename": "API-Benutzername"}
+        fields = ["name", "anmeldename", "sandbox"]
+        labels = {"anmeldename": "Client-ID"}
         help_texts = {
             "name": "Zum Wiedererkennen, z. B. „PayPal“.",
-            "anmeldename": "Aus den API-Zugangsdaten von PayPal (NVP/SOAP, mit Signatur); "
-            "er sieht etwa so aus: name_api1.example.org",
+            "anmeldename": "Aus der App bei PayPal (developer.paypal.com → „Apps & Credentials“).",
         }  # fmt: skip
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["anmeldename"].validators.append(
-            RegexValidator(API_ANGABE, "Bitte genau so eintragen, wie PayPal ihn anzeigt.")
-        )
-        self.fields["api_passwort"] = _api_feld("API-Passwort", "Steht bei PayPal darunter.")
-        self.fields["signatur"] = _api_feld("Signatur", "Die lange Zeichenfolge darunter.")
+        self.fields["anmeldename"].validators.append(RegexValidator(API_ANGABE, API_FEHLER))
+        vorhanden = bool(self.instance.pk and self.instance.pin_gespeichert)
+        self.fields["secret"] = forms.CharField(
+            label="Secret", max_length=200, strip=True, required=not vorhanden,
+            widget=forms.PasswordInput(attrs={"autocomplete": "off"}),
+            validators=[RegexValidator(API_ANGABE, API_FEHLER)],
+            help_text="Leer lassen, um das gespeicherte Secret zu behalten." if vorhanden
+            else "Steht bei PayPal unter der Client-ID („Secret key“).",
+        )  # fmt: skip
+        self.order_fields(["name", "anmeldename", "secret", "sandbox"])
 
 
 class PinForm(forms.Form):

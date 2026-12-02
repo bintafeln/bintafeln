@@ -89,7 +89,7 @@ class Bankzugang(models.Model):
 
     class Art(models.TextChoices):
         FINTS = "fints", "Online-Banking (FinTS)"
-        PAYPAL = "paypal", "PayPal (API-Zugangsdaten)"
+        PAYPAL = "paypal", "PayPal (Client-ID und Secret)"
 
     benutzer = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="bankzugaenge"
@@ -104,15 +104,18 @@ class Bankzugang(models.Model):
         "FinTS-Adresse der Bank", max_length=300, blank=True,
         help_text="Die „FinTS-/HBCI-Adresse (PIN/TAN)“; die Bank nennt sie auf ihren Seiten.",
     )  # fmt: skip
-    # bei PayPal der API-Benutzername
-    anmeldename = models.CharField("Anmeldename fürs Online-Banking", max_length=64)
+    # bei PayPal die Client-ID der App
+    anmeldename = models.CharField("Anmeldename fürs Online-Banking", max_length=200)
+    sandbox = models.BooleanField(
+        "Sandbox (Testumgebung von PayPal)", default=False,
+        help_text="Nur zum Ausprobieren mit Test-Zugangsdaten. Für das echte Konto aus lassen.",
+    )  # fmt: skip
     kunde = models.CharField(
         "Kundennummer", max_length=64, blank=True, help_text="Nur, wenn die Bank eine verlangt."
     )
     # Name des Ordners im Dienst; zufällig, damit er nichts über die Person verrät
     kennung = models.CharField(max_length=64, unique=True, default=neue_kennung, editable=False)
-    # die PIN; bei PayPal der zufällige Schlüssel, mit dem der Dienst die API-Zugangsdaten
-    # verschlüsselt ablegt (ohne ihn sind sie dort nicht lesbar)
+    # die PIN; bei PayPal das Secret der App (immer gespeichert, sonst gäbe es keinen Abruf)
     pin_verschluesselt = models.TextField(blank=True, editable=False)
     verfahren = models.CharField("TAN-Verfahren", max_length=6, blank=True, editable=False)
     stand = models.CharField(max_length=12, choices=Stand.choices, default=Stand.NEU)
