@@ -3,7 +3,7 @@
 {% block titel %}Umsatz als Spende übernehmen{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}">← Kontoumsätze</a></p>
+  <p><a class="zurueck-knopf" href="{{ zurueck }}">← Kontoumsätze</a></p>
   <h1>Umsatz als Spende übernehmen</h1>
   <table class="tabelle kompakt">
     <tbody>
@@ -79,6 +79,7 @@
 
   <h2>Im Adressbuch suchen</h2>
   <form method="get" class="filter-kompakt">
+    <input type="hidden" name="zurueck" value="{{ zurueck }}">
     <div class="filter-feld filter-suche"><label for="q">Name</label><input type="search" name="q" id="q" value="{{ q }}" placeholder="ab drei Buchstaben – sucht beim Tippen" {% live_suche 3 %}></div>
     <button type="submit" class="knopf knopf-zweitrangig">Suchen</button>
   </form>
