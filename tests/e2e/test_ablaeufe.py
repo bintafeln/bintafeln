@@ -1606,10 +1606,12 @@ def test_datum_tippen_und_kalender(angemeldet, admin):
         " p.value = '2001-12-24'; p.dispatchEvent(new Event('change', { bubbles: true })); }"
     )
     expect(datum).to_have_value("24.12.2001")
-    # Einfach eintippen – kein Kalender nötig – und speichern.
+    # Einfach eintippen – kein Kalender nötig; die neue Adresse speichert sofort.
     datum.fill("15.03.1980")
-    seite.get_by_role("button", name="Speichern").click()
-    seite.wait_for_url("**/adressen/*/")
+    datum.press("Tab")
+    seite.wait_for_url("**/adressen/*/bearbeiten/")
+    seite.get_by_role("link", name="Fertig").click()
+    seite.wait_for_url(re.compile(r"/adressen/\d+/$"))
     assert Adresse.objects.get(nachname="Tippmann").geburtsdatum == dt.date(1980, 3, 15)
 
 
@@ -2732,3 +2734,40 @@ def test_barkasse_schlaegt_namen_aus_dem_adressbuch_vor(angemeldet, admin):
     assert "Gartenzwerg" in seite.locator("#kasse-namen option").get_attribute("value")
     feld.fill("Jemand anderes")  # frei tippen geht weiter
     expect(feld).to_have_value("Jemand anderes")
+
+
+def test_neue_adresse_speichert_sofort(angemeldet, admin):
+    """Neue Adresse: kein Knopf – sie entsteht, sobald der Name steht, und die Seite bearbeitet sie
+    danach weiter, ohne neu zu laden (eine Adresse, nicht eine je Feld)."""
+    from apps.adressen.models import Adresse
+
+    seite = angemeldet(admin)
+    seite.goto(reverse("adressen:neu"))
+    expect(seite.locator(".autosave-hinweis")).to_contain_text("sobald ein Name eingetragen ist")
+    expect(seite.get_by_role("button", name="Anlegen")).to_be_hidden()
+    # erst der Vorname: noch nichts gespeichert, aber kein roter Fehler
+    vorname = seite.get_by_label("Vorname", exact=True)
+    vorname.fill("Greta")
+    vorname.blur()
+    expect(seite.locator(".autosave-meldung")).to_contain_text("Noch nicht gespeichert")
+    assert not Adresse.objects.exists() and seite.locator(".hat-fehler").count() == 0
+    nachname = seite.get_by_label("Nachname", exact=True)
+    nachname.fill("Gartenzwerg")
+    nachname.blur()
+    expect(seite.locator(".feld", has=nachname).locator(".autosave-ok")).to_have_text(
+        "✓ gespeichert"
+    )
+    a = Adresse.objects.get()
+    assert (a.vorname, a.nachname) == ("Greta", "Gartenzwerg")
+    expect(seite).to_have_url(re.compile(rf"/{a.pk}/bearbeiten/$"))
+    expect(seite.locator("#adresse-titel")).to_contain_text("Gartenzwerg")
+    # weiter tippen: dieselbe Adresse wird ergänzt, das Feld von eben steht noch da
+    ort = seite.get_by_label("Ort", exact=True)
+    ort.fill("Musterstadt")
+    ort.blur()
+    expect(seite.locator(".feld", has=ort).locator(".autosave-ok")).to_be_visible()
+    a.refresh_from_db()
+    assert a.ort == "Musterstadt" and Adresse.objects.count() == 1
+    expect(nachname).to_have_value("Gartenzwerg")
+    seite.get_by_role("link", name="Fertig").click()
+    expect(seite).to_have_url(re.compile(rf"/adressen/{a.pk}/$"))

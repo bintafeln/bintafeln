@@ -2,11 +2,12 @@
 {% block titel %}{% if a.pk %}{{ a.name }} bearbeiten{% else %}Neue Adresse{% endif %}{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a class="zurueck-knopf" href="{% if a.pk %}{% url 'adressen:adresse' a.pk %}{% else %}{% url 'adressen:liste' %}{% endif %}">← {% if a.pk %}{{ a.name }}{% else %}Adressbuch{% endif %}</a></p>
-  <h1>{% if a.pk %}{{ a.name }} bearbeiten{% else %}Neue Adresse{% endif %}</h1>
+  <p id="adresse-zurueck" data-autosave-aktualisieren><a class="zurueck-knopf" href="{% if a.pk %}{% url 'adressen:adresse' a.pk %}{% else %}{% url 'adressen:liste' %}{% endif %}">← {% if a.pk %}{{ a.name }}{% else %}Adressbuch{% endif %}</a></p>
+  <h1 id="adresse-titel" data-autosave-aktualisieren>{% if a.pk %}{{ a.name }} bearbeiten{% else %}Neue Adresse{% endif %}</h1>
   <p class="hinweis">Bei einer Organisation genügt der Name der Organisation; bei einer Person der Nachname. Einwilligungen
     mit dem Datum eintragen, an dem sie erteilt wurden; leer = keine Einwilligung.</p>
-  <form method="post"{% if a.pk %} data-autosave{% endif %}>
+  {# Neues Mitglied (?mitglied=1) behält den Knopf: Adresse und Mitgliedschaft entstehen zusammen #}
+  <form method="post"{% if a.pk %} data-autosave{% elif not ist_mitglied %} data-autosave data-autosave-neu="Die Adresse wird gespeichert, sobald ein Name eingetragen ist – danach jede Änderung sofort."{% endif %}>
     {% csrf_token %}
     {% if konto_waehlbar and a.pk %}<input type="hidden" name="konto_stand" value="{{ a.konto_id|default:'' }}">{% endif %}
     {% include "includes/formular_abschnitte.html" %}
@@ -24,8 +25,8 @@
     </section>
     {% endif %}
     <div class="aktionsleiste">
-      <button type="submit" class="knopf">Speichern</button>
-      <a class="knopf knopf-abbrechen" href="{% if a.pk %}{% url 'adressen:adresse' a.pk %}{% else %}{% url 'adressen:liste' %}{% endif %}">Abbrechen</a>
+      <button type="submit" class="knopf">{% if a.pk or ist_mitglied %}Speichern{% else %}Anlegen{% endif %}</button>
+      <span id="adresse-fertig" data-autosave-aktualisieren><a class="knopf knopf-abbrechen" href="{% if a.pk %}{% url 'adressen:adresse' a.pk %}{% else %}{% url 'adressen:liste' %}{% endif %}">{% if a.pk %}Fertig{% else %}Abbrechen{% endif %}</a></span>
     </div>
   </form>
   {% if stamm_form %}

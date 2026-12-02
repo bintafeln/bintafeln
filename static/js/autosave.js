@@ -47,12 +47,35 @@
   document.querySelectorAll("form[data-autosave]").forEach(function (formular) {
     var knopf = formular.querySelector("[data-autosave-knopf]") ||
       formular.querySelector('button[type="submit"]');
+    // data-autosave-neu="…": Die Seite legt einen neuen Datensatz an. Er entsteht mit dem ersten
+    // gültigen Speichern; die Seite bleibt stehen und bearbeitet ihn danach weiter. Bis dahin
+    // sind fehlende Angaben kein Fehler, sondern der Grund, warum noch nichts gespeichert ist.
+    var neu = formular.hasAttribute("data-autosave-neu");
+    var sofort = null;
     if (knopf) {
       knopf.hidden = true;
-      var sofort = document.createElement("p");
+      sofort = document.createElement("p");
       sofort.className = "hinweis autosave-hinweis";
-      sofort.textContent = "Änderungen werden sofort gespeichert.";
+      sofort.textContent = (neu && formular.getAttribute("data-autosave-neu")) ||
+        "Änderungen werden sofort gespeichert.";
       knopf.parentNode.insertBefore(sofort, knopf);
+    }
+
+    // Der Datensatz ist angelegt: ab jetzt an seine Adresse speichern, ohne die Seite neu zu
+    // laden (wer tippt, tippt weiter). Versteckte Felder der Bearbeiten-Seite kommen dazu.
+    function angelegt(adresse, dok) {
+      neu = false;
+      formular.removeAttribute("data-autosave-neu");
+      formular.setAttribute("action", adresse);
+      window.history.replaceState(null, "", adresse);
+      if (sofort) sofort.textContent = "Angelegt. Änderungen werden sofort gespeichert.";
+      var ziel = dok.querySelector("form[data-autosave]");
+      if (!ziel) return;
+      ziel.querySelectorAll('input[type="hidden"][name]').forEach(function (h) {
+        if (h.name === "csrfmiddlewaretoken" || /-(TOTAL_FORMS|INITIAL_FORMS|id)$/.test(h.name)) return;
+        if (formular.querySelector('input[type="hidden"][name="' + h.name + '"]')) return;
+        formular.appendChild(document.importNode(h, true));
+      });
     }
     var kette = Promise.resolve();
 
@@ -69,10 +92,17 @@
         return antwort.text().then(function (html) {
           var fehler = antwort.redirected ? [] : fehlerAusAntwort(html, feld);
           if (!antwort.ok) fehler = fehler.length ? fehler : ["Nicht gespeichert (Fehler " + antwort.status + ")."];
-          if (fehler.length) {
+          if (fehler.length && neu) {
+            // noch nicht angelegt: sagen, was fehlt, ohne das Feld rot zu machen
+            hinweis(feld, "Noch nicht gespeichert: " + fehler.join(" "), false);
+          } else if (fehler.length) {
             hinweis(feld, fehler.join(" "), true);
           } else {
             hinweis(feld, "✓ gespeichert", false);
+            if (neu && antwort.redirected &&
+                new URL(antwort.url).pathname !== window.location.pathname) {
+              angelegt(antwort.url, new DOMParser().parseFromString(html, "text/html"));
+            }
             // Hat sich mit dem Speichern die Adresse der Seite geändert (z. B. neue
             // Kundennummer), dorthin wechseln – sonst gingen alle Links ins Leere
             if (formular.hasAttribute("data-autosave-folgen") && antwort.redirected &&
@@ -81,9 +111,9 @@
               return;
             }
             // Teile der Seite, die von den Einstellungen abhängen, aus der neuen Seite übernehmen
-            var neu = new DOMParser().parseFromString(html, "text/html");
+            var frisch = new DOMParser().parseFromString(html, "text/html");
             document.querySelectorAll("[data-autosave-aktualisieren][id]").forEach(function (alt) {
-              var ersatz = neu.getElementById(alt.id);
+              var ersatz = frisch.getElementById(alt.id);
               if (ersatz) alt.innerHTML = ersatz.innerHTML;
             });
             if (feld.type === "file") feld.value = "";  // nicht beim nächsten Mal erneut hochladen
