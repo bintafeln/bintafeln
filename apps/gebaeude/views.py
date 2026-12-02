@@ -6,6 +6,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.safestring import mark_safe
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -105,6 +106,7 @@ def einrichten(request):
         "neuer_schluessel": request.session.pop(SITZUNG, ""),
         "adresse": request.build_absolute_uri(reverse("gebaeude:melden")),
         "kopf": SCHLUESSEL_KOPF,
+        "erlaubt": mark_safe(ablauf.dienste_text()),  # noqa: S308 – feste Werte aus dem Code
         "kennungen": list(Geraet.objects.values_list("kennung", flat=True)[:50]),
     })  # fmt: skip
 
@@ -128,6 +130,7 @@ def vorlage(request):
     text = render_to_string("gebaeude/home_assistant.yaml", {
         "adresse": request.build_absolute_uri(reverse("gebaeude:melden")),
         "kopf": SCHLUESSEL_KOPF,
+        "erlaubt": mark_safe(ablauf.dienste_text()),  # noqa: S308 – feste Werte aus dem Code
     })  # fmt: skip
     antwort = HttpResponse(text, content_type="text/plain; charset=utf-8")
     antwort["Content-Disposition"] = 'attachment; filename="bintafeln-home-assistant.yaml"'

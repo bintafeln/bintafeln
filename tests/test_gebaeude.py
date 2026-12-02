@@ -231,7 +231,7 @@ def test_vorlage_fuer_home_assistant(admin_client):
     text = antwort.content.decode()
     assert "attachment" in antwort["Content-Disposition"]
     assert "http://testserver/gebaeude/melden/" in text and "X-Gebaeude-Schluessel" in text
-    assert "{{ repeat.item.dienst }}" in text and "{% set GERAETE = [" in text
+    assert "{{ repeat.item.dienst }}" in text
     assert "!secret bintafeln_schluessel" in text  # der Schlüssel steht nie in der Datei
 
 

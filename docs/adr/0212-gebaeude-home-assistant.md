@@ -35,3 +35,26 @@ ein direkter Weg (VPN) ergänzen, ohne dass sich die Seite ändert.
 
 Benachrichtigungen (Mail, Push) bei offenen Fenstern zu bestimmten Zeiten und Grenzwerte für
 Messwerte sind ein eigener, späterer Schritt.
+
+## Nachtrag: Home Assistant prüft die Aufträge selbst
+
+Die erste Fassung der Konfiguration führte jeden Dienst aus, den bintafeln zurückgab, auf jeder
+Kennung. Die Grenze „nur freigegebene Geräte, nur feste Aktionen“ setzte damit allein der Server:
+Wer den Server übernimmt, hätte in Home Assistant alles schalten können – auch, was die Tafel nie
+freigegeben hat.
+
+- Die Geräteliste steht nur noch einmal in der Konfiguration (`variables: geraete` der Automation)
+  und ist zugleich die Erlaubnisliste fürs Schalten.
+- Vor jedem Auftrag prüft Home Assistant: Das Ziel ist eine einzelne Kennung aus dieser Liste, und
+  der Dienst ist für den Bereich der Kennung erlaubt (`climate`, `light`, `switch`: An, Aus, bei
+  `climate` zusätzlich die Solltemperatur). Alles andere wird nicht ausgeführt.
+- Die erlaubten Dienste stehen einmal in `ablauf.DIENSTE`; die Konfiguration entsteht daraus, und
+  ein Test prüft, dass jeder Dienst, den `ablauf.schalten()` erzeugen kann, darin steht. (Licht und
+  Schalter schaltet bintafeln mit `homeassistant.turn_on`/`turn_off`, nicht mit `switch.turn_on` –
+  eine zu enge Bedingung verwirft die Aufträge stillschweigend.)
+- Die Automation hat eine feste `id`, damit Home Assistant ihre Abläufe aufzeichnet und man sieht,
+  warum ein Auftrag nicht ausgeführt wurde.
+
+bintafeln ist damit nicht mehr die einzige Grenze. Der Preis: Die Konfiguration kommt nicht von
+selbst bei den Tafeln an. Wer schon verbunden ist, lädt sie neu herunter; ändert sich `DIENSTE`
+später, steht das in den Neuerungen des Updates.
