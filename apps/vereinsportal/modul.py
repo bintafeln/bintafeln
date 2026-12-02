@@ -5,7 +5,7 @@ from apps.core.module import Modul
 
 def menue(eintrag):
     return [
-        ("Verein/Spenden", [
+        ("Finanzen/Spenden", [
             # Ein Eintrag für beides: von Hand hochladen und automatisch abrufen. Er steht für
             # beide Rechte da (dieselbe Adresse erscheint im Menü nur einmal).
             ("vereinsportal.nutzen", eintrag("Aus WISO MeinVerein einlesen",
@@ -13,7 +13,7 @@ def menue(eintrag):
             ("vereinsportal.abruf", eintrag("Aus WISO MeinVerein einlesen",
                                             "vereinsportal:start")),
         ]),
-        ("Einstellungen/Verein", [
+        ("Einstellungen/Finanzen", [
             ("vereinsportal.nutzen", eintrag("WISO MeinVerein", "vereinsportal:einstellungen")),
         ]),
     ]  # fmt: skip
@@ -86,6 +86,7 @@ MODUL = Modul(
          "Gedacht für Vorstand und Admin."),
     ),
     vorgaben={"Büro": ("vereinsportal.nutzen",)},
+    hilfe_teil="Finanzen",
     kapitel=(("vereinsportal", "Spendenbelege aus WISO MeinVerein",
               ("vereinsportal.nutzen",)),),
     menue=menue,

@@ -15,7 +15,7 @@
   {% else %}
   <div id="vorschau">
   {% for f in vorschau.fehler %}{% if forloop.first %}<div class="meldung warnung"><p>Diese Zeilen werden nicht eingelesen:</p><ul>{% endif %}<li>{{ f }}</li>{% if forloop.last %}</ul></div>{% endif %}{% endfor %}
-  {% if vorschau.unbekannte_kategorien %}<p class="meldung warnung">Diese Kategorien gibt es in bintafeln nicht; die Buchungen kommen ohne Kategorie: {{ vorschau.unbekannte_kategorien|join:", " }}. Kategorien legen Sie unter „Einstellungen → Verein → Kategorien der Kontoumsätze“ an.</p>{% endif %}
+  {% if vorschau.unbekannte_kategorien %}<p class="meldung warnung">Diese Kategorien gibt es in bintafeln nicht; die Buchungen kommen ohne Kategorie: {{ vorschau.unbekannte_kategorien|join:", " }}. Kategorien legen Sie unter „Einstellungen → Finanzen → Kategorien der Kontoumsätze“ an.</p>{% endif %}
   {% if vorschau.anzahl %}
   <p><strong>{{ vorschau.anzahl }} Buchungen</strong>, zusammen {{ vorschau.summe|floatformat:2 }} €{% if vorschau.anzahl > 50 %} (hier die ersten 50){% endif %}.</p>
   <div class="tabelle-rahmen">

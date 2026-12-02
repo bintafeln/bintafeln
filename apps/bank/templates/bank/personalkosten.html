@@ -9,7 +9,7 @@
       <select name="jahr" id="jahr" onchange="this.form.submit()">{% for j in jahre %}<option value="{{ j }}"{% if j == jahr %} selected{% endif %}>{{ j }}</option>{% endfor %}</select></div>
   </form>
   <p class="hinweis">Die Beträge aus den Kontoumsätzen, die einer Person zugeordnet sind ({% for k in kategorien %}{{ k.name }}{% if not forloop.last %}, {% endif %}{% empty %}keine Kategorie dafür angekreuzt{% endfor %}), nach dem Tag der Buchung.
-    Rückzahlungen mindern die Summe. Zuordnen: unter Verein → Finanzen → Kontoumsätze bei einem Umsatz dieser
+    Rückzahlungen mindern die Summe. Zuordnen: unter Finanzen → Konten → Kontoumsätze bei einem Umsatz dieser
     Kategorien „Personen zuordnen“.</p>
   {% if daten.zeilen %}
   <div class="tabelle-rahmen">

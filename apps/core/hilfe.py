@@ -23,6 +23,7 @@ EINLASS = "Einlass und Kasse"
 KUNDEN = "Kunden"
 ANTRAEGE = "Anträge"
 ADRESSEN = "Adressen und Verein"
+FINANZEN = "Finanzen"
 TEAM = "Team (Ehrenamtliche und Angestellte)"
 VERWALTUNG = "Einstellungen und Verwaltung"
 
@@ -72,8 +73,8 @@ KAPITEL = [
             ("mitglieder.sehen", "einstellungen.mitglieder")),
     Kapitel("serienbriefe", "Serienbriefe und Serien-E-Mails", ADRESSEN,
             ("serienbriefe.erstellen",)),
-    Kapitel("spenden", "Spenden erfassen", ADRESSEN, ("spenden.sehen", "spenden.erfassen")),
-    Kapitel("zuwendungsbestaetigungen", "Zuwendungsbestätigungen (Spendenquittungen)", ADRESSEN,
+    Kapitel("spenden", "Spenden erfassen", FINANZEN, ("spenden.sehen", "spenden.erfassen")),
+    Kapitel("zuwendungsbestaetigungen", "Zuwendungsbestätigungen (Spendenquittungen)", FINANZEN,
             ("spenden.bestaetigen", "einstellungen.spenden")),
     Kapitel("statistik", "Statistik", VERWALTUNG, ("statistik.sehen",)),
     Kapitel("arbeitszeit", "Meine Arbeitszeit (Stempeln)", TEAM),
@@ -107,7 +108,8 @@ def _modul_kapitel() -> dict[str, list[Kapitel]]:
     """Kapitel der zuschaltbaren Module (ADR 0049) je Modul; Vorlagen liegen in der App."""
     from apps.core import module
 
-    return {m.kennung: [Kapitel(k, titel, MODULE, rechte) for k, titel, rechte in m.kapitel]
+    return {m.kennung: [Kapitel(k, titel, m.hilfe_teil or MODULE, rechte)
+                        for k, titel, rechte in m.kapitel]
             for m in module.alle()}  # fmt: skip
 
 

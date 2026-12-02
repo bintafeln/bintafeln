@@ -30,7 +30,7 @@
   {% if kopf.verlauf %}
   <h2 class="konto-verlauf-titel">{{ kopf.titel }} <small class="leise">{{ kopf.von|date:"d.m.Y" }} bis {{ kopf.bis|date:"d.m.Y" }}</small></h2>
   <figure class="diagramm-rahmen" id="bank-verlauf">{{ kopf.verlauf }}</figure>
-  {% if kopf.nur_eingaenge %}<p class="hinweis">Es werden nur Eingänge gespeichert; der Verlauf zeigt deshalb die Ausgaben nicht. Für den echten Verlauf unter Einstellungen → Verein → Kontoumsätze den Haken „Nur Eingänge speichern“ entfernen und den Zeitraum neu abrufen.</p>{% endif %}
+  {% if kopf.nur_eingaenge %}<p class="hinweis">Es werden nur Eingänge gespeichert; der Verlauf zeigt deshalb die Ausgaben nicht. Für den echten Verlauf unter Einstellungen → Finanzen → Kontoumsätze den Haken „Nur Eingänge speichern“ entfernen und den Zeitraum neu abrufen.</p>{% endif %}
   {% endif %}
   {% endif %}
   {% if darf_spende %}

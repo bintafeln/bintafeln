@@ -487,7 +487,7 @@ def finanzexport_einlesen(datei, von: str) -> Ergebnis:
         raise EinleseFehler(
             f"Alle {len(gelesen)} Belege nennen denselben Spender – das ist vermutlich die "
             "Anschrift des Vereins selbst, nicht die der Spender. Nichts wurde eingelesen. Bitte "
-            "unter „Einstellungen → Verein → WISO MeinVerein“ den „Namen des Vereins im Absender "
+            "unter „Einstellungen → Finanzen → WISO MeinVerein“ den „Namen des Vereins im Absender "
             "der Belege“ genau so eintragen, wie er auf einem Beleg in der kleinen Zeile über "
             "der Anschrift steht."
         )

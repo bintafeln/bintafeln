@@ -5,7 +5,7 @@
 <section class="karte breit">
   <p><a class="zurueck-knopf" href="{% url 'bank:lastschriften' %}">← Lastschriften</a></p>
   <h1>Neue Lastschriften</h1>
-  {% if not glaeubiger %}<p class="meldung warnung">Es fehlt die Gläubiger-Identifikationsnummer der Tafel. Bitte unter Einstellungen → Verein → Kontoumsätze eintragen.</p>{% endif %}
+  {% if not glaeubiger %}<p class="meldung warnung">Es fehlt die Gläubiger-Identifikationsnummer der Tafel. Bitte unter Einstellungen → Finanzen → Kontoumsätze eintragen.</p>{% endif %}
   <form method="get" class="filter-kompakt">
     <div class="filter-feld"><label for="faellig">Fällig am</label>
       <input type="date" name="faellig" id="faellig" value="{{ faellig|date:'Y-m-d' }}" onchange="this.form.submit()"></div>

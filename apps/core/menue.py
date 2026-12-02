@@ -10,7 +10,9 @@ from django.urls import reverse
 from apps.datenimport.ziele import ZIELE
 from apps.konten import rollen
 
-VEREIN_FOLGE = ("Mitglieder", "Spenden", "Finanzen", "Adressen", "Serienbriefe", "Team")
+VEREIN_FOLGE = ("Mitglieder", "Adressen", "Serienbriefe", "Team")
+# Alles, was mit Geld zu tun hat, steht im eigenen Hauptbereich „Finanzen“ (ADR 0208)
+FINANZEN_FOLGE = ("Konten", "Spenden")
 
 
 def _eintrag(titel, name, *args, extern=False, genau=False):
@@ -61,12 +63,12 @@ def menue(request) -> list[dict]:
         # „Anträge und Warteliste“ ist ein eigener Hauptbereich (direkt unter „Kunden“); sein
         # Abzeichen zeigt nur die Zahl der aktuellen Anträge, nicht zusätzlich die Abgleich-Fälle.
         "Anträge und Warteliste": {"": []},
-        "Verein": {"Mitglieder": [], "Spenden": [], "Adressen": [], "Serienbriefe": [],
-                   "Team": []},
+        "Verein": {"Mitglieder": [], "Adressen": [], "Serienbriefe": [], "Team": []},
+        "Finanzen": {"Konten": [], "Spenden": []},
         "Auswertungen": {"": []},
     }  # fmt: skip
     # Bereiche, deren Abschnitte sich einzeln auf- und zuklappen (viele Einträge)
-    aufklappbar = {"Verein"}
+    aufklappbar = {"Verein", "Finanzen"}
 
     def dazu(ziel, eintraege, vorn=False):
         titel, _, abschnitt = ziel.partition("/")
@@ -187,7 +189,7 @@ def menue(request) -> list[dict]:
         ("mitglieder.sehen", mitglieder),
         ("mitglieder.bearbeiten", _eintrag("Neues Mitglied", "mitglieder:neu")),
     ])  # fmt: skip
-    dazu("Verein/Spenden", [
+    dazu("Finanzen/Spenden", [
         ("spenden.sehen", _eintrag("Spendenliste", "spenden:liste", genau=True)),
         ("spenden.sehen", _eintrag("Spendenentwicklung", "spenden:entwicklung")),
         ("spenden.erfassen", _eintrag("Spende erfassen", "spenden:neu")),
@@ -231,9 +233,10 @@ def menue(request) -> list[dict]:
     dazu("Verein/Team", team)
     # Feste Reihenfolge der Abschnitte unter „Verein“ – auch für die, die ein Modul mitbringt
     # (z. B. „Finanzen“); Unbekanntes steht dahinter.
-    verein = inhalt["Verein"]
-    folge = [a for a in VEREIN_FOLGE if a in verein] + [a for a in verein if a not in VEREIN_FOLGE]
-    inhalt["Verein"] = {a: verein[a] for a in folge}
+    for bereich, fest in (("Verein", VEREIN_FOLGE), ("Finanzen", FINANZEN_FOLGE)):
+        teile = inhalt[bereich]
+        folge = [a for a in fest if a in teile] + [a for a in teile if a not in fest]
+        inhalt[bereich] = {a: teile[a] for a in folge}
     dazu("Auswertungen", [
         ("statistik.sehen", _eintrag("Statistik", "statistik:uebersicht", genau=True)),
         ("statistik.sehen", _eintrag("Verbandsstatistik", "statistik:verband")),
@@ -307,6 +310,8 @@ def menue(request) -> list[dict]:
         "Verein": [
             ("einstellungen.listen", _eintrag("Adresskategorien", *_liste("adresskategorien"))),
             ("einstellungen.mitglieder", _eintrag("Mitglieder", "mitglieder:einstellungen")),
+        ],
+        "Finanzen": [
             ("einstellungen.spenden",
              _eintrag("Spenden und Zuwendungsbestätigungen", "spenden:einstellungen")),
         ],
