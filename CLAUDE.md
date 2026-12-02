@@ -290,7 +290,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
 - Einstellungsseiten speichern sofort: Formular mit `data-autosave` (`static/js/autosave.js`,
   ADR 0076); die Ansicht leitet nach Erfolg weiter und zeigt Fehler wie gewohnt am Feld.
   Ebenso Seiten, die einen vorhandenen Datensatz bearbeiten (ADR 0145): `data-autosave` nur mit
-  `pk`, beim Neuanlegen bleibt der Knopf und heißt „Anlegen“; Felder, die halb getippt Schaden
+  `pk`, beim Neuanlegen bleibt der Knopf und heißt „Anlegen“ (Ausnahme neue Adresse:
+  `data-autosave-neu="Hinweistext"` – der Datensatz entsteht mit dem ersten gültigen Speichern, die
+  Ansicht leitet bei `X-Requested-With` auf die Bearbeiten-Seite, die Seite bleibt stehen); Felder, die halb getippt Schaden
   anrichten (Kundennummer), bekommen `data-autosave-spaet`; ändert das Speichern die Adresse der
   Seite, `data-autosave-folgen`. Knöpfe mit eigener Aktion und Löschen bleiben Knöpfe;
   stehen sie im selben Formular (Vorschau), bekommt der Speichern-Knopf `data-autosave-knopf`.

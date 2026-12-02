@@ -54,3 +54,13 @@ Dasselbe Skript wie bei den Einstellungen; Prüfung, Rechte, Historie und Änder
 unverändert über die bestehenden Ansichten. Folgen: Es gibt kein „Abbrechen“ mehr, und Historie
 und Änderungsprotokoll bekommen je geändertem Feld einen Eintrag statt einem je Speichern – der
 vorherige Wert bleibt dort nachlesbar.
+
+## Nachtrag: neue Adresse speichert sofort
+
+Auch „Neue Adresse“ hat keinen Knopf mehr (`data-autosave-neu`): Die Adresse entsteht mit dem
+ersten gültigen Speichern, also sobald der Name steht. Die Ansicht leitet dann auf die
+Bearbeiten-Seite; das Skript übernimmt deren Adresse, ohne neu zu laden, und speichert jede weitere
+Eingabe in dieselbe Adresse. Fehlende Angaben davor sind kein Fehler, sondern ein Hinweis am Feld.
+Folge: Wer eine Adresse nur beginnt, hat sie angelegt und löscht sie gegebenenfalls wieder (Papierkorb).
+„Neues Mitglied“ (dieselbe Seite mit Mitgliedschaft) und andere Seiten zum Neuanlegen behalten
+ihren Knopf.
