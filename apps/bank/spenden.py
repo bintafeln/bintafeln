@@ -387,15 +387,33 @@ def zweck_kurz(zweck: str) -> str:
     return text if len(text) <= 200 else text[:199] + "…"
 
 
-def _abschliessen(umsatz: Umsatz, spende: Spende, wer: str) -> None:
+def email_eintragen(umsatz: Umsatz, adresse: Adresse, wer: str) -> bool:
+    """Trägt die E-Mail-Adresse, die der Zahlungsdienst zur Zahlung mitliefert (PayPal), beim
+    Spender ein – nur wenn dort noch keine steht. Eine vorhandene wird nie überschrieben, und eine
+    Adresse aus dem Verwendungszweck bleibt ein Vorschlag (die schreibt irgendwer hinein). Die
+    Einwilligung, per E-Mail angeschrieben zu werden, setzt das nicht."""
+    email = email_im_text(umsatz.email)
+    if not email or email != umsatz.email.strip().lower() or adresse.email:
+        return False
+    adresse.email = email
+    adresse.geaendert_am, adresse.geaendert_von = timezone.now(), wer[:150]
+    adresse.save()
+    return True
+
+
+def _abschliessen(umsatz: Umsatz, spende: Spende, wer: str, email: bool = True) -> None:
     umsatz.stand, umsatz.spende = Umsatz.Stand.SPENDE, spende
     umsatz.bearbeitet_von, umsatz.bearbeitet_am = wer[:150], timezone.now()
     umsatz.save(update_fields=["stand", "spende", "bearbeitet_von", "bearbeitet_am"])
+    if email:
+        email_eintragen(umsatz, spende.adresse, wer)
 
 
 @transaction.atomic
-def uebernehmen(umsatz: Umsatz, adresse: Adresse, wer: str) -> Spende:
-    """Legt aus dem Umsatz eine Geldspende an."""
+def uebernehmen(umsatz: Umsatz, adresse: Adresse, wer: str, email: bool = True) -> Spende:
+    """Legt aus dem Umsatz eine Geldspende an. ``email=False``: die E-Mail-Adresse des
+    Zahlungsdienstes nicht eintragen (der Spender wurde eben von Hand angelegt – was dort im
+    Feld E-Mail steht oder fehlt, gilt)."""
     umsatz = Umsatz.objects.select_for_update().get(pk=umsatz.pk)
     _pruefen(umsatz)
     spende = Spende.objects.create(
@@ -403,7 +421,7 @@ def uebernehmen(umsatz: Umsatz, adresse: Adresse, wer: str) -> Spende:
         zahlungsweg=ZAHLUNGSWEG, zweck=zweck_kurz(umsatz.zweck),
         eingetragen_von=wer[:150],
     )  # fmt: skip
-    _abschliessen(umsatz, spende, wer)
+    _abschliessen(umsatz, spende, wer, email)
     return spende
 
 

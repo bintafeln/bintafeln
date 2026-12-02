@@ -42,3 +42,9 @@ PayPal-Buchung beim nächsten Abruf verdoppelt. Bei schon vorhandenen Umsätzen 
 Abruf die Adresse nach. Die E-Mail-Adresse ist eine Personenangabe wie Name und IBAN am Umsatz und
 wird mit ihm nach derselben Frist gelöscht.
 
+Beim Übernehmen als Spende (einzeln, „Eindeutige Spenden“, „Spenden auswählen“, Zuordnen zu einer
+vorhandenen Spende) trägt `spenden.email_eintragen()` diese Adresse beim Spender ein, wenn dort
+noch keine steht. Eine vorhandene wird nie überschrieben; eine Adresse aus dem Verwendungszweck
+bleibt ein Vorschlag im Formular, weil sie jeder hineinschreiben kann. Wird der Spender gerade von
+Hand angelegt, gilt das Formular. Die Einwilligung in E-Mails setzt das Eintragen nicht.
+
