@@ -90,9 +90,10 @@ def seiten(inhalt: bytes) -> list[dict] | None:
 
 
 def frei_erlaubt(benutzer) -> bool:
-    """Ob das Konto das PDF auch an eine frei eingegebene Adresse schicken darf: persönliche
-    Konten ja, Konten einer Ausgabestelle (gemeinsam genutzte Geräte) nur an die Auswahl."""
-    return not getattr(benutzer, "stelle_id", None)
+    """Ob das Konto das PDF auch an eine frei eingegebene Adresse schicken darf: jedes angemeldete
+    Konto, auch das einer Ausgabestelle (so schicken sich die Ausgabestellen ihre Listen zu). Jede
+    Mail steht im Mail-Archiv mit dem Konto, das sie verschickt hat."""
+    return bool(getattr(benutzer, "is_authenticated", False))
 
 
 def empfaenger(request) -> list[tuple[str, str]]:
