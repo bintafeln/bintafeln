@@ -1145,8 +1145,13 @@ def spende(request, pk):
                     [] if "trotzdem" in request.POST else bankspenden.aehnliche(eintrag, gewaehlt)
                 )
                 if not doppelt:
-                    bankspenden.uebernehmen(eintrag, gewaehlt, _wer(request))
-                    messages.success(request, f"Als Spende von {gewaehlt.name} übernommen.")
+                    hatte_email = bool(gewaehlt.email)
+                    bankspenden.uebernehmen(eintrag, gewaehlt, _wer(request),
+                                            email=aktion != "neu")  # fmt: skip
+                    text = f"Als Spende von {gewaehlt.name} übernommen."
+                    if gewaehlt.email and not hatte_email and aktion != "neu":
+                        text += f" Die E-Mail-Adresse {gewaehlt.email} steht jetzt im Adressbuch."
+                    messages.success(request, text)
                     return redirect("bank:umsaetze")
         except BankFehler as fehler:
             messages.error(request, str(fehler))

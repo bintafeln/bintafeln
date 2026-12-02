@@ -768,6 +768,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Tests gegen ein nachgebautes PayPal in `tests/test_bank_dienst.py`.
   Die E-Mail-Adresse der zahlenden Person kommt als eigene Angabe (`Umsatz.email`, nie im Zweck –
   an ihm wird ein Umsatz wiedererkannt); Vorschlag für neue Spender über `spenden.email_vorschlag()`.
+  Beim Übernehmen trägt `spenden.email_eintragen()` sie beim Spender ein, wenn dort keine steht –
+  nie überschreiben, nie aus dem Verwendungszweck.
   PayPal-Gebühren (ADR 0209): eigene Buchung (für den Kontostand), aber an der Zahlung
   (`Umsatz.gebuehr_zu`) und von selbst in der Kategorie mit `Kategorie.kennung = paypal_gebuehr` –
   nur über `apps/bank/gebuehren.py` (`zuordnen()` nach jedem Abruf); die Liste zeigt sie bei der
