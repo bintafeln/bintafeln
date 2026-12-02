@@ -2,6 +2,7 @@ from django.urls import path
 
 from apps.core import (
     views,
+    views_anleitung,
     views_app,
     views_datensicherung,
     views_druck,
@@ -88,6 +89,15 @@ urlpatterns = [
         name="sicherungsauftrag_loeschen",
     ),
     path("sicherungen/<int:pk>/jetzt/", views_sicherung.jetzt, name="sicherung_jetzt"),
+    path("anleitung/", views_anleitung.uebersicht, name="anleitung"),
+    path("anleitung/pdf/", views_anleitung.als_pdf, name="anleitung_pdf"),
+    path("anleitung/notiz/", views_anleitung.notiz, name="anleitung_notiz_neu"),
+    path("anleitung/notiz/<int:pk>/", views_anleitung.notiz, name="anleitung_notiz"),
+    path(
+        "anleitung/notiz/<int:pk>/loeschen/",
+        views_anleitung.notiz_loeschen,
+        name="anleitung_notiz_loeschen",
+    ),
     path("druckansicht/senden/", views_druck.senden, name="druck_senden"),
     path("druckansicht/vorschau/", views_druck.vorschau, name="druck_vorschau"),
     path("druckansicht/umschalten/", views_druck.umschalten, name="druck_umschalten"),

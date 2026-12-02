@@ -170,6 +170,11 @@ KATALOG = [
           "Archiv aller Mails, die das Programm verschickt hat – mit Empfängern und Inhalt. "
           "Jeder Abruf einer Mail wird protokolliert."),
     Recht("system.status", EINSTELLUNGEN, "Sicherungsstand und Version sehen"),
+    Recht("system.anleitung", EINSTELLUNGEN, "Betriebsanleitung und Übergabe-Notizen lesen",
+          "Die Anleitung für die Betreuung der Installation als PDF, mit den Angaben zu dieser "
+          "Installation und den Übergabe-Notizen der Tafel. Für Admins und z. B. den Vorstand."),
+    Recht("system.uebergabe", EINSTELLUNGEN, "Übergabe-Notizen pflegen",
+          "Die Notizen für eine Nachfolge anlegen, ändern und löschen. Zusätzlich zum Lesen."),
     Recht("system.update", EINSTELLUNGEN, "Programm aktualisieren (Update starten)",
           "Neue oder ältere Version einspielen. Vorher wird gesichert."),
     Recht("system.sicherung", EINSTELLUNGEN, "Sicherungen starten, Sicherungsaufträge einstellen",

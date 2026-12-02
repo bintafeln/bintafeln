@@ -252,6 +252,13 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `lesen()`, `vorschau()`, `zuruecklesen(ersetzen=False)` löscht nie; ADR 0037). Neue Modelle
   landen automatisch im passenden Bereich (`modelle()`); vorübergehende Daten in `AUSGENOMMEN`.
   Signale auf `post_save` müssen `raw` beachten.
+- Betriebsanleitung für die Betreuung und Übergabe einer Installation (ADR 0213):
+  `docs/betriebsanleitung.md` (Teil A, einfache Auszeichnung: „# Kapitel“, Absätze, „- “, „1. “,
+  vier Leerzeichen = Befehl) – **bei Änderungen an Installation, Betrieb, Sicherung, Update, Bank,
+  Home Assistant oder den Menüwegen im selben PR mitpflegen**. PDF über `apps/core/anleitung.py`
+  (`pdf()`), Teil B (diese Installation) aus `installation()` und dem Hook `Modul.anleitung` – nie
+  Passwörter, PINs, Schlüssel, Anmeldenamen; Teil C `UebergabeNotiz` (Text verschlüsselt). Rechte
+  `system.anleitung` (lesen) und `system.uebergabe` (pflegen).
 - Handbuch im Programm (ADR 0038): Kapitel in `apps/core/hilfe.py` (mit Rechten) und
   `templates/hilfe/<kennung>.html`. **Neue oder geänderte Funktionen aktualisieren das passende
   Kapitel im selben PR** (wie README); `tests/test_hilfe.py` prüft Vollständigkeit.
@@ -304,7 +311,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   klickt: „Einstellungen → Verein → Adresskategorien“, nie „Einstellungen → Adresskategorien“
   (derselbe Test prüft Vorlagen, Handbuch und Meldungen gegen das Menü); auch das laufende Verwalten der Ausgabe (Sonderaktionen,
   Korrekturwünsche, Post an Ausgabestellen) steht unter „Einstellungen → Ausgabe“, nicht unter „Ausgabestelle“; Fahrdienst und Dienstplan unter „Dienstpläne“.
-  Ein Modul kann einen eigenen Hauptbereich mitbringen (er steht nach den Dienstplänen): „Touren“
+  Ein Modul kann einen eigenen Hauptbereich mitbringen (er steht nach den Dienstplänen; mit
+  `Modul.menue_unten` unter „Einstellungen“, so „Tickets“): „Touren“
   mit allem zur Tourenplanung, auch „Einrichten“ (Warengruppen, Fahrzeuge, Zentrale – Recht
   `touren.planen`, `views_lieferscheine.einrichten`); unter „Einstellungen → Touren“ steht nur, was
   der Admin entscheidet (Mailversand, Kartenschlüssel, ECO, Aufbewahrung).

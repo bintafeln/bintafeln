@@ -118,9 +118,15 @@ class Modul:
     # Abschnitt auf der Seite einer Person unter „Verträge & Zeiten“: personal_seite(request,
     # person, jahr) -> HTML oder "" (nur bei eingeschaltetem Modul; Rechte prüft das Modul)
     personal_seite: Callable | None = None
+    # Teil B der Betriebsanleitung (ADR 0213): anleitung(request) -> [(Überschrift, [(Angabe,
+    # Wert)])] – was in dieser Installation eingerichtet ist, nie Passwörter, PINs oder Schlüssel
+    anleitung: Callable | None = None
     # Abschnitt auf der Seite einer Spende: spende_seite(request, spende) -> HTML oder "" (nur
     # bei eingeschaltetem Modul; Rechte prüft das Modul)
     spende_seite: Callable | None = None
+    # Eigene Hauptbereiche des Menüs, die unter „Einstellungen“ stehen statt nach den
+    # Dienstplänen (z. B. „Tickets“: gehört zu keinem Arbeitsbereich)
+    menue_unten: tuple[str, ...] = ()
     # Eigene Einsätze auf der gemeinsamen Seite „Meine Einsätze“ (Dienstpläne): einsaetze_recht
     # ist das Recht, mit dem die Seite im Menü steht; meine_einsaetze(request) -> HTML (ein
     # <section class="karte"> mit <h2>) oder "".
