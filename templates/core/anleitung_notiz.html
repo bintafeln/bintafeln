@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titel %}Übergabe-Notiz{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a class="zurueck-knopf" href="{% url 'core:anleitung' %}#notizen">← Betriebsanleitung und Übergabe</a></p>
+  <h1>{% if notiz.pk %}Übergabe-Notiz ändern{% else %}Neue Übergabe-Notiz{% endif %}</h1>
+  <p class="meldung warnung"><strong>Keine Passwörter, PINs oder Schlüssel eintragen.</strong> Schreiben Sie nur, wo sie liegen und wer sie hat – zum Beispiel „Sicherungsschlüssel: ausgedruckt im Tresor des Büros, zweites Exemplar bei der Kassenwartin“.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <div class="aktionsleiste">
+      <button type="submit" class="knopf">{% if notiz.pk %}Speichern{% else %}Anlegen{% endif %}</button>
+      <a class="knopf knopf-abbrechen" href="{% url 'core:anleitung' %}#notizen">Abbrechen</a>
+    </div>
+  </form>
+  {% if notiz.pk %}
+  <form method="post" action="{% url 'core:anleitung_notiz_loeschen' notiz.pk %}" class="abseits" onsubmit="return confirm('Diese Übergabe-Notiz in den Papierkorb legen?')">
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">In den Papierkorb</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

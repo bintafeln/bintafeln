@@ -1,0 +1,298 @@
+# Für wen diese Anleitung ist
+
+Diese Anleitung ist für die Person geschrieben, die eine bintafeln-Installation betreut oder eines Tages übernimmt – auch dann, wenn sie bisher nichts damit zu tun hatte. Sie erklärt, woraus die Installation besteht, wie man sie einrichtet, sichert, aktualisiert und was zu tun ist, wenn etwas nicht geht.
+
+Wie man mit dem Programm arbeitet (Einlass, Kunden, Spenden und so weiter), steht nicht hier, sondern im Handbuch im Programm unter „Hilfe“. Dort sieht jede Person nur die Kapitel zu dem, was sie darf.
+
+Die Anleitung hat drei Teile:
+
+- **Teil A** gilt für jede Tafel. Er wird mit jedem Update des Programms mitgepflegt.
+- **Teil B** nennt, was in dieser Installation eingerichtet ist. bintafeln trägt ihn beim Erzeugen des PDFs selbst zusammen.
+- **Teil C** sind die Übergabe-Notizen der Tafel: was nur die Tafel selbst wissen kann.
+
+**Passwörter, PINs und Schlüssel stehen in keinem der drei Teile.** Sie gehören in einen Passwortmanager oder in einen Tresor. Wo sie liegen, sollte in den Übergabe-Notizen stehen – nicht, wie sie lauten.
+
+# Woraus eine Installation besteht
+
+bintafeln läuft auf einem eigenen Server der Tafel, meist einem kleinen gemieteten Server mit dem Betriebssystem Debian 13. Auf dem Server laufen mehrere Dienste nebeneinander, die Docker startet und überwacht:
+
+- **app**: das Programm selbst.
+- **db**: die Datenbank (PostgreSQL) mit allen Daten.
+- **proxy**: nimmt die Anfragen aus dem Internet an und sorgt für die verschlüsselte Verbindung (https). Das Zertifikat holt und erneuert er selbst.
+- **backup**: schreibt die verschlüsselten Sicherungen.
+- **updater**: spielt Updates ein, wenn jemand es in der Oberfläche auslöst.
+- **bank** (nur wenn eingeschaltet): holt Kontoumsätze bei der Bank und bei PayPal ab.
+- **abruf** (nur wenn eingeschaltet): holt Spendenbelege aus WISO MeinVerein ab.
+
+Alles liegt in einem Ordner auf dem Server, üblicherweise `/opt/bintafeln`. Die wichtigsten Dinge darin:
+
+- `.env`: die Einstellungen dieser Installation (Domain, Zeitzone, zufällige Schlüssel). Diese Datei gibt es nur auf dem Server; sie ist geheim.
+- `sicherungen/`: die verschlüsselten Sicherungen.
+- `betrieb`: das Werkzeug für alle Arbeiten auf dem Server (siehe „Arbeiten auf dem Server“).
+
+Der Quelltext ist frei und öffentlich: https://github.com/bintafeln/bintafeln. Dort steht auch die ausführliche technische Beschreibung (Datei README).
+
+# Was man für die Übernahme braucht
+
+Wer die Installation übernimmt, braucht Zugang zu diesen Dingen. Die Übergabe-Liste am Ende dieser Anleitung hilft beim Abhaken.
+
+- **Server beim Hoster**: Kundenkonto beim Hoster (Vertrag, Rechnungen, Neustart im Notfall) und die Anmeldung auf dem Server selbst (SSH).
+- **Domain**: Wo die Domain verwaltet wird und wer dort Zugang hat. Die Domain muss auf die IP-Adresse des Servers zeigen.
+- **Admin-Konto in bintafeln**: mindestens zwei Personen sollten Admin sein, damit bei Ausfall einer Person niemand ausgesperrt ist.
+- **Der private Sicherungsschlüssel**: eine Zeile, die mit `AGE-SECRET-KEY-` beginnt. Ohne sie lässt sich keine Sicherung öffnen. Sie liegt nicht auf dem Server.
+- **Die Datei `.env`** des Servers als Kopie an einem sicheren Ort.
+- **Mailpostfach der Tafel**, über das bintafeln Mails verschickt (Anbieter und Zugang).
+- **Je nach Nutzung**: Online-Banking-Zugang der Person, die Kontoumsätze abruft; PayPal-Konto der Tafel; Zugang zu WISO MeinVerein; Zugang zu Home Assistant.
+
+Wichtig zu verstehen: Bankzugang, PayPal-Zugang und die Anmeldung bei WISO MeinVerein sind **persönlich**. Sie gehören zu dem Konto der Person, die sie eingetragen hat. Niemand sonst sieht oder benutzt sie, auch kein Admin. Scheidet die Person aus, richtet die Nachfolge ihren eigenen Zugang ein; schon abgeholte Umsätze und Belege bleiben.
+
+# Arbeiten auf dem Server
+
+Die meisten Aufgaben gehen in der Oberfläche von bintafeln. Für wenige braucht man die Konsole des Servers. Man meldet sich vom eigenen Rechner aus an:
+
+    ssh benutzer@adresse-des-servers
+
+und wechselt in den Ordner der Installation:
+
+    cd /opt/bintafeln
+
+Dort erledigt das Werkzeug `./betrieb` alles Nötige. Wo ein Befehl „keine Berechtigung“ meldet, `sudo` davorsetzen.
+
+    ./betrieb status                  Dienste, Version, letzte Sicherung
+    ./betrieb update                  sichern, neue Version holen, neu starten
+    ./betrieb sichern                 sofort sichern
+    ./betrieb schluessel              Schlüsselpaar für die Sicherungen erzeugen
+    ./betrieb wiederherstellen NAME   eine Sicherung zurückspielen
+    ./betrieb bank                    den Bank-Dienst einschalten
+
+Zum Nachsehen bei Störungen:
+
+    docker compose ps                 laufen alle Dienste?
+    docker compose logs -f app        Protokoll des Programms
+    docker compose logs backup        Protokoll der Sicherungen
+
+# Neu installieren
+
+Auf einem frischen Server mit Debian 13 genügt eine Zeile:
+
+    curl -fsSL https://raw.githubusercontent.com/bintafeln/bintafeln/main/installieren.sh | sudo bash
+
+Das Skript prüft den Server (Arbeitsspeicher, Plattenplatz, freie Ports 80 und 443, zeigt die Domain schon auf den Server?), installiert Docker, legt die `.env` mit zufälligen Schlüsseln an, fragt nach Domain und Zeitzone, startet alles und nennt am Ende die Adresse für den Browser. Ein zweiter Aufruf macht dort weiter, wo der erste aufgehört hat; überschrieben wird nichts.
+
+Voraussetzungen:
+
+- Server mit mindestens 2 GB Arbeitsspeicher und 5 GB freiem Plattenplatz. Bei nur 2 GB zusätzlich eine Swap-Datei einrichten; wie, steht in der README unter „Servergröße und Swap“.
+- Eine Domain, die auf die IP-Adresse des Servers zeigt. Ohne Domain läuft bintafeln nur unverschlüsselt über die IP-Adresse – das ist zum Ausprobieren gedacht, nicht für echte Daten.
+- Die Ports 80 und 443 müssen von außen erreichbar sein (Firewall des Hosters beachten).
+
+Einen gemieteten Server sollte man vorher absichern: eigener Benutzer statt `root`, Anmeldung nur mit SSH-Schlüssel, Firewall, automatische Sicherheitsupdates. Die einzelnen Schritte stehen in der README unter „Umzug auf einen eigenen Server“.
+
+# Erste Einrichtung in der Oberfläche
+
+Nach der Installation öffnet man die genannte Adresse im Browser. Die Einrichtungsseite erscheint von selbst.
+
+1. **Name der Tafel und erstes Admin-Konto** eintragen.
+2. **Zwei-Faktor-Anmeldung** einrichten: bintafeln zeigt einen QR-Code, den man mit einer Authenticator-App auf dem Handy einliest. Die Notfallcodes ausdrucken und sicher aufbewahren – sie helfen, wenn das Handy verloren geht.
+3. **Tafel und Module**: Einstellungen → Tafel → Tafel und Module. Anschrift, Logo, Farbe und welche zusätzlichen Module die Tafel nutzt.
+4. **E-Mail**: Einstellungen → Tafel → E-Mail. Den Mailserver der Tafel eintragen (Server zum Senden, „SMTP“), dann „Verbindung prüfen“ und eine Testmail senden. Ohne Mailserver gibt es keine Einladungen per Mail und kein „Passwort vergessen?“.
+5. **Sicherung**: auf dem Server `./betrieb schluessel` ausführen (siehe „Sichern und Wiederherstellen“). Ohne diesen Schritt wird nicht gesichert.
+6. **Zweites Admin-Konto** für eine weitere Person anlegen.
+
+Solange noch Testdaten im Programm sind, lässt sich alles gefahrlos ausprobieren. Vor dem echten Start räumt Einstellungen → Systemsteuerung → Produktivstart (Testdaten löschen) auf.
+
+# Menschen, Rollen und Rechte
+
+Was eine Person im Programm sieht und darf, hängt allein an ihren **Rollen**. Eine Rolle ist eine Sammlung von Rechten.
+
+- **Rollen pflegen**: Einstellungen → Team → Rollen und Rechte. bintafeln bringt einige Rollen mit; die Tafel kann eigene anlegen (zum Beispiel „Vorstand“) und jeder Rolle einzeln Rechte geben. Die Rolle „Admin“ hat immer alle Rechte.
+- **Wer darf was?**: Einstellungen → Team → Wer darf was? zeigt umgekehrt je Recht, welche Rollen und Personen es haben. Gut zum Nachprüfen.
+- **Konten anlegen**: Verein → Team → Ehrenamtliche und Verein → Team → Angestellte. Die Person bekommt eine Einladung per Mail und setzt ihr Passwort selbst.
+- **Ausscheiden**: Konten werden nie gelöscht, nur gesperrt. Die Person bleibt als Adresse und in der Historie erhalten.
+- **Konten der Ausgabestellen**: Einstellungen → Ausgabe → Ausgabestellen-Konten. Das sind gemeinsame Konten für die Tablets einer Ausgabestelle, nicht für einzelne Personen.
+- **Anmeldung und Zwei-Faktor**: Einstellungen → Systemsteuerung → Anmeldung und Zwei-Faktor. Für welche Rollen der zweite Faktor Pflicht ist und nach wie vielen Fehlversuchen ein Konto vorübergehend gesperrt wird.
+
+Neue Rechte kommen mit Updates dazu und sind zunächst nur beim Admin. Nach einem Update mit neuen Funktionen lohnt ein Blick auf „Rollen und Rechte“.
+
+# Sichern und Wiederherstellen
+
+Die Sicherung ist das Wichtigste an der ganzen Installation. Sie besteht aus drei Dingen, und alle drei müssen außerhalb des Servers vorhanden sein:
+
+- die **Sicherungen** selbst (Ordner `sicherungen/`),
+- der **private Sicherungsschlüssel** (eine Zeile, beginnt mit `AGE-SECRET-KEY-`),
+- die Datei **`.env`**.
+
+Mit diesen drei Dingen lässt sich bintafeln auf jedem frischen Server wieder aufbauen. Fehlt der private Schlüssel, sind alle Sicherungen wertlos.
+
+**Einrichten (einmalig):**
+
+    ./betrieb schluessel
+
+Der Befehl zeigt den privaten Schlüssel einmal an. Er gehört in den Passwortmanager und ausgedruckt in den Tresor – am besten an zwei Orte, nie auf den Server.
+
+**Zeitplan**: Einstellungen → Systemsteuerung → Sicherungen. Dort stehen die Sicherungsaufträge (wann, wohin, wie viele Stände aufbewahrt werden) und der Knopf „Jetzt sichern“. Ziel kann auch eine angeschlossene Platte oder ein eingehängter Netzwerkspeicher sein.
+
+**Stand prüfen**: Die Startseite zeigt allen Admins, wann zuletzt gesichert wurde: bis 5 Tage grün, bis 10 Tage gelb, darüber rot. Eine rote Anzeige ist ein Notfall.
+
+**Außer Haus kopieren**: Eine Sicherung auf demselben Server schützt nicht vor dem Verlust des Servers. Den Ordner `sicherungen/` regelmäßig auf einen anderen Rechner kopieren. Weil die Dateien verschlüsselt sind, darf das auch fremder Speicher sein.
+
+**Wiederherstellen:**
+
+1. Den privaten Schlüssel in eine Datei auf dem Server schreiben, zum Beispiel `schluessel.txt`.
+2. Mit `./betrieb status` die gewünschte Sicherung heraussuchen.
+3. Zurückspielen und die Schlüsseldatei wieder löschen:
+
+    ./betrieb wiederherstellen 2026-01-31_023000 --schluessel schluessel.txt
+    rm schluessel.txt
+
+Das Werkzeug sichert vorher den aktuellen Stand und ersetzt dann Datenbank und Dateien vollständig.
+
+**Einmal im Jahr üben**: Eine Sicherung, die nie zurückgespielt wurde, ist eine Hoffnung. Am besten auf einem zweiten, kleinen Server ausprobieren (siehe „Umziehen“).
+
+Unabhängig davon gibt es Einstellungen → Systemsteuerung → Export und Zurücklesen: ein Export einzelner Bereiche mit eigenem Passwort, zum Beispiel um Daten in eine Testinstallation zu bringen. Er ersetzt die Sicherung nicht.
+
+# Umziehen auf einen anderen Server
+
+1. Auf dem alten Server frisch sichern: `./betrieb sichern`. Den Namen der Sicherung zeigt `./betrieb status`.
+2. Auf dem neuen Server bintafeln installieren (siehe „Neu installieren“).
+3. Den Ordner der Sicherung vom alten in den Ordner `sicherungen/` des neuen Servers kopieren.
+4. Mit dem privaten Schlüssel **der alten Installation** wiederherstellen (siehe oben).
+5. Auf dem neuen Server ein neues Schlüsselpaar erzeugen (`./betrieb schluessel`), den Zeitplan der Sicherungen einstellen und die Domain auf den neuen Server zeigen lassen.
+6. Zugänge, die an den Server gebunden sind, neu verbinden: Bankzugang und PayPal (siehe „Bank und PayPal“), bei Home Assistant ändert sich nur etwas, wenn sich die Adresse von bintafeln ändert.
+
+# Updates
+
+Neue Versionen erscheinen oft, manchmal mehrmals am Tag. Die Nummer folgt dem Kalender: `2026.12.3` ist die dritte Version im Dezember 2026.
+
+**Einspielen**: Einstellungen → Systemsteuerung → Update. Die Seite zeigt die installierte und die verfügbaren Versionen mit dem, was neu ist, und startet das Update auf Knopfdruck. Vorher wird gesichert. bintafeln ist dabei ein bis zwei Minuten nicht erreichbar.
+
+**Wie dringend?** Die Startseite warnt, wer aktualisieren darf:
+
+- **Sicherheitsupdate**: rot, sofort einspielen.
+- **Wichtige Korrektur**: gelb, wenn sie seit einer Woche bereitsteht.
+- **Neue Funktionen**: blau nach 30 Tagen.
+
+**Zurück auf eine ältere Version** geht auf derselben Seite. Was nur die neuere Version gespeichert hat, geht dabei verloren.
+
+**Wenn das Update hängt oder die Seite danach nicht kommt**: auf dem Server `./betrieb status` und `docker compose logs -f app` ansehen. Das Update lässt sich mit `./betrieb update` auf der Konsole wiederholen. Hilft das nicht, die vor dem Update angelegte Sicherung zurückspielen.
+
+Das Betriebssystem des Servers aktualisiert sich nicht mit. Dafür sind die automatischen Sicherheitsupdates von Debian zuständig; gelegentlich (etwa monatlich) von Hand `sudo apt update && sudo apt full-upgrade` ausführen und bei Bedarf neu starten.
+
+# Bank und PayPal
+
+Mit dem Modul „Kontoumsätze“ holt bintafeln die Umsätze der Tafelkonten ab, um Spenden daraus zu übernehmen und Ausgaben in Kategorien zu ordnen. bintafeln kann dabei nur lesen; einzige Ausnahme sind die Lastschriften, die ein eigenes Recht haben.
+
+**Einmalig einrichten:**
+
+1. Modul einschalten: Einstellungen → Tafel → Tafel und Module, „Kontoumsätze“.
+2. Bank-Dienst einschalten: Einstellungen → Finanzen → Kontoumsätze, Knopf „Bank-Dienst einrichten“ – oder auf dem Server `sudo ./betrieb bank`. Das dauert beim ersten Mal einige Minuten.
+3. Rechte vergeben: Wer abrufen soll, braucht „Eigenen Bankzugang einrichten und abrufen“; wer die Umsätze bearbeitet, „Kontoumsätze sehen und bearbeiten“.
+
+**Bankzugang einer Person (Online-Banking mit FinTS):**
+
+1. Mein Konto (oben rechts auf den Namen), Kachel „Bankzugang für Kontoumsätze“.
+2. Bankleitzahl, FinTS-Adresse der Bank, Anmeldename und PIN eintragen. Die FinTS-Adresse („FinTS-/HBCI-Adresse PIN/TAN“) nennt die Bank auf ihren Seiten oder am Telefon; sie beginnt mit https://.
+3. Das Freigabe-Verfahren mit der Banking-App wählen (pushTAN, SecureGo plus oder ähnlich). Die App bittet um eine Freigabe: erst dort freigeben, dann in bintafeln bestätigen.
+4. Die Konten der Tafel anhaken. Andere Konten, die über denselben Zugang laufen, speichert bintafeln nicht.
+
+Die PIN wird nur gespeichert, wenn die Person das anhakt, und dann verschlüsselt. Mit gespeicherter PIN lässt sich „Jede Nacht automatisch abrufen“ einschalten.
+
+**Alle etwa 90 Tage** verlangt die Bank eine neue Freigabe in der App. Der automatische Abruf ruht dann; die Person bekommt eine Nachricht, ruft einmal von Hand ab und gibt frei.
+
+**PayPal**: ebenfalls unter Mein Konto, „PayPal-Zugang einrichten“. Nötig sind „Client-ID“ und „Secret“ einer App, die man einmal auf developer.paypal.com unter „Apps & Credentials“ anlegt; in der App muss „Transaction Search“ eingeschaltet sein. Erst mit einer Sandbox-App testen, dann die Live-App eintragen. PayPal liefert neue Buchungen mit einigen Stunden Verzögerung.
+
+**Konto ohne Bank (Barkasse)**: Einstellungen → Finanzen → Konten ohne Bank. Buchungen trägt man von Hand ein; dazu gibt es Belege, Kassensturz und das Einlesen eines alten Kassenbuchs.
+
+**Arbeiten mit den Umsätzen**: Finanzen → Konten → Kontoumsätze. Alles Weitere steht im Handbuch im Kapitel „Kontoumsätze“.
+
+**Wenn der Abruf nicht geht**: Die Seite des Zugangs zeigt Schritt für Schritt, was passiert ist. Häufige Ursachen: Freigabe in der App nicht rechtzeitig gegeben, PIN geändert, Bank-Dienst nicht eingeschaltet. Bei „PayPal erlaubt dieser App den Abruf der Umsätze nicht“ fehlt „Transaction Search“ in der App.
+
+# WISO MeinVerein
+
+Für Tafeln, die Spendenbescheinigungen weiter in WISO MeinVerein ausstellen. Mit dem Modul liest bintafeln die Belege von dort in die Spendenliste ein.
+
+- **Von Hand**: Finanzen → Spenden → Aus WISO MeinVerein einlesen. Finanzexport (ZIP) und die Liste „Spender mit E-Mail“ hochladen. Welche Spalten der Export braucht, steht im Handbuch.
+- **Automatisch**: Dafür läuft der zusätzliche Dienst „abruf“ mit einem eigenen Browser. Er wird in der `.env` eingeschaltet; die Schritte stehen in der README unter „Spendenbelege aus WISO MeinVerein“. Die Adressen der Seiten stehen unter Einstellungen → Finanzen → WISO MeinVerein.
+- Die Anmeldung bei WISO MeinVerein ist persönlich und wird unter Mein Konto eingetragen. Den Code der Zwei-Faktor-Anmeldung gibt nur die Person ein, die den Abruf gestartet hat.
+
+Der automatische Abruf bedient die Seiten wie ein Mensch und kann scheitern, wenn der Anbieter sie ändert. Das Hochladen von Hand geht immer.
+
+# Home Assistant
+
+Mit dem Modul „Gebäude“ zeigt bintafeln ausgewählte Geräte aus Home Assistant: offene Fenster und Türen, Heizung, Licht, Stromverbrauch. Wer darf, stellt die Heizung und schaltet Licht.
+
+Die Verbindung geht immer von Home Assistant aus: Es meldet sich alle 30 Sekunden bei bintafeln und holt dabei ab, was zu schalten ist. In dem Netz, in dem Home Assistant steht, muss dafür nichts nach außen geöffnet werden.
+
+**Einrichten:**
+
+1. Modul einschalten: Einstellungen → Tafel → Tafel und Module, „Gebäude“.
+2. In bintafeln auf der Einstellungsseite des Moduls einen Schlüssel erzeugen. Er wird nur einmal gezeigt.
+3. Die Konfiguration für Home Assistant dort herunterladen und in die Datei `configuration.yaml` von Home Assistant einfügen. Den Schlüssel in die Datei `secrets.yaml` eintragen.
+4. In der Konfiguration die Kennungen der Geräte eintragen, die bintafeln sehen soll, und Home Assistant neu starten.
+5. In bintafeln die gemeldeten Geräte benennen, „Zeigen“ anhaken und nur dort „Schaltbar“, wo geschaltet werden soll.
+6. Rechte vergeben: Wer nur offene Fenster sehen soll, wer alles sehen und wer schalten darf.
+
+**Wer Home Assistant nicht selbst eingerichtet hat**, braucht von der Vorgängerin oder dem Vorgänger: die Adresse von Home Assistant im Netz der Tafel, ein eigenes Benutzerkonto dort und den Hinweis, auf welchem Gerät es läuft. Die beiden Dateien `configuration.yaml` und `secrets.yaml` bearbeitet man in Home Assistant am einfachsten mit dem Zusatzprogramm „File editor“.
+
+**Wenn nichts mehr ankommt**: bintafeln zeigt „Keine Verbindung zu Home Assistant“, sobald fünf Minuten keine Meldung kam. Dann in Home Assistant nachsehen, ob die Automation „bintafeln: Zustände melden und Schaltaufträge holen“ läuft, und ob der Schlüssel in bintafeln inzwischen ersetzt oder gesperrt wurde.
+
+# Module, Monitore und Tablets
+
+**Module** schaltet die Tafel unter Einstellungen → Tafel → Tafel und Module ein und aus. Ein ausgeschaltetes Modul ist nicht erreichbar; seine Daten bleiben erhalten. Jedes Modul hat ein eigenes Kapitel im Handbuch.
+
+**Monitore** (Aufruf der Nummern, Aushang von Dienst- und Fahrerplan) laufen ohne Anmeldung über einen Link mit Schlüssel: Einstellungen → Monitore → Aufruf, Monitor und Kiosk und Einstellungen → Monitore → Aushang-Monitore. Wer den Link kennt, sieht den Monitor; bei Verdacht den Schlüssel dort erneuern.
+
+**Tablets der Ausgabestellen** melden sich mit dem Konto ihrer Ausgabestelle an. Auf dem iPad legt man bintafeln als Symbol auf den Home-Bildschirm; PDFs erscheinen dort in einer eigenen Druckansicht mit „Drucken“ und „Per E-Mail“.
+
+# Datenschutz
+
+bintafeln verarbeitet besonders schützenswerte Daten. Die Betreuung der Installation umfasst deshalb auch:
+
+- **Löschfristen** je Datenart einstellen und gelegentlich prüfen. Sie stehen bei den Einstellungen des jeweiligen Bereichs, zum Beispiel Einstellungen → Team → Fristen und Dokumente; welche es gibt, nennt das Handbuch im Kapitel zu den Einstellungen. bintafeln löscht oder anonymisiert dann von selbst.
+- **Auskunft**: Zu jedem Haushalt, jeder Adresse und jedem Konto lässt sich auf der jeweiligen Seite ein PDF mit allen gespeicherten Daten erzeugen.
+- **Protokolle**: Einstellungen → Protokolle → Änderungsprotokoll zeigt, wer wann was geändert hat; Einstellungen → Protokolle → Anmeldeprotokoll die Anmeldungen.
+- **Gesendete Mails**: Einstellungen → Systemsteuerung → Gesendete Mails.
+- **Papierkorb**: Gelöschtes liegt eine Zeit lang im Papierkorb (Menü links) und lässt sich wiederherstellen.
+- **Rechte sparsam vergeben**: Wer etwas nicht braucht, bekommt es nicht.
+
+Wer als Admin ausscheidet, wird gesperrt; vorher sollte eine zweite Person Admin sein.
+
+# Wenn etwas nicht geht
+
+**Die Seite ist nicht erreichbar.** Beim Hoster nachsehen, ob der Server läuft. Auf dem Server `./betrieb status`: Laufen alle Dienste? Wenn nicht: `docker compose up -d`. Kommt die Seite, aber mit Zertifikatswarnung: Zeigt die Domain noch auf den Server, sind die Ports 80 und 443 offen?
+
+**Der Server reagiert gar nicht mehr.** Häufig ist der Arbeitsspeicher voll. Im Kundenbereich des Hosters neu starten, danach eine Swap-Datei einrichten (README, „Servergröße und Swap“).
+
+**Die Platte ist voll.** Einstellungen → Systemsteuerung → Speicher und Fotos zeigt den freien Platz. Alte Sicherungsstände über die Aufbewahrung der Sicherungsaufträge begrenzen.
+
+**Jemand kommt nicht mehr hinein.** Passwort vergessen: „Passwort vergessen?“ auf der Anmeldeseite (braucht den Mailserver). Handy mit dem zweiten Faktor verloren: ein Notfallcode, sonst setzt ein Admin auf der Seite der Person (Verein → Team) die Zwei-Faktor-Anmeldung zurück. Zu viele Fehlversuche: Die Sperre endet von selbst; ein Admin hebt sie sofort auf.
+
+**Der einzige Admin ist ausgesperrt.** Auf dem Server lässt sich ein neues Konto mit allen Rechten anlegen:
+
+    docker compose exec app python manage.py createsuperuser
+
+Damit anmelden, die Zwei-Faktor-Anmeldung einrichten und unter Verein → Team dem eigentlichen Konto wieder helfen (Passwort-Link senden, Zwei-Faktor zurücksetzen).
+
+**Mails kommen nicht an.** Einstellungen → Tafel → E-Mail, „Verbindung prüfen“. Meist hat sich das Passwort des Postfachs geändert.
+
+**Die Sicherung ist rot.** Einstellungen → Systemsteuerung → Sicherungen zeigt den Fehler je Auftrag. Häufig: Ziel nicht erreichbar (Platte abgezogen) oder Platte voll. Auf dem Server hilft `docker compose logs backup`.
+
+**Ein Fehler im Programm.** Unter https://github.com/bintafeln/bintafeln/issues melden – ohne Personendaten und ohne Bildschirmfotos mit echten Namen.
+
+# Übergabe-Liste
+
+Diese Liste geht die bisherige mit der neuen Person gemeinsam durch.
+
+- Kundenkonto beim Hoster: Zugang übergeben, Vertragsinhaber und Rechnungsadresse geklärt.
+- Anmeldung auf dem Server (SSH): Zugang für die neue Person eingerichtet, der alte entfernt.
+- Domain: Zugang zur Verwaltung übergeben.
+- Admin-Konto in bintafeln für die neue Person, Zwei-Faktor eingerichtet, Notfallcodes ausgedruckt.
+- Privater Sicherungsschlüssel: Die neue Person weiß, wo er liegt, und hat ihn gesehen.
+- Kopie der `.env` an sicherem Ort.
+- Kopie der Sicherungen außer Haus: Wo liegt sie, wie kommt sie dorthin?
+- Eine Sicherung gemeinsam zur Probe zurückgespielt.
+- Ein Update gemeinsam eingespielt.
+- Mailpostfach der Tafel: Zugang übergeben.
+- Bank: Die neue Person hat einen eigenen Online-Banking-Zugang zum Konto der Tafel und hat ihn in bintafeln eingetragen.
+- PayPal, WISO MeinVerein, Home Assistant: Zugänge übergeben oder neu eingerichtet, soweit genutzt.
+- Übergabe-Notizen in bintafeln durchgesehen und auf den neuesten Stand gebracht.
+- Das ausscheidende Konto gesperrt, sobald alles läuft.

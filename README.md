@@ -1550,7 +1550,7 @@ Für Tafeln, die ihre Spendenbescheinigungen weiterhin in WISO MeinVerein ausste
   ```
 
   Danach `./betrieb update`. Die Adressen der Seiten in WISO MeinVerein stehen unter „Einstellungen
-  → Verein → WISO MeinVerein“. Die **Zugangsdaten sind persönlich** (ADR 0129): Jede Person mit dem
+  → Finanzen → WISO MeinVerein“. Die **Zugangsdaten sind persönlich** (ADR 0129): Jede Person mit dem
   Recht „Automatischer Abruf mit eigenen Zugangsdaten“ trägt ihre eigene Anmeldung unter „Mein
   Konto“ ein (Passwort verschlüsselt; ändern und löschen nur dort); niemand sonst sieht sie oder ruft
   damit ab. Die Seite zeigt außerdem die bisherigen Abrufe mit Zeitraum und Ergebnis. Der Abruf bedient die
@@ -1914,6 +1914,11 @@ Anfragen nur noch für die eingetragene Domain an.
 > abgeschottetes internes Netz gedacht.
 
 ## Betrieb
+
+Wer eine Installation betreut oder übernimmt, findet alles Nötige in der **Betriebsanleitung**:
+[docs/betriebsanleitung.md](docs/betriebsanleitung.md). In bintafeln lässt sie sich unter
+„Einstellungen → Systemsteuerung → Betriebsanleitung und Übergabe“ als PDF laden – ergänzt um die
+Angaben zur eigenen Installation und die Übergabe-Notizen der Tafel (ADR 0213).
 
 Alle Betriebsaufgaben erledigt das Werkzeug `./betrieb` im Projektordner:
 

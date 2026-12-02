@@ -335,6 +335,8 @@ def menue(request) -> list[dict]:
             ("system.sicherung", _eintrag("Sicherungen", "core:sicherungen")),
             (export, _eintrag("Export und Zurücklesen", "core:datensicherung")),
             ("system.update", _eintrag("Update", "core:update")),
+            ("system.anleitung",
+             _eintrag("Betriebsanleitung und Übergabe", "core:anleitung")),
             ("system.mails", _eintrag("Gesendete Mails", "core:mails")),
             ("system.produktivstart",
              _eintrag("Produktivstart (Testdaten löschen)", "core:produktivstart")),

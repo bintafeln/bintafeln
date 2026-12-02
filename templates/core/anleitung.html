@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titel %}Betriebsanleitung und Übergabe{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Betriebsanleitung und Übergabe</h1>
+  <p class="hinweis">Für die Person, die diese Installation betreut oder eines Tages übernimmt: wie man installiert, sichert, aktualisiert, Bank und Home Assistant anbindet und was zu tun ist, wenn etwas nicht geht. Wie man mit dem Programm arbeitet, steht im Handbuch unter „Hilfe“.</p>
+  <p><a class="knopf" href="{% url 'core:anleitung_pdf' %}" target="_blank" rel="noopener">Betriebsanleitung als PDF</a></p>
+  <p class="hinweis">Das PDF wird bei jedem Abruf frisch erzeugt: Teil A ist der allgemeine Text zur installierten Version, Teil B nennt, was hier eingerichtet ist, Teil C sind die Übergabe-Notizen unten. <strong>Passwörter, PINs und Schlüssel stehen in keinem Teil.</strong> Das PDF enthält trotzdem Angaben zu dieser Installation – bitte nicht offen weitergeben.</p>
+
+  <h2>Teil A: Inhalt der Anleitung</h2>
+  <ol class="anleitung-inhalt">{% for k in kapitel %}<li>{{ k }}</li>{% endfor %}</ol>
+
+  <h2>Teil B: Diese Installation</h2>
+  <p class="hinweis">Von bintafeln zusammengetragen; so steht es im PDF.</p>
+  {% for ueberschrift, zeilen in teile %}
+  <h3>{{ ueberschrift }}</h3>
+  <table class="tabelle kompakt">
+    <thead class="unsichtbar"><tr><th>Angabe</th><th>Wert</th></tr></thead>
+    <tbody>{% for name, wert in zeilen %}<tr><th>{{ name }}</th><td>{{ wert|default:"–" }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endfor %}
+
+  <h2 id="notizen">Teil C: Übergabe-Notizen der Tafel</h2>
+  <p class="hinweis">Was nur die Tafel selbst wissen kann: bei welchem Hoster der Server liegt, wer welchen Zugang hat, wo der Sicherungsschlüssel aufbewahrt wird, wer bei der Bank Ansprechperson ist. Die Texte werden verschlüsselt gespeichert. <strong>Keine Passwörter eintragen</strong> – nur, wo sie liegen.</p>
+  {% for n in notizen %}
+  <div class="notiz">
+    <p><strong>{{ n.titel }}</strong> <span class="leise">Stand {{ n.geaendert_am|date:"d.m.Y" }}{% if n.geaendert_von %}, {{ n.geaendert_von }}{% endif %}</span></p>
+    <p class="notiz-text">{{ n.text|linebreaksbr }}</p>
+    {% if darf_pflegen %}<p><a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'core:anleitung_notiz' n.pk %}">Ändern</a></p>{% endif %}
+  </div>
+  {% empty %}
+  <p>Noch keine Übergabe-Notizen.</p>
+  {% endfor %}
+  {% if darf_pflegen %}<p><a class="knopf knopf-zweitrangig" href="{% url 'core:anleitung_notiz_neu' %}">+ Übergabe-Notiz</a></p>{% endif %}
+</section>
+{% endblock %}
