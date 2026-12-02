@@ -24,7 +24,7 @@
     {% endfor %}
   </div>
   {% for s in kopf.staende %}{% if filter.konto == s.konto.pk|stringformat:'s' %}
-  {% if s.konto.ohne_bank %}{% if darf_kasse %}<p id="bank-kasse-knoepfe"><a class="knopf knopf-klein" href="{% url 'bank:kasse_buchung' s.konto.pk %}">Buchung eintragen</a> <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:kasse_import' s.konto.pk %}">Buchungen einlesen</a> <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:konto_stand' s.konto.pk %}">Bestand und Kassensturz</a></p>{% endif %}
+  {% if s.konto.ohne_bank %}{% if darf_kasse %}<p id="bank-kasse-knoepfe"><a class="knopf knopf-klein" href="{% url 'bank:kasse_buchung' s.konto.pk %}">Buchung eintragen</a> <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:kasse_import' s.konto.pk %}">Buchungen einlesen</a> <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:konto_stand' s.konto.pk %}">Bestand und Kassensturz</a>{% if abrechnungen_offen %} <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:kasse_einnahmen' s.konto.pk %}">Abrechnungen der Ausgabestellen ({{ abrechnungen_offen }})</a>{% endif %}</p>{% endif %}
   {% else %}<p class="hinweis">{% if s.quelle != "bank" %}Die Bank hat für dieses Konto bisher keinen Kontostand geliefert. {% endif %}<a href="{% url 'bank:konto_stand' s.konto.pk %}">Kontostand von Hand eintragen</a></p>{% endif %}
   {% endif %}{% endfor %}
   {% if kopf.verlauf %}

@@ -20,6 +20,7 @@ from apps.bank import (
     auswahl,
     dienst,
     doppelte,
+    einnahmen,
     kasse,
     kategorien,
     konten,
@@ -421,7 +422,8 @@ def umsaetze(request):
         if rollen.hat_recht(request.user, "bank.zugang") else [],
         "verfuegbar": dienst.verfuegbar(),
         "darf_spende": darf_spende, "darf_personen": darf_personen,
-        "darf_kasse": rollen.hat_recht(request.user, "bank.kasse"),
+        "darf_kasse": (darf_kasse := rollen.hat_recht(request.user, "bank.kasse")),
+        "abrechnungen_offen": len(einnahmen.vorschlaege()) if darf_kasse else 0,
     })  # fmt: skip
 
 
@@ -483,6 +485,32 @@ def kassen(request):
     liste = [{"konto": k, "stand": konten.stand_am(k, heute), "differenz": konten.differenz(k),
               "buchungen": k.umsaetze.count()} for k in kasse.konten()]  # fmt: skip
     return render(request, "bank/kassen.html", {"liste": liste, "form": form})
+
+
+@never_cache
+@mit_umsaetzen
+@mit_kasse
+def kasse_einnahmen(request, pk):
+    """Bestätigte Abrechnungen der Ausgabestellen in die Kasse buchen – nur auf Knopf."""
+    konto = _kasse(pk)
+    if request.method == "POST":
+        nummer = request.POST.get("abrechnung", "")
+        try:
+            if not nummer.isdigit():
+                raise BankFehler("Bitte eine Abrechnung wählen.")
+            if "beiseite" in request.POST:
+                einnahmen.beiseite(int(nummer))
+                messages.success(request, "Diese Abrechnung wird hier nicht mehr vorgeschlagen.")
+            else:
+                neu = einnahmen.buchen(konto, int(nummer), _wer(request))
+                messages.success(request, f"{len(neu)} Buchungen eingetragen.")
+        except BankFehler as fehler:
+            messages.error(request, str(fehler))
+        return redirect("bank:kasse_einnahmen", pk=konto.pk)
+    return render(request, "bank/kasse_einnahmen.html", {
+        "konto": konto, "vorschlaege": einnahmen.vorschlaege(),
+        "verfuegbar": einnahmen.verfuegbar(),
+    })  # fmt: skip
 
 
 def _buchung_speichern(request, form, konto, umsatz=None) -> bool:

@@ -23,6 +23,8 @@ class BankEinstellungen(models.Model):
 
     EINZIGE_ID = 1
 
+    # Abrechnungen der Ausgabestellen, die nicht in einer Kasse gebucht werden sollen (ADR 0206)
+    abrechnungen_ohne = models.JSONField(default=list, blank=True, editable=False)
     tage_zurueck = models.PositiveSmallIntegerField(
         "Tage zurück beim ersten Abruf", default=30,
         help_text="So weit reicht der erste Abruf eines Kontos zurück (die meisten Banken liefern "

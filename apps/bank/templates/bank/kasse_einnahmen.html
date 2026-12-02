@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titel %}Abrechnungen der Ausgabestellen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}?stand=alle&amp;konto={{ konto.pk }}">← Kontoumsätze</a></p>
+  <h1>Abrechnungen der Ausgabestellen</h1>
+  <p><strong>{{ konto.bezeichnung }}</strong> · Konto ohne Bank</p>
+  {% if not verfuegbar %}
+  <p class="hinweis">Das Modul „Abrechnung“ ist nicht eingeschaltet; es gibt keine Abrechnungen der Ausgabestellen.</p>
+  {% else %}
+  <p class="hinweis">Bestätigte Abrechnungen, die noch in keiner Kasse gebucht sind. „Buchen“ trägt die Einnahmen und – wenn es welche gibt – die Ausgaben als zwei Buchungen in dieses Konto ein, am Tag der Bestätigung. Es wird nichts von selbst gebucht. Ging das Geld nicht in diese Kasse (z. B. direkt zur Bank), wählen Sie „Nicht buchen“.</p>
+  {% if vorschlaege %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle" id="bank-kasse-einnahmen">
+    <thead><tr><th>Ausgabestelle</th><th>Zeitraum</th><th class="zahl">Einnahmen bar</th><th class="zahl">Ausgaben</th><th class="zahl">Bleibt</th><th></th></tr></thead>
+    <tbody>{% for v in vorschlaege %}
+      <tr>
+        <td data-titel="Ausgabestelle">{{ v.abrechnung.stelle.name }}</td>
+        <td data-titel="Zeitraum">{{ v.zeitraum }}</td>
+        <td data-titel="Einnahmen bar" class="zahl ohne-umbruch">{{ v.einnahmen|floatformat:2 }} €</td>
+        <td data-titel="Ausgaben" class="zahl ohne-umbruch">{{ v.ausgaben|floatformat:2 }} €</td>
+        <td data-titel="Bleibt" class="zahl ohne-umbruch"><strong>{{ v.saldo|floatformat:2 }} €</strong></td>
+        <td><form method="post">{% csrf_token %}<input type="hidden" name="abrechnung" value="{{ v.abrechnung.pk }}">
+          <button type="submit" name="buchen" value="1" class="knopf knopf-klein">Buchen</button>
+          <button type="submit" name="beiseite" value="1" class="link leise" onclick="return confirm('Diese Abrechnung nicht in einer Kasse buchen? Sie wird dann nicht mehr vorgeschlagen.')">Nicht buchen</button></form></td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% else %}<p>Zurzeit steht keine bestätigte Abrechnung zum Buchen an.</p>{% endif %}
+  {% endif %}
+</section>
+{% endblock %}
