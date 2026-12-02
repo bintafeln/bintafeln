@@ -281,6 +281,11 @@ class Umsatz(models.Model):
         Kategorie, null=True, blank=True, on_delete=models.SET_NULL, related_name="umsaetze",
         verbose_name="Kategorie",
     )  # fmt: skip
+    # E-Mail-Adresse der zahlenden Person, wenn der Dienst sie mitliefert (PayPal): Vorschlag
+    # beim Anlegen eines neuen Spenders. Nicht Teil des Schlüssels, an dem ein Umsatz
+    # wiedererkannt wird.
+    email = models.CharField("E-Mail laut Zahlungsdienst", max_length=254, blank=True,
+                             editable=False)  # fmt: skip
     # Gebühr zu einer anderen Buchung (PayPal, ADR 0209): steht in der Liste bei ihrer Zahlung
     gebuehr_zu = models.ForeignKey(
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="gebuehren",

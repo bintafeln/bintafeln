@@ -754,6 +754,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   verschlüsselt in `pin_verschluesselt` (nie anzeigen), `sandbox`; beides geht mit jedem Auftrag an
   den Dienst und liegt dort nie auf der Platte (`ablauf.paypal_verbinden()` = „Verbindung testen“).
   Tests gegen ein nachgebautes PayPal in `tests/test_bank_dienst.py`.
+  Die E-Mail-Adresse der zahlenden Person kommt als eigene Angabe (`Umsatz.email`, nie im Zweck –
+  an ihm wird ein Umsatz wiedererkannt); Vorschlag für neue Spender über `spenden.email_vorschlag()`.
   PayPal-Gebühren (ADR 0209): eigene Buchung (für den Kontostand), aber an der Zahlung
   (`Umsatz.gebuehr_zu`) und von selbst in der Kategorie mit `Kategorie.kennung = paypal_gebuehr` –
   nur über `apps/bank/gebuehren.py` (`zuordnen()` nach jedem Abruf); die Liste zeigt sie bei der

@@ -328,9 +328,22 @@ class KasseImportForm(forms.Form):
 class NeueAdresseForm(forms.ModelForm):
     """Neuer Spender aus einem Umsatz: nur das Nötigste, der Rest im Adressbuch."""
 
+    anrede = forms.ChoiceField(label="Anrede", required=False)
+
     class Meta:
         model = Adresse
-        fields = ["art", "organisation", "vorname", "nachname", "strasse", "plz", "ort"]
+        fields = ["art", "anrede", "organisation", "vorname", "nachname", "strasse", "plz", "ort",
+                  "email"]  # fmt: skip
+
+    def __init__(self, *args, **kwargs):
+        from apps.core.auswahl import ANREDEN_ADRESSE, mit_vorhandenem
+
+        super().__init__(*args, **kwargs)
+        self.fields["anrede"].choices = mit_vorhandenem(ANREDEN_ADRESSE, "")
+        self.fields["email"].help_text = (
+            "Für den Versand der Zuwendungsbestätigung per E-Mail. Aus dem Umsatz vorbelegt, "
+            "wenn dort eine steht – bitte prüfen."
+        )
 
     def clean(self):
         daten = super().clean()

@@ -97,12 +97,13 @@
   </div>
 
   {% if darf_anlegen %}
-  <details{% if neu.errors %} open{% endif %}>
+  {# ohne Vorschlag aus dem Adressbuch ist „neu anlegen“ der nächste Schritt: gleich aufgeklappt #}
+  <details{% if neu.errors or not vorschlaege and not q %} open{% endif %}>
     <summary>Neuen Spender anlegen</summary>
     <form method="post" id="bank-neu">
       {% csrf_token %}
       <input type="hidden" name="aktion" value="neu">
-      <p class="hinweis">Der Name ist aus dem Umsatz vorbelegt; Banken schreiben ihn unterschiedlich – bitte prüfen. Die Anschrift braucht es für die Zuwendungsbestätigung; sie lässt sich auch später im Adressbuch nachtragen.</p>
+      <p class="hinweis">Der Name ist aus dem Umsatz vorbelegt; Banken schreiben ihn unterschiedlich – bitte prüfen. Ebenso die E-Mail-Adresse, wenn der Umsatz eine nennt (bei PayPal fast immer). Die Anschrift braucht es für die Zuwendungsbestätigung; sie lässt sich auch später im Adressbuch nachtragen.</p>
       {% include "includes/formular.html" with form=neu %}
       <button type="submit" class="knopf">Anlegen und als Spende übernehmen</button>
     </form>

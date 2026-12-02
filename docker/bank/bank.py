@@ -404,8 +404,12 @@ def paypal_umsaetze(zeilen: list) -> list[dict]:
         zweck = " · ".join(dict.fromkeys(str(t).strip() for t in texte if t))
         zweck = " · ".join(t for t in (zweck, "" if waehrung == "EUR" else waehrung,
                                        f"PayPal {nummer}") if t)  # fmt: skip
+        zahler = z.get("payer_info") or {}
+        # Die E-Mail-Adresse als eigene Angabe (für den Vorschlag bei einem neuen Spender) – nicht
+        # im Verwendungszweck: An dem erkennt bintafeln eine Buchung wieder.
         liste.append({"datum": tag, "betrag": str(betrag), "iban": "", "zweck": zweck,
-                      "name": _paypal_name(z.get("payer_info") or {})})  # fmt: skip
+                      "name": _paypal_name(zahler),
+                      "email": str(zahler.get("email_address") or "")[:254]})  # fmt: skip
         gebuehr = (info.get("fee_amount") or {}).get("value")
         if gebuehr and float(gebuehr):
             liste.append({"datum": tag, "betrag": str(gebuehr), "name": "PayPal", "iban": "",
