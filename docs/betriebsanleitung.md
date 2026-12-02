@@ -227,11 +227,13 @@ Die Verbindung geht immer von Home Assistant aus: Es meldet sich alle 30 Sekunde
 1. Modul einschalten: Einstellungen → Tafel → Tafel und Module, „Gebäude“.
 2. In bintafeln auf der Einstellungsseite des Moduls einen Schlüssel erzeugen. Er wird nur einmal gezeigt.
 3. Die Konfiguration für Home Assistant dort herunterladen und in die Datei `configuration.yaml` von Home Assistant einfügen. Den Schlüssel in die Datei `secrets.yaml` eintragen.
-4. In der Konfiguration die Kennungen der Geräte eintragen, die bintafeln sehen soll, und Home Assistant neu starten.
+4. In der Konfiguration unter „geraete“ die Kennungen der Geräte eintragen, die bintafeln sehen soll, und Home Assistant neu starten. Home Assistant führt nur Aufträge für Geräte aus dieser Liste aus.
 5. In bintafeln die gemeldeten Geräte benennen, „Zeigen“ anhaken und nur dort „Schaltbar“, wo geschaltet werden soll.
 6. Rechte vergeben: Wer nur offene Fenster sehen soll, wer alles sehen und wer schalten darf.
 
 **Wer Home Assistant nicht selbst eingerichtet hat**, braucht von der Vorgängerin oder dem Vorgänger: die Adresse von Home Assistant im Netz der Tafel, ein eigenes Benutzerkonto dort und den Hinweis, auf welchem Gerät es läuft. Die beiden Dateien `configuration.yaml` und `secrets.yaml` bearbeitet man in Home Assistant am einfachsten mit dem Zusatzprogramm „File editor“.
+
+**Nach einem Update von bintafeln**: Steht in den Neuerungen, dass sich die Konfiguration für Home Assistant geändert hat, sie in bintafeln neu herunterladen und in Home Assistant ersetzen. Die eigene Geräteliste dabei übernehmen.
 
 **Wenn nichts mehr ankommt**: bintafeln zeigt „Keine Verbindung zu Home Assistant“, sobald fünf Minuten keine Meldung kam. Dann in Home Assistant nachsehen, ob die Automation „bintafeln: Zustände melden und Schaltaufträge holen“ läuft, und ob der Schlüssel in bintafeln inzwischen ersetzt oder gesperrt wurde.
 

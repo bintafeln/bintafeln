@@ -1,6 +1,15 @@
 # bintafeln – Modul „Gebäude“: Home Assistant meldet Zustände und holt Schaltaufträge ab.
 # In die configuration.yaml von Home Assistant einfügen (oder als Paket), dann Home Assistant neu
-# starten. Unter GERAETE die Kennungen (entity_id) eintragen, die bintafeln sehen soll.
+# starten.
+#
+# Gibt es in der configuration.yaml schon „rest_command:“, den Eintrag bintafeln_melden unter den
+# vorhandenen Abschnitt setzen. Gibt es schon „automation:“ (z. B. „automation: !include
+# automations.yaml“), hier die Überschrift „automation bintafeln:“ verwenden.
+#
+# Unter „geraete“ (in der Automation) die Kennungen (entity_id) eintragen, die bintafeln sehen
+# soll. Dieselbe Liste ist die Erlaubnisliste fürs Schalten: Home Assistant führt nur Aufträge für
+# Geräte aus dieser Liste aus, und nur die unten genannten Dienste.
+#
 # Den Schlüssel aus bintafeln (Einstellungen → Gebäude → Home Assistant und Geräte) in die
 # secrets.yaml legen:   bintafeln_schluessel: "…"
 
@@ -12,14 +21,8 @@ rest_command:
     headers:
       {{ kopf }}: !secret bintafeln_schluessel
     payload: >-
-      {% verbatim %}{% set GERAETE = [
-        'climate.buero',
-        'binary_sensor.fenster_lager',
-        'light.flur',
-        'sensor.stromverbrauch_gesamt'
-      ] %}
-      {% set ns = namespace(liste=[]) %}
-      {% for kennung in GERAETE %}
+      {% verbatim %}{% set ns = namespace(liste=[]) %}
+      {% for kennung in geraete %}
         {% set ns.liste = ns.liste + [{
           'id': kennung,
           'zustand': states(kennung),
@@ -33,18 +36,38 @@ rest_command:
       {{ {'geraete': ns.liste} | to_json }}{% endverbatim %}
 
 automation:
-  - alias: "bintafeln: Zustände melden und Schaltaufträge holen"
+  - id: bintafeln_melden_und_schalten
+    alias: "bintafeln: Zustände melden und Schaltaufträge holen"
     mode: single
+    variables:
+      geraete:
+        - climate.buero
+        - binary_sensor.fenster_lager
+        - light.flur
+        - sensor.stromverbrauch_gesamt
     trigger:
       - platform: time_pattern
         seconds: "/30"
     action:
       - service: rest_command.bintafeln_melden
+        data:
+          geraete: "{% verbatim %}{{ geraete }}{% endverbatim %}"
         response_variable: antwort
       - repeat:
           for_each: "{% verbatim %}{{ antwort.content.auftraege | default([]) }}{% endverbatim %}"
           sequence:
-            - service: "{% verbatim %}{{ repeat.item.dienst }}{% endverbatim %}"
-              target:
-                entity_id: "{% verbatim %}{{ repeat.item.ziel }}{% endverbatim %}"
-              data: "{% verbatim %}{{ repeat.item.daten }}{% endverbatim %}"
+            # Schutz: nur Geräte aus der Liste oben, und je Art des Geräts nur diese Dienste.
+            # Alles andere wird nicht ausgeführt – auch wenn bintafeln es schickt.
+            - if:
+                - condition: template
+                  value_template: >-
+                    {% templatetag openblock %} set erlaubt = {{ erlaubt }} {% templatetag closeblock %}
+                    {% verbatim %}{% set d = repeat.item.dienst | default('') | string %}
+                    {% set z = repeat.item.ziel | default('') %}
+                    {% set zd = z.split('.')[0] if z is string else '' %}
+                    {{ z is string and z in geraete and d in erlaubt.get(zd, []) }}{% endverbatim %}
+              then:
+                - service: "{% verbatim %}{{ repeat.item.dienst }}{% endverbatim %}"
+                  target:
+                    entity_id: "{% verbatim %}{{ repeat.item.ziel }}{% endverbatim %}"
+                  data: "{% verbatim %}{{ repeat.item.daten }}{% endverbatim %}"
