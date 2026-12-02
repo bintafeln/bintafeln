@@ -28,6 +28,7 @@ urlpatterns = [
     path("konto/<int:pk>/stand/", views.konto_stand, name="konto_stand"),
     path("ohne-bank/", views.kassen, name="kassen"),
     path("ohne-bank/<int:pk>/buchung/", views.kasse_buchung, name="kasse_buchung"),
+    path("ohne-bank/<int:pk>/abrechnungen/", views.kasse_einnahmen, name="kasse_einnahmen"),
     path("ohne-bank/<int:pk>/einlesen/", views.kasse_import, name="kasse_import"),
     path("buchung/<int:pk>/", views.kasse_buchung_aendern, name="kasse_buchung_aendern"),
     path("beleg/<int:pk>/", views.beleg, name="beleg"),
