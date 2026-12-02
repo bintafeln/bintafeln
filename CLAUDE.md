@@ -639,6 +639,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   (ADR 0129): `Zugang` je Konto, nie fremde anzeigen oder benutzen; eigenes Recht
   `vereinsportal.abruf`; den 2FA-Code gibt nur ein, wer gestartet hat; jeder Abruf steht als
   `Abruf` in der Historie (`abruf.historie()`).
+  `gebaeude` (ADR 0212, Geräte aus Home Assistant auf einer Seite: Fenster, Heizung, Licht, Strom):
+  Home Assistant meldet sich selbst (`gebaeude:melden`, nur mit dem Schlüssel, von dem bintafeln nur
+  den Prüfwert kennt) und holt dabei die Schaltaufträge ab – bintafeln ruft Home Assistant nie auf,
+  im Heimnetz wird nichts geöffnet. Regeln nur in `apps/gebaeude/ablauf.py` (`melden()`,
+  `schalten()` – nur freigegebene Geräte und nur die Aktionen aus `AKTIONEN`, nie ein frei
+  gewählter Dienst); gemeldete Zustände ändern sich laufend und stehen deshalb nicht im Protokoll.
   Hooks `Modul.fristen`, `Modul.auskunft_mitarbeiter`, `Modul.aushang`,
   `Modul.einlass`, `Modul.auskunft_antrag`, `Modul.kopfzeile`, `Modul.seitenleiste`, `Modul.suchen`,
   `Modul.startseite`, `Modul.mein_konto` (persönliche Angaben eines Kontos – PIN, Zugangsdaten,

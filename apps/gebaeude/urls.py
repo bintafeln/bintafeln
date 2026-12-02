@@ -1,0 +1,13 @@
+from django.urls import path
+
+from apps.gebaeude import views
+
+app_name = "gebaeude"
+
+urlpatterns = [
+    path("", views.uebersicht, name="uebersicht"),
+    path("melden/", views.melden, name="melden"),
+    path("einrichten/", views.einrichten, name="einrichten"),
+    path("einrichten/home-assistant.yaml", views.vorlage, name="vorlage"),
+    path("geraet/<int:pk>/schalten/", views.schalten, name="schalten"),
+]
