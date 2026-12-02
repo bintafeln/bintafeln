@@ -121,6 +121,9 @@ class Modul:
     # Teil B der Betriebsanleitung (ADR 0213): anleitung(request) -> [(Überschrift, [(Angabe,
     # Wert)])] – was in dieser Installation eingerichtet ist, nie Passwörter, PINs oder Schlüssel
     anleitung: Callable | None = None
+    # Abschnitt auf der Seite einer Spende: spende_seite(request, spende) -> HTML oder "" (nur
+    # bei eingeschaltetem Modul; Rechte prüft das Modul)
+    spende_seite: Callable | None = None
     # Eigene Einsätze auf der gemeinsamen Seite „Meine Einsätze“ (Dienstpläne): einsaetze_recht
     # ist das Recht, mit dem die Seite im Menü steht; meine_einsaetze(request) -> HTML (ein
     # <section class="karte"> mit <h2>) oder "".
@@ -263,6 +266,13 @@ def personal_seite(request, person, jahr) -> list[str]:
     an = eingeschaltet()
     teile = [m.personal_seite(request, person, jahr) for m in alle()
              if m.kennung in an and m.personal_seite]  # fmt: skip
+    return [t for t in teile if t]
+
+
+def spende_seite(request, spende) -> list[str]:
+    an = eingeschaltet()
+    teile = [m.spende_seite(request, spende) for m in alle()
+             if m.kennung in an and m.spende_seite]  # fmt: skip
     return [t for t in teile if t]
 
 

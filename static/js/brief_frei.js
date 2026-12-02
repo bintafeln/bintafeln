@@ -125,6 +125,7 @@
     stueck.addEventListener("pointermove", function (ev) {
       if (!start) return;
       var r = ebene.getBoundingClientRect();
+      if (!r.width || !r.height) return;  // Vorschau noch nicht geladen: nichts zu verschieben
       var dx = (ev.clientX - start.x) / r.width * SEITE_B;
       var dy = (ev.clientY - start.y) / r.height * SEITE_H;
       if (start.groesse) {

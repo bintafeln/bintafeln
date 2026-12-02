@@ -1,0 +1,29 @@
+{# Abschnitt auf der Seite einer Spende: der Kontoumsatz dazu (ADR 0211) #}
+<section id="kontoumsatz" class="spende-umsatz">
+  <h2>Aus dem Kontoumsatz</h2>
+  {% for u in umsaetze %}
+  <table class="tabelle kompakt">
+    <thead class="unsichtbar"><tr><th>Angabe</th><th>Wert</th></tr></thead>
+    <tbody>
+      <tr><th>Gebucht</th><td>{{ u.datum|date:"d.m.Y" }}, {{ u.betrag|floatformat:2 }} €{% if u.konto_name %} · {{ u.konto_name }}{% endif %}</td></tr>
+      <tr><th>Laut Bank von</th><td>{{ u.name|default:"–" }}</td></tr>
+      <tr><th>Verwendungszweck</th><td>{{ u.zweck|default:"–" }}</td></tr>
+    </tbody>
+  </table>
+  {% if u.anschrift %}
+  <div class="meldung warnung" id="bank-anschrift-{{ u.pk }}">
+    <p><strong>Im Verwendungszweck steht eine Anschrift, die nicht im Adressbuch steht.</strong> Bitte prüfen (Banken
+      kürzen und schreiben groß) und, wenn sie stimmt, beim Spender eintragen.</p>
+    {% if darf_adresse %}
+    <form method="post" action="{% url 'bank:anschrift_eintragen' u.pk %}" class="filterleiste">
+      {% csrf_token %}
+      <div class="feld"><label for="a-strasse-{{ u.pk }}">Straße und Hausnummer</label><input type="text" name="strasse" id="a-strasse-{{ u.pk }}" value="{{ u.anschrift.strasse }}" maxlength="200"></div>
+      <div class="feld"><label for="a-plz-{{ u.pk }}">PLZ</label><input type="text" name="plz" id="a-plz-{{ u.pk }}" value="{{ u.anschrift.plz }}" maxlength="10"></div>
+      <div class="feld"><label for="a-ort-{{ u.pk }}">Ort</label><input type="text" name="ort" id="a-ort-{{ u.pk }}" value="{{ u.anschrift.ort }}" maxlength="100"></div>
+      <button type="submit" class="knopf">Beim Spender eintragen</button>
+    </form>
+    {% else %}<p>{{ u.anschrift.strasse|default:"–" }}, {{ u.anschrift.plz }} {{ u.anschrift.ort }}</p>{% endif %}
+  </div>
+  {% endif %}
+  {% endfor %}
+</section>

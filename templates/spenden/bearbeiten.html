@@ -15,6 +15,24 @@
       <a class="knopf knopf-abbrechen" href="{% url 'spenden:liste' %}">{% if s.pk %}Zurück{% else %}Abbrechen{% endif %}</a>
     </div>
   </form>
+  {% if spender %}
+  <section id="spender" class="spende-spender">
+    <h2>Spender: {{ spender.name }}</h2>
+    {% if spender_form %}
+    <p class="hinweis">Diese Angaben stehen auf der Zuwendungsbestätigung. Änderungen gelten im Adressbuch für alle
+      Spenden von {{ spender.name }}. <a href="{% url 'adressen:adresse' spender.pk %}">Im Adressbuch öffnen</a></p>
+    <form method="post" action="{% url 'spenden:spender_adresse' s.pk %}" data-autosave>
+      {% csrf_token %}
+      {% include "includes/formular.html" with form=spender_form %}
+      <button type="submit" class="knopf knopf-zweitrangig">Spender speichern</button>
+    </form>
+    {% else %}
+    <p>{% for zeile in spender.anschrift_zeilen %}{{ zeile }}<br>{% endfor %}{% if spender.email %}{{ spender.email }}{% endif %}</p>
+    <p><a href="{% url 'adressen:adresse' spender.pk %}">Im Adressbuch öffnen</a></p>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% for abschnitt in modul_abschnitte %}{{ abschnitt }}{% endfor %}
   {% if s.pk and s.fremdbeleg %}
   <div class="notiz" id="versand">
     <p class="notiz-text"><strong>Bescheinigung aus WISO MeinVerein:</strong>
