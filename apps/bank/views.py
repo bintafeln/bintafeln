@@ -546,13 +546,36 @@ def _buchung_speichern(request, form, konto, umsatz=None) -> bool:
     return True
 
 
+def _namen_adresse(request) -> str:
+    """Wer das Adressbuch sehen darf, bekommt beim Tippen Namen daraus angeboten."""
+    return reverse("bank:kasse_namen") if rollen.hat_recht(request.user, "adressen.sehen") else ""
+
+
+@never_cache
+@mit_umsaetzen
+@mit_kasse
+@rollen.recht_erforderlich("adressen.sehen")
+def kasse_namen(request):
+    """Vorschläge für „Von / An“: Namen aus dem Adressbuch als Einträge einer Auswahlliste."""
+    from django.utils.html import format_html_join
+
+    treffer = bankspenden.nach_namen(request.GET.get("name", ""), grenze=12)
+    return HttpResponse(format_html_join("", '<option value="{}"></option>',
+                                         ((a.name,) for a in treffer)))  # fmt: skip
+
+
 @never_cache
 @mit_umsaetzen
 @mit_kasse
 def kasse_buchung(request, pk):
     """Eine Buchung von Hand in ein Konto ohne Bank eintragen."""
     konto = _kasse(pk)
-    form = BuchungForm(request.POST or None, request.FILES or None)
+    form = BuchungForm(
+        request.POST or None,
+        request.FILES or None,
+        konto=konto,
+        namen_adresse=_namen_adresse(request),
+    )
     if request.method == "POST" and form.is_valid() and _buchung_speichern(request, form, konto):
         messages.success(request, "Buchung eingetragen.")
         if "weitere" in request.POST:
@@ -570,7 +593,12 @@ def kasse_buchung_aendern(request, pk):
     """Eine von Hand eingetragene Buchung ändern (abgerufene Bankumsätze nie)."""
     eintrag = get_object_or_404(Umsatz, pk=pk, von_hand=True, konto__zugang__isnull=True,
                                 konto__isnull=False)  # fmt: skip
-    form = BuchungForm(request.POST or None, request.FILES or None, umsatz=eintrag)
+    form = BuchungForm(
+        request.POST or None,
+        request.FILES or None,
+        umsatz=eintrag,
+        namen_adresse=_namen_adresse(request),
+    )
     if (request.method == "POST" and form.is_valid()
             and _buchung_speichern(request, form, eintrag.konto, eintrag)):  # fmt: skip
         messages.success(request, "Buchung geändert.")
