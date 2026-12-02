@@ -708,9 +708,14 @@ def kasse_import(request, pk):
     })  # fmt: skip
 
 
+def _zurueck_zur_liste(adresse: str) -> str:
+    """Eine mitgegebene Rücksprungadresse – nur, wenn sie in die Liste der Kontoumsätze führt."""
+    liste = reverse("bank:umsaetze")
+    return adresse if adresse == liste or adresse.startswith(liste + "?") else liste
+
+
 def _zurueck(request) -> str:
-    zurueck = request.POST.get("zurueck", "")
-    return zurueck if zurueck.startswith(reverse("bank:umsaetze")) else reverse("bank:umsaetze")
+    return _zurueck_zur_liste(request.POST.get("zurueck", ""))
 
 
 PERSONEN_ZEILEN_MAX = 40  # so viele Personen kann eine Sammelüberweisung haben
@@ -1096,9 +1101,12 @@ def spende(request, pk):
     """Einen Eingang als Spende übernehmen: Spender wählen (Vorschläge, Suche, neu anlegen);
     gibt es die Spende vermutlich schon, den Umsatz ihr zuordnen statt eine zweite anzulegen."""
     eintrag = get_object_or_404(Umsatz, pk=pk)
+    # zurück genau dorthin, wo man in der Liste war (Filter, Seite) – dort stellt der Browser die
+    # Höhe wieder her; fällt die Zeile durch den neuen Stand weg, steht da die nächste
+    zurueck = _zurueck_zur_liste(request.GET.get("zurueck", ""))
     if not bankspenden.moeglich(eintrag):
         messages.error(request, "Dieser Umsatz lässt sich nicht als Spende übernehmen.")
-        return redirect("bank:umsaetze")
+        return redirect(zurueck)
     darf_anlegen = rollen.hat_recht(request.user, "adressen.bearbeiten")
     im_zweck = bankspenden.anschrift_im_zweck(eintrag.zweck)
     neu = NeueAdresseForm(
@@ -1115,7 +1123,7 @@ def spende(request, pk):
                 vorhandene = get_object_or_404(Spende, pk=request.POST.get("spende") or 0)
                 bankspenden.zuordnen(eintrag, vorhandene, _wer(request))
                 messages.success(request, "Der Umsatz ist der vorhandenen Spende zugeordnet.")
-                return redirect("bank:umsaetze")
+                return redirect(zurueck)
             if aktion == "neu":
                 if not darf_anlegen:
                     raise PermissionDenied
@@ -1152,10 +1160,10 @@ def spende(request, pk):
                     if gewaehlt.email and not hatte_email and aktion != "neu":
                         text += f" Die E-Mail-Adresse {gewaehlt.email} steht jetzt im Adressbuch."
                     messages.success(request, text)
-                    return redirect("bank:umsaetze")
+                    return redirect(zurueck)
         except BankFehler as fehler:
             messages.error(request, str(fehler))
-            return redirect("bank:umsaetze")
+            return redirect(zurueck)
     q = request.GET.get("q", "").strip()
     return render(request, "bank/spende.html", {
         "u": eintrag, "vorschlaege": bankspenden.vorschlaege(eintrag), "q": q,
@@ -1163,7 +1171,7 @@ def spende(request, pk):
         "neu": neu, "titel_bank": bankspenden.titel_laut_bank(eintrag.name),
         "darf_anlegen": darf_anlegen, "doppelt": doppelt,
         "gewaehlt": gewaehlt or gewaehlt_frage,
-        "anschrift_frage": anschrift_frage,
+        "anschrift_frage": anschrift_frage, "zurueck": zurueck,
     })  # fmt: skip
 
 
