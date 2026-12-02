@@ -754,7 +754,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   PayPal-Gebühren (ADR 0209): eigene Buchung (für den Kontostand), aber an der Zahlung
   (`Umsatz.gebuehr_zu`) und von selbst in der Kategorie mit `Kategorie.kennung = paypal_gebuehr` –
   nur über `apps/bank/gebuehren.py` (`zuordnen()` nach jedem Abruf); die Liste zeigt sie bei der
-  Zahlung, in Summen und Export zählt sie mit. Unterkategorien: `Kategorie.ober` (eine Ebene),
+  Zahlung, in Summen und Export zählt sie mit. In der Spalte „Betrag“ steht dann, was angekommen
+  ist (`u.angekommen`), darunter Gebühr und gezahlter Betrag; `Umsatz.betrag` bleibt der volle Betrag. Unterkategorien: `Kategorie.ober` (eine Ebene),
   Anzeige über `Kategorie.voll`.
   Lastschriften (ADR 0199): Gläubiger-ID `BankEinstellungen.glaeubiger_id`, Mandatsreferenz
   `adressen.Bankverbindung.mandatsreferenz` (eindeutig; vorhandene übernehmen, neue über

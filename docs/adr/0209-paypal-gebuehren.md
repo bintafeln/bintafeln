@@ -28,3 +28,14 @@ Zusammenfassen zu einer Buchung mit dem Nettobetrag wäre falsch (die Spende wä
 500 €), Weglassen ebenfalls (Kontostand). Anhängen hält die Zahlen richtig und die Liste kurz.
 Unterkategorien sind klein gehalten (eine Ebene), weil es hier nur um die Zuordnung der Gebühren
 geht.
+
+## Nachtrag: Betrag in der Liste
+
+Hat eine Zahlung eine Gebühr, zeigt die Liste in der Spalte „Betrag“ zuerst, was auf dem Konto
+angekommen ist (Zahlung abzüglich Gebühr), darunter die Gebühr und den gezahlten Betrag
+(„Spendenbetrag“, bei Zahlungen, die keine Spende sind, „Gezahlt“). So stimmt die Zeile mit dem
+überein, was PayPal selbst anzeigt – dort gibt es die Gebühr nicht als eigene Buchung. Gespeichert
+bleibt alles wie bisher: die Zahlung mit dem vollen Betrag, über den die Spende bestätigt wird, und
+die Gebühr als eigene Buchung für Kontostand, Summen und Export. Steht die Gebühr wegen eines
+Filters als eigene Zeile da, zeigt die Zahlung ihren vollen Betrag.
+
