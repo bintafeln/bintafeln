@@ -608,6 +608,7 @@ def kasse_buchung_aendern(request, pk):
         return redirect(_zur_kasse(eintrag.konto))
     return render(request, "bank/kasse_buchung.html", {
         "konto": eintrag.konto, "form": form, "umsatz": eintrag, "belege": eintrag.belege.all(),
+        "doch_offen": _doch_offen(eintrag), "zurueck": reverse("bank:umsaetze"),
     })  # fmt: skip
 
 
@@ -845,6 +846,26 @@ def kategorie(request, pk):
         return redirect("bank:kategorie", pk=eintrag.pk)
     return render(request, "bank/kategorie.html", {
         "form": form, "k": eintrag, "anzahl": eintrag.umsaetze.count(),
+    })  # fmt: skip
+
+
+def _doch_offen(eintrag) -> bool:
+    """Ob sich „Keine Spende“ an diesem Umsatz zurücknehmen lässt (nur Eingänge ohne Kategorie)."""
+    return (eintrag.stand == Umsatz.Stand.UEBERGANGEN and eintrag.eingang
+            and not eintrag.kategorie_id)  # fmt: skip
+
+
+@never_cache
+@mit_umsaetzen
+def umsatz_aendern(request, pk):
+    """Die Ändern-Seite eines abgerufenen Umsatzes: Hier – nicht mehr in der Liste – nimmt man
+    „Keine Spende“ zurück. Was von der Bank kommt, bleibt unverändert."""
+    eintrag = get_object_or_404(Umsatz.objects.select_related("konto"), pk=pk)
+    zurueck = request.GET.get("zurueck", "")
+    if not zurueck.startswith(reverse("bank:umsaetze")):
+        zurueck = reverse("bank:umsaetze")
+    return render(request, "bank/umsatz_aendern.html", {
+        "u": eintrag, "zurueck": zurueck, "doch_offen": _doch_offen(eintrag),
     })  # fmt: skip
 
 

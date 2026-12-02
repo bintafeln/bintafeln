@@ -1,0 +1,8 @@
+{# „Keine Spende“ zurücknehmen – auf der Ändern-Seite, nicht mehr in der Liste #}
+<h2 id="keine-spende">Keine Spende</h2>
+<p>Dieser Eingang ist als <strong>keine Spende</strong> eingeordnet{% if u.bearbeitet_von %} <span class="leise">({{ u.bearbeitet_von }}, {{ u.bearbeitet_am|date:"d.m.Y" }})</span>{% endif %}. War das ein Irrtum, kommt er hier zurück zu den offenen Eingängen; dort lässt er sich als Spende übernehmen.</p>
+<form method="post" action="{% url 'bank:umsatz' u.pk %}" class="aktionsleiste">
+  {% csrf_token %}
+  <input type="hidden" name="zurueck" value="{{ zurueck }}">
+  <button type="submit" name="stand" value="offen" class="knopf knopf-zweitrangig">Doch eine Spende: zurück zu „offen“</button>
+</form>

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titel %}Umsatz ändern{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a class="zurueck-knopf" href="{{ zurueck }}">← Kontoumsätze</a></p>
+  <h1>Umsatz ändern</h1>
+  <table class="tabelle kompakt">
+    <tbody>
+      <tr><th>Konto</th><td>{{ u.konto.bezeichnung|default:"–" }}</td></tr>
+      <tr><th>Datum</th><td>{{ u.datum|date:"d.m.Y" }}</td></tr>
+      <tr><th>Betrag</th><td><strong>{{ u.betrag|floatformat:2 }} €</strong></td></tr>
+      <tr><th>Auftraggeber</th><td>{{ u.name|default:"–" }}</td></tr>
+      <tr><th>Verwendungszweck</th><td>{{ u.zweck|default:"–" }}</td></tr>
+      <tr><th>Stand</th><td>{{ u.get_stand_display }}</td></tr>
+    </tbody>
+  </table>
+  <p class="hinweis">Datum, Betrag und Text kommen von der Bank und lassen sich nicht ändern.</p>
+  {% if doch_offen %}{% include "bank/_doch_offen.html" %}
+  {% else %}<p>An diesem Umsatz gibt es hier nichts zu ändern. Die Kategorie wählen Sie in der Liste.</p>{% endif %}
+</section>
+{% endblock %}

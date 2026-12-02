@@ -746,7 +746,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   nach jedem Abruf – erledigt, nur Eingänge mit „Spende“ bleiben offen; von Hand gesetzt gilt sie
   sofort für alle `gleiche()` – gleicher Name laut Bank, nicht IBAN, nie Umbuchungen; `summen()`).
   Einzelnen Umsatz von Hand in den Papierkorb (doppelt gelistete Buchung): `ablauf.loeschen_umsatz()`
-  – nie mit Spende, Aufteilung oder Personalposten. Zuordnung zurücknehmen nur über `spenden.loesen()` (Spende in den Papierkorb oder behalten; nie
+  – nie mit Spende, Aufteilung oder Personalposten. Ein Eingang mit „keine Spende“ hat in der Liste
+  keine Knöpfe mehr; zurück zu „offen“ nur über die Ändern-Seite (`views.umsatz_aendern`, Baustein
+  `bank/_doch_offen.html`, bei von Hand Gebuchtem auf der Buchungsseite). Zuordnung zurücknehmen nur über `spenden.loesen()` (Spende in den Papierkorb oder behalten; nie
   bei bestätigter Spende). Liste: `views._gefiltert()` (Vorgabe: alle Umsätze, feste Reihenfolge nach
   Datum – erledigte bleiben stehen; Suche auch nach Betrag, Zeitraum, Richtung),
   derselbe Filter für den CSV-Export. Teure Prüfungen nicht für die ganze Liste in der Ansicht: die
