@@ -357,8 +357,10 @@ migrationen_zuruecksetzen() {
         stand="${letzte%.py}"
         [[ "$stand" == "${aktuell%.py}" ]] && continue
         echo "  $app: zurück auf ${stand:-zero}"
-        if ! docker compose run --rm --no-deps -T app \
-            python manage.py migrate "$app" "${stand:-zero}" --noinput; then
+        # Ohne das Startskript des Images: Das würde zuerst alle Migrationen vorwärts anwenden –
+        # und nach einem Update, das an einer Migration gescheitert ist, daran wieder scheitern.
+        if ! docker compose run --rm --no-deps -T --entrypoint python app \
+            manage.py migrate "$app" "${stand:-zero}" --noinput; then
             docker compose start app proxy
             fehler "Zurücksetzen nicht möglich. Es bleibt beim bisherigen Stand; die Sicherung von eben enthält alles."
         fi
