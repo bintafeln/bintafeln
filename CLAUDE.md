@@ -304,7 +304,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   klickt: „Einstellungen → Verein → Adresskategorien“, nie „Einstellungen → Adresskategorien“
   (derselbe Test prüft Vorlagen, Handbuch und Meldungen gegen das Menü); auch das laufende Verwalten der Ausgabe (Sonderaktionen,
   Korrekturwünsche, Post an Ausgabestellen) steht unter „Einstellungen → Ausgabe“, nicht unter „Ausgabestelle“; Fahrdienst und Dienstplan unter „Dienstpläne“.
-  Ein Modul kann einen eigenen Hauptbereich mitbringen (er steht nach den Dienstplänen): „Touren“
+  Ein Modul kann einen eigenen Hauptbereich mitbringen (er steht nach den Dienstplänen; mit
+  `Modul.menue_unten` unter „Einstellungen“, so „Tickets“): „Touren“
   mit allem zur Tourenplanung, auch „Einrichten“ (Warengruppen, Fahrzeuge, Zentrale – Recht
   `touren.planen`, `views_lieferscheine.einrichten`); unter „Einstellungen → Touren“ steht nur, was
   der Admin entscheidet (Mailversand, Kartenschlüssel, ECO, Aufbewahrung).

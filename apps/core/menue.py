@@ -93,8 +93,10 @@ def menue(request) -> list[dict]:
 
     an = module.eingeschaltet()
     modul_einstellungen = []
+    unten = set()  # eigene Hauptbereiche, die unter „Einstellungen“ stehen (Modul.menue_unten)
     for m in module.alle():
         if m.kennung in an and m.menue:
+            unten.update(m.menue_unten)
             for titel, eintraege in m.menue(_eintrag):
                 if titel.startswith("Einstellungen"):
                     gruppe = titel.partition("/")[2] or "Module"
@@ -245,6 +247,7 @@ def menue(request) -> list[dict]:
     bereiche = [
         {"titel": "Start", "eintraege": [_eintrag("Start", "core:start", genau=True)]},
     ]
+    nach_einstellungen = []
     for titel, abschnitte in inhalt.items():
         adressen = set()
         teile = [{"titel": a, "eintraege": sichtbar_machen(e, adressen)}
@@ -262,7 +265,7 @@ def menue(request) -> list[dict]:
             b_["gruppen"] = teile
         elif len(teile) > 1 or teile[0]["titel"]:
             b_["abschnitte"] = teile
-        bereiche.append(b_)
+        (nach_einstellungen if titel in unten else bereiche).append(b_)
 
     # Einstellungen in Untermenüs; Module hängen ihre Einträge über "Einstellungen/<Gruppe>" an
     export = "daten.exportieren" if "daten.exportieren" in darf else "daten.importieren"
@@ -378,6 +381,7 @@ def menue(request) -> list[dict]:
                 "eintraege": [e for g in untergruppen for e in g["eintraege"]],
             }
         )
+    bereiche.extend(nach_einstellungen)
     from apps.core import papierkorb
 
     # Nur, wer etwas darin sehen darf (gleiches Recht wie beim Löschen, ADR 0073). Ohne Zahl:
