@@ -30,3 +30,15 @@ Ohne diesen Schritt fiele der PayPal-Abruf mit dem Ende der alten Schnittstelle 
 braucht keine Bibliothek (nur HTTPS und JSON), der zusätzliche Code ist klein und liest nur.
 Getestet wird gegen ein nachgebautes PayPal; mit echten Zugangsdaten prüft die Tafel zuerst in der
 Sandbox von PayPal.
+
+## Nachtrag: E-Mail-Adresse der zahlenden Person
+
+PayPal liefert zu fast jeder Zahlung die E-Mail-Adresse mit. Der Dienst gibt sie als eigene Angabe
+`email` weiter, bintafeln speichert sie am Umsatz (`Umsatz.email`) und schlägt sie beim Anlegen
+eines neuen Spenders vor (`spenden.email_vorschlag()`, sonst eine Adresse aus dem
+Verwendungszweck). Sie steht bewusst nicht im Verwendungszweck: An Datum, Betrag, Name und Zweck
+erkennt bintafeln eine Buchung wieder – ein geänderter Zweck hätte jede schon abgeholte
+PayPal-Buchung beim nächsten Abruf verdoppelt. Bei schon vorhandenen Umsätzen trägt der nächste
+Abruf die Adresse nach. Die E-Mail-Adresse ist eine Personenangabe wie Name und IBAN am Umsatz und
+wird mit ihm nach derselben Frist gelöscht.
+

@@ -293,6 +293,21 @@ def _strasse_davor(text: str) -> str:
     return _schoen(f"{name} {nummer}")[:200]
 
 
+EMAIL = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}")
+
+
+def email_im_text(text: str) -> str:
+    """Die erste E-Mail-Adresse in einem Text (klein geschrieben) oder „“."""
+    treffer = EMAIL.search(text or "")
+    return treffer.group(0).rstrip(".").lower() if treffer else ""
+
+
+def email_vorschlag(umsatz) -> str:
+    """E-Mail-Adresse für einen neuen Spender aus dem Umsatz: was der Zahlungsdienst mitliefert
+    (PayPal), sonst eine Adresse im Verwendungszweck. Nur ein Vorschlag zum Prüfen."""
+    return email_im_text(umsatz.email) or email_im_text(umsatz.zweck)
+
+
 def anschrift_im_zweck(zweck: str) -> dict | None:
     """Sucht im Verwendungszweck eine Anschrift (Spender schreiben oft dazu, wohin die
     Bescheinigung soll). Liefert ``{"strasse", "plz", "ort"}`` oder None; ohne PLZ mit Ort gilt

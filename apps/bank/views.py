@@ -1103,7 +1103,9 @@ def spende(request, pk):
     im_zweck = bankspenden.anschrift_im_zweck(eintrag.zweck)
     neu = NeueAdresseForm(
         request.POST if request.POST.get("aktion") == "neu" else None,
-        initial=bankspenden.namensteile(eintrag.name) | (im_zweck or {}),
+        initial=bankspenden.namensteile(eintrag.name)
+        | (im_zweck or {})
+        | {"email": bankspenden.email_vorschlag(eintrag)},
     )
     doppelt, gewaehlt, anschrift_frage, gewaehlt_frage = [], None, None, None
     if request.method == "POST":

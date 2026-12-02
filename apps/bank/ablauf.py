@@ -297,6 +297,15 @@ def loeschen_umsatz(umsatz: Umsatz, benutzer) -> None:
     )  # fmt: skip
 
 
+def _email(wert) -> str:
+    """Die E-Mail-Adresse, die der Dienst zu einer Zahlung mitliefert – nur, wenn sie wie eine
+    aussieht."""
+    from apps.bank.spenden import email_im_text
+
+    text = str(wert or "").strip()[:254].lower()
+    return text if email_im_text(text) == text else ""
+
+
 def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> tuple[int, int]:
     """Legt die abgeholten Umsätze an; liefert ``(neu, schon vorhanden)``."""
     nur_eingaenge = BankEinstellungen.laden().nur_eingaenge
@@ -317,14 +326,18 @@ def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> t
             gleiche[kern] += 1
             kerne.append(kern)
             gelesen.add(schluessel(konto, *kern, gleiche[kern]))
-            _, angelegt = Umsatz.objects.get_or_create(
+            email = _email(z.get("email"))
+            eintrag, angelegt = Umsatz.objects.get_or_create(
                 schluessel=schluessel(konto, *kern, gleiche[kern]),
                 defaults={"konto": konto, "konto_name": str(konto)[:80], "datum": datum,
                           "betrag": betrag, "name": name[:200], "iban": iban[:34],
-                          "zweck": zweck,
+                          "zweck": zweck, "email": email,
                           # Ausgänge sind nie Spenden: gleich erledigt („keine Spende“)
                           "stand": Umsatz.Stand.OFFEN if betrag > 0 else Umsatz.Stand.UEBERGANGEN},
             )  # fmt: skip
+            if email and not angelegt and not eintrag.email:
+                # schon früher abgeholt, als es die Angabe noch nicht gab: nachtragen
+                Umsatz.objects.filter(pk=eintrag.pk).update(email=email)
             neu, doppelt = neu + angelegt, doppelt + (not angelegt)
         _vorgemerkte_entfernen(konto, gelesen, kerne, ab)
         konto.letzter_abruf = heute

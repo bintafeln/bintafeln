@@ -384,11 +384,11 @@ def test_paypal_verbinden_und_abrufen(dienst, paypal):
     assert stand["ergebnis"]["umsaetze"]["7"] == [
         # 23:30 Uhr Weltzeit ist in Deutschland schon der nächste Tag
         {"datum": "21.11.2026", "betrag": "15.00", "name": "Max Probe", "iban": "",
-         "zweck": "Spende · PayPal ERFUNDEN0001"},
+         "zweck": "Spende · PayPal ERFUNDEN0001", "email": "max@example.org"},
         {"datum": "21.11.2026", "betrag": "-0.67", "name": "PayPal", "iban": "",
          "zweck": "Gebühr zu PayPal ERFUNDEN0001"},
         {"datum": "22.11.2026", "betrag": "-20.00", "name": "laden@example.org", "iban": "",
-         "zweck": "USD · PayPal ERFUNDEN0003"},
+         "zweck": "USD · PayPal ERFUNDEN0003", "email": "laden@example.org"},
     ]  # fmt: skip
     assert stand["ergebnis"]["salden"]["7"]["betrag"] == "321.09"
     abschnitte = sorted({w["start_date"][:10] for p, w in paypal.anfragen if "transactions" in p})
@@ -441,7 +441,12 @@ def test_paypal_umsaetze_lesen(dienst):
     zeile["transaction_info"]["transaction_initiation_date"] = "2026-11-20T10:00:00.000Z"
     zeile["payer_info"] = {"payer_name": {"alternate_full_name": "Erika Beispiel"}}
     assert lesen([zeile]) == [{"datum": "20.11.2026", "betrag": "5.00", "iban": "",
-                               "zweck": "PayPal X1", "name": "Erika Beispiel"}]  # fmt: skip
+                               "zweck": "PayPal X1", "name": "Erika Beispiel",
+                               "email": ""}]  # fmt: skip
+    # die E-Mail-Adresse der zahlenden Person kommt als eigene Angabe mit, nicht im Zweck
+    zeile["payer_info"]["email_address"] = "erika@example.org"
+    (mit,) = lesen([zeile])
+    assert mit["email"] == "erika@example.org" and mit["zweck"] == "PayPal X1"
 
 
 # --- Lastschriften (ADR 0199) ---------------------------------------------------------------
