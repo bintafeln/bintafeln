@@ -1,0 +1,20 @@
+{% if verbunden is None %}
+<p class="meldung warnung">Home Assistant hat sich noch nie gemeldet.{% if darf.einrichten %} Die Verbindung richten Sie unter <a href="{% url 'gebaeude:einrichten' %}">Einstellungen → Gebäude → Home Assistant und Geräte</a> ein.{% endif %}</p>
+{% elif not verbunden %}
+<p class="meldung warnung"><strong>Keine Verbindung zu Home Assistant</strong> seit {{ kontakt|date:"d.m.Y, H:i" }} Uhr. Die Werte unten sind der letzte bekannte Stand.</p>
+{% else %}
+<p class="hinweis">Stand von {{ kontakt|date:"H:i" }} Uhr. Rot: unter 30 %, orange: 30 bis 69 %, grün: ab 70 %.</p>
+{% endif %}
+{% for raum, liste in gruppen %}
+<h2>{{ raum }}</h2>
+<ul class="batterien">{% for g in liste %}
+  <li class="batterie batterie--{{ g.stufe }}">
+    <svg class="batterie-symbol" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><rect x="2" y="7" width="18" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="20" y="10" width="2.5" height="4" rx="1" fill="currentColor"/>{% if g.prozent is not None %}<rect class="batterie-fuellung" x="4" y="9" width="{% widthratio g.prozent 100 14 %}" height="6" rx="1"/>{% endif %}</svg>
+    <span class="batterie-name">{{ g.name }}</span>
+    <strong class="batterie-wert">{% if g.prozent is None %}unbekannt{% else %}{{ g.prozent }} %{% endif %}</strong>
+    <span class="batterie-balken" role="img" aria-label="{% if g.prozent is None %}Ladestand unbekannt{% else %}Ladestand {{ g.prozent }} Prozent{% endif %}"><span style="width: {{ g.prozent|default_if_none:0 }}%"></span></span>
+  </li>
+{% endfor %}</ul>
+{% empty %}
+<p>Noch keine Batterie zu sehen.{% if darf.einrichten %} Unter <a href="{% url 'gebaeude:einrichten' %}">Einstellungen → Gebäude → Home Assistant und Geräte</a> bei den Batterien die Art „Batterie“ wählen und „Zeigen“ anhaken.{% endif %}</p>
+{% endfor %}

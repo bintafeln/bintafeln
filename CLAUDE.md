@@ -660,6 +660,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Dienste aus `ablauf.DIENSTE` (daraus entsteht die Bedingung in `gebaeude/home_assistant.yaml`).
   Ein neuer Dienst in `schalten()` gehört dort hinein (`tests/test_gebaeude_vorlage.py`), und die
   Tafeln müssen die Konfiguration neu herunterladen – in den Commit-Stichpunkten ansagen.
+  Seite „Batterien“ (Art `BATTERIE`, aus der Geräteklasse `battery`): `ablauf.batterien()` – je
+  Raum, Farbe nur über `ablauf.batterie_stand()` (unter 30 / bis 69 / ab 70 %, sonst „unbekannt“);
+  auf der Übersicht stehen Batterien nicht.
   Hooks `Modul.fristen`, `Modul.auskunft_mitarbeiter`, `Modul.aushang`,
   `Modul.einlass`, `Modul.auskunft_antrag`, `Modul.kopfzeile`, `Modul.seitenleiste`, `Modul.suchen`,
   `Modul.startseite`, `Modul.mein_konto` (persönliche Angaben eines Kontos – PIN, Zugangsdaten,

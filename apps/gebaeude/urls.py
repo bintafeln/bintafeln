@@ -6,6 +6,7 @@ app_name = "gebaeude"
 
 urlpatterns = [
     path("", views.uebersicht, name="uebersicht"),
+    path("batterien/", views.batterien, name="batterien"),
     path("melden/", views.melden, name="melden"),
     path("einrichten/", views.einrichten, name="einrichten"),
     path("einrichten/home-assistant.yaml", views.vorlage, name="vorlage"),
