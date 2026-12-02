@@ -219,13 +219,27 @@ class Kategorie(models.Model):
         "(Personalkosten).",
     )  # fmt: skip
 
+    ober = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="unter",
+        verbose_name="Unterkategorie von",
+        help_text="Leer = eigene Kategorie. Eine Unterkategorie zählt beim Filtern nach der "
+        "übergeordneten Kategorie mit (z. B. „PayPal-Gebühren“ unter „Bankgebühren“).",
+    )  # fmt: skip
+    # Kategorien, die bintafeln selbst setzt (z. B. PayPal-Gebühren), auch nach dem Umbenennen
+    kennung = models.CharField(max_length=20, blank=True, editable=False)
+
     class Meta:
         verbose_name = "Kategorie der Kontoumsätze"
         verbose_name_plural = "Kategorien der Kontoumsätze"
         ordering = ["reihenfolge", "name"]
 
     def __str__(self):
-        return self.name
+        return self.voll
+
+    @property
+    def voll(self) -> str:
+        """Mit der übergeordneten Kategorie davor: „Bankgebühren › PayPal-Gebühren“."""
+        return f"{self.ober.name} › {self.name}" if self.ober_id else self.name
 
 
 class Umsatz(models.Model):
@@ -259,6 +273,11 @@ class Umsatz(models.Model):
     kategorie = models.ForeignKey(
         Kategorie, null=True, blank=True, on_delete=models.SET_NULL, related_name="umsaetze",
         verbose_name="Kategorie",
+    )  # fmt: skip
+    # Gebühr zu einer anderen Buchung (PayPal, ADR 0209): steht in der Liste bei ihrer Zahlung
+    gebuehr_zu = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="gebuehren",
+        editable=False,
     )  # fmt: skip
     # Von bintafeln vorgeschlagen (gleiches Konto wie ein früherer Umsatz), nicht von Hand gewählt
     kategorie_gelernt = models.BooleanField(default=False, editable=False)

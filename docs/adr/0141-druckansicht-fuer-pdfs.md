@@ -57,3 +57,10 @@ Persönliche Konten dürfen das PDF auch an eine frei eingegebene Adresse schick
 an“, `druckansicht.frei_erlaubt()`). Konten einer Ausgabestelle bleiben bei der Auswahl: Diese
 Geräte werden von vielen benutzt, und PDFs mit Kundendaten sollen von dort nicht an beliebige
 Adressen gehen. Jede Mail steht weiter im Mail-Archiv.
+
+## Nachtrag: freie Adresse auch für Konten einer Ausgabestelle
+
+Die Einschränkung für Konten einer Ausgabestelle ist aufgehoben: Auch sie dürfen im Feld „oder
+an“ eine andere Adresse eintragen. Die Ausgabestellen schicken sich ihre Listen selbst zu; mit der
+Einschränkung ging das nur, wenn an der Ausgabestelle genau die richtige Adresse hinterlegt war.
+Jede Mail steht weiter im Mail-Archiv mit dem Konto, das sie verschickt hat.

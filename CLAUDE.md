@@ -407,8 +407,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
 - PDFs nur über `apps.core.pdf` (`Pdf`-Rahmen, `pdf_antwort()` ohne Zwischenspeichern; ADR 0021).
   Druckansicht für Tablets im Kiosk-Modus (ADR 0141): `apps.core.druckansicht.DruckansichtMiddleware`
   zeigt PDFs als Seite mit Drucken/Mail/Zurück (Vorgabe für Ausgabestellen-Konten, sonst je Gerät
-  per Cookie unter „Mein Konto“; `?_pdf=roh` liefert das PDF selbst). Mail nur an die angebotenen Adressen;
-  persönliche Konten auch an eine freie (`druckansicht.frei_erlaubt()`), Stellen-Konten nie. In der App vom Home-Bildschirm
+  per Cookie unter „Mein Konto“; `?_pdf=roh` liefert das PDF selbst). Mail an die angebotenen Adressen
+  oder an eine frei eingetragene (`druckansicht.frei_erlaubt()` – jedes Konto, auch das einer Ausgabestelle). In der App vom Home-Bildschirm
   und auf diesen Geräten öffnet `static/js/pdf_fenster.js` PDFs nie in einem neuen Fenster, sondern
   über der Seite; „Drucken“ teilt das PDF über das Teilen-Menü des Geräts (Web Share).
   Auskunft Art. 15: `apps/kunden/auskunft.py` und `apps/konten/auskunft.py`, Kundenausweis
@@ -724,6 +724,11 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   verschlüsselt in `pin_verschluesselt` (nie anzeigen), `sandbox`; beides geht mit jedem Auftrag an
   den Dienst und liegt dort nie auf der Platte (`ablauf.paypal_verbinden()` = „Verbindung testen“).
   Tests gegen ein nachgebautes PayPal in `tests/test_bank_dienst.py`.
+  PayPal-Gebühren (ADR 0209): eigene Buchung (für den Kontostand), aber an der Zahlung
+  (`Umsatz.gebuehr_zu`) und von selbst in der Kategorie mit `Kategorie.kennung = paypal_gebuehr` –
+  nur über `apps/bank/gebuehren.py` (`zuordnen()` nach jedem Abruf); die Liste zeigt sie bei der
+  Zahlung, in Summen und Export zählt sie mit. Unterkategorien: `Kategorie.ober` (eine Ebene),
+  Anzeige über `Kategorie.voll`.
   Lastschriften (ADR 0199): Gläubiger-ID `BankEinstellungen.glaeubiger_id`, Mandatsreferenz
   `adressen.Bankverbindung.mandatsreferenz` (eindeutig; vorhandene übernehmen, neue über
   `bank.lastschriften.mandatsreferenz_vorschlag()`); Einreichen nur über den Dienst `bank`.

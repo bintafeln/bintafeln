@@ -83,11 +83,11 @@ def test_mail_nur_mit_echtem_pdf_und_angebotener_adresse(admin_client, mailserve
     assert len(django_mail.outbox) == 1
 
 
-def test_mail_an_freie_adresse_nur_fuer_persoenliche_konten(
+def test_mail_an_freie_adresse_auch_fuer_konten_einer_ausgabestelle(
     admin_client, mailserver, benutzer_mit_rolle, anmelden
 ):
-    """Persönliche Konten dürfen eine andere Adresse eintragen; Konten einer Ausgabestelle
-    (gemeinsame Geräte) bleiben bei der Auswahl."""
+    """Jedes Konto darf eine andere Adresse eintragen – auch das einer Ausgabestelle: So schicken
+    sich die Ausgabestellen ihre Listen zu."""
     from django.test import Client
 
     from apps.konten import rollen
@@ -104,15 +104,39 @@ def test_mail_an_freie_adresse_nur_fuer_persoenliche_konten(
     antwort = admin_client.post(SENDEN, {**daten, "an_frei": " lager@example.org "})
     assert "wurde an lager@example.org gesendet" in antwort.content.decode()
     assert django_mail.outbox[-1].to == ["lager@example.org"]
-    # Konto einer Ausgabestelle: kein freies Feld, eine eingeschmuggelte Adresse zählt nicht
+    # Konto einer Ausgabestelle: dasselbe Feld; ohne Eintrag gilt die Auswahl
     konto = benutzer_mit_rolle("tablet", rollen.AUSGABE)
     konto.stelle = Ausgabestelle.objects.create(name="Nord", email="nord@example.org")
     konto.save()
-    assert not druckansicht.frei_erlaubt(konto)
+    assert druckansicht.frei_erlaubt(konto)
     c = anmelden(Client(), konto)
-    antwort = c.post(SENDEN, {**daten, "an": "nord@example.org", "an_frei": "fremd@example.org"})
-    assert "wurde an nord@example.org gesendet" in antwort.content.decode()
+    antwort = c.post(SENDEN, {**daten, "an": "nord@example.org", "an_frei": "leitung@example.org"})
+    assert "wurde an leitung@example.org gesendet" in antwort.content.decode()
+    assert django_mail.outbox[-1].to == ["leitung@example.org"]
+    antwort = c.post(SENDEN, {**daten, "an": "nord@example.org", "an_frei": ""})
     assert django_mail.outbox[-1].to == ["nord@example.org"]
+    antwort = c.post(SENDEN, {**daten, "an": "fremd@example.org"})  # Auswahl bleibt Auswahl
+    assert "angebotenen Adressen" in antwort.content.decode()
+
+
+def test_ausgabestelle_ohne_eigene_adresse_hat_das_freie_feld(benutzer_mit_rolle):
+    """Hat weder die Ausgabestelle noch die Tafel eine E-Mail-Adresse, bleibt das freie Feld –
+    der Knopf „Per E-Mail“ verschwindet also nicht."""
+    from django.contrib.auth.models import AnonymousUser
+
+    from apps.core.models import TafelEinstellungen
+    from apps.konten import rollen
+    from apps.kunden.models import Ausgabestelle
+
+    t = TafelEinstellungen.laden()
+    t.email = ""
+    t.save()
+    konto = benutzer_mit_rolle("tablet", rollen.AUSGABE)
+    konto.stelle = Ausgabestelle.objects.create(name="Süd")
+    konto.save()
+    anfrage = type("Anfrage", (), {"user": konto})()
+    assert druckansicht.empfaenger(anfrage) == [] and druckansicht.frei_erlaubt(konto)
+    assert not druckansicht.frei_erlaubt(AnonymousUser())
 
 
 def test_grosse_oder_kaputte_pdfs_bleiben_pdfs(monkeypatch):

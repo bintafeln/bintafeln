@@ -59,7 +59,7 @@ def senden(request):
     inhalt = _pdf(request)
     an = request.POST.get("an", "")
     erlaubt = dict(druckansicht.empfaenger(request))
-    # persönliche Konten dürfen auch eine andere Adresse eintragen; sie geht dann vor
+    # eine frei eingetragene Adresse geht vor der Auswahl
     frei = request.POST.get("an_frei", "").strip()
     frei_falsch = False
     if frei and druckansicht.frei_erlaubt(request.user):

@@ -57,7 +57,7 @@
       <select name="kategorie" id="kategorie" onchange="this.form.submit()">
         <option value="">alle</option>
         <option value="ohne"{% if filter.kategorie == "ohne" %} selected{% endif %}>ohne Kategorie</option>
-        {% for k in alle_kategorien %}<option value="{{ k.pk }}"{% if filter.kategorie == k.pk|stringformat:'s' %} selected{% endif %}>{{ k.name }}{% if not k.aktiv %} (abgeschaltet){% endif %}</option>{% endfor %}
+        {% for k in alle_kategorien %}<option value="{{ k.pk }}"{% if filter.kategorie == k.pk|stringformat:'s' %} selected{% endif %}>{{ k.voll }}{% if not k.aktiv %} (abgeschaltet){% endif %}</option>{% endfor %}
       </select></div>
     <div class="filter-feld"><label for="stand">Stand</label>
       <select name="stand" id="stand" onchange="this.form.submit()">
@@ -100,15 +100,15 @@
         <td data-titel="Datum" class="ohne-umbruch">{{ u.datum|date:"d.m.Y" }}</td>
         <td data-titel="Konto">{{ u.konto_name|default:"–" }}</td>
         <td data-titel="Auftraggeber / Empfänger">{{ u.name|default:"–" }}</td>
-        <td data-titel="Verwendungszweck">{{ u.zweck }}{% if u.umbuchung %} <span class="marke-neutral" title="Umbuchung zwischen eigenen Konten – zählt weder als Einnahme noch als Ausgabe">Umbuchung</span>{% endif %}{% if u.von_hand %}<br><span class="leise">von Hand eingetragen{% if u.eingetragen_von %} von {{ u.eingetragen_von }}{% endif %}</span>{% endif %}{% for b in u.beleg_liste %} <a href="{% url 'bank:beleg' b.pk %}" target="_blank" title="Beleg ansehen">Beleg{% if u.beleg_liste|length > 1 %} {{ forloop.counter }}{% endif %}</a>{% endfor %}{% if u.vermutlich and u.stand == "offen" %}<br><span class="marke-ok" title="Hinweis, keine Entscheidung">vermutlich Spende</span> <span class="leise">{% if u.schon_gespendet %}von diesem Konto wurde schon gespendet{% else %}„Spende“ im Verwendungszweck{% endif %}</span>{% if u.pruefung %}<br>{% if u.pruefung.adresse %}<span class="marke-ok">eindeutig</span> <span class="leise">{{ u.pruefung.adresse.name }}{% if u.pruefung.vorhanden %} – die Spende gibt es schon, wird zugeordnet{% endif %}</span>{% else %}<span class="leise bank-grund">Nicht eindeutig: {{ u.pruefung.grund }}</span>{% endif %}{% endif %}{% endif %}</td>
-        <td data-titel="Betrag" class="zahl ohne-umbruch">{{ u.betrag|floatformat:2 }} €</td>
+        <td data-titel="Verwendungszweck">{{ u.zweck }}{% if u.gebuehr_zu_id %} <span class="leise">(gehört zur Zahlung vom {{ u.gebuehr_zu.datum|date:"d.m.Y" }})</span>{% endif %}{% if u.umbuchung %} <span class="marke-neutral" title="Umbuchung zwischen eigenen Konten – zählt weder als Einnahme noch als Ausgabe">Umbuchung</span>{% endif %}{% if u.von_hand %}<br><span class="leise">von Hand eingetragen{% if u.eingetragen_von %} von {{ u.eingetragen_von }}{% endif %}</span>{% endif %}{% for b in u.beleg_liste %} <a href="{% url 'bank:beleg' b.pk %}" target="_blank" title="Beleg ansehen">Beleg{% if u.beleg_liste|length > 1 %} {{ forloop.counter }}{% endif %}</a>{% endfor %}{% if u.vermutlich and u.stand == "offen" %}<br><span class="marke-ok" title="Hinweis, keine Entscheidung">vermutlich Spende</span> <span class="leise">{% if u.schon_gespendet %}von diesem Konto wurde schon gespendet{% else %}„Spende“ im Verwendungszweck{% endif %}</span>{% if u.pruefung %}<br>{% if u.pruefung.adresse %}<span class="marke-ok">eindeutig</span> <span class="leise">{{ u.pruefung.adresse.name }}{% if u.pruefung.vorhanden %} – die Spende gibt es schon, wird zugeordnet{% endif %}</span>{% else %}<span class="leise bank-grund">Nicht eindeutig: {{ u.pruefung.grund }}</span>{% endif %}{% endif %}{% endif %}</td>
+        <td data-titel="Betrag" class="zahl ohne-umbruch">{{ u.betrag|floatformat:2 }} €{% for g in u.gebuehren_liste %}<br><span class="leise bank-gebuehr" title="PayPal hat diese Gebühr einbehalten. Sie zählt im Kontostand und in den Summen als Ausgabe; die Zahlung bleibt beim vollen Betrag.">PayPal-Gebühr {{ g.betrag|floatformat:2 }} €</span>{% endfor %}</td>
         <td data-titel="Kategorie">{% if u.stand == "spende" and not u.kategorie_id %}<span class="leise">Spende</span>{% else %}
           <form method="post" action="{% url 'bank:kategorie_setzen' u.pk %}" class="kategorie-wahl">{% csrf_token %}
             <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
             <select name="kategorie" aria-label="Kategorie" onchange="this.form.submit()">
               <option value="">–</option>
-              {% for k in kategorien %}<option value="{{ k.pk }}"{% if k.pk == u.kategorie_id %} selected{% endif %}>{{ k.name }}</option>{% endfor %}
-              {% if u.kategorie and not u.kategorie.aktiv %}<option value="{{ u.kategorie_id }}" selected>{{ u.kategorie.name }}</option>{% endif %}
+              {% for k in kategorien %}<option value="{{ k.pk }}"{% if k.pk == u.kategorie_id %} selected{% endif %}>{{ k.voll }}</option>{% endfor %}
+              {% if u.kategorie and not u.kategorie.aktiv %}<option value="{{ u.kategorie_id }}" selected>{{ u.kategorie.voll }}</option>{% endif %}
             </select>
             <noscript><button type="submit" class="knopf knopf-klein">Setzen</button></noscript>
           </form>{% if u.kategorie_gelernt %}<span class="leise" title="Vorschlag: so wurde der letzte Umsatz von diesem Konto eingeordnet">gelernt</span>{% endif %}{% endif %}
