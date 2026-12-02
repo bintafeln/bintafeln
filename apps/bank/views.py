@@ -408,6 +408,9 @@ def umsaetze(request):
             gebuehren.setdefault(g.gebuehr_zu_id, []).append(g)
     for u in seite:
         u.gebuehren_liste = gebuehren.get(u.pk, [])
+        # Mit Gebühr zeigt die Liste, was auf dem Konto angekommen ist; der gezahlte Betrag steht
+        # darunter (ADR 0209, Nachtrag). Gespeichert bleibt die Zahlung mit dem vollen Betrag.
+        u.angekommen = u.betrag + sum(g.betrag for g in u.gebuehren_liste)
         u.beleg_liste = belege.get(u.pk, [])
         u.personen = posten.get(u.pk, [])
         u.teile_anzahl = teile.get(u.pk, 0)
