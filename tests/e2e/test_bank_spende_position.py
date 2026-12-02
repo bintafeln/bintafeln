@@ -28,13 +28,19 @@ def test_nach_als_spende_an_derselben_stelle(angemeldet, admin):
     seite.goto(reverse("bank:umsaetze") + "?stand=offen&zeilen=100")
     zeile = seite.locator("tr", has_text="Zahlung Nummer 020")
     zeile.scroll_into_view_if_needed()
-    vorher = seite.evaluate("window.scrollY")
-    assert vorher > 300  # wirklich weit unten
+    assert seite.evaluate("window.scrollY") > 300  # wirklich weit unten
     zeile.get_by_role("link", name="Als Spende").click()
     seite.get_by_role("button", name="Als Spende übernehmen").first.click()
     expect(seite.get_by_text("Als Spende von Erika Beispiel übernommen.")).to_be_visible()
     assert "stand=offen" in seite.url and "zeilen=100" in seite.url
     # die übernommene Zeile ist aus den offenen gefallen; die Seite steht auf derselben Höhe
     expect(seite.locator("tr", has_text="Zahlung Nummer 020")).to_have_count(0)
-    seite.wait_for_function("window.scrollY > 0")
-    assert abs(seite.evaluate("window.scrollY") - vorher) < 80
+    # Maßstab ist die Höhe, auf der die Liste beim Verlassen stand (der Klick selbst kann die
+    # Seite noch ein Stück verschieben, wenn der Knopf am Rand liegt) – genau die merkt sich
+    # listen_position.js und stellt sie wieder her
+    verlassen = seite.evaluate(
+        "JSON.parse(sessionStorage.getItem('bintafeln-listen-position'))"
+        "[location.pathname + location.search].y"
+    )
+    assert verlassen > 300
+    seite.wait_for_function(f"Math.abs(window.scrollY - {verlassen}) < 80")
