@@ -221,10 +221,17 @@ def mit_vermutung(umsaetze):
         pk=OuterRef("pk")
     )
     spender = Adresse.objects.filter(bank__iban=OuterRef("iban"), spenden__isnull=False)
+    # ohne IBAN (PayPal): dieselbe E-Mail-Adresse wie eine frühere Spende oder ein Spender
+    mail_von_dort = Umsatz.objects.filter(
+        email__iexact=OuterRef("email"), spende__isnull=False
+    ).exclude(pk=OuterRef("pk"))
+    mail_spender = Adresse.objects.filter(email__iexact=OuterRef("email"), spenden__isnull=False)
     eigene_ibans, _ = eigene()
     return umsaetze.annotate(
         schon_gespendet=Case(
-            When(Q(iban="") | Q(iban__in=eigene_ibans), then=Value(False)),
+            When(Q(iban__in=eigene_ibans) & ~Q(iban=""), then=Value(False)),
+            When(Q(iban="") & ~Q(email=""), then=Exists(mail_von_dort) | Exists(mail_spender)),
+            When(Q(iban=""), then=Value(False)),
             When(~Q(iban=""), then=Exists(schon_von_dort) | Exists(spender)),
             default=Value(False), output_field=BooleanField(),
         ),
@@ -548,6 +555,20 @@ def pruefen_eindeutig(umsatz: Umsatz) -> Pruefung:
                      f"mehreren im Adressbuch: {_namen_liste(adressen)}")  # fmt: skip
             return Pruefung(grund=grund)
         adresse = Adresse.objects.get(pk=adressen.pop()) if adressen else None
+    email = email_im_text(umsatz.email)
+    if adresse is None and not iban and email:
+        # Zahlungsdienst ohne IBAN (PayPal): Die E-Mail-Adresse der zahlenden Person sagt, wer es
+        # ist – wie sonst die IBAN: im Adressbuch oder aus früheren Zuordnungen
+        adressen = set(Adresse.objects.filter(email__iexact=email).values_list("pk", flat=True))
+        adressen |= set(
+            Umsatz.objects.filter(email__iexact=email, spende__isnull=False)
+            .exclude(pk=umsatz.pk).values_list("spende__adresse", flat=True)
+        )  # fmt: skip
+        if len(adressen) > 1:
+            return Pruefung(grund="Mit dieser E-Mail-Adresse haben mehrere Adressen gespendet "
+                                  f"oder sie steht bei mehreren im Adressbuch: "
+                                  f"{_namen_liste(adressen)}")  # fmt: skip
+        adresse = Adresse.objects.get(pk=adressen.pop()) if adressen else None
     if adresse is None:
         namen = nach_namen(umsatz.name, 2) or nach_paar(umsatz.name, 2)
         if not namen:
@@ -570,6 +591,15 @@ def pruefen_eindeutig(umsatz: Umsatz) -> Pruefung:
         and Umsatz.objects.filter(iban=umsatz.iban, stand=Umsatz.Stand.UEBERGANGEN).exists()
     ):
         return Pruefung(grund="Von diesem Konto wurde schon einmal „keine Spende“ gewählt")
+    if (
+        not wort
+        and not iban
+        and email
+        and Umsatz.objects.filter(email__iexact=email, stand=Umsatz.Stand.UEBERGANGEN,
+                                  umbuchung=False).exists()
+    ):  # fmt: skip
+        return Pruefung(grund="Bei dieser E-Mail-Adresse wurde schon einmal „keine Spende“ "
+                              "gewählt")  # fmt: skip
     if anschrift_weicht_ab(adresse, im_zweck):
         dort = anzeigen(adresse).anschrift or "dort ohne Anschrift"
         return Pruefung(grund=f"Die Anschrift im Verwendungszweck weicht vom Adressbuch ab "
@@ -595,6 +625,9 @@ def eindeutige(grenze: int = 500) -> list[tuple[Umsatz, Adresse]]:
         | Exists(
             Umsatz.objects.filter(iban=OuterRef("iban"), spende__isnull=False).exclude(iban="")
         )
+        # Zahlungsdienst ohne IBAN (PayPal): Dort steht selten „Spende“ – jeder offene Eingang
+        # wird geprüft, ob die Person (E-Mail-Adresse oder Name) schon gespendet hat
+        | Q(iban="", konto__zugang__art="paypal")
     )
     offen = Umsatz.objects.filter(bekannt, stand=Umsatz.Stand.OFFEN, betrag__gt=0)
     paare = []

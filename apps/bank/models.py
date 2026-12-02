@@ -302,6 +302,11 @@ class Umsatz(models.Model):
     # Geld zwischen eigenen Konten (z. B. Einzahlung der Barkasse aufs Bankkonto): weder Spende
     # noch Einnahme oder Ausgabe
     umbuchung = models.BooleanField("Umbuchung zwischen eigenen Konten", default=False)
+    # Von bintafeln erkannt: Gegenbuchung zu einer eigenen Zahlung beim Zahlungsdienst (PayPal holt
+    # das Geld vom Bankkonto und bucht es als Eingang, ADR 0215). Gilt als Umbuchung, nie Spende.
+    # Ebenso die Abbuchung dafür auf dem Bankkonto. Leer = nicht beurteilt, Nein = von Hand
+    # zurückgenommen (wird dann nicht wieder erkannt).
+    ausgleich = models.BooleanField(null=True, default=None, editable=False)
 
     class Meta:
         verbose_name = "Kontoumsatz"

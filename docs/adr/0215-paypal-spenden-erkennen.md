@@ -1,0 +1,58 @@
+# 0215 – PayPal: Spenden erkennen und Gegenbuchungen aussortieren
+
+## Problem
+
+Die Regeln für „eindeutige Spenden“ (ADR 0194) stützen sich auf die IBAN und auf das Wort „Spende“
+im Verwendungszweck. Bei PayPal gibt es keine IBAN, und im Text steht selten „Spende“ – obwohl
+dort fast jeder Eingang eine ist. PayPal-Eingänge wurden deshalb gar nicht erst geprüft und mussten
+alle einzeln übernommen werden.
+
+Dazu kommt Lärm: Zahlt die Tafel etwas mit PayPal und hat dort kein Guthaben, holt PayPal den
+Betrag vom Bankkonto. In den Buchungen steht dann neben der Zahlung ein Eingang in derselben Höhe
+mit fast demselben Text. Er stand als offener Eingang da, als käme eine Spende in Frage.
+
+## Entscheidung
+
+**Wer es ist** – bei Eingängen ohne IBAN zusätzlich über die E-Mail-Adresse, die der
+Zahlungsdienst mitliefert (`Umsatz.email`, ADR 0207): Sie steht bei genau einer Adresse im
+Adressbuch, oder von ihr wurde schon eine Zahlung als Spende übernommen. Mehrere Adressen dazu:
+nicht eindeutig. Ohne Treffer gilt wie bisher der Name, wenn er auf genau eine Adresse passt.
+
+**Ob es eine Spende ist** – unverändert: „Spende“ steht im Verwendungszweck, oder die Adresse hat
+schon gespendet. Neu ist nur, dass offene PayPal-Eingänge überhaupt geprüft werden und der Hinweis
+„vermutlich Spende“ auch über die E-Mail-Adresse kommt. Wurde bei einer E-Mail-Adresse schon einmal
+„keine Spende“ gewählt, ist ein weiterer Eingang ohne das Wort nicht eindeutig.
+
+**Gegenbuchungen** – `apps/bank/ausgleich.py` nimmt nach jedem Abruf offene PayPal-Eingänge aus
+den offenen, zu denen es eine Zahlung mit gleichem Betrag (umgekehrtes Vorzeichen), höchstens drei
+Tagen Abstand und gleich beginnendem Verwendungszweck gibt (die PayPal-Nummer am Ende zählt nicht).
+Sie werden Umbuchung (`umbuchung`, `ausgleich`) mit dem Stand „keine Spende“: nie Spende, in
+keiner Summe, für den Kontostand weiter da. Nie bei „Spende“ im Text, nie nach einer Entscheidung
+von Hand; jede Zahlung gleicht höchstens ein Eingang aus. Über die Ändern-Seite lässt es sich
+zurücknehmen und kommt dann nicht wieder.
+
+## Begründung
+
+- Die E-Mail-Adresse ist bei PayPal das, was bei der Bank die IBAN ist: Sie gehört zur zahlenden
+  Person und bleibt gleich. Wie bei der IBAN genügt sie allein nicht – es muss feststehen, dass die
+  Person spendet.
+- Unbekannte Personen bleiben eine Entscheidung von Hand. „Bei PayPal ist fast alles eine Spende“
+  als Regel hätte Erstattungen und Zahlungen Dritter zu Spenden gemacht.
+- Die Gegenbuchung wird nicht gelöscht: Mit ihr und der Zahlung zusammen stimmt der Kontostand.
+
+## Die Abbuchung auf dem Bankkonto
+
+Auf dem Bankkonto steht derselbe Betrag als Abbuchung durch PayPal. Die Ausgabe ist die Zahlung im
+PayPal-Konto; die Abbuchung ist Geld zwischen zwei eigenen Konten. `ausgleich.bankseite()`
+kennzeichnet sie nach jedem Abruf ebenfalls als Umbuchung (`ausgleich`, `umbuchung`), sonst zählte
+dieselbe Ausgabe zweimal: „PayPal“ im Auftraggeber oder Verwendungszweck und eine PayPal-Buchung
+über denselben Betrag in den sieben Tagen davor (bis einen Tag danach); je Zahlung eine Abbuchung.
+Eine schon gesetzte Kategorie bleibt, zählt aber nicht mehr mit. Ohne angeschlossenes PayPal-Konto
+geschieht nichts – dann ist die Abbuchung die einzige Spur der Ausgabe.
+
+`Umsatz.ausgleich` kennt drei Werte: leer (nicht beurteilt), Ja (erkannt) und Nein (von Hand
+zurückgenommen – wird nicht wieder erkannt).
+
+## Grenzen
+
+Überweisungen von PayPal aufs Bankkonto (Guthaben auszahlen) behandelt diese Entscheidung nicht.

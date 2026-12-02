@@ -15,7 +15,15 @@
     </tbody>
   </table>
   <p class="hinweis">Datum, Betrag und Text kommen von der Bank und lassen sich nicht ändern.</p>
-  {% if doch_offen %}{% include "bank/_doch_offen.html" %}
+  {% if u.ausgleich and not u.eingang %}
+  <h2 id="gegenbuchung">Gegenbuchung</h2>
+  <p>bintafeln hat diese Abbuchung als <strong>Gegenbuchung</strong> erkannt: PayPal hat damit eine Zahlung der Tafel vom Bankkonto geholt. Die Ausgabe selbst steht beim PayPal-Konto; hier zählt sie deshalb in keiner Summe. Stimmt das nicht, nehmen Sie es zurück – die Abbuchung zählt dann wieder als Ausgabe.</p>
+  <form method="post" action="{% url 'bank:umsatz' u.pk %}" class="aktionsleiste">
+    {% csrf_token %}
+    <input type="hidden" name="zurueck" value="{{ zurueck }}">
+    <button type="submit" name="stand" value="uebergangen" class="knopf knopf-zweitrangig">Das ist keine Gegenbuchung</button>
+  </form>
+  {% elif doch_offen %}{% include "bank/_doch_offen.html" %}
   {% else %}<p>An diesem Umsatz gibt es hier nichts zu ändern. Die Kategorie wählen Sie in der Liste.</p>{% endif %}
 </section>
 {% endblock %}
