@@ -100,6 +100,7 @@ def test_home_assistant_ohne_schluessel_im_pdf(admin_client, pdf_text):
     assert "Home Assistant" in text and "letzte Meldung am" in text
     assert Geraet.objects.count() == 1 and "1 gemeldet" in text
     assert schluessel not in text and ablauf._hash(schluessel) not in text
+    assert "Türfreigabe per Anruf" in text and "nicht eingerichtet" in text
 
 
 def test_rechte(client, benutzer_mit_rolle, anmelden, recht_geben):

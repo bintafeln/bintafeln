@@ -663,6 +663,14 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Seite „Batterien“ (Art `BATTERIE`, aus der Geräteklasse `battery`): `ablauf.batterien()` – je
   Raum, Farbe nur über `ablauf.batterie_stand()` (unter 30 / bis 69 / ab 70 %, sonst „unbekannt“);
   auf der Übersicht stehen Batterien nicht.
+  Tasten (Art `TASTE`, Kennung `button.…`, ADR 0214): nur „Drücken“ mit Rückfrage; dafür genügt
+  `gebaeude.sehen` (`views._recht_zum_schalten()`), „schaltbar“ bleibt nötig.
+  Rufnummern der Türfreigabe (ADR 0214): keine festen Kennungen – die Tafel ordnet die Aufgaben zu
+  (`GebaeudeEinstellungen.tuer_*`, `TuerfreigabeForm`); Seite und Menüeintrag nur, wenn
+  `ablauf.tuer_eingerichtet()`; nur mit `gebaeude.einrichten`. Die Liste führt Home Assistant
+  (`werte["optionen"]`), ändern nur über `ablauf.tuer_hinzufuegen()`/`tuer_entfernen()` – mehrere
+  Aufträge in einer Transaktion, `Auftrag.tuer` (gehen nur an zugeordnete Geräte, auch ohne
+  „schaltbar“); im Text des Auftrags nie die ganze Rufnummer.
   Hooks `Modul.fristen`, `Modul.auskunft_mitarbeiter`, `Modul.aushang`,
   `Modul.einlass`, `Modul.auskunft_antrag`, `Modul.kopfzeile`, `Modul.seitenleiste`, `Modul.suchen`,
   `Modul.startseite`, `Modul.mein_konto` (persönliche Angaben eines Kontos – PIN, Zugangsdaten,

@@ -5,10 +5,14 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import hmac
+import re
 import secrets
+import unicodedata
+from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.gebaeude.models import Auftrag, GebaeudeEinstellungen, Geraet
@@ -18,12 +22,15 @@ AUFTRAG_GILT = dt.timedelta(minutes=10)  # danach wird ein nicht abgeholter Auft
 AUFTRAEGE_ZEIGEN = dt.timedelta(hours=24)
 SCHRITT = Decimal("0.5")  # so viel Grad je Klick
 GRAD_VON, GRAD_BIS = Decimal("5"), Decimal("30")
+OPTIONEN_HOECHSTENS, OPTION_LAENGE = 200, 100  # Einträge einer gemeldeten Auswahl
+TRENNER = " - "  # so trennt die Türfreigabe in Home Assistant Rufnummer und Name
 HOECHSTENS = 300  # so viele Geräte nimmt eine Meldung höchstens
 BATTERIE_MITTEL, BATTERIE_GUT = Decimal(30), Decimal(70)  # ab hier orange bzw. grün
 FENSTER_KLASSEN = {"window", "door", "opening", "garage_door"}
 AKTIONEN = {
     Geraet.Art.HEIZUNG: ("waermer", "kaelter", "an", "aus"),
     Geraet.Art.LICHT: ("an", "aus"),
+    Geraet.Art.TASTE: ("druecken",),
 }
 # Was Home Assistant ausführen darf: je Bereich der Kennung (der Teil vor dem Punkt) die Dienste.
 # Daraus entsteht die Schutzbedingung in der Konfiguration für Home Assistant – es prüft jeden
@@ -35,6 +42,9 @@ DIENSTE = {
     "climate": (*_AN_AUS, "climate.turn_on", "climate.turn_off", "climate.set_temperature"),
     "light": (*_AN_AUS, "light.turn_on", "light.turn_off"),
     "switch": (*_AN_AUS, "switch.turn_on", "switch.turn_off"),
+    "button": ("button.press",),  # Tasten (Schranke, Tor) und die Tasten der Türfreigabe
+    "text": ("text.set_value",),  # Türfreigabe: Rufnummer und Name eintragen
+    "select": ("select.select_option",),  # Türfreigabe: Eintrag zum Entfernen wählen
 }
 
 
@@ -85,6 +95,16 @@ def _zahl(wert) -> str | None:
         return None
 
 
+def _optionen(wert) -> list[str] | None:
+    """Die Einträge einer Auswahl, wie Home Assistant sie meldet – nur als Liste aus kurzen
+    Texten, sonst gar nicht."""
+    if not isinstance(wert, list) or len(wert) > OPTIONEN_HOECHSTENS:
+        return None
+    if not all(isinstance(o, str) and len(o) <= OPTION_LAENGE for o in wert):
+        return None
+    return wert
+
+
 def art_raten(kennung: str, klasse: str, einheit: str) -> str:
     """Vorschlag für die Art eines neuen Geräts aus dem, was Home Assistant dazu sagt."""
     bereich = kennung.split(".", 1)[0]
@@ -94,6 +114,8 @@ def art_raten(kennung: str, klasse: str, einheit: str) -> str:
         return Geraet.Art.FENSTER
     if bereich in ("light", "switch"):
         return Geraet.Art.LICHT
+    if bereich == "button":
+        return Geraet.Art.TASTE
     if klasse == "battery":  # vor Strom und Sonstigem: gemeldet wird der Ladestand in Prozent
         return Geraet.Art.BATTERIE
     if einheit in ("W", "kW", "Wh", "kWh") or klasse in ("power", "energy"):
@@ -114,6 +136,9 @@ def melden(zeilen: list) -> list[dict]:
             continue
         klasse, einheit = str(z.get("klasse") or ""), str(z.get("einheit") or "")[:20]
         werte = {"ist": _zahl(z.get("ist")), "soll": _zahl(z.get("soll")), "einheit": einheit}
+        optionen = _optionen(z.get("optionen"))
+        if optionen is not None:
+            werte["optionen"] = optionen
         geraet, neu = Geraet.objects.get_or_create(kennung=kennung, defaults={
             "name": str(z.get("name") or kennung)[:100],
             "art": art_raten(kennung, klasse, einheit),
@@ -126,8 +151,8 @@ def melden(zeilen: list) -> list[dict]:
     )
     with transaction.atomic():
         offen = list(Auftrag.objects.select_for_update().filter(
+            Q(geraet__schaltbar=True) | Q(tuer=True, geraet_id__in=tuer_geraete()),
             abgeholt_am__isnull=True, angelegt_am__gte=jetzt - AUFTRAG_GILT,
-            geraet__schaltbar=True,
         ).select_related("geraet").order_by("angelegt_am", "pk"))  # fmt: skip
         Auftrag.objects.filter(pk__in=[a.pk for a in offen]).update(abgeholt_am=jetzt)
     return [{"nr": a.pk, "dienst": a.dienst, "ziel": a.geraet.kennung, "daten": a.daten}
@@ -145,7 +170,11 @@ def schalten(geraet: Geraet, aktion: str, wer: str) -> Auftrag:
     if aktion not in AKTIONEN.get(geraet.art, ()):
         raise GebaeudeFehler("Das lässt sich bei diesem Gerät nicht schalten.")
     daten: dict = {}
-    if aktion in ("waermer", "kaelter"):
+    if aktion == "druecken":
+        if not geraet.kennung.startswith("button."):
+            raise GebaeudeFehler("Drücken lässt sich nur eine Taste aus Home Assistant.")
+        dienst, text = "button.press", f"{geraet.name} gedrückt"
+    elif aktion in ("waermer", "kaelter"):
         # vom zuletzt gewünschten Wert aus, auch wenn Home Assistant ihn noch nicht bestätigt hat
         frisch = timezone.now() - AUFTRAG_GILT
         letzter = geraet.auftraege.filter(dienst="climate.set_temperature",
@@ -219,8 +248,129 @@ def wartende() -> dict[int, Auftrag]:
 
 def letzte_auftraege():
     return Auftrag.objects.filter(
-        angelegt_am__gte=timezone.now() - AUFTRAEGE_ZEIGEN
+        angelegt_am__gte=timezone.now() - AUFTRAEGE_ZEIGEN, tuer=False
     ).select_related("geraet")[:20]
+
+
+# --- Türfreigabe per Anruf (ADR 0214) -------------------------------------------------------
+# Eine Integration in Home Assistant öffnet die Tür, wenn eine gespeicherte Rufnummer anruft.
+# bintafeln pflegt nur die Liste: über die Geräte, die die Tafel den Aufgaben zugeordnet hat.
+
+
+def tuer_geraete() -> list[int]:
+    """Die Geräte, die einer Aufgabe der Türfreigabe zugeordnet sind (nur an sie gehen deren
+    Aufträge, auch ohne „schaltbar“)."""
+    e = GebaeudeEinstellungen.laden()
+    return [pk for pk in (getattr(e, f"{feld}_id") for feld in e.TUER_FELDER) if pk]
+
+
+def tuer_eingerichtet() -> bool:
+    e = GebaeudeEinstellungen.laden()
+    return all(getattr(e, f"{feld}_id") for feld in e.TUER_NOETIG)
+
+
+@dataclass
+class Tuerfreigabe:
+    eintraege: list[dict]  # {"option", "nummer", "name"} – wie Home Assistant sie zuletzt meldete
+    status: str
+    automatik: bool | None
+    ziel: str
+    wartend: list[Auftrag]
+    gemeldet_am: dt.datetime | None
+
+
+def _gemeldet(geraet: Geraet | None) -> str:
+    return "" if geraet is None or geraet.unbekannt else geraet.zustand
+
+
+def tuerfreigabe() -> Tuerfreigabe | None:
+    """Stand der Türfreigabe für die Seite; None, solange die Aufgaben nicht zugeordnet sind."""
+    if not tuer_eingerichtet():
+        return None
+    e = GebaeudeEinstellungen.objects.select_related(*GebaeudeEinstellungen.TUER_FELDER).get(
+        pk=GebaeudeEinstellungen.EINZIGE_ID
+    )
+    eintraege = []
+    for option in _optionen(e.tuer_liste.werte.get("optionen")) or []:
+        nummer, trenner, name = option.partition(TRENNER)
+        if trenner or _nur_nummer(option):  # Platzhalter wie „Keine Nummern“ sind kein Eintrag
+            eintraege.append({"option": option, "nummer": nummer.strip(), "name": name.strip()})
+    automatik = e.tuer_automatik
+    wartend = Auftrag.objects.filter(tuer=True, abgeholt_am__isnull=True,
+                                     angelegt_am__gte=timezone.now() - AUFTRAG_GILT)  # fmt: skip
+    return Tuerfreigabe(
+        eintraege=eintraege,
+        status=_gemeldet(e.tuer_status),
+        automatik=None if automatik is None or automatik.unbekannt else automatik.zustand == "on",
+        ziel=_gemeldet(e.tuer_ziel),
+        wartend=list(wartend.order_by("angelegt_am", "pk")),
+        gemeldet_am=e.tuer_liste.gemeldet_am,
+    )
+
+
+def _nur_nummer(text: str) -> bool:
+    return bool(re.fullmatch(r"\+?\d{4,20}", text.strip()))
+
+
+def nummer_pruefen(eingabe: str) -> str:
+    """Die Rufnummer so, wie sie gespeichert wird: nur Ziffern, vorn ein „+“ erlaubt; Leerzeichen
+    und Bindestriche fallen weg."""
+    nummer = re.sub(r"[\s\-]", "", str(eingabe or ""))
+    if not re.fullmatch(r"\+?\d{4,20}", nummer):
+        raise GebaeudeFehler("Bitte eine Rufnummer aus 4 bis 20 Ziffern eintragen; vorn ist ein "
+                             "„+“ erlaubt, z. B. +49 201 555 01 23.")  # fmt: skip
+    return nummer
+
+
+def name_bereinigen(eingabe: str) -> str:
+    """Der Name zur Rufnummer: ohne Steuerzeichen, höchstens 50 Zeichen."""
+    text = " ".join(str(eingabe or "").split())  # Zeilenumbruch und Tabulator werden Leerzeichen
+    return "".join(z for z in text if unicodedata.category(z)[0] != "C").strip()[:50]
+
+
+def _gekuerzt(nummer: str) -> str:
+    """Für die Auftragsliste: nur die letzten vier Ziffern."""
+    return "…" + nummer[-4:]
+
+
+def _tuer_auftraege(schritte: list[tuple[Geraet, str, dict, str]], wer: str) -> list[Auftrag]:
+    """Legt die Aufträge einer Aktion zusammen an (eine Transaktion): Home Assistant holt sie
+    beim selben Melden und in dieser Reihenfolge ab."""
+    with transaction.atomic():
+        return [Auftrag.objects.create(geraet=geraet, dienst=dienst, daten=daten, text=text[:120],
+                                       von=wer[:150], tuer=True)
+                for geraet, dienst, daten, text in schritte]  # fmt: skip
+
+
+def tuer_hinzufuegen(nummer: str, name: str, wer: str) -> list[Auftrag]:
+    """Trägt eine Rufnummer in die Türfreigabe ein: Nummer und Name in die beiden Felder, dann
+    die Taste „Nummer speichern“."""
+    if not tuer_eingerichtet():
+        raise GebaeudeFehler("Die Türfreigabe ist noch nicht eingerichtet.")
+    nummer, name = nummer_pruefen(nummer), name_bereinigen(name)
+    e, kurz = GebaeudeEinstellungen.laden(), _gekuerzt(nummer)
+    return _tuer_auftraege([
+        (e.tuer_nummer, "text.set_value", {"value": nummer}, f"Türfreigabe: Rufnummer {kurz}"),
+        (e.tuer_name, "text.set_value", {"value": name}, f"Türfreigabe: Name zu {kurz}"),
+        (e.tuer_speichern, "button.press", {}, f"Türfreigabe: {kurz} hinzufügen"),
+    ], wer)  # fmt: skip
+
+
+def tuer_entfernen(option: str, wer: str) -> list[Auftrag]:
+    """Nimmt eine Rufnummer aus der Türfreigabe: den Eintrag wählen, dann die Taste „Nummer
+    entfernen“. Nur, was Home Assistant zuletzt als Eintrag gemeldet hat."""
+    stand = tuerfreigabe()
+    if stand is None:
+        raise GebaeudeFehler("Die Türfreigabe ist noch nicht eingerichtet.")
+    if option not in [z["option"] for z in stand.eintraege]:
+        raise GebaeudeFehler("Diese Rufnummer steht nicht mehr in der Liste. Bitte die Seite "
+                             "neu laden.")  # fmt: skip
+    e = GebaeudeEinstellungen.laden()
+    kurz = _gekuerzt(option.partition(TRENNER)[0].strip())
+    return _tuer_auftraege([
+        (e.tuer_liste, "select.select_option", {"option": option}, f"Türfreigabe: {kurz} wählen"),
+        (e.tuer_entfernen, "button.press", {}, f"Türfreigabe: {kurz} entfernen"),
+    ], wer)  # fmt: skip
 
 
 def fristen() -> None:

@@ -3,7 +3,7 @@ import json
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.safestring import mark_safe
@@ -12,13 +12,14 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from apps.gebaeude import ablauf
-from apps.gebaeude.forms import GeraetFormSet
+from apps.gebaeude.forms import GeraetFormSet, TuerfreigabeForm
 from apps.gebaeude.models import GebaeudeEinstellungen, Geraet
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
 
 SCHLUESSEL_KOPF = "X-Gebaeude-Schluessel"
 SITZUNG = "gebaeude_schluessel"  # der neue Schlüssel, einmal zum Abschreiben
+TUER_EINGABE = "gebaeude_tuer_eingabe"  # abgelehnte Eingabe der Türfreigabe, zum Berichtigen
 
 
 @csrf_exempt
@@ -69,9 +70,10 @@ def uebersicht(request):
     wartend = ablauf.wartende()
     for g in geraete:
         g.wartet = wartend.get(g.pk)
-        g.darf_schalten = darf["schalten"] and g.schaltbar
+        g.darf_schalten = g.schaltbar and darf[_recht_zum_schalten(g)]
     gruppen = [(titel, [g for g in geraete if g.art == art]) for art, titel in (
-        (Geraet.Art.FENSTER, "Fenster und Türen"), (Geraet.Art.HEIZUNG, "Heizung"),
+        (Geraet.Art.FENSTER, "Fenster und Türen"), (Geraet.Art.TASTE, "Schranke und Tore"),
+        (Geraet.Art.HEIZUNG, "Heizung"),
         (Geraet.Art.LICHT, "Licht und Schalter"), (Geraet.Art.STROM, "Stromverbrauch"),
         (Geraet.Art.SONSTIGES, "Weitere Werte"),
     )]  # fmt: skip
@@ -87,10 +89,21 @@ def uebersicht(request):
     return render(request, vorlage or "gebaeude/uebersicht.html", kontext)
 
 
+def _recht_zum_schalten(geraet) -> str:
+    """Eine Taste (Schranke, Tor) drückt, wer die Seite ganz sehen darf; Heizung und Licht
+    schaltet nur, wer schalten darf."""
+    return "sehen" if geraet.art == Geraet.Art.TASTE else "schalten"
+
+
 @require_POST
-@rollen.recht_erforderlich("gebaeude.schalten")
+@login_required
 def schalten(request, pk):
+    darf = _rechte(request.user)
+    if not (darf["sehen"] or darf["schalten"]):  # vor der Suche nach dem Gerät (ADR 0065)
+        raise PermissionDenied
     geraet = get_object_or_404(Geraet, pk=pk)
+    if not darf[_recht_zum_schalten(geraet)]:
+        raise PermissionDenied
     wer = request.user.get_full_name() or request.user.get_username()
     try:
         auftrag = ablauf.schalten(geraet, request.POST.get("aktion", ""), wer)
@@ -109,19 +122,67 @@ def einrichten(request):
     was sich schalten lässt."""
     if request.method == "POST" and "schluessel" in request.POST:
         return _schluessel(request)
-    formset = GeraetFormSet(request.POST or None, queryset=Geraet.objects.all())
-    if request.method == "POST" and formset.is_valid():
-        formset.save()
-        messages.success(request, "Gespeichert.")
-        return redirect("gebaeude:einrichten")
     e = GebaeudeEinstellungen.laden()
+    tuer_post = request.method == "POST" and "tuerfreigabe" in request.POST
+    tuer = TuerfreigabeForm(request.POST if tuer_post else None, instance=e, prefix="tuer")
+    if tuer_post:
+        if tuer.is_valid():
+            tuer.save()
+            messages.success(request, "Gespeichert.")
+            return redirect(reverse("gebaeude:einrichten") + "#tuerfreigabe")
+        formset = GeraetFormSet(queryset=Geraet.objects.all())
+    else:
+        formset = GeraetFormSet(request.POST or None, queryset=Geraet.objects.all())
+        if request.method == "POST" and formset.is_valid():
+            formset.save()
+            messages.success(request, "Gespeichert.")
+            return redirect("gebaeude:einrichten")
     return render(request, "gebaeude/einrichten.html", {
         "formset": formset, "e": e, "verbunden": ablauf.verbunden(),
+        "tuer": tuer, "tuer_eingerichtet": ablauf.tuer_eingerichtet(),
         "neuer_schluessel": request.session.pop(SITZUNG, ""),
         "adresse": request.build_absolute_uri(reverse("gebaeude:melden")),
         "kopf": SCHLUESSEL_KOPF,
         "kennungen": list(Geraet.objects.values_list("kennung", flat=True)[:50]),
     })  # fmt: skip
+
+
+@never_cache
+@rollen.recht_erforderlich("gebaeude.einrichten")
+def tuerfreigabe(request):
+    """Rufnummern, die die Tür per Anruf öffnen dürfen: ansehen, hinzufügen, entfernen. Die Liste
+    führt Home Assistant; bintafeln zeigt, was es zuletzt gemeldet hat, und schickt Aufträge."""
+    stand = ablauf.tuerfreigabe()
+    if stand is None:
+        raise Http404
+    if request.method == "POST":
+        return _tuerfreigabe_aendern(request)
+    vorlage = "gebaeude/_tuerfreigabe.html" if request.headers.get("HX-Request") else None
+    return render(request, vorlage or "gebaeude/tuerfreigabe.html", {
+        "stand": stand, "verbunden": ablauf.verbunden(),
+        "nummer": request.session.pop(TUER_EINGABE, {}),
+    })  # fmt: skip
+
+
+def _tuerfreigabe_aendern(request):
+    wer = request.user.get_full_name() or request.user.get_username()
+    try:
+        if "entfernen" in request.POST:
+            ablauf.tuer_entfernen(request.POST["entfernen"], wer)
+            meldung = "Die Rufnummer wird entfernt"
+        else:
+            ablauf.tuer_hinzufuegen(request.POST.get("nummer", ""), request.POST.get("name", ""),
+                                    wer)  # fmt: skip
+            meldung = "Die Rufnummer wird eingetragen"
+    except ablauf.GebaeudeFehler as fehler:
+        messages.error(request, str(fehler))
+        # die Eingabe bleibt für den nächsten Aufruf stehen, damit man sie berichtigen kann
+        request.session[TUER_EINGABE] = {"nummer": request.POST.get("nummer", "")[:40],
+                                         "name": request.POST.get("name", "")[:50]}  # fmt: skip
+    else:
+        messages.success(request, f"{meldung}, sobald Home Assistant sich meldet (meist in "
+                         "unter einer Minute). Die Liste zeigt es danach.")  # fmt: skip
+    return redirect("gebaeude:tuerfreigabe")
 
 
 @nicht_in_demo

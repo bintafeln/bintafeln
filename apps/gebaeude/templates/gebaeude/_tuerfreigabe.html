@@ -1,0 +1,33 @@
+{% if verbunden is None %}
+<p class="meldung warnung">Home Assistant hat sich noch nie gemeldet.</p>
+{% elif not verbunden %}
+<p class="meldung warnung"><strong>Keine Verbindung zu Home Assistant.</strong> Die Liste unten ist der letzte bekannte Stand; Änderungen warten, bis es sich wieder meldet.</p>
+{% endif %}
+<p id="gebaeude-tuer-stand">
+  {% if stand.status %}Status: <strong>{{ stand.status }}</strong> · {% endif %}
+  {% if stand.automatik is not None %}Automatik: {% if stand.automatik %}<span class="marke-ok">ein</span>{% else %}<span class="marke-neutral">aus</span>{% endif %} · {% endif %}
+  {% if stand.ziel %}Reagiert auf Anrufe an <strong>{{ stand.ziel }}</strong> · {% endif %}
+  <span class="leise">{% if stand.gemeldet_am %}Liste von {{ stand.gemeldet_am|date:"H:i" }} Uhr{% else %}Die Liste wurde noch nicht gemeldet{% endif %}</span>
+</p>
+{% if stand.wartend %}
+<p class="meldung warnung" id="gebaeude-tuer-wartet">⏳ Wartet auf Home Assistant:
+  {% for a in stand.wartend %}{{ a.text }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+{% endif %}
+{% if stand.eintraege %}
+<div class="tabelle-rahmen">
+<table class="tabelle" id="gebaeude-tuer-liste">
+  <thead><tr><th>Rufnummer</th><th>Name</th><th></th></tr></thead>
+  <tbody>{% for z in stand.eintraege %}
+    <tr>
+      <td data-titel="Rufnummer"><strong>{{ z.nummer }}</strong></td>
+      <td data-titel="Name">{{ z.name|default:"–" }}</td>
+      <td><form method="post" action="{% url 'gebaeude:tuerfreigabe' %}">{% csrf_token %}
+        <button type="submit" name="entfernen" value="{{ z.option }}" class="knopf knopf-gefahr knopf-klein" aria-label="{{ z.nummer }} entfernen" onclick="return confirm('Die Rufnummer {{ z.nummer|escapejs }} entfernen? Sie öffnet dann die Tür nicht mehr.')">Entfernen</button>
+      </form></td>
+    </tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+{% else %}
+<p>Es ist keine Rufnummer gespeichert.</p>
+{% endif %}

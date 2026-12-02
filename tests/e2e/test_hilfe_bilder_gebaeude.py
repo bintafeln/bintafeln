@@ -34,3 +34,33 @@ def test_hilfe_bild_gebaeude_batterien(angemeldet, admin, muster):
         Marke(seite.locator(".batterie--niedrig"), nummer=2, von="unten", laenge=40),
         Marke(seite.locator(".batterie--unbekannt"), nummer=3, von="unten", laenge=40),
     )  # fmt: skip
+
+
+def test_hilfe_bild_gebaeude_tuerfreigabe(angemeldet, admin, muster):
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude"]
+    t.save()
+    e = GebaeudeEinstellungen.laden()
+    e.letzter_kontakt = timezone.now()
+    zustand = {"tuer_automatik": "on", "tuer_ziel": "0201 555 000", "tuer_status": "bereit"}
+    for feld, bereich in e.TUER_FELDER.items():
+        setattr(e, feld, Geraet.objects.create(
+            kennung=f"{bereich}.muster_{feld}", name=feld, zustand=zustand.get(feld, ""),
+            gemeldet_am=timezone.now(),
+        ))  # fmt: skip
+    e.save()
+    Geraet.objects.filter(pk=e.tuer_liste_id).update(werte={"optionen": [
+        "+4920155501 - Erika Muster", "020155502 - Max Beispiel", "020155503",
+    ]})  # fmt: skip
+    seite = oeffnen(angemeldet, admin, reverse("gebaeude:tuerfreigabe"))
+    seite.get_by_role("button", name="Menü einfahren").click()
+    expect(seite.locator("nav.seitenmenue")).to_be_hidden()
+    expect(seite.locator("#gebaeude-tuer-liste tbody tr")).to_have_count(3)
+    seite.get_by_label("Rufnummer").fill("0201 555 04")
+    seite.get_by_label("Name (freiwillig)").fill("Theo Technik")
+    aufnehmen(
+        seite, "gebaeude-tuerfreigabe", seite.locator("section.karte"),
+        Marke(seite.locator("#gebaeude-tuer-stand"), "rahmen", nummer=1),
+        Marke(seite.locator("#gebaeude-tuer-liste"), "rahmen", nummer=2),
+        Marke(seite.get_by_role("button", name="Hinzufügen"), nummer=3, von="rechts"),
+    )  # fmt: skip

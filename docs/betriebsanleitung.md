@@ -218,7 +218,7 @@ Der automatische Abruf bedient die Seiten wie ein Mensch und kann scheitern, wen
 
 # Home Assistant
 
-Mit dem Modul „Gebäude“ zeigt bintafeln ausgewählte Geräte aus Home Assistant: offene Fenster und Türen, Heizung, Licht, Stromverbrauch. Wer darf, stellt die Heizung und schaltet Licht.
+Mit dem Modul „Gebäude“ zeigt bintafeln ausgewählte Geräte aus Home Assistant: offene Fenster und Türen, Heizung, Licht, Stromverbrauch. Wer darf, stellt die Heizung und schaltet Licht. Dazu kommen der Ladestand von Batterien, Tasten wie die Schranke am Hof und – wo es das gibt – die Rufnummern einer Türfreigabe per Anruf.
 
 Die Verbindung geht immer von Home Assistant aus: Es meldet sich alle 30 Sekunden bei bintafeln und holt dabei ab, was zu schalten ist. In dem Netz, in dem Home Assistant steht, muss dafür nichts nach außen geöffnet werden.
 
@@ -232,6 +232,8 @@ Die Verbindung geht immer von Home Assistant aus: Es meldet sich alle 30 Sekunde
 6. Rechte vergeben: Wer nur offene Fenster sehen soll, wer alles sehen und wer schalten darf.
 
 **Wer Home Assistant nicht selbst eingerichtet hat**, braucht von der Vorgängerin oder dem Vorgänger: die Adresse von Home Assistant im Netz der Tafel, ein eigenes Benutzerkonto dort und den Hinweis, auf welchem Gerät es läuft. Die beiden Dateien `configuration.yaml` und `secrets.yaml` bearbeitet man in Home Assistant am einfachsten mit dem Zusatzprogramm „File editor“.
+
+**Türfreigabe per Anruf**: Öffnet Home Assistant eine Tür, wenn eine gespeicherte Rufnummer anruft, lassen sich die Rufnummern in bintafeln pflegen. Dazu die Geräte der Türfreigabe in Home Assistant in die Geräteliste aufnehmen und in bintafeln unter Einstellungen → Gebäude → Home Assistant und Geräte, Abschnitt „Türfreigabe per Anruf“, den Aufgaben zuordnen. Danach gibt es die Seite Einstellungen → Gebäude → Rufnummern der Türfreigabe. Wer sie bedienen darf, vergibt Zutritt zum Gelände – das Recht „Home Assistant verbinden und Geräte einrichten“ deshalb nur wenigen geben. Die Rufnummern liegen in Home Assistant und als Kopie in bintafeln, also auch in dessen Sicherung.
 
 **Nach einem Update von bintafeln**: Steht in den Neuerungen, dass sich die Konfiguration für Home Assistant geändert hat, sie in bintafeln neu herunterladen und in Home Assistant ersetzen. Die eigene Geräteliste dabei übernehmen.
 
