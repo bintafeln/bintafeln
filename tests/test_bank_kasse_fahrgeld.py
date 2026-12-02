@@ -5,6 +5,7 @@ import datetime as dt
 from decimal import Decimal as D
 
 import pytest
+from django.db import connection
 from django.urls import reverse
 from django.utils import timezone
 
@@ -98,6 +99,7 @@ def test_migration_ordnet_alte_buchungen_ein():
     fahrgeld = Kategorie.objects.get(name="Fahrgeld")
     miete = Kategorie.objects.get(name="Miete")
     konto = Bankkonto.objects.create(bezeichnung="Kasse")
+    editor = connection.schema_editor()  # die Migration lässt darüber die Verweise prüfen
 
     def umsatz(schluessel, zweck, **mehr):
         return Umsatz.objects.create(schluessel=schluessel, datum=GESTERN, betrag=D("12"),
@@ -107,12 +109,12 @@ def test_migration_ordnet_alte_buchungen_ein():
     anders = umsatz("b", "Fahrgeld und Miete", kategorie=miete, stand="uebergangen")
     spende = umsatz("c", "Spende statt Fahrgeld", stand="spende")
     fremd = umsatz("d", "Einkauf")
-    importlib.import_module("apps.bank.migrations.0019_fahrgeld").fahrgeld(apps, None)
+    importlib.import_module("apps.bank.migrations.0019_fahrgeld").fahrgeld(apps, editor)
     for u in (offen, anders, spende, fremd, konto):
         u.refresh_from_db()
     assert (offen.kategorie, offen.stand) == (fahrgeld, "uebergangen")
     assert anders.kategorie == miete and spende.kategorie is None and fremd.kategorie is None
     assert konto.standard_kategorie == fahrgeld
     fahrgeld.delete()  # fehlt die Kategorie, legt die Migration sie an
-    importlib.import_module("apps.bank.migrations.0019_fahrgeld").fahrgeld(apps, None)
+    importlib.import_module("apps.bank.migrations.0019_fahrgeld").fahrgeld(apps, editor)
     assert Kategorie.objects.filter(name="Fahrgeld").count() == 1
