@@ -1,0 +1,50 @@
+# bintafeln – Modul „Gebäude“: Home Assistant meldet Zustände und holt Schaltaufträge ab.
+# In die configuration.yaml von Home Assistant einfügen (oder als Paket), dann Home Assistant neu
+# starten. Unter GERAETE die Kennungen (entity_id) eintragen, die bintafeln sehen soll.
+# Den Schlüssel aus bintafeln (Einstellungen → Gebäude → Home Assistant und Geräte) in die
+# secrets.yaml legen:   bintafeln_schluessel: "…"
+
+rest_command:
+  bintafeln_melden:
+    url: "{{ adresse }}"
+    method: post
+    content_type: "application/json"
+    headers:
+      {{ kopf }}: !secret bintafeln_schluessel
+    payload: >-
+      {% verbatim %}{% set GERAETE = [
+        'climate.buero',
+        'binary_sensor.fenster_lager',
+        'light.flur',
+        'sensor.stromverbrauch_gesamt'
+      ] %}
+      {% set ns = namespace(liste=[]) %}
+      {% for kennung in GERAETE %}
+        {% set ns.liste = ns.liste + [{
+          'id': kennung,
+          'zustand': states(kennung),
+          'name': state_attr(kennung, 'friendly_name'),
+          'klasse': state_attr(kennung, 'device_class'),
+          'einheit': state_attr(kennung, 'unit_of_measurement'),
+          'ist': state_attr(kennung, 'current_temperature'),
+          'soll': state_attr(kennung, 'temperature')
+        }] %}
+      {% endfor %}
+      {{ {'geraete': ns.liste} | to_json }}{% endverbatim %}
+
+automation:
+  - alias: "bintafeln: Zustände melden und Schaltaufträge holen"
+    mode: single
+    trigger:
+      - platform: time_pattern
+        seconds: "/30"
+    action:
+      - service: rest_command.bintafeln_melden
+        response_variable: antwort
+      - repeat:
+          for_each: "{% verbatim %}{{ antwort.content.auftraege | default([]) }}{% endverbatim %}"
+          sequence:
+            - service: "{% verbatim %}{{ repeat.item.dienst }}{% endverbatim %}"
+              target:
+                entity_id: "{% verbatim %}{{ repeat.item.ziel }}{% endverbatim %}"
+              data: "{% verbatim %}{{ repeat.item.daten }}{% endverbatim %}"

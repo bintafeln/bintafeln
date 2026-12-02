@@ -28,6 +28,7 @@ OEFFENTLICH = {
     "konten:passwort_setzen",  # Link aus der Mail, prüft das Token
     "core:einrichtung",  # nur solange es keinen Admin gibt
     "core:healthz",
+    "gebaeude:melden",  # Home Assistant meldet sich mit dem Schlüssel der Tafel (ADR 0212)
     "core:app_symbol",  # Symbol im Browser-Tab, auch auf der Anmeldeseite
     "core:manifest",
     "core:push_sw",  # Service Worker für Nachrichten an Mitarbeitende, nichts Vertrauliches
