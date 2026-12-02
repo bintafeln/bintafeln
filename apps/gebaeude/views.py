@@ -22,6 +22,20 @@ SITZUNG = "gebaeude_schluessel"  # der neue Schlüssel, einmal zum Abschreiben
 
 
 @csrf_exempt
+@never_cache
+@rollen.recht_erforderlich("gebaeude.sehen")
+def batterien(request):
+    """Ladestand der Batterien, je Raum als Kacheln mit Balken."""
+    kontext = {
+        "gruppen": ablauf.batterien(),
+        "verbunden": ablauf.verbunden(),
+        "kontakt": GebaeudeEinstellungen.laden().letzter_kontakt,
+        "darf": _rechte(request.user),
+    }
+    vorlage = "gebaeude/_batterien.html" if request.headers.get("HX-Request") else None
+    return render(request, vorlage or "gebaeude/batterien.html", kontext)
+
+
 @require_POST
 def melden(request):
     """Home Assistant meldet Zustände und holt Schaltaufträge ab – ohne Anmeldung, nur mit dem

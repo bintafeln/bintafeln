@@ -656,6 +656,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   im Heimnetz wird nichts geöffnet. Regeln nur in `apps/gebaeude/ablauf.py` (`melden()`,
   `schalten()` – nur freigegebene Geräte und nur die Aktionen aus `AKTIONEN`, nie ein frei
   gewählter Dienst); gemeldete Zustände ändern sich laufend und stehen deshalb nicht im Protokoll.
+  Seite „Batterien“ (Art `BATTERIE`, aus der Geräteklasse `battery`): `ablauf.batterien()` – je
+  Raum, Farbe nur über `ablauf.batterie_stand()` (unter 30 / bis 69 / ab 70 %, sonst „unbekannt“);
+  auf der Übersicht stehen Batterien nicht.
   Home Assistant prüft jeden Auftrag selbst: nur Kennungen aus seiner Liste `geraete` und nur die
   Dienste aus `ablauf.DIENSTE` (daraus entsteht die Bedingung in `gebaeude/home_assistant.yaml`).
   Ein neuer Dienst in `schalten()` gehört dort hinein (`tests/test_gebaeude_vorlage.py`), und die
