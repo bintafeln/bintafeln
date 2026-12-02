@@ -206,7 +206,8 @@ class KasseForm(forms.ModelForm):
 
     class Meta:
         model = Bankkonto
-        fields = ["bezeichnung", "stand_von_hand", "stand_von_hand_am", "gezaehlt", "gezaehlt_am"]
+        fields = ["bezeichnung", "stand_von_hand", "stand_von_hand_am", "standard_kategorie",
+                  "gezaehlt", "gezaehlt_am"]  # fmt: skip
         localized_fields = ["stand_von_hand", "gezaehlt"]
         widgets = {"stand_von_hand_am": DatumEingabe(), "gezaehlt_am": DatumEingabe()}
         labels = {"stand_von_hand": "Bestand", "stand_von_hand_am": "Bestand am Ende des Tages"}
@@ -222,6 +223,10 @@ class KasseForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for name in ("bezeichnung", "stand_von_hand", "stand_von_hand_am"):
             self.fields[name].required = True
+        self.fields["standard_kategorie"].queryset = Kategorie.objects.filter(
+            models.Q(aktiv=True) | models.Q(pk=self.instance.standard_kategorie_id)
+        ).select_related("ober")
+        self.fields["standard_kategorie"].empty_label = "– (keine Vorgabe)"
         if not self.instance.pk:  # gezählt wird erst, wenn es das Konto gibt
             del self.fields["gezaehlt"], self.fields["gezaehlt_am"]
 
@@ -264,7 +269,9 @@ class BuchungForm(forms.Form):
         widget=forms.ClearableFileInput(attrs={"accept": "image/*,application/pdf"}),
     )  # fmt: skip
 
-    def __init__(self, *args, umsatz=None, **kwargs):
+    def __init__(self, *args, umsatz=None, konto=None, namen_adresse="", **kwargs):
+        """``konto``: bei einer neuen Buchung kommt seine Kategorie als Vorgabe; ``namen_adresse``:
+        Adresse, die beim Tippen Namen aus dem Adressbuch vorschlägt (leer = keine Vorschläge)."""
         if umsatz is not None:
             kwargs["initial"] = {
                 "datum": umsatz.datum, "richtung": "aus" if umsatz.betrag < 0 else "ein",
@@ -272,8 +279,21 @@ class BuchungForm(forms.Form):
                 "kategorie": umsatz.kategorie_id, "umbuchung": umsatz.umbuchung,
             }  # fmt: skip
         else:
-            kwargs["initial"] = {"datum": timezone.localdate(), "richtung": "ein"}
+            vorgabe = konto.standard_kategorie_id if konto else None
+            kwargs["initial"] = {"datum": timezone.localdate(), "richtung": "ein",
+                                 "kategorie": vorgabe}  # fmt: skip
         super().__init__(*args, **kwargs)
+        if namen_adresse:
+            # ab drei Buchstaben Namen aus dem Adressbuch anbieten; frei tippen bleibt möglich
+            self.fields["name"].widget.attrs.update({
+                "list": "kasse-namen", "autocomplete": "off", "hx-get": namen_adresse,
+                "hx-trigger": "input changed delay:250ms", "hx-target": "#kasse-namen",
+                "hx-swap": "innerHTML",
+            })  # fmt: skip
+            self.fields["name"].help_text = (
+                "Von wem das Geld kam oder an wen es ging. Ab drei Buchstaben schlägt bintafeln "
+                "Namen aus dem Adressbuch vor; ein anderer Name lässt sich trotzdem eintragen."
+            )
         feld = self.fields["kategorie"]
         feld.queryset = Kategorie.objects.filter(
             models.Q(aktiv=True) | models.Q(pk=umsatz.kategorie_id if umsatz else None)

@@ -2704,3 +2704,31 @@ def test_datum_ohne_punkte_und_kurzes_jahr(angemeldet, admin):
     with seite.expect_navigation():
         von.press("Tab")
     assert "von=2026-10-01" in seite.url
+
+
+def test_barkasse_schlaegt_namen_aus_dem_adressbuch_vor(angemeldet, admin):
+    """Buchung eintragen: Ab drei Buchstaben kommen Namen aus dem Adressbuch in die Auswahlliste
+    des Feldes „Von / An“; die Kategorie des Kontos steht schon da."""
+    from decimal import Decimal
+
+    from apps.adressen.models import Adresse
+    from apps.bank.models import Bankkonto, Kategorie
+    from apps.core.models import TafelEinstellungen
+
+    t = TafelEinstellungen.laden()
+    t.module = ["bank"]
+    t.save()
+    Adresse.objects.create(art="person", vorname="Greta", nachname="Gartenzwerg")
+    fahrgeld = Kategorie.objects.get(name="Fahrgeld")
+    konto = Bankkonto.objects.create(bezeichnung="Barkasse", stand_von_hand=Decimal("0"),
+                                     stand_von_hand_am=dt.date(2026, 1, 1),
+                                     standard_kategorie=fahrgeld)  # fmt: skip
+    seite = angemeldet(admin)
+    seite.goto(reverse("bank:kasse_buchung", args=[konto.pk]))
+    expect(seite.get_by_label("Kategorie")).to_have_value(str(fahrgeld.pk))
+    feld = seite.get_by_label("Von / An")
+    feld.press_sequentially("Gar", delay=30)
+    expect(seite.locator("#kasse-namen option")).to_have_count(1)
+    assert "Gartenzwerg" in seite.locator("#kasse-namen option").get_attribute("value")
+    feld.fill("Jemand anderes")  # frei tippen geht weiter
+    expect(feld).to_have_value("Jemand anderes")

@@ -179,6 +179,13 @@ class Bankkonto(models.Model):
     gezaehlt = models.DecimalField("Gezählter Bestand", max_digits=14, decimal_places=2,
                                    null=True, blank=True, help_text="In Euro.")  # fmt: skip
     gezaehlt_am = models.DateField("Gezählt am Ende des Tages", null=True, blank=True)
+    # Konto ohne Bank: Kategorie, die beim Eintragen einer Buchung schon gewählt ist (ADR 0210)
+    standard_kategorie = models.ForeignKey(
+        "Kategorie", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        verbose_name="Kategorie neuer Buchungen",
+        help_text="Steht beim Eintragen einer Buchung schon da, z. B. „Fahrgeld“, wenn das die "
+        "meisten Buchungen sind. Für jede Buchung lässt sich eine andere wählen.",
+    )  # fmt: skip
 
     class Meta:
         verbose_name = "Bankkonto"

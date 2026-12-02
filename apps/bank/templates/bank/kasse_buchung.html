@@ -9,6 +9,7 @@
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {% include "includes/formular.html" %}
+    <datalist id="kasse-namen"></datalist>
     <button type="submit" class="knopf">{% if umsatz %}Speichern{% else %}Eintragen{% endif %}</button>
     {% if not umsatz %}<button type="submit" name="weitere" value="1" class="knopf knopf-zweitrangig">Eintragen und weitere Buchung</button>{% endif %}
   </form>
