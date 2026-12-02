@@ -63,6 +63,26 @@ def personal_seite(request, person, jahr):
     }, request=request)  # fmt: skip
 
 
+def anleitung(request):
+    """Teil B der Betriebsanleitung: welche Zugänge es gibt und wem sie gehören – ohne
+    Anmeldename, Kundennummer oder PIN (ADR 0213)."""
+    from apps.bank import dienst
+    from apps.bank.models import Bankkonto, Bankzugang
+
+    zeilen = [("Bank-Dienst auf dem Server", "eingeschaltet" if dienst.verfuegbar()
+               else "nicht eingeschaltet")]  # fmt: skip
+    for z in Bankzugang.objects.select_related("benutzer").order_by("name", "pk"):
+        wem = z.benutzer.get_full_name() or z.benutzer.get_username()
+        art = "PayPal" + (" (Sandbox)" if z.sandbox else "") if z.paypal else (
+            f"Bankleitzahl {z.blz}, FinTS-Adresse {z.adresse}")  # fmt: skip
+        zeilen.append((f"Zugang „{z.name}“", f"{art}; persönlicher Zugang von {wem}; "
+                       f"{'Abruf jede Nacht' if z.naechtlich else 'Abruf von Hand'}"))  # fmt: skip
+    ohne = Bankkonto.objects.filter(zugang__isnull=True).values_list("bezeichnung", flat=True)
+    if ohne:
+        zeilen.append(("Konten ohne Bank", ", ".join(ohne)))
+    return [("Bank und PayPal", zeilen)]
+
+
 def auskunft_mitarbeiter(benutzer, pdf):
     from apps.bank.models import Abruf, Bankzugang, Personalposten
 
@@ -141,6 +161,7 @@ MODUL = Modul(
     menue=menue,
     auskunft_mitarbeiter=auskunft_mitarbeiter,
     personal_seite=personal_seite,
+    anleitung=anleitung,
     auskunft_adresse=auskunft_adresse,
     mein_konto=mein_konto,
     fristen=fristen,

@@ -746,3 +746,38 @@ class PushAbo(models.Model):
 
     def __str__(self):
         return f"{self.benutzer} – {self.geraet or 'Gerät'}"
+
+
+class UebergabeNotiz(models.Model):
+    """Was nur die Tafel selbst wissen kann und eine Nachfolge braucht (ADR 0213): wo der Server
+    steht, wer welchen Zugang hat, wo die Schlüssel liegen. Der Text wird verschlüsselt
+    gespeichert und steht als Teil C in der Betriebsanleitung – nie mit Passwörtern."""
+
+    titel = models.CharField("Überschrift", max_length=120)
+    text_verschluesselt = models.TextField(blank=True, editable=False)
+    reihenfolge = models.PositiveSmallIntegerField("Reihenfolge", default=0)
+    geaendert_am = models.DateTimeField(auto_now=True)
+    geaendert_von = models.CharField(max_length=150, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = "Übergabe-Notiz"
+        verbose_name_plural = "Übergabe-Notizen"
+        ordering = ["reihenfolge", "titel"]
+
+    def __str__(self):
+        return self.titel
+
+    @property
+    def text(self) -> str:
+        from apps.core import geheimnis
+
+        return geheimnis.entschluesseln(self.text_verschluesselt) or ""
+
+    @text.setter
+    def text(self, wert: str) -> None:
+        from apps.core import geheimnis
+
+        self.text_verschluesselt = geheimnis.verschluesseln(wert) if wert else ""
+
+
+auditlog.register(UebergabeNotiz, exclude_fields=["text_verschluesselt"])
