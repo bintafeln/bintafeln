@@ -446,11 +446,14 @@ def nachts(warten=time.sleep) -> int:
 
 
 def fristen() -> None:
-    """Löscht Umsätze, die nach der eingestellten Zeit nicht als Spende übernommen wurden."""
+    """Löscht Umsätze, die nach der eingestellten Zeit nicht als Spende übernommen wurden. Von
+    Hand Gebuchtes (Barkasse) bleibt: Es lässt sich nicht wieder abrufen, und der Bestand wird
+    daraus gerechnet."""
     monate = BankEinstellungen.laden().aufbewahren_monate
     if monate:
         grenze = timezone.localdate() - dt.timedelta(days=monate * 31)
-        Umsatz.objects.filter(datum__lt=grenze).exclude(stand=Umsatz.Stand.SPENDE).delete()
+        (Umsatz.objects.filter(datum__lt=grenze, von_hand=False)
+         .exclude(stand=Umsatz.Stand.SPENDE).delete())  # fmt: skip
 
 
 # --- Liste der Umsätze ----------------------------------------------------------------------

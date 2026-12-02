@@ -675,6 +675,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   (`buchen()`, `aendern()`, `lesen()`/`uebernehmen()` aus CSV/Excel, `entfernen()`), Recht
   `bank.kasse`; Kassensturz über `konten.differenz()`; `Umsatz.umbuchung` zählt nicht in den
   Kategorie-Summen und ist nie Spende. Abgerufene Bankumsätze nie von Hand ändern.
+  Belege dazu (ADR 0205): `Beleg` (verschlüsselt über `privatdateien`) nur über
+  `kasse.beleg_ablegen()`/`beleg_entfernen()`; `ablauf.fristen()` lässt von Hand Gebuchtes stehen.
   Sammellastschrift der Spenden-Abos (ADR 0192): nur über `apps/bank/sammel.py` (`vorschlagen()`,
   `aufteilen()` – nur bei genau stimmender Summe, je Abo eine Spende als `Sammelteil`,
   `zuruecknehmen()`); ein aufgeteilter Umsatz hat `teile`, kein `spende`.

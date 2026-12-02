@@ -246,6 +246,13 @@ class BuchungForm(forms.Form):
         "als Einnahme noch als Ausgabe und ist nie eine Spende.",
     )  # fmt: skip
 
+    beleg = forms.FileField(
+        label="Beleg", required=False,
+        help_text="Foto (JPG, PNG, WebP) oder PDF der Quittung, bis 10 MB. Am Handy lässt sich "
+        "der Beleg gleich fotografieren.",
+        widget=forms.ClearableFileInput(attrs={"accept": "image/*,application/pdf"}),
+    )  # fmt: skip
+
     def __init__(self, *args, umsatz=None, **kwargs):
         if umsatz is not None:
             kwargs["initial"] = {

@@ -409,6 +409,28 @@ class Lastschriftposten(models.Model):
         return f"{self.name}: {self.betrag} €"
 
 
+class Beleg(models.Model):
+    """Beleg zu einer Buchung in einem Konto ohne Bank (ADR 0205): Foto oder PDF der Quittung,
+    verschlüsselt über ``apps.core.privatdateien``."""
+
+    ORDNER = "bank_beleg"
+    PRIVATDATEI = (ORDNER, "datei")  # Papierkorb (ADR 0073)
+
+    umsatz = models.ForeignKey(Umsatz, on_delete=models.CASCADE, related_name="belege")
+    datei = models.CharField(max_length=100, editable=False)
+    datei_typ = models.CharField(max_length=50, editable=False)
+    hochgeladen_am = models.DateTimeField("Hochgeladen am", auto_now_add=True)
+    hochgeladen_von_name = models.CharField("Hochgeladen von", max_length=150, blank=True)
+
+    class Meta:
+        verbose_name = "Beleg zur Buchung"
+        verbose_name_plural = "Belege zu Buchungen"
+        ordering = ["hochgeladen_am", "pk"]
+
+    def __str__(self):
+        return f"Beleg vom {self.umsatz.datum:%d.%m.%Y}"
+
+
 auditlog.register(Lastschriftlauf)
 auditlog.register(Lastschriftposten)
 auditlog.register(BankEinstellungen)
@@ -416,6 +438,7 @@ auditlog.register(Bankzugang, exclude_fields=["pin_verschluesselt", "kennung"])
 auditlog.register(Bankkonto)
 auditlog.register(Umsatz)
 auditlog.register(Kategorie)
+auditlog.register(Beleg)
 
 
 class Personalposten(models.Model):
