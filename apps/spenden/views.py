@@ -266,7 +266,46 @@ def bearbeiten(request, pk=None):
         if request.POST.get("weiter"):
             return redirect(reverse("spenden:neu"))
         return redirect("adressen:adresse", pk=s.adresse_id)
-    return render(request, "spenden/bearbeiten.html", {"form": form, "s": s})
+    return render(
+        request, "spenden/bearbeiten.html", {"form": form, "s": s, **_spender(request, s)}
+    )
+
+
+def _spender(request, s: Spende) -> dict:
+    """Der Spender auf der Seite der Spende: seine Angaben für die Zuwendungsbestätigung (ändern
+    mit dem Recht aufs Adressbuch) und Abschnitte der Module (z. B. der Kontoumsatz dazu)."""
+    from apps.core import module
+    from apps.spenden.forms import SpenderAdresseForm
+
+    if not s.pk:
+        return {}
+    darf = rollen.hat_recht(request.user, "adressen.bearbeiten")
+    return {
+        "spender": s.adresse if rollen.hat_recht(request.user, "adressen.sehen") else None,
+        "spender_form": SpenderAdresseForm(instance=s.adresse) if darf else None,
+        "modul_abschnitte": module.spende_seite(request, s),
+    }
+
+
+@require_POST
+@rollen.recht_erforderlich("spenden.erfassen")
+@rollen.recht_erforderlich("adressen.bearbeiten")
+def spender_adresse(request, pk):
+    """Name, Anschrift und E-Mail des Spenders von der Seite der Spende aus ändern."""
+    from apps.konten import verwaltung
+    from apps.spenden.forms import SpenderAdresseForm
+
+    s = get_object_or_404(Spende.objects.select_related("adresse"), pk=pk)
+    form = SpenderAdresseForm(request.POST, instance=s.adresse)
+    if form.is_valid():
+        a = form.save(commit=False)
+        a.geaendert_am, a.geaendert_von = timezone.now(), request.user.get_username()
+        a.save()
+        verwaltung.stammdaten_aus_adresse(a)  # ein Mitarbeiter-Konto zieht die Anschrift mit
+        return redirect(reverse("spenden:bearbeiten", args=[s.pk]) + "#spender")
+    kontext = _spender(request, s) | {"spender_form": form}
+    return render(request, "spenden/bearbeiten.html",
+                  {"form": SpendeForm(instance=s), "s": s, **kontext})  # fmt: skip
 
 
 SITZUNG_IMPORT = "spenden_import"

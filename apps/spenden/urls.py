@@ -11,6 +11,7 @@ urlpatterns = [
     path("neu/", views.bearbeiten, name="neu"),
     path("import/", views.importieren_ansicht, name="importieren"),
     path("<int:pk>/", views.bearbeiten, name="bearbeiten"),
+    path("<int:pk>/spender/", views.spender_adresse, name="spender_adresse"),
     path("<int:pk>/loeschen/", views.loeschen, name="loeschen"),
     path("adresse/<int:pk>/loeschen/", views.mehrere_loeschen, name="mehrere_loeschen"),
     path("<int:pk>/versand/", views.versand_vermerk, name="versand_vermerk"),
