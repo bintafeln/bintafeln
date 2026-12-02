@@ -19,6 +19,7 @@ urlpatterns = [
     path("umsatz/<int:pk>/", views.umsatz, name="umsatz"),
     path("umsatz/<int:pk>/loeschen/", views.umsatz_loeschen, name="umsatz_loeschen"),
     path("umsatz/<int:pk>/spende/", views.spende, name="spende"),
+    path("umsatz/<int:pk>/anschrift/", views.anschrift_eintragen, name="anschrift_eintragen"),
     path("umsatz/<int:pk>/zuordnung/", views.loesen, name="loesen"),
     path("umsatz/<int:pk>/personen/", views.personen_zuordnen, name="personen_zuordnen"),
     path("personalkosten/", views.personalkosten_liste, name="personalkosten"),

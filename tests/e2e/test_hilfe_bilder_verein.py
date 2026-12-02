@@ -587,6 +587,13 @@ def test_hilfe_bild_serienbrief_frei(angemeldet, admin, muster):
     expect(stuecke).to_have_count(3)
     expect(seite.locator(".frei-tabelle tbody tr")).to_have_count(3)
     expect(seite.locator("img[data-brief-vorschau]")).to_have_attribute("src", re.compile("^blob:"))
+    # Erst wenn das Bild der Vorschau geladen ist, hat die Seite ihre Größe: Vorher verschöbe
+    # sich die Unterschrift noch unter der Maus weg, und das Ziehen ginge ins Leere.
+    seite.wait_for_function(
+        "() => { const b = document.querySelector('img[data-brief-vorschau]');"
+        " const e = document.querySelector('[data-brief-frei-ebene]');"
+        " return b.complete && b.naturalWidth > 0 && e.getBoundingClientRect().height > 100; }"
+    )
     # Die erste Unterschrift ein Stück nach rechts unten ziehen
     erste = stuecke.first
     box = erste.bounding_box()

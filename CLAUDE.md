@@ -677,6 +677,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Hinweis „vermutlich Spende“ nur über `spenden.mit_vermutung()` (Wort im Zweck oder schon von
   diesem Konto gespendet – nie die IBAN allein); Anschrift im Verwendungszweck über
   `anschrift_im_zweck()`/`anschrift_weicht_ab()`, immer mit Rückfrage.
+  Auf der Seite einer Spende (ADR 0211): Abschnitt „Spender“ (`spenden.forms.SpenderAdresseForm`,
+  `views.spender_adresse`, nur mit `adressen.bearbeiten`) und über den Hook `Modul.spende_seite`
+  der Kontoumsatz dazu mit der Anschrift aus dem Verwendungszweck (`views.anschrift_eintragen`).
   Konten und Kontostand (ADR 0193): `apps/bank/konten.py` (`uebersicht()`, `stand_am()`,
   `verlauf()`) – Bezugspunkt ist `Bankkonto.saldo` (vom Dienst mitgeliefert, `salden` im Ergebnis)
   oder `stand_von_hand`, von dort wird mit den Buchungen gerechnet; nie einen Stand speichern, der
