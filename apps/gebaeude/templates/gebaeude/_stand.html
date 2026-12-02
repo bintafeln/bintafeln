@@ -23,18 +23,23 @@
         {% elif g.art == "fenster" %}{% if g.offen %}<span class="marke-warnung">offen</span>{% else %}<span class="marke-ok">zu</span>{% endif %}
         {% elif g.art == "heizung" %}{% if g.zustand == "off" %}<span class="marke-neutral">aus</span>{% else %}<span class="marke-ok">an</span>{% endif %}
           {% if g.werte.ist %} · jetzt {{ g.werte.ist }} °C{% endif %}{% if g.werte.soll %} · gewünscht <strong>{{ g.werte.soll }} °C</strong>{% endif %}
+        {% elif g.art == "taste" %}<span class="leise">{% if g.darf_schalten %}bereit{% else %}nicht zum Drücken freigegeben{% endif %}</span>
         {% elif g.art == "licht" %}{% if g.an %}<span class="marke-warnung">an</span>{% else %}<span class="marke-neutral">aus</span>{% endif %}
         {% else %}<strong>{{ g.zustand }}</strong> {{ g.werte.einheit }}{% endif %}
         {% if g.wartet %}<br><span class="leise">⏳ {{ g.wartet.text }} – wartet auf Home Assistant</span>{% endif %}
       </td>
       <td>{% if g.darf_schalten %}
         <form method="post" action="{% url 'gebaeude:schalten' g.pk %}" class="gebaeude-schalter">{% csrf_token %}
+          {% if g.art == "taste" %}
+          <button type="submit" name="aktion" value="druecken" class="knopf knopf-klein" aria-label="{{ g.name }} drücken" onclick="return confirm('{{ g.name|escapejs }} jetzt drücken?')">Drücken</button>
+          {% else %}
           {% if g.art == "heizung" %}
           <button type="submit" name="aktion" value="kaelter" class="knopf knopf-zweitrangig knopf-klein" aria-label="{{ g.name }} kälter">− kälter</button>
           <button type="submit" name="aktion" value="waermer" class="knopf knopf-klein" aria-label="{{ g.name }} wärmer">+ wärmer</button>
           {% endif %}
           {% if g.an %}<button type="submit" name="aktion" value="aus" class="knopf knopf-zweitrangig knopf-klein" aria-label="{{ g.name }} ausschalten">Aus</button>
           {% else %}<button type="submit" name="aktion" value="an" class="knopf knopf-zweitrangig knopf-klein" aria-label="{{ g.name }} einschalten">An</button>{% endif %}
+          {% endif %}
         </form>{% endif %}</td>
     </tr>
   {% endfor %}</tbody>

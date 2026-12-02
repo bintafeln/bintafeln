@@ -63,5 +63,17 @@
   {% else %}
   <p>Noch kein Gerät gemeldet. Sobald Home Assistant sich mit dem Schlüssel meldet, erscheinen die Geräte hier.</p>
   {% endif %}
+  <h2 id="tuerfreigabe">Türfreigabe per Anruf</h2>
+  <p class="hinweis">Nur wenn Home Assistant eine Türfreigabe hat, die bei einem Anruf von einer gespeicherten Rufnummer öffnet: Hier wird zugeordnet, welches gemeldete Gerät welche Aufgabe hat. Sind die ersten fünf zugeordnet, gibt es die Seite „Einstellungen → Gebäude → Rufnummern der Türfreigabe“. Die Geräte müssen in Home Assistant in der Liste <code>geraete</code> stehen; „Zeigen“ und „Schaltbar“ brauchen sie nicht.</p>
+  <form method="post" data-autosave>
+    {% csrf_token %}
+    <input type="hidden" name="tuerfreigabe" value="1">
+    {{ tuer.non_field_errors }}
+    <div class="formular-raster">
+    {% for feld in tuer %}{% include "includes/feld.html" with feld=feld %}{% endfor %}
+    </div>
+    <button type="submit" class="knopf">Speichern</button>
+  </form>
+  {% if tuer_eingerichtet %}<p><a href="{% url 'gebaeude:tuerfreigabe' %}">Zu den Rufnummern der Türfreigabe</a></p>{% endif %}
 </section>
 {% endblock %}

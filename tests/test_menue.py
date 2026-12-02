@@ -359,6 +359,18 @@ def _menuepfade(benutzer) -> set[tuple[str, ...]]:
     return wege
 
 
+def _tuerfreigabe_zuordnen():
+    """Den Eintrag „Rufnummern der Türfreigabe“ gibt es erst, wenn die Tafel die Geräte dazu
+    zugeordnet hat (Modul Gebäude, ADR 0214) – für den Vergleich mit den Texten muss er da sein."""
+    from apps.gebaeude.models import GebaeudeEinstellungen, Geraet
+
+    e = GebaeudeEinstellungen.laden()
+    for feld in e.TUER_NOETIG:
+        bereich = e.TUER_FELDER[feld]
+        setattr(e, feld, Geraet.objects.create(kennung=f"{bereich}.muster_{feld}", name=feld))
+    e.save()
+
+
 def test_klickfolgen_in_texten_stimmen_mit_dem_menue(admin):
     """Steht irgendwo „Einstellungen → Adresskategorien“, findet man es nicht: Im Menü heißt der
     Weg „Einstellungen → Verein → Adresskategorien“. Jede Klick-Folge in Vorlagen, Handbuch und
@@ -373,6 +385,7 @@ def test_klickfolgen_in_texten_stimmen_mit_dem_menue(admin):
     t = TafelEinstellungen.laden()
     t.module = [m.rsplit(".", 1)[-1] for m in settings.BINTAFELN_MODULE]
     t.save()
+    _tuerfreigabe_zuordnen()
     wege = _menuepfade(admin)
     bereiche = {w[0] for w in wege}
     # Abgekürzt bis zum Doppelpunkt oder zur Klammer: „Einrichten: Warengruppen, …“ → „Einrichten“

@@ -5,6 +5,12 @@ from apps.core.module import Modul
 
 
 def menue(eintrag):
+    from apps.gebaeude import ablauf
+
+    # Die Seite gibt es nur, wenn die Tafel die Geräte der Türfreigabe zugeordnet hat (ADR 0214)
+    tuer = ([("gebaeude.einrichten",
+              eintrag("Rufnummern der Türfreigabe", "gebaeude:tuerfreigabe"))]
+            if ablauf.tuer_eingerichtet() else [])  # fmt: skip
     return [
         ("Gebäude", [
             # ein Eintrag für beide Rechte (dieselbe Adresse erscheint im Menü nur einmal)
@@ -14,6 +20,7 @@ def menue(eintrag):
         ]),
         ("Einstellungen/Gebäude", [
             ("gebaeude.einrichten", eintrag("Home Assistant und Geräte", "gebaeude:einrichten")),
+            *tuer,
         ]),
     ]  # fmt: skip
 
@@ -64,6 +71,8 @@ def anleitung(request):
         ("Schlüssel", schluessel + " (der Schlüssel selbst steht nur in Home Assistant)"),
         ("Geräte", f"{geraete} gemeldet, davon {ablauf.sichtbare().count()} auf der Seite, "
          f"{Geraet.objects.filter(schaltbar=True).count()} zum Schalten freigegeben"),
+        ("Türfreigabe per Anruf", "eingerichtet – die Rufnummern stehen in Home Assistant und "
+         "als Kopie in bintafeln" if ablauf.tuer_eingerichtet() else "nicht eingerichtet"),
     ])]  # fmt: skip
 
 
@@ -85,7 +94,8 @@ MODUL = Modul(
             "gebaeude.sehen",
             "Heizung, Licht und Stromverbrauch sehen",
             "Die ganze Seite mit allen freigegebenen Geräten und Werten, dazu die Seite "
-            "„Batterien“ mit dem Ladestand.",
+            "„Batterien“ mit dem Ladestand. Wer das darf, kann auch freigegebene Tasten "
+            "drücken, z. B. die Schranke oder ein Tor öffnen.",
         ),
         (
             "gebaeude.schalten",
@@ -96,7 +106,9 @@ MODUL = Modul(
         (
             "gebaeude.einrichten",
             "Home Assistant verbinden und Geräte einrichten",
-            "Schlüssel erzeugen und sperren, Geräte benennen, zeigen und zum Schalten freigeben.",
+            "Schlüssel erzeugen und sperren, Geräte benennen, zeigen und zum Schalten freigeben. "
+            "Dazu die Rufnummern der Türfreigabe sehen, eintragen und entfernen – wer das darf, "
+            "vergibt dauerhaft Zutritt zum Gelände.",
         ),
     ),
     kapitel=(

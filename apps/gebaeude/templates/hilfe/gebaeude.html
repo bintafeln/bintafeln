@@ -27,6 +27,14 @@
 {% load handbuch %}{% hilfe_bild "gebaeude-batterien" "① Je Batterie eine Kachel mit Name, Ladestand und Balken, ② rot: unter 30 %, ③ grau: kein Wert gemeldet." %}
 <p>Auf der Seite „Heizung, Fenster, Licht“ stehen die Batterien nicht.</p>
 {% endif %}
+{% if "gebaeude.sehen" in rechte %}
+<h3>Schranke und Tore</h3>
+<p>Tasten aus Home Assistant – etwa die Schranke am Hof oder ein Tor – stehen auf der Seite „Heizung, Fenster, Licht“
+  in der Gruppe <strong>Schranke und Tore</strong>. Der Knopf „Drücken“ fragt erst nach („… jetzt drücken?“) und
+  löst die Taste aus, sobald Home Assistant sich das nächste Mal meldet – meist in unter einer Minute. Drücken darf,
+  wer die Seite ganz sehen darf; die Taste muss dafür als „schaltbar“ freigegeben sein. Wer gedrückt hat, steht im
+  Änderungsprotokoll.</p>
+{% endif %}
 {% if "gebaeude.schalten" in rechte %}
 <h3>Schalten</h3>
 <p>Bei schaltbaren Geräten stehen Knöpfe: bei der Heizung „+ wärmer“ und „− kälter“ (je Klick ein halbes Grad) sowie
@@ -38,6 +46,12 @@
 <p>Es gibt vier Rechte (Einstellungen → Team → Rollen und Rechte): „Offene Fenster und Türen sehen“ – etwa für alle,
   die abends als Letzte gehen –, „Heizung, Licht und Stromverbrauch sehen“, „Heizung und Licht schalten“ und „Home
   Assistant verbinden und Geräte einrichten“. Zunächst hat sie nur der Admin.</p>
+<ul>
+  <li><strong>Schranke und Tore drücken</strong> darf, wer „Heizung, Licht und Stromverbrauch sehen“ hat – dafür
+    braucht es das Recht zum Schalten nicht.</li>
+  <li><strong>Rufnummern der Türfreigabe</strong> sieht und ändert nur, wer „Home Assistant verbinden und Geräte
+    einrichten“ hat: Wer dort eine Nummer einträgt, vergibt dauerhaft Zutritt zum Gelände.</li>
+</ul>
 {% if "gebaeude.einrichten" in rechte %}
 <h3>Einrichten</h3>
 <p>Home Assistant meldet sich selbst bei bintafeln und holt dabei die Schaltaufträge ab. Die Verbindung geht also
@@ -58,16 +72,44 @@
     „Batterie“ stellen. Mit „Auf der Seite zeigen“ erscheinen sie unter Gebäude → Batterien.</li>
 </ol>
 <ul>
-  <li><strong>Sicherheit:</strong> Geschaltet wird nur, was als schaltbar angehakt ist, und nur An, Aus und die
-    Solltemperatur zwischen 5 und 30 °C. Mit „Schlüssel sperren“ ist die Verbindung sofort getrennt.</li>
+  <li><strong>Sicherheit:</strong> Geschaltet wird nur, was als schaltbar angehakt ist, und nur An, Aus, die
+    Solltemperatur zwischen 5 und 30 °C und bei Tasten das Drücken. Mit „Schlüssel sperren“ ist die Verbindung sofort getrennt.</li>
   <li><strong>Home Assistant prüft selbst:</strong> Es führt nur Aufträge für Geräte aus, die in der Liste
-    <code>geraete</code> stehen, und nur An, Aus und die Solltemperatur – auch wenn bintafeln etwas anderes schicken
-    würde. Ein Gerät, das nicht in der Liste steht, kann von bintafeln aus also nie geschaltet werden.</li>
+    <code>geraete</code> stehen, und nur An, Aus, die Solltemperatur und das Drücken einer Taste (bei der Türfreigabe zusätzlich: ein Textfeld
+    füllen, einen Eintrag wählen) – auch wenn bintafeln etwas anderes schicken würde. Ein Gerät, das nicht in der Liste steht, kann von bintafeln aus also nie geschaltet werden.</li>
+  <li><strong>Tasten:</strong> Eine Taste aus Home Assistant (Kennung <code>button.…</code>) bekommt beim ersten
+    Melden die Art „Taste (z. B. Schranke)“. Mit „Auf der Seite zeigen“ und „schaltbar“ lässt sie sich drücken.</li>
   <li><strong>Konfiguration von früher:</strong> Wer Home Assistant vor dieser Fassung verbunden hat, lädt die
-    Konfiguration bitte neu herunter und ersetzt die alte. Erst damit prüft Home Assistant die Aufträge selbst; die
-    eigene Geräteliste dabei in die neue Liste <code>geraete</code> übernehmen.</li>
+    Konfiguration bitte neu herunter und ersetzt die alte. Erst damit prüft Home Assistant die Aufträge selbst und
+    lässt Tasten und die Türfreigabe zu; mit der alten Fassung bleiben solche Aufträge in bintafeln auf „wartet auf
+    Home Assistant“ stehen und verfallen. Die eigene Geräteliste dabei in die neue Liste <code>geraete</code>
+    übernehmen.</li>
   <li><strong>Keine Verbindung:</strong> Meldet sich Home Assistant länger als fünf Minuten nicht, steht das oben auf
     der Seite; die Werte sind dann der letzte bekannte Stand. Ein Schaltauftrag, der zehn Minuten nicht abgeholt
     wird, verfällt.</li>
+</ul>
+<h3>Rufnummern der Türfreigabe</h3>
+<p>Nur für Tafeln, bei denen Home Assistant eine Tür oder ein Tor öffnet, wenn eine gespeicherte Rufnummer anruft.
+  Die Liste der Rufnummern führt Home Assistant; bintafeln zeigt sie und schickt Änderungen dorthin.</p>
+<ol>
+  <li>In Home Assistant die Geräte der Türfreigabe in die Liste <code>geraete</code> aufnehmen: die Auswahl mit den
+    gespeicherten Nummern, die beiden Textfelder für Nummer und Name, die Tasten „Nummer speichern“ und „Nummer
+    entfernen“ – und, wenn vorhanden, Schalter „Automatik“, Zielrufnummer und Status. Beispiele stehen
+    auskommentiert in der Konfiguration.</li>
+  <li>Unter <strong>Einstellungen → Gebäude → Home Assistant und Geräte</strong> im Abschnitt „Türfreigabe per
+    Anruf“ je Aufgabe das gemeldete Gerät auswählen. „Zeigen“ und „Schaltbar“ brauchen diese Geräte nicht.</li>
+  <li>Sind die ersten fünf Aufgaben zugeordnet, gibt es die Seite <strong>Einstellungen → Gebäude → Rufnummern der
+    Türfreigabe</strong>.</li>
+</ol>
+{% hilfe_bild "gebaeude-tuerfreigabe" "① Stand der Türfreigabe, ② gespeicherte Rufnummern mit „Entfernen“, ③ neue Rufnummer eintragen." %}
+<ul>
+  <li><strong>Hinzufügen:</strong> Rufnummer (4 bis 20 Ziffern, vorn ein „+“ erlaubt) und auf Wunsch einen Namen
+    eintragen. bintafeln füllt in Home Assistant die beiden Felder und drückt „Nummer speichern“.</li>
+  <li><strong>Entfernen:</strong> wählt den Eintrag in Home Assistant und drückt „Nummer entfernen“.</li>
+  <li><strong>Es dauert einen Moment:</strong> Solange Home Assistant die Änderung noch nicht abgeholt hat, steht
+    „Wartet auf Home Assistant“ über der Liste. Die Liste selbst ändert sich, sobald Home Assistant sie neu meldet.</li>
+  <li><strong>Datenschutz:</strong> Rufnummern und Namen sind Personendaten. Home Assistant meldet die Liste alle
+    30 Sekunden an bintafeln; sie ist dort gespeichert und damit auch in der Datensicherung. Jede Änderung steht mit
+    Nummer und Name im Änderungsprotokoll, die Aufträge selbst 90 Tage lang.</li>
 </ul>
 {% endif %}

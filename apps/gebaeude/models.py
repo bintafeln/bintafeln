@@ -7,6 +7,14 @@ Zustände der gewählten Geräte und holt dabei ab, was zu schalten ist.
 from auditlog.registry import auditlog
 from django.db import models
 
+_NUR_ANZEIGE = "nur zur Anzeige, kann leer bleiben."
+
+
+def _aufgabe(titel: str, hilfe: str):
+    """Verweis auf das gemeldete Gerät, das eine Aufgabe der Türfreigabe hat (ADR 0214)."""
+    return models.ForeignKey("Geraet", verbose_name=titel, help_text=hilfe, null=True, blank=True,
+                             on_delete=models.SET_NULL, related_name="+")  # fmt: skip
+
 
 class GebaeudeEinstellungen(models.Model):
     """Verbindung zu Home Assistant (Singleton). Der Schlüssel wird nur als Prüfwert gespeichert."""
@@ -16,6 +24,19 @@ class GebaeudeEinstellungen(models.Model):
     schluessel_hash = models.CharField(max_length=64, blank=True, editable=False)
     schluessel_vom = models.DateTimeField(null=True, blank=True, editable=False)
     letzter_kontakt = models.DateTimeField(null=True, blank=True, editable=False)
+    # Türfreigabe per Anruf (ADR 0214): welche gemeldeten Geräte welche Aufgabe haben. bintafeln
+    # kennt keine festen Kennungen; ohne die ersten fünf gibt es die Seite nicht.
+    tuer_liste = _aufgabe(
+        "Liste der gespeicherten Rufnummern",
+        "Auswahl (select), deren Einträge „Nummer - Name“ lauten.",
+    )
+    tuer_nummer = _aufgabe("Feld für die neue Rufnummer", "Textfeld (text).")
+    tuer_name = _aufgabe("Feld für den Namen zur Rufnummer", "Textfeld (text).")
+    tuer_speichern = _aufgabe("Taste „Nummer speichern“", "Taste (button).")
+    tuer_entfernen = _aufgabe("Taste „Nummer entfernen“", "Taste (button).")
+    tuer_automatik = _aufgabe("Schalter „Automatik“", "Schalter (switch); " + _NUR_ANZEIGE)
+    tuer_ziel = _aufgabe("Feld mit der Zielrufnummer", "Textfeld (text); " + _NUR_ANZEIGE)
+    tuer_status = _aufgabe("Status der Türfreigabe", "Sensor (sensor); " + _NUR_ANZEIGE)
 
     class Meta:
         verbose_name = "Einstellungen Gebäude"
@@ -23,6 +44,14 @@ class GebaeudeEinstellungen(models.Model):
 
     def __str__(self):
         return "Einstellungen Gebäude"
+
+    # Aufgabe → Bereich der Kennung, aus dem das Gerät stammen muss
+    TUER_FELDER = {
+        "tuer_liste": "select", "tuer_nummer": "text", "tuer_name": "text",
+        "tuer_speichern": "button", "tuer_entfernen": "button", "tuer_automatik": "switch",
+        "tuer_ziel": "text", "tuer_status": "sensor",
+    }  # fmt: skip
+    TUER_NOETIG = ("tuer_liste", "tuer_nummer", "tuer_name", "tuer_speichern", "tuer_entfernen")
 
     @classmethod
     def laden(cls):
@@ -39,6 +68,7 @@ class Geraet(models.Model):
         LICHT = "licht", "Licht oder Schalter"
         STROM = "strom", "Stromverbrauch"
         BATTERIE = "batterie", "Batterie"
+        TASTE = "taste", "Taste (z. B. Schranke)"
         SONSTIGES = "sonstiges", "Sonstiger Wert"
 
     kennung = models.CharField("Kennung in Home Assistant", max_length=255, unique=True,
@@ -50,7 +80,8 @@ class Geraet(models.Model):
     anzeigen = models.BooleanField("Auf der Seite zeigen", default=False)
     schaltbar = models.BooleanField(
         "Von bintafeln aus schaltbar", default=False,
-        help_text="Nur Heizungen (wärmer, kälter, an, aus) und Licht oder Schalter (an, aus).",
+        help_text="Nur Heizungen (wärmer, kälter, an, aus), Licht oder Schalter (an, aus) und "
+        "Tasten (drücken).",
     )  # fmt: skip
     reihenfolge = models.PositiveSmallIntegerField("Reihenfolge", default=0)
     # Was Home Assistant zuletzt gemeldet hat – ändert sich laufend, deshalb nicht im Protokoll
@@ -91,6 +122,9 @@ class Auftrag(models.Model):
     von = models.CharField(max_length=150)
     angelegt_am = models.DateTimeField(auto_now_add=True)
     abgeholt_am = models.DateTimeField(null=True, blank=True)
+    # Auftrag der Türfreigabe (ADR 0214): geht auch an Geräte, die nicht „schaltbar“ sind, und
+    # steht nicht in der Liste „Was geschaltet wurde“ auf der Übersicht
+    tuer = models.BooleanField(default=False, editable=False)
 
     class Meta:
         verbose_name = "Schaltauftrag"

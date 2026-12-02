@@ -30,7 +30,8 @@ rest_command:
           'klasse': state_attr(kennung, 'device_class'),
           'einheit': state_attr(kennung, 'unit_of_measurement'),
           'ist': state_attr(kennung, 'current_temperature'),
-          'soll': state_attr(kennung, 'temperature')
+          'soll': state_attr(kennung, 'temperature'),
+          'optionen': state_attr(kennung, 'options')
         }] %}
       {% endfor %}
       {{ {'geraete': ns.liste} | to_json }}{% endverbatim %}
@@ -45,6 +46,19 @@ automation:
         - binary_sensor.fenster_lager
         - light.flur
         - sensor.stromverbrauch_gesamt
+        # Batterien (eigene Seite „Batterien“):
+        # - sensor.thermostat_buero_batterie
+        # Taste, z. B. Schranke oder Tor (in bintafeln „Drücken“):
+        # - button.schranke_hof
+        # Türfreigabe per Anruf – nur, wenn es sie gibt; die Aufgaben ordnet man in bintafeln zu:
+        # - select.tuerfreigabe_nummern
+        # - text.tuerfreigabe_neue_nummer
+        # - text.tuerfreigabe_name
+        # - button.tuerfreigabe_nummer_speichern
+        # - button.tuerfreigabe_nummer_entfernen
+        # - switch.tuerfreigabe_automatik
+        # - text.tuerfreigabe_zielrufnummer
+        # - sensor.tuerfreigabe_status
     trigger:
       - platform: time_pattern
         seconds: "/30"

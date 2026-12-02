@@ -14,6 +14,7 @@ pytestmark = pytest.mark.django_db
 BEREICHE = {
     Geraet.Art.HEIZUNG: ("climate",),
     Geraet.Art.LICHT: ("light", "switch"),
+    Geraet.Art.TASTE: ("button",),
 }
 
 
@@ -63,10 +64,39 @@ def test_jeder_erzeugte_dienst_ist_erlaubt():
                 assert auftrag.dienst in ablauf.DIENSTE[bereich], (art, bereich, aktion)
 
 
-def test_nichts_ausserhalb_der_drei_bereiche():
-    assert set(ablauf.DIENSTE) == {"climate", "light", "switch"}
-    for bereich, dienste in ablauf.DIENSTE.items():
-        for dienst in dienste:
+def test_nur_die_bekannten_bereiche_und_dienste():
+    schalten = {"climate", "light", "switch"}
+    assert set(ablauf.DIENSTE) == schalten | {"button", "text", "select"}
+    for bereich in schalten:
+        for dienst in ablauf.DIENSTE[bereich]:
             assert dienst.split(".")[0] in (bereich, "homeassistant")
             assert dienst.split(".")[1] in ("turn_on", "turn_off", "set_temperature")
     assert "climate.set_temperature" not in ablauf.DIENSTE["light"] + ablauf.DIENSTE["switch"]
+    # Tasten, Textfelder und Auswahlen: je genau ein Dienst, und nur im eigenen Bereich
+    assert ablauf.DIENSTE["button"] == ("button.press",)
+    assert ablauf.DIENSTE["text"] == ("text.set_value",)
+    assert ablauf.DIENSTE["select"] == ("select.select_option",)
+
+
+def test_tuerfreigabe_erzeugt_nur_erlaubte_dienste():
+    from apps.gebaeude.models import GebaeudeEinstellungen
+
+    e = GebaeudeEinstellungen.laden()
+    for feld in e.TUER_NOETIG:
+        bereich = e.TUER_FELDER[feld]
+        setattr(e, feld, Geraet.objects.create(kennung=f"{bereich}.muster_{feld}", name=feld))
+    e.save()
+    option = "+4920155501 - Erika Muster"
+    Geraet.objects.filter(pk=e.tuer_liste_id).update(werte={"optionen": [option]})
+    auftraege = [*ablauf.tuer_hinzufuegen("+49 201 555 02", "Max Beispiel", "Admin"),
+                 *ablauf.tuer_entfernen(option, "Admin")]  # fmt: skip
+    assert len(auftraege) == 5
+    for a in auftraege:
+        assert a.dienst in ablauf.DIENSTE[a.geraet.kennung.split(".")[0]], a.dienst
+
+
+def test_vorlage_meldet_optionen_und_zeigt_beispiele(text):
+    assert "'optionen': state_attr(kennung, 'options')" in text
+    assert "# - button.schranke_hof" in text and "# - select.tuerfreigabe_nummern" in text
+    assert "'button': ['button.press']" in text and "'text': ['text.set_value']" in text
+    assert "'select': ['select.select_option']" in text

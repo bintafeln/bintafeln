@@ -226,6 +226,30 @@ def test_einrichten_schluessel_einmal_zeigen_und_geraete_pflegen(admin_client, c
     assert _melden(client, schluessel).status_code == 403
 
 
+def test_melden_geht_ohne_csrf_marke(schluessel):
+    """Home Assistant schickt keine CSRF-Marke: Die Meldung muss trotzdem ankommen. Der
+    Test-Client prüft CSRF sonst nicht – deshalb hier ausdrücklich eingeschaltet."""
+    from django.test import Client
+
+    streng = Client(enforce_csrf_checks=True)
+    antwort = streng.post(MELDEN, json.dumps({"geraete": []}), content_type="application/json",
+                          headers={"X-Gebaeude-Schluessel": schluessel})  # fmt: skip
+    assert antwort.status_code == 200 and antwort.json() == {"auftraege": []}
+    # ohne Schlüssel bleibt es bei der Ablehnung – nicht bei einer Umleitung zur Anmeldung
+    assert streng.post(MELDEN, "{}", content_type="application/json").status_code == 403
+
+
+def test_nur_melden_ist_von_der_csrf_pruefung_ausgenommen():
+    """Die Ausnahme gehört allein an die Adresse für Home Assistant – jede andere Ansicht des
+    Moduls behält den Schutz."""
+    from apps.gebaeude import urls, views
+
+    assert getattr(views.melden, "csrf_exempt", False) is True
+    assert not hasattr(views.batterien, "csrf_exempt")
+    ausgenommen = [m.name for m in urls.urlpatterns if getattr(m.callback, "csrf_exempt", False)]
+    assert ausgenommen == ["melden"]
+
+
 def test_vorlage_fuer_home_assistant(admin_client):
     antwort = admin_client.get(reverse("gebaeude:vorlage"))
     text = antwort.content.decode()

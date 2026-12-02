@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titel %}Rufnummern der Türfreigabe{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Rufnummern der Türfreigabe</h1>
+  <p class="hinweis">Wer von einer dieser Rufnummern anruft, dem öffnet die Türfreigabe. Die Liste führt Home Assistant; bintafeln zeigt, was es zuletzt gemeldet hat. Hinzufügen und Entfernen wirken, sobald Home Assistant sich das nächste Mal meldet – meist in unter einer Minute.</p>
+  {# erneuert sich von selbst, damit man sieht, wann Home Assistant die Änderung übernommen hat #}
+  <div id="gebaeude-tuer" hx-get="{% url 'gebaeude:tuerfreigabe' %}" hx-trigger="every 15s" hx-swap="innerHTML">
+    {% include "gebaeude/_tuerfreigabe.html" %}
+  </div>
+  <h2>Rufnummer hinzufügen</h2>
+  <form method="post" class="formular-raster">
+    {% csrf_token %}
+    <p class="feld"><label for="tuer-nummer">Rufnummer</label>
+      <input type="tel" id="tuer-nummer" name="nummer" value="{{ nummer.nummer }}" maxlength="40" required autocomplete="off" inputmode="tel">
+      <span class="hinweis">4 bis 20 Ziffern, vorn ist ein „+“ erlaubt. Leerzeichen und Bindestriche fallen weg.</span></p>
+    <p class="feld"><label for="tuer-name">Name (freiwillig)</label>
+      <input type="text" id="tuer-name" name="name" value="{{ nummer.name }}" maxlength="50" autocomplete="off"></p>
+    <p class="feld-breit"><button type="submit" class="knopf">Hinzufügen</button></p>
+  </form>
+</section>
+{% endblock %}
