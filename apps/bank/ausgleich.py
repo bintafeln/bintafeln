@@ -12,11 +12,13 @@ from __future__ import annotations
 import datetime as dt
 import re
 
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.bank.models import Bankkonto, Bankzugang, Umsatz
 
 TAGE = 3  # so weit dürfen Zahlung und Gegenbuchung auseinanderliegen
+BANK_TAGE = 7  # so viel später darf die Bank den Betrag abbuchen
 MIN = 6  # so viele gleiche Zeichen am Anfang des Verwendungszwecks braucht es mindestens
 WER = "bintafeln (Gegenbuchung einer Zahlung)"
 _NUMMER = re.compile(r"\s*·?\s*PayPal\s+\S+\s*$")
@@ -49,7 +51,7 @@ def zuordnen(konto: Bankkonto | None = None) -> int:
     schon jemand von Hand bearbeitet hat. Jede Zahlung gleicht höchstens ein Eingang aus."""
     offen = Umsatz.objects.filter(
         konto__zugang__art=Bankzugang.Art.PAYPAL, stand=Umsatz.Stand.OFFEN, betrag__gt=0,
-        bearbeitet_am__isnull=True, gebuehr_zu__isnull=True,
+        bearbeitet_am__isnull=True, gebuehr_zu__isnull=True, ausgleich__isnull=True,
     ).exclude(zweck__icontains="spende")  # fmt: skip
     if konto is not None:
         offen = offen.filter(konto=konto)
@@ -69,5 +71,50 @@ def zuordnen(konto: Bankkonto | None = None) -> int:
         eingang.bearbeitet_von, eingang.bearbeitet_am = WER, timezone.now()
         eingang.save(update_fields=["ausgleich", "umbuchung", "stand", "bearbeitet_von",
                                     "bearbeitet_am"])  # fmt: skip
+        anzahl += 1
+    return anzahl
+
+
+def bankseite() -> int:
+    """Die andere Hälfte derselben Sache: Auf dem Bankkonto steht der Betrag als Abbuchung durch
+    PayPal. Die Ausgabe selbst steht schon beim PayPal-Konto (die Zahlung) – die Abbuchung ist
+    nur Geld, das von einem eigenen Konto zum anderen geht, also eine Umbuchung. Sonst zählte
+    dieselbe Ausgabe zweimal.
+
+    Erkannt wird sie am Namen („PayPal“ im Auftraggeber oder Verwendungszweck) und an einer
+    PayPal-Buchung über denselben Betrag in den Tagen davor. Ohne angeschlossenes PayPal-Konto
+    geschieht nichts – dann ist die Abbuchung die einzige Spur der Ausgabe."""
+    paypal = Umsatz.objects.filter(
+        konto__zugang__art=Bankzugang.Art.PAYPAL, gebuehr_zu__isnull=True
+    ).exclude(zweck__startswith="Gebühr zu PayPal ")
+    if not paypal.exists():
+        return 0
+    offen = Umsatz.objects.filter(
+        betrag__lt=0, ausgleich__isnull=True, umbuchung=False, von_hand=False,
+        konto__zugang__isnull=False,
+    ).exclude(konto__zugang__art=Bankzugang.Art.PAYPAL).filter(
+        Q(name__icontains="paypal") | Q(zweck__icontains="paypal")
+    )  # fmt: skip
+    anzahl, vergeben = 0, set()
+    for abbuchung in offen.order_by("datum", "pk"):
+        # die Zahlung bei PayPal (gleicher Betrag) oder ihre Gegenbuchung (Betrag mit Plus)
+        passend = paypal.filter(
+            betrag__in=(abbuchung.betrag, -abbuchung.betrag),
+            datum__range=(abbuchung.datum - dt.timedelta(days=BANK_TAGE),
+                          abbuchung.datum + dt.timedelta(days=1)),
+        ).exclude(pk__in=vergeben).order_by("-datum", "pk")  # fmt: skip
+        # je Zahlung nur eine Abbuchung: Zahlung und Gegenbuchung gehören zusammen
+        treffer = passend.filter(betrag__lt=0).first() or passend.first()
+        if treffer is None:
+            continue
+        vergeben.update(
+            paypal.filter(
+                betrag__in=(treffer.betrag, -treffer.betrag),
+                datum__range=(treffer.datum - dt.timedelta(days=TAGE),
+                              treffer.datum + dt.timedelta(days=TAGE)),
+            ).values_list("pk", flat=True)[:2]
+        )  # fmt: skip
+        abbuchung.ausgleich = abbuchung.umbuchung = True
+        abbuchung.save(update_fields=["ausgleich", "umbuchung"])
         anzahl += 1
     return anzahl

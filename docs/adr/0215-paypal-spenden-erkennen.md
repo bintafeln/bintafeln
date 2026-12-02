@@ -40,7 +40,19 @@ zurücknehmen und kommt dann nicht wieder.
   als Regel hätte Erstattungen und Zahlungen Dritter zu Spenden gemacht.
 - Die Gegenbuchung wird nicht gelöscht: Mit ihr und der Zahlung zusammen stimmt der Kontostand.
 
+## Die Abbuchung auf dem Bankkonto
+
+Auf dem Bankkonto steht derselbe Betrag als Abbuchung durch PayPal. Die Ausgabe ist die Zahlung im
+PayPal-Konto; die Abbuchung ist Geld zwischen zwei eigenen Konten. `ausgleich.bankseite()`
+kennzeichnet sie nach jedem Abruf ebenfalls als Umbuchung (`ausgleich`, `umbuchung`), sonst zählte
+dieselbe Ausgabe zweimal: „PayPal“ im Auftraggeber oder Verwendungszweck und eine PayPal-Buchung
+über denselben Betrag in den sieben Tagen davor (bis einen Tag danach); je Zahlung eine Abbuchung.
+Eine schon gesetzte Kategorie bleibt, zählt aber nicht mehr mit. Ohne angeschlossenes PayPal-Konto
+geschieht nichts – dann ist die Abbuchung die einzige Spur der Ausgabe.
+
+`Umsatz.ausgleich` kennt drei Werte: leer (nicht beurteilt), Ja (erkannt) und Nein (von Hand
+zurückgenommen – wird nicht wieder erkannt).
+
 ## Grenzen
 
-Auf dem Bankkonto steht derselbe Betrag als Abbuchung durch PayPal. Dass die Ausgabe damit einmal
-beim Bankkonto und einmal bei PayPal erscheint, löst diese Entscheidung nicht.
+Überweisungen von PayPal aufs Bankkonto (Guthaben auszahlen) behandelt diese Entscheidung nicht.

@@ -208,3 +208,115 @@ def test_beim_abruf_und_in_der_liste(admin_client, paypal):
     offene = [u.pk for u in admin_client.get(reverse("bank:umsaetze"),
                                               {"stand": "offen"}).context["seite"]]  # fmt: skip
     assert gegen.pk not in offene
+
+
+# --- Die Abbuchung auf dem Bankkonto --------------------------------------------------------------
+
+
+@pytest.fixture
+def giro(admin_user):
+    zugang = Bankzugang.objects.create(benutzer=admin_user, name="Musterbank", blz="12345678",
+                                       anmeldename="erfunden", stand="fertig")  # fmt: skip
+    return Bankkonto.objects.create(zugang=zugang, aq_id="7", bezeichnung="Girokonto",
+                                    iban="DE89370400440532013000")  # fmt: skip
+
+
+def abbuchung(giro, nr, betrag, name="PayPal Europe S.a.r.l. et Cie S.C.A", tage=2, **mehr):
+    return Umsatz.objects.create(
+        konto=giro, konto_name="Girokonto", schluessel=f"b{nr}", datum=TAG + dt.timedelta(tage),
+        betrag=D(betrag), name=name, zweck=mehr.pop("zweck", "PP.1234.PP/. Ihr Einkauf"),
+        stand="uebergangen", **mehr,
+    )  # fmt: skip
+
+
+def test_abbuchung_durch_paypal_ist_umbuchung(paypal, giro):
+    umsatz(paypal, 1, "-157.08", "Musterladen GmbH", f"{RECHNUNG} · PayPal ERFUNDEN0001")
+    umsatz(paypal, 2, "157.08", "", f"{RECHNUNG} · PayPal ERFUNDEN0002")
+    bank = abbuchung(giro, 1, "-157.08")
+    miete = abbuchung(giro, 2, "-157.08", name="Hausverwaltung Muster", zweck="Miete Lager")
+    assert ausgleich.zuordnen(paypal) == 1 and ausgleich.bankseite() == 1
+    bank.refresh_from_db()
+    miete.refresh_from_db()
+    assert (bank.ausgleich, bank.umbuchung, bank.stand) == (True, True, "uebergangen")
+    assert (miete.ausgleich, miete.umbuchung) == (None, False)  # andere Abbuchung gleicher Höhe
+    assert ausgleich.bankseite() == 0  # nichts doppelt
+
+
+def test_abbuchung_auch_ohne_erkannte_gegenbuchung(paypal, giro):
+    """Es genügt die Zahlung bei PayPal über denselben Betrag – auch wenn PayPal die Gegenbuchung
+    anders beschriftet oder gar nicht ausweist."""
+    umsatz(paypal, 1, "-42.50", "Musterladen GmbH", "Bestellung 4711 · PayPal ERFUNDEN0001")
+    bank = abbuchung(giro, 1, "-42.50", name="Musterbank", zweck="PAYPAL *MUSTERLADEN Einkauf")
+    assert ausgleich.bankseite() == 1
+    bank.refresh_from_db()
+    assert bank.ausgleich and bank.umbuchung
+
+
+@pytest.mark.parametrize(("betrag", "name", "tage"), [
+    ("-42.51", "PayPal Europe", 2),  # anderer Betrag
+    ("-42.50", "Musterladen GmbH", 2),  # nicht von PayPal abgebucht
+    ("-42.50", "PayPal Europe", 12),  # viel später
+    ("-42.50", "PayPal Europe", -4),  # deutlich vor der Zahlung
+    ("42.50", "PayPal Europe", 2),  # ein Eingang, keine Abbuchung
+])  # fmt: skip
+def test_was_keine_abbuchung_dazu_ist(paypal, giro, betrag, name, tage):
+    umsatz(paypal, 1, "-42.50", "Musterladen GmbH", "Bestellung 4711 · PayPal ERFUNDEN0001")
+    bank = abbuchung(giro, 1, betrag, name=name, tage=tage)
+    assert ausgleich.bankseite() == 0
+    bank.refresh_from_db()
+    assert bank.ausgleich is None and not bank.umbuchung
+
+
+def test_ohne_paypal_konto_bleibt_die_abbuchung_eine_ausgabe(giro):
+    bank = abbuchung(giro, 1, "-42.50")
+    assert ausgleich.bankseite() == 0
+    bank.refresh_from_db()
+    assert not bank.umbuchung
+
+
+def test_eine_zahlung_deckt_nur_eine_abbuchung(paypal, giro):
+    umsatz(paypal, 1, "-42.50", "Musterladen GmbH", "Bestellung 4711 · PayPal ERFUNDEN0001")
+    umsatz(paypal, 2, "42.50", "", "Bestellung 4711 · PayPal ERFUNDEN0002")
+    abbuchung(giro, 1, "-42.50")
+    abbuchung(giro, 2, "-42.50", tage=3)
+    assert ausgleich.bankseite() == 1
+
+
+def test_abbuchung_von_hand_zuruecknehmen(admin_client, paypal, giro):
+    umsatz(paypal, 1, "-42.50", "Musterladen GmbH", "Bestellung 4711 · PayPal ERFUNDEN0001")
+    bank = abbuchung(giro, 1, "-42.50")
+    ausgleich.bankseite()
+    liste = admin_client.get(reverse("bank:umsaetze"), {"stand": "alle"}).content.decode()
+    aendern = reverse("bank:umsatz_aendern", args=[bank.pk])
+    assert ">Gegenbuchung</span>" in liste and aendern in liste
+    html = admin_client.get(aendern).content.decode()
+    assert "Das ist keine Gegenbuchung" in html
+    admin_client.post(reverse("bank:umsatz", args=[bank.pk]), {"stand": "uebergangen"})
+    bank.refresh_from_db()
+    assert (bank.ausgleich, bank.umbuchung, bank.stand) == (False, False, "uebergangen")
+    # „Nein“ bleibt: der nächste Abruf erkennt sie nicht wieder
+    assert ausgleich.bankseite() == 0
+    assert "Das ist keine Gegenbuchung" not in admin_client.get(aendern).content.decode()
+
+
+def test_auch_mit_von_hand_gesetzter_kategorie(paypal, giro):
+    """Wer die Abbuchungen von PayPal schon einmal eingeordnet hat: Die Kategorie bleibt stehen,
+    die Abbuchung zählt aber als Umbuchung nicht mehr in deren Summe."""
+    from apps.bank import kategorien
+    from apps.bank.models import Kategorie
+
+    kat = Kategorie.objects.get_or_create(name="Bürobedarf")[0]
+    umsatz(paypal, 1, "-42.50", "Musterladen GmbH", "Bestellung 4711 · PayPal ERFUNDEN0001")
+    bank = abbuchung(giro, 1, "-42.50")
+    kategorien.setzen(bank, kat, "Karla Kasse")
+    assert ausgleich.bankseite() == 1
+    bank.refresh_from_db()
+    assert bank.umbuchung and bank.kategorie == kat
+
+
+def test_abruf_des_bankkontos_stoesst_es_an(paypal, giro):
+    umsatz(paypal, 1, "-42.50", "Musterladen GmbH", "Bestellung 4711 · PayPal ERFUNDEN0001")
+    zeile = {"datum": "22.11.2026", "betrag": "-42.50", "name": "PayPal Europe S.a.r.l.",
+             "iban": "LU89751000135104200E", "zweck": "PP.1234.PP Ihr Einkauf"}  # fmt: skip
+    ablauf.einlesen(giro.zugang, {"umsaetze": {"7": [zeile]}})
+    assert Umsatz.objects.get(konto=giro).ausgleich is True
