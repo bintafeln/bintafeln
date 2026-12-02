@@ -79,6 +79,15 @@
     }
     var kette = Promise.resolve();
 
+    // Grobe Größe der Anfrage: je Feld Name, Wert (Umlaute zählen mehrfach) und die Trennzeilen
+    function klein(daten) {
+      var summe = 0;
+      daten.forEach(function (wert, name) {
+        summe += name.length + (typeof wert === "string" ? wert.length * 3 : 0) + 150;
+      });
+      return summe < 40000;
+    }
+
     function speichern(feld) {
       var daten = new FormData(formular);
       if (knopf && knopf.name) daten.append(knopf.name, knopf.value);
@@ -86,7 +95,9 @@
         function (d) { return d.files && d.files.length; });
       return fetch(formular.action || window.location.href, {
         method: "POST", body: daten, credentials: "same-origin",
-        keepalive: !mitDatei,  // auch wenn man gleich weiterklickt
+        // auch wenn man gleich weiterklickt – aber nur bei kleinen Formularen: Der Browser lässt
+        // solche Anfragen nur bis 64 KB zu und lehnt größere ab („keine Verbindung“)
+        keepalive: !mitDatei && klein(daten),
         headers: { "X-Requested-With": "XMLHttpRequest" },
       }).then(function (antwort) {
         return antwort.text().then(function (html) {

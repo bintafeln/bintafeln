@@ -296,6 +296,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   bietet „PDF öffnen“ als Link an.
 - Einstellungsseiten speichern sofort: Formular mit `data-autosave` (`static/js/autosave.js`,
   ADR 0076); die Ansicht leitet nach Erfolg weiter und zeigt Fehler wie gewohnt am Feld.
+  Große Formulare (viele Zeilen) gehen ohne `keepalive` ab – der Browser lässt solche Anfragen nur
+  bis 64 KB zu (`klein()`; `tests/e2e/test_autosave_gross.py`).
   Ebenso Seiten, die einen vorhandenen Datensatz bearbeiten (ADR 0145): `data-autosave` nur mit
   `pk`, beim Neuanlegen bleibt der Knopf und heißt „Anlegen“ (Ausnahme neue Adresse:
   `data-autosave-neu="Hinweistext"` – der Datensatz entsteht mit dem ersten gültigen Speichern, die
