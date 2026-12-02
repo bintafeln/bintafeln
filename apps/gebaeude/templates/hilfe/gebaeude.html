@@ -1,0 +1,47 @@
+<p>Das Modul <strong>Gebäude</strong> bringt ausgewählte Geräte aus <strong>Home Assistant</strong> auf eine Seite in
+  bintafeln: welche Fenster und Türen offen stehen, was die Heizung macht, wo Licht brennt und wie hoch der
+  Stromverbrauch ist. Wer darf, dreht dort die Heizung wärmer oder kälter und schaltet Licht.</p>
+
+<h3>Die Seite</h3>
+<p>Unter <strong>Gebäude → Heizung, Fenster, Licht</strong> stehen die freigegebenen Geräte nach Art geordnet. Die Seite
+  erneuert sich alle 30 Sekunden.</p>
+<ul>
+  <li><strong>Fenster und Türen:</strong> „offen“ oder „zu“. Was offen steht, steht zusätzlich oben in einem gelben
+    Kasten – und auf der Startseite, damit es abends niemand übersieht.</li>
+  <li><strong>Heizung:</strong> an oder aus, die Temperatur im Raum und die gewünschte Temperatur.</li>
+  <li><strong>Licht und Schalter:</strong> an oder aus.</li>
+  <li><strong>Stromverbrauch</strong> und weitere Werte: die Zahl, wie Home Assistant sie meldet.</li>
+</ul>
+{% if "gebaeude.schalten" in rechte %}
+<h3>Schalten</h3>
+<p>Bei schaltbaren Geräten stehen Knöpfe: bei der Heizung „+ wärmer“ und „− kälter“ (je Klick ein halbes Grad) sowie
+  „An“ und „Aus“, bei Licht und Schaltern „An“ und „Aus“. Der Auftrag wartet, bis Home Assistant sich das nächste Mal
+  meldet – meist unter einer Minute. So lange steht „wartet auf Home Assistant“ beim Gerät. Unter der Liste steht, was
+  in den letzten 24 Stunden geschaltet wurde und von wem.</p>
+{% endif %}
+<h3>Wer was darf</h3>
+<p>Es gibt vier Rechte (Einstellungen → Team → Rollen und Rechte): „Offene Fenster und Türen sehen“ – etwa für alle,
+  die abends als Letzte gehen –, „Heizung, Licht und Stromverbrauch sehen“, „Heizung und Licht schalten“ und „Home
+  Assistant verbinden und Geräte einrichten“. Zunächst hat sie nur der Admin.</p>
+{% if "gebaeude.einrichten" in rechte %}
+<h3>Einrichten</h3>
+<p>Home Assistant meldet sich selbst bei bintafeln und holt dabei die Schaltaufträge ab. Die Verbindung geht also
+  immer von Home Assistant aus; in dem Netz, in dem es steht, wird nichts nach außen geöffnet.</p>
+<ol>
+  <li>Unter <strong>Einstellungen → Gebäude → Home Assistant und Geräte</strong> einen <strong>Schlüssel
+    erzeugen</strong>. Er wird nur einmal gezeigt; bintafeln speichert nur einen Prüfwert.</li>
+  <li>Die Konfiguration für Home Assistant dort herunterladen, in die <code>configuration.yaml</code> einfügen und
+    den Schlüssel in die <code>secrets.yaml</code> eintragen.</li>
+  <li>In der Konfiguration die Kennungen der Geräte eintragen, die bintafeln sehen soll, und Home Assistant neu
+    starten.</li>
+  <li>Die gemeldeten Geräte erscheinen in der Liste. Je Gerät Namen, Art und Raum eintragen, „Auf der Seite zeigen“
+    anhaken und nur dort „schaltbar“, wo geschaltet werden soll.</li>
+</ol>
+<ul>
+  <li><strong>Sicherheit:</strong> Geschaltet wird nur, was als schaltbar angehakt ist, und nur An, Aus und die
+    Solltemperatur zwischen 5 und 30 °C. Mit „Schlüssel sperren“ ist die Verbindung sofort getrennt.</li>
+  <li><strong>Keine Verbindung:</strong> Meldet sich Home Assistant länger als fünf Minuten nicht, steht das oben auf
+    der Seite; die Werte sind dann der letzte bekannte Stand. Ein Schaltauftrag, der zehn Minuten nicht abgeholt
+    wird, verfällt.</li>
+</ul>
+{% endif %}

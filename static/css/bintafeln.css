@@ -2621,6 +2621,10 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
 /* Fahrtenbuch: Kilometer ohne Eintrag (ADR 0161) */
 .fahrt-unbekannt td { background: var(--grund); font-style: italic; }
 
+/* Modul Gebäude (ADR 0212): Schaltknöpfe nebeneinander, am Handy umbrechend */
+.gebaeude-schalter { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; }
+.gebaeude-auftraege { margin-top: 1rem; }
+
 /* --- Nachtmodus (ADR 0164): dunkle Oberfläche, wählbar je Konto unter „Mein Konto“.
    data-nacht am <html> setzt base.html („Dunkel“) oder static/js/darstellung.js („Wie das
    Gerät“). Neue Regeln mit fester heller Farbe brauchen hier ein dunkles Gegenstück. --- */

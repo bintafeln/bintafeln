@@ -87,6 +87,7 @@ BINTAFELN_MODULE = [
     "apps.angebote",
     "apps.touren",
     "apps.bank",
+    "apps.gebaeude",
 ]
 INSTALLED_APPS += BINTAFELN_MODULE
 
