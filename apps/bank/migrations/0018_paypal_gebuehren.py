@@ -35,6 +35,11 @@ def einrichten(apps, schema_editor):
         if gebuehr.kategorie_id is None:
             gebuehr.kategorie = ziel
         gebuehr.save(update_fields=["gebuehr_zu", "kategorie"])
+    # Die geänderten Zeilen jetzt prüfen lassen: Sonst stehen die Prüfungen der Verweise noch aus,
+    # wenn die Migration am Ende Index und Verweis des neuen Feldes anlegt – PostgreSQL bricht
+    # dann mit „pending trigger events“ ab, sobald schon Buchungen da sind.
+    schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+    schema_editor.execute("SET CONSTRAINTS ALL DEFERRED")
 
 
 class Migration(migrations.Migration):

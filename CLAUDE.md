@@ -459,7 +459,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   installieren`: Server prüfen – Speicher, Ports, Domain –, Docker, `.env`, starten, warten).
   Versionen `JJJJ.M.N` vergibt `.github/workflows/version.yml` nach jedem Merge, `update` bietet
   sie zur Auswahl an (auch ältere; dann Migrationen rückwärts, deshalb jede Migration
-  umkehrbar halten), `bintafeln/version.py` liest die Datei VERSION (ADR 0023). Mehrere
+  umkehrbar halten), `bintafeln/version.py` liest die Datei VERSION (ADR 0023). Eine Migration,
+  die ein Feld mit Verweis anlegt und in derselben Migration Zeilen ändert, beendet die
+  Datenänderung mit `SET CONSTRAINTS ALL IMMEDIATE` (sonst „pending trigger events“, sobald Daten
+  da sind) und bekommt einen Test mit vorhandenen Daten wie `tests/test_bank_migration_daten.py`. Mehrere
   Installationen hinter `docker/gemeinsamer-proxy` über `docker/hinter-proxy.yml`, hinter einem
   fremden Proxy (z. B. Synology) über `docker/hinter-fremdem-proxy.yml` (ADR 0069); Demo-Betrieb
   mit `BINTAFELN_DEMO` und `apps/core/demo.py` (ADR 0022; erfundene Daten für alle Bereiche in

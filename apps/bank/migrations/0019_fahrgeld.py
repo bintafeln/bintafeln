@@ -21,6 +21,11 @@ def fahrgeld(apps, schema_editor):
         stand="spende"
     )
     alte.update(kategorie=ziel, stand="uebergangen")
+    # Die geänderten Zeilen jetzt prüfen lassen: Sonst stehen die Prüfungen der Verweise noch aus,
+    # wenn die Migration am Ende Index und Verweis des neuen Feldes anlegt – PostgreSQL bricht
+    # dann mit „pending trigger events“ ab, sobald schon Buchungen da sind.
+    schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+    schema_editor.execute("SET CONSTRAINTS ALL DEFERRED")
 
 
 class Migration(migrations.Migration):
