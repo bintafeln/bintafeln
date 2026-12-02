@@ -63,6 +63,31 @@ def personal_seite(request, person, jahr):
     }, request=request)  # fmt: skip
 
 
+def spende_seite(request, spende):
+    """Auf der Seite einer Spende: der Kontoumsatz, aus dem sie stammt, mit Verwendungszweck – und
+    die Anschrift, die darin steht, zum Eintragen beim Spender (ADR 0211)."""
+    from django.template.loader import render_to_string
+
+    from apps.bank import spenden as bankspenden
+    from apps.konten import rollen
+
+    if not rollen.hat_recht(request.user, "bank.umsaetze"):
+        return ""
+    umsaetze = list(spende.kontoumsaetze.select_related("konto").order_by("datum", "pk"))
+    if not umsaetze:
+        return ""
+    for u in umsaetze:
+        gefunden = bankspenden.anschrift_im_zweck(u.zweck)
+        u.anschrift = (
+            gefunden if bankspenden.anschrift_weicht_ab(spende.adresse, gefunden) else None
+        )
+    return render_to_string("bank/_spende_seite.html", {
+        "spende": spende, "umsaetze": umsaetze,
+        "darf_adresse": rollen.hat_recht(request.user, "adressen.bearbeiten")
+        and rollen.hat_recht(request.user, "spenden.erfassen"),
+    }, request=request)  # fmt: skip
+
+
 def auskunft_mitarbeiter(benutzer, pdf):
     from apps.bank.models import Abruf, Bankzugang, Personalposten
 
@@ -141,6 +166,7 @@ MODUL = Modul(
     menue=menue,
     auskunft_mitarbeiter=auskunft_mitarbeiter,
     personal_seite=personal_seite,
+    spende_seite=spende_seite,
     auskunft_adresse=auskunft_adresse,
     mein_konto=mein_konto,
     fristen=fristen,

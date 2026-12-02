@@ -1048,6 +1048,23 @@ def loesen(request, pk):
     return render(request, "bank/loesen.html", {"u": eintrag, "s": eintrag.spende})
 
 
+@require_POST
+@mit_umsaetzen
+@rollen.recht_erforderlich("spenden.erfassen")
+@rollen.recht_erforderlich("adressen.bearbeiten")
+def anschrift_eintragen(request, pk):
+    """Die (geprüfte) Anschrift aus dem Verwendungszweck beim Spender eintragen – von der Seite
+    der Spende aus, wenn der Umsatz schon zugeordnet ist."""
+    eintrag = get_object_or_404(Umsatz.objects.select_related("spende__adresse"), pk=pk,
+                                spende__isnull=False)  # fmt: skip
+    if not request.POST.get("plz", "").strip() or not request.POST.get("ort", "").strip():
+        messages.error(request, "Bitte Postleitzahl und Ort angeben.")
+    else:
+        bankspenden.anschrift_setzen(eintrag.spende.adresse, request.POST, _wer(request))
+        messages.success(request, f"Anschrift bei {eintrag.spende.adresse.name} eingetragen.")
+    return redirect(reverse("spenden:bearbeiten", args=[eintrag.spende_id]) + "#spender")
+
+
 @never_cache
 @mit_umsaetzen
 @rollen.recht_erforderlich("spenden.erfassen")

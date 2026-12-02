@@ -2,7 +2,7 @@ from django import forms
 from django.utils import timezone
 
 from apps.adressen.models import Adresse
-from apps.core.auswahl import SACH_EINHEITEN, ZAHLUNGSWEGE, mit_vorhandenem
+from apps.core.auswahl import ANREDEN_ADRESSE, SACH_EINHEITEN, ZAHLUNGSWEGE, mit_vorhandenem
 from apps.konten.forms import DatumEingabe
 from apps.spenden.models import Spende, SpendenEinstellungen
 
@@ -134,4 +134,37 @@ class UnterschriftForm(forms.Form):
         daten = super().clean()
         if not daten.get("bild") and not self.vorhanden:
             self.add_error("bild", "Bitte ein Bild Ihrer Unterschrift hochladen.")
+        return daten
+
+
+class SpenderAdresseForm(forms.ModelForm):
+    """Die Angaben des Spenders, die auf der Zuwendungsbestätigung stehen – direkt auf der Seite
+    der Spende. Alles Weitere bleibt im Adressbuch."""
+
+    anrede = forms.ChoiceField(label="Anrede", required=False)
+
+    class Meta:
+        model = Adresse
+        fields = ["anrede", "vorname", "nachname", "organisation", "strasse", "plz", "ort",
+                  "email"]  # fmt: skip
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["anrede"].choices = mit_vorhandenem(ANREDEN_ADRESSE, self.instance.anrede)
+        weg = (("anrede", "vorname", "nachname")
+               if self.instance.art == Adresse.Art.ORGANISATION else ("organisation",))  # fmt: skip
+        for feld in weg:
+            del self.fields[feld]
+        self.fields["email"].help_text = "Für den Versand der Zuwendungsbestätigung per E-Mail."
+
+    def clean_email(self):
+        from apps.adressen.forms import email_pruefen
+
+        # die E-Mail eines Anmelde-Kontos ändert man im Adressbuch, nicht nebenbei bei der Spende
+        return email_pruefen(self, False)
+
+    def clean(self):
+        daten = super().clean()
+        if not (daten.get("nachname") or daten.get("organisation")):
+            raise forms.ValidationError("Bitte einen Namen eintragen.")
         return daten
