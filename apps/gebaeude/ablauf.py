@@ -6,7 +6,7 @@ import datetime as dt
 import hashlib
 import hmac
 import secrets
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.db import transaction
 from django.utils import timezone
@@ -19,6 +19,7 @@ AUFTRAEGE_ZEIGEN = dt.timedelta(hours=24)
 SCHRITT = Decimal("0.5")  # so viel Grad je Klick
 GRAD_VON, GRAD_BIS = Decimal("5"), Decimal("30")
 HOECHSTENS = 300  # so viele Geräte nimmt eine Meldung höchstens
+BATTERIE_MITTEL, BATTERIE_GUT = Decimal(30), Decimal(70)  # ab hier orange bzw. grün
 FENSTER_KLASSEN = {"window", "door", "opening", "garage_door"}
 AKTIONEN = {
     Geraet.Art.HEIZUNG: ("waermer", "kaelter", "an", "aus"),
@@ -93,6 +94,8 @@ def art_raten(kennung: str, klasse: str, einheit: str) -> str:
         return Geraet.Art.FENSTER
     if bereich in ("light", "switch"):
         return Geraet.Art.LICHT
+    if klasse == "battery":  # vor Strom und Sonstigem: gemeldet wird der Ladestand in Prozent
+        return Geraet.Art.BATTERIE
     if einheit in ("W", "kW", "Wh", "kWh") or klasse in ("power", "energy"):
         return Geraet.Art.STROM
     return Geraet.Art.SONSTIGES
@@ -178,6 +181,33 @@ def sichtbare(nur_fenster: bool = False):
 
 def offene_fenster() -> list[Geraet]:
     return [g for g in sichtbare(nur_fenster=True) if g.offen]
+
+
+def batterie_stand(zustand) -> tuple[int | None, str]:
+    """Ladestand in Prozent (0–100) und die Stufe für die Farbe: unter 30 „niedrig“, bis 69
+    „mittel“, ab 70 „gut“. Meldet Home Assistant keine Zahl, gilt der Stand als „unbekannt“."""
+    try:
+        wert = Decimal(str(zustand).strip().replace(",", "."))
+    except (InvalidOperation, ValueError):
+        return None, "unbekannt"
+    if not wert.is_finite():
+        return None, "unbekannt"
+    prozent = int(min(max(wert, Decimal(0)), Decimal(100)).to_integral_value(ROUND_HALF_UP))
+    stufe = "niedrig" if wert < BATTERIE_MITTEL else "mittel" if wert < BATTERIE_GUT else "gut"
+    return prozent, stufe
+
+
+def batterien() -> list[tuple[str, list[Geraet]]]:
+    """Die Batterien für die Seite: je Raum eine Gruppe (ohne Raum am Ende), darin nach
+    Reihenfolge und Name. Welche Batterien es gibt, bestimmt allein, was Home Assistant meldet
+    und was die Tafel zum Zeigen angehakt hat."""
+    gruppen: dict[str, list[Geraet]] = {}
+    geraete = sichtbare().filter(art=Geraet.Art.BATTERIE)
+    for g in sorted(geraete, key=lambda g: (not g.raum, g.raum.lower(), g.reihenfolge,
+                                            g.name.lower(), g.pk)):  # fmt: skip
+        g.prozent, g.stufe = batterie_stand(g.zustand)
+        gruppen.setdefault(g.raum or "Ohne Raum", []).append(g)
+    return list(gruppen.items())
 
 
 def wartende() -> dict[int, Auftrag]:

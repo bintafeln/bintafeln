@@ -38,6 +38,7 @@ class Geraet(models.Model):
         FENSTER = "fenster", "Fenster oder Tür"
         LICHT = "licht", "Licht oder Schalter"
         STROM = "strom", "Stromverbrauch"
+        BATTERIE = "batterie", "Batterie"
         SONSTIGES = "sonstiges", "Sonstiger Wert"
 
     kennung = models.CharField("Kennung in Home Assistant", max_length=255, unique=True,
