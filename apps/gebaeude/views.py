@@ -22,7 +22,6 @@ SITZUNG = "gebaeude_schluessel"  # der neue Schlüssel, einmal zum Abschreiben
 TUER_EINGABE = "gebaeude_tuer_eingabe"  # abgelehnte Eingabe der Türfreigabe, zum Berichtigen
 
 
-@csrf_exempt
 @never_cache
 @rollen.recht_erforderlich("gebaeude.sehen")
 def batterien(request):
@@ -37,6 +36,7 @@ def batterien(request):
     return render(request, vorlage or "gebaeude/batterien.html", kontext)
 
 
+@csrf_exempt
 @require_POST
 def melden(request):
     """Home Assistant meldet Zustände und holt Schaltaufträge ab – ohne Anmeldung, nur mit dem
