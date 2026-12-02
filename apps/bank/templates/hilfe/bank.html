@@ -76,8 +76,12 @@
   <li><strong>Erst Sandbox, dann Live:</strong> Wenn der Test in der Sandbox klappt, öffnen Sie „Client-ID oder
     Secret ändern und neu verbinden“, tragen Client-ID und Secret der Live-App ein und nehmen den Haken „Sandbox“
     heraus. Danach widerrufen Sie bei PayPal die alten API-Zugangsdaten (NVP/SOAP).</li>
-  <li><strong>Was abgerufen wird:</strong> alle abgeschlossenen Buchungen mit dem gezahlten Betrag; die Gebühr von
-    PayPal steht als eigene Zeile darunter, damit der Kontostand stimmt. PayPal liefert neue Buchungen mit
+  <li><strong>Was abgerufen wird:</strong> alle abgeschlossenen Buchungen mit dem gezahlten Betrag; die <strong>Gebühr
+    von PayPal</strong> hängt an der Zahlung: In der Liste steht sie klein unter dem Betrag („PayPal-Gebühr −7,84 €“),
+    nicht als eigene Zeile. Die Zahlung behält den vollen Betrag – über ihn stellen Sie die Zuwendungsbestätigung aus.
+    Die Gebühr zählt im Kontostand und in den Summen als Ausgabe und ist von selbst als „Bankgebühren › PayPal-Gebühren“
+    eingeordnet; dort sehen Sie, was PayPal gekostet hat. Als eigene Zeile erscheint sie, wenn Sie nach „Ausgänge“,
+    nach der Kategorie oder nach einem Suchwort filtern. PayPal liefert neue Buchungen mit
     einigen Stunden Verzögerung – eine Zahlung von eben erscheint also erst später.</li>
   <li><strong>Meldung „PayPal lehnt Client-ID oder Secret ab“:</strong> beide prüfen und ob „Sandbox“ zur App passt.
     <strong>„PayPal erlaubt dieser App den Abruf der Umsätze nicht“:</strong> „Transaction Search“ in der App
@@ -330,6 +334,10 @@
   neue anlegen, umbenennen, Reihenfolge festlegen, nicht mehr benötigte auf „nicht aktiv“ setzen oder in den
   Papierkorb legen. Mitgeliefert sind gängige Kategorien wie Einkäufe, Gehälter, Sozialversicherung,
   Krankenversicherung, Versicherungen, Miete, Müll, Benzin, Reparaturen und Anschaffungen.</p>
+<p><strong>Unterkategorien:</strong> Im Feld „Unterkategorie von“ ordnen Sie eine Kategorie einer anderen unter, zum
+  Beispiel „PayPal-Gebühren“ unter „Bankgebühren“. Sie steht dann als „Bankgebühren › PayPal-Gebühren“ zur Wahl und
+  hat in den Summen ihre eigene Zeile; wer nach „Bankgebühren“ filtert, sieht auch ihre Umsätze. Es gibt eine Ebene:
+  Eine Unterkategorie hat selbst keine Unterkategorien.</p>
 
 <h3>Gehälter und Krankenkasse den Mitarbeitenden zuordnen</h3>
 <p>Umsätze in Kategorien mit dem Haken <strong>„Wird Mitarbeitenden zugeordnet“</strong> (mitgeliefert bei Gehälter,

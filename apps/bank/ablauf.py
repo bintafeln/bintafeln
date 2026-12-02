@@ -333,6 +333,10 @@ def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> t
         if stand is not None:
             konto.saldo, konto.saldo_am = stand, vom or heute
         konto.save(update_fields=["letzter_abruf", "saldo", "saldo_am"])
+        if zugang.paypal:
+            from apps.bank import gebuehren
+
+            gebuehren.zuordnen(konto)
     return neu, doppelt
 
 

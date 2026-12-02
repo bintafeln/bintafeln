@@ -16,7 +16,7 @@ from apps.bank.models import Kategorie, Umsatz
 
 def waehlbar(dazu: Kategorie | None = None) -> list[Kategorie]:
     """Aktive Kategorien; eine schon gesetzte, inzwischen abgeschaltete bleibt wählbar."""
-    liste = list(Kategorie.objects.filter(aktiv=True))
+    liste = list(Kategorie.objects.filter(aktiv=True).select_related("ober"))
     if dazu is not None and dazu not in liste:
         liste.append(dazu)
     return liste
@@ -103,20 +103,27 @@ def lernen(umsaetze) -> int:
     return anzahl
 
 
+def _voll(z: dict) -> str:
+    if not z["kategorie__name"]:
+        return "ohne Kategorie"
+    ober = z["kategorie__ober__name"]
+    return f"{ober} › {z['kategorie__name']}" if ober else z["kategorie__name"]
+
+
 def summen(umsaetze) -> list[dict]:
     """Eingänge, Ausgänge und Saldo je Kategorie (ohne Kategorie zuletzt), größte Bewegung oben.
     Umbuchungen zwischen eigenen Konten zählen nicht mit."""
     zeilen = (
         umsaetze.order_by()
         .filter(umbuchung=False)  # Geld zwischen eigenen Konten ist weder Einnahme noch Ausgabe
-        .values("kategorie", "kategorie__name")
+        .values("kategorie", "kategorie__name", "kategorie__ober__name")
         .annotate(
             ein=Sum("betrag", filter=Q(betrag__gt=0)),
             aus=Sum("betrag", filter=Q(betrag__lt=0)),
             summe=Sum("betrag"),
         )
     )
-    liste = [{"pk": z["kategorie"], "name": z["kategorie__name"] or "ohne Kategorie",
+    liste = [{"pk": z["kategorie"], "name": _voll(z),
               "ein": z["ein"] or 0, "aus": z["aus"] or 0, "summe": z["summe"] or 0}
              for z in zeilen]  # fmt: skip
     return sorted(liste, key=lambda z: (z["pk"] is None, -(z["ein"] - z["aus"])))
