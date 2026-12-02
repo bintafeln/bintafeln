@@ -446,6 +446,10 @@ def bearbeiten(request, pk=None):
         text = f"Adresse „{a.name}“ gespeichert"
         messages.success(request, f"{text} (Mitglied {m.nummer})." if m_form is not None
                          and ist_mitglied else f"{text}.")  # fmt: skip
+        if pk is None and request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            # Neu angelegt, während noch getippt wird (speichert sofort): auf der Seite bleiben
+            # und diese Adresse weiterbearbeiten
+            return redirect("adressen:bearbeiten", pk=a.pk)
         return redirect("adressen:adresse", pk=a.pk)
     return render(request, "adressen/bearbeiten.html", {
         "form": form, "a": a, "m_form": m_form, "ist_mitglied": ist_mitglied,
