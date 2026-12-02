@@ -21,7 +21,6 @@ SCHLUESSEL_KOPF = "X-Gebaeude-Schluessel"
 SITZUNG = "gebaeude_schluessel"  # der neue Schlüssel, einmal zum Abschreiben
 
 
-@csrf_exempt
 @never_cache
 @rollen.recht_erforderlich("gebaeude.sehen")
 def batterien(request):
@@ -36,6 +35,7 @@ def batterien(request):
     return render(request, vorlage or "gebaeude/batterien.html", kontext)
 
 
+@csrf_exempt
 @require_POST
 def melden(request):
     """Home Assistant meldet Zustände und holt Schaltaufträge ab – ohne Anmeldung, nur mit dem
