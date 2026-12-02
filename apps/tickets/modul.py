@@ -65,6 +65,7 @@ def _berechtigte():
 MODUL = Modul(
     kennung="tickets",
     titel="Tickets",
+    menue_unten=("Tickets",),
     beschreibung="Meldungen der Mitarbeitenden (defektes Gerät, Fehler im Programm, Lager …) "
     "mit Kategorie; die eingestellten Personen und Rollen werden benachrichtigt",
     app_label="tickets",

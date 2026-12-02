@@ -124,6 +124,9 @@ class Modul:
     # Abschnitt auf der Seite einer Spende: spende_seite(request, spende) -> HTML oder "" (nur
     # bei eingeschaltetem Modul; Rechte prüft das Modul)
     spende_seite: Callable | None = None
+    # Eigene Hauptbereiche des Menüs, die unter „Einstellungen“ stehen statt nach den
+    # Dienstplänen (z. B. „Tickets“: gehört zu keinem Arbeitsbereich)
+    menue_unten: tuple[str, ...] = ()
     # Eigene Einsätze auf der gemeinsamen Seite „Meine Einsätze“ (Dienstpläne): einsaetze_recht
     # ist das Recht, mit dem die Seite im Menü steht; meine_einsaetze(request) -> HTML (ein
     # <section class="karte"> mit <h2>) oder "".
