@@ -4,6 +4,10 @@ vorhandenen Buchungen durchlaufen.
 Auf einer leeren Datenbank fällt „cannot CREATE INDEX … pending trigger events“ nicht auf, weil
 die Daten-Migration nichts ändert. Dieser Test baut den Stand davor nach, legt erfundene Umsätze
 an und migriert vorwärts – wie beim Update einer Tafel, die PayPal und eine Barkasse schon nutzt.
+
+Die Datei heißt mit Absicht wie ``test_umbau_migration.py``: Tests, die das Schema zurück- und
+wieder vordrehen, laufen nach ``test_demo.py`` – dessen Test stellt den gemerkten Inhalt der
+Datenbank wieder her und verträgt keine neu angelegten Inhaltstypen davor.
 """
 
 import datetime as dt
