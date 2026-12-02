@@ -1,0 +1,36 @@
+"""Bilder für das Handbuch: Modul Gebäude (Werkzeug und Anleitung in ``hilfe_bilder.py``)."""
+
+from django.urls import reverse
+from django.utils import timezone
+from playwright.sync_api import expect
+
+from apps.core.models import TafelEinstellungen
+from apps.gebaeude.models import GebaeudeEinstellungen, Geraet
+from tests.e2e.hilfe_bilder import Marke, aufnehmen, oeffnen
+
+
+def test_hilfe_bild_gebaeude_batterien(angemeldet, admin, muster):
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude"]
+    t.save()
+    GebaeudeEinstellungen.objects.update_or_create(
+        pk=GebaeudeEinstellungen.EINZIGE_ID, defaults={"letzter_kontakt": timezone.now()}
+    )
+    for nr, (name, raum, zustand) in enumerate([
+        ("Thermostat Büro", "Büro", "88"), ("Fenster Büro", "Büro", "54"),
+        ("Thermostat Lager", "Lager", "23"), ("Fenster Lager", "Lager", "71"),
+        ("Tür Hof", "Lager", "unavailable"),
+    ]):  # fmt: skip
+        Geraet.objects.create(kennung=f"sensor.muster_{nr}_batterie", name=name, raum=raum,
+                              zustand=zustand, art=Geraet.Art.BATTERIE, anzeigen=True,
+                              reihenfolge=nr)  # fmt: skip
+    seite = oeffnen(angemeldet, admin, reverse("gebaeude:batterien"))
+    seite.get_by_role("button", name="Menü einfahren").click()
+    expect(seite.locator("nav.seitenmenue")).to_be_hidden()
+    expect(seite.locator(".batterie")).to_have_count(5)
+    aufnehmen(
+        seite, "gebaeude-batterien", seite.locator("section.karte"),
+        Marke(seite.locator(".batterie--mittel"), nummer=1, von="rechts"),
+        Marke(seite.locator(".batterie--niedrig"), nummer=2, von="unten", laenge=40),
+        Marke(seite.locator(".batterie--unbekannt"), nummer=3, von="unten", laenge=40),
+    )  # fmt: skip

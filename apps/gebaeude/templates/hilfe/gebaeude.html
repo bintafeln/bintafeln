@@ -12,6 +12,21 @@
   <li><strong>Licht und Schalter:</strong> an oder aus.</li>
   <li><strong>Stromverbrauch</strong> und weitere Werte: die Zahl, wie Home Assistant sie meldet.</li>
 </ul>
+{% if "gebaeude.sehen" in rechte %}
+<h3>Batterien</h3>
+<p>Unter <strong>Gebäude → Batterien</strong> steht der Ladestand der Batterien, die Home Assistant meldet – etwa
+  die der Heizungsthermostate und Fensterkontakte. Je Raum gibt es eine Überschrift, darunter je Batterie eine Kachel
+  mit Namen, Prozentwert und Balken. Die Seite erneuert sich jede Minute.</p>
+<ul>
+  <li><strong>Rot:</strong> unter 30 % – bald wechseln.</li>
+  <li><strong>Orange:</strong> 30 bis 69 %.</li>
+  <li><strong>Grün:</strong> ab 70 %.</li>
+  <li><strong>Grau, „unbekannt“:</strong> Home Assistant meldet gerade keinen Wert, z. B. weil das Gerät nicht
+    erreichbar ist.</li>
+</ul>
+{% load handbuch %}{% hilfe_bild "gebaeude-batterien" "① Je Batterie eine Kachel mit Name, Ladestand und Balken, ② rot: unter 30 %, ③ grau: kein Wert gemeldet." %}
+<p>Auf der Seite „Heizung, Fenster, Licht“ stehen die Batterien nicht.</p>
+{% endif %}
 {% if "gebaeude.schalten" in rechte %}
 <h3>Schalten</h3>
 <p>Bei schaltbaren Geräten stehen Knöpfe: bei der Heizung „+ wärmer“ und „− kälter“ (je Klick ein halbes Grad) sowie
@@ -36,6 +51,9 @@
     starten.</li>
   <li>Die gemeldeten Geräte erscheinen in der Liste. Je Gerät Namen, Art und Raum eintragen, „Auf der Seite zeigen“
     anhaken und nur dort „schaltbar“, wo geschaltet werden soll.</li>
+  <li><strong>Batterien:</strong> Sensoren, die Home Assistant mit der Geräteklasse „Batterie“ meldet, bekommen
+    beim ersten Melden die Art „Batterie“. Bei Geräten, die schon in der Liste stehen, die Art einmal von Hand auf
+    „Batterie“ stellen. Mit „Auf der Seite zeigen“ erscheinen sie unter Gebäude → Batterien.</li>
 </ol>
 <ul>
   <li><strong>Sicherheit:</strong> Geschaltet wird nur, was als schaltbar angehakt ist, und nur An, Aus und die

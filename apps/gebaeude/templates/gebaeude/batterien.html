@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titel %}Batterien{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Batterien</h1>
+  {# erneuert sich von selbst #}
+  <div id="gebaeude-batterien" hx-get="{% url 'gebaeude:batterien' %}" hx-trigger="every 60s" hx-swap="innerHTML">
+    {% include "gebaeude/_batterien.html" %}
+  </div>
+</section>
+{% endblock %}

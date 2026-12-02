@@ -10,6 +10,7 @@ def menue(eintrag):
             # ein Eintrag für beide Rechte (dieselbe Adresse erscheint im Menü nur einmal)
             ("gebaeude.sehen", eintrag("Heizung, Fenster, Licht", "gebaeude:uebersicht")),
             ("gebaeude.fenster", eintrag("Heizung, Fenster, Licht", "gebaeude:uebersicht")),
+            ("gebaeude.sehen", eintrag("Batterien", "gebaeude:batterien")),
         ]),
         ("Einstellungen/Gebäude", [
             ("gebaeude.einrichten", eintrag("Home Assistant und Geräte", "gebaeude:einrichten")),
@@ -83,7 +84,8 @@ MODUL = Modul(
         (
             "gebaeude.sehen",
             "Heizung, Licht und Stromverbrauch sehen",
-            "Die ganze Seite mit allen freigegebenen Geräten und Werten.",
+            "Die ganze Seite mit allen freigegebenen Geräten und Werten, dazu die Seite "
+            "„Batterien“ mit dem Ladestand.",
         ),
         (
             "gebaeude.schalten",
