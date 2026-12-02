@@ -258,11 +258,14 @@ def _gefiltert(params):
     f["konto"] = params.get("konto", "") if params.get("konto", "").isdigit() else ""
     bank = params.get("bank", "")
     f["bank"] = bank if bank.isdigit() or bank == OHNE else ""
-    liste = bankspenden.mit_vermutung(Umsatz.objects.select_related("spende__adresse", "kategorie"))
+    liste = bankspenden.mit_vermutung(
+        Umsatz.objects.select_related("spende__adresse", "kategorie__ober", "gebuehr_zu")
+    )
     if f["kategorie"] == "ohne":
         liste = liste.filter(kategorie__isnull=True)
     elif f["kategorie"].isdigit():
-        liste = liste.filter(kategorie_id=f["kategorie"])
+        # eine übergeordnete Kategorie zeigt auch ihre Unterkategorien
+        liste = liste.filter(Q(kategorie_id=f["kategorie"]) | Q(kategorie__ober_id=f["kategorie"]))
     if f["konto"]:
         liste = liste.filter(konto_id=f["konto"])
     elif f["bank"] == OHNE:
@@ -305,7 +308,7 @@ def _als_csv(liste) -> HttpResponse:
     for u in liste.iterator(chunk_size=2000):
         w.writerow([
             f"{u.datum:%d.%m.%Y}", u.konto_name, u.name, u.iban, " ".join(u.zweck.split()),
-            f"{u.betrag:.2f}".replace(".", ","), u.kategorie.name if u.kategorie_id else "",
+            f"{u.betrag:.2f}".replace(".", ","), u.kategorie.voll if u.kategorie_id else "",
             u.get_stand_display(),
             u.spende.adresse.name if u.spende_id else "", u.bearbeitet_von,
             f"{timezone.localtime(u.bearbeitet_am):%d.%m.%Y}" if u.bearbeitet_am else "",
@@ -374,7 +377,11 @@ def umsaetze(request):
         return _als_csv(liste)
     f["zeilen"] = _zeilen(request.GET)
     je = ALLE_HOECHSTENS if f["zeilen"] == "alle" else int(f["zeilen"])
-    seite = Paginator(liste, je).get_page(request.GET.get("seite"))
+    # PayPal-Gebühren stehen bei ihrer Zahlung, nicht als eigene Zeile (ADR 0209) – außer man
+    # sucht gezielt nach ihnen (Kategorie, Ausgänge, Suchwort). In den Summen zählen sie immer mit.
+    eigene_zeilen = bool(f["kategorie"] or f["richtung"] == "aus" or f["q"])
+    zeilen = liste if eigene_zeilen else liste.filter(gebuehr_zu__isnull=True)
+    seite = Paginator(zeilen, je).get_page(request.GET.get("seite"))
     # Teile von Sammellastschriften nur für die angezeigten Zeilen zählen – ein Zählen über die
     # ganze Liste (GROUP BY) machte die Seite bei vielen Umsätzen sehr langsam
     teile = dict(
@@ -395,7 +402,12 @@ def umsaetze(request):
     belege: dict[int, list] = {}
     for b in Beleg.objects.filter(umsatz__in=[u.pk for u in seite]):
         belege.setdefault(b.umsatz_id, []).append(b)
+    gebuehren: dict[int, list] = {}
+    if not eigene_zeilen:
+        for g in Umsatz.objects.filter(gebuehr_zu__in=[u.pk for u in seite]).order_by("pk"):
+            gebuehren.setdefault(g.gebuehr_zu_id, []).append(g)
     for u in seite:
+        u.gebuehren_liste = gebuehren.get(u.pk, [])
         u.beleg_liste = belege.get(u.pk, [])
         u.personen = posten.get(u.pk, [])
         u.teile_anzahl = teile.get(u.pk, 0)
@@ -412,7 +424,8 @@ def umsaetze(request):
     return render(request, "bank/umsaetze.html", {
         "seite": seite, "filter": f, "staende": Umsatz.Stand.choices,
         "zeilen_wahl": ZEILEN_WAHL, "kopf": _konten_kopf(f),
-        "kategorien": kategorien.waehlbar(), "alle_kategorien": Kategorie.objects.all(),
+        "kategorien": kategorien.waehlbar(),
+        "alle_kategorien": Kategorie.objects.select_related("ober"),
         "kategorie_summen": kategorien.summen(liste),
         "summe": summen["s"] or 0, "eingaenge": summen["ein"] or 0, "ausgaenge": summen["aus"] or 0,
         "export": abfrage.urlencode(),
@@ -778,7 +791,7 @@ def kategorien_pflegen(request):
         return redirect("bank:kategorien")
     return render(request, "bank/kategorien.html", {
         "form": form,
-        "liste": Kategorie.objects.annotate(anzahl=Count("umsaetze")),
+        "liste": Kategorie.objects.select_related("ober").annotate(anzahl=Count("umsaetze")),
     })  # fmt: skip
 
 

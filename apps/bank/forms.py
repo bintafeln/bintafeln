@@ -156,7 +156,21 @@ class EinstellungenForm(forms.ModelForm):
 class KategorieForm(forms.ModelForm):
     class Meta:
         model = Kategorie
-        fields = ["name", "reihenfolge", "aktiv", "personen"]
+        fields = ["name", "ober", "reihenfolge", "aktiv", "personen"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # nur eine Ebene: Unterkategorien haben selbst keine
+        oben = Kategorie.objects.filter(ober__isnull=True).exclude(pk=self.instance.pk)
+        self.fields["ober"].queryset = oben
+        self.fields["ober"].empty_label = "– (eigene Kategorie)"
+
+    def clean_ober(self):
+        ober = self.cleaned_data["ober"]
+        if ober and self.instance.pk and self.instance.unter.exists():
+            raise forms.ValidationError("Diese Kategorie hat selbst Unterkategorien und kann "
+                                        "deshalb keine Unterkategorie werden.")  # fmt: skip
+        return ober
 
     def clean_name(self):
         name = " ".join(self.cleaned_data["name"].split())
