@@ -48,7 +48,7 @@ def test_vertraege_und_zeiten_eigenstaendig_ohne_verwaltung(benutzer_mit_rolle):
 def test_admin_sieht_alle_untermenues(admin):
     gruppen = titel(einstellungen(admin))
     # dieselbe Reihenfolge wie die Bereiche des Menüs darüber (Ausgabestelle … Auswertungen)
-    assert list(gruppen) == ["Tafel", "Ausgabe", "Kunden", "Verein", "Team",
+    assert list(gruppen) == ["Tafel", "Ausgabe", "Kunden", "Verein", "Team", "Finanzen",
                              "Auswertungen", "Protokolle", "Systemsteuerung"]  # fmt: skip
     assert "Rollen und Rechte" in gruppen["Team"]
     assert "Statistik" in gruppen["Auswertungen"]
@@ -110,10 +110,10 @@ def alle_bereiche(benutzer, module=()):
 
 
 def test_neue_ordnung_fuer_die_verwaltung(admin):
-    """Start, Ausgabestelle, Kunden, Verein, Auswertungen, Einstellungen, Hilfe; Module darin."""
+    """Start, Ausgabestelle, Kunden, Verein, Finanzen, Auswertungen, Einstellungen, Hilfe."""
     b = alle_bereiche(admin, ["abrechnung", "wochenuebersicht", "listen", "warteliste"])
     assert list(b) == ["Start", "Ausgabestelle", "Kunden", "Anträge und Warteliste", "Verein",
-                       "Auswertungen", "Einstellungen", "Hilfe"]  # fmt: skip
+                       "Finanzen", "Auswertungen", "Einstellungen", "Hilfe"]  # fmt: skip
     abschnitte = {a["titel"]: [e["titel"] for e in a["eintraege"]]
                   for a in b["Ausgabestelle"]["abschnitte"]}  # fmt: skip
     assert abschnitte[""][:2] == ["Einlass", "Kasse"]
@@ -131,8 +131,9 @@ def test_neue_ordnung_fuer_die_verwaltung(admin):
     # „Anträge und Warteliste“ ist ein eigener Hauptbereich (direkt unter „Kunden“)
     aw = [e["titel"] for e in b["Anträge und Warteliste"]["eintraege"]]
     assert "Anträge" in aw and "Warteliste" in aw
-    assert [g["titel"] for g in b["Verein"]["gruppen"]] == ["Mitglieder", "Spenden", "Adressen",
+    assert [g["titel"] for g in b["Verein"]["gruppen"]] == ["Mitglieder", "Adressen",
                                                             "Serienbriefe", "Team"]  # fmt: skip
+    assert [g["titel"] for g in b["Finanzen"]["gruppen"]] == ["Spenden"]
     assert [e["titel"] for e in b["Auswertungen"]["eintraege"]] == [
         "Statistik",
         "Verbandsstatistik",
@@ -239,7 +240,7 @@ def test_mitarbeitende_sammelliste_oeffnet_verein(admin):
 
 
 def test_spenden_zweite_ebene_heisst_spendenliste(admin):
-    gruppen = titel(next(b for b in _bereiche(admin) if b["titel"] == "Verein"))
+    gruppen = titel(next(b for b in _bereiche(admin) if b["titel"] == "Finanzen"))
     assert "Spendenliste" in gruppen["Spenden"] and "Spenden" not in gruppen["Spenden"]
 
 
@@ -405,3 +406,23 @@ def test_klickfolgen_in_texten_stimmen_mit_dem_menue(admin):
                 if weg is None or (weg not in eintraege and rest[len(weg) :].startswith(" → ")):
                     falsch.append(f"{name}: {rest[:80]}")
     assert not falsch, "Klick-Folgen, die es im Menü so nicht gibt:\n" + "\n".join(falsch)
+
+
+def test_finanzen_ist_ein_eigener_hauptbereich(admin):
+    """Alles mit Geld steht unter „Finanzen“ (ADR 0208): „Konten“ vom Modul Kontoumsätze und
+    „Spenden“; unter „Verein“ bleibt davon nichts, die Einstellungen ziehen mit."""
+    b = alle_bereiche(admin, ["bank", "vereinsportal"])
+    finanzen = titel(next(x for x in _bereiche(admin) if x["titel"] == "Finanzen"))
+    assert list(finanzen) == ["Konten", "Spenden"]
+    assert finanzen["Konten"] == ["Kontoumsätze", "Personalkosten", "Lastschriften"]
+    assert "Spendenliste" in finanzen["Spenden"]
+    assert "Aus WISO MeinVerein einlesen" in finanzen["Spenden"]
+    verein = titel(next(x for x in _bereiche(admin) if x["titel"] == "Verein"))
+    assert list(verein) == ["Mitglieder", "Adressen", "Serienbriefe", "Team"]
+    gruppen = titel(einstellungen(admin))
+    assert gruppen["Finanzen"] == [
+        "Spenden und Zuwendungsbestätigungen", "WISO MeinVerein", "Kontoumsätze",
+        "Kategorien der Kontoumsätze", "Konten ohne Bank",
+    ]  # fmt: skip
+    assert gruppen["Verein"] == ["Adresskategorien", "Mitglieder"]
+    assert list(b).index("Finanzen") == list(b).index("Verein") + 1

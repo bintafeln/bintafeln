@@ -66,6 +66,8 @@ class Modul:
     vorgaben: dict[str, tuple[str, ...]] = field(default_factory=dict)
     # (kennung, titel, rechte) – Vorlage ``hilfe/<kennung>.html`` liegt in der App
     kapitel: tuple[tuple[str, str, tuple[str, ...]], ...] = ()
+    # Teil des Handbuchs, in dem die Kapitel stehen (leer = „Zusätzliche Module“)
+    hilfe_teil: str = ""
     # menue(eintrag) -> [(bereich, [(recht, eintrag), …]), …]; "Einstellungen/<Gruppe>" hängt
     # die Einträge an ein Untermenü der Einstellungen (z. B. "Einstellungen/Ausgabe"). Sonst
     # "Bereich" oder "Bereich/Abschnitt" des Menüs (Ausgabestelle, Kunden, Verein, Auswertungen,

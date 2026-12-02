@@ -6,13 +6,13 @@ from apps.core.module import Modul
 
 def menue(eintrag):
     return [
-        # Eigener Abschnitt neben „Spenden“: Konten und Buchungen sind mehr als Spenden
-        ("Verein/Finanzen", [
+        # Hauptbereich „Finanzen“ (ADR 0208): Konten und Buchungen neben den Spenden
+        ("Finanzen/Konten", [
             ("bank.umsaetze", eintrag("Kontoumsätze", "bank:umsaetze")),
             ("personal.sehen", eintrag("Personalkosten", "bank:personalkosten")),
             ("bank.lastschriften", eintrag("Lastschriften", "bank:lastschriften")),
         ]),
-        ("Einstellungen/Verein", [
+        ("Einstellungen/Finanzen", [
             ("bank.umsaetze", eintrag("Kontoumsätze", "bank:einstellungen")),
             ("bank.umsaetze", eintrag("Kategorien der Kontoumsätze", "bank:kategorien")),
             ("bank.kasse", eintrag("Konten ohne Bank", "bank:kassen")),
@@ -135,6 +135,7 @@ MODUL = Modul(
          "Den eigenen Online-Banking-Zugang eintragen, Konten wählen und Umsätze abrufen. Jedes "
          "Konto sieht und nutzt nur seinen eigenen Zugang. Gedacht für Vorstand und Kasse."),
     ),
+    hilfe_teil="Finanzen",
     kapitel=(("bank", "Kontoumsätze", ("bank.umsaetze", "bank.zugang", "bank.lastschriften",
                                       "bank.kasse")),),  # fmt: skip
     menue=menue,

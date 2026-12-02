@@ -13,6 +13,6 @@
   {% endwith %}{% else %}
   <p class="hinweis">Für {{ jahr }} ist dieser Person noch kein Kontoumsatz zugeordnet.</p>
   {% endif %}
-  <p class="leise">Aus Verein → Finanzen → Kontoumsätze (Gehälter, Krankenkasse, Sozialversicherung). Alle Personen:
-    <a href="{% url 'bank:personalkosten' %}?jahr={{ jahr }}">Verein → Finanzen → Personalkosten</a>.</p>
+  <p class="leise">Aus Finanzen → Konten → Kontoumsätze (Gehälter, Krankenkasse, Sozialversicherung). Alle Personen:
+    <a href="{% url 'bank:personalkosten' %}?jahr={{ jahr }}">Finanzen → Konten → Personalkosten</a>.</p>
 </section>

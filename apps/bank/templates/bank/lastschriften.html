@@ -6,7 +6,7 @@
   <p class="hinweis">Spenden-Abos und andere Beträge per SEPA-Lastschrift einziehen: Zahler wählen, prüfen, über den
     eigenen Bankzugang einreichen und in der Banking-App freigeben. Jeder Lauf bleibt hier als Nachweis stehen.
     Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
-  {% if not glaeubiger %}<p class="meldung warnung">Es fehlt die Gläubiger-Identifikationsnummer der Tafel. Bitte unter Einstellungen → Verein → Kontoumsätze eintragen.</p>{% endif %}
+  {% if not glaeubiger %}<p class="meldung warnung">Es fehlt die Gläubiger-Identifikationsnummer der Tafel. Bitte unter Einstellungen → Finanzen → Kontoumsätze eintragen.</p>{% endif %}
   <p><a class="knopf" href="{% url 'bank:lastschriften_neu' %}">Neue Lastschriften</a></p>
   {% if laeufe %}
   <div class="tabelle-rahmen">

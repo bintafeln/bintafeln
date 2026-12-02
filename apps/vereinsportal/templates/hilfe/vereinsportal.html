@@ -1,7 +1,7 @@
 {% load handbuch %}<p>Dieses Modul ist für Tafeln, die ihre Spendenbescheinigungen weiterhin im <strong>WISO MeinVerein</strong>
   ausstellen. bintafeln liest dessen Finanzexport ein: Jede Spende kommt mit Spendendatum, Betrag, Belegnummer und
   ihrem Beleg in die <strong>Spendenliste</strong>, der Spender ins Adressbuch. Es gibt also nur einen Spendenpool –
-  Übersicht, Dankesbriefe und Bestätigungen stehen unter „Verein → Spenden“, wie bei von Hand erfassten Spenden. Das
+  Übersicht, Dankesbriefe und Bestätigungen stehen unter „Finanzen → Spenden“, wie bei von Hand erfassten Spenden. Das
   Modul wird unter Einstellungen → Tafel → Tafel und Module eingeschaltet.</p>
 
 <h3>Welche Dateien gebraucht werden</h3>
@@ -30,7 +30,7 @@
 
 <h3>Einlesen</h3>
 <ol>
-  <li>Menü „Verein → Spenden → Aus WISO MeinVerein einlesen“ öffnen. Die Seite zeigt beide Wege nebeneinander:
+  <li>Menü „Finanzen → Spenden → Aus WISO MeinVerein einlesen“ öffnen. Die Seite zeigt beide Wege nebeneinander:
     „Automatisch holen“ (wenn eingeschaltet und Sie das Recht dazu haben) und „Von Hand hochladen“. Das Ergebnis ist
     dasselbe.</li>
   <li>Den <strong>Finanzexport</strong> wählen und „Finanzexport einlesen“. Je Beleg entsteht eine Spende; den Spender
@@ -54,7 +54,7 @@
 <p><strong>Falscher Vermerk „versendet“?</strong> Lesen Sie den Finanzexport (oder nur seine Excel-Datei) noch einmal
   ein. Steht eine Spende in der Übersicht ohne Versand, nimmt bintafeln den Vermerk zurück und meldet, bei wie vielen.
   Spenden, die in der Übersicht gar nicht vorkommen, bleiben, wie sie sind – über sie sagt die Datei nichts.</p>
-<p><strong>Einzelne Spende von Hand:</strong> Unter „Verein → Spenden“ die Spende öffnen. Hat sie einen Beleg aus
+<p><strong>Einzelne Spende von Hand:</strong> Unter „Finanzen → Spenden“ die Spende öffnen. Hat sie einen Beleg aus
   WISO MeinVerein, steht dort, ob er als verschickt gilt – mit dem Knopf „Stimmt nicht: noch nicht verschickt“ (oder
   umgekehrt „Doch schon verschickt“). Was Sie von Hand setzen, ändert das Einlesen nicht mehr; „Wieder nach dem
   Einlesen richten“ gibt die Spende wieder frei.</p>
@@ -69,11 +69,11 @@
   abruft, meldet sich also immer mit dem eigenen Konto in WISO MeinVerein an und gibt den eigenen 2FA-Code ein. Was dabei
   eingelesen wird, sehen danach alle, die Spenden sehen dürfen.</p>
 <ol>
-  <li>Einmalig für die Tafel unter „Einstellungen → Verein → WISO MeinVerein“ eintragen: die Adresse der Anmeldeseite,
+  <li>Einmalig für die Tafel unter „Einstellungen → Finanzen → WISO MeinVerein“ eintragen: die Adresse der Anmeldeseite,
     die Adresse der Liste „Spender mit E-Mail“ und die Adresse der Seite „Finanzexport“ (jeweils in WISO MeinVerein
     öffnen und aus der Adresszeile des Browsers kopieren). Als Seite „Finanzexport“ gilt auch die neue Seite
     „Auswertungen“ im Bereich „Finanzen“; bintafeln erkennt selbst, welche der beiden es vor sich hat.</li>
-  <li>„Verein → Spenden → Aus WISO MeinVerein einlesen“ öffnen und unter „Automatisch holen“ auf „Abruf starten“
+  <li>„Finanzen → Spenden → Aus WISO MeinVerein einlesen“ öffnen und unter „Automatisch holen“ auf „Abruf starten“
     klicken. Vorher einmalig unter <strong>„Mein Konto“</strong> (oben rechts auf Ihren Namen) in der Kachel
     „Zugangsdaten WISO MeinVerein“ E-Mail und Passwort Ihrer Anmeldung in WISO MeinVerein eintragen. Das Passwort wird
     verschlüsselt gespeichert und nie wieder angezeigt. Ändern oder löschen lassen sich die Angaben nur dort; der
@@ -134,7 +134,7 @@
 <p>Steht eine Spende schon ohne Beleg in der Spendenliste – von Hand erfasst oder aus einem Kontoumsatz übernommen –
   und kommt derselbe Spender mit demselben Betrag höchstens 7 Tage daneben aus WISO MeinVerein, legt bintafeln keine
   zweite an: Der Beleg, die Belegnummer und das Datum vom Beleg kommen an die vorhandene Spende. Gibt es mehrere
-  solche Spenden, wird eine neue angelegt; doppelte lassen sich dann unter Verein → Finanzen → Kontoumsätze über
+  solche Spenden, wird eine neue angelegt; doppelte lassen sich dann unter Finanzen → Konten → Kontoumsätze über
   „Ansehen und bereinigen“ zusammenführen.</p>
 
 <h3>Bestätigungen: nie doppelt</h3>
@@ -165,23 +165,23 @@
   die schon verschickten oder nur die noch offenen Spenden zeigen.</p>
 
 <h3>Dankesbriefe mit Bescheinigung</h3>
-<p>Unter „Verein → Spenden → Dankesbriefe“ wählen Sie Vorlage und Jahr, lassen „Zuwendungsbestätigungen aus
+<p>Unter „Finanzen → Spenden → Dankesbriefe“ wählen Sie Vorlage und Jahr, lassen „Zuwendungsbestätigungen aus
   bintafeln beilegen“ und „Hochgeladene Belege beilegen“ angekreuzt und erstellen nach der Vorschau ein PDF für alle:
   je Spender der Brief und direkt dahinter seine Bescheinigung (Sammelbestätigung oder Beleg aus WISO MeinVerein).
   Mit „Spender mit E-Mail-Einwilligung per E-Mail anschreiben“ gehen Brief und Bescheinigung als Mail hinaus – auch die
   Sammelbestätigung, die WISO MeinVerein nicht mailen kann. Über „nur Mehrfachspender“ lassen sich z. B. nur die
-  Sammelbestätigungen verschicken. Für Sammelbestätigungen müssen unter „Einstellungen → Verein → Spenden und Zuwendungsbestätigungen“ Finanzamt,
+  Sammelbestätigungen verschicken. Für Sammelbestätigungen müssen unter „Einstellungen → Finanzen → Spenden und Zuwendungsbestätigungen“ Finanzamt,
   Steuernummer, Bescheid und Unterschrift eingetragen sein.</p>
 
 <h3>Einstellungen</h3>
-<p>Unter „Einstellungen → Verein → WISO MeinVerein“ steht der Name des Vereins, wie er in der Absenderzeile der Belege
+<p>Unter „Einstellungen → Finanzen → WISO MeinVerein“ steht der Name des Vereins, wie er in der Absenderzeile der Belege
   steht (daran erkennt bintafeln die Zeile mit dem Spender), dazu die Adressen für den automatischen
   Abruf. Zugangsdaten stehen dort nicht: Die trägt jede Person für sich unter „Mein Konto“ ein.</p>
 
 <h3>Kontaktliste ins Adressbuch</h3>
 <p>Mit der <strong>Kontaktliste</strong> (in WISO MeinVerein die Liste der Kontakte als Excel-Datei „Kontakte“
   herunterladen) kommen alle Kontakte ins Adressbuch – mit Anschrift, Telefon, E-Mail, Bankverbindung,
-  Lastschriftmandat und Spenden-Abo. Hochladen unter Verein → Spenden → Aus WISO MeinVerein einlesen, Knopf „Kontakte
+  Lastschriftmandat und Spenden-Abo. Hochladen unter Finanzen → Spenden → Aus WISO MeinVerein einlesen, Knopf „Kontakte
   ins Adressbuch abgleichen“. Das braucht zusätzlich das Recht, Adressen zu importieren.</p>
 <ul>
   <li><strong>Erst ansehen, dann übernehmen:</strong> Sie landen im gewohnten Abgleich des Adressbuchs: neue Adressen,

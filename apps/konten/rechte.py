@@ -25,6 +25,7 @@ ANTRAEGE = "Anträge"
 STATISTIK = "Statistik und Daten"
 TEAM = "Team (Ehrenamtliche und Angestellte)"
 ADRESSEN = "Adressen und Verein"
+FINANZEN = "Finanzen"
 EINSTELLUNGEN = "Einstellungen"
 
 KATALOG = [
@@ -142,10 +143,11 @@ KATALOG = [
           "und Spender", "Vorlagen pflegen, Empfänger wählen, PDF erzeugen, E-Mails senden."),
     Recht("serienbriefe.kunden", ADRESSEN, "Serienbriefe auch an Kunden",
           "Zusätzlich zu „Serienbriefe …“; Kunden aus den eigenen Ausgabestellen."),
-    Recht("spenden.sehen", ADRESSEN, "Spenden ansehen und exportieren"),
-    Recht("spenden.erfassen", ADRESSEN, "Spenden erfassen, ändern und löschen",
+    # Finanzen: Spenden (Konten und Buchungen bringt das Modul „Kontoumsätze“ mit)
+    Recht("spenden.sehen", FINANZEN, "Spenden ansehen und exportieren"),
+    Recht("spenden.erfassen", FINANZEN, "Spenden erfassen, ändern und löschen",
           "Bestätigte Spenden erst nach Storno der Bestätigung."),
-    Recht("spenden.bestaetigen", ADRESSEN, "Zuwendungsbestätigungen ausstellen und stornieren"),
+    Recht("spenden.bestaetigen", FINANZEN, "Zuwendungsbestätigungen ausstellen und stornieren"),
     # Einstellungen
     Recht("einstellungen.tafel", EINSTELLUNGEN, "Tafel (Name, Farbe, Anschrift, Anmeldung)"),
     Recht("einstellungen.mail", EINSTELLUNGEN, "E-Mail-Versand"),

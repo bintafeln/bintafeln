@@ -139,8 +139,9 @@ erfundenen Haushalten; wie man eine eigene einrichtet, steht in
   markierte Element noch da ist.
 - **Menü links** mit wenigen, aufklappbaren Bereichen: Start, **Ausgabestelle** (Einlass, Kasse,
   Kundenliste, Abrechnung, Wochenübersicht, Sonderaktionen, Korrekturwünsche, alle
-  Ausgabestellen), **Kunden** (mit Anträgen und Warteliste), **Verein** (Mitglieder, Spenden,
-  Adressen, Serienbriefe, Team), **Auswertungen** (Statistik, Listen), Einstellungen, Hilfe.
+  Ausgabestellen), **Kunden** (mit Anträgen und Warteliste), **Verein** (Mitglieder,
+  Adressen, Serienbriefe, Team), **Finanzen** (Konten: Kontoumsätze, Personalkosten, Lastschriften;
+  Spenden), **Auswertungen** (Statistik, Listen), Einstellungen, Hilfe.
   „Meine Arbeitszeit“ steht nur bei Mitarbeitenden, die stempeln, unter „Dienstpläne“ (ohne Dienstplan-Module direkt im Menü); „Mein
   Konto“ öffnet der eigene Name oben rechts. Module hängen sich in die passenden Bereiche ein
   (`apps/core/menue.py`). Der Knopf « oben im Menü fährt es ein, » holt es zurück (Wahl bleibt im
@@ -1563,7 +1564,7 @@ Welche Dateien und Spalten gebraucht werden, steht im Handbuch im Programm.
 Für Tafeln, die Spenden direkt aus den Kontoumsätzen übernehmen wollen. bintafeln selbst spricht
 nie mit der Bank: Das übernimmt ein zusätzlicher Dienst mit dem freien Banking-Programm AqBanking
 (FinTS/HBCI mit PIN und Freigabe in der Banking-App). Er kann nur lesen, keine Überweisungen.
-Einrichten in bintafeln unter „Einstellungen → Verein → Kontoumsätze“ mit dem Knopf
+Einrichten in bintafeln unter „Einstellungen → Finanzen → Kontoumsätze“ mit dem Knopf
 **„Bank-Dienst einrichten“** (wer das Programm aktualisieren darf; den Auftrag führt der
 Update-Dienst aus, ADR 0189) – oder auf dem Server, im Ordner der Installation, mit **einem Befehl**:
 
@@ -1606,9 +1607,9 @@ Tafel → Tafel und Module“):
   sie bei jedem Abruf ein. Mit gespeicherter PIN lässt sich „Jede Nacht automatisch abrufen“
   einschalten. Verlangt die Bank dabei eine neue Freigabe, bekommt die Person eine Nachricht und
   der automatische Abruf ruht, bis sie einmal selbst abruft und freigibt.
-- **Die Umsätze** stehen unter „Verein → Finanzen → Kontoumsätze“ für alle mit dem Recht
+- **Die Umsätze** stehen unter „Finanzen → Konten → Kontoumsätze“ für alle mit dem Recht
   „Kontoumsätze sehen und bearbeiten“. Gespeichert werden Eingänge und Ausgänge; nur Eingänge
-  lässt sich unter „Einstellungen → Verein → Kontoumsätze“ einstellen.
+  lässt sich unter „Einstellungen → Finanzen → Kontoumsätze“ einstellen.
 - **Als Spende übernehmen** (ADR 0188): Bei jedem Eingang wählt man über „Als Spende“ den
   Spender – bintafeln schlägt passende Adressen vor – und bestätigt. Steht dieselbe Spende schon
   in der Spendenliste (von Hand erfasst oder aus WISO MeinVerein eingelesen), lässt sich der
@@ -1762,11 +1763,11 @@ Adresse im Adressbuch (ADR 0045).
   kann dieselbe Bestätigung mit ihrer eigenen Unterschrift neu ausfertigen. Ob das Finanzamt
   eingescannte Unterschriften anerkennt, hängt davon ab, ob das Verfahren dort angezeigt wurde
   (R 10b.1 Abs. 4 EStR) – bitte mit der Steuerberatung klären.
-- **Stempel der Tafel (ADR 0137):** unter „Einstellungen → Verein → Spenden und Zuwendungsbestätigungen“
+- **Stempel der Tafel (ADR 0137):** unter „Einstellungen → Finanzen → Spenden und Zuwendungsbestätigungen“
   als Bild hinterlegen; er steht leicht schräg rechts neben der Unterschrift auf jeder
   Bestätigung. Bei Stempel und Unterschrift macht bintafeln den weißen Hintergrund durchsichtig,
   damit kein Text der Bestätigung verdeckt wird.
-- **Einrichten** (nur Admin) unter „Einstellungen → Verein → Spenden und Zuwendungsbestätigungen“: Name
+- **Einrichten** (nur Admin) unter „Einstellungen → Finanzen → Spenden und Zuwendungsbestätigungen“: Name
   und Anschrift der Körperschaft, steuerbegünstigte Zwecke, Art des Bescheids
   (Freistellungsbescheid, Anlage zum KSt-Bescheid, Feststellung nach § 60a AO), Finanzamt,
   Steuernummer, Datum, Veranlagungszeitraum, Startnummer, „Maschinelle Erstellung
