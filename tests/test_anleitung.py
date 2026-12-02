@@ -84,6 +84,24 @@ def test_bankzugang_ohne_anmeldename_im_pdf(admin_client, admin_user, pdf_text):
         assert geheim not in text
 
 
+def test_home_assistant_ohne_schluessel_im_pdf(admin_client, pdf_text):
+    from apps.gebaeude import ablauf
+    from apps.gebaeude.models import Geraet
+
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude"]
+    t.save()
+    text = pdf_text(admin_client.get(PDF))
+    assert "hat sich noch nie gemeldet" in text and "kann sich nicht anmelden" in text
+    schluessel = ablauf.schluessel_neu()
+    ablauf.melden([{"id": "binary_sensor.fenster_lager", "name": "Fenster Lager",
+                    "zustand": "on", "klasse": "window"}])  # fmt: skip
+    text = pdf_text(admin_client.get(PDF))
+    assert "Home Assistant" in text and "letzte Meldung am" in text
+    assert Geraet.objects.count() == 1 and "1 gemeldet" in text
+    assert schluessel not in text and ablauf._hash(schluessel) not in text
+
+
 def test_rechte(client, benutzer_mit_rolle, anmelden, recht_geben):
     n = UebergabeNotiz.objects.create(titel="Domain")
     anmelden(client, benutzer_mit_rolle("vorstand", rollen.BUERO))

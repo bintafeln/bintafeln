@@ -39,6 +39,33 @@ def fristen():
     ablauf.fristen()
 
 
+def anleitung(request):
+    """Teil B der Betriebsanleitung: Stand der Verbindung und Zahl der Geräte – nie der
+    Schlüssel (ADR 0213)."""
+    from django.utils import timezone
+
+    from apps.gebaeude import ablauf
+    from apps.gebaeude.models import GebaeudeEinstellungen, Geraet
+
+    e = GebaeudeEinstellungen.laden()
+    stand = {None: "hat sich noch nie gemeldet", True: "verbunden",
+             False: "meldet sich zurzeit nicht"}[ablauf.verbunden()]  # fmt: skip
+    if e.letzter_kontakt:
+        kontakt = timezone.localtime(e.letzter_kontakt)
+        stand += f"; letzte Meldung am {kontakt:%d.%m.%Y} um {kontakt:%H:%M} Uhr"
+    if not e.schluessel_hash:
+        schluessel = "keiner – Home Assistant kann sich nicht anmelden"
+    else:
+        schluessel = f"erzeugt am {timezone.localtime(e.schluessel_vom):%d.%m.%Y}"
+    geraete = Geraet.objects.count()
+    return [("Home Assistant", [
+        ("Verbindung", stand),
+        ("Schlüssel", schluessel + " (der Schlüssel selbst steht nur in Home Assistant)"),
+        ("Geräte", f"{geraete} gemeldet, davon {ablauf.sichtbare().count()} auf der Seite, "
+         f"{Geraet.objects.filter(schaltbar=True).count()} zum Schalten freigegeben"),
+    ])]  # fmt: skip
+
+
 MODUL = Modul(
     kennung="gebaeude",
     titel="Gebäude",
@@ -80,5 +107,6 @@ MODUL = Modul(
     menue=menue,
     startseite=startseite,
     fristen=fristen,
+    anleitung=anleitung,
     sicherung_ausgenommen=("gebaeude.auftrag",),
 )
