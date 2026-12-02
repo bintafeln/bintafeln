@@ -47,21 +47,49 @@
 </ol>
 
 <h3>PayPal</h3>
-<p>Auch die Umsätze eines <strong>PayPal-Kontos</strong> der Tafel holt bintafeln ab – über den PayPal-Zugang des
-  Banking-Programms. Statt Bankleitzahl, FinTS-Adresse und PIN braucht es die <strong>API-Zugangsdaten</strong> von
-  PayPal (für NVP/SOAP mit Signatur): API-Benutzername, API-Passwort und Signatur. Sie stehen im PayPal-Konto bei den
-  API-Zugangsdaten.</p>
+<p>Auch die Umsätze eines <strong>PayPal-Kontos</strong> der Tafel holt bintafeln ab – direkt über die heutige
+  Schnittstelle von PayPal (REST-API), nur lesend. Statt Bankleitzahl, FinTS-Adresse und PIN braucht es
+  <strong>Client-ID</strong> und <strong>Secret</strong> einer „App“, die Sie einmal bei PayPal anlegen. Die früheren
+  API-Zugangsdaten (API-Benutzername, API-Passwort, Signatur) gelten nicht mehr.</p>
+<p><strong>Bei PayPal vorbereiten:</strong></p>
+<ol>
+  <li>Auf developer.paypal.com mit dem PayPal-Konto der Tafel anmelden, dann „Apps &amp; Credentials“.</li>
+  <li>Oben zwischen <strong>Sandbox</strong> (Testumgebung mit Spielgeld) und <strong>Live</strong> (das echte Konto)
+    umschalten und mit „Create App“ eine App anlegen – für den Test zuerst in der Sandbox, später in Live.</li>
+  <li>In der App unter „Features“ die Funktion <strong>„Transaction Search“</strong> einschalten und speichern. Bis
+    PayPal das freigibt, können einige Stunden vergehen.</li>
+  <li>„Client ID“ und „Secret key“ der App kopieren.</li>
+</ol>
+<p><strong>In bintafeln eintragen:</strong></p>
 <ol>
   <li>Unter <strong>Mein Konto</strong> (oben rechts auf Ihren Namen), Kachel „Bankzugang für Kontoumsätze“, auf
     <strong>„PayPal-Zugang einrichten“</strong>.</li>
-  <li>Bezeichnung (z. B. „PayPal“), API-Benutzername, API-Passwort und Signatur eintragen und „Speichern und mit PayPal
-    verbinden“. Das PayPal-Konto wird ohne weitere Auswahl übernommen; eine Freigabe in einer App gibt es nicht.</li>
+  <li>Bezeichnung (z. B. „PayPal“), Client-ID und Secret eintragen. Für Zugangsdaten aus der Sandbox den Haken
+    „Sandbox“ setzen, für das echte Konto nicht. Dann „Speichern und mit PayPal verbinden“: bintafeln meldet sich bei
+    PayPal an und prüft, ob die Umsätze lesbar sind. Das PayPal-Konto wird ohne weitere Auswahl übernommen; eine
+    Freigabe in einer App gibt es nicht.</li>
   <li>Danach wie bei der Bank: „Umsätze jetzt abrufen“ oder „Jede Nacht automatisch abrufen“ einschalten.</li>
 </ol>
-<p>API-Passwort und Signatur speichert bintafeln nicht selbst: Der Bank-Dienst legt sie verschlüsselt ab, und nur
-  bintafeln kennt den Schlüssel dazu. Auch dieser Zugang gehört nur zu Ihrem Konto. Die Umsätze erscheinen unter
-  Verein → Finanzen → Kontoumsätze wie die der Bank, mit Kategorien und „Als Spende“. Haben sich die Zugangsdaten bei
-  PayPal geändert: auf der Seite des Zugangs „API-Zugangsdaten ändern und neu verbinden“.</p>
+<ul>
+  <li><strong>Verbindung testen:</strong> Der Knopf auf der Seite des Zugangs wiederholt Anmeldung und Prüfung mit
+    den gespeicherten Angaben.</li>
+  <li><strong>Erst Sandbox, dann Live:</strong> Wenn der Test in der Sandbox klappt, öffnen Sie „Client-ID oder
+    Secret ändern und neu verbinden“, tragen Client-ID und Secret der Live-App ein und nehmen den Haken „Sandbox“
+    heraus. Danach widerrufen Sie bei PayPal die alten API-Zugangsdaten (NVP/SOAP).</li>
+  <li><strong>Was abgerufen wird:</strong> alle abgeschlossenen Buchungen mit dem gezahlten Betrag; die Gebühr von
+    PayPal steht als eigene Zeile darunter, damit der Kontostand stimmt. PayPal liefert neue Buchungen mit
+    einigen Stunden Verzögerung – eine Zahlung von eben erscheint also erst später.</li>
+  <li><strong>Meldung „PayPal lehnt Client-ID oder Secret ab“:</strong> beide prüfen und ob „Sandbox“ zur App passt.
+    <strong>„PayPal erlaubt dieser App den Abruf der Umsätze nicht“:</strong> „Transaction Search“ in der App
+    einschalten und einige Stunden warten.</li>
+  <li><strong>Zugang von früher:</strong> Ein PayPal-Zugang mit den alten API-Zugangsdaten steht nach dem Update als
+    „noch nicht mit PayPal verbunden“ da. Konto und abgerufene Umsätze bleiben; tragen Sie Client-ID und Secret ein
+    und verbinden Sie neu. Buchungen aus den Tagen um die Umstellung können einmal doppelt in der Liste stehen (alte
+    und neue Schreibweise) – die ältere Zeile mit „löschen“ in den Papierkorb legen.</li>
+</ul>
+<p>Das Secret speichert bintafeln verschlüsselt und zeigt es nie wieder an. Auch dieser Zugang gehört nur zu Ihrem
+  Konto. Die Umsätze erscheinen unter Verein → Finanzen → Kontoumsätze wie die der Bank, mit Kategorien und „Als
+  Spende“.</p>
 
 <h3>PIN speichern oder jedes Mal eingeben</h3>
 <p>Das entscheiden Sie selbst auf der Seite Ihres Zugangs:</p>

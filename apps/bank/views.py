@@ -103,8 +103,7 @@ def zugang_neu(request):
         neu = form.save()
         try:
             if paypal:
-                ablauf.paypal_verbinden(neu, form.cleaned_data["api_passwort"],
-                                        form.cleaned_data["signatur"])  # fmt: skip
+                ablauf.paypal_verbinden(neu, form.cleaned_data["secret"])
             else:
                 ablauf.verbinden(neu, form.cleaned_data["pin"])
         except BankFehler as fehler:
@@ -152,10 +151,11 @@ def _aktion(request, zugang) -> None:  # noqa: C901 – eine Aktion je Knopf der
             return
         form.save()
         if zugang.paypal:
-            ablauf.paypal_verbinden(zugang, form.cleaned_data["api_passwort"],
-                                    form.cleaned_data["signatur"])  # fmt: skip
+            ablauf.paypal_verbinden(zugang, form.cleaned_data["secret"])
         else:
             ablauf.verbinden(zugang, pin)
+    elif aktion == "testen" and zugang.paypal:
+        ablauf.paypal_verbinden(zugang)
     elif aktion == "verfahren":
         ablauf.verfahren_waehlen(zugang, request.POST.get("verfahren", ""), pin)
     elif aktion == "konten_neu":

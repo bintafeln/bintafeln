@@ -14,7 +14,7 @@ RUN echo "Stand: ${STAND}" > /etc/bank-stand
 RUN echo "deb http://deb.debian.org/debian trixie-backports main" \
         > /etc/apt/sources.list.d/backports.list \
     && apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates python3 \
+    && apt-get install -y --no-install-recommends ca-certificates python3 tzdata \
     && apt-get install -y --no-install-recommends -t trixie-backports aqbanking-tools \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home bank \

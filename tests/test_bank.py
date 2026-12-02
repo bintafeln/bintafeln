@@ -68,12 +68,13 @@ class Dienst:
             else:
                 self.setzen(kennung, stand="fertig", art=art, ergebnis={"verfahren": VERFAHREN})
         elif art == "paypal":
-            if daten["signatur"] == "abgelehnt":
-                self.setzen(kennung, stand="fehler", art=art, fehler="Security header is not valid")
+            if daten["pin"].startswith("Abgelehnt"):
+                self.setzen(kennung, stand="fehler", art=art,
+                            fehler="PayPal lehnt Client-ID oder Secret ab.")  # fmt: skip
             else:
                 self.setzen(kennung, stand="fertig", art=art, ergebnis={"konten": [
-                    {"id": "2", "blz": "PAYPAL", "nummer": "bintafeln", "iban": "",
-                     "art": "unspecified"}]})  # fmt: skip
+                    {"id": "1", "blz": "PAYPAL", "nummer": "PayPal", "iban": "",
+                     "art": "paypal"}]})  # fmt: skip
         elif art == "konten":
             self.setzen(kennung, stand="warte_auf_freigabe" if self.freigabe else "fertig",
                         art=art, ergebnis={"konten": KONTEN})  # fmt: skip
@@ -2175,49 +2176,79 @@ def test_personalkosten_zuordnen_vorschlagen_und_auswerten(kasse, recht_geben, p
     assert Personalposten.objects.filter(person=jan).count() == 0
 
 
-def test_paypal_zugang_einrichten_und_abrufen(kasse, bank):
-    """PayPal (ADR 0200): API-Benutzername, API-Passwort und Signatur statt Bank und PIN; das eine
-    Konto wird ohne Auswahl übernommen; bintafeln speichert nur den Schlüssel, nie Passwort oder
-    Signatur."""
-    from apps.core import geheimnis
+CLIENT_ID = "AbCdEf-erfundene_Client-ID-0123456789"
+SECRET = "EfGh_erfundenes-Secret-0123456789"
 
-    bank.umsaetze = {"2": [{"datum": "20.11.2026", "betrag": "15.00", "name": "Max Probe",
-                            "iban": "", "zweck": "Spende per PayPal"}]}  # fmt: skip
+
+def test_paypal_zugang_einrichten_und_abrufen(kasse, bank):
+    """PayPal über die REST-API (ADR 0207): Client-ID und Secret statt Bank und PIN; das eine Konto
+    wird ohne Auswahl übernommen; das Secret liegt verschlüsselt und wird nie angezeigt."""
+    bank.umsaetze = {"1": [{"datum": "20.11.2026", "betrag": "15.00", "name": "Max Probe",
+                            "iban": "", "zweck": "Spende · PayPal ERFUNDEN0001"}]}  # fmt: skip
     seite = reverse("bank:zugang_neu") + "?art=paypal"
     html = kasse.get(seite).content.decode()
-    assert "PayPal-Zugang einrichten" in html and "API-Benutzername" in html
+    assert "PayPal-Zugang einrichten" in html and "Client-ID" in html and "Sandbox" in html
     assert "Bankleitzahl" not in html and "Online-Banking-PIN" not in html
-    antwort = kasse.post(seite, {"name": "PayPal", "anmeldename": "-x", "api_passwort": "A",
-                                 "signatur": "S"})  # fmt: skip
+    assert "API-Benutzername" not in html and "Signatur" not in html
+    antwort = kasse.post(seite, {"name": "PayPal", "anmeldename": "-x x", "secret": SECRET})
     assert antwort.status_code == 200 and not Bankzugang.objects.exists()
-    antwort = kasse.post(seite, {"name": "PayPal", "anmeldename": "verein_api1.example.org",
-                                 "api_passwort": "APIPASSWORTTEST",
-                                 "signatur": "Signatur-erfunden.123"})  # fmt: skip
+    antwort = kasse.post(seite, {"name": "PayPal", "anmeldename": CLIENT_ID, "secret": SECRET,
+                                 "sandbox": "on"})  # fmt: skip
     zugang = Bankzugang.objects.get()
     assert antwort.url == reverse("bank:zugang", args=[zugang.pk])
     art, daten = bank.auftraege[-1]
-    assert art == "paypal" and daten["api_benutzer"] == "verein_api1.example.org"
-    assert daten["signatur"] == "Signatur-erfunden.123"
-    assert zugang.paypal and geheimnis.entschluesseln(zugang.pin_verschluesselt) == daten["pin"]
-    for feld in Bankzugang._meta.fields:  # Passwort und Signatur nirgends gespeichert
-        wert = str(getattr(zugang, feld.attname))
-        assert "APIPASSWORTTEST" not in wert and "Signatur-erfunden" not in wert
-    html = kasse.get(reverse("bank:zugang", args=[zugang.pk])).content.decode()
+    assert art == "paypal" and daten["client_id"] == CLIENT_ID and daten["pin"] == SECRET
+    assert daten["umgebung"] == "sandbox"
+    assert zugang.paypal and geheimnis.entschluesseln(zugang.pin_verschluesselt) == SECRET
+    assert SECRET not in zugang.pin_verschluesselt
+    url = reverse("bank:zugang", args=[zugang.pk])
+    html = kasse.get(url).content.decode()
     zugang.refresh_from_db()
     assert zugang.eingerichtet and zugang.konten.get().bezeichnung == "PayPal"
     assert "Andere Konten wählen" not in html and "Automatischer Abruf" in html
+    assert "Verbindung testen" in html and SECRET not in html  # nie wieder angezeigt
+    assert "Die Verbindung zu PayPal steht" in html
     # nächtlicher Abruf ohne PIN-Frage
-    kasse.post(reverse("bank:zugang", args=[zugang.pk]), {"aktion": "speichern",
-                                                          "naechtlich": "on"})  # fmt: skip
+    kasse.post(url, {"aktion": "speichern", "naechtlich": "on"})
     zugang.refresh_from_db()
     assert zugang.naechtlich and zugang.pin_gespeichert
-    kasse.post(reverse("bank:zugang", args=[zugang.pk]), {"aktion": "abrufen"})
+    kasse.post(url, {"aktion": "abrufen"})
     art, daten = bank.auftraege[-1]
-    assert art == "abrufen" and daten["paypal"] is True and daten["konten"] == ["2"]
-    kasse.get(reverse("bank:zugang", args=[zugang.pk]))
+    assert art == "abrufen" and daten["paypal"] is True and daten["konten"] == ["1"]
+    assert daten["client_id"] == CLIENT_ID and daten["pin"] == SECRET
+    kasse.get(url)
     assert Umsatz.objects.get().name == "Max Probe"
-    # abgelehnte Zugangsdaten: Meldung, kein Konto
-    kasse.post(reverse("bank:zugang", args=[zugang.pk]), {
-        "aktion": "verbinden", "name": "PayPal", "anmeldename": "verein_api1.example.org",
-        "api_passwort": "APIPASSWORTTEST", "signatur": "abgelehnt"})  # fmt: skip
-    assert "Security header" in kasse.get(reverse("bank:zugang", args=[zugang.pk])).content.decode()
+    # „Verbindung testen“ mit dem gespeicherten Secret; Konto und Umsätze bleiben
+    kasse.post(url, {"aktion": "testen"})
+    art, daten = bank.auftraege[-1]
+    assert art == "paypal" and daten["pin"] == SECRET
+    assert "Die Verbindung zu PayPal steht" in kasse.get(url).content.decode()
+    assert zugang.konten.count() == 1 and Umsatz.objects.count() == 1
+    # auf „Live“ umstellen, Secret leer lassen: das gespeicherte gilt weiter
+    kasse.post(url, {"aktion": "verbinden", "name": "PayPal", "anmeldename": CLIENT_ID,
+                     "secret": ""})  # fmt: skip
+    art, daten = bank.auftraege[-1]
+    assert daten["umgebung"] == "live" and daten["pin"] == SECRET
+    kasse.get(url)
+    # abgelehnte Zugangsdaten: Meldung von PayPal
+    kasse.post(url, {"aktion": "verbinden", "name": "PayPal", "anmeldename": CLIENT_ID,
+                     "secret": "Abgelehnt-erfunden-0123456789"})  # fmt: skip
+    assert "lehnt Client-ID oder Secret ab" in kasse.get(url).content.decode()
+
+
+def test_paypal_alter_zugang_wird_neu_verbunden(kasse, bank):
+    """Ein Zugang der alten Schnittstelle behält Konto und Umsätze; das Konto entsteht beim neuen
+    Verbinden nicht doppelt."""
+    zugang = Bankzugang.objects.create(benutzer=kasse.benutzer, art="paypal", name="PayPal",
+                                       anmeldename="verein_api1.example.org")  # fmt: skip
+    alt = Bankkonto.objects.create(zugang=zugang, aq_id="2", nummer="PayPal", bezeichnung="PayPal")
+    Umsatz.objects.create(schluessel="alt", konto=alt, datum=dt.date(2026, 11, 1), betrag=5)
+    url = reverse("bank:zugang", args=[zugang.pk])
+    assert "noch nicht mit PayPal verbunden" in kasse.get(url).content.decode()
+    with pytest.raises(dienst.BankFehler):  # ohne Secret kein Verbinden
+        ablauf.paypal_verbinden(zugang)
+    kasse.post(url, {"aktion": "verbinden", "name": "PayPal", "anmeldename": CLIENT_ID,
+                     "secret": SECRET})  # fmt: skip
+    kasse.get(url)
+    konto = zugang.konten.get()
+    assert konto.pk == alt.pk and konto.aq_id == "1" and konto.umsaetze.count() == 1

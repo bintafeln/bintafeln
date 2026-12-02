@@ -81,8 +81,8 @@ def auskunft_mitarbeiter(benutzer, pdf):
     pdf.ueberschrift("Bankzugang für Kontoumsätze")
     for z in zugaenge:
         if z.paypal:
-            zugang = (f"{z.name}: PayPal, API-Benutzername {z.anmeldename}, Schlüssel zu den "
-                      "API-Zugangsdaten verschlüsselt gespeichert, ")  # fmt: skip
+            zugang = (f"{z.name}: PayPal{' (Sandbox)' if z.sandbox else ''}, Client-ID "
+                      f"{z.anmeldename}, Secret verschlüsselt gespeichert, ")  # fmt: skip
         else:
             pin = "PIN verschlüsselt gespeichert" if z.pin_gespeichert else "PIN nicht gespeichert"
             zugang = f"{z.name}: Bankleitzahl {z.blz}, Anmeldename {z.anmeldename}, {pin}, "

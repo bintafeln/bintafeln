@@ -1,5 +1,5 @@
 """Dienst „bank“: holt Kontoumsätze mit AqBanking (FinTS/HBCI, PIN/TAN) bei der Bank ab (ADR 0186),
-PayPal über den PayPal-Zugang von AqBanking (AqPaypal, API-Zugangsdaten; ADR 0200).
+PayPal über dessen REST-API (Client-ID und Secret, nur lesen; ADR 0207).
 
 bintafeln selbst spricht nie mit einer Bank. Dieser kleine Dienst läuft nur bei Tafeln, die ihn
 einschalten (Compose-Profil ``bank``), ist von außen nicht erreichbar und nimmt Aufträge nur mit
@@ -15,7 +15,9 @@ dass freigegeben wurde. Ein Auftrag „allein“ (nachts, niemand ist da) bricht
 dass eine Freigabe nötig ist – er fragt die Bank nicht in einer Schleife.
 """
 
+import base64
 import contextlib
+import datetime as dt
 import hmac
 import json
 import os
@@ -27,15 +29,24 @@ import subprocess
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import quote
 
 PORT = 8701
 DATEN = Path(os.environ.get("BANK_DATEN", "/daten"))
 # Namen der Programme; Tests ersetzen sie durch nachgebaute
-PROGRAMME = {"tool": "aqhbci-tool4", "cli": "aqbanking-cli", "paypal": "aqpaypal-tool"}
-PAYPAL_NUTZER = "bintafeln"  # Name des Zugangs in AqPaypal (je Ordner nur einer)
+PROGRAMME = {"tool": "aqhbci-tool4", "cli": "aqbanking-cli"}
+# Die beiden Adressen der REST-API von PayPal; Tests ersetzen sie durch eine nachgebaute
+PAYPAL_ADRESSEN = {
+    "live": "https://api-m.paypal.com",
+    "sandbox": "https://api-m.sandbox.paypal.com",
+}
+PAYPAL_KONTO = "1"  # ein PayPal-Zugang hat genau ein Konto
+PAYPAL_TAGE = 31  # so viele Tage liefert PayPal höchstens je Anfrage
 NUR_HTTPS = True  # Tests schalten das ab
 
 # Wartezeiten in Sekunden; Tests setzen sie herunter
@@ -128,14 +139,12 @@ def _befehl(
     programm: str,
     *argumente: str,
     pinfile: Path | None = None,
-    kennwort: str = "",
 ) -> str:
     """Führt einen Befehl von AqBanking aus und liefert seine Ausgabe.
 
     Der Befehl läuft an einem Pseudo-Terminal, damit Rückfragen sichtbar werden: Die Frage nach
     der Freigabe in der App wird erst beantwortet, wenn bintafeln die Freigabe meldet. Jede
-    andere Rückfrage beendet den Befehl mit einer Störung. ``kennwort`` beantwortet die Frage nach
-    dem Kennwort, mit dem AqPaypal die API-Zugangsdaten verschlüsselt (beim Anlegen zweimal)."""
+    andere Rückfrage beendet den Befehl mit einer Störung."""
     auftrag.pruefen()
     befehl = [PROGRAMME[programm], "-D", str(auftrag.ordner), "-A"]
     if pinfile:
@@ -147,7 +156,7 @@ def _befehl(
         env={"PATH": os.environ.get("PATH", ""), "HOME": str(auftrag.ordner), "LANG": "C"},
     )  # fmt: skip
     os.close(neben)
-    text, beantwortet, zuletzt, kennwortfrage = "", 0, time.monotonic(), False
+    text, beantwortet, zuletzt = "", 0, time.monotonic()
     try:
         while True:
             if auftrag.abbrechen:
@@ -167,14 +176,6 @@ def _befehl(
             elif time.monotonic() - zuletzt > ZEITEN["stille"]:
                 raise Hinweis("Die Bank antwortet nicht (Zeit abgelaufen).")
             offen = text[beantwortet:]
-            kennwortfrage = kennwortfrage or "Enter Password" in offen
-            if kennwortfrage and re.search(r"(Input|Again):\s*$", offen):
-                if not kennwort:
-                    raise Hinweis("Unerwartete Frage nach einem Kennwort.")
-                beantwortet = len(text)
-                os.write(haupt, kennwort.encode() + b"\n")
-                zuletzt = time.monotonic()
-                continue
             if offen.rstrip().endswith(FRAGE):
                 beantwortet = len(text)
                 titel = _titel(offen)
@@ -213,8 +214,6 @@ def _befehl(
             prozess.wait()
         os.close(haupt)
     if code != 0:
-        if kennwort:  # falls das Terminal die Eingabe zeigt
-            text = text.replace(kennwort, "…")
         ende = "\n".join(text.strip().splitlines()[-6:])
         raise Hinweis(ohne_nummern(ende) or f"Der Befehl endete mit Fehler {code}.")
     return text
@@ -230,7 +229,7 @@ def _pinfile(auftrag: Auftrag, pin: str) -> Path:
     try:
         _befehl(auftrag, "tool", "mkpinlist", "-o", str(pfad))
         # In der Vorlage steht je Zugang eine Zeile „PIN_… = ""“; Sonderzeichen als %XX
-        sicher = quote(pin, safe="")
+        sicher = urllib.parse.quote(pin, safe="")
         inhalt = re.sub(r'^(PIN_[^=]*=\s*)""', lambda m: f'{m.group(1)}"{sicher}"',
                         pfad.read_text(), flags=re.M)  # fmt: skip
         pfad.write_text(inhalt)
@@ -240,20 +239,8 @@ def _pinfile(auftrag: Auftrag, pin: str) -> Path:
     return pfad
 
 
-def _paypal_pinfile(auftrag: Auftrag, schluessel: str) -> Path:
-    """Das Kennwort für die verschlüsselten API-Zugangsdaten, so wie AqPaypal es erfragt."""
-    ordner = Path("/dev/shm") if Path("/dev/shm").is_dir() else None  # noqa: S108 – Arbeitsspeicher
-    fd, name = tempfile.mkstemp(prefix="bank-", dir=ordner)
-    os.close(fd)
-    pfad = Path(name)
-    pfad.chmod(0o600)
-    datei = auftrag.ordner.resolve() / "backends" / "aqpaypal" / "data" / f"{PAYPAL_NUTZER}.sec"
-    pfad.write_text(f'PASSWORD_{quote(str(datei), safe="")} = "{quote(schluessel, safe="")}"\n')
-    return pfad
-
-
-def _zugangsnummer(auftrag: Auftrag, programm: str = "tool") -> str:
-    text = _befehl(auftrag, programm, "listusers")
+def _zugangsnummer(auftrag: Auftrag) -> str:
+    text = _befehl(auftrag, "tool", "listusers")
     treffer = re.search(r"Unique Id:\s*(\d+)", text)
     if not treffer:
         raise Hinweis("Der Zugang ist nicht eingerichtet.")
@@ -324,20 +311,158 @@ def _einrichten(auftrag: Auftrag, d: dict) -> dict:
     return {"verfahren": verfahren}
 
 
+# --- PayPal über die REST-API (ADR 0207) ----------------------------------------------------
+# Kein AqBanking: PayPal bietet die alte Schnittstelle (NVP/SOAP) nicht mehr für neue Zugänge an.
+# Client-ID und Secret kommen wie die PIN mit jedem Auftrag und liegen hier nie auf der Platte.
+# Es wird nur gelesen (Anmelden, Umsätze, Kontostand).
+
+
+def _paypal_anfrage(d: dict, pfad: str, token: str = "", daten: bytes | None = None) -> dict:
+    """Eine Anfrage an PayPal; Störungen als ``Hinweis`` mit dem, was PayPal dazu sagt – nie mit
+    Zugangsdaten."""
+    anfrage = urllib.request.Request(  # noqa: S310 – feste Adresse von PayPal
+        PAYPAL_ADRESSEN[d["umgebung"]] + pfad, data=daten,
+        headers={"Accept": "application/json"}, method="POST" if daten else "GET",
+    )  # fmt: skip
+    if token:
+        anfrage.add_header("Authorization", f"Bearer {token}")
+    else:
+        roh = f"{d['client_id']}:{d['pin']}".encode()
+        anfrage.add_header("Authorization", "Basic " + base64.b64encode(roh).decode())
+        anfrage.add_header("Content-Type", "application/x-www-form-urlencoded")
+    try:
+        with urllib.request.urlopen(anfrage, timeout=60) as antwort:  # noqa: S310
+            return json.loads(antwort.read() or b"{}")
+    except urllib.error.HTTPError as fehler:
+        try:
+            antwort = json.loads(fehler.read() or b"{}")
+        except ValueError:
+            antwort = {}
+        if fehler.code == 401:
+            raise Hinweis("PayPal lehnt Client-ID oder Secret ab. Bitte beide prüfen – und ob "
+                          "„Live“ oder „Sandbox“ richtig gewählt ist.") from None  # fmt: skip
+        if fehler.code == 403:
+            raise Hinweis("PayPal erlaubt dieser App den Abruf der Umsätze nicht. Bitte in der "
+                          "App bei PayPal „Transaction Search“ einschalten; das kann einige "
+                          "Stunden dauern, bis es gilt.") from None  # fmt: skip
+        text = antwort.get("message") or antwort.get("error_description") or ""
+        raise Hinweis(f"PayPal meldet einen Fehler ({fehler.code}). {str(text)[:200]}".strip()) \
+            from None  # fmt: skip
+    except (urllib.error.URLError, TimeoutError, ValueError):
+        raise Hinweis("PayPal ist nicht erreichbar oder antwortet unverständlich.") from None
+
+
+def _paypal_token(auftrag: Auftrag, d: dict) -> str:
+    auftrag.pruefen()
+    antwort = _paypal_anfrage(d, "/v1/oauth2/token", daten=b"grant_type=client_credentials")
+    token = antwort.get("access_token")
+    if not isinstance(token, str) or not token:
+        raise Hinweis("PayPal hat die Anmeldung nicht bestätigt.")
+    return token
+
+
+def _paypal_zeit(tag: dt.date) -> str:
+    return f"{tag:%Y-%m-%d}T00:00:00Z"
+
+
+def _paypal_tag(text: str) -> str:
+    """Tag einer Buchung in deutscher Zeit als TT.MM.JJJJ (PayPal nennt Datum mit Zeitzone)."""
+    try:
+        zeit = dt.datetime.strptime(text[:19] + text[19:].replace(":", ""), "%Y-%m-%dT%H:%M:%S%z")
+    except ValueError:
+        try:
+            zeit = dt.datetime.fromisoformat(text.replace("Z", "+00:00"))
+        except ValueError:
+            return ""
+    with contextlib.suppress(Exception):  # ohne Zeitzonendaten bleibt es bei der Zeit von PayPal
+        zeit = zeit.astimezone(zoneinfo.ZoneInfo("Europe/Berlin"))
+    return f"{zeit:%d.%m.%Y}"
+
+
+def _paypal_name(zahler: dict) -> str:
+    name = zahler.get("payer_name") or {}
+    voll = name.get("alternate_full_name") or " ".join(
+        t for t in (name.get("given_name"), name.get("surname")) if t
+    )
+    return str(voll or zahler.get("email_address") or "")[:200]
+
+
+def paypal_umsaetze(zeilen: list) -> list[dict]:
+    """Macht aus den Buchungen von PayPal Umsätze: nur abgeschlossene, der Betrag wie gezahlt; die
+    Gebühr von PayPal als eigene Zeile, damit der Kontostand stimmt."""
+    liste = []
+    for z in zeilen:
+        info = z.get("transaction_info") or {}
+        betrag = (info.get("transaction_amount") or {}).get("value")
+        tag = _paypal_tag(str(info.get("transaction_initiation_date") or ""))
+        nummer = str(info.get("transaction_id") or "")
+        if info.get("transaction_status") != "S" or not betrag or not tag or not nummer:
+            continue
+        waehrung = (info.get("transaction_amount") or {}).get("currency_code") or "EUR"
+        texte = [info.get("transaction_subject"), info.get("transaction_note"),
+                 info.get("invoice_id")]  # fmt: skip
+        zweck = " · ".join(dict.fromkeys(str(t).strip() for t in texte if t))
+        zweck = " · ".join(t for t in (zweck, "" if waehrung == "EUR" else waehrung,
+                                       f"PayPal {nummer}") if t)  # fmt: skip
+        liste.append({"datum": tag, "betrag": str(betrag), "iban": "", "zweck": zweck,
+                      "name": _paypal_name(z.get("payer_info") or {})})  # fmt: skip
+        gebuehr = (info.get("fee_amount") or {}).get("value")
+        if gebuehr and float(gebuehr):
+            liste.append({"datum": tag, "betrag": str(gebuehr), "name": "PayPal", "iban": "",
+                          "zweck": f"Gebühr zu PayPal {nummer}"})  # fmt: skip
+    return liste
+
+
+def _paypal_abrufen(auftrag: Auftrag, d: dict) -> dict:
+    """Umsätze ab einem Tag in Abschnitten von höchstens 31 Tagen, dazu der Kontostand."""
+    token = _paypal_token(auftrag, d)
+    von, heute = dt.datetime.strptime(d["ab"], "%Y%m%d").date(), dt.date.today()
+    zeilen: list = []
+    while von <= heute:
+        bis = min(von + dt.timedelta(days=PAYPAL_TAGE - 1), heute)
+        auftrag.melden(f"Hole Umsätze vom {von:%d.%m.%Y} bis {bis:%d.%m.%Y} …")
+        seite, seiten = 1, 1
+        while seite <= seiten:
+            auftrag.pruefen()
+            frage = urllib.parse.urlencode({
+                "start_date": _paypal_zeit(von), "end_date": _paypal_zeit(bis + dt.timedelta(1)),
+                "fields": "transaction_info,payer_info", "page_size": 500, "page": seite,
+            })  # fmt: skip
+            antwort = _paypal_anfrage(d, f"/v1/reporting/transactions?{frage}", token)
+            zeilen += antwort.get("transaction_details") or []
+            seiten = min(int(antwort.get("total_pages") or 1), 200)
+            seite += 1
+        von = bis + dt.timedelta(days=1)
+    umsaetze = paypal_umsaetze(zeilen)
+    auftrag.melden(f"{len(umsaetze)} Umsätze von PayPal erhalten.")
+    salden = {}
+    try:
+        antwort = _paypal_anfrage(d, "/v1/reporting/balances?currency_code=EUR", token)
+        stand = (antwort.get("balances") or [{}])[0].get("total_balance", {}).get("value")
+        if stand:
+            salden[d["konten"][0]] = {"datum": f"{heute:%d.%m.%Y}", "betrag": str(stand)}
+    except Hinweis:
+        auftrag.melden("Kontostand von PayPal nicht erhalten.")
+    return {"umsaetze": {d["konten"][0]: umsaetze}, "salden": salden}
+
+
 def _paypal(auftrag: Auftrag, d: dict) -> dict:
-    """PayPal-Zugang anlegen: API-Zugangsdaten verschlüsselt (mit dem Schlüssel, den bintafeln
-    mitschickt) bei AqPaypal ablegen und das PayPal-Konto nennen."""
+    """PayPal-Zugang verbinden = Verbindung testen: anmelden und prüfen, ob die App die Umsätze
+    lesen darf. Gespeichert wird hier nichts; ein alter Ordner dieses Zugangs wird entfernt."""
     shutil.rmtree(auftrag.ordner, ignore_errors=True)
-    auftrag.ordner.mkdir(parents=True, mode=0o700)
-    auftrag.melden("Lege den PayPal-Zugang an …")
-    _befehl(auftrag, "paypal", "adduser", "-u", PAYPAL_NUTZER, "-N", "bintafeln",
-            "-U", d["api_benutzer"], "-P", d["api_passwort"], "-S", d["signatur"],
-            kennwort=d["pin"])  # fmt: skip
-    _zugangsnummer(auftrag, "paypal")
-    konten = konten_lesen(_befehl(auftrag, "cli", "listaccs", "-T", KONTO_VORLAGE))
-    if not konten:
-        raise Hinweis("AqBanking hat kein PayPal-Konto angelegt.")
-    return {"konten": konten[:1]}
+    auftrag.melden("Melde mich bei PayPal an …")
+    token = _paypal_token(auftrag, d)
+    auftrag.melden("Anmeldung bestätigt. Prüfe, ob die Umsätze lesbar sind …")
+    heute = dt.date.today()
+    frage = urllib.parse.urlencode({
+        "start_date": _paypal_zeit(heute - dt.timedelta(days=1)),
+        "end_date": _paypal_zeit(heute + dt.timedelta(days=1)),
+        "fields": "transaction_info", "page_size": 1,
+    })  # fmt: skip
+    _paypal_anfrage(d, f"/v1/reporting/transactions?{frage}", token)
+    auftrag.melden("PayPal erlaubt den Abruf der Umsätze.")
+    return {"konten": [{"id": PAYPAL_KONTO, "blz": "PAYPAL", "nummer": "PayPal", "iban": "",
+                        "art": "paypal"}]}  # fmt: skip
 
 
 def _konten(auftrag: Auftrag, d: dict) -> dict:
@@ -394,13 +519,14 @@ def _saldo(auftrag: Auftrag, konto: str, ordner: Path, pinfile: Path) -> dict | 
 
 def _abrufen(auftrag: Auftrag, d: dict) -> dict:
     """Holt die Umsätze der gewählten Konten ab einem Tag."""
-    paypal = bool(d.get("paypal"))
-    _zugangsnummer(auftrag, "paypal" if paypal else "tool")
+    if d.get("paypal"):
+        return _paypal_abrufen(auftrag, d)
+    _zugangsnummer(auftrag)
     bekannt = {
         k["id"] for k in konten_lesen(_befehl(auftrag, "cli", "listaccs", "-T", KONTO_VORLAGE))
     }
     umsaetze, salden = {}, {}
-    pinfile = _paypal_pinfile(auftrag, d["pin"]) if paypal else _pinfile(auftrag, d["pin"])
+    pinfile = _pinfile(auftrag, d["pin"])
     ordner = Path(tempfile.mkdtemp(prefix="bank-"))
     try:
         for konto in d["konten"]:
@@ -491,12 +617,22 @@ PFLICHT = {
     "einrichten": ("blz", "adresse", "anmeldename", "pin"),
     "konten": ("verfahren", "pin"),
     "abrufen": ("konten", "ab", "pin"),
-    "paypal": ("api_benutzer", "api_passwort", "signatur", "pin"),
+    "paypal": ("client_id", "umgebung", "pin"),
     "lastschriften": ("konto", "posten", "glaeubiger", "faellig", "name", "pin"),
 }
-# API-Zugangsdaten von PayPal: Benutzername wie „name_api1.example.org“, Passwort und Signatur aus
-# Buchstaben, Ziffern und wenigen Zeichen; nie etwas, das wie eine Option aussieht
-API_ANGABE = re.compile(r"[A-Za-z0-9_.@+][A-Za-z0-9_.@+=/-]{0,199}")
+# Client-ID und Secret von PayPal: Buchstaben, Ziffern, Binde- und Unterstrich
+API_ANGABE = re.compile(r"[A-Za-z0-9_-]{10,200}")
+
+
+def _paypal_pruefen(d: dict) -> str:
+    if d.get("umgebung") not in PAYPAL_ADRESSEN:
+        return "Bitte „Live“ oder „Sandbox“ wählen."
+    if not all(isinstance(d.get(f), str) and API_ANGABE.fullmatch(d[f])
+               for f in ("client_id", "pin")):  # fmt: skip
+        return "Client-ID oder Secret von PayPal sind ungültig."
+    return ""
+
+
 # Was in eine Lastschrift darf: nur SEPA-Zeichen, keine Anführungszeichen oder Semikolons (die
 # Datei für AqBanking ist eine CSV mit „;“ und „"“)
 SEPA_TEXT = re.compile(r"[A-Za-z0-9+?/\-:().,' ]*")
@@ -552,11 +688,10 @@ def _pruefen(art: str, d: dict) -> str:
             return "Der Anmeldename ist ungültig."
         if d.get("kunde") and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", str(d["kunde"])):
             return "Die Kundennummer ist ungültig."
-    if art == "paypal" and not all(
-        isinstance(d[f], str) and API_ANGABE.fullmatch(d[f])
-        for f in ("api_benutzer", "api_passwort", "signatur")
-    ):
-        return "Die API-Zugangsdaten von PayPal sind ungültig."
+    if art == "paypal" or (art == "abrufen" and d.get("paypal")):
+        fehler = _paypal_pruefen(d)
+        if fehler:
+            return fehler
     if art == "konten" and not re.fullmatch(r"\d{1,6}", str(d["verfahren"])):
         return "Das TAN-Verfahren ist ungültig."
     if art == "abrufen":
