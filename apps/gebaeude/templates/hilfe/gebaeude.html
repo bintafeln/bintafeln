@@ -32,14 +32,22 @@
     erzeugen</strong>. Er wird nur einmal gezeigt; bintafeln speichert nur einen Prüfwert.</li>
   <li>Die Konfiguration für Home Assistant dort herunterladen, in die <code>configuration.yaml</code> einfügen und
     den Schlüssel in die <code>secrets.yaml</code> eintragen.</li>
-  <li>In der Konfiguration die Kennungen der Geräte eintragen, die bintafeln sehen soll, und Home Assistant neu
-    starten.</li>
+  <li>In der Konfiguration unter <code>geraete</code> die Kennungen der Geräte eintragen, die bintafeln sehen soll,
+    und Home Assistant neu starten. Steht in der <code>configuration.yaml</code> schon ein Abschnitt
+    <code>automation:</code> oder <code>rest_command:</code>, steht im Kopf der Konfiguration, wie man sie dann
+    einfügt.</li>
   <li>Die gemeldeten Geräte erscheinen in der Liste. Je Gerät Namen, Art und Raum eintragen, „Auf der Seite zeigen“
     anhaken und nur dort „schaltbar“, wo geschaltet werden soll.</li>
 </ol>
 <ul>
   <li><strong>Sicherheit:</strong> Geschaltet wird nur, was als schaltbar angehakt ist, und nur An, Aus und die
     Solltemperatur zwischen 5 und 30 °C. Mit „Schlüssel sperren“ ist die Verbindung sofort getrennt.</li>
+  <li><strong>Home Assistant prüft selbst:</strong> Es führt nur Aufträge für Geräte aus, die in der Liste
+    <code>geraete</code> stehen, und nur An, Aus und die Solltemperatur – auch wenn bintafeln etwas anderes schicken
+    würde. Ein Gerät, das nicht in der Liste steht, kann von bintafeln aus also nie geschaltet werden.</li>
+  <li><strong>Konfiguration von früher:</strong> Wer Home Assistant vor dieser Fassung verbunden hat, lädt die
+    Konfiguration bitte neu herunter und ersetzt die alte. Erst damit prüft Home Assistant die Aufträge selbst; die
+    eigene Geräteliste dabei in die neue Liste <code>geraete</code> übernehmen.</li>
   <li><strong>Keine Verbindung:</strong> Meldet sich Home Assistant länger als fünf Minuten nicht, steht das oben auf
     der Seite; die Werte sind dann der letzte bekannte Stand. Ein Schaltauftrag, der zehn Minuten nicht abgeholt
     wird, verfällt.</li>

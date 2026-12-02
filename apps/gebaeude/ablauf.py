@@ -24,6 +24,22 @@ AKTIONEN = {
     Geraet.Art.HEIZUNG: ("waermer", "kaelter", "an", "aus"),
     Geraet.Art.LICHT: ("an", "aus"),
 }
+# Was Home Assistant ausführen darf: je Bereich der Kennung (der Teil vor dem Punkt) die Dienste.
+# Daraus entsteht die Schutzbedingung in der Konfiguration für Home Assistant – es prüft jeden
+# Auftrag selbst und führt nichts anderes aus. Wer in ``schalten()`` einen neuen Dienst erzeugt,
+# trägt ihn hier ein (ein Test prüft das) und sagt den Tafeln, dass sie die Konfiguration neu
+# herunterladen müssen.
+_AN_AUS = ("homeassistant.turn_on", "homeassistant.turn_off")
+DIENSTE = {
+    "climate": (*_AN_AUS, "climate.turn_on", "climate.turn_off", "climate.set_temperature"),
+    "light": (*_AN_AUS, "light.turn_on", "light.turn_off"),
+    "switch": (*_AN_AUS, "switch.turn_on", "switch.turn_off"),
+}
+
+
+def dienste_text() -> str:
+    """``DIENSTE`` so, wie die Vorlagensprache von Home Assistant sie liest: {'bereich': [...]}."""
+    return repr({bereich: list(dienste) for bereich, dienste in DIENSTE.items()})
 
 
 class GebaeudeFehler(ValueError):
