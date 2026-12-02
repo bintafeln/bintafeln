@@ -106,7 +106,6 @@ def einrichten(request):
         "neuer_schluessel": request.session.pop(SITZUNG, ""),
         "adresse": request.build_absolute_uri(reverse("gebaeude:melden")),
         "kopf": SCHLUESSEL_KOPF,
-        "erlaubt": mark_safe(ablauf.dienste_text()),  # noqa: S308 – feste Werte aus dem Code
         "kennungen": list(Geraet.objects.values_list("kennung", flat=True)[:50]),
     })  # fmt: skip
 
