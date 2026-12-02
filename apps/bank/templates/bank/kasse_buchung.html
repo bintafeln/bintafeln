@@ -22,6 +22,7 @@
       <form method="post" action="{% url 'bank:beleg_weg' b.pk %}" class="inline" onsubmit="return confirm('Diesen Beleg in den Papierkorb legen?')">{% csrf_token %}<button type="submit" class="link leise">entfernen</button></form></li>
   {% endfor %}</ul>
   {% else %}<p class="leise">Noch kein Beleg. Oben unter „Beleg“ ein Foto oder PDF wählen und speichern.</p>{% endif %}
+  {% if doch_offen %}{% include "bank/_doch_offen.html" with u=umsatz %}{% endif %}
   {% endif %}
 </section>
 {% endblock %}
