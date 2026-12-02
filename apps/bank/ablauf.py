@@ -350,6 +350,9 @@ def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> t
             from apps.bank import gebuehren
 
             gebuehren.zuordnen(konto)
+            from apps.bank import ausgleich
+
+            ausgleich.zuordnen(konto)
     return neu, doppelt
 
 
@@ -497,4 +500,9 @@ def bearbeiten(umsatz: Umsatz, stand: str, wer: str) -> None:
     if uebernommen or stand not in (Umsatz.Stand.OFFEN, Umsatz.Stand.UEBERGANGEN):
         raise BankFehler("Dieser Umsatz lässt sich so nicht ändern.")
     umsatz.stand, umsatz.bearbeitet_von, umsatz.bearbeitet_am = stand, wer[:150], timezone.now()
-    umsatz.save(update_fields=["stand", "bearbeitet_von", "bearbeitet_am"])
+    if stand == Umsatz.Stand.OFFEN and umsatz.ausgleich:
+        # von bintafeln als Gegenbuchung einer eigenen Zahlung aussortiert – von Hand zurückgeholt
+        umsatz.ausgleich = umsatz.umbuchung = False
+    umsatz.save(
+        update_fields=["stand", "bearbeitet_von", "bearbeitet_am", "ausgleich", "umbuchung"]
+    )
