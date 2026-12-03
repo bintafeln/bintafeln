@@ -773,7 +773,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Beim Übernehmen trägt `spenden.email_eintragen()` sie beim Spender ein, wenn dort keine steht –
   nie überschreiben, nie aus dem Verwendungszweck.
   PayPal-Eingänge erkennen (ADR 0215): ohne IBAN sagt die E-Mail-Adresse, wer es ist
-  (`pruefen_eindeutig()`, Adressbuch oder frühere Zuordnung); Spende ist es weiter nur mit „Spende“
+  (`pruefen_eindeutig()`, Adressbuch oder frühere Zuordnung); fehlt auch sie, die früheren
+  Zuordnungen unter genau diesem Namen (`frueher_unter_namen()`, nur ohne IBAN, nur bei genau einer
+  Adresse – die ist auf der Seite „Als Spende“ auch vorgewählt, `vorwahl`); Spende ist es weiter nur mit „Spende“
   im Zweck oder früherer Spende. Gegenbuchungen zu eigenen Zahlungen nimmt `apps/bank/ausgleich.py`
   nach jedem Abruf aus den offenen (`Umsatz.ausgleich` + `umbuchung`, nie bei „Spende“ im Zweck,
   nie nach einer Entscheidung von Hand). Die Abbuchung dafür auf dem Bankkonto kennzeichnet

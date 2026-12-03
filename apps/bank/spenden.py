@@ -145,6 +145,19 @@ def nach_paar(text: str, grenze: int = 10) -> list[Adresse]:
     return list(_mit_namen(Adresse.objects.filter(art=Adresse.Art.PERSON)).filter(treffer)[:grenze])
 
 
+def frueher_unter_namen(umsatz: Umsatz) -> set[int]:
+    """Zahlungsdienst ohne IBAN (PayPal): die Adressen, denen frühere Eingänge unter genau diesem
+    Namen zugeordnet wurden. So lernt bintafeln die Zahler auch dort, wo weder IBAN noch
+    E-Mail-Adresse mitkommen – ist es immer dieselbe Adresse, steht fest, wer es ist."""
+    name = (umsatz.name or "").strip()
+    if umsatz.iban or len(name) < 3:
+        return set()
+    return set(
+        Umsatz.objects.filter(iban="", name__iexact=name, spende__isnull=False)
+        .exclude(pk=umsatz.pk).values_list("spende__adresse", flat=True)
+    )  # fmt: skip
+
+
 def vorschlaege(umsatz: Umsatz) -> list[Adresse]:
     """Wer es sein könnte, das Sicherste zuerst: wessen IBAN im Adressbuch steht, wem frühere
     Umsätze von derselben IBAN zugeordnet wurden, dann Adressen mit passendem Namen (bei einer PLZ
@@ -165,6 +178,20 @@ def vorschlaege(umsatz: Umsatz) -> list[Adresse]:
                     .exclude(pk=umsatz.pk).select_related("spende__adresse")[:20])  # fmt: skip
         for u in fruehere:
             dazu(u.spende.adresse, "frühere Spende von diesem Konto")
+    email = email_im_text(umsatz.email)
+    if email and not iban:
+        for a in Adresse.objects.filter(email__iexact=email)[:10]:
+            dazu(a, "gleiche E-Mail-Adresse im Adressbuch")
+        fruehere = (Umsatz.objects.filter(email__iexact=email, spende__isnull=False)
+                    .exclude(pk=umsatz.pk).select_related("spende__adresse")[:20])  # fmt: skip
+        for u in fruehere:
+            dazu(u.spende.adresse, "frühere Spende mit dieser E-Mail-Adresse")
+    for a in Adresse.objects.filter(pk__in=frueher_unter_namen(umsatz)):
+        dazu(a, "frühere Spende unter diesem Namen")
+    # Stand bisher genau eine Adresse fest (Konto, E-Mail-Adresse, frühere Zuordnung), ist sie
+    # vorgewählt – auch wenn weiter unten noch Adressen stehen, auf die nur der Name passt
+    if len(gefunden) == 1:
+        next(iter(gefunden.values())).vorwahl = True
     plz = (anschrift_im_zweck(umsatz.zweck) or {}).get("plz")
     namen = nach_namen(umsatz.name)
     for a in sorted(namen, key=lambda a: a.plz != plz) if plz else namen:
@@ -569,6 +596,15 @@ def pruefen_eindeutig(umsatz: Umsatz) -> Pruefung:
                                   f"oder sie steht bei mehreren im Adressbuch: "
                                   f"{_namen_liste(adressen)}")  # fmt: skip
         adresse = Adresse.objects.get(pk=adressen.pop()) if adressen else None
+    unter_namen = False
+    if adresse is None and not iban:
+        # weder IBAN noch E-Mail-Adresse helfen: frühere Zuordnungen unter genau diesem Namen
+        adressen = frueher_unter_namen(umsatz)
+        if len(adressen) > 1:
+            return Pruefung(grund="Eingänge unter diesem Namen wurden schon mehreren Adressen "
+                                  f"zugeordnet: {_namen_liste(adressen)}")  # fmt: skip
+        if adressen:
+            adresse, unter_namen = Adresse.objects.get(pk=adressen.pop()), True
     if adresse is None:
         namen = nach_namen(umsatz.name, 2) or nach_paar(umsatz.name, 2)
         if not namen:
@@ -600,6 +636,13 @@ def pruefen_eindeutig(umsatz: Umsatz) -> Pruefung:
     ):  # fmt: skip
         return Pruefung(grund="Bei dieser E-Mail-Adresse wurde schon einmal „keine Spende“ "
                               "gewählt")  # fmt: skip
+    if (
+        not wort
+        and unter_namen
+        and Umsatz.objects.filter(iban="", name__iexact=umsatz.name.strip(),
+                                  stand=Umsatz.Stand.UEBERGANGEN, umbuchung=False).exists()
+    ):  # fmt: skip
+        return Pruefung(grund="Unter diesem Namen wurde schon einmal „keine Spende“ gewählt")
     if anschrift_weicht_ab(adresse, im_zweck):
         dort = anzeigen(adresse).anschrift or "dort ohne Anschrift"
         return Pruefung(grund=f"Die Anschrift im Verwendungszweck weicht vom Adressbuch ab "
