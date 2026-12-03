@@ -165,7 +165,7 @@ def test_hilfe_bild_notizen_liste(angemeldet, admin, muster):
               Marke(seite.locator("form.filter-kompakt"), "rahmen", 1),
               Marke(erste, nummer=2, von="links", laenge=30),
               Marke(seite.locator("[data-notizen-loeschen]"), "rahmen", 3),
-              Marke(seite.locator(".listen-werkzeuge summary"), "rahmen", 4))  # fmt: skip
+              Marke(seite.locator(".listen-werkzeuge > summary"), "rahmen", 4))  # fmt: skip
     vorher = Notiz.objects.count()
     seite.once("dialog", lambda d: d.accept())
     seite.locator("[data-notizen-loeschen]").click()
@@ -221,7 +221,7 @@ def test_hilfe_bild_anmerkungen_liste(angemeldet, admin, muster):
               Marke(seite.locator("form.filter-kompakt"), "rahmen", 1),
               Marke(erste, nummer=2, von="links", laenge=30),
               Marke(seite.locator("[data-anmerkungen-loeschen]"), "rahmen", 3),
-              Marke(seite.locator(".listen-werkzeuge summary"), "rahmen", 4))  # fmt: skip
+              Marke(seite.locator(".listen-werkzeuge > summary"), "rahmen", 4))  # fmt: skip
     seite.once("dialog", lambda d: d.accept())
     seite.locator("[data-anmerkungen-loeschen]").click()
     expect(seite.get_by_text("1 Anmerkung in den Papierkorb gelegt.")).to_be_visible()
