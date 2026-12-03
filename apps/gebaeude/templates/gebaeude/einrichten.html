@@ -63,6 +63,16 @@
   {% else %}
   <p>Noch kein Gerät gemeldet. Sobald Home Assistant sich mit dem Schlüssel meldet, erscheinen die Geräte hier.</p>
   {% endif %}
+  <h2 id="batteriewarnung">Batteriewarnung</h2>
+  <p class="hinweis">Liegt eine Batterie auf der Seite „Batterien“ unter der Grenze oder liefert sie danach keinen Wert mehr, bekommen alle mit dem Recht „Batteriewarnungen bekommen“ eine Eule in die Kopfzeile. Nach „Gelesen“ ist so viele Tage Ruhe, wie unten steht; liegt die Batterie dann noch darunter, kommt die Eule wieder.</p>
+  <form method="post" data-autosave>
+    {% csrf_token %}
+    <input type="hidden" name="batteriewarnung" value="1">
+    <div class="formular-raster">
+    {% for feld in warnung %}{% include "includes/feld.html" with feld=feld %}{% endfor %}
+    </div>
+    <button type="submit" class="knopf">Speichern</button>
+  </form>
   <h2 id="tuerfreigabe">Türfreigabe per Anruf</h2>
   <p class="hinweis">Nur wenn Home Assistant eine Türfreigabe hat, die bei einem Anruf von einer gespeicherten Rufnummer öffnet: Hier wird zugeordnet, welches gemeldete Gerät welche Aufgabe hat. Sind die ersten fünf zugeordnet, gibt es die Seite „Gebäude → Einstellungen → Rufnummern der Türfreigabe“. Die Geräte müssen in Home Assistant in der Liste <code>geraete</code> stehen; „Zeigen“ und „Schaltbar“ brauchen sie nicht.</p>
   <form method="post" data-autosave>

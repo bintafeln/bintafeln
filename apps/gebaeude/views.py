@@ -12,7 +12,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from apps.gebaeude import ablauf
-from apps.gebaeude.forms import GeraetFormSet, TuerfreigabeForm
+from apps.gebaeude.forms import BatterieWarnungForm, GeraetFormSet, TuerfreigabeForm
 from apps.gebaeude.models import GebaeudeEinstellungen, Geraet
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
@@ -28,12 +28,36 @@ def batterien(request):
     """Ladestand der Batterien, je Raum als Kacheln mit Balken."""
     kontext = {
         "gruppen": ablauf.batterien(),
+        "warnungen": ablauf.batterie_warnungen(),
+        "grenze": GebaeudeEinstellungen.laden().warnen_unter,
         "verbunden": ablauf.verbunden(),
         "kontakt": GebaeudeEinstellungen.laden().letzter_kontakt,
         "darf": _rechte(request.user),
     }
     vorlage = "gebaeude/_batterien.html" if request.headers.get("HX-Request") else None
     return render(request, vorlage or "gebaeude/batterien.html", kontext)
+
+
+@never_cache
+@rollen.recht_erforderlich("gebaeude.batterie_warnung")
+def batterie_eule(request):
+    """Die Eule der Batteriewarnung in der Kopfzeile (ADR 0219); fragt jede Minute nach."""
+    e = GebaeudeEinstellungen.laden()
+    return render(request, "gebaeude/_batterie_eule.html", {
+        "warnungen": ablauf.batterie_warnungen(request.user),
+        "grenze": e.warnen_unter, "tage": e.erinnern_nach,
+    })  # fmt: skip
+
+
+@require_POST
+@rollen.recht_erforderlich("gebaeude.batterie_warnung")
+def batterie_gelesen(request):
+    """„Gelesen“: Ruhe für die gezeigten Warnungen, bis die eingestellten Tage um sind."""
+    ablauf.batterie_gelesen(request.user, request.POST.getlist("warnung"))
+    if request.headers.get("HX-Request"):
+        return batterie_eule(request)
+    return redirect("gebaeude:batterien" if rollen.hat_recht(request.user, "gebaeude.sehen")
+                    else "core:start")  # fmt: skip
 
 
 @require_POST
@@ -135,9 +159,19 @@ def einrichten(request):
     if request.method == "POST" and "schluessel" in request.POST:
         return _schluessel(request)
     e = GebaeudeEinstellungen.laden()
+    warnung_post = request.method == "POST" and "batteriewarnung" in request.POST
+    warnung = BatterieWarnungForm(request.POST if warnung_post else None, instance=e,
+                                  prefix="warnung")  # fmt: skip
     tuer_post = request.method == "POST" and "tuerfreigabe" in request.POST
     tuer = TuerfreigabeForm(request.POST if tuer_post else None, instance=e, prefix="tuer")
-    if tuer_post:
+    if warnung_post:
+        if warnung.is_valid():
+            warnung.save()
+            ablauf.batterien_pruefen()
+            messages.success(request, "Gespeichert.")
+            return redirect(reverse("gebaeude:einrichten") + "#batteriewarnung")
+        formset = GeraetFormSet(queryset=Geraet.objects.all())
+    elif tuer_post:
         if tuer.is_valid():
             tuer.save()
             messages.success(request, "Gespeichert.")
@@ -151,7 +185,7 @@ def einrichten(request):
             return redirect("gebaeude:einrichten")
     return render(request, "gebaeude/einrichten.html", {
         "formset": formset, "e": e, "verbunden": ablauf.verbunden(),
-        "tuer": tuer, "tuer_eingerichtet": ablauf.tuer_eingerichtet(),
+        "tuer": tuer, "warnung": warnung, "tuer_eingerichtet": ablauf.tuer_eingerichtet(),
         "neuer_schluessel": request.session.pop(SITZUNG, ""),
         "adresse": request.build_absolute_uri(reverse("gebaeude:melden")),
         "kopf": SCHLUESSEL_KOPF,

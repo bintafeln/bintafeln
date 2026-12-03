@@ -1,0 +1,1 @@
+{% if "gebaeude.batterie_warnung" in rechte %}{# Batteriewarnung (ADR 0219): lädt die Eule nach, wenn eine Batterie zu schwach ist #}<span id="batterie-eule" hidden hx-get="{% url 'gebaeude:batterie_eule' %}" hx-trigger="load" hx-swap="outerHTML"></span>{% endif %}

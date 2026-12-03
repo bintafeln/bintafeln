@@ -1,0 +1,17 @@
+{# Batteriewarnung (ADR 0219): fragt jede Minute nach, solange der Brief nicht offen ist; bleibt, bis „Gelesen“ bestätigt ist #}
+<span id="batterie-eule" class="batterie-eule" hx-get="{% url 'gebaeude:batterie_eule' %}" hx-trigger="every 60s [!this.querySelector('details[open]')]" hx-swap="outerHTML"{% if not warnungen %} hidden{% endif %}>{% if warnungen %}
+<details class="batterie-eule-klappe">
+  <summary class="eulen-landeplatz" title="Batteriewarnung" aria-label="{{ warnungen|length }} Batteriewarnung{{ warnungen|length|pluralize:'en' }}">{% include "kunden/_eule.html" %}<span class="eulen-zahl">{{ warnungen|length }}</span></summary>
+  <div class="batterie-eule-brief">
+    <h2>{% include "kunden/_eule.html" %} Batterie{{ warnungen|length|pluralize:"n" }} prüfen</h2>
+    <ul class="batterie-eule-liste">{% for w in warnungen %}
+      <li><strong>{{ w.geraet.name }}</strong>{% if w.geraet.raum %} ({{ w.geraet.raum }}){% endif %}: {% if w.stumm %}war unter {{ grenze }} % und liefert jetzt keinen Wert mehr – bitte kontrollieren{% else %}nur noch {{ w.prozent }} %{% endif %}</li>
+    {% endfor %}</ul>
+    <form method="post" action="{% url 'gebaeude:batterie_gelesen' %}" hx-post="{% url 'gebaeude:batterie_gelesen' %}" hx-target="#batterie-eule" hx-swap="outerHTML" class="aktionen">{% csrf_token %}
+      {% for w in warnungen %}<input type="hidden" name="warnung" value="{{ w.schluessel }}">{% endfor %}
+      <button type="submit" class="knopf">✓ Gelesen</button>
+      {% if "gebaeude.sehen" in rechte %}<a class="knopf knopf-zweitrangig" href="{% url 'gebaeude:batterien' %}">Zu den Batterien</a>{% endif %}
+    </form>
+    <p class="hinweis">Nach „Gelesen“ erinnert die Eule nach {{ tage }} Tag{{ tage|pluralize:"en" }} erneut, solange die Batterie zu schwach ist.</p>
+  </div>
+</details>{% endif %}</span>

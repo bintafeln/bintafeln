@@ -104,6 +104,14 @@ MODUL = Modul(
             "Schaltvorgang steht mit Namen im Änderungsprotokoll. Zusätzlich zum Sehen.",
         ),
         (
+            "gebaeude.batterie_warnung",
+            "Batteriewarnungen bekommen",
+            "Liegt eine Batterie unter der eingestellten Grenze oder meldet sie danach keinen "
+            "Wert mehr, kommt eine Eule in die Kopfzeile, bis man „Gelesen“ bestätigt. "
+            "Danach erinnert sie nach den eingestellten Tagen erneut, solange die Batterie zu "
+            "schwach ist. Wer Nachrichten aufs Handy eingeschaltet hat, bekommt sie auch dort.",
+        ),
+        (
             "gebaeude.einrichten",
             "Home Assistant verbinden und Geräte einrichten",
             "Schlüssel erzeugen und sperren, Geräte benennen, zeigen und zum Schalten freigeben. "
@@ -115,12 +123,18 @@ MODUL = Modul(
         (
             "gebaeude",
             "Gebäude: Heizung, Fenster, Licht (Home Assistant)",
-            ("gebaeude.fenster", "gebaeude.sehen", "gebaeude.einrichten"),
+            (
+                "gebaeude.fenster",
+                "gebaeude.sehen",
+                "gebaeude.batterie_warnung",
+                "gebaeude.einrichten",
+            ),
         ),
     ),  # fmt: skip
     menue=menue,
     startseite=startseite,
     fristen=fristen,
     anleitung=anleitung,
-    sicherung_ausgenommen=("gebaeude.auftrag",),
+    kopfzeile="gebaeude/_batterie_eule_platz.html",
+    sicherung_ausgenommen=("gebaeude.auftrag", "gebaeude.batterieruhe", "gebaeude.batteriepush"),
 )
