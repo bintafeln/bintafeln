@@ -7,7 +7,6 @@ from django import forms
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
@@ -16,7 +15,7 @@ from django.views.decorators.http import require_POST
 from apps.core.auswahl import NACHRICHT_ANLIEGEN, NACHRICHT_ANLIEGEN_WAEHLBAR
 from apps.konten import rollen
 from apps.kunden import an_stelle, an_verwaltung
-from apps.kunden.models import Ausweisdruck, Haushalt, Nachricht, StellenNachricht
+from apps.kunden.models import Ausweisdruck, Haushalt, Nachricht
 
 
 def _stelle(request):
@@ -53,22 +52,19 @@ class VerwaltungForm(forms.Form):
                            widget=forms.Textarea(attrs={"rows": 6}))  # fmt: skip
 
 
-ALLGEMEIN = "allgemein"  # Reiter für Nachrichten ohne Kunden (ADR 0140)
+ALLGEMEIN = "allgemein"  # früherer Reiter „ohne Kunde“: steht jetzt im Posteingang (ADR 0216)
 
 
 def offene() -> int:
-    zu_kunden = Nachricht.objects.filter(erledigt_am__isnull=True).count()
-    return zu_kunden + an_verwaltung.offene_anzahl()
+    """Offene Nachrichten zu Kunden (die ohne Kunden zählt der Posteingang)."""
+    return Nachricht.objects.filter(erledigt_am__isnull=True).count()
 
 
 def offene_je_anliegen() -> list[tuple[str, str, int]]:
-    """(Schlüssel, Bezeichnung, Anzahl) der offenen Nachrichten, für die Startseite."""
+    """(Schlüssel, Bezeichnung, Anzahl) der offenen Nachrichten zu Kunden, für die Startseite."""
     zahlen = Counter(Nachricht.objects.filter(erledigt_am__isnull=True)
                      .values_list("anliegen", flat=True))  # fmt: skip
-    allgemein = an_verwaltung.offene_anzahl()
-    return ([(ALLGEMEIN, "ohne Kunde", allgemein)] if allgemein else []) + [
-        (k, name, zahlen[k]) for k, name in NACHRICHT_ANLIEGEN if zahlen[k]
-    ]
+    return [(k, name, zahlen[k]) for k, name in NACHRICHT_ANLIEGEN if zahlen[k]]
 
 
 @never_cache
@@ -104,16 +100,8 @@ def antwort_gelesen(request, pk):
 @never_cache
 @rollen.recht_erforderlich("kunden.nachrichten")
 def liste(request):
-    if request.method == "POST" and "stellen_nachricht" in request.POST:
-        pk = request.POST["stellen_nachricht"]
-        n = get_object_or_404(StellenNachricht, pk=int(pk) if pk.isdigit() else 0)
-        if antwort := request.POST.get("antwort", "").strip():
-            an_verwaltung.antworten(n, antwort, request.user)
-            messages.success(request, "Antwort an " + (n.stelle.name if n.stelle else
-                             "die Ausgabestelle") + " gesendet, Nachricht erledigt.")  # fmt: skip
-        else:
-            an_verwaltung.umschalten(n, request.user)
-        return redirect(f"{reverse('kunden:nachrichten')}?anliegen={ALLGEMEIN}")
+    if request.GET.get("anliegen") == ALLGEMEIN:  # alte Links aus Mails
+        return redirect("kunden:post_eingang")
     if request.method == "POST":
         n = get_object_or_404(Nachricht, pk=request.POST.get("nachricht") or 0)
         if antwort := request.POST.get("antwort", "").strip():
@@ -136,10 +124,6 @@ def liste(request):
     # nur Anliegen mit offenen Nachrichten als Reiter (und das gewählte), mit Zahl
     reiter = [(k, name, zahlen[k]) for k, name in NACHRICHT_ANLIEGEN_WAEHLBAR
               if zahlen[k] or k == anliegen]  # fmt: skip
-    allgemein = StellenNachricht.objects.select_related("stelle")
-    allgemein_offen = list(allgemein.filter(erledigt_am__isnull=True))
-    if allgemein_offen or anliegen == ALLGEMEIN:
-        reiter.insert(0, (ALLGEMEIN, "ohne Kunde", len(allgemein_offen)))
     if anliegen in dict(NACHRICHT_ANLIEGEN):
         alle = alle.filter(anliegen=anliegen)
     darf_drucken = rollen.hat_recht(request.user, "kunden.ausweis")
@@ -150,10 +134,7 @@ def liste(request):
     return render(request, "kunden/nachrichten.html", {
         "offen": alle.filter(erledigt_am__isnull=True),
         "erledigt": list(alle.filter(erledigt_am__isnull=False).order_by("-erledigt_am")[:100]),
-        "offen_gesamt": sum(zahlen.values()) + len(allgemein_offen),
-        "allgemein": ALLGEMEIN, "allgemein_offen": allgemein_offen,
-        "allgemein_erledigt": list(allgemein.filter(erledigt_am__isnull=False)
-                                   .order_by("-erledigt_am")[:100]),
+        "offen_gesamt": sum(zahlen.values()),
         "tage": Nachricht.AUFBEWAHREN_TAGE,
         "anliegen": anliegen, "anliegen_liste": reiter,
         "darf_verlaengern": rollen.hat_recht(request.user, "kunden.bearbeiten"),

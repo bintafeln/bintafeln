@@ -73,9 +73,11 @@ def start(request):
 
         kontext["wechsel_offen"] = Wechselwunsch.objects.filter(status="offen").count()
     if rollen.hat_recht(request.user, "kunden.nachrichten"):
+        from apps.kunden import an_verwaltung
         from apps.kunden.views_nachrichten import offene_je_anliegen
 
         kontext["nachrichten_offen"] = offene_je_anliegen()
+        kontext["post_offen"] = an_verwaltung.offene_anzahl()
         kontext["darf_verlaengern"] = rollen.hat_recht(request.user, "kunden.bearbeiten")
     if rollen.hat_recht(request.user, "einlass.nutzen"):
         from apps.ausgabe.stelle import aktuelle

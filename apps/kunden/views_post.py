@@ -1,5 +1,5 @@
 """Post der Verwaltung an die Ausgabestellen (ADR 0142): schreiben, Postfach, Eule in der
-Kopfzeile."""
+Kopfzeile; Antworten der Ausgabestellen und Posteingang der Verwaltung (ADR 0216)."""
 
 from urllib.parse import urlsplit
 
@@ -13,8 +13,8 @@ from django.views.decorators.http import require_POST
 
 from apps.core.forms import Mehrfachauswahl
 from apps.konten import rollen
-from apps.kunden import eulenpost
-from apps.kunden.models import Ausgabestelle, PostEmpfang, Rundschreiben
+from apps.kunden import an_verwaltung, eulenpost
+from apps.kunden.models import Ausgabestelle, PostEmpfang, Rundschreiben, StellenNachricht
 
 
 def _stelle(request):
@@ -74,8 +74,47 @@ def loeschen(request, pk):
 @rollen.recht_erforderlich("einlass.nutzen")
 def postfach(request):
     stelle = _stelle(request)
-    return render(request, "kunden/postfach.html",
-                  {"stelle": stelle, "post": eulenpost.postfach(stelle)})  # fmt: skip
+    return render(request, "kunden/postfach.html", {
+        "stelle": stelle, "post": eulenpost.postfach(stelle),
+        "antworten_auf": request.GET.get("antworten", ""),  # aus dem Hinweis der Eule
+    })  # fmt: skip
+
+
+@require_POST
+@rollen.recht_erforderlich("einlass.nutzen")
+def antworten(request, pk):
+    """Die Ausgabestelle antwortet auf eine Post der Verwaltung (ADR 0216)."""
+    empfang = get_object_or_404(PostEmpfang.objects.filter(stelle=_stelle(request))
+                                .select_related("rundschreiben", "stelle"), pk=pk)  # fmt: skip
+    text = request.POST.get("text", "").strip()
+    if not text:
+        messages.error(request, "Bitte einen Text für die Antwort eintragen.")
+        return redirect(f"{reverse('kunden:postfach')}?antworten={empfang.pk}#post-{empfang.pk}")
+    basis = request.build_absolute_uri("/").rstrip("/")
+    eulenpost.antworten(empfang, request.user, text, basis=basis)
+    messages.success(request, "Antwort an die Verwaltung gesendet. Sie steht hier unter der Post.")
+    return redirect(f"{reverse('kunden:postfach')}#post-{empfang.pk}")
+
+
+@never_cache
+@rollen.recht_erforderlich("kunden.nachrichten")
+def eingang(request):
+    """Posteingang der Verwaltung: alles, was Ausgabestellen ohne Kunden schreiben, und ihre
+    Antworten auf Post der Verwaltung – offene oben, erledigte zum Nachlesen darunter."""
+    if request.method == "POST":
+        pk = request.POST.get("stellen_nachricht", "")
+        n = get_object_or_404(StellenNachricht, pk=int(pk) if pk.isdigit() else 0)
+        if antwort := request.POST.get("antwort", "").strip():
+            an_verwaltung.antworten(n, antwort, request.user)
+            messages.success(request, "Antwort an " + (n.stelle.name if n.stelle else
+                             "die Ausgabestelle") + " gesendet, Nachricht erledigt.")  # fmt: skip
+        else:
+            an_verwaltung.umschalten(n, request.user)
+        return redirect("kunden:post_eingang")
+    offen, erledigt = an_verwaltung.eingang()
+    return render(request, "kunden/post_eingang.html", {
+        "offen": offen, "erledigt": erledigt, "tage": StellenNachricht.AUFBEWAHREN_TAGE,
+    })  # fmt: skip
 
 
 @never_cache

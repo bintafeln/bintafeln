@@ -245,9 +245,35 @@ def test_hilfe_bild_eulenpost(angemeldet, admin, muster):
     karte = seite.locator("section.karte").first
     aufnehmen(seite, "eulenpost", [seite.locator(".kopf-rechts"), karte],
               Marke(seite.locator(".eulen-landeplatz"), "rahmen", 1),
-              Marke(karte.get_by_role("button", name="✓ Gelesen"), nummer=2, von="rechts",
+              Marke(karte.get_by_role("button", name="✓ Gelesen"), "rahmen", 2),
+              Marke(seite.locator("[data-eulenton]"), "rahmen", 3),
+              Marke(karte.locator("summary", has_text="Antwort an die Verwaltung").first,
+                    "rahmen", 4))  # fmt: skip
+
+
+def test_hilfe_bild_posteingang(angemeldet, admin, muster):
+    from apps.kunden import eulenpost
+    from apps.kunden.models import StellenNachricht
+
+    mitte = Ausgabestelle.objects.get(name="Ausgabestelle Mitte")
+    post = eulenpost.schreiben(
+        [mitte], admin, "Kühlware", "Morgen kommt keine Kühlware, bitte Bescheid geben."
+    )
+    StellenNachricht.objects.create(
+        stelle=mitte, von="Einlass", betreff="Antwort: Kühlware", rundschreiben=post,
+        text="Verstanden, wir sagen es den Kunden an.")  # fmt: skip
+    StellenNachricht.objects.create(
+        stelle=mitte, von="Einlass", betreff="Kühlschrank", text="Die Tür schließt nicht mehr.",
+        antwort="Der Hausmeister kommt am Freitag.", antwort_von="Büro",
+        beantwortet_am=timezone.now(), erledigt_am=timezone.now())  # fmt: skip
+    seite = oeffnen(angemeldet, admin, reverse("kunden:post_eingang"))
+    karte = seite.locator("section.karte").first
+    offen = karte.locator("li.nachricht").first
+    aufnehmen(seite, "posteingang", karte,
+              Marke(offen.locator(".hinweis").first, "rahmen", 1),
+              Marke(offen.locator("summary", has_text="Antworten"), nummer=2, von="rechts",
                     laenge=40),
-              Marke(seite.locator("[data-eulenton]"), "rahmen", 3))  # fmt: skip
+              Marke(offen.get_by_role("button", name="✓ erledigt"), "rahmen", 3))  # fmt: skip
 
 
 def test_hilfe_bild_an_verwaltung(angemeldet, admin, muster):

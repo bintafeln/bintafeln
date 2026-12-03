@@ -157,6 +157,7 @@ _SEITE = {
     "kunden:an_verwaltung": "einlass",
     "kunden:postfach": "einlass",
     "kunden:post_schreiben": "kunden-bearbeiten",
+    "kunden:post_eingang": "kunden-bearbeiten",
     "kunden:haushalt_neu": "kunden-bearbeiten",
     "kunden:bearbeiten": "kunden-bearbeiten",
     "kunden:ausgabestellen": "ausgabestellen",

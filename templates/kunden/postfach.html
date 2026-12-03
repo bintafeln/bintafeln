@@ -5,18 +5,37 @@
   <h1>{% include "kunden/_eule.html" %} Post der Verwaltung</h1>
   {% if stelle %}
   <p class="hinweis">Post der Verwaltung an {{ stelle.name }}. Neue Post bringt die Eule oben rechts; „✓ Gelesen“ gilt für alle
-    an dieser Ausgabestelle. Antworten Sie über „Nachricht an die Verwaltung“.</p>
+    an dieser Ausgabestelle. Mit „✉ Antwort an die Verwaltung“ antworten Sie direkt auf eine Post.</p>
   <p class="aktionen"><button type="button" class="knopf knopf-zweitrangig" data-eulenton>🔔 Ton auf diesem Gerät</button>
     <a class="knopf knopf-zweitrangig" href="{% url 'kunden:an_verwaltung' %}">✉ Nachricht an die Verwaltung</a></p>
   <ul class="nachrichten">
   {% for e in post %}{% with r=e.rundschreiben %}
-    <li class="nachricht{% if e.gelesen_am %} erledigt{% else %} ungelesen{% endif %}">
+    <li id="post-{{ e.pk }}" class="nachricht{% if e.gelesen_am %} erledigt{% else %} ungelesen{% endif %}">
       <div class="nachricht-kopf"><strong>{{ r.betreff }}</strong>
         <span class="nachricht-anliegen">{% if r.wichtig %}wichtig · {% endif %}{% if e.gelesen_am %}gelesen{% else %}neu{% endif %}</span></div>
       <div class="hinweis">{{ r.erstellt_am|date:"d.m.Y H:i" }} · {{ r.von }}{% if e.gelesen_am %} · gelesen {{ e.gelesen_am|date:"d.m.Y H:i" }} von {{ e.gelesen_von }}{% endif %}</div>
       <p class="nachricht-text">{{ r.text|linebreaksbr }}</p>
-      {% if not e.gelesen_am %}<form method="post" action="{% url 'kunden:post_gelesen' e.pk %}" class="nachricht-knoepfe">{% csrf_token %}
-        <button type="submit" class="knopf">✓ Gelesen</button></form>{% endif %}
+      {% for n in e.antworten %}
+      <div class="post-antwort">
+        <div class="hinweis">Ihre Antwort {{ n.erstellt_am|date:"d.m.Y H:i" }} · {{ n.von }}</div>
+        <p class="nachricht-text">{{ n.text|linebreaksbr }}</p>
+        {% if n.antwort %}<div class="hinweis">Dazu die Verwaltung {{ n.beantwortet_am|date:"d.m.Y H:i" }} · {{ n.antwort_von }}:</div>
+        <p class="nachricht-text">{{ n.antwort|linebreaksbr }}</p>{% endif %}
+      </div>
+      {% endfor %}
+      <div class="nachricht-knoepfe">
+        {% if not e.gelesen_am %}<form method="post" action="{% url 'kunden:post_gelesen' e.pk %}" class="inline">{% csrf_token %}
+          <button type="submit" class="knopf">✓ Gelesen</button></form>{% endif %}
+        <details class="nachricht-antwort"{% if antworten_auf == e.pk|stringformat:"s" %} open{% endif %}>
+          <summary class="knopf knopf-zweitrangig">✉ Antwort an die Verwaltung</summary>
+          <form method="post" action="{% url 'kunden:post_antworten' e.pk %}">{% csrf_token %}
+            <label for="post-antwort-{{ e.pk }}">Antwort an die Verwaltung zu „{{ r.betreff }}“</label>
+            <textarea name="text" id="post-antwort-{{ e.pk }}" rows="3" maxlength="2000" required></textarea>
+            <button type="submit" class="knopf">Antwort senden</button>
+            <small class="hilfe">Absender: {{ user.get_full_name|default:user.username }}, {{ stelle.name }}. Die Post gilt damit als gelesen.</small>
+          </form>
+        </details>
+      </div>
     </li>
   {% endwith %}{% empty %}
     <li class="hinweis">Noch keine Post.</li>

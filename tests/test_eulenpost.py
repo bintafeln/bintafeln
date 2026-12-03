@@ -93,7 +93,7 @@ def test_ohne_aktive_stellen_und_frist(admin, admin_client):
     alte_nachrichten_loeschen()
     assert not Rundschreiben.objects.filter(pk=alt.pk).exists()
     assert eulenpost.stand(None) == {"zahl": 0, "wichtig": None, "schluessel": ""}
-    assert not eulenpost.postfach(None).exists()
+    assert not eulenpost.postfach(None)
     assert "Post der Verwaltung an Mitte" in admin_client.get(POSTFACH).content.decode()
 
 
@@ -115,7 +115,7 @@ def test_post_ganz_loeschen(stellen, admin_client):
     assert PapierkorbEintrag.objects.get().art == "Post an Ausgabestellen"
 
 
-def test_post_im_menue_unter_einstellungen_ausgabe(admin):
+def test_post_im_menue_im_bereich_post(admin):
     from django.test import RequestFactory
 
     from apps.core.menue import menue
@@ -124,6 +124,6 @@ def test_post_im_menue_unter_einstellungen_ausgabe(admin):
     anfrage.user = admin
     bereiche = {b["titel"]: str(b) for b in menue(anfrage)}
     ziel = reverse("kunden:post_schreiben")
-    # Alles Verwalten der Ausgabe steht an einem Ort: Einstellungen → Ausgabe
-    assert ziel in bereiche["Einstellungen"]
-    assert ziel not in bereiche["Ausgabestelle"] and ziel not in bereiche.get("Kunden", "")
+    # Alles zur Post steht im eigenen Hauptbereich „Post“ (ADR 0216), nirgends sonst
+    assert ziel in bereiche["Post"]
+    assert ziel not in bereiche["Einstellungen"] and ziel not in bereiche["Ausgabestelle"]

@@ -13,6 +13,7 @@
   {% if wechsel_offen %}<p class="sicherung"><a href="{% url 'kunden:wechselwuensche' %}">Wechselwünsche offen: {{ wechsel_offen }}</a> </p>{% endif %}
   {% if nachrichten_offen %}<p class="sicherung">Nachrichten der Ausgabestellen:
     {% for wert, name, zahl in nachrichten_offen %}{% if not forloop.first %} · {% endif %}<a href="{% if wert == 'verlaengern' and darf_verlaengern %}{% url 'kunden:verlaengern' %}{% else %}{% url 'kunden:nachrichten' %}?anliegen={{ wert }}{% endif %}">{{ zahl }} × {{ name }}</a>{% endfor %}</p>{% endif %}
+  {% if post_offen %}<p class="sicherung"><a href="{% url 'kunden:post_eingang' %}">Post von Ausgabestellen: {{ post_offen }} offen</a></p>{% endif %}
   {% if neue_antraege %}<p class="sicherung"><a href="{% url 'antraege:liste' %}">{{ neue_antraege }} neue{{ neue_antraege|pluralize:"r,"}} Antr{{ neue_antraege|pluralize:"ag,äge" }}</a> eingegangen.</p>{% endif %}
   {% include "ausgabe/_schliesszeit.html" %}
   {% if schliesszeiten_kommend %}<p class="sicherung" id="start-schliesszeiten"><a href="{% url 'ausgabe:schliesszeiten_pdf' %}" target="_blank" rel="noopener">{{ schliesszeiten_kommend }} Schließzeit{{ schliesszeiten_kommend|pluralize:"en" }} der Ausgabestellen eingetragen</a> – Liste als PDF zum Ausdrucken.</p>{% endif %}

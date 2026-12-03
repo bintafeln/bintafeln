@@ -112,8 +112,8 @@ def alle_bereiche(benutzer, module=()):
 def test_neue_ordnung_fuer_die_verwaltung(admin):
     """Start, Ausgabestelle, Kunden, Verein, Finanzen, Auswertungen, Einstellungen, Hilfe."""
     b = alle_bereiche(admin, ["abrechnung", "wochenuebersicht", "listen", "warteliste"])
-    assert list(b) == ["Start", "Ausgabestelle", "Kunden", "Anträge und Warteliste", "Verein",
-                       "Finanzen", "Auswertungen", "Einstellungen", "Hilfe"]  # fmt: skip
+    assert list(b) == ["Start", "Ausgabestelle", "Kunden", "Anträge und Warteliste", "Post",
+                       "Verein", "Finanzen", "Auswertungen", "Einstellungen", "Hilfe"]  # fmt: skip
     abschnitte = {a["titel"]: [e["titel"] for e in a["eintraege"]]
                   for a in b["Ausgabestelle"]["abschnitte"]}  # fmt: skip
     assert abschnitte[""][:2] == ["Einlass", "Kasse"]
@@ -122,7 +122,7 @@ def test_neue_ordnung_fuer_die_verwaltung(admin):
     assert "Selbstabholer" in abschnitte["Wochenübersicht"]
     assert "Verwaltung" not in abschnitte  # alles Verwalten steht unter Einstellungen → Ausgabe
     ausgabe = next(g for g in b["Einstellungen"]["gruppen"] if g["titel"] == "Ausgabe")
-    assert {"Sonderaktionen", "Korrekturwünsche", "Post an Ausgabestellen", "Schließzeiten",
+    assert {"Sonderaktionen", "Korrekturwünsche", "Schließzeiten",
             "Abrechnung"} <= {e["titel"] for e in ausgabe["eintraege"]}  # fmt: skip
     assert [e["titel"] for e in ausgabe["eintraege"]][:2] == [
         "Ausgabestellen",

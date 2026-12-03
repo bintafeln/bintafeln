@@ -804,6 +804,11 @@ Dokumente, Historie.
   der Startseite und auf der Haushaltsseite; erledigte werden nach 90 Tagen gelöscht. Am Einlass
   geht das Fenster auch bei eigenen Kunden; jede Nachricht hat ein **Anliegen** (Liste in
   `apps/core/auswahl.py`), die Startseite zählt die offenen je Anliegen.
+- **Post** (ADR 0142, 0216): eigener Hauptbereich im Menü. Die Verwaltung schreibt unter „Post →
+  Post an Ausgabestellen“ (bei der Ausgabestelle bringt eine Eule die Post in die Kopfzeile); die
+  Ausgabestelle antwortet direkt an der Post oder schreibt unter „Post → Nachricht an die
+  Verwaltung“. Alles, was die Ausgabestellen schreiben, kommt per E-Mail und bleibt unter „Post →
+  Posteingang“ zum Nachlesen stehen.
 - **Ausweise zusammen verlängern** (ADR 0068): Meldet eine Ausgabestelle „Bescheid geprüft –
   Ausweis verlängern“ (Nachrichten-Fenster oder ein Notiz-Knopf mit „Meldet der Verwaltung“ unter
   „Einstellungen → Kunden → Notiz-Vorlagen“), steht der Haushalt unter „Kunden → Ausweise verlängern“ (Recht „Haushalte
