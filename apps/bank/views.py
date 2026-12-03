@@ -1296,6 +1296,15 @@ def lastschriftlauf(request, pk):
                 if konto is None:
                     raise BankFehler("Bitte ein Konto Ihres Bankzugangs wählen.")
                 ls.einreichen(lauf, konto.zugang, konto, _wer(request), request.POST.get("pin", ""))
+            elif aktion == "standard":
+                # nur ein eigenes Konto: Fremde Bankzugänge sieht und wählt hier niemand
+                konto = next((k for k in eigene if str(k.pk) == request.POST.get("konto")), None)
+                if konto is None:
+                    raise BankFehler("Bitte ein Konto Ihres Bankzugangs wählen.")
+                e = BankEinstellungen.laden()
+                e.lastschrift_konto = konto
+                e.save(update_fields=["lastschrift_konto"])
+                messages.success(request, f"„{konto}“ ist jetzt Standardkonto für Lastschriften.")
             elif (
                 aktion in ("freigegeben", "abbrechen")
                 and lauf.zugang_id
@@ -1313,5 +1322,6 @@ def lastschriftlauf(request, pk):
     s = ls.fortschreiben(lauf)
     return render(request, "bank/lastschriftlauf.html", {
         "lauf": lauf, "posten": lauf.posten.all(), "konten": eigene, "s": s,
+        "standard_konto": BankEinstellungen.laden().lastschrift_konto_id,
         "eigener_zugang": lauf.zugang_id and lauf.zugang.benutzer_id == request.user.pk,
     })  # fmt: skip

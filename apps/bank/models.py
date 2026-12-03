@@ -54,6 +54,12 @@ class BankEinstellungen(models.Model):
         help_text="Für Lastschriften: die Gläubiger-ID der Tafel von der Bundesbank, z. B. "
         "DE98ZZZ09999999999.",
     )  # fmt: skip
+    # Auf dieses Konto werden Lastschriften in der Regel eingezogen: beim Einreichen vorgewählt.
+    # Festgelegt wird es dort, von der Person, der der Bankzugang gehört.
+    lastschrift_konto = models.ForeignKey(
+        "Bankkonto", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        editable=False, verbose_name="Standardkonto für Lastschriften",
+    )  # fmt: skip
     aufbewahren_monate = models.PositiveSmallIntegerField(
         "Übergangene Umsätze löschen nach (Monaten)", default=24,
         help_text="Umsätze, die nicht als Spende übernommen wurden, werden danach gelöscht. "

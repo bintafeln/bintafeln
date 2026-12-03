@@ -28,7 +28,7 @@ def barkasse():
 
 def test_reihenfolge_der_bereiche(admin_client, barkasse):
     html = admin_client.get(reverse("bank:umsaetze"), {"konto": barkasse.pk}).content.decode()
-    folge = ['id="bank-konten"', 'id="bank-verlauf-klappe"', 'class="filter-kompakt"',
+    folge = ['id="bank-konten"', 'id="bank-verlauf-klappe"', 'class="filter-kompakt filter-eng"',
              'id="bank-kasse-knoepfe"', 'id="ergebnis"', 'id="bank-umsaetze"']  # fmt: skip
     stellen = [html.index(teil) for teil in folge]
     assert stellen == sorted(stellen)

@@ -38,7 +38,7 @@
     <p class="hinweis bank-laedt" role="status">Prüfe eindeutige und doppelte Spenden …</p>
   </div>
   {% endif %}
-  <form class="filter-kompakt" method="get">
+  <form class="filter-kompakt filter-eng" method="get">
     {% if kopf.banken|length > 1 %}
     <div class="filter-feld"><label for="bank">Bank</label>
       <select name="bank" id="bank" onchange="this.form.konto.value=''; this.form.submit()">
