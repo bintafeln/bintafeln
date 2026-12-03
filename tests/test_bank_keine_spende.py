@@ -47,7 +47,7 @@ def test_keine_spende_ohne_knoepfe_nur_aendern(admin_client, eingang):
     assert reverse("bank:spende", args=[eingang.pk]) not in zeile  # kein „Als Spende“
     assert "Zurück zu" not in zeile and ">Keine Spende</button>" not in zeile
     assert reverse("bank:umsatz_aendern", args=[eingang.pk]) in zeile and ">ändern</a>" in zeile
-    assert ">löschen</button>" in zeile  # der Papierkorb bleibt
+    assert "löschen</button>" not in zeile  # gelöscht wird nur auf der Seite des Umsatzes
 
 
 def test_zurueck_zu_offen_ueber_die_aendern_seite(admin_client, eingang):

@@ -608,7 +608,8 @@ def kasse_buchung_aendern(request, pk):
         return redirect(_zur_kasse(eintrag.konto))
     return render(request, "bank/kasse_buchung.html", {
         "konto": eintrag.konto, "form": form, "umsatz": eintrag, "belege": eintrag.belege.all(),
-        "doch_offen": _doch_offen(eintrag), "zurueck": reverse("bank:umsaetze"),
+        "doch_offen": _doch_offen(eintrag), "zurueck": _zur_kasse(eintrag.konto),
+        "loeschbar": ablauf.loeschbar(eintrag),
     })  # fmt: skip
 
 
@@ -874,7 +875,7 @@ def umsatz_aendern(request, pk):
         zurueck = reverse("bank:umsaetze")
     return render(request, "bank/umsatz_aendern.html", {
         "u": eintrag, "zurueck": zurueck, "doch_offen": _doch_offen(eintrag),
-        "kategorien": kategorien.waehlbar(),
+        "kategorien": kategorien.waehlbar(), "loeschbar": ablauf.loeschbar(eintrag),
         # wie in der Liste: eine übernommene Spende hat keine Kategorie
         "kategorie_waehlbar": not (eintrag.stand == Umsatz.Stand.SPENDE
                                    and not eintrag.kategorie_id),

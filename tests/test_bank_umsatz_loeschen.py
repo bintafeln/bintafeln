@@ -31,8 +31,11 @@ def test_doppelten_umsatz_von_hand_loeschen(admin_client):
     doppelt = _umsatz("a", dt.date(2026, 11, 27))
     echt = _umsatz("b", dt.date(2026, 12, 1))
     liste = reverse("bank:umsaetze")
+    # nicht in der Liste (zu leicht versehentlich), sondern auf der Seite des Umsatzes
     html = admin_client.get(liste, {"stand": "alle"}).content.decode()
-    assert reverse("bank:umsatz_loeschen", args=[doppelt.pk]) in html
+    assert reverse("bank:umsatz_loeschen", args=[doppelt.pk]) not in html
+    seite = admin_client.get(reverse("bank:umsatz_aendern", args=[doppelt.pk])).content.decode()
+    assert reverse("bank:umsatz_loeschen", args=[doppelt.pk]) in seite
     antwort = admin_client.post(reverse("bank:umsatz_loeschen", args=[doppelt.pk]),
                                 {"zurueck": liste + "?stand=alle"})  # fmt: skip
     assert antwort.url == liste + "?stand=alle"

@@ -1,0 +1,9 @@
+{# Einen Umsatz in den Papierkorb legen – nur auf der Seite des Umsatzes, nicht in der Liste. #}
+<h2 id="loeschen">Löschen</h2>
+<p class="hinweis">Gedacht für Buchungen, die doppelt in der Liste stehen. {% if u.von_hand %}Die Buchung{% else %}Der Umsatz{% endif %} kommt in den Papierkorb und lässt sich dort wiederherstellen.</p>
+<form method="post" action="{% url 'bank:umsatz_loeschen' u.pk %}" class="aktionsleiste"
+      onsubmit="return confirm('Diesen Umsatz ({{ u.datum|date:"d.m.Y" }}, {{ u.betrag|floatformat:2 }} €) in den Papierkorb legen?')">
+  {% csrf_token %}
+  <input type="hidden" name="zurueck" value="{{ zurueck }}">
+  <button type="submit" class="knopf knopf-zweitrangig">In den Papierkorb legen</button>
+</form>

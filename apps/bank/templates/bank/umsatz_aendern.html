@@ -40,5 +40,6 @@
     <button type="submit" name="stand" value="uebergangen" class="knopf knopf-zweitrangig">Das ist keine Gegenbuchung</button>
   </form>
   {% elif doch_offen %}{% include "bank/_doch_offen.html" %}{% endif %}
+  {% if loeschbar %}{% include "bank/_loeschen.html" %}{% endif %}
 </section>
 {% endblock %}

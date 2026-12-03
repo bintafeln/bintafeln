@@ -280,13 +280,18 @@ def _vorgemerkte_entfernen(konto: Bankkonto, gelesen: set[str], kerne: list[tupl
     return len(weg)
 
 
+def loeschbar(umsatz: Umsatz) -> bool:
+    """Ob sich der Umsatz von Hand in den Papierkorb legen lässt (siehe ``loeschen_umsatz()``)."""
+    return not (umsatz.spende_id or umsatz.teile.exists() or umsatz.personalposten.exists())
+
+
 def loeschen_umsatz(umsatz: Umsatz, benutzer) -> None:
     """Einen einzelnen Umsatz von Hand in den Papierkorb legen – z. B. eine Buchung, die doppelt
     in der Liste steht. Nicht, solange eine Spende, eine Aufteilung oder eine Zuordnung zu Personen
     daran hängt."""
     from apps.core import papierkorb
 
-    if umsatz.spende_id or umsatz.teile.exists() or umsatz.personalposten.exists():
+    if not loeschbar(umsatz):
         raise BankFehler("An diesem Umsatz hängt eine Spende oder eine Zuordnung. Bitte erst die "
                          "Zuordnung zurücknehmen.")  # fmt: skip
     betrag = f"{umsatz.betrag:.2f} €".replace(".", ",")

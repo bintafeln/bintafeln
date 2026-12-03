@@ -754,7 +754,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   nach jedem Abruf – erledigt, nur Eingänge mit „Spende“ bleiben offen; von Hand gesetzt gilt sie
   sofort für alle `gleiche()` – gleicher Name laut Bank, nicht IBAN, nie Umbuchungen; `summen()`).
   Einzelnen Umsatz von Hand in den Papierkorb (doppelt gelistete Buchung): `ablauf.loeschen_umsatz()`
-  – nie mit Spende, Aufteilung oder Personalposten. Ein Eingang mit „keine Spende“ hat in der Liste
+  – nie mit Spende, Aufteilung oder Personalposten. Angeboten wird das nur auf der Seite des Umsatzes
+  (`bank/_loeschen.html`, `ablauf.loeschbar()`), nie in der Liste; dort steht eine gesetzte Kategorie
+  als Text, die Auswahl nur solange keine gesetzt ist. Ein Eingang mit „keine Spende“ hat in der Liste
   keine Knöpfe mehr; zurück zu „offen“ nur über die Ändern-Seite (`views.umsatz_aendern` – die hat
   jeder abgerufene Umsatz, auch Ausgaben, mit Wahl der Kategorie; Abbuchungen rot über `.betrag-minus`; Baustein
   `bank/_doch_offen.html`, bei von Hand Gebuchtem auf der Buchungsseite). Zuordnung zurücknehmen nur über `spenden.loesen()` (Spende in den Papierkorb oder behalten; nie
