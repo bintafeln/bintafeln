@@ -80,7 +80,7 @@ def _vorhandene(adresse, betrag: Decimal, datum: dt.date) -> Spende | None:
         adresse=adresse, art=Spende.Art.GELD, betrag=betrag,
         datum__range=(datum - spanne, datum + spanne), kontoumsaetze__isnull=True,
         sammelteile__isnull=True,
-    ).order_by("datum", "pk").first()  # fmt: skip
+    ).exclude(Spende.ohne_geld_q()).order_by("datum", "pk").first()  # fmt: skip
 
 
 @transaction.atomic

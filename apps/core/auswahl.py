@@ -21,7 +21,11 @@ GRUPPENFARBEN = [
     ("grau", "Grau"),
 ]
 # Spenden (ADR 0045)
-ZAHLUNGSWEGE = ["Überweisung", "Bar", "Lastschrift", "Online (z. B. PayPal)", "Scheck", "Sonstiges"]
+# Spende, zu der nie Geld fließt (Verzicht auf Erstattung von Auslagen oder auf eine Rechnung):
+# die Kontoumsätze schlagen sie nie als doppelt oder zum Zuordnen vor (Spende.ohne_geld_q()).
+ZAHLUNGSWEG_OHNE_GELD = "Kein Geldfluss (Verzicht)"
+ZAHLUNGSWEGE = ["Überweisung", "Bar", "Lastschrift", "Online (z. B. PayPal)", "Scheck",
+                ZAHLUNGSWEG_OHNE_GELD, "Sonstiges"]  # fmt: skip
 SACH_EINHEITEN = ["Kisten", "kg", "Stück", "Paletten", "Liter", "Tüten", "Säcke", "Sonstiges"]
 # Mitglieder (ADR 0046)
 # Aktiv = arbeitet ehrenamtlich mit, passiv = Mitglied mit Stimmrecht, hilft aber nicht (mehr) mit

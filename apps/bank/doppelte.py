@@ -41,8 +41,11 @@ class Paar:
 def paare() -> list[Paar]:
     """Alle doppelten Paare, je Spende höchstens eines – das nächstliegende Datum zuerst."""
     frei = defaultdict(list)
-    for s in Spende.objects.filter(art=Spende.Art.GELD, kontoumsaetze__isnull=True,
-                                   sammelteile__isnull=True).select_related("adresse"):  # fmt: skip
+    # Spenden ohne Geldfluss (Verzicht) gehören zu keinem Umsatz und sind deshalb nie doppelt
+    ohne_umsatz = Spende.objects.filter(
+        art=Spende.Art.GELD, kontoumsaetze__isnull=True, sammelteile__isnull=True
+    ).exclude(Spende.ohne_geld_q())
+    for s in ohne_umsatz.select_related("adresse"):
         frei[(s.adresse_id, s.betrag)].append(s)
     if not frei:
         return []

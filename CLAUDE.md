@@ -866,6 +866,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `SpendenEinstellungen.maschinell_angezeigt`. Stempel der Tafel (ADR 0137) als
   `SpendenEinstellungen.stempel` (verschlüsselt, `unterschrift.stempel_speichern()`); Unterschrift
   und Stempel werden beim Hochladen freigestellt (`unterschrift.freistellen()`, weiß → durchsichtig).
+  Spende ohne Geldfluss (Verzicht auf Erstattung oder auf eine Rechnung): Geldspende mit
+  `verzicht_aufwand` oder Zahlungsweg `auswahl.ZAHLUNGSWEG_OHNE_GELD`; wer Spenden ohne Kontoumsatz
+  sucht (zuordnen, doppelte), schließt sie mit `Spende.ohne_geld_q()` aus.
   Kategorie „Spender“ setzt `Spende.save()` über `adressen.models.als_spender_markieren()` (nur
   hinzufügen, nicht bei `mitgliedsbeitrag`, ADR 0132).
   Spendenentwicklung (Grafiken je Jahr) in `apps/spenden/entwicklung.py`, gezeichnet mit
