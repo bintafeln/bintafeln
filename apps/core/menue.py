@@ -63,6 +63,8 @@ def menue(request) -> list[dict]:
         # „Anträge und Warteliste“ ist ein eigener Hauptbereich (direkt unter „Kunden“); sein
         # Abzeichen zeigt nur die Zahl der aktuellen Anträge, nicht zusätzlich die Abgleich-Fälle.
         "Anträge und Warteliste": {"": []},
+        # Alles, was mit Post zwischen Verwaltung und Ausgabestellen zu tun hat (ADR 0216)
+        "Post": {"": []},
         "Verein": {"Mitglieder": [], "Adressen": [], "Serienbriefe": [], "Team": []},
         "Finanzen": {"Konten": [], "Spenden": []},
         "Auswertungen": {"": []},
@@ -123,8 +125,19 @@ def menue(request) -> list[dict]:
         # Wer alle Ausgabestellen sieht, bekommt hier die Kundenliste der oben gewählten
         *([("kunden.liste", alle_kunden)] if an_der_stelle
           else [("kunden.liste", _eintrag("Kundenliste", "kunden:stellenliste"))]),
-        ("einlass.nutzen", _eintrag("Post der Verwaltung", "kunden:postfach")),
     ], vorn=True)  # fmt: skip
+    eingang = _eintrag("Posteingang", "kunden:post_eingang")
+    if "kunden.nachrichten" in darf:
+        from apps.kunden import an_verwaltung
+
+        eingang["zahl"] = an_verwaltung.offene_anzahl() or None
+        eingang["zahl_titel"] = "offene Post von Ausgabestellen"
+    dazu("Post", [
+        ("kunden.nachrichten", eingang),
+        ("kunden.nachrichten", _eintrag("Post an Ausgabestellen", "kunden:post_schreiben")),
+        ("einlass.nutzen", _eintrag("Post der Verwaltung", "kunden:postfach", genau=True)),
+        ("einlass.nutzen", _eintrag("Nachricht an die Verwaltung", "kunden:an_verwaltung")),
+    ])  # fmt: skip
     if darf_stempeln(b):  # nur, wer selbst stempelt; steht bei den Dienstplänen
         dazu("Dienstpläne", [
             (None, _eintrag("Meine Arbeitszeit", "personal:meine_arbeitszeit")),
@@ -305,7 +318,6 @@ def menue(request) -> list[dict]:
             # Auch die laufende Verwaltung der Ausgabe steht hier – alles an einem Ort
             ("sonderaktionen.verwalten", _eintrag("Sonderaktionen", "ausgabe:sonderaktionen")),
             ("korrekturen.entscheiden", _eintrag("Korrekturwünsche", "ausgabe:korrekturen")),
-            ("kunden.nachrichten", _eintrag("Post an Ausgabestellen", "kunden:post_schreiben")),
         ],
         # Alles rund um Bildschirme an einem Ort: Aufruf-Monitor, Nummern-Anzeige, Kiosk,
         # Aushang-Monitore. Die Einträge (samt den Links zu den Anzeigen) bringen die Module mit.

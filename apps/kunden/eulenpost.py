@@ -4,7 +4,9 @@ Die Verwaltung schreibt an eine, mehrere oder alle Ausgabestellen. Bei der Ausga
 eine Eule mit einem Brief in die Kopfzeile und bleibt dort sitzen, bis die Post gelesen ist
 (``static/js/eulenpost.js``); die Kopfzeile fragt jede Minute nach. „Wichtige“ Post legt
 zusätzlich einen Hinweis über die Seite. Gelesen ist Post je Ausgabestelle, sobald dort jemand
-„Gelesen“ bestätigt; die Verwaltung sieht, wer wann gelesen hat.
+„Gelesen“ bestätigt; die Verwaltung sieht, wer wann gelesen hat. Die Ausgabestelle kann auf
+jede Post antworten (``antworten()``, ADR 0216): Die Antwort ist eine ``StellenNachricht`` mit
+Bezug zur Post und steht bei der Verwaltung im Posteingang und unter der gesendeten Post.
 """
 
 from django.db import transaction
@@ -43,11 +45,18 @@ def stand(stelle) -> dict:
             "schluessel": ",".join(str(e.pk) for e in offen)}  # fmt: skip
 
 
-def postfach(stelle, anzahl: int = 30):
+def postfach(stelle, anzahl: int = 30) -> list:
+    """Die letzte Post an diese Ausgabestelle; ``e.antworten`` sind ihre eigenen Antworten
+    darauf (nie die anderer Ausgabestellen)."""
     if stelle is None:
-        return PostEmpfang.objects.none()
-    return (PostEmpfang.objects.filter(stelle=stelle).select_related("rundschreiben")
-            .order_by("-rundschreiben__erstellt_am")[:anzahl])  # fmt: skip
+        return []
+    post = list(PostEmpfang.objects.filter(stelle=stelle).select_related("rundschreiben")
+                .prefetch_related("rundschreiben__antworten")
+                .order_by("-rundschreiben__erstellt_am")[:anzahl])  # fmt: skip
+    for e in post:
+        eigene = [n for n in e.rundschreiben.antworten.all() if n.stelle_id == stelle.pk]
+        e.antworten = sorted(eigene, key=lambda n: n.erstellt_am)
+    return post
 
 
 def gelesen(empfang: PostEmpfang, benutzer) -> None:
@@ -56,9 +65,23 @@ def gelesen(empfang: PostEmpfang, benutzer) -> None:
         empfang.save(update_fields=["gelesen_am", "gelesen_von"])
 
 
+def antworten(empfang: PostEmpfang, benutzer, text: str, basis: str = ""):
+    """Antwort der Ausgabestelle auf eine Post: als Nachricht an die Verwaltung (mit Mail wie
+    jede andere), verbunden mit der Post. Wer antwortet, hat gelesen."""
+    from apps.kunden import an_verwaltung
+
+    r = empfang.rundschreiben
+    n = an_verwaltung.schreiben(empfang.stelle, benutzer, f"Antwort: {r.betreff}", text,
+                                basis=basis, rundschreiben=r)  # fmt: skip
+    gelesen(empfang, benutzer)
+    return n
+
+
 def gesendet(anzahl: int = 30):
-    """Die zuletzt geschriebene Post mit Lesestand je Ausgabestelle (für die Verwaltung)."""
-    return Rundschreiben.objects.prefetch_related("empfaenge__stelle")[:anzahl]
+    """Die zuletzt geschriebene Post mit Lesestand je Ausgabestelle und den Antworten der
+    Ausgabestellen (für die Verwaltung)."""
+    return Rundschreiben.objects.prefetch_related("empfaenge__stelle",
+                                                  "antworten__stelle")[:anzahl]  # fmt: skip
 
 
 def loeschen(rundschreiben: Rundschreiben, benutzer):

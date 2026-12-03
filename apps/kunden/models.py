@@ -1093,6 +1093,10 @@ class StellenNachricht(models.Model):
     gelesen_von = models.CharField("Antwort gelesen von", max_length=150, blank=True)
     erledigt_am = models.DateTimeField("Erledigt am", null=True, blank=True)
     erledigt_von = models.CharField("Erledigt von", max_length=150, blank=True)
+    # Antwort auf eine Post der Verwaltung (ADR 0216); leer bei einer eigenen Nachricht
+    rundschreiben = models.ForeignKey("Rundschreiben", null=True, blank=True,
+                                      on_delete=models.SET_NULL, related_name="antworten",
+                                      verbose_name="Antwort auf die Post")  # fmt: skip
 
     class Meta:
         verbose_name = "Nachricht an die Verwaltung"

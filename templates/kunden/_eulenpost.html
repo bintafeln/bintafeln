@@ -8,6 +8,7 @@
   <form method="post" action="{% url 'kunden:post_gelesen' p.wichtig.pk %}" class="aktionen">{% csrf_token %}
     <input type="hidden" name="zurueck" value="{{ eulen_zurueck|default:request.get_full_path }}">
     <button type="submit" class="knopf">✓ Gelesen</button>
+    <a class="knopf knopf-zweitrangig" href="{% url 'kunden:postfach' %}?antworten={{ p.wichtig.pk }}#post-{{ p.wichtig.pk }}">✉ Antwort an die Verwaltung</a>
     <button type="button" class="knopf knopf-zweitrangig" data-spaeter>Später</button>
   </form>
 </template>{% endif %}{% endif %}</span>{% endwith %}

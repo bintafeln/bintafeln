@@ -4,8 +4,9 @@
 <section class="karte">
   <h1>{% include "kunden/_eule.html" %} Post an Ausgabestellen</h1>
   <p class="hinweis">Bei der Ausgabestelle fliegt eine Eule mit dem Brief oben rechts in die Kopfzeile und bleibt dort, bis jemand
-    die Post gelesen hat – auch am Einlass, ohne dass die Seite neu geladen werden muss. Antworten kommen unter
-    „Nachrichten der Ausgabestellen“ an.</p>
+    die Post gelesen hat – auch am Einlass, ohne dass die Seite neu geladen werden muss. Die Ausgabestelle kann
+    auf jede Post antworten: Die Antwort steht unten bei der Post und unter
+    <a href="{% url 'kunden:post_eingang' %}">„Post → Posteingang“</a>, dort antworten Sie auch zurück.</p>
   <form method="post">{% csrf_token %}
     {% include "includes/formular.html" %}
     <button type="submit" class="knopf">Eule losschicken</button>
@@ -22,6 +23,15 @@
       <ul class="post-lesestand">{% for e in r.empfaenge.all %}
         <li>{{ e.stelle.name }}: {% if e.gelesen_am %}✓ gelesen {{ e.gelesen_am|date:"d.m. H:i" }}{% if e.gelesen_von %} von {{ e.gelesen_von }}{% endif %}{% else %}<strong>noch nicht gelesen</strong>{% endif %}</li>
       {% endfor %}</ul>
+      {% for n in r.antworten.all %}
+      <div class="post-antwort">
+        <div class="hinweis">Antwort von {{ n.stelle.name|default:"einer Ausgabestelle" }} · {{ n.erstellt_am|date:"d.m.Y H:i" }} · {{ n.von }}</div>
+        <p class="nachricht-text">{{ n.text|linebreaksbr }}</p>
+        {% if n.antwort %}<div class="hinweis">Ihre Antwort {{ n.beantwortet_am|date:"d.m.Y H:i" }} von {{ n.antwort_von }}:</div>
+        <p class="nachricht-text">{{ n.antwort|linebreaksbr }}</p>
+        {% elif not n.erledigt_am %}<p class="hinweis"><a href="{% url 'kunden:post_eingang' %}">Im Posteingang beantworten oder erledigen</a></p>{% endif %}
+      </div>
+      {% endfor %}
       <form method="post" action="{% url 'kunden:post_loeschen' r.pk %}"
             onsubmit="return confirm('Diese Post bei allen Ausgabestellen löschen?')">{% csrf_token %}
         <button type="submit" class="knopf knopf-zweitrangig knopf-klein">Löschen</button>

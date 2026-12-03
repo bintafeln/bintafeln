@@ -221,6 +221,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `apps/kunden/an_verwaltung.py` (ADR 0140).
   Post der Verwaltung an Ausgabestellen (`Rundschreiben`/`PostEmpfang`, Eule in der Kopfzeile über
   `templates/kunden/_eulenpost.html` und `static/js/eulenpost.js`) in `apps/kunden/eulenpost.py` (ADR 0142).
+  Alles zur Post steht im Hauptbereich „Post“ (ADR 0216): Ausgabestellen antworten an der Post
+  (`eulenpost.antworten()` → `StellenNachricht.rundschreiben`), die Verwaltung liest alles im
+  Posteingang (`views_post.eingang`, `an_verwaltung.eingang()`); „Kunden → Nachrichten der
+  Ausgabestellen“ zeigt nur Nachrichten zu Kunden.
 - Statische Dateien laufen im Betrieb über `ManifestStaticFilesStorage` (Dateinamen mit
   Prüfsumme), weil Caddy sie einen Tag zwischenspeichern lässt. Tests nutzen die einfache
   Ablage.
@@ -313,7 +317,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   nur einmal (`tests/test_menue.py`). Klick-Folgen in Texten immer vollständig, wie man sie
   klickt: „Einstellungen → Verein → Adresskategorien“, nie „Einstellungen → Adresskategorien“
   (derselbe Test prüft Vorlagen, Handbuch und Meldungen gegen das Menü); auch das laufende Verwalten der Ausgabe (Sonderaktionen,
-  Korrekturwünsche, Post an Ausgabestellen) steht unter „Einstellungen → Ausgabe“, nicht unter „Ausgabestelle“; Fahrdienst und Dienstplan unter „Dienstpläne“.
+  Korrekturwünsche) steht unter „Einstellungen → Ausgabe“, nicht unter „Ausgabestelle“; Fahrdienst und Dienstplan unter „Dienstpläne“.
   Ein Modul kann einen eigenen Hauptbereich mitbringen (er steht nach den Dienstplänen; mit
   `Modul.menue_unten` unter „Einstellungen“, so „Tickets“): „Touren“
   mit allem zur Tourenplanung, auch „Einrichten“ (Warengruppen, Fahrzeuge, Zentrale – Recht

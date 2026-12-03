@@ -692,6 +692,8 @@ details.kapazitaet-karte:not([open]) > summary::before { content: "▸"; }
 .notiz-an { margin: .2rem 0 0; color: #37546b; }
 .notiz-an-stelle .notiz-kopf form { margin-left: auto; }
 .notiz-neu .auswahl { display: block; margin: 0 0 .6rem; }
+/* Antwort einer Ausgabestelle unter der Post (ADR 0216) */
+.post-antwort { margin: .5rem 0 .5rem .6rem; padding-left: .7rem; border-left: 3px solid var(--akzent); }
 .nachricht-antwort { margin-top: .4rem; }
 .nachricht-antwort summary { cursor: pointer; color: var(--akzent-dunkel); }
 .nachricht-antwort label { display: block; margin-top: .4rem; font-weight: 600; }

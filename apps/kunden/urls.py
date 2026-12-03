@@ -143,7 +143,9 @@ urlpatterns = [
     path("an-die-verwaltung/", views_nachrichten.an_die_verwaltung, name="an_verwaltung"),
     path("post/schreiben/", views_post.schreiben, name="post_schreiben"),
     path("post/", views_post.postfach, name="postfach"),
+    path("post/eingang/", views_post.eingang, name="post_eingang"),
     path("post/kopf/", views_post.kopf, name="post_kopf"),
+    path("post/<int:pk>/antworten/", views_post.antworten, name="post_antworten"),
     path("post/<int:pk>/gelesen/", views_post.gelesen, name="post_gelesen"),
     path("post/<int:pk>/loeschen/", views_post.loeschen, name="post_loeschen"),
     path(

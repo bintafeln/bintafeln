@@ -33,3 +33,8 @@ Ausgabestelle arbeiten, nicht nur die Person, die geschrieben hat. Die Mail an d
 dafür, dass die Nachricht in der Verwaltung nicht übersehen wird; jede Tafel stellt selbst ein,
 wer sie bekommt. Eine eigene Seite mit Reiter statt einer zweiten Postliste hält alles, was die
 Ausgabestellen der Verwaltung schreiben, an einem Ort.
+
+## Nachtrag (ADR 0216)
+
+Die Nachrichten ohne Kunden stehen seit Dezember 2026 unter „Post → Posteingang“, nicht mehr als
+Reiter „ohne Kunde“ auf der Seite der Nachrichten zu Kunden.

@@ -123,16 +123,15 @@ def test_nachricht_an_die_verwaltung_mit_antwort(lage, admin_client, mailserver,
     gesendet = django_mail.outbox[-1]
     assert gesendet.to == ["verwaltung@example.org"]
     assert "Mitte" in gesendet.subject and "Tür schließt nicht." in gesendet.body
-    assert "/kunden/nachrichten/?anliegen=allgemein" in gesendet.body
+    assert reverse("kunden:post_eingang") in gesendet.body
     assert "Tür schließt nicht." in c.get(AN_VERWALTUNG).content.decode()
-    # Verwaltung: Startseite, Menüzahl, Reiter, Antwort
-    assert "1 × ohne Kunde" in admin_client.get("/").content.decode()
-    seite = admin_client.get(reverse("kunden:nachrichten")).content.decode()
-    assert "Kühlschrank" in seite and "Ohne Kunde: offen (1)" in seite
-    nur = admin_client.get(reverse("kunden:nachrichten"), {"anliegen": "allgemein"})
-    assert "Kühlschrank" in nur.content.decode() and "Zu Kunden" not in nur.content.decode()
+    # Verwaltung: Startseite und Posteingang (ADR 0216), Antwort
+    eingang = reverse("kunden:post_eingang")
+    assert "Post von Ausgabestellen: 1 offen" in admin_client.get("/").content.decode()
+    seite = admin_client.get(eingang).content.decode()
+    assert "Kühlschrank" in seite and "Offen (1)" in seite
     antwort = {"stellen_nachricht": n.pk, "antwort": "Hausmeister kommt Freitag."}
-    admin_client.post(reverse("kunden:nachrichten"), antwort)
+    admin_client.post(eingang, antwort)
     n.refresh_from_db()
     assert n.erledigt_am and n.antwort == "Hausmeister kommt Freitag." and n.antwort_von == "chefin"
     # Ausgabestelle: Antwort auf der Startseite bis „gelesen“
@@ -152,11 +151,11 @@ def test_verwaltung_erledigt_ohne_antwort_und_frist(lage, admin_client):
 
     _, mitte = lage
     n = StellenNachricht.objects.create(stelle=mitte, von="anton", betreff="Info", text="Nur so")
-    url = reverse("kunden:nachrichten")
-    assert admin_client.post(url, {"stellen_nachricht": n.pk}).url == f"{url}?anliegen=allgemein"
+    url = reverse("kunden:post_eingang")
+    assert admin_client.post(url, {"stellen_nachricht": n.pk}).url == url
     n.refresh_from_db()
     assert n.erledigt_am and not n.antwort
-    assert "✓ erledigt" in admin_client.get(url, {"anliegen": "allgemein"}).content.decode()
+    assert "✓ erledigt" in admin_client.get(url).content.decode()
     admin_client.post(url, {"stellen_nachricht": n.pk})
     n.refresh_from_db()
     assert n.erledigt_am is None
