@@ -2548,6 +2548,22 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
 .tour-karte-rahmen { border: 1px solid var(--rand); border-radius: var(--radius); padding: .6rem .8rem; margin: 0 0 1rem; background: var(--grund); }
 .tour-karte-rahmen h3 { margin: 0 0 .3rem; font-size: 1.05rem; }
 .tour-karte iframe { display: block; width: 100%; height: 22rem; border: 0; border-radius: 6px; margin-bottom: .5rem; }
+/* Tour bearbeiten: Name, Fahrerplan, Fahrtage und „Aktiv“ nebeneinander statt je eine Zeile */
+.tour-formular .formular-raster { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+.tour-formular .formular-raster .feld:has(div > div),
+.tour-formular .formular-raster .feld-haken,
+.tour-formular .formular-raster .feld-haken + .feld:not(.feld-haken) { grid-column: auto; }
+.tour-formular .formular-raster .feld-haken { align-self: center; }
+.tour-formular .formular-raster .feld:has(textarea) { grid-column: 1 / -1; }
+/* Karte groß: über die ganze Seite (Knopf „Groß zeigen“, Escape oder „Schließen“) */
+.tour-karte-gross-knopf { margin-left: .4rem; }
+[data-tourkarte-karten].ist-gross { position: fixed; inset: 0; z-index: 1000; background: var(--flaeche);
+  padding: .75rem; overflow: auto; display: flex; flex-direction: column; gap: .5rem; }
+[data-tourkarte-karten].ist-gross .tour-karte { flex: 1 0 auto; display: flex; }
+[data-tourkarte-karten].ist-gross .tour-karte iframe { height: auto; min-height: calc(100vh - 5rem); flex: 1; margin: 0; }
+[data-tourkarte-karten] .tour-karte-schliessen { display: none; align-self: flex-end; }
+[data-tourkarte-karten].ist-gross .tour-karte-schliessen { display: inline-block; }
+body.karte-gross-offen { overflow: hidden; }
 @media (min-width: 70rem) {
   .tour-planung { display: grid; grid-template-columns: minmax(0, 3fr) minmax(20rem, 2fr); gap: 1.2rem; align-items: start; }
   .tour-planung-liste { grid-column: 1; grid-row: 1; }

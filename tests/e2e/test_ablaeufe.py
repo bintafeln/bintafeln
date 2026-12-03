@@ -2478,6 +2478,17 @@ def test_routenvorschau_in_der_planung(seite, angemeldet, admin):
     expect(bild).to_have_attribute("src", re.compile(r"origin=Zentralweg"))
     seite.reload()  # gemerkt: die Karte kommt von selbst
     expect(seite.locator(".tour-karte iframe")).to_have_count(1)
+    # groß über die ganze Seite und wieder zurück – per Knopf und per Esc
+    karten = seite.locator("[data-tourkarte-karten]")
+    seite.get_by_role("button", name="⛶ Groß zeigen").click()
+    expect(karten).to_have_class(re.compile("ist-gross"))
+    hoehe = seite.locator(".tour-karte iframe").bounding_box()["height"]
+    assert hoehe > seite.viewport_size["height"] * 0.7
+    seite.get_by_role("button", name="✕ Schließen").click()
+    expect(karten).not_to_have_class(re.compile("ist-gross"))
+    seite.get_by_role("button", name="⛶ Groß zeigen").click()
+    seite.keyboard.press("Escape")
+    expect(karten).not_to_have_class(re.compile("ist-gross"))
     seite.get_by_role("button", name="Karte nicht mehr automatisch zeigen").click()
     expect(seite.locator(".tour-karte iframe")).to_have_count(0)
     seite.reload()

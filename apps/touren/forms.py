@@ -110,9 +110,7 @@ class TourForm(BesetzungMixin, forms.ModelForm):
 
     fahrtage = TageFeld(
         label="Fahrtage", required=False,
-        help_text="Nichts angehakt = an jedem Tag. Bei einer Tour aus dem Fahrerplan: an jedem "
-        "Tag, an dem sie dort fährt – oder nur an den angehakten davon (z. B. die "
-        "Montags-Reihenfolge).",
+        help_text="Leer = an jedem Tag (aus dem Fahrerplan: an jedem Tag, an dem sie dort fährt).",
     )  # fmt: skip
     fahrer = _platz("Fahrer/in", "Nur für eigene Touren; bei einer Tour aus dem Fahrerplan "
                     "steht die Besetzung dort.")  # fmt: skip
@@ -121,8 +119,8 @@ class TourForm(BesetzungMixin, forms.ModelForm):
 
     class Meta:
         model = Tour
-        fields = ["name", "fahrdienst_tour", "fahrtage", "fahrer", "beifahrer", "beifahrer2",
-                  "gast", "hinweis", "aktiv"]  # fmt: skip
+        fields = ["name", "fahrdienst_tour", "fahrtage", "aktiv", "fahrer", "beifahrer",
+                  "beifahrer2", "gast", "hinweis"]  # fmt: skip
         widgets = {"hinweis": forms.Textarea(attrs={"rows": 2})}
 
     def __init__(self, *args, fahrdienst=True, **kwargs):
@@ -133,6 +131,8 @@ class TourForm(BesetzungMixin, forms.ModelForm):
 
             self.fields["fahrdienst_tour"].queryset = FahrdienstTour.objects.filter(aktiv=True)
             self.fields["fahrdienst_tour"].empty_label = "– eigene Tour, nicht im Fahrerplan –"
+            self.fields["fahrdienst_tour"].help_text = ("Dann kommen Fahrtage und Besetzung aus "
+                                                        "dem Fahrerplan.")  # fmt: skip
             # Bei einer Tour aus dem Fahrerplan steht die Besetzung dort (oben auf der Seite). Die
             # eigenen Plätze blieben leer stehen und sähen aus, als fehlten die Fahrer – deshalb
             # nur zeigen, solange keine Tour im Fahrerplan gewählt ist (zeigen_bei.js).

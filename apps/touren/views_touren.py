@@ -550,11 +550,17 @@ def tour(request, pk):
     if aus_plan:
         tag = _tag(request) if "tag" in request.GET else _naechster_fahrtag(t)
     aenderbar = aus_plan and tourstart.aenderbar(t, tag) and tourstart.darf(request.user, t, tag)
+    halte = ablauf.halte(t)
+    # Tage je Station nur anbieten, wenn die Tour an mehreren Tagen fährt – und nur diese Tage
+    fahrtage = ablauf.fahrtage_von(t)
+    for h in halte:
+        eigene = wochentage(h.wochentage)
+        h.nie_angefahren = bool(fahrtage and eigene and not set(eigene) & set(fahrtage))
     return render(request, "touren/tour.html", {
         "plaetze": tourstart.plaetze(t, tag) if aenderbar else [], "aenderbar": aenderbar,
-        "vorschau": _vorschau([h.station for h in ablauf.halte(t) if h.station.aktiv]),
-        "form": form, "tour": t, "kurz": t.kurzfristig, "halte": ablauf.halte(t),
-        "halt_form": HaltForm(tour=t), "wochentage": WOCHENTAGE,
+        "vorschau": _vorschau([h.station for h in halte if h.station.aktiv]),
+        "form": form, "tour": t, "kurz": t.kurzfristig, "halte": halte,
+        "halt_form": HaltForm(tour=t), "tage_wahl": fahrtage if len(fahrtage) > 1 else [],
         "besetzung": ablauf.besetzung(t, tag), "tag": tag,
         "aus_fahrerplan": aus_plan, "faehrt": ablauf.faehrt_am(t, tag),
     })  # fmt: skip
