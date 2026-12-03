@@ -1305,7 +1305,8 @@ def test_hilfe_bild_touren_meldungen(angemeldet, admin, muster):
             gemeldet_von_name="Ina Kurz")  # fmt: skip
     seite = oeffnen(angemeldet, admin, reverse("core:start"))
     block = seite.locator("#fahrzeug-meldungen")
-    block.locator("input[name='notiz']").first.fill("Birne getauscht")
+    block.locator("input[name='notiz']").first.fill("Birne bestellt")
+    block.locator("select[name='stand']").first.select_option("In Arbeit")
     aufnehmen(
         seite,
         "touren-meldungen",

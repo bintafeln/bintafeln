@@ -596,7 +596,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `statistik/_abschnitt.html`), Kisten → kg über `Gewichte` (`Warengruppe.kiste_kg`, sonst
   `TourenEinstellungen.kiste_kg`); **nie eine Auswertung je Person**. Recht `touren.statistik`.
   Meldungen zum Fahrzeug (ADR 0155): `Fahrzeugmeldung` über `apps/touren/meldungen.py` (melden beim
-  Beenden der Tour oder zwischendurch; offene über `Modul.startseite` bei allen mit `touren.fahrten`).
+  Beenden der Tour oder zwischendurch; offene über `Modul.startseite` bei allen mit `touren.fahrten`); Stand aus der Liste
+  `Meldestand` der Tafel als Text an der Meldung, nur über `meldungen.stand_setzen()`/`mit_wahl()`,
+  ADR 0222).
   „Ohne Lieferschein abhaken“ (ADR 0152, 0163): `Anfahrt` je Tour, Station und Tag über
   `apps/touren/anfahrten.py` (Station bleibt stehen, ein Lieferschein gilt auch als angefahren; mit
   Umstand aus der Liste `Umstand` der Tafel und Anmerkung, beides als Text in der Anfahrt); die Tour springt über

@@ -52,6 +52,27 @@
     <button type="submit" class="knopf">Liste speichern</button>
   </form>
 </section>
+<section class="karte" id="meldestaende">
+  <h2>Meldungen zum Fahrzeug: Stände</h2>
+  <p class="hinweis">Unter „Touren → Meldungen zum Fahrzeug“ und auf der Startseite setzen Sie je Meldung einen dieser Stände (kleinste Zahl zuerst). Ein Stand mit „Schließt ab“ (z. B. „Behoben“) erledigt die Meldung; die anderen („In Arbeit“, „Bei der nächsten Wartung“) lassen sie offen, sodass die Fahrer sie weiter sehen. Nicht mehr gebrauchte Stände ausschalten; schon gesetzte bleiben stehen.</p>
+  <form method="post" action="#meldestaende">
+    {% csrf_token %}<input type="hidden" name="meldestaende" value="1">
+    {{ meldestaende.management_form }}
+    {% if meldestaende.non_form_errors %}<p class="fehler">{{ meldestaende.non_form_errors|join:" " }}</p>{% endif %}
+    <div class="tabelle-rahmen"><table class="tabelle" id="meldestaende-tabelle">
+      <thead><tr><th>Name</th><th>Reihenfolge</th><th>Schließt ab</th><th>Aktiv</th></tr></thead>
+      <tbody>{% for f in meldestaende %}
+        <tr>{{ f.id }}
+          <td data-titel="Name">{{ f.name }}{% if f.name.errors %}<small class="fehler">{{ f.name.errors|join:" " }}</small>{% endif %}</td>
+          <td data-titel="Reihenfolge">{{ f.reihenfolge }}</td>
+          <td data-titel="Schließt ab">{{ f.erledigt }}</td>
+          <td data-titel="Aktiv">{{ f.aktiv }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    <p class="hinweis">Die leeren Zeilen unten sind für neue Einträge; ohne Namen werden sie übersprungen.</p>
+    <button type="submit" class="knopf">Liste speichern</button>
+  </form>
+</section>
 <section class="karte" id="kurztexte">
   <h2>Nachrichten an die Mannschaft: fertige Texte</h2>
   <p class="hinweis">Unter „Touren heute“ schicken Sie der Mannschaft einer Tour eine Nachricht. Diese Texte stehen dort zum Antippen bereit (kleinste Zahl zuerst), z. B. „Bitte im Büro anrufen“. Nicht mehr gebrauchte ausschalten.</p>

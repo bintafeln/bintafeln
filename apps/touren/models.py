@@ -416,6 +416,28 @@ class Umstand(models.Model):
         return self.name
 
 
+class Meldestand(models.Model):
+    """Wie weit eine Meldung zum Fahrzeug ist, z. B. „In Arbeit“, „Bei der nächsten Wartung“,
+    „Behoben“ (ADR 0222); die Tafel pflegt die Liste. Stände mit ``erledigt`` schließen die
+    Meldung ab."""
+
+    name = models.CharField("Name", max_length=60, unique=True)
+    reihenfolge = models.PositiveSmallIntegerField("Reihenfolge", default=0)
+    erledigt = models.BooleanField(
+        "Schließt ab", default=False,
+        help_text="Die Meldung gilt damit als erledigt und verschwindet aus den offenen.",
+    )  # fmt: skip
+    aktiv = models.BooleanField("Aktiv", default=True)
+
+    class Meta:
+        verbose_name = "Stand einer Meldung"
+        verbose_name_plural = "Stände der Meldungen"
+        ordering = ["reihenfolge", "name"]
+
+    def __str__(self):
+        return self.name
+
+
 class Kurztext(models.Model):
     """Fertige Texte für Nachrichten an die Mannschaft, z. B. „Bitte im Büro anrufen“
     (ADR 0168); die Tafel pflegt die Liste."""
@@ -513,6 +535,10 @@ class Fahrzeugmeldung(models.Model):
     erledigt_am = models.DateTimeField("Erledigt am", null=True, blank=True)
     erledigt_von = models.CharField("Erledigt von", max_length=150, blank=True)
     erledigt_notiz = models.CharField("Was wurde getan?", max_length=300, blank=True)
+    # Stand als Text (ADR 0222): bleibt lesbar, auch wenn die Tafel den Stand später umbenennt
+    stand = models.CharField("Stand", max_length=60, blank=True)
+    stand_am = models.DateTimeField("Stand gesetzt am", null=True, blank=True)
+    stand_von = models.CharField("Stand gesetzt von", max_length=150, blank=True)
 
     class Meta:
         verbose_name = "Meldung zum Fahrzeug"

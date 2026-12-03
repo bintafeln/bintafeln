@@ -9,7 +9,7 @@ import datetime as dt
 from django.utils import timezone
 
 from apps.touren import start
-from apps.touren.models import Fahrt, Fahrzeugmeldung, TourenEinstellungen
+from apps.touren.models import Fahrt, Fahrzeugmeldung, Meldestand, TourenEinstellungen
 
 
 class MeldungFehler(Exception):
@@ -50,7 +50,53 @@ def erledigen(meldung: Fahrzeugmeldung, benutzer, notiz: str = "") -> None:
 
 def wieder_oeffnen(meldung: Fahrzeugmeldung) -> None:
     meldung.erledigt_am, meldung.erledigt_von = None, ""
-    meldung.save(update_fields=["erledigt_am", "erledigt_von"])
+    meldung.stand, meldung.stand_am, meldung.stand_von = "", None, ""
+    meldung.save(update_fields=["erledigt_am", "erledigt_von", "stand", "stand_am", "stand_von"])
+
+
+def staende(meldung: Fahrzeugmeldung | None = None) -> list[Meldestand]:
+    """Was zur Wahl steht (ADR 0222); ein schon gesetzter, inzwischen ausgeschalteter Stand
+    bleibt für diese Meldung wählbar."""
+    liste = list(Meldestand.objects.filter(aktiv=True))
+    if meldung and meldung.stand and meldung.stand not in {s.name for s in liste}:
+        alt = Meldestand.objects.filter(name=meldung.stand).first()
+        liste.append(alt or Meldestand(name=meldung.stand))
+    return liste
+
+
+def mit_wahl(liste) -> list[Fahrzeugmeldung]:
+    """Jede Meldung bekommt ``wahl``: die wählbaren Stände (der eigene bleibt immer dabei)."""
+    liste = list(liste)
+    aktive = staende()
+    namen = {s.name for s in aktive}
+    for m in liste:
+        m.wahl = aktive + ([Meldestand(name=m.stand)] if m.stand and m.stand not in namen else [])
+    return liste
+
+
+def stand_setzen(meldung: Fahrzeugmeldung, benutzer, name: str, notiz: str = "") -> None:
+    """Stand der Meldung setzen. Ein Stand, der abschließt (z. B. „Behoben“), erledigt die
+    Meldung; ein anderer („In Arbeit“) lässt sie offen – auch wenn sie vorher erledigt war.
+    Ohne Stand: nur die Notiz ändern (bzw. wie bisher einfach erledigen, ``erledigen()``)."""
+    name = (name or "").strip()
+    stand = Meldestand.objects.filter(name=name).first()
+    if name and stand is None and name != meldung.stand:
+        raise MeldungFehler("Diesen Stand gibt es nicht.")
+    notiz = " ".join((notiz or "").split())[:300]
+    if notiz:
+        meldung.erledigt_notiz = notiz
+    felder = ["erledigt_notiz"]
+    if name and name != meldung.stand:
+        meldung.stand, meldung.stand_am, meldung.stand_von = name, timezone.now(), _name(benutzer)
+        felder += ["stand", "stand_am", "stand_von"]
+    schliesst = stand.erledigt if stand else (meldung.erledigt_am is not None)
+    if schliesst and meldung.erledigt_am is None:
+        meldung.erledigt_am, meldung.erledigt_von = timezone.now(), _name(benutzer)
+        felder += ["erledigt_am", "erledigt_von"]
+    elif not schliesst and meldung.erledigt_am is not None:
+        meldung.erledigt_am, meldung.erledigt_von = None, ""
+        felder += ["erledigt_am", "erledigt_von"]
+    meldung.save(update_fields=felder)
 
 
 def fristen_anwenden(heute: dt.date | None = None) -> int:
