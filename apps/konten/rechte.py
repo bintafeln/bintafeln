@@ -55,7 +55,7 @@ KATALOG = [
     # Kunden
     Recht("kunden.liste", KUNDEN, "Kundenliste und Suche"),
     Recht("kunden.exportieren", KUNDEN, "Kundenliste als CSV-Datei exportieren",
-          "Nur die eigenen Ausgabestellen; Spalten unter „Einstellungen → Kunden → Kundenstamm "
+          "Nur die eigenen Ausgabestellen; Spalten unter „Kunden → Einstellungen → Kundenstamm "
           "und Zusatzfelder“. Jeder Export steht im Zugriffsprotokoll."),
     Recht("kunden.alle_ausgabestellen", KUNDEN, "Kunden aller Ausgabestellen aufrufen",
           "Ohne dieses Recht sieht, wer einer Ausgabestelle zugeordnet ist, nur deren Kunden."),

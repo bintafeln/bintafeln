@@ -17,7 +17,7 @@
   {% for m in messages %}<p class="meldung {{ m.tags }}">{{ m }}</p>{% endfor %}
   {% if not zuordenbar %}
   <p class="meldung warnung">Zuordnen lassen sich nur Umsätze einer Kategorie mit „Wird Mitarbeitenden zugeordnet“
-    (Einstellungen → Finanzen → Kategorien der Kontoumsätze). Geben Sie dem Umsatz zuerst eine solche Kategorie.</p>
+    (Finanzen → Einstellungen → Kategorien der Kontoumsätze). Geben Sie dem Umsatz zuerst eine solche Kategorie.</p>
   {% else %}
   <p class="hinweis">Wählen Sie, wem der Betrag gehört. Eine Sammelüberweisung teilen Sie auf mehrere Personen auf;
     gespeichert wird erst, wenn die Beträge zusammen genau {{ u.betrag|floatformat:2 }} € ergeben (ohne Vorzeichen).

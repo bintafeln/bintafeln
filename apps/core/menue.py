@@ -13,6 +13,10 @@ from apps.konten import rollen
 VEREIN_FOLGE = ("Mitglieder", "Adressen", "Serienbriefe", "Team")
 # Alles, was mit Geld zu tun hat, steht im eigenen Hauptbereich „Finanzen“ (ADR 0208)
 FINANZEN_FOLGE = ("Konten", "Spenden")
+# Die Einstellungen eines Bereichs stehen in seinem Abschnitt „Einstellungen“ (ADR 0218). Gruppen
+# der Einstellungen, die anders heißen als ihr Hauptbereich:
+EINSTELLUNGEN = "Einstellungen"
+BEREICH_DER_GRUPPE = {"Ausgabe": "Ausgabestelle", "Anträge": "Anträge und Warteliste"}
 
 
 def _eintrag(titel, name, *args, extern=False, genau=False):
@@ -257,30 +261,11 @@ def menue(request) -> list[dict]:
         ("statistik.sehen", _eintrag("Verbandsstatistik", "statistik:verband")),
     ], vorn=True)  # fmt: skip
 
-    bereiche = [
-        {"titel": "Start", "eintraege": [_eintrag("Start", "core:start", genau=True)]},
-    ]
-    nach_einstellungen = []
-    for titel, abschnitte in inhalt.items():
-        adressen = set()
-        teile = [{"titel": a, "eintraege": sichtbar_machen(e, adressen)}
-                 for a, e in abschnitte.items()]  # fmt: skip
-        teile = [t for t in teile if t["eintraege"]]
-        if not teile:
-            continue
-        alle = [e for t in teile for e in t["eintraege"]]
-        b_ = {"titel": titel, "eintraege": alle, **zahl_von(alle)}
-        if titel == "Anträge und Warteliste":
-            # Nur die Zahl der aktuellen Anträge, nicht die Summe mit den Abgleich-/Ausweisfällen.
-            b_["zahl"] = antraege_zahl
-            b_["zahl_titel"] = "offene Anträge"
-        if titel in aufklappbar:
-            b_["gruppen"] = teile
-        elif len(teile) > 1 or teile[0]["titel"]:
-            b_["abschnitte"] = teile
-        (nach_einstellungen if titel in unten else bereiche).append(b_)
-
-    # Einstellungen in Untermenüs; Module hängen ihre Einträge über "Einstellungen/<Gruppe>" an
+    # Einstellungen stehen bei ihrem Bereich (ADR 0218): Jede Gruppe hier, die einen Hauptbereich
+    # im Menü hat, wird dessen zugeklappter Abschnitt „Einstellungen“ – „Ausgabestelle →
+    # Einstellungen → Schließzeiten“. Unter dem Hauptbereich „Einstellungen“ bleibt nur, was kein
+    # Gegenstück hat (Tafel, Monitore, Protokolle, Systemsteuerung). Module hängen ihre Einträge
+    # über "Einstellungen/<Gruppe>" an; heißt die Gruppe wie ein Hauptbereich, landen sie dort.
     export = "daten.exportieren" if "daten.exportieren" in darf else "daten.importieren"
     gruppen_einstellungen = {
         "Tafel": [
@@ -302,7 +287,6 @@ def menue(request) -> list[dict]:
             ("einstellungen.listen", _eintrag("Notiz-Vorlagen", *_liste("notizvorlagen"))),
             ("einstellungen.listen", _eintrag("Dokumentarten", *_liste("dokumentarten"))),
             ("einstellungen.ausweis", _eintrag("Kundenausweis", "kunden:ausweis_gestalten")),
-            ("einstellungen.antraege", _eintrag("Anträge", "antraege:einstellungen")),
             ("kunden.zugriffsprotokoll", _eintrag("Zugriffsprotokoll", "kunden:zugriffe")),
         ],
         "Ausgabe": [
@@ -315,9 +299,6 @@ def menue(request) -> list[dict]:
              _eintrag("Beitragsfreie Zeiträume", *_liste("beitragsfrei"))),
             ("einstellungen.listen", _eintrag("Zusätzliche Ausgaben", *_liste("sonderausgaben"))),
             ("einstellungen.listen", _eintrag("Schließzeiten", *_liste("schliesszeiten"))),
-            # Auch die laufende Verwaltung der Ausgabe steht hier – alles an einem Ort
-            ("sonderaktionen.verwalten", _eintrag("Sonderaktionen", "ausgabe:sonderaktionen")),
-            ("korrekturen.entscheiden", _eintrag("Korrekturwünsche", "ausgabe:korrekturen")),
         ],
         # Alles rund um Bildschirme an einem Ort: Aufruf-Monitor, Nummern-Anzeige, Kiosk,
         # Aushang-Monitore. Die Einträge (samt den Links zu den Anzeigen) bringen die Module mit.
@@ -365,21 +346,52 @@ def menue(request) -> list[dict]:
     }  # fmt: skip
     for gruppe, eintraege in modul_einstellungen:
         gruppen_einstellungen.setdefault(gruppe, []).extend(eintraege)
-    # Dieselbe Reihenfolge wie im Menü darüber, damit man die Einstellungen eines Bereichs dort
-    # findet, wo man ihn erwartet: allgemeines zuerst („Tafel“), dann die Bereiche wie oben
-    # (Ausgabe, Dienstpläne, eigene Bereiche der Module, Kunden, Verein mit Team, Auswertungen),
-    # zuletzt, was kein Gegenstück im Menü hat (Monitore, Protokolle, Systemsteuerung).
-    wie_oben = [{"Ausgabestelle": "Ausgabe"}.get(name, name) for name in inhalt]
+    # Laufende Arbeit der Ausgabe ist keine Einstellung: direkt unter „Ausgabestelle“
+    dazu("Ausgabestelle", [
+        ("sonderaktionen.verwalten", _eintrag("Sonderaktionen", "ausgabe:sonderaktionen")),
+        ("korrekturen.entscheiden", _eintrag("Korrekturwünsche", "ausgabe:korrekturen")),
+    ])  # fmt: skip
+    gruppen_einstellungen.setdefault(BEREICH_DER_GRUPPE["Anträge"], []).insert(
+        0, ("einstellungen.antraege", _eintrag("Anträge", "antraege:einstellungen"))
+    )
+    # Rollen, Rechte und Fristen des Teams stehen beim Team („Verein → Team → Rollen und Rechte“)
+    dazu("Verein/Team", gruppen_einstellungen.pop("Team"))
+    for gruppe in list(gruppen_einstellungen):
+        bereich = BEREICH_DER_GRUPPE.get(gruppe, gruppe)
+        if bereich in inhalt and bereich != EINSTELLUNGEN:
+            dazu(f"{bereich}/{EINSTELLUNGEN}", gruppen_einstellungen.pop(gruppe))
+    for abschnitte in inhalt.values():  # „Einstellungen“ ist immer der letzte Abschnitt
+        if EINSTELLUNGEN in abschnitte:
+            abschnitte[EINSTELLUNGEN] = abschnitte.pop(EINSTELLUNGEN)
+
+    bereiche = [
+        {"titel": "Start", "eintraege": [_eintrag("Start", "core:start", genau=True)]},
+    ]
+    nach_einstellungen = []
+    for titel, abschnitte in inhalt.items():
+        adressen = set()
+        teile = [{"titel": a, "eintraege": sichtbar_machen(e, adressen)}
+                 for a, e in abschnitte.items()]  # fmt: skip
+        teile = [t for t in teile if t["eintraege"]]
+        if not teile:
+            continue
+        alle = [e for t in teile for e in t["eintraege"]]
+        b_ = {"titel": titel, "eintraege": alle, **zahl_von(alle)}
+        if titel == "Anträge und Warteliste":
+            # Nur die Zahl der aktuellen Anträge, nicht die Summe mit den Abgleich-/Ausweisfällen.
+            b_["zahl"] = antraege_zahl
+            b_["zahl_titel"] = "offene Anträge"
+        if titel in aufklappbar:
+            b_["gruppen"] = teile
+        elif len(teile) > 1 or teile[0]["titel"]:
+            b_["abschnitte"] = teile
+        (nach_einstellungen if titel in unten else bereiche).append(b_)
+
+    # Was bleibt, hat kein Gegenstück im Menü: allgemeines zuerst („Tafel“), dann wie eingetragen
     bisher = list(gruppen_einstellungen)
 
     def rang(titel):
-        if titel == "Tafel":
-            return (0, 0)
-        if titel in wie_oben:
-            return (1, wie_oben.index(titel))
-        if titel == "Team" and "Verein" in wie_oben:
-            return (1, wie_oben.index("Verein") + 0.5)
-        return (2, bisher.index(titel))
+        return (0, 0) if titel == "Tafel" else (1, bisher.index(titel))
 
     untergruppen = []
     for titel, eintraege in sorted(gruppen_einstellungen.items(), key=lambda g: rang(g[0])):
@@ -389,7 +401,7 @@ def menue(request) -> list[dict]:
     if untergruppen:
         bereiche.append(
             {
-                "titel": "Einstellungen",
+                "titel": EINSTELLUNGEN,
                 "gruppen": untergruppen,
                 "zahl": None,
                 "eintraege": [e for g in untergruppen for e in g["eintraege"]],

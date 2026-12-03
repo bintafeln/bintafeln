@@ -50,8 +50,8 @@
   </div>
 
   {% if not adressen %}
-  <p class="meldung warnung">Bitte zuerst unter <a href="{% url 'vereinsportal:einstellungen' %}">Einstellungen →
-    Finanzen → WISO MeinVerein</a> die Adressen von WISO MeinVerein eintragen.</p>
+  <p class="meldung warnung">Bitte zuerst unter <a href="{% url 'vereinsportal:einstellungen' %}">Finanzen →
+    Einstellungen → WISO MeinVerein</a> die Adressen von WISO MeinVerein eintragen.</p>
   {% elif zugang %}
   <form method="post" id="abruf-form">
     {% csrf_token %}

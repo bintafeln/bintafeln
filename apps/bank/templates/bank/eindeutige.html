@@ -11,7 +11,7 @@
     eingelesen), wird der Umsatz ihr zugeordnet statt eine zweite anzulegen. Nicht dabei sind Eingänge, zu denen es mehrere
     gleiche Spenden gibt, zur Anschrift im Verwendungszweck keine Adresse passt oder die eine Sammellastschrift sind;
     die übernehmen Sie einzeln in der Liste der Kontoumsätze. Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
-  {% if automatisch %}<p class="hinweis">Beim Abruf werden eindeutige Spenden schon von selbst übernommen (Einstellungen → Finanzen → Kontoumsätze). Hier steht, was davor oder seither dazugekommen ist.</p>{% endif %}
+  {% if automatisch %}<p class="hinweis">Beim Abruf werden eindeutige Spenden schon von selbst übernommen (Finanzen → Einstellungen → Kontoumsätze). Hier steht, was davor oder seither dazugekommen ist.</p>{% endif %}
   {% if paare %}
   <div id="ergebnis">
   <form method="post" id="eindeutige-form">

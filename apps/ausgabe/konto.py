@@ -612,8 +612,8 @@ def vorschlaege(h, heute, einstellungen, beitrag) -> tuple[list[Vorschlag], str]
                 "Bundesland gewählt)."
             )
         v.erklaerung.append(
-            "Schließzeiten der Ausgabestelle zählen nur, wenn sie unter „Einstellungen → "
-            "Ausgabe → Schließzeiten“ eingetragen sind."
+            "Schließzeiten der Ausgabestelle zählen nur, wenn sie unter „Ausgabestelle → "
+            "Einstellungen → Schließzeiten“ eingetragen sind."
         )
         ergebnis.append(v)
     if not ergebnis:

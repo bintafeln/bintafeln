@@ -104,11 +104,11 @@ Solange noch Testdaten im Programm sind, lässt sich alles gefahrlos ausprobiere
 
 Was eine Person im Programm sieht und darf, hängt allein an ihren **Rollen**. Eine Rolle ist eine Sammlung von Rechten.
 
-- **Rollen pflegen**: Einstellungen → Team → Rollen und Rechte. bintafeln bringt einige Rollen mit; die Tafel kann eigene anlegen (zum Beispiel „Vorstand“) und jeder Rolle einzeln Rechte geben. Die Rolle „Admin“ hat immer alle Rechte.
-- **Wer darf was?**: Einstellungen → Team → Wer darf was? zeigt umgekehrt je Recht, welche Rollen und Personen es haben. Gut zum Nachprüfen.
+- **Rollen pflegen**: Verein → Team → Rollen und Rechte. bintafeln bringt einige Rollen mit; die Tafel kann eigene anlegen (zum Beispiel „Vorstand“) und jeder Rolle einzeln Rechte geben. Die Rolle „Admin“ hat immer alle Rechte.
+- **Wer darf was?**: Verein → Team → Wer darf was? zeigt umgekehrt je Recht, welche Rollen und Personen es haben. Gut zum Nachprüfen.
 - **Konten anlegen**: Verein → Team → Ehrenamtliche und Verein → Team → Angestellte. Die Person bekommt eine Einladung per Mail und setzt ihr Passwort selbst.
 - **Ausscheiden**: Konten werden nie gelöscht, nur gesperrt. Die Person bleibt als Adresse und in der Historie erhalten.
-- **Konten der Ausgabestellen**: Einstellungen → Ausgabe → Ausgabestellen-Konten. Das sind gemeinsame Konten für die Tablets einer Ausgabestelle, nicht für einzelne Personen.
+- **Konten der Ausgabestellen**: Ausgabestelle → Einstellungen → Ausgabestellen-Konten. Das sind gemeinsame Konten für die Tablets einer Ausgabestelle, nicht für einzelne Personen.
 - **Anmeldung und Zwei-Faktor**: Einstellungen → Systemsteuerung → Anmeldung und Zwei-Faktor. Für welche Rollen der zweite Faktor Pflicht ist und nach wie vielen Fehlversuchen ein Konto vorübergehend gesperrt wird.
 
 Neue Rechte kommen mit Updates dazu und sind zunächst nur beim Admin. Nach einem Update mit neuen Funktionen lohnt ein Blick auf „Rollen und Rechte“.
@@ -184,7 +184,7 @@ Mit dem Modul „Kontoumsätze“ holt bintafeln die Umsätze der Tafelkonten ab
 **Einmalig einrichten:**
 
 1. Modul einschalten: Einstellungen → Tafel → Tafel und Module, „Kontoumsätze“.
-2. Bank-Dienst einschalten: Einstellungen → Finanzen → Kontoumsätze, Knopf „Bank-Dienst einrichten“ – oder auf dem Server `sudo ./betrieb bank`. Das dauert beim ersten Mal einige Minuten.
+2. Bank-Dienst einschalten: Finanzen → Einstellungen → Kontoumsätze, Knopf „Bank-Dienst einrichten“ – oder auf dem Server `sudo ./betrieb bank`. Das dauert beim ersten Mal einige Minuten.
 3. Rechte vergeben: Wer abrufen soll, braucht „Eigenen Bankzugang einrichten und abrufen“; wer die Umsätze bearbeitet, „Kontoumsätze sehen und bearbeiten“.
 
 **Bankzugang einer Person (Online-Banking mit FinTS):**
@@ -200,7 +200,7 @@ Die PIN wird nur gespeichert, wenn die Person das anhakt, und dann verschlüssel
 
 **PayPal**: ebenfalls unter Mein Konto, „PayPal-Zugang einrichten“. Nötig sind „Client-ID“ und „Secret“ einer App, die man einmal auf developer.paypal.com unter „Apps & Credentials“ anlegt; in der App muss „Transaction Search“ eingeschaltet sein. Erst mit einer Sandbox-App testen, dann die Live-App eintragen. PayPal liefert neue Buchungen mit einigen Stunden Verzögerung.
 
-**Konto ohne Bank (Barkasse)**: Einstellungen → Finanzen → Konten ohne Bank. Buchungen trägt man von Hand ein; dazu gibt es Belege, Kassensturz und das Einlesen eines alten Kassenbuchs.
+**Konto ohne Bank (Barkasse)**: Finanzen → Einstellungen → Konten ohne Bank. Buchungen trägt man von Hand ein; dazu gibt es Belege, Kassensturz und das Einlesen eines alten Kassenbuchs.
 
 **Arbeiten mit den Umsätzen**: Finanzen → Konten → Kontoumsätze. Alles Weitere steht im Handbuch im Kapitel „Kontoumsätze“.
 
@@ -211,7 +211,7 @@ Die PIN wird nur gespeichert, wenn die Person das anhakt, und dann verschlüssel
 Für Tafeln, die Spendenbescheinigungen weiter in WISO MeinVerein ausstellen. Mit dem Modul liest bintafeln die Belege von dort in die Spendenliste ein.
 
 - **Von Hand**: Finanzen → Spenden → Aus WISO MeinVerein einlesen. Finanzexport (ZIP) und die Liste „Spender mit E-Mail“ hochladen. Welche Spalten der Export braucht, steht im Handbuch.
-- **Automatisch**: Dafür läuft der zusätzliche Dienst „abruf“ mit einem eigenen Browser. Er wird in der `.env` eingeschaltet; die Schritte stehen in der README unter „Spendenbelege aus WISO MeinVerein“. Die Adressen der Seiten stehen unter Einstellungen → Finanzen → WISO MeinVerein.
+- **Automatisch**: Dafür läuft der zusätzliche Dienst „abruf“ mit einem eigenen Browser. Er wird in der `.env` eingeschaltet; die Schritte stehen in der README unter „Spendenbelege aus WISO MeinVerein“. Die Adressen der Seiten stehen unter Finanzen → Einstellungen → WISO MeinVerein.
 - Die Anmeldung bei WISO MeinVerein ist persönlich und wird unter Mein Konto eingetragen. Den Code der Zwei-Faktor-Anmeldung gibt nur die Person ein, die den Abruf gestartet hat.
 
 Der automatische Abruf bedient die Seiten wie ein Mensch und kann scheitern, wenn der Anbieter sie ändert. Das Hochladen von Hand geht immer.
@@ -233,7 +233,7 @@ Die Verbindung geht immer von Home Assistant aus: Es meldet sich alle 30 Sekunde
 
 **Wer Home Assistant nicht selbst eingerichtet hat**, braucht von der Vorgängerin oder dem Vorgänger: die Adresse von Home Assistant im Netz der Tafel, ein eigenes Benutzerkonto dort und den Hinweis, auf welchem Gerät es läuft. Die beiden Dateien `configuration.yaml` und `secrets.yaml` bearbeitet man in Home Assistant am einfachsten mit dem Zusatzprogramm „File editor“.
 
-**Türfreigabe per Anruf**: Öffnet Home Assistant eine Tür, wenn eine gespeicherte Rufnummer anruft, lassen sich die Rufnummern in bintafeln pflegen. Dazu die Geräte der Türfreigabe in Home Assistant in die Geräteliste aufnehmen und in bintafeln unter Einstellungen → Gebäude → Home Assistant und Geräte, Abschnitt „Türfreigabe per Anruf“, den Aufgaben zuordnen. Danach gibt es die Seite Einstellungen → Gebäude → Rufnummern der Türfreigabe. Wer sie bedienen darf, vergibt Zutritt zum Gelände – das Recht „Home Assistant verbinden und Geräte einrichten“ deshalb nur wenigen geben. Die Rufnummern liegen in Home Assistant und als Kopie in bintafeln, also auch in dessen Sicherung.
+**Türfreigabe per Anruf**: Öffnet Home Assistant eine Tür, wenn eine gespeicherte Rufnummer anruft, lassen sich die Rufnummern in bintafeln pflegen. Dazu die Geräte der Türfreigabe in Home Assistant in die Geräteliste aufnehmen und in bintafeln unter Gebäude → Einstellungen → Home Assistant und Geräte, Abschnitt „Türfreigabe per Anruf“, den Aufgaben zuordnen. Danach gibt es die Seite Gebäude → Einstellungen → Rufnummern der Türfreigabe. Wer sie bedienen darf, vergibt Zutritt zum Gelände – das Recht „Home Assistant verbinden und Geräte einrichten“ deshalb nur wenigen geben. Die Rufnummern liegen in Home Assistant und als Kopie in bintafeln, also auch in dessen Sicherung.
 
 **Nach einem Update von bintafeln**: Steht in den Neuerungen, dass sich die Konfiguration für Home Assistant geändert hat, sie in bintafeln neu herunterladen und in Home Assistant ersetzen. Die eigene Geräteliste dabei übernehmen.
 
@@ -251,7 +251,7 @@ Die Verbindung geht immer von Home Assistant aus: Es meldet sich alle 30 Sekunde
 
 bintafeln verarbeitet besonders schützenswerte Daten. Die Betreuung der Installation umfasst deshalb auch:
 
-- **Löschfristen** je Datenart einstellen und gelegentlich prüfen. Sie stehen bei den Einstellungen des jeweiligen Bereichs, zum Beispiel Einstellungen → Team → Fristen und Dokumente; welche es gibt, nennt das Handbuch im Kapitel zu den Einstellungen. bintafeln löscht oder anonymisiert dann von selbst.
+- **Löschfristen** je Datenart einstellen und gelegentlich prüfen. Sie stehen bei den Einstellungen des jeweiligen Bereichs, zum Beispiel Verein → Team → Fristen und Dokumente; welche es gibt, nennt das Handbuch im Kapitel zu den Einstellungen. bintafeln löscht oder anonymisiert dann von selbst.
 - **Auskunft**: Zu jedem Haushalt, jeder Adresse und jedem Konto lässt sich auf der jeweiligen Seite ein PDF mit allen gespeicherten Daten erzeugen.
 - **Protokolle**: Einstellungen → Protokolle → Änderungsprotokoll zeigt, wer wann was geändert hat; Einstellungen → Protokolle → Anmeldeprotokoll die Anmeldungen.
 - **Gesendete Mails**: Einstellungen → Systemsteuerung → Gesendete Mails.

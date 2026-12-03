@@ -30,7 +30,7 @@ def menue(eintrag):
             ("warteliste.bearbeiten", doppelte),
             ("warteliste.sehen", eintrag("Streichungsliste", "warteliste:streichungsliste")),
         ]),
-        ("Einstellungen/Kunden", [
+        ("Einstellungen/Anträge und Warteliste", [
             ("einstellungen.warteliste",
              eintrag("Warteliste und Einladungen", "warteliste:einstellungen")),
         ]),

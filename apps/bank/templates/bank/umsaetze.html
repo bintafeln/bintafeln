@@ -29,7 +29,7 @@
   <details class="klappe" id="bank-verlauf-klappe" data-merken="bank-verlauf" open>
     <summary><strong>{{ kopf.titel }}</strong> <span class="leise">Verlauf vom {{ kopf.von|date:"d.m.Y" }} bis {{ kopf.bis|date:"d.m.Y" }}</span></summary>
     <figure class="diagramm-rahmen" id="bank-verlauf">{{ kopf.verlauf }}</figure>
-    {% if kopf.nur_eingaenge %}<p class="hinweis">Es werden nur Eingänge gespeichert; der Verlauf zeigt deshalb die Ausgaben nicht. Für den echten Verlauf unter Einstellungen → Finanzen → Kontoumsätze den Haken „Nur Eingänge speichern“ entfernen und den Zeitraum neu abrufen.</p>{% endif %}
+    {% if kopf.nur_eingaenge %}<p class="hinweis">Es werden nur Eingänge gespeichert; der Verlauf zeigt deshalb die Ausgaben nicht. Für den echten Verlauf unter Finanzen → Einstellungen → Kontoumsätze den Haken „Nur Eingänge speichern“ entfernen und den Zeitraum neu abrufen.</p>{% endif %}
   </details>
   {% endif %}
   {% endif %}

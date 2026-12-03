@@ -1,4 +1,4 @@
-"""Menü links: Einstellungen in Untermenüs (Tafel, Kunden, Ausgabe, Verein, …)."""
+"""Menü links: Bereiche mit Abschnitten; Einstellungen stehen bei ihrem Bereich (ADR 0218)."""
 
 import pytest
 from django.test import RequestFactory
@@ -18,7 +18,15 @@ def einstellungen(benutzer, pfad="/"):
 
 
 def titel(bereich):
-    return {g["titel"]: [e["titel"] for e in g["eintraege"]] for g in bereich["gruppen"]}
+    """Abschnitte eines Bereichs mit ihren Einträgen – ob aufklappbare Gruppen oder Abschnitte."""
+    teile = bereich.get("gruppen") or bereich.get("abschnitte") or []
+    return {g["titel"]: [e["titel"] for e in g["eintraege"]] for g in teile}
+
+
+def bereich_von(benutzer, name, pfad="/"):
+    anfrage = RequestFactory().get(pfad)
+    anfrage.user = benutzer
+    return next((b for b in menue(anfrage) if b["titel"] == name), None)
 
 
 def _team(benutzer):
@@ -33,7 +41,8 @@ def test_vertraege_und_zeiten_als_unterpunkt_von_angestellte(admin):
     # „Verträge & Zeiten“ ist kein eigener Team-Eintrag, sondern Unterpunkt von „Angestellte“.
     # „Geburtstage“ steht daneben (eigenes Recht, Admin hat es).
     titel = [e["titel"] for e in team["eintraege"]]
-    assert titel == ["Ehrenamtliche", "Angestellte", "Geburtstage"]
+    assert titel == ["Ehrenamtliche", "Angestellte", "Geburtstage", "Rollen und Rechte",
+                     "Wer darf was?", "Fristen und Dokumente", "Arbeitszeiterfassung"]  # fmt: skip
     angestellte = next(e for e in team["eintraege"] if e["titel"] == "Angestellte")
     assert [k["titel"] for k in angestellte.get("kinder", [])] == ["Verträge & Zeiten"]
 
@@ -42,26 +51,23 @@ def test_vertraege_und_zeiten_eigenstaendig_ohne_verwaltung(benutzer_mit_rolle):
     # Rolle Angestellte darf „Verträge & Zeiten“, aber nicht Mitarbeitende verwalten: eigener
     # Eintrag, damit sie überhaupt hinkommt.
     team = _team(benutzer_mit_rolle("hr", rollen.PERSONAL))
-    assert [e["titel"] for e in team["eintraege"]] == ["Verträge & Zeiten"]
+    assert [e["titel"] for e in team["eintraege"]] == ["Verträge & Zeiten", "Arbeitszeiterfassung"]
 
 
 def test_admin_sieht_alle_untermenues(admin):
     gruppen = titel(einstellungen(admin))
-    # dieselbe Reihenfolge wie die Bereiche des Menüs darüber (Ausgabestelle … Auswertungen)
-    assert list(gruppen) == ["Tafel", "Ausgabe", "Kunden", "Verein", "Team", "Finanzen",
-                             "Auswertungen", "Protokolle", "Systemsteuerung"]  # fmt: skip
-    assert "Rollen und Rechte" in gruppen["Team"]
-    assert "Statistik" in gruppen["Auswertungen"]
+    # nur noch, was zu keinem Bereich des Menüs gehört (ADR 0218)
+    assert list(gruppen) == ["Tafel", "Protokolle", "Systemsteuerung"]
     assert gruppen["Protokolle"] == ["Änderungsprotokoll", "Anmeldeprotokoll"]
-    assert "Kundengruppen" in gruppen["Kunden"] and "Sicherungen" in gruppen["Systemsteuerung"]
+    assert "Sicherungen" in gruppen["Systemsteuerung"]
     assert "Monitore" not in gruppen  # Modul aus: die Gruppe erscheint gar nicht
-    # mit Modulen: Dienstpläne und Touren stehen wie im Menü zwischen Ausgabe und Kunden
+    assert "Kundengruppen" in titel(bereich_von(admin, "Kunden"))["Einstellungen"]
+    assert titel(bereich_von(admin, "Auswertungen"))["Einstellungen"] == ["Statistik"]
     t = TafelEinstellungen.laden()
     t.module = ["touren", "fahrdienst", "aushang"]
     t.save()
-    gruppen = list(titel(einstellungen(admin)))
-    assert gruppen[:5] == ["Tafel", "Ausgabe", "Dienstpläne", "Touren", "Kunden"]
-    assert gruppen[-3:] == ["Monitore", "Protokolle", "Systemsteuerung"]
+    assert list(titel(einstellungen(admin))) == ["Tafel", "Monitore", "Protokolle",
+                                                 "Systemsteuerung"]  # fmt: skip
 
 
 def test_modul_haengt_sich_ins_passende_untermenue(admin):
@@ -81,7 +87,11 @@ def test_aktive_seite_oeffnet_ihr_untermenue(admin):
 def test_nur_untermenues_mit_rechten(benutzer_mit_rolle, recht_geben):
     recht_geben(rollen.AUSGABESTELLE, "einstellungen.ausgabe")
     anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
-    assert list(titel(einstellungen(anton))) == ["Ausgabe"]
+    # die Einstellungen der Ausgabe stehen bei der Ausgabestelle, „Einstellungen“ gibt es nicht
+    assert einstellungen(anton) is None
+    assert titel(bereich_von(anton, "Ausgabestelle"))["Einstellungen"] == [
+        "Ausgabe, Ampel und Beiträge"
+    ]
     assert einstellungen(benutzer_mit_rolle("berta", rollen.KIOSK)) is None
 
 
@@ -120,25 +130,25 @@ def test_neue_ordnung_fuer_die_verwaltung(admin):
     # Auch die Verwaltung hat hier die Kundenliste: die der oben gewählten Ausgabestelle
     assert "Abrechnung" in abschnitte[""] and "Kundenliste" in abschnitte[""]
     assert "Selbstabholer" in abschnitte["Wochenübersicht"]
-    assert "Verwaltung" not in abschnitte  # alles Verwalten steht unter Einstellungen → Ausgabe
-    ausgabe = next(g for g in b["Einstellungen"]["gruppen"] if g["titel"] == "Ausgabe")
-    assert {"Sonderaktionen", "Korrekturwünsche", "Schließzeiten",
-            "Abrechnung"} <= {e["titel"] for e in ausgabe["eintraege"]}  # fmt: skip
-    assert [e["titel"] for e in ausgabe["eintraege"]][:2] == [
-        "Ausgabestellen",
-        "Ausgabestellen-Konten",
-    ]
+    assert "Verwaltung" not in abschnitte
+    # laufende Arbeit direkt im Bereich, das Einrichten im Abschnitt „Einstellungen“ ganz unten
+    assert {"Sonderaktionen", "Korrekturwünsche"} <= set(abschnitte[""])
+    assert list(abschnitte)[-1] == "Einstellungen"
+    assert {"Schließzeiten", "Abrechnung"} <= set(abschnitte["Einstellungen"])
+    assert not {"Sonderaktionen", "Korrekturwünsche"} & set(abschnitte["Einstellungen"])
+    assert abschnitte["Einstellungen"][:2] == ["Ausgabestellen", "Ausgabestellen-Konten"]
     # „Anträge und Warteliste“ ist ein eigener Hauptbereich (direkt unter „Kunden“)
-    aw = [e["titel"] for e in b["Anträge und Warteliste"]["eintraege"]]
-    assert "Anträge" in aw and "Warteliste" in aw
+    aw = titel(b["Anträge und Warteliste"])
+    assert "Anträge" in aw[""] and "Warteliste" in aw[""]
+    assert aw["Einstellungen"] == ["Anträge", "Warteliste und Einladungen"]
     assert [g["titel"] for g in b["Verein"]["gruppen"]] == ["Mitglieder", "Adressen",
-                                                            "Serienbriefe", "Team"]  # fmt: skip
-    assert [g["titel"] for g in b["Finanzen"]["gruppen"]] == ["Spenden"]
-    assert [e["titel"] for e in b["Auswertungen"]["eintraege"]] == [
-        "Statistik",
-        "Verbandsstatistik",
-        "Listen",
-    ]
+                                                            "Serienbriefe", "Team",
+                                                            "Einstellungen"]  # fmt: skip
+    assert [g["titel"] for g in b["Finanzen"]["gruppen"]] == ["Spenden", "Einstellungen"]
+    assert titel(b["Auswertungen"]) == {
+        "": ["Statistik", "Verbandsstatistik", "Listen"],
+        "Einstellungen": ["Statistik"],
+    }
     assert "Mein Konto" not in b  # über den Namen oben rechts
     # jede Adresse nur einmal im ganzen Menü
     urls = [e["url"] for x in b.values() for e in x["eintraege"]]
@@ -152,20 +162,24 @@ def aktive_bereiche(benutzer, pfad):
 
 
 def test_tiefe_einstellungsseite_leuchtet_nur_in_einstellungen(admin):
-    """Auf einer Einstellungsseite (z. B. „Einstellungen → Anträge“) ist nur der Einstellungs-
-    Eintrag aktiv – nicht der kürzere Listen-Eintrag „Kunden → Anträge“ mit gleichem Anfang."""
+    """Auf einer Einstellungsseite (z. B. „Anträge und Warteliste → Einstellungen → Anträge“) ist
+    nur der Einstellungs-Eintrag aktiv – nicht der kürzere Listen-Eintrag „Anträge“ mit gleichem
+    Anfang – und nur der Abschnitt „Einstellungen“ ist aufgeklappt."""
     b = aktive_bereiche(admin, reverse("antraege:einstellungen"))
-    assert not b["Kunden"]["offen"]
-    assert b["Einstellungen"]["offen"]
-    aktiv = [e["titel"] for e in b["Einstellungen"]["eintraege"] if e["aktiv"]]
-    assert aktiv == ["Anträge"]
+    assert not b["Kunden"]["offen"] and not b["Einstellungen"]["offen"]
+    bereich = b["Anträge und Warteliste"]
+    assert bereich["offen"]
+    aktiv = [e["url"] for e in bereich["eintraege"] if e["aktiv"]]
+    assert aktiv == [reverse("antraege:einstellungen")]
+    assert [a["titel"] for a in bereich["abschnitte"] if a["offen"]] == ["Einstellungen"]
 
 
 def test_noch_tiefere_seite_leuchtet_nur_in_einstellungen(admin):
-    """Auch unterhalb der Einstellungsseite (Texte je Sprache) bleibt nur Einstellungen offen."""
+    """Auch unterhalb der Einstellungsseite (Texte je Sprache) bleibt der Abschnitt offen."""
     b = aktive_bereiche(admin, reverse("antraege:texte", args=["bg"]))
-    assert not b["Kunden"]["offen"]
-    assert b["Einstellungen"]["offen"]
+    bereich = b["Anträge und Warteliste"]
+    assert bereich["offen"] and not b["Einstellungen"]["offen"]
+    assert [a["titel"] for a in bereich["abschnitte"] if a["offen"]] == ["Einstellungen"]
 
 
 def test_liste_leuchtet_auf_ihrer_eigenen_seite(admin):
@@ -176,27 +190,26 @@ def test_liste_leuchtet_auf_ihrer_eigenen_seite(admin):
 
 def test_dienstplaene_unter_einem_punkt(admin):
     """Fahrdienst und Dienstplan der Verteilung stehen unter „Dienstpläne“, ihre Einstellungen
-    unter „Einstellungen → Dienstpläne“."""
+    unter „Dienstpläne → Einstellungen“."""
     b = alle_bereiche(admin, ["fahrdienst", "dienstplan"])
     assert "Fahrdienst" not in b
     teile = {
         a["titel"]: [e["titel"] for e in a["eintraege"]] for a in b["Dienstpläne"]["abschnitte"]
     }
     # „Meine Einsätze“ steht nur einmal oben, nicht je Dienstplan
-    assert teile == {"": ["Meine Einsätze"], "Verteilung": ["Dienstplan der Verteilung"],
-                     "Fahrdienst": ["Fahrerplan"]}  # fmt: skip
-    dp = next(g for g in b["Einstellungen"]["gruppen"] if g["titel"] == "Dienstpläne")
-    assert sorted(e["titel"] for e in dp["eintraege"]) == [
-        "Fahrdienst: Touren und Springer",
-        "Verteilung: Aufgaben und Besetzung",
-    ]
+    assert teile == {
+        "": ["Meine Einsätze"],
+        "Verteilung": ["Dienstplan der Verteilung"],
+        "Fahrdienst": ["Fahrerplan"],
+        "Einstellungen": ["Fahrdienst: Touren und Springer", "Verteilung: Aufgaben und Besetzung"],
+    }
     # Alles rund um Bildschirme steht an einem Ort: „Einstellungen → Monitore“
     b = alle_bereiche(admin, ["fahrdienst", "dienstplan", "aushang"])
     gruppen = {g["titel"]: [e["titel"] for e in g["eintraege"]]
                for g in b["Einstellungen"]["gruppen"]}  # fmt: skip
     assert "Aushang-Monitore" in gruppen["Monitore"]
-    assert "Aushang-Monitore" not in gruppen["Ausgabe"]
-    assert "Aushang-Monitore" not in gruppen["Dienstpläne"]
+    assert "Aushang-Monitore" not in titel(b["Ausgabestelle"])["Einstellungen"]
+    assert "Aushang-Monitore" not in titel(b["Dienstpläne"])["Einstellungen"]
     assert list(b).index("Dienstpläne") == list(b).index("Ausgabestelle") + 1
 
 
@@ -213,7 +226,8 @@ def test_name_oben_rechts_oeffnet_mein_konto(admin_client):
     assert f'class="angemeldet" href="{reverse("konten:mein_konto")}"' in seite
     # Bereich → Untergruppe → Einträge: Untergruppen sind zu, bis man sie wählt
     assert '<details class="menue-gruppe" name="menue-gruppe">' in seite
-    assert "<summary>Kunden</summary>" in seite  # Untergruppe der Einstellungen
+    assert "<summary>Systemsteuerung</summary>" in seite  # Untergruppe der Einstellungen
+    assert seite.count("<summary>Einstellungen</summary>") > 3  # Abschnitt in jedem Bereich
 
 
 def test_fest_angestellte_stempeln_im_menue(benutzer_mit_rolle):
@@ -299,7 +313,7 @@ def menue_fuer(benutzer):
 
 def test_touren_als_eigener_hauptbereich(admin, benutzer_mit_rolle):
     """Das Modul Touren bringt den Hauptbereich „Touren“ mit (direkt nach den Dienstplänen):
-    Planung und Einrichten stehen dort; unter „Einstellungen → Touren“ nur, was der Admin
+    Planung und Einrichten stehen dort; unter „Touren → Einstellungen“ nur, was der Admin
     entscheidet. „Dienstpläne“ behält die Pläne."""
     t = TafelEinstellungen.laden()
     t.module = ["touren", "fahrdienst"]
@@ -307,22 +321,23 @@ def test_touren_als_eigener_hauptbereich(admin, benutzer_mit_rolle):
     alle = menue_fuer(admin)
     namen = [b["titel"] for b in alle]
     assert namen.index("Touren") == namen.index("Dienstpläne") + 1
-    touren = [e["titel"] for e in next(b for b in alle if b["titel"] == "Touren")["eintraege"]]
-    assert touren == ["Touren heute", "Touren planen", "Stationen", "Lieferscheine",
-                      "Fahrtenbuch", "Meldungen zum Fahrzeug", "Statistik",
-                      "Einrichten: Warengruppen, Fahrzeuge, Zentrale"]  # fmt: skip
+    touren = titel(next(b for b in alle if b["titel"] == "Touren"))
+    assert touren[""] == ["Touren heute", "Touren planen", "Stationen", "Lieferscheine",
+                          "Fahrtenbuch", "Meldungen zum Fahrzeug", "Statistik",
+                          "Einrichten: Warengruppen, Fahrzeuge, Zentrale"]  # fmt: skip
+    assert touren["Einstellungen"] == ["Mailversand, Karte und Aufbewahrung"]
     plaene = [e["titel"] for e in next(b for b in alle if b["titel"] == "Dienstpläne")["eintraege"]]
     assert "Touren heute" not in plaene and "Fahrtenbuch" not in plaene
-    gruppen = titel(einstellungen(admin))
-    assert gruppen["Touren"] == ["Mailversand, Karte und Aufbewahrung"]
-    dienst = next(g for g in einstellungen(admin)["gruppen"] if g["titel"] == "Dienstpläne")
-    assert not any(e["url"].startswith("/touren/") for e in dienst["eintraege"])
-    # die Fahrdienstleitung (Büro) hat alles unter „Touren“ und nichts davon in den Einstellungen
+    assert "Touren" not in titel(einstellungen(admin))
+    assert not any(
+        e["url"].startswith("/touren/") for e in bereich_von(admin, "Dienstpläne")["eintraege"]
+    )
+    # die Fahrdienstleitung (Büro) hat alles unter „Touren“, aber nicht die Einstellungen des Admins
     bernd = benutzer_mit_rolle("bernd", "Büro")
     buero = menue_fuer(bernd)
     eigene = [e["titel"] for e in next(b for b in buero if b["titel"] == "Touren")["eintraege"]]
     assert "Touren planen" in eigene and "Einrichten: Warengruppen, Fahrzeuge, Zentrale" in eigene
-    assert "Touren" not in titel(einstellungen(bernd) or {"gruppen": []})
+    assert "Mailversand, Karte und Aufbewahrung" not in eigene
 
 
 def test_ohne_modul_kein_bereich_touren(admin):
@@ -375,7 +390,7 @@ def _tuerfreigabe_zuordnen():
 
 def test_klickfolgen_in_texten_stimmen_mit_dem_menue(admin):
     """Steht irgendwo „Einstellungen → Adresskategorien“, findet man es nicht: Im Menü heißt der
-    Weg „Einstellungen → Verein → Adresskategorien“. Jede Klick-Folge in Vorlagen, Handbuch und
+    Weg „Verein → Einstellungen → Adresskategorien“. Jede Klick-Folge in Vorlagen, Handbuch und
     Meldungen muss deshalb – ab dem Hauptbereich – ein Weg durchs Menü sein. Hinter dem Eintrag
     darf es auf der Seite weitergehen („… → Tafel und Module → Zusätzliche Module“), und ein
     Eintrag darf abgekürzt sein („Touren → Einrichten“)."""
@@ -428,16 +443,16 @@ def test_finanzen_ist_ein_eigener_hauptbereich(admin):
     „Spenden“; unter „Verein“ bleibt davon nichts, die Einstellungen ziehen mit."""
     b = alle_bereiche(admin, ["bank", "vereinsportal"])
     finanzen = titel(next(x for x in _bereiche(admin) if x["titel"] == "Finanzen"))
-    assert list(finanzen) == ["Konten", "Spenden"]
+    assert list(finanzen) == ["Konten", "Spenden", "Einstellungen"]
     assert finanzen["Konten"] == ["Kontoumsätze", "Personalkosten", "Lastschriften"]
     assert "Spendenliste" in finanzen["Spenden"]
     assert "Aus WISO MeinVerein einlesen" in finanzen["Spenden"]
     verein = titel(next(x for x in _bereiche(admin) if x["titel"] == "Verein"))
-    assert list(verein) == ["Mitglieder", "Adressen", "Serienbriefe", "Team"]
-    gruppen = titel(einstellungen(admin))
-    assert gruppen["Finanzen"] == [
+    assert list(verein) == ["Mitglieder", "Adressen", "Serienbriefe", "Team", "Einstellungen"]
+    assert "Finanzen" not in titel(einstellungen(admin))
+    assert finanzen["Einstellungen"] == [
         "Spenden und Zuwendungsbestätigungen", "WISO MeinVerein", "Kontoumsätze",
         "Kategorien der Kontoumsätze", "Konten ohne Bank",
     ]  # fmt: skip
-    assert gruppen["Verein"] == ["Adresskategorien", "Mitglieder"]
+    assert verein["Einstellungen"] == ["Adresskategorien", "Mitglieder"]
     assert list(b).index("Finanzen") == list(b).index("Verein") + 1
