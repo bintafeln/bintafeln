@@ -518,22 +518,15 @@ def test_planung_meldet_nur_ausfall_ohne_ersatz(team, admin_client):
     p, mitte, steele = team
     url = reverse("fahrdienst:platz", args=["2026-11-11", steele.pk, 1])
     seite = admin_client.get(url).content.decode()
-    assert "Erst einmal nur: Kai Nordmann fällt aus" in seite
-    assert f'name="person" value="{p["kai"].pk}"' in seite
-    daten = {
-        "person": p["kai"].pk,
-        "von": "2026-11-11",
-        "bis": "",
-        "dauer": "7",
-        "grund": "krank",
-    }
-    antwort = admin_client.post(reverse("fahrdienst:ausfall"), daten)
+    assert "Kai Nordmann fällt aus" in seite and "Ausfall melden (ohne Ersatz)" in seite
+    antwort = admin_client.post(url, {"dauer": "7", "grund": "krank", "benutzer": ""})
     assert antwort.url == f"{PLAN}?monat=2026-11"
     a = Ausfall.objects.get(person=p["kai"])
     assert (a.von, a.bis, a.grund) == (dt.date(2026, 11, 11), dt.date(2026, 11, 17), "krank")
     assert plan.platz(MITTWOCH, steele, 1).status == plan.OFFEN and not Ersatz.objects.exists()
     seite = admin_client.get(url).content.decode()
-    assert "Erst einmal nur" not in seite and "zurücknehmen" in seite
+    assert "Ausfall melden" not in seite and "zurücknehmen" in seite
+    assert "Ersatz eintragen" in seite  # jetzt nur noch der Ersatz
     loeschen = reverse("fahrdienst:ausfall_loeschen", args=[a.pk])
     assert admin_client.post(loeschen, {"weiter": url}).url == url
     a = Ausfall.objects.create(person=p["kai"], von=MITTWOCH, bis=MITTWOCH, grund="krank")

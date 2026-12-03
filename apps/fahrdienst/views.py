@@ -2,6 +2,7 @@ import datetime as dt
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -135,7 +136,27 @@ def platz(request, datum, tour, nr):
             return redirect(request.path)
         dauer = request.POST.get("dauer", "")
         dauer = int(dauer) if dauer in {"7", "14", "21", "28"} else 1
-        if neu and dauer > 1:
+        grund = request.POST.get("grund", "")
+        if grund:
+            # Die eine Maske: Ausfall melden – mit oder ohne Ersatz, beides für dieselbe Zeit
+            p = plan.platz(tag, t, nr)
+            if (
+                p.wer is None
+                or p.ausfall
+                or grund not in dict(Ausfall._meta.get_field("grund").choices)
+            ):
+                messages.error(request, "Der Ausfall ließ sich nicht eintragen – bitte neu öffnen.")
+                return redirect(request.path)
+            with transaction.atomic():
+                a = plan.ausfall_melden(p.wer, tag, tag + dt.timedelta(days=dauer - 1), grund, "",
+                                        request.user.get_username(),
+                                        request.build_absolute_uri(zurueck))  # fmt: skip
+                messages.success(request, f"Ausfall eingetragen: {p.wer.name}, {a.von:%d.%m.}"
+                                 + (f" bis {a.bis:%d.%m.%Y}" if a.bis != a.von else "")
+                                 + ". Die Fahrdienstleitung wird benachrichtigt.")  # fmt: skip
+                if neu is None:
+                    return redirect(zurueck)
+        if neu and (dauer > 1 or grund):
             # Ersatz gleich für mehrere Wochen (z. B. bei längerer Krankheit)
             da, nicht = plan.ersatz_fuer_wochen(tag, t, nr, neu, request.user.get_username(),
                                                 dauer)  # fmt: skip

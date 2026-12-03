@@ -231,14 +231,17 @@ def test_hilfe_bild_fahrdienst(angemeldet, admin, muster):
         seite,
         "fahrdienst-platz",
         seite.locator("section.karte"),
-        Marke(seite.locator("#ausfall-dauer"), nummer=1, von="rechts"),
-        Marke(
-            seite.get_by_role("button", name="Ausfall melden (ohne Ersatz)"), nummer=2, von="rechts"
-        ),
+        Marke(seite.locator("#ausfall-grund"), nummer=1, von="rechts"),
+        Marke(seite.locator("#ersatz-dauer"), nummer=2, von="rechts"),
         Marke(seite.locator("#benutzer"), nummer=3, von="rechts"),
-        Marke(seite.locator("#ersatz-dauer"), nummer=4, von="rechts"),
-        Marke(seite.get_by_role("button", name="Ersatz eintragen"), nummer=5, von="rechts"),
+        Marke(seite.locator("#fd-melden"), nummer=4, von="rechts"),
     )
+    # Ein Knopf für beides: Mit gewähltem Ersatz heißt er anders
+    expect(seite.locator("#fd-melden")).to_have_text("Ausfall melden (ohne Ersatz)")
+    seite.locator("#benutzer").select_option(index=1)
+    expect(seite.locator("#fd-melden")).to_have_text("Ausfall melden und Ersatz eintragen")
+    seite.locator("#benutzer").select_option("")
+    expect(seite.locator("#fd-melden")).to_have_text("Ausfall melden (ohne Ersatz)")
 
     # Ein Fahrer trägt sich selbst aus: „Meine Einsätze“ → „kann nicht“. Die Beispiel-Person
     # Kai Nordmann bekommt dafür ein Konto mit der Rolle Fahrer (ADR 0097).

@@ -13,28 +13,34 @@
       <form method="post" action="{% url 'fahrdienst:ausfall_loeschen' p.ausfall.pk %}" class="inline" onsubmit="return confirm('Ausfall zurücknehmen? Wirklich löschen?')">{% csrf_token %}<input type="hidden" name="weiter" value="{{ zurueck }}"><button type="submit" class="link">zurücknehmen</button></form></dd>{% endif %}
   </dl>
   {% if p.wer and not p.ausfall %}
-  <form method="post" action="{% url 'fahrdienst:ausfall' %}" class="fd-nur-ausfall">
+  {# Eine Maske, ein Knopf: Ausfall melden – ohne Ersatz oder gleich mit, beides für dieselbe Zeit #}
+  <form method="post" id="fd-ausfall">
     {% csrf_token %}
-    <h2>Erst einmal nur: {{ p.wer.name }} fällt aus</h2>
-    <p class="hinweis">Ohne Ersatz – der Platz steht dann im Plan „offen“, die Fahrdienstleitung wird benachrichtigt.
-      Einen Ersatz kann man später eintragen.</p>
-    <input type="hidden" name="person" value="{{ p.wer.pk }}">
-    <input type="hidden" name="von" value="{{ p.datum|date:'Y-m-d' }}">
-    <input type="hidden" name="bis" value="">
+    <h2>{{ p.wer.name }} fällt aus</h2>
     <div class="feld">
       <label for="ausfall-grund">Grund</label>
       <select name="grund" id="ausfall-grund">{% for wert, text in ausfall_form.fields.grund.choices %}{% if wert %}<option value="{{ wert }}">{{ text }}</option>{% endif %}{% endfor %}</select>
     </div>
     <div class="feld">
-      <label for="ausfall-dauer">Wie lange?</label>
-      <select name="dauer" id="ausfall-dauer">{% for wert, text in ausfall_form.fields.dauer.choices %}<option value="{{ wert }}">{{ text }}</option>{% endfor %}</select>
+      <label for="ersatz-dauer">Wie lange?</label>
+      <select name="dauer" id="ersatz-dauer">{% for wert, text in ausfall_form.fields.dauer.choices %}<option value="{{ wert }}">{{ text }}</option>{% endfor %}</select>
     </div>
-    <button type="submit" class="knopf">Ausfall melden (ohne Ersatz)</button>
+    <div class="feld">
+      <label for="benutzer">Wer springt ein? (kann leer bleiben)</label>
+      <select name="benutzer" id="benutzer" onchange="document.getElementById('fd-melden').textContent = this.value ? this.dataset.mit : this.dataset.ohne" data-mit="Ausfall melden und Ersatz eintragen" data-ohne="Ausfall melden (ohne Ersatz)">
+        <option value="">noch niemand – der Platz steht im Plan „offen“</option>
+        {% if springer %}<optgroup label="Springer (frei an diesem Tag)">{% for b in springer %}<option value="{{ b.pk }}">{{ b.name }}</option>{% endfor %}</optgroup>{% endif %}
+        {% if weitere %}<optgroup label="Weitere Fahrer und Beifahrer (frei)">{% for b in weitere %}<option value="{{ b.pk }}">{{ b.name }}</option>{% endfor %}</optgroup>{% endif %}
+      </select>
+      {% if not springer and not weitere %}<small class="fehler">An diesem Tag ist niemand frei.</small>{% endif %}
+      <small>Mit Ersatz bei mehreren Wochen: an jedem Fahrtag in dieser Zeit, an dem {{ p.wer.name }} auf diesem Platz {% if p.ersatz %}eingetragen{% else %}fest eingeteilt{% endif %} ist. Tage, an denen der Ersatz nicht frei ist oder schon jemand anderes einspringt, bleiben aus und werden danach genannt. Einen Ersatz kann man auch später eintragen.</small>
+    </div>
+    <button type="submit" class="knopf" id="fd-melden">Ausfall melden (ohne Ersatz)</button>
   </form>
-  <h2 class="abseits">Oder gleich einen Ersatz eintragen</h2>
-  {% endif %}
-  <form method="post">
+  {% else %}
+  <form method="post" id="fd-ersatz">
     {% csrf_token %}
+    <h2>Ersatz eintragen</h2>
     <div class="feld">
       <label for="benutzer">Wer springt ein?</label>
       <select name="benutzer" id="benutzer" required>
@@ -51,6 +57,7 @@
     </div>
     <button type="submit" class="knopf">Ersatz eintragen</button>
   </form>
+  {% endif %}
   <form method="post" class="abseits">
     {% csrf_token %}
     <div class="feld">

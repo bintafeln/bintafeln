@@ -86,3 +86,50 @@ def test_freier_platz_nur_derselbe_wochentag(team):
     _kai, ole, _tim, steele = team
     da, nicht = plan.ersatz_fuer_wochen(MITTWOCH, steele, 2, ole, "chefin", 14)
     assert [f"{d:%d.%m.}" for d in da] == ["11.11.", "18.11."] and nicht == []
+
+
+def test_eine_maske_ausfall_mit_ersatz_fuer_drei_wochen(team, admin_client):
+    """Ein Knopf: Ausfall melden und – wenn gewählt – den Ersatz für dieselbe Zeit eintragen."""
+    from apps.fahrdienst.models import Ausfall
+
+    kai, ole, _tim, steele = team
+    url = reverse("fahrdienst:platz", args=["2026-11-11", steele.pk, 1])
+    seite = admin_client.get(url).content.decode()
+    assert seite.count('type="submit" class="knopf"') == 1  # nur ein großer Knopf
+    assert "Kai Nordmann fällt aus" in seite and "kann leer bleiben" in seite
+    antwort = admin_client.post(url, {"grund": "krank", "dauer": "21", "benutzer": ole.pk},
+                                follow=True)  # fmt: skip
+    a = Ausfall.objects.get()
+    assert (a.person, a.von, a.bis) == (kai, MITTWOCH, dt.date(2026, 12, 1))
+    assert _tage(ole) == ["11.11.", "16.11.", "18.11.", "23.11.", "25.11.", "30.11."]
+    text = antwort.content.decode()
+    assert "Ausfall eingetragen: Kai Nordmann, 11.11. bis 01.12.2026" in text
+    assert "Ole Hansen springt ein am 11.11." in text
+    # danach zeigt die Maske nur noch den Ersatz
+    seite = admin_client.get(reverse("fahrdienst:platz", args=["2026-12-02", steele.pk, 1]))
+    assert "Kai Nordmann fällt aus" in seite.content.decode()  # 02.12.: wieder im Dienst
+
+
+def test_eine_maske_ohne_ersatz_und_fehleingaben(team, admin_client):
+    from apps.fahrdienst.models import Ausfall
+
+    kai, ole, tim, steele = team
+    url = reverse("fahrdienst:platz", args=["2026-11-11", steele.pk, 1])
+    # unbekannter Grund: nichts wird eingetragen
+    admin_client.post(url, {"grund": "unsinn", "dauer": "7", "benutzer": ole.pk})
+    assert not Ausfall.objects.exists() and not Ersatz.objects.exists()
+    # ohne Ersatz: nur der Ausfall, der Platz ist offen
+    admin_client.post(url, {"grund": "urlaub", "dauer": "", "benutzer": ""})
+    a = Ausfall.objects.get()
+    assert (a.person, a.von, a.bis, a.grund) == (kai, MITTWOCH, MITTWOCH, "urlaub")
+    assert plan.platz(MITTWOCH, steele, 1).status == plan.OFFEN and not Ersatz.objects.exists()
+    seite = admin_client.get(url).content.decode()
+    assert 'id="fd-ersatz"' in seite and 'id="fd-ausfall"' not in seite
+    # ein zweiter Ausfall für denselben Platz geht nicht (die Maske bietet ihn auch nicht an)
+    admin_client.post(url, {"grund": "krank", "dauer": "7", "benutzer": ""})
+    assert Ausfall.objects.count() == 1
+    # wer nicht frei ist, wird nicht Ersatz – und es entsteht dann auch kein Ausfall
+    Ausfall.objects.all().delete()
+    plan.ausfall_melden(tim, MITTWOCH, None, "krank", "", "tim")
+    admin_client.post(url, {"grund": "krank", "dauer": "7", "benutzer": tim.pk})
+    assert Ausfall.objects.filter(person=kai).count() == 0 and not Ersatz.objects.exists()
