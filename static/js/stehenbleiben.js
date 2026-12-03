@@ -1,7 +1,8 @@
-// Lädt ein Bereich mit `data-stehenbleiben` nach (htmx) und liegt er über dem, was man gerade
+// Lädt irgendwo auf der Seite ein Bereich nach (htmx) und liegt er über dem, was man gerade
 // sieht, bleibt die Seite stehen: Was unter dem Bereich folgt, steht danach an derselben Stelle
 // im Fenster wie vorher. Sonst rutscht die Liste unter dem Finger weg, und der Klick trifft eine
-// andere Zeile. Manche Browser (Safari, iPad) gleichen das nicht von selbst aus.
+// andere Zeile. Manche Browser (Safari, iPad) gleichen das nicht von selbst aus. Gilt für jede
+// Seite; `data-stehenbleiben` an einem Bereich erzwingt es auch, wenn er noch halb zu sehen ist.
 (function () {
   "use strict";
   var merk = null;
@@ -20,8 +21,11 @@
   document.addEventListener("htmx:beforeSwap", function (e) {
     var ziel = e.detail && e.detail.target;
     merk = null;
-    if (!ziel || !ziel.hasAttribute || !ziel.hasAttribute("data-stehenbleiben")) return;
-    if (ziel.getBoundingClientRect().top >= 0) return; // der Bereich ist selbst zu sehen
+    if (!ziel || !ziel.getBoundingClientRect) return;
+    var r = ziel.getBoundingClientRect();
+    if (r.top >= 0) return; // der Bereich beginnt im Fenster: nichts rutscht
+    // ragt er weit ins Fenster, schaut man ihn gerade an (Treffer einer Suche) – dann nicht
+    if (r.bottom > window.innerHeight / 3 && !ziel.hasAttribute("data-stehenbleiben")) return;
     var anker = danach(ziel);
     if (anker) merk = { anker: anker, oben: anker.getBoundingClientRect().top };
   });
