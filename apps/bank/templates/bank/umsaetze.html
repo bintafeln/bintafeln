@@ -34,7 +34,7 @@
   {% endif %}
   {% endif %}
   {% if darf_spende %}
-  <div id="bank-hinweise" hx-get="{% url 'bank:hinweise' %}" hx-trigger="load" hx-swap="outerHTML">
+  <div id="bank-hinweise" data-stehenbleiben hx-get="{% url 'bank:hinweise' %}" hx-trigger="load" hx-swap="outerHTML">
     <p class="hinweis bank-laedt" role="status">Prüfe eindeutige und doppelte Spenden …</p>
   </div>
   {% endif %}
