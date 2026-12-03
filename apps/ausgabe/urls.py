@@ -56,4 +56,5 @@ urlpatterns = [
     ),
     path("kasse/", views.kasse_ansehen, name="kasse"),
     path("einstellungen/", views.einstellungen, name="einstellungen"),
+    path("schliesszeiten.pdf", views.schliesszeiten_pdf, name="schliesszeiten_pdf"),
 ]

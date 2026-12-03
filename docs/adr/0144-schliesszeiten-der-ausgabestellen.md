@@ -46,3 +46,10 @@ bestehende Zeiträume unverändert). `BeitragsfreierZeitraum.am(tag, stelle)` un
 Ausgabestelle, sonst die der Kundengruppe (`models.stelle_von()`, dieselbe Regel wie bei den
 Sonderaktionen), bei importierten Abholungen die Ausgabestelle der Abholung, im
 Vorauszahlungs-Vorschlag die der Kundengruppe.
+
+## Nachtrag: Liste zum Ausdrucken
+
+Die laufenden und kommenden Schließzeiten gibt es als PDF (`apps/ausgabe/schliesszeiten.py`,
+Adresse `ausgabe:schliesszeiten_pdf`), für jedes angemeldete Konto – ein Konto einer Ausgabestelle
+sieht nur die eigene Stelle. Sobald eine solche Schließzeit eingetragen ist, steht auf der
+Startseite ein Link dorthin; ohne kommende Schließzeit steht dort nichts.

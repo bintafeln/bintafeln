@@ -57,7 +57,9 @@ def start(request):
     from apps.konten import anmeldeprotokoll
 
     anmeldeprotokoll.fristen_anwenden()
-    kontext = {}
+    from apps.ausgabe import schliesszeiten
+
+    kontext = {"schliesszeiten_kommend": len(schliesszeiten.kommende(request.user))}
     if rollen.hat_recht(request.user, "antraege.sehen"):
         kontext["neue_antraege"] = Antrag.objects.filter(status=Antrag.Status.NEU).count()
     if rollen.darf_mitarbeitende_verwalten(request.user):
