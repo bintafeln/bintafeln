@@ -239,6 +239,19 @@ def batterien() -> list[tuple[str, list[Geraet]]]:
     return list(gruppen.items())
 
 
+def batterien_ordnen(folge: list[int]) -> None:
+    """Die Batterien in ``folge`` bekommen diese Reihenfolge (10, 20, 30 …); nur Batterien,
+    andere Geräte bleiben, wie sie sind. Die Reihenfolge gilt innerhalb des Raums."""
+    batterien = Geraet.objects.filter(art=Geraet.Art.BATTERIE, pk__in=folge).in_bulk()
+    geaendert = []
+    for stelle, pk in enumerate(folge, start=1):
+        g = batterien.get(pk)
+        if g is not None and g.reihenfolge != stelle * 10:
+            g.reihenfolge = stelle * 10
+            geaendert.append(g)
+    Geraet.objects.bulk_update(geaendert, ["reihenfolge"])
+
+
 def wartende() -> dict[int, Auftrag]:
     """Je Gerät der jüngste Auftrag, den Home Assistant noch nicht abgeholt hat."""
     offen = Auftrag.objects.filter(abgeholt_am__isnull=True,
