@@ -56,3 +56,13 @@ zurückgenommen – wird nicht wieder erkannt).
 ## Grenzen
 
 Überweisungen von PayPal aufs Bankkonto (Guthaben auszahlen) behandelt diese Entscheidung nicht.
+
+## Nachtrag: Zahler ohne E-Mail-Adresse
+
+Eingänge, die vor der Übernahme der E-Mail-Adresse abgerufen wurden, haben keine. Dort blieb nur
+der Name, und der passt bei der Suche im Adressbuch oft auch auf eine zweite Adresse – derselbe
+Spender musste jedes Mal neu ausgewählt werden. Deshalb lernt bintafeln bei Eingängen ohne IBAN
+auch über den Namen (`spenden.frueher_unter_namen()`): Wurden frühere Eingänge unter genau diesem
+Namen immer derselben Adresse zugeordnet, steht fest, wer es ist. Bei mehreren Adressen oder einem
+„keine Spende“ unter diesem Namen bleibt es eine Entscheidung von Hand. Auf der Seite „Als Spende“
+ist die so gefundene Adresse vorgewählt.
