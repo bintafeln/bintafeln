@@ -986,6 +986,7 @@ Menschen können sich online anmelden oder ihre Berechtigung verlängern (ADR 00
    Gruppe, aus der heute hier trotzdem jemand abgeholt hat, und Abholungen ohne Kundengruppe; vorne
    ist also nie mehr als hinten. Die Zahl zählt nach jeder Abholung sofort weiter (ADR 0067). Maus
    darüber oder antippen zeigt je Kundengruppe abgeholt/erwartet, Ausnahmen und wer noch fehlt,
+   darunter „Letzter Kunde vor … Minuten“,
    bei einer zusätzlichen Ausgabe auch, wer laut zusätzlicher Ausgabe dran ist. Die Zahl lädt sich alle 30
    Sekunden neu (Abholungen an anderen Geräten). Über „Abmelden“ steht der Name der angemeldeten
    Person.
