@@ -4,7 +4,7 @@
 {% block inhalt %}
 <section class="karte breit">
   <h1>Lieferscheine</h1>
-  <p class="hinweis">Alle unterwegs ausgefüllten Lieferscheine, neueste zuerst. <a href="{% url 'core:hilfe' %}#touren">So funktioniert es</a></p>
+  <p class="hinweis">Alle unterwegs ausgefüllten Lieferscheine, nach Tagen, neueste zuerst. <a href="{% url 'core:hilfe' %}#touren">So funktioniert es</a></p>
   <form class="filter-kompakt" method="get">
     <div class="filter-feld"><label for="stand">Stand</label>
       <select name="stand" id="stand" onchange="this.form.submit()"><option value="">alle</option><option value="offen"{% if filter.stand == "offen" %} selected{% endif %}>nicht verschickt ({{ offen }})</option></select></div>
@@ -19,12 +19,14 @@
   <p class="hinweis">{{ seite.paginator.count }} Lieferschein{{ seite.paginator.count|pluralize:"e" }}</p>
   <div class="tabelle-rahmen">
   <table class="tabelle" id="lieferscheine-tabelle">
-    <thead><tr><th class="zahl">Nr.</th><th>Datum</th><th>Station</th><th>Mengen</th><th>Unterschrieben von</th><th>Verschickt</th><th></th></tr></thead>
-    <tbody>
-    {% for ls in zeilen %}
+    <thead><tr><th class="zahl">Nr.</th><th>Station</th><th>Mengen</th><th>Unterschrieben von</th><th>Verschickt</th><th></th></tr></thead>
+    {% regroup zeilen by datum as tage %}
+    {% for tag in tage %}
+    <tbody class="tag-gruppe">
+      <tr class="tag-kopf"><th colspan="6" scope="rowgroup">{{ tag.grouper|date:"l, d.m.Y" }} <small class="leise">· {{ tag.list|length }} Lieferschein{{ tag.list|length|pluralize:"e" }}</small></th></tr>
+    {% for ls in tag.list %}
       <tr>
         <td data-titel="Nr." class="zahl"><a href="{% url 'touren:lieferschein_pdf' ls.pk %}" target="_blank" rel="noopener">{{ ls.nummer }}</a></td>
-        <td data-titel="Datum" class="ohne-umbruch">{{ ls.datum|date:"d.m.Y" }}</td>
         <td data-titel="Station">{% if ls.station %}<a href="{% url 'touren:station' ls.station.pk %}">{{ ls.station_name }}</a>{% else %}{{ ls.station_name }}{% endif %}{% if ls.abgabe %} <span class="marke-warnung">Abgabe</span>{% endif %}{% if ls.tour_name %}<br><small class="leise">{{ ls.tour_name }}</small>{% endif %}</td>
         <td data-titel="Mengen">{% for p in ls.positionen.all %}{{ p.warengruppe }}: {{ p.menge_text }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% if ls.anmerkung %}<br><small class="leise">{{ ls.anmerkung }}</small>{% endif %}</td>
         <td data-titel="Unterschrieben von">{{ ls.unterschrieben_von }}</td>
@@ -36,10 +38,11 @@
             <button type="submit" class="knopf knopf-zweitrangig knopf-klein" aria-label="Lieferschein {{ ls.nummer }} löschen">🗑</button></form>
         </td>
       </tr>
-    {% empty %}
-      <tr><td colspan="7">Keine Lieferscheine gefunden.</td></tr>
     {% endfor %}
     </tbody>
+    {% empty %}
+    <tbody><tr><td colspan="6">Keine Lieferscheine gefunden.</td></tr></tbody>
+    {% endfor %}
   </table>
   </div>
   {% blaettern seite zusatz="Lieferscheine" %}
