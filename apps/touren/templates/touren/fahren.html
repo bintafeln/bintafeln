@@ -12,7 +12,7 @@
   {% if halte %}<progress class="tour-balken" value="{{ erledigt }}" max="{{ halte|length }}" aria-label="{{ erledigt }} von {{ halte|length }} Stationen erledigt"></progress>{% endif %}
   {% if not faehrt %}<p><span class="marke-warnung">fährt an diesem Tag nicht</span></p>{% endif %}
   {% for b in besetzung %}{% if b.offen %}<p><span class="marke-warnung">{{ b.rolle }} offen</span></p>{% endif %}{% endfor %}
-  {% if gefragt and not gestartet %}<p class="hinweis"><span class="marke-warnung">Besetzung noch nicht bestätigt.</span> Das macht, wer auf der Tour eingetragen ist.</p>{% endif %}
+  {% if gefragt and not gestartet %}<p class="hinweis"><span class="marke-warnung">Besetzung noch nicht bestätigt.</span> Das macht, wer auf der Tour eingetragen ist.{% if darf_start %} <a href="{% url 'touren:start' tour.pk %}">Für die Mannschaft bestätigen oder ändern</a>{% endif %}</p>{% endif %}
   {% if tour.hinweis %}<div class="notiz"><p class="notiz-text">{{ tour.hinweis|linebreaksbr }}</p></div>{% endif %}
   {% if darf_besetzung %}<p><a class="knopf knopf-zweitrangig tour-knopf" href="{% url 'touren:start' tour.pk %}?aendern=1">👥 Besetzung ändern, Mitfahrer oder Gast eintragen</a></p>{% endif %}
   <details class="tour-angaben"{% if not fahrt or fahrt.beendet_am %} open{% endif %}>

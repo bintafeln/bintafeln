@@ -542,7 +542,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Stationen beim Planen suchen: `apps/touren/suche.py` (alle Angaben, ab drei Zeichen, Treffer als
   Baustein `touren/_stationen_treffer.html`); die kurzfristige Tour entsteht in einer Maske
   (`views_touren.tour_neu`, Auswahl über `static/js/stationswahl.js`, neue Adresse über `NeueStationForm`).
-  Tourstart (ADR 0150): „Seid ihr …?“ vor einer Tour aus dem Fahrerplan am heutigen Tag, Regeln nur
+  Tourstart (ADR 0150): „Seid ihr …?“ vor einer Tour aus dem Fahrerplan am heutigen Tag (gefragt
+  wird nur, wer selbst mitfährt – alle anderen öffnen die Tour zum Ansehen), Regeln nur
   in `apps/touren/start.py` (`bestaetigen()` prüft selbst: nur wer auf der Tour eingetragen ist oder
   das Recht `touren.besetzung` hat; Änderung als `Ersatz` im Fahrerplan); eigene `fahrtage` einer
   Tour aus dem Fahrerplan grenzen ein („Montag Nordtour“ ↔ „Nordtour“,

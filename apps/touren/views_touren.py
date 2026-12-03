@@ -107,8 +107,11 @@ def fahren(request, pk):
     darf_start = gefragt and tourstart.darf(request.user, tour, tag)
     # am Tag selbst ändert die Mannschaft ihre Besetzung auch selbst (Fahrerplan: als Ersatz für
     # den Tag; kurzfristige Tour: direkt an der Tour)
-    if darf_start and gestartet is None:
-        return redirect(reverse("touren:start", args=[tour.pk]))  # erst: „Seid ihr …?“
+    # „Seid ihr …?“ fragt nur, wer selbst mitfährt. Das Büro (Recht „touren.besetzung“) fährt nicht
+    # mit und will die Tour ansehen – es bestätigt, wenn nötig, über den Knopf auf der Seite.
+    if (darf_start and gestartet is None
+            and ablauf.faehrt_mit(tour, tag, ablauf.person_von(request.user))):  # fmt: skip
+        return redirect(reverse("touren:start", args=[tour.pk]))
     fahrt = fahrten.heute(tour, tag)
     # … aber nur, bis die Fahrt begonnen hat; danach ändert nur noch das Büro in der Planung
     darf_besetzung = fahrt is None and (darf_start or (
