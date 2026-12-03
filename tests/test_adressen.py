@@ -792,7 +792,7 @@ def test_sammel_bearbeiten_nur_sichtbare_grundspalten(admin_client):
 
 
 def test_sammel_bearbeiten_braucht_recht(client, anmelden, admin, django_user_model):
-    """Ohne das Recht „adressen.bearbeiten“ ist das Sammel-Bearbeiten gesperrt (Rolle Ausgabestelle)."""
+    """Ohne das Recht „adressen.bearbeiten“ ist das Sammel-Bearbeiten gesperrt."""
     nutzer = django_user_model.objects.create_user("helfer")
     from django.contrib.auth.models import Group
 
