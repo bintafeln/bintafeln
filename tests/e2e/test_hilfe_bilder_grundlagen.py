@@ -93,7 +93,7 @@ def test_hilfe_bild_erste_schritte_startseite(angemeldet, admin, muster):
     seite = oeffnen(angemeldet, admin, reverse("core:start"))
     menue = seite.get_by_role("navigation", name="Hauptnavigation")
     aufnehmen(seite, "erste-schritte-startseite", [seite.locator(".kopf"), menue],
-              Marke(menue.locator("summary", has_text="Einstellungen").first, nummer=1,
+              Marke(menue.locator("summary.menue-oben", has_text="Einstellungen"), nummer=1,
                     von="rechts", laenge=60),
               Marke(seite.locator(".menue-einfahren"), nummer=2, von="rechts"),
               Marke(seite.get_by_role("navigation", name="Konto"), nummer=3, von="unten",
