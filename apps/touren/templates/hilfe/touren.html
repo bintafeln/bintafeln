@@ -103,9 +103,15 @@
   <li><strong>Etwas zum Fahrzeug melden:</strong> Bei „Tour beenden“ (aufklappen) oder zwischendurch unter den
     Stationen melden Sie, was am Fahrzeug aufgefallen ist – eine <em>Beanstandung</em> („Abblendlicht links defekt“),
     <em>getankt</em> („vollgetankt, 52 Liter“) oder eine <em>Anmerkung</em>. Die Meldung geht an die Fahrdienstleitung.</li>
+  <li>Was zu Ihrem Fahrzeug schon gemeldet und noch offen ist, steht direkt über dem Meldefeld – so meldet niemand
+    dasselbe zweimal.</li>
+  <li><strong>„Touren → Mein Fahrzeug“</strong> zeigt das Fahrzeug, mit dem Sie heute unterwegs sind (sonst das Ihrer
+    letzten Fahrt): Kennzeichen, nächster TÜV, die offenen Meldungen und die letzten Fahrten dieses Fahrzeugs. Andere
+    Fahrzeuge und das ganze Fahrtenbuch sieht nur die Fahrdienstleitung.</li>
   <li>Beginnen und beenden kann, wer an dem Tag auf der Tour eingetragen ist (oder das Recht hat, die Besetzung jeder
     Tour zu ändern). Vertippt? Das Büro berichtigt den Stand im Fahrtenbuch.</li>
 </ul>
+{% hilfe_bild "touren-mein-fahrzeug" "① das Fahrzeug, mit dem Sie fahren, ② was dazu schon gemeldet ist, ③ seine letzten Fahrten." %}
 {% hilfe_bild "touren-fahrt" "① Fahrzeug wählen, ② Kilometerstand – der letzte bekannte Stand ist vorgeschlagen, ③ Fahrt beginnen." %}
 {% if "touren.lieferschein" in rechte %}
 <h3>Unterwegs: Lieferschein ausfüllen</h3>
@@ -137,6 +143,8 @@
   <li>Unter „Touren → Fahrtenbuch“ stehen alle Fahrten: Tag, Tour, Fahrzeug, Besetzung, Kilometerstand bei
     Abfahrt und Ankunft, gefahrene Kilometer und die Zeit. Über der Liste steht die <strong>Summe der Kilometer</strong>
     der gefilterten Fahrten.</li>
+  <li>Die Fahrten stehen <strong>nach Fahrzeug geordnet</strong>, je Fahrzeug die neuesten zuerst; über jedem Fahrzeug
+    stehen die Zahl seiner Fahrten und seine Kilometer (mit dem Filter: im gewählten Zeitraum).</li>
   <li><strong>„unbekannt“:</strong> Trägt ein Fahrer bei der Abfahrt einen höheren Stand ein, als bintafeln kannte,
     wurde dazwischen gefahren, ohne dass es eine Fahrt dazu gibt. Unter dieser Fahrt steht dann eine Zeile
     „unbekannt“ mit den beiden Ständen und den Kilometern; über der Liste werden sie getrennt gezählt. War nur der

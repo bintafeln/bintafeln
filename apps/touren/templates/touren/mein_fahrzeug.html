@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titel %}Mein Fahrzeug{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <h1>Mein Fahrzeug{% if fahrzeug %}: {{ fahrzeug }}{% endif %}</h1>
+  {% if not fahrzeug %}
+  <p>Sie sind heute mit keinem Fahrzeug unterwegs, und es gibt noch keine Fahrt von Ihnen im Fahrtenbuch.
+    Sobald Sie eine Tour beginnen, steht hier das Fahrzeug mit seinen Meldungen und Fahrten.</p>
+  {% else %}
+  <p class="hinweis">{% if fahrt.datum == heute %}Heute unterwegs auf „{{ fahrt.tour_name }}“.{% else %}Zuletzt gefahren am {{ fahrt.datum|date:"d.m.Y" }} auf „{{ fahrt.tour_name }}“.{% endif %}
+    {% if fahrzeug.kennzeichen %}Kennzeichen {{ fahrzeug.kennzeichen }}.{% endif %}
+    {% if fahrzeug.tuev_bis %}Nächster TÜV {{ fahrzeug.tuev_bis|date:"m/Y" }}{% if fahrzeug.tuev_stand %} <span class="marke-warnung">{% if fahrzeug.tuev_stand == "bald" %}bald fällig{% else %}abgelaufen{% endif %}</span>{% endif %}.{% endif %}
+    {% if alle %}<a href="{% url 'touren:fahrten' %}">Ganzes Fahrtenbuch</a>{% endif %}</p>
+  {% endif %}
+</section>
+{% if fahrzeug %}
+<section class="karte" id="meldungen">
+  <h2>Offene Meldungen zu diesem Fahrzeug</h2>
+  {% include "touren/_offene_meldungen.html" with liste=meldungen %}
+  <p class="hinweis">Neue Meldungen schicken Sie während der Tour unter „Zwischendurch etwas zum Fahrzeug melden“ oder beim Beenden der Tour.</p>
+</section>
+<section class="karte breit" id="fahrten">
+  <h2>Letzte Fahrten mit diesem Fahrzeug</h2>
+  <div class="tabelle-rahmen">
+  <table class="tabelle">
+    <thead><tr><th>Datum</th><th>Tour</th><th>Besetzung</th><th class="zahl">km Abfahrt</th><th class="zahl">km Ankunft</th><th class="zahl">gefahren</th></tr></thead>
+    <tbody>
+    {% for x in fahrten %}
+      <tr>
+        <td data-titel="Datum" class="ohne-umbruch">{{ x.datum|date:"D d.m.Y" }}</td>
+        <td data-titel="Tour">{{ x.tour_name }}</td>
+        <td data-titel="Besetzung">{{ x.besetzung|default:"–" }}</td>
+        <td data-titel="km Abfahrt" class="zahl">{{ x.km_start }}</td>
+        <td data-titel="km Ankunft" class="zahl">{% if x.km_ende is None %}{% if x.datum == heute %}<span class="leise">unterwegs</span>{% else %}–{% endif %}{% else %}{{ x.km_ende }}{% endif %}</td>
+        <td data-titel="gefahren" class="zahl">{% if x.km is None %}–{% else %}{{ x.km }} km{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6">Noch keine Fahrten.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

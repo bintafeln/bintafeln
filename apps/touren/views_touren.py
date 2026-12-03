@@ -23,6 +23,7 @@ from apps.touren import (
     heuler,
     importieren_touren,
     lieferscheine,
+    mein_fahrzeug,
     nachrichten,
     suche,
     tourtag,
@@ -143,6 +144,8 @@ def fahren(request, pk):
         "darf_besetzung": darf_besetzung,
         "tourtag": tourtag.inhalt(tour, tag) if tourtag.darf(request.user) else [],
         "fahrt": fahrt, "fahrt_moeglich": fahrt_moeglich,
+        "fahrzeug_meldungen": list(mein_fahrzeug.offene_meldungen(
+            fahrt.fahrzeug if fahrt and fahrt_moeglich else None)),
         "darf_zusatz": zusatz.darf(request.user, tour, tag),
         "umstaende": anfahrten.umstaende() if fahrt_moeglich else [],
         "aktuell": aktuell, "erledigt": sum(1 for h in halte if h.angefahren),

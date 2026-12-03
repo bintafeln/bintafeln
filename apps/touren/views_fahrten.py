@@ -19,6 +19,7 @@ from django.views.decorators.http import require_POST
 from apps.core import listenexport, papierkorb, privatdateien
 from apps.konten import rollen
 from apps.touren import fahrten, meldungen
+from apps.touren import mein_fahrzeug as mein_fahrzeug_
 from apps.touren.forms import FahrzeugDokumentForm, FahrzeugForm
 from apps.touren.models import Fahrt, Fahrzeug, FahrzeugDokument, Fahrzeugmeldung, Tour
 
@@ -76,6 +77,20 @@ def melden(request, pk):
     if fahrt.tour_id:
         return redirect(reverse("touren:fahren", args=[fahrt.tour_id]) + "#fahrt")
     return redirect("touren:heute")
+
+
+@never_cache
+@fahren_recht
+def mein_fahrzeug(request):
+    """Das Fahrzeug, mit dem man gerade fährt: offene Meldungen und letzte Fahrten, nur lesen."""
+    fahrt = mein_fahrzeug_.fahrt_von(request.user)
+    fahrzeug = fahrt.fahrzeug if fahrt else None
+    return render(request, "touren/mein_fahrzeug.html", {
+        "fahrt": fahrt, "fahrzeug": fahrzeug, "heute": timezone.localdate(),
+        "meldungen": mein_fahrzeug_.offene_meldungen(fahrzeug),
+        "fahrten": mein_fahrzeug_.letzte_fahrten(fahrzeug) if fahrzeug else [],
+        "alle": rollen.hat_recht(request.user, "touren.fahrten"),
+    })  # fmt: skip
 
 
 @never_cache
@@ -158,7 +173,16 @@ def liste(request):
                                        weiter=reverse("touren:fahrten"))  # fmt: skip
     summe = sum(x.km or 0 for x in fahrten_)
     unbekannt = sum(x.km_unbekannt or 0 for x in fahrten_)
+    # nach Fahrzeug gruppiert, je Fahrzeug die neuesten zuerst; Summen je Fahrzeug über alle Seiten
+    je_fahrzeug = {}
+    for x in fahrten_:
+        werte = je_fahrzeug.setdefault(x.fahrzeug_name, {"fahrten": 0, "km": 0})
+        werte["fahrten"] += 1
+        werte["km"] += (x.km or 0) + (x.km_unbekannt or 0)
+    fahrten_ = fahrten_.order_by("fahrzeug_name", "-datum", "-begonnen_am")
     seite = Paginator(fahrten_, 50).get_page(request.GET.get("seite"))
+    for x in seite.object_list:
+        x.gruppe = je_fahrzeug.get(x.fahrzeug_name)
     return render(request, "touren/fahrten.html", {
         "seite": seite, "zeilen": seite.object_list, "filter": f, "summe": summe,
         "unbekannt": unbekannt,
