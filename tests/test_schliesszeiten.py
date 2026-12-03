@@ -90,7 +90,7 @@ def test_eintragen_in_den_einstellungen(admin_client, stellen):
 
 
 def test_nur_mit_recht(client, admin, benutzer_mit_rolle, anmelden):
-    c = anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    c = anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     assert c.get(LISTE).status_code == 403 and c.get(NEU).status_code == 403
 
 
@@ -100,7 +100,7 @@ def test_hinweis_am_einlass_und_auf_der_startseite(admin, stellen, benutzer_mit_
     Schliesszeit.objects.create(ausgabestelle=mitte, bezeichnung="Sommerpause",
                                 von=heute + dt.timedelta(days=5),
                                 bis=heute + dt.timedelta(days=20))  # fmt: skip
-    anton = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     anton.ausgabestellen.set([mitte])
     c = anmelden(Client(), anton)
     for adresse in ("/", reverse("ausgabe:empfang")):
@@ -111,7 +111,7 @@ def test_hinweis_am_einlass_und_auf_der_startseite(admin, stellen, benutzer_mit_
     Schliesszeit.objects.update(von=heute - dt.timedelta(days=1))
     assert "Mitte hat geschlossen" in c.get(reverse("ausgabe:empfang")).content.decode()
     # eine andere Ausgabestelle sieht nichts davon
-    berta = benutzer_mit_rolle("berta", rollen.AUSGABE)
+    berta = benutzer_mit_rolle("berta", rollen.AUSGABESTELLE)
     berta.ausgabestellen.set([nord])
     andere = anmelden(Client(), berta)
     assert "data-schliesszeit" not in andere.get(reverse("ausgabe:empfang")).content.decode()

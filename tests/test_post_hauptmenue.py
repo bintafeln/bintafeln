@@ -30,9 +30,9 @@ def lage(admin, benutzer_mit_rolle, anmelden, settings):
     t.save()
     mitte = Ausgabestelle.objects.create(name="Mitte")
     nord = Ausgabestelle.objects.create(name="Nord")
-    anton = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     anton.ausgabestellen.set([mitte])
-    nora = benutzer_mit_rolle("nora", rollen.AUSGABE)
+    nora = benutzer_mit_rolle("nora", rollen.AUSGABESTELLE)
     nora.ausgabestellen.set([nord])
     return anmelden(Client(), anton), anmelden(Client(), nora), mitte, nord
 

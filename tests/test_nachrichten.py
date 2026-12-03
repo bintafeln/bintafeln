@@ -28,7 +28,7 @@ def lage(admin, benutzer_mit_rolle, anmelden):
     g = Kundengruppe.objects.create(name="Nord Mo", ausgabestelle=nord, wochentage="Mo")
     h = Haushalt.objects.create(kundennummer="501", kundengruppe=g)
     Person.objects.create(haushalt=h, ist_hauptperson=True, vorname="Erika", nachname="Geheim")
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     b.ausgabestellen.set([mitte])
     return anmelden(Client(), b), mitte
 

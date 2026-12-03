@@ -46,7 +46,7 @@ def tafel():
 
 @pytest.fixture
 def ausgabe(client, admin, benutzer_mit_rolle, anmelden):
-    return anmelden(client, benutzer_mit_rolle("theke", "Ausgabe"))
+    return anmelden(client, benutzer_mit_rolle("theke", "Ausgabestelle"))
 
 
 @pytest.fixture
@@ -226,4 +226,4 @@ def test_admin_traegt_an_jeder_auch_lange_geschlossenen_stelle_nach(chefin, ausg
 def ausgabe_konto(admin, benutzer_mit_rolle, anmelden):
     from django.test import Client
 
-    return anmelden(Client(), benutzer_mit_rolle("theke2", "Ausgabe"))
+    return anmelden(Client(), benutzer_mit_rolle("theke2", "Ausgabestelle"))

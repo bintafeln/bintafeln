@@ -127,7 +127,7 @@ def recht_geben():
 
 @pytest.fixture
 def recht_nehmen():
-    """Nimmt einer Rolle Rechte, z. B. recht_nehmen("Ausgabe", "einlass.nutzen")."""
+    """Nimmt einer Rolle Rechte, z. B. recht_nehmen("Ausgabestelle", "einlass.nutzen")."""
     from apps.konten.models import Rolle
 
     def nehmen(rollenname, *codes):

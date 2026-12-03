@@ -375,7 +375,7 @@ def test_aufnahme_bestehender_kunde(admin_client, bestand):
 
 def test_aufnahme_rechte(client, admin, benutzer_mit_rolle, anmelden):
     a = antrag()
-    anmelden(client, benutzer_mit_rolle("kim", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("kim", rollen.AUSGABESTELLE))
     assert client.get(reverse("antraege:aufnahme", args=[a.pk])).status_code == 403
     assert schritt(client, a, "kunde").status_code == 403
 

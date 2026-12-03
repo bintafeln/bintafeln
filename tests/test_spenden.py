@@ -171,7 +171,7 @@ def test_rechte(client, admin, benutzer_mit_rolle, anmelden, spender):
     assert client.get(reverse("spenden:bestaetigungen")).status_code == 200
     assert client.get(reverse("spenden:einstellungen")).status_code == 403
     client.logout()
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     assert client.get(reverse("spenden:liste")).status_code == 403
 
 

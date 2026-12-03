@@ -98,7 +98,7 @@ def test_kiosk_kein_zugriff(als):
 
 
 def test_ausgabe_sieht_summen_aber_keine_einzelbuchungen(als, buchungen):
-    client = als(rollen.AUSGABE)
+    client = als(rollen.AUSGABESTELLE)
     assert "Kasse</a>" in client.get("/").content.decode()
     inhalt = client.get(KASSE, {"datum": "2026-10-23"}).content.decode()
     assert "Fr 23.10.2026" in inhalt and "Bar eingenommen: 24,00 €" in inhalt
@@ -110,7 +110,7 @@ def test_ausgabestelle_sieht_nur_eigene_kasse(client, admin, buchungen, benutzer
     # Ein Konto, das nur der Ausgabestelle „Nord" zugeordnet ist, sieht in der Kasse auch nur
     # deren Zahlen – nicht „Mitte" und nicht die Buchungen „ohne Ausgabestelle" (ADR 0034).
     mitte, nord = buchungen
-    benutzer = benutzer_mit_rolle("nordkonto", rollen.AUSGABE)
+    benutzer = benutzer_mit_rolle("nordkonto", rollen.AUSGABESTELLE)
     benutzer.ausgabestellen.add(nord)
     anmelden(client, benutzer)
     antwort = client.get(KASSE, {"datum": "2026-10-23"})

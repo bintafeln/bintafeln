@@ -234,7 +234,7 @@ def test_niemand_sonst_kommt_an_den_zugang(kasse, bank, admin, client, anmelden,
 
 
 def test_ohne_recht_und_ohne_modul(benutzer_mit_rolle, anmelden, client, bank):
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     for name in ("bank:umsaetze", "bank:zugang_neu", "bank:einstellungen"):
         assert client.get(reverse(name)).status_code == 403
     assert "Bankzugang" not in client.get(reverse("konten:mein_konto")).content.decode()
@@ -1063,8 +1063,8 @@ def test_vom_bankzugang_zurueck_zu_den_kontoumsaetzen(kasse, bank, benutzer_mit_
     html = kasse.get(reverse("bank:zugang", args=[zugang.pk])).content.decode()
     assert f'class="zurueck-knopf" href="{reverse("bank:umsaetze")}"' in html
     # wer die Umsätze nicht sehen darf, kommt zurück zu „Mein Konto“
-    recht_geben(rollen.AUSGABE, "bank.zugang")
-    nur_zugang = anmelden(Client(), benutzer_mit_rolle("otto", rollen.AUSGABE))
+    recht_geben(rollen.AUSGABESTELLE, "bank.zugang")
+    nur_zugang = anmelden(Client(), benutzer_mit_rolle("otto", rollen.AUSGABESTELLE))
     html = nur_zugang.get(reverse("bank:zugang_neu")).content.decode()
     assert "← Mein Konto" in html and "← Kontoumsätze" not in html
 

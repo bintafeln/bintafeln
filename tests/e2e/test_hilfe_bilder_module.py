@@ -147,8 +147,8 @@ def test_hilfe_bild_dienstplan(angemeldet, admin, muster, benutzer_mit_rolle, re
     )
 
     # Helferin mit Konto: Meine Dienste mit „kann nicht“
-    recht_geben(rollen.AUSGABE, "dienstplan.sehen")
-    ines = benutzer_mit_rolle("ines", rollen.AUSGABE)
+    recht_geben(rollen.VERTEILUNG, "dienstplan.sehen")
+    ines = benutzer_mit_rolle("ines", rollen.VERTEILUNG)
     ines.first_name, ines.last_name = "Ines", "Probe"
     ines.save()
     helferin = Adresse.objects.create(
@@ -374,8 +374,8 @@ def test_hilfe_bild_aushang(angemeldet, admin, muster, benutzer_mit_rolle, recht
 
     _module("aushang", "dienstplan")
     stelle, freitag, _ = _dienstplan()
-    recht_geben(rollen.AUSGABE, "dienstplan.sehen")
-    ines = benutzer_mit_rolle("ines", rollen.AUSGABE)
+    recht_geben(rollen.VERTEILUNG, "dienstplan.sehen")
+    ines = benutzer_mit_rolle("ines", rollen.VERTEILUNG)
     ines.first_name, ines.last_name = "Ines", "Probe"
     ines.save()
     helferin = Adresse.objects.create(
@@ -677,7 +677,7 @@ def test_hilfe_bild_abrechnung(angemeldet, admin, muster, benutzer_mit_rolle):
         art="Fahrtkosten",
         empfaenger="Parkhaus",
     )
-    anton = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     anton.first_name, anton.last_name = "Anton", "Probe"
     anton.save()
     anton.ausgabestellen.set([mitte])

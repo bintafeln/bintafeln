@@ -131,7 +131,7 @@ def test_rechte(client, admin, benutzer_mit_rolle, anmelden, daten):
     seite = client.get(URL).content.decode()
     assert "Spender eines Jahres" in seite and "Kunden (Haushalte)" not in seite
     client.logout()
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     assert client.get(URL).status_code == 403
 
 
@@ -237,7 +237,7 @@ def test_liste_aus_dem_adressbuch_als_empfaenger(
     assert "Zusammengestellte Liste" not in client.get(URL).content.decode()
     assert "Bitte eine gültige Auswahl" in client.post(URL, form).content.decode()
     # ohne das Recht für Serienbriefe: kein Knopf, kein Weg
-    anmelden(client, benutzer_mit_rolle("nurlesen", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("nurlesen", rollen.AUSGABESTELLE))
     recht_seite = client.get(druckliste)
     if recht_seite.status_code == 200:
         assert 'value="serienbrief"' not in recht_seite.content.decode()

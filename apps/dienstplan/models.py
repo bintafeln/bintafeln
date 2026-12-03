@@ -1,4 +1,4 @@
-"""Dienstplan der Ausgabe (ADR 0077): Aufgaben je Ausgabestelle und Ausgabetag, feste Besetzung,
+"""Dienstplan der Verteilung (ADR 0077): Aufgaben je Ausgabestelle und Ausgabetag, feste Besetzung,
 Ausfälle und Ersatz – wie der Fahrdienst (ADR 0074), aber je Ausgabestelle und mit Teamleitung
 je Ausgabetag, die bei einem Ausfall benachrichtigt wird.
 
@@ -28,7 +28,8 @@ class DienstplanEinstellungen(models.Model):
     )  # fmt: skip
     rollen = models.JSONField(
         "Rollen für den Dienstplan", default=list, blank=True,
-        help_text="Wer eine dieser Rollen hat, lässt sich im Dienstplan einteilen. Leer = Ausgabe.",
+        help_text="Wer eine dieser Rollen hat, lässt sich im Dienstplan einteilen. "
+        "Leer = Verteilung.",
     )  # fmt: skip
     feiertage_frei = models.BooleanField(
         "An Feiertagen keine Ausgabe", default=True,

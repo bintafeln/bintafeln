@@ -1,8 +1,8 @@
 """Konten der Ausgabestellen für die Einlass-Tablets (ADR 0059).
 
 Jede Ausgabestelle hat höchstens ein Konto: Anmeldung mit dem Namen der Ausgabestelle und
-Passwort, ohne Zwei-Faktor, Rolle Ausgabe, nur Kunden dieser Ausgabestelle. Die Seite zeigt die
-Angaben der Ausgabestelle und verwaltet das Konto (Passwort, sperren).
+Passwort, ohne Zwei-Faktor, Rolle Ausgabestelle, nur Kunden dieser Ausgabestelle. Die Seite
+zeigt die Angaben der Ausgabestelle und verwaltet das Konto (Passwort, sperren).
 """
 
 from django.contrib import messages
@@ -57,7 +57,7 @@ def stelle(request, pk):
         messages.success(request, f"Dienstplan auf dem Tablet von „{s.name}“ {zustand}.")
         return redirect("konten:stelle", pk=s.pk)
     if request.method == "POST" and form.is_valid():
-        if rollen.AUSGABE not in verwaltung.vergebbare_rollen(request.user):
+        if rollen.AUSGABESTELLE not in verwaltung.vergebbare_rollen(request.user):
             raise PermissionDenied
         passwort = form.cleaned_data["passwort1"]
         with transaction.atomic():
@@ -70,7 +70,7 @@ def stelle(request, pk):
             konto.set_password(passwort)
             konto.passwort_aendern = False
             konto.save()
-            konto.groups.set(Group.objects.filter(name=rollen.AUSGABE))
+            konto.groups.set(Group.objects.filter(name=rollen.AUSGABESTELLE))
             konto.ausgabestellen.set([s])
             messages.success(request, f"Konto für „{s.name}“ gespeichert. Anmelden am Tablet: "
                                       f"„{s.name}“ und das neue Passwort.")  # fmt: skip

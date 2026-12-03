@@ -47,7 +47,7 @@ def test_anmelden_mit_zwei_faktor(seite, admin):
 
 def test_einlass_kunde_aufrufen_und_abholung_eintragen(angemeldet, admin, benutzer_mit_rolle):
     _haushalte(1)
-    seite = angemeldet(benutzer_mit_rolle("einlass", rollen.AUSGABE))
+    seite = angemeldet(benutzer_mit_rolle("einlass", rollen.AUSGABESTELLE))
     seite.goto("/ausgabe/")
     seite.get_by_label("Kundennummer scannen oder eingeben").fill("41")
     seite.get_by_role("button", name="Prüfen").click()
@@ -61,7 +61,7 @@ def test_einlass_kunde_aufrufen_und_abholung_eintragen(angemeldet, admin, benutz
 
 
 def test_kamera_zeigt_bei_jedem_scan_ein_bild(angemeldet, admin, benutzer_mit_rolle):
-    seite = angemeldet(benutzer_mit_rolle("einlass", rollen.AUSGABE))
+    seite = angemeldet(benutzer_mit_rolle("einlass", rollen.AUSGABESTELLE))
     seite.goto("/ausgabe/")
     knopf = seite.get_by_role("button", name=re.compile("Kamera"))
     dialog = seite.locator("#kamera-dialog")
@@ -130,7 +130,7 @@ def test_kundenliste_auswahl_und_export(angemeldet, admin):
 
 def test_ehrenamtliche_liste_herunterladen(angemeldet, admin, benutzer_mit_rolle):
     """„Herunterladen“ in der Liste der Ehrenamtlichen: CSV kommt als Datei."""
-    benutzer_mit_rolle("erna", rollen.AUSGABE)
+    benutzer_mit_rolle("erna", rollen.AUSGABESTELLE)
     seite = angemeldet(admin)
     seite.goto(reverse("konten:ehrenamtliche"))
     seite.locator("summary", has_text="Herunterladen").click()
@@ -470,7 +470,7 @@ def test_suche_treffer_antippen_wie_auf_dem_ipad(angemeldet, admin):
 def test_ausgabestelle_im_menue_und_fortschritt(angemeldet, admin, benutzer_mit_rolle):
     _haushalte(2)  # Ausgabestelle „Mitte“, beide heute dran
     Ausgabestelle.objects.create(name="Nord")
-    seite = angemeldet(benutzer_mit_rolle("einlass", rollen.AUSGABE))
+    seite = angemeldet(benutzer_mit_rolle("einlass", rollen.AUSGABESTELLE))
     seite.goto("/ausgabe/")
     expect(seite.get_by_text("Bitte oben im Menü die Ausgabestelle wählen")).to_be_visible()
     seite.get_by_label("Ausgabestelle").select_option(label="Mitte")
@@ -500,7 +500,7 @@ def test_vorauszahlung_traegt_nur_ins_feld_ein(angemeldet, admin, benutzer_mit_r
     e.beitrag_je_abholung = 1
     e.max_abholungen = 0
     e.save()
-    seite = angemeldet(benutzer_mit_rolle("einlass", rollen.AUSGABE))
+    seite = angemeldet(benutzer_mit_rolle("einlass", rollen.AUSGABESTELLE))
     seite.goto("/ausgabe/?nummer=41")
     knopf = seite.locator(".einlass-vorschlag")
     heute = timezone.localdate()
@@ -522,7 +522,7 @@ def test_aufruf_unter_dem_menue(angemeldet, admin, benutzer_mit_rolle):
     t = TafelEinstellungen.laden()
     t.module = ["aufruf"]
     t.save()
-    seite = angemeldet(benutzer_mit_rolle("einlass", rollen.AUSGABE))
+    seite = angemeldet(benutzer_mit_rolle("einlass", rollen.AUSGABESTELLE))
     seite.goto("/ausgabe/")  # nur eine Ausgabestelle: steht fest
     leiste = seite.locator(".aufruf-leiste")
     leiste.get_by_role("button", name="Aufruf starten").click()
@@ -1730,7 +1730,7 @@ def test_stempeln_am_aushang_monitor(seite, admin, benutzer_mit_rolle):
     t.save()
     dp_beispiel.anlegen(seed=1)
     stelle = Ausgabestelle.objects.get(name=dp_beispiel.STELLE)
-    kim = benutzer_mit_rolle("kim", "Ausgabe")
+    kim = benutzer_mit_rolle("kim", "Ausgabestelle")
     kim.first_name, kim.last_name, kim.beschaeftigung = "Kim", "Probe", "fest"
     kim.save()
     pin.setzen(kim, "482915")
@@ -2232,7 +2232,7 @@ def test_adresse_mitarbeit_speichert_sofort(angemeldet, admin):
     from apps.konten import verwaltung
 
     a = Adresse.objects.create(art="person", vorname="Tilda", nachname="Tagwerk")
-    konto = verwaltung.konto_fuer_adresse(admin, a, [rollen.AUSGABE])
+    konto = verwaltung.konto_fuer_adresse(admin, a, [rollen.AUSGABESTELLE])
     seite = angemeldet(admin)
     seite.goto(reverse("adressen:bearbeiten", args=[a.pk]))
     expect(seite.get_by_label("Benutzername")).to_have_value("tilda.tagwerk")
@@ -2282,7 +2282,7 @@ def test_qr_code_zum_stempeln_im_browser_scannen(angemeldet, admin, benutzer_mit
     e.save()
     monitor = Aushang.objects.create(name="Monitor Ausgabe")
     AushangSeite.objects.create(aushang=monitor, art="dienstplan", wert="1")
-    kim = benutzer_mit_rolle("kim", rollen.AUSGABE)
+    kim = benutzer_mit_rolle("kim", rollen.AUSGABESTELLE)
     kim.beschaeftigung = "fest"
     kim.save()
     seite = angemeldet(kim)

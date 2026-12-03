@@ -82,16 +82,16 @@ def test_zahlen_des_stichmonats_und_vergleich(daten, benutzer_mit_rolle):
 
 
 def test_aktive(daten, benutzer_mit_rolle, django_user_model):
-    erika = benutzer_mit_rolle("erika", rollen.AUSGABE)
+    erika = benutzer_mit_rolle("erika", rollen.AUSGABESTELLE)
     erika.first_name, erika.last_name = "V0", "N1"  # wie die Hauptperson von Haushalt 1
     erika.save()
     Stammdaten.objects.create(benutzer=erika, anrede="Frau", geburtsdatum=dt.date(1990, 5, 1))
-    alt = benutzer_mit_rolle("otto", rollen.AUSGABE)
+    alt = benutzer_mit_rolle("otto", rollen.AUSGABESTELLE)
     Stammdaten.objects.create(benutzer=alt, anrede="Herr", geburtsdatum=dt.date(1955, 1, 1))
     fest = benutzer_mit_rolle("fest", rollen.BUERO)
     fest.beschaeftigung = django_user_model.Beschaeftigung.FEST
     fest.save()
-    benutzer_mit_rolle("weg", rollen.AUSGABE).__class__.objects.filter(username="weg").update(
+    benutzer_mit_rolle("weg", rollen.AUSGABESTELLE).__class__.objects.filter(username="weg").update(
         is_active=False)  # fmt: skip
     a = verband.aktive(dt.date(2026, 6, 30))
     assert (a.gesamt, a.ehrenamtlich, a.beschaeftigt) == (3, 2, 1)
@@ -122,5 +122,5 @@ def test_seite_csv_pdf_und_recht(daten, admin_client, client, anmelden, benutzer
     assert "Verbandsstatistik Juni 2026" in pdf and "Legende der Stufen" in pdf
     # Unsinnige Werte: Vorgabe-Jahr und Juni
     assert admin_client.get(URL, {"jahr": "x", "monat": "13"}).status_code == 200
-    anmelden(client, benutzer_mit_rolle("ohne", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("ohne", rollen.AUSGABESTELLE))
     assert client.get(URL).status_code == 403

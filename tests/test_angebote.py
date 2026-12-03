@@ -145,7 +145,7 @@ def test_fristen_loeschen_die_eintraege_nach_dem_ende(h):
 
 def test_einlass_zeigt_stand_und_traegt_ein(client, admin, benutzer_mit_rolle, anmelden, h):
     a = kurs(beschreibung="4 Abende, dienstags 17 Uhr")
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     karte = client.get(reverse("ausgabe:empfang"), {"nummer": "4711"}, **HX).content.decode()
     assert "Kochkurs Frühjahr – 0 von 3 Interessierten" in karte
     assert "Interesse eintragen" in karte and "4 Abende, dienstags 17 Uhr" in karte
@@ -244,7 +244,7 @@ def test_verwalten_liste_plaetze_und_ausgabe(admin_client, h, pdf_text):
 def test_rechte_und_modul(admin, benutzer_mit_rolle, anmelden, client, h):
     a = kurs()
     e = ein(a, h, heute=timezone.localdate())
-    ausgabe = anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    ausgabe = anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     # der Einlass trägt ein, sieht aber die Liste mit Telefonnummern nicht
     assert ausgabe.get(reverse("angebote:eintragen", args=[a.pk, "4711"])).status_code == 200
     for name, args in [("liste", []), ("angebot", [a.pk]), ("liste_pdf", [a.pk]),
@@ -286,7 +286,7 @@ def test_name_in_der_rueckfrage_bricht_nicht_aus(client, admin, benutzer_mit_rol
     a = kurs()
     hh = haushalt("4730", "O'Hara\\');alert(1);//", "Max")
     ein(a, hh, heute=timezone.localdate())
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     seite = client.get(reverse("angebote:eintragen", args=[a.pk, "4730"])).content.decode()
     rueckfrage = seite.split("return confirm(")[1].split('"')[0]
     assert "&#x27;" not in rueckfrage[1:-2] and "\\u0027" in rueckfrage

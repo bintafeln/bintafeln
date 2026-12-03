@@ -88,7 +88,7 @@ def test_hinweis_auf_der_startseite_nur_mit_recht(admin_client, platte, client, 
     platte(4)
     seite = admin_client.get(START).content.decode()
     assert "ist fast voll" in seite and "nichts mehr speichern" in seite
-    anmelden(client, benutzer_mit_rolle("anton", "Ausgabe"))
+    anmelden(client, benutzer_mit_rolle("anton", "Ausgabestelle"))
     assert "Festplatte" not in client.get(START).content.decode()
 
 

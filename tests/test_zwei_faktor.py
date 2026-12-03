@@ -28,7 +28,7 @@ def buero(benutzer_mit_rolle, admin):
 
 @pytest.fixture
 def ausgabe(benutzer_mit_rolle, admin):
-    return benutzer_mit_rolle("ausgabe", rollen.AUSGABE)
+    return benutzer_mit_rolle("ausgabe", rollen.AUSGABESTELLE)
 
 
 def einrichten(client, benutzer):
@@ -70,7 +70,7 @@ def test_ohne_pflicht_freier_zugang(client, ausgabe):
 
 
 def test_pflicht_aus_einstellungen(client, ausgabe):
-    Rolle.objects.filter(gruppe__name=rollen.AUSGABE).update(zwei_faktor_pflicht=True)
+    Rolle.objects.filter(gruppe__name=rollen.AUSGABESTELLE).update(zwei_faktor_pflicht=True)
     client.force_login(ausgabe)
     assert client.get("/").url == EINRICHTEN
     assert zwei_faktor.ist_pflicht(ausgabe)

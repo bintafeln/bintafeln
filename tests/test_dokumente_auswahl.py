@@ -109,7 +109,7 @@ def test_nur_personal_dokumente(client, admin, benutzer_mit_rolle, anmelden, adm
 
 
 def test_ohne_recht_kein_zugriff(client, admin, benutzer_mit_rolle, anmelden, kim):
-    anmelden(client, benutzer_mit_rolle("ausgabe", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("ausgabe", rollen.AUSGABESTELLE))
     url = reverse("konten:dokument_hochladen", args=[kim.pk])
     assert client.post(url, {}).status_code == 403
 

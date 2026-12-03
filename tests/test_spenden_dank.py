@@ -262,7 +262,7 @@ def test_mail_ohne_mailserver(admin_client, vorlage, spender):
 
 
 def test_rechte(admin, benutzer_mit_rolle, anmelden):
-    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABE))
+    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     for name in ("spenden:dank", "spenden:belege"):
         assert c.get(reverse(name)).status_code == 403
     b = anmelden(Client(), benutzer_mit_rolle("berta", rollen.BUERO))

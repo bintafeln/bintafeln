@@ -61,15 +61,15 @@ KONTEN = [
     ("admin", "Ada", "Admin", [rollen.ADMIN], False, ""),
     ("buero", "Berta", "Büro", [rollen.BUERO], False, ""),
     ("buero-personal", "Bernhard", "Büro-Personal", [rollen.BUERO, rollen.PERSONAL], True, ""),
-    ("buero-ausgabe", "Birgit", "Büro-Ausgabe", [rollen.BUERO, rollen.AUSGABE], False, ""),
-    ("ausgabe", "Anton", "Ausgabe", [rollen.AUSGABE], False, ""),
-    ("ausgabe-stelle", "Aylin", "Ausgabestelle", [rollen.AUSGABE], False, "eine_stelle"),
+    ("buero-ausgabe", "Birgit", "Büro-Ausgabe", [rollen.BUERO, rollen.AUSGABESTELLE], False, ""),
+    ("ausgabe", "Anton", "Ausgabe", [rollen.AUSGABESTELLE], False, ""),
+    ("ausgabe-stelle", "Aylin", "Ausgabestelle", [rollen.AUSGABESTELLE], False, "eine_stelle"),
     ("kiosk", "Kurt", "Kiosk", [rollen.KIOSK], False, ""),
     ("fahrer", "Fritz", "Fahrer", [rollen.FAHRER], True, ""),
     ("beifahrer", "Bea", "Beifahrer", [rollen.BEIFAHRER], False, ""),
-    ("fahrer-ausgabe", "Frieda", "Fahrer-Ausgabe", [rollen.FAHRER, rollen.AUSGABE], True, ""),
+    ("fahrer-ausgabe", "Frieda", "Fahrer-Ausgabe", [rollen.FAHRER, rollen.AUSGABESTELLE], True, ""),
     ("personal", "Paula", "Personal", [rollen.PERSONAL], True, ""),
-    ("gesperrt", "Gustav", "Gesperrt", [rollen.AUSGABE], False, "gesperrt"),
+    ("gesperrt", "Gustav", "Gesperrt", [rollen.AUSGABESTELLE], False, "gesperrt"),
 ]  # fmt: skip
 
 

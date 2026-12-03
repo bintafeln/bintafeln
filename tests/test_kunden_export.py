@@ -60,7 +60,7 @@ def test_standard_tag():
 def test_tagesfilter_der_ausgabestelle(admin, daten, benutzer_mit_rolle, anmelden, monkeypatch):
     mitte, _ = daten
     monkeypatch.setattr(export.dt, "date", dt.date)
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     b.ausgabestellen.set([mitte])
     b.ausgabetage = "Mo"
     b.save()
@@ -95,7 +95,7 @@ def test_export_csv(admin, daten, benutzer_mit_rolle, anmelden):
     e.export_felder = ["kundennummer", "nachname", "uhrzeit", "telefon", "kontostand",
                        "zusatz:rad", "gibts:nicht"]  # fmt: skip
     e.save()
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     b.ausgabestellen.set([mitte])
     c = anmelden(Client(), b)
     antwort = c.get(EXPORT, {"tag": ""})
@@ -141,7 +141,7 @@ def test_art9_zusatzfeld_nur_mit_recht(admin, daten, benutzer_mit_rolle, anmelde
     e = KundenEinstellungen.laden()
     e.export_felder = ["kundennummer", "zusatz:rad"]
     e.save()
-    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABE))
+    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     zeilen = c.get(EXPORT, {"tag": "Mo"}).content.decode().lstrip("﻿").splitlines()
     assert zeilen[1] == "101;"
 
@@ -167,7 +167,7 @@ def test_einstellungen_und_mitarbeiter(admin_client, daten, admin):
 def test_ausgabetage_speichern(admin_client, benutzer_mit_rolle):
     from apps.konten.forms import MitarbeiterForm
 
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     form = MitarbeiterForm({"username": "anton", "ausgabetage": ["Fr", "Mo"]}, instance=b,
                            verwalter=b)  # fmt: skip
     form.is_valid()
@@ -260,7 +260,7 @@ def test_spalten_aus_einstellungen_und_eigene_wahl(admin, daten, benutzer_mit_ro
     e = KundenEinstellungen.laden()
     e.export_felder = ["nachname", "telefon", "kontostand", "personen", "status"]
     e.save()
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     c = anmelden(Client(), b)
     antwort = c.get(LISTE, {"tag": "Mo"})
     titel = [s["titel"] for s in antwort.context["spalten"]]

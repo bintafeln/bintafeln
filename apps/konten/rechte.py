@@ -223,7 +223,8 @@ VORGABEN = {
         "antraege.sehen", "antraege.bearbeiten", "antraege.aufnehmen",
         "kunden.liste", "kunden.ansehen", "kunden.ausweis",
     ],
-    "Ausgabe": list(_EINLASS),
+    "Ausgabestelle": list(_EINLASS),
+    "Verteilung": [],  # nur, was Module mitbringen (Dienstplan sehen)
     "Kiosk": [],
     "Fahrer": [],
     "Beifahrer": [],

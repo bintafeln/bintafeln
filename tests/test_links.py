@@ -52,7 +52,7 @@ def test_startseite_nur_mit_modul_und_recht(admin, admin_client, links, anmelden
     assert "⚠ Nur für Admins" in seite and "link-warnung" in seite and "Alt" not in seite
     assert 'href="https://example.org" target="_blank" rel="noopener noreferrer"' in seite
     assert 'href="/aufruf/">' in seite and "server.example.org ↗" in seite
-    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABE))
+    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     seite = c.get(reverse("core:start")).content.decode()
     assert "Webseite" in seite and "Monitor" in seite and "Server" not in seite
     Link.objects.all().delete()
@@ -109,7 +109,7 @@ def test_sichtbar_fuer_mehrere_rollen(modul_an, client, anmelden, benutzer_mit_r
     Link.objects.create(titel="Für alle", adresse="https://example.org")
     link.rollen.set([vorstand, Group.objects.get(name=rollen.BUERO)])
     titel = lambda b: [x.titel for _, liste in sichtbar(b) for x in liste]  # noqa: E731
-    ausgabe = benutzer_mit_rolle("ausgabe", rollen.AUSGABE)
+    ausgabe = benutzer_mit_rolle("ausgabe", rollen.AUSGABESTELLE)
     assert titel(ausgabe) == ["Für alle"]
     assert titel(benutzer_mit_rolle("buero", rollen.BUERO)) == ["Für alle", "Sitzungsprotokolle"]
     assert "Sitzungsprotokolle" in titel(benutzer_mit_rolle("leitung", rollen.ADMIN))

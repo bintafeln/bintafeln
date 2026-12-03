@@ -773,7 +773,7 @@ def test_einstellungen(buero):
 
 
 def test_nur_mit_recht_und_modul(admin, benutzer_mit_rolle, anmelden, client):
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     assert client.get(reverse("vereinsportal:start")).status_code == 403
     t = TafelEinstellungen.laden()
     t.module = []
@@ -1401,8 +1401,8 @@ def test_kontaktliste_ins_adressbuch(admin_client, benutzer_mit_rolle, anmelden,
     seite = reverse("vereinsportal:kontaktliste")
     datei = SimpleUploadedFile("Kontakte.xlsx", _drei_kontakte())
     # ohne das Recht zum Importieren von Adressen geht es nicht
-    recht_geben(rollen.AUSGABE, "vereinsportal.nutzen")
-    buero = anmelden(Client(), benutzer_mit_rolle("bine", rollen.AUSGABE))
+    recht_geben(rollen.AUSGABESTELLE, "vereinsportal.nutzen")
+    buero = anmelden(Client(), benutzer_mit_rolle("bine", rollen.AUSGABESTELLE))
     assert buero.post(seite, {"kontaktliste": datei}).status_code == 403
     assert "kontaktliste-form" not in buero.get(reverse("vereinsportal:start")).content.decode()
     # Admin: hochladen führt in den Abgleich des Adressbuchs

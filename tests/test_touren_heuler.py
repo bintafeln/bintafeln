@@ -138,7 +138,7 @@ def test_roter_brief_bis_jemand_aus_der_mannschaft_bestaetigt(client, anmelden, 
 def test_kopfzeile_fragt_nur_mit_recht(client, anmelden, benutzer_mit_rolle, lage):
     from apps.konten import rollen
 
-    anmelden(client, benutzer_mit_rolle("erna", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("erna", rollen.AUSGABESTELLE))
     assert reverse("touren:heuler") not in client.get(reverse("core:start")).content.decode()
     assert client.get(reverse("touren:heuler")).status_code == 403
 

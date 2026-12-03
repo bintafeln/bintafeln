@@ -38,7 +38,7 @@ def test_ausgabe_beantragt_admin_entscheidet(
 ):
     admin.email = "chefin@example.org"
     admin.save()
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     client.post(reverse("ausgabe:eintragen", args=["42"]), {"bar": "1,50"}, **HX)
     a = Abholung.objects.get()
     seite = client.get(reverse("ausgabe:empfang"), {"nummer": "42"}, **HX).content.decode()
@@ -123,7 +123,7 @@ def test_recht_zum_entscheiden_und_zuruecknehmen(client, admin, benutzer_mit_rol
 
 
 def test_ungueltige_art(client, admin, benutzer_mit_rolle, anmelden):
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     url = reverse("ausgabe:korrektur_beantragen", args=["gibtsnicht", 1])
     assert client.post(url, {"grund": "Sonstiges"}).status_code == 404
     url = reverse("ausgabe:korrektur_beantragen", args=["abholung", 999])

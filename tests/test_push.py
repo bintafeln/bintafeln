@@ -32,8 +32,8 @@ def _abo(adresse, p256dh, auth):
 
 @pytest.mark.django_db
 def test_nachricht_kommt_verschluesselt_auf_alle_geraete(benutzer_mit_rolle, gesendet):
-    fritz = benutzer_mit_rolle("fritz", rollen.AUSGABE)
-    erna = benutzer_mit_rolle("erna", rollen.AUSGABE)
+    fritz = benutzer_mit_rolle("fritz", rollen.AUSGABESTELLE)
+    erna = benutzer_mit_rolle("erna", rollen.AUSGABESTELLE)
     privat, p256dh, auth = _browser()
     push.abonnieren(fritz, ADRESSE + "eins", p256dh, auth, "Handy")
     push.abonnieren(fritz, ADRESSE + "zwei", p256dh, auth, "Tablet")
@@ -58,7 +58,7 @@ def test_nachricht_kommt_verschluesselt_auf_alle_geraete(benutzer_mit_rolle, ges
 
 @pytest.mark.django_db
 def test_abgemeldete_geraete_und_gesperrte_konten(benutzer_mit_rolle, monkeypatch):
-    fritz = benutzer_mit_rolle("fritz", rollen.AUSGABE)
+    fritz = benutzer_mit_rolle("fritz", rollen.AUSGABESTELLE)
     _, p256dh, auth = _browser()
     push.abonnieren(fritz, ADRESSE + "weg", p256dh, auth)
     push.abonnieren(fritz, ADRESSE + "da", p256dh, auth)
@@ -75,8 +75,8 @@ def test_abgemeldete_geraete_und_gesperrte_konten(benutzer_mit_rolle, monkeypatc
 
 @pytest.mark.django_db
 def test_geraet_gehoert_einem_konto_und_hoechstens_fuenf(benutzer_mit_rolle):
-    fritz = benutzer_mit_rolle("fritz", rollen.AUSGABE)
-    erna = benutzer_mit_rolle("erna", rollen.AUSGABE)
+    fritz = benutzer_mit_rolle("fritz", rollen.AUSGABESTELLE)
+    erna = benutzer_mit_rolle("erna", rollen.AUSGABESTELLE)
     _, p256dh, auth = _browser()
     push.abonnieren(fritz, ADRESSE + "gemeinsam", p256dh, auth)
     push.abonnieren(erna, ADRESSE + "gemeinsam", p256dh, auth)  # Erna meldet sich am Gerät an
@@ -104,8 +104,8 @@ def test_schluessel_wird_einmal_erzeugt_und_verschluesselt_gespeichert():
 
 @pytest.mark.django_db
 def test_einschalten_auf_mein_konto(client, admin, anmelden, benutzer_mit_rolle, gesendet):
-    fritz = benutzer_mit_rolle("fritz", rollen.AUSGABE)
-    erna = benutzer_mit_rolle("erna", rollen.AUSGABE)
+    fritz = benutzer_mit_rolle("fritz", rollen.AUSGABESTELLE)
+    erna = benutzer_mit_rolle("erna", rollen.AUSGABESTELLE)
     anmelden(client, fritz)
     seite = client.get(reverse("konten:mein_konto")).content.decode()
     assert "Nachrichten auf dieses Gerät" in seite and push.oeffentlicher_schluessel() in seite
@@ -151,7 +151,7 @@ def test_service_worker_oeffentlich_ohne_vertrauliches(client, admin):
 def test_konto_einer_ausgabestelle_ohne_kachel(client, admin, anmelden, benutzer_mit_rolle):
     from apps.kunden.models import Ausgabestelle
 
-    konto = benutzer_mit_rolle("stelle-mitte", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("stelle-mitte", rollen.AUSGABESTELLE)
     konto.stelle = Ausgabestelle.objects.create(name="Mitte")
     konto.save()
     seite = anmelden(client, konto).get(reverse("konten:mein_konto")).content.decode()

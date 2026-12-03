@@ -119,11 +119,11 @@ def test_recht_menue_und_nur_eigene_kunden(admin, welt, benutzer_mit_rolle, anme
 
     from apps.core.menue import menue as menue_bauen
 
-    anton = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     anton.ausgabestellen.set([welt["mitte"]])
     c = anmelden(Client(), anton)
     assert c.get(URL).status_code == 403
-    recht_geben(rollen.AUSGABE, "kunden.bearbeiten")
+    recht_geben(rollen.AUSGABESTELLE, "kunden.bearbeiten")
     anton.refresh_from_db()
     ab, _ = ve.betroffene(anton, welt["sonstiges"], "ab", 65, HEUTE)
     assert _nummern(ab) == ["00001"]  # der Kunde der anderen Ausgabestelle bleibt außen vor

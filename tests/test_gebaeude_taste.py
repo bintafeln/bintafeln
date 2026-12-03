@@ -78,14 +78,14 @@ def test_rechte_sehen_reicht_fuer_tasten_nicht_fuer_licht(client, benutzer_mit_r
                                                            recht_geben, schranke):  # fmt: skip
     licht = Geraet.objects.create(kennung="light.flur", name="Flur", art=Geraet.Art.LICHT,
                                   anzeigen=True, schaltbar=True, zustand="off")  # fmt: skip
-    anmelden(client, benutzer_mit_rolle("abends", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("abends", rollen.AUSGABESTELLE))
     druecken = reverse("gebaeude:schalten", args=[schranke.pk])
     # ohne Recht und nur mit „Fenster sehen“: nichts – auch kein Hinweis, ob es das Gerät gibt
     assert client.post(druecken, {"aktion": "druecken"}).status_code == 403
-    recht_geben(rollen.AUSGABE, "gebaeude.fenster")
+    recht_geben(rollen.AUSGABESTELLE, "gebaeude.fenster")
     assert client.post(druecken, {"aktion": "druecken"}).status_code == 403
     assert client.post(reverse("gebaeude:schalten", args=[99999])).status_code == 403
-    recht_geben(rollen.AUSGABE, "gebaeude.sehen")
+    recht_geben(rollen.AUSGABESTELLE, "gebaeude.sehen")
     html = client.get(SEITE).content.decode()
     assert 'value="druecken"' in html and 'value="an"' not in html
     assert client.post(druecken, {"aktion": "druecken"}).status_code == 302

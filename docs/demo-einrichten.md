@@ -111,7 +111,7 @@ jedem Zurücksetzen gleich:
 | Adressbuch | 25 Betriebe und Vereine, 45 Personen |
 | Mitglieder | 40 Mitglieder, einige ausgetreten |
 | Spenden | 80 Geld- und Sachspenden aus zwei Jahren |
-| Mitarbeitende | 15 weitere Konten `demo-ehrenamt-01` bis `-15` (Ausgabe, Büro, Fahrer, Personal), Anmeldung mit dem Demo-Passwort |
+| Mitarbeitende | 15 weitere Konten `demo-ehrenamt-01` bis `-15` (Verteilung, Büro, Fahrer, Personal), Anmeldung mit dem Demo-Passwort |
 | Anträge und Warteliste | 25 Anträge in allen Zuständen, ein Termin mit Eingeladenen |
 | Tickets | 4 Kategorien, 10 Tickets mit Antworten |
 | Abrechnung | je Ausgabestelle drei Monate: bestätigt, eingereicht, offen |

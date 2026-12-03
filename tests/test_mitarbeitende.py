@@ -39,7 +39,7 @@ def buero_freigegeben():
 
 def neu(client, **daten):
     werte = {"username": "max", "first_name": "Max", "last_name": "Beispiel",
-             "beschaeftigung": "ehrenamtlich", "rollen": [rollen.AUSGABE], **daten}  # fmt: skip
+             "beschaeftigung": "ehrenamtlich", "rollen": [rollen.VERTEILUNG], **daten}  # fmt: skip
     return client.post(NEU, werte)
 
 
@@ -60,13 +60,13 @@ def test_rollen_sammel_hinzufuegen_und_entfernen(admin_client, benutzer_mit_roll
     a = benutzer_mit_rolle("anna")
     b = benutzer_mit_rolle("bert")
     admin_client.post(
-        ROLLEN_SAMMEL, {"id": [a.pk, b.pk], "rolle": "Ausgabe", "aktion": "hinzufuegen"}
+        ROLLEN_SAMMEL, {"id": [a.pk, b.pk], "rolle": "Verteilung", "aktion": "hinzufuegen"}
     )
-    assert a.groups.filter(name="Ausgabe").exists()
-    assert b.groups.filter(name="Ausgabe").exists()
-    admin_client.post(ROLLEN_SAMMEL, {"id": [a.pk], "rolle": "Ausgabe", "aktion": "entfernen"})
-    assert not a.groups.filter(name="Ausgabe").exists()
-    assert b.groups.filter(name="Ausgabe").exists()  # bert unverändert
+    assert a.groups.filter(name="Verteilung").exists()
+    assert b.groups.filter(name="Verteilung").exists()
+    admin_client.post(ROLLEN_SAMMEL, {"id": [a.pk], "rolle": "Verteilung", "aktion": "entfernen"})
+    assert not a.groups.filter(name="Verteilung").exists()
+    assert b.groups.filter(name="Verteilung").exists()  # bert unverändert
 
 
 def test_konto_plural_richtig(admin_client, benutzer_mit_rolle):
@@ -81,7 +81,7 @@ def test_rollen_sammel_auswahl_bleibt(admin_client, benutzer_mit_rolle):
     a = benutzer_mit_rolle("ayse")
     antwort = admin_client.post(
         ROLLEN_SAMMEL,
-        {"id": [a.pk], "rolle": "Ausgabe", "aktion": "hinzufuegen", "weiter": LISTE},
+        {"id": [a.pk], "rolle": "Verteilung", "aktion": "hinzufuegen", "weiter": LISTE},
     )
     assert f"markiert={a.pk}" in antwort.url  # Auswahl in der Rücksprung-Adresse
     seite = admin_client.get(antwort.url).content.decode()
@@ -103,7 +103,7 @@ def test_sammel_rolle_nur_vergebbare(benutzer_mit_rolle):
         verwaltung.sammel_rolle(chef, [ziel], rollen.ADMIN, entfernen=False)
 
 
-@pytest.mark.parametrize("rolle", [rollen.BUERO, rollen.AUSGABE, rollen.FAHRER])
+@pytest.mark.parametrize("rolle", [rollen.BUERO, rollen.AUSGABESTELLE, rollen.FAHRER])
 def test_ohne_freigabe_kein_zugang(als, rolle):
     client, _ = als(rolle)
     assert client.get(LISTE).status_code == 403
@@ -340,7 +340,7 @@ def test_adresse_und_stammdaten_bleiben_synchron(admin_client):
     # 2) Adressbuch ändern -> Stammdaten ziehen mit (mobil -> handy)
     admin_client.post(reverse("adressen:bearbeiten", args=[adr.pk]), {
         "art": "person", "nachname": "Ehren", "vorname": "Eva", "konto": b.pk,
-        "rollen": [rollen.AUSGABE], "anrede": "Frau", "strasse": "Andere Str. 9",
+        "rollen": [rollen.AUSGABESTELLE], "anrede": "Frau", "strasse": "Andere Str. 9",
         "plz": "22222", "ort": "Andersdorf", "telefon": "040-222", "mobil": "0160-222",
     })  # fmt: skip
     s = Stammdaten.objects.get(benutzer=b)
@@ -423,10 +423,10 @@ def test_buero_mit_freigabe(als, admin, buero_freigegeben):
     client, buero = als(rollen.BUERO)
     assert "Ehrenamtliche</a>" in client.get("/").content.decode()
     formular = client.get(NEU).content.decode()
-    assert 'value="Ausgabe"' in formular and 'value="Admin"' not in formular
+    assert 'value="Verteilung"' in formular and 'value="Admin"' not in formular
     assert "rollen" in neu(client, rollen=[rollen.ADMIN]).context["form"].errors
     assert not get_user_model().objects.filter(username="max").exists()
-    assert neu(client, rollen=[rollen.AUSGABE]).status_code == 200
+    assert neu(client, rollen=[rollen.AUSGABESTELLE]).status_code == 200
     # Admin-Konten bleiben tabu.
     assert client.get(url("mitarbeiter", admin)).status_code == 403
     assert client.post(url("sperren", admin)).status_code == 403
@@ -440,7 +440,7 @@ def test_buero_mit_freigabe(als, admin, buero_freigegeben):
 
 
 def test_bearbeiten(admin_client, benutzer_mit_rolle):
-    ziel = benutzer_mit_rolle("kim", rollen.AUSGABE)
+    ziel = benutzer_mit_rolle("kim", rollen.AUSGABESTELLE)
     antwort = admin_client.post(
         url("mitarbeiter", ziel),
         {"username": "kim", "first_name": "Kim", "last_name": "Probe",
@@ -459,7 +459,9 @@ def test_anlegen_legt_adresse_an(admin):
     # Jedes Mitarbeiter-Konto wird eine Person im Adressbuch (ADR 0097); die Einteilbarkeit
     # regelt die Rolle, nicht mehr ein eigenes Helfer-Feld.
     ziel, _ = verwaltung.anlegen(
-        admin, {"username": "lea", "first_name": "Lea", "last_name": "Helfer"}, [rollen.AUSGABE]
+        admin,
+        {"username": "lea", "first_name": "Lea", "last_name": "Helfer"},
+        [rollen.AUSGABESTELLE],
     )
     adr = Adresse.objects.get(konto=ziel)
     assert adr.art == Adresse.Art.PERSON and adr.name == "Lea Helfer"
@@ -472,7 +474,7 @@ def test_rolle_macht_ehrenamtlichen_helfer(admin):
 
     # Wer ein Konto mit Rolle hat, wird automatisch als „Helfer“ geführt (ADR 0098).
     ziel, _ = verwaltung.anlegen(
-        admin, {"username": "lea", "last_name": "Helfer"}, [rollen.AUSGABE]
+        admin, {"username": "lea", "last_name": "Helfer"}, [rollen.AUSGABESTELLE]
     )
     adr = Adresse.objects.get(konto=ziel)
     assert verwaltung.HELFER_KATEGORIE in adr.kategorien.values_list("name", flat=True)
@@ -483,7 +485,7 @@ def test_helfer_kategorie_bleibt_auch_ohne_rolle(admin):
 
     # Additiv und nie automatisch entfernt: fällt später jede Rolle weg, bleibt die Kategorie.
     ziel, _ = verwaltung.anlegen(
-        admin, {"username": "lea", "last_name": "Helfer"}, [rollen.AUSGABE]
+        admin, {"username": "lea", "last_name": "Helfer"}, [rollen.AUSGABESTELLE]
     )
     verwaltung.bearbeiten(admin, ziel, [])  # alle Rollen entfernt
     adr = Adresse.objects.get(konto=ziel)
@@ -495,7 +497,7 @@ def test_sperren_setzt_ehemalige(admin):
 
     # Beim Sperren kommt „Ehemalige Helfer“ dazu; „Helfer“ bleibt (ADR 0098).
     ziel, _ = verwaltung.anlegen(
-        admin, {"username": "lea", "last_name": "Helfer"}, [rollen.AUSGABE]
+        admin, {"username": "lea", "last_name": "Helfer"}, [rollen.AUSGABESTELLE]
     )
     verwaltung.sperren(admin, ziel)
     namen = set(Adresse.objects.get(konto=ziel).kategorien.values_list("name", flat=True))
@@ -509,7 +511,9 @@ def test_entfernen_loescht_konto_und_adresse_und_stellt_wieder_her(admin, admin_
     from apps.konten.models import Stammdaten
 
     ziel, _ = verwaltung.anlegen(
-        admin, {"username": "lea", "first_name": "Lea", "last_name": "Helfer"}, [rollen.AUSGABE]
+        admin,
+        {"username": "lea", "first_name": "Lea", "last_name": "Helfer"},
+        [rollen.AUSGABESTELLE],
     )
     # anlegen() legt schon Stammdaten an (ADR 0101); diese gehören zum Konto.
     assert Stammdaten.objects.filter(benutzer=ziel).exists()
@@ -531,7 +535,7 @@ def test_entfernen_loescht_konto_und_adresse_und_stellt_wieder_her(admin, admin_
 
 def test_entfernen_nur_gesperrt_und_nicht_selbst(admin):
     # Aktive Konten erst sperren; niemand löscht sich selbst.
-    ziel, _ = verwaltung.anlegen(admin, {"username": "lea", "last_name": "H"}, [rollen.AUSGABE])
+    ziel, _ = verwaltung.anlegen(admin, {"username": "lea", "last_name": "H"}, [rollen.VERTEILUNG])
     with pytest.raises(verwaltung.VerwaltungsFehler, match="gesperrt"):
         verwaltung.entfernen(admin, ziel)
     with pytest.raises(verwaltung.VerwaltungsFehler, match="selbst"):
@@ -546,7 +550,7 @@ def test_entfernen_braucht_recht_und_scheitert_an_spende(admin, admin_client, al
     from apps.adressen.models import Adresse
     from apps.spenden.models import Spende
 
-    ziel, _ = verwaltung.anlegen(admin, {"username": "lea", "last_name": "H"}, [rollen.AUSGABE])
+    ziel, _ = verwaltung.anlegen(admin, {"username": "lea", "last_name": "H"}, [rollen.VERTEILUNG])
     verwaltung.sperren(admin, ziel)
     # Büro hat „verwalten“, aber nicht „löschen“: 403, nichts gelöscht.
     client, _ = als(rollen.BUERO)
@@ -607,7 +611,7 @@ def test_superuser_darf_admin_gruppe_ablegen(admin_client, admin):
 
 def test_bearbeiten_mit_unerlaubter_rolle(admin, benutzer_mit_rolle):
     buero = benutzer_mit_rolle("b", rollen.BUERO)
-    ziel = benutzer_mit_rolle("z", rollen.AUSGABE)
+    ziel = benutzer_mit_rolle("z", rollen.AUSGABESTELLE)
     with pytest.raises(verwaltung.VerwaltungsFehler):
         verwaltung.bearbeiten(buero, ziel, [rollen.ADMIN])
     with pytest.raises(verwaltung.VerwaltungsFehler):
@@ -618,7 +622,7 @@ def test_bearbeiten_mit_unerlaubter_rolle(admin, benutzer_mit_rolle):
 
 
 def test_sperren_ins_archiv_und_zurueck(admin_client, benutzer_mit_rolle, client):
-    ziel = benutzer_mit_rolle("kim", rollen.AUSGABE)
+    ziel = benutzer_mit_rolle("kim", rollen.AUSGABESTELLE)
     antwort = admin_client.post(url("sperren", ziel))
     assert antwort.url == url("mitarbeiter", ziel)
     ziel.refresh_from_db()
@@ -634,7 +638,7 @@ def test_sperren_ins_archiv_und_zurueck(admin_client, benutzer_mit_rolle, client
 
 
 def test_gesperrte_person_ist_sofort_abgemeldet(client, admin, benutzer_mit_rolle, anmelden):
-    ziel = benutzer_mit_rolle("kim", rollen.AUSGABE)
+    ziel = benutzer_mit_rolle("kim", rollen.AUSGABESTELLE)
     anmelden(client, ziel, zwei_faktor=False)
     assert client.get("/").status_code == 200
     verwaltung.sperren(admin, ziel)
@@ -650,7 +654,7 @@ def test_sich_selbst_sperren_geht_nicht(admin_client, admin):
 
 
 def test_passwort_zuruecksetzen(admin_client, benutzer_mit_rolle):
-    ziel = benutzer_mit_rolle("kim", rollen.AUSGABE)
+    ziel = benutzer_mit_rolle("kim", rollen.AUSGABESTELLE)
     antwort = admin_client.post(url("passwort_zuruecksetzen", ziel))
     assert "Passwort zurückgesetzt" in antwort.content.decode()
     ziel.refresh_from_db()
@@ -670,7 +674,7 @@ def test_zwei_faktor_zuruecksetzen(admin_client, benutzer_mit_rolle):
 
 
 def test_startpasswort_muss_geaendert_werden(client, admin, benutzer_mit_rolle, anmelden):
-    ziel = benutzer_mit_rolle("kim", rollen.AUSGABE)
+    ziel = benutzer_mit_rolle("kim", rollen.AUSGABESTELLE)
     ziel.passwort_aendern = True
     ziel.save()
     anmelden(client, ziel, zwei_faktor=False)
@@ -738,7 +742,7 @@ def mailserver():
 def _nicht_freigeschaltet(admin, **daten):
     """Konto wie aus dem Import: angelegt mit Einladung, also noch ohne nutzbares Passwort."""
     werte = {"username": "neu", "last_name": "Neu", **daten}
-    ziel, passwort = verwaltung.anlegen(admin, werte, [rollen.AUSGABE], einladung=True)
+    ziel, passwort = verwaltung.anlegen(admin, werte, [rollen.AUSGABESTELLE], einladung=True)
     assert passwort is None and not ziel.has_usable_password()
     return ziel
 
@@ -799,7 +803,7 @@ def test_zugaenge_freigeben_sammel(admin, admin_client):
 
 
 def test_zugang_freigeben_nur_verwalter(als):
-    client, _ = als(rollen.AUSGABE)
+    client, _ = als(rollen.AUSGABESTELLE)
     assert client.get(reverse("konten:zugaenge_freigeben")).status_code == 403
 
 
@@ -807,7 +811,7 @@ def test_zugang_freigeben_nur_verwalter(als):
 
 
 def test_zugang_sperren_blockt_anmeldung_ohne_archiv(client, admin, benutzer_mit_rolle):
-    ziel = benutzer_mit_rolle("bo", rollen.AUSGABE)
+    ziel = benutzer_mit_rolle("bo", rollen.AUSGABESTELLE)
     verwaltung.zugang_sperren(admin, ziel)
     ziel.refresh_from_db()
     assert ziel.zugang_gesperrt and ziel.is_active  # gesperrt, aber nicht archiviert
@@ -830,7 +834,7 @@ def test_zugang_sperren_schutzregeln(admin, benutzer_mit_rolle):
 
 
 def test_zugang_sperren_view_und_knoepfe(admin_client, benutzer_mit_rolle):
-    ziel = benutzer_mit_rolle("bo", rollen.AUSGABE)
+    ziel = benutzer_mit_rolle("bo", rollen.AUSGABESTELLE)
     seite = admin_client.get(url("mitarbeiter", ziel)).content.decode()
     assert "Online-Zugang sperren" in seite
     admin_client.post(url("zugang_sperren", ziel))
@@ -844,7 +848,7 @@ def test_zugang_sperren_view_und_knoepfe(admin_client, benutzer_mit_rolle):
 
 
 def test_zugang_sperren_nur_verwalter(als, admin):
-    client, _ = als(rollen.AUSGABE)
+    client, _ = als(rollen.AUSGABESTELLE)
     assert client.post(url("zugang_sperren", admin)).status_code == 403
 
 
@@ -864,7 +868,7 @@ def test_ehemalige_ehrenamtliche_stehen_in_eigener_liste(admin_client, admin, be
     konten = {}
     for name, art in (("aktiv", "ehrenamtlich"), ("markiert", "ehrenamtlich"),
                       ("gesperrt", "ehrenamtlich"), ("fest", "fest")):  # fmt: skip
-        b = benutzer_mit_rolle(name, rollen.AUSGABE)
+        b = benutzer_mit_rolle(name, rollen.AUSGABESTELLE)
         b.beschaeftigung = art
         b.save(update_fields=["beschaeftigung"])
         konten[name] = b
@@ -892,7 +896,7 @@ def test_entsperren_nimmt_die_kategorie_ehemalige_wieder_weg(admin_client, admin
     from apps.adressen.models import Adresse
 
     for weg in ("entsperren", "freigeben"):
-        ziel = benutzer_mit_rolle(f"kim-{weg}", rollen.AUSGABE)
+        ziel = benutzer_mit_rolle(f"kim-{weg}", rollen.AUSGABESTELLE)
         if not Adresse.objects.filter(konto=ziel).exists():
             Adresse.objects.create(art="person", vorname="K", nachname=weg, konto=ziel)
         from apps.konten.models import Stammdaten
@@ -911,7 +915,8 @@ def test_eintritt_vorbelegen_laesst_vorhandenes_datum(admin):
 
     from apps.konten.models import Stammdaten
 
-    konto, _ = verwaltung.anlegen(admin, {"username": "alt", "first_name": "Alt"}, [rollen.AUSGABE])
+    konto, _ = verwaltung.anlegen(admin, {"username": "alt", "first_name": "Alt"},
+                                  [rollen.AUSGABESTELLE])  # fmt: skip
     sd = Stammdaten.objects.get(benutzer=konto)
     assert sd.eintritt is None  # anlegen() allein (wie im Import) setzt kein Datum
     sd.eintritt = dt.date(2019, 5, 1)
@@ -926,10 +931,10 @@ def test_konto_mit_mehr_rechten_nicht_uebernehmen(
     """Wer Mitarbeitende verwaltet, kommt nicht an die Anmeldung eines Kontos mit mehr Rechten:
     kein neues Passwort auf dem Bildschirm, keine andere E-Mail-Adresse – der Link an die Person
     selbst bleibt möglich. Bei Konten ohne zusätzliche Rechte bleibt alles wie gehabt."""
-    recht_geben(rollen.AUSGABE, "mitarbeitende.verwalten", "mitarbeitende.sehen")
-    verwalter = benutzer_mit_rolle("vera", rollen.AUSGABE)
+    recht_geben(rollen.AUSGABESTELLE, "mitarbeitende.verwalten", "mitarbeitende.sehen")
+    verwalter = benutzer_mit_rolle("vera", rollen.AUSGABESTELLE)
     hoeher = benutzer_mit_rolle("hans", rollen.BUERO)
-    gleich = benutzer_mit_rolle("gerd", rollen.AUSGABE)
+    gleich = benutzer_mit_rolle("gerd", rollen.AUSGABESTELLE)
     hoeher.email = "hans@example.org"
     hoeher.save()
     assert verwaltung.darf_bearbeiten(verwalter, hoeher)

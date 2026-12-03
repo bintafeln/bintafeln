@@ -73,8 +73,8 @@ def test_seite_zeigt_eintraege_und_fehlt_ohne_recht(admin_client, client, anmeld
     nur = admin_client.get(reverse("konten:anmeldeprotokoll"), {"nur": "fehlversuche"})
     assert "erika" in nur.content.decode()
 
-    # Ohne das Recht „protokoll.sehen“ gesperrt (Rolle Ausgabe)
-    anmelden(client, benutzer_mit_rolle("helfer", rollen.AUSGABE))
+    # Ohne das Recht „protokoll.sehen“ gesperrt (Rolle Ausgabestelle)
+    anmelden(client, benutzer_mit_rolle("helfer", rollen.AUSGABESTELLE))
     assert client.get(reverse("konten:anmeldeprotokoll")).status_code == 403
 
 

@@ -1,4 +1,4 @@
-"""Modul Dienstplan der Ausgabe (ADR 0077). Alle Namen sind erfunden."""
+"""Modul Dienstplan der Verteilung (ADR 0077). Alle Namen sind erfunden."""
 
 import datetime as dt
 from itertools import count
@@ -26,13 +26,13 @@ _zaehler = count(1)
 
 
 def _helfer(vorname="", nachname="", konto=None, telefon="", email=""):
-    """Eine im Dienstplan einteilbare Person: Konto mit der Rolle Ausgabe (ADR 0097)."""
+    """Eine im Dienstplan einteilbare Person: Konto mit der Rolle Verteilung (ADR 0097, 0217)."""
     if konto is None:
         from django.contrib.auth import get_user_model
         from django.contrib.auth.models import Group
 
         konto = get_user_model().objects.create(username=f"dp-helfer-{next(_zaehler)}")
-        konto.groups.add(Group.objects.get_or_create(name=rollen.AUSGABE)[0])
+        konto.groups.add(Group.objects.get_or_create(name=rollen.VERTEILUNG)[0])
     return Adresse.objects.create(
         art=Adresse.Art.PERSON,
         vorname=vorname,
@@ -63,7 +63,7 @@ def team(benutzer_mit_rolle):
     nord = Ausgabestelle.objects.create(name="Nord")  # macht nicht mit
     ds = DienstStelle.objects.create(ausgabestelle=mitte, aktiv=True, tage="Mo, Fr")
     DienstStelle.objects.create(ausgabestelle=nord, aktiv=False, tage="Mo")
-    konto = benutzer_mit_rolle("erika", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("erika", rollen.VERTEILUNG)
     konto.first_name, konto.last_name, konto.email = "Erika", "Muster", "erika@example.org"
     konto.save()
     h = {"erika": _helfer("Erika", "Muster", konto=konto, email="erika@example.org")}
@@ -91,17 +91,17 @@ def team(benutzer_mit_rolle):
 
 
 def test_einteilbar_ueber_rolle(benutzer_mit_rolle):
-    """Einteilbar ist, wer ein Konto mit einer der eingestellten Rollen hat (Vorgabe Ausgabe)."""
-    ausgabe_konto = benutzer_mit_rolle("ausi", rollen.AUSGABE)
+    """Einteilbar ist, wer ein Konto mit einer der eingestellten Rollen hat (Vorgabe Verteilung)."""
+    ausgabe_konto = benutzer_mit_rolle("ausi", rollen.VERTEILUNG)
     a_ausgabe = _helfer("Ausi", "Ausgabe", konto=ausgabe_konto)
     buero_konto = benutzer_mit_rolle("bueri", rollen.BUERO)
     a_buero = _helfer("Buer", "Büro", konto=buero_konto)
 
     frei = plan.verfuegbar(FREITAG)
-    assert a_ausgabe in frei and a_buero not in frei  # Vorgabe: nur Ausgabe
+    assert a_ausgabe in frei and a_buero not in frei  # Vorgabe: nur Verteilung
     # Tafel stellt Büro als einteilbare Rolle ein → jetzt ist auch das Büro-Konto dabei
     e = DienstplanEinstellungen.laden()
-    e.rollen = [rollen.AUSGABE, rollen.BUERO]
+    e.rollen = [rollen.VERTEILUNG, rollen.BUERO]
     e.save()
     frei = plan.verfuegbar(FREITAG)
     assert a_ausgabe in frei and a_buero in frei
@@ -187,7 +187,7 @@ def test_ausfall_ersatz_und_benachrichtigung(team, admin_client, settings,
                             "chefin", "https://tafel.example.org/dienstplan/")  # fmt: skip
     post = django_mail.outbox[-1]
     assert post.to == ["lea@example.org"]  # Teamleitung des Freitags
-    assert "Paul Probe fällt in der Ausgabe aus" in post.body and "(krank)" in post.body
+    assert "Paul Probe fällt in der Verteilung aus" in post.body and "(krank)" in post.body
     assert "Fr 13.11.2026, Mitte: Obst 11.30-15.00" in post.body
     assert "Fr 20.11.2026" in post.body
     p = plan.platz(FREITAG, a[2])
@@ -363,7 +363,7 @@ def test_beispiel_und_fristen(admin_client):
 def test_rechte(team, client, anmelden, benutzer_mit_rolle, admin):
     anmelden(client, benutzer_mit_rolle("fahrer", rollen.FAHRER))
     assert client.get(PLAN).status_code == 403
-    anmelden(client, benutzer_mit_rolle("ausgabe2", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("ausgabe2", rollen.VERTEILUNG))
     assert client.get(PLAN).status_code == 200
     assert client.get(reverse("dienstplan:einstellungen")).status_code == 403
 

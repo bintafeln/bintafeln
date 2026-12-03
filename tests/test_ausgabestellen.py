@@ -84,7 +84,7 @@ def test_karte_und_alte_listen_adressen(admin_client):
 
 def test_rechte_und_auskunft(client, admin, benutzer_mit_rolle, anmelden, pdf_text):
     s = Ausgabestelle.objects.create(name="Süd", telefon="0123")
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     AusgabestelleKontakt.objects.create(ausgabestelle=s, zustaendigkeit="Schlüssel", benutzer=b,
                                         telefon="0170 111")  # fmt: skip
     anmelden(client, b)

@@ -31,9 +31,9 @@ def modul(settings):
 
 @pytest.fixture
 def leute(admin, benutzer_mit_rolle):
-    melder = benutzer_mit_rolle("anton", rollen.AUSGABE)
-    technik = benutzer_mit_rolle("theo", rollen.AUSGABE)
-    fremd = benutzer_mit_rolle("frieda", rollen.AUSGABE)
+    melder = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
+    technik = benutzer_mit_rolle("theo", rollen.AUSGABESTELLE)
+    fremd = benutzer_mit_rolle("frieda", rollen.AUSGABESTELLE)
     for b, mail in ((melder, "anton@example.org"), (technik, "theo@example.org"),
                     (fremd, "frieda@example.org")):  # fmt: skip
         b.email = mail

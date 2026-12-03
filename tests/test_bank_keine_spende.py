@@ -97,9 +97,9 @@ def test_von_hand_gebuchtes_auf_der_buchungsseite(admin_client):
 
 
 def test_rechte(client, benutzer_mit_rolle, anmelden, recht_geben, eingang):
-    anmelden(client, benutzer_mit_rolle("abends", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("abends", rollen.AUSGABESTELLE))
     seite = reverse("bank:umsatz_aendern", args=[eingang.pk])
     assert client.get(seite).status_code == 403
     assert client.get(reverse("bank:umsatz_aendern", args=[99999])).status_code == 403
-    recht_geben(rollen.AUSGABE, "bank.umsaetze")
+    recht_geben(rollen.AUSGABESTELLE, "bank.umsaetze")
     assert client.get(seite).status_code == 200

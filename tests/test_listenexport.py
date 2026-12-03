@@ -119,7 +119,7 @@ def test_spaltenauswahl_gilt_im_pdf_jeder_liste(admin_client, admin, pdf_text, b
     from apps.spenden.models import Spende
 
     # Team-Liste: Benutzername ausgeblendet
-    benutzer_mit_rolle("erna.eifrig", rollen.AUSGABE)
+    benutzer_mit_rolle("erna.eifrig", rollen.AUSGABESTELLE)
     admin.listen_spalten_aus = {"mitarbeitende": ["benutzername", "rollen"],
                                 "adressen": ["ort"], "mitglieder": ["art"],
                                 "spenden": ["bezeichnung"]}  # fmt: skip
@@ -228,8 +228,8 @@ def test_adressfelder_als_spalten_in_mitglieder_und_spenden(
         assert admin_client.get(url, {"sort": "geburtsdatum"}).status_code == 200
 
     # ohne Recht aufs Adressbuch: keine Adressspalten, auch nicht in der CSV
-    ohne = benutzer_mit_rolle("nur.spenden", rollen.AUSGABE)
-    recht_geben(rollen.AUSGABE, "spenden.sehen", "mitglieder.sehen")
+    ohne = benutzer_mit_rolle("nur.spenden", rollen.AUSGABESTELLE)
+    recht_geben(rollen.AUSGABESTELLE, "spenden.sehen", "mitglieder.sehen")
     anmelden(client, ohne)
     for liste in ("mitglieder", "spenden"):
         url = reverse(f"{liste}:liste")
@@ -248,7 +248,7 @@ def test_listen_merken_filter_und_suche(admin_client, admin, benutzer_mit_rolle)
     tafel = TafelEinstellungen.laden()
     tafel.module = ["tickets"]
     tafel.save()
-    benutzer_mit_rolle("erna.eifrig", rollen.AUSGABE)
+    benutzer_mit_rolle("erna.eifrig", rollen.AUSGABESTELLE)
     faelle = [
         (reverse("adressen:liste"), "adressen", {"q": "Muster", "art": "person", "sort": "ort"},
          "sort=ort"),

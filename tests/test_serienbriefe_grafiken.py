@@ -77,7 +77,7 @@ def test_hochladen_liste_ausliefern_und_loeschen(admin_client):
 
 def test_ohne_recht_keine_grafiken(admin, client, anmelden, benutzer_mit_rolle):
     g = grafiken.speichern(_datei())
-    anmelden(client, benutzer_mit_rolle("carl", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("carl", rollen.AUSGABESTELLE))
     assert client.get(reverse("serienbriefe:grafik", args=[g.pk])).status_code == 403
     assert client.post(reverse("serienbriefe:grafiken"), {"datei": _datei()}).status_code == 403
     assert client.post(reverse("serienbriefe:grafik_loeschen", args=[g.pk])).status_code == 403

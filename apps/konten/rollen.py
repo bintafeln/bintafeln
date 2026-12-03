@@ -16,7 +16,11 @@ ADMIN = "Admin"
 # Mitgelieferte Rollen; Namen nur noch für Vorgaben, Demo und Tests.
 BUERO = "Büro"
 AUFNAHME = "Aufnahme"  # Neuaufnahmen: Anträge in den Kundenstamm übernehmen
-AUSGABE = "Ausgabe"
+# Die Konten der Ausgabestellen (Tablets) und wer persönlich am Einlass arbeitet; getrennt von
+# „Verteilung“ (ADR 0217) – das sind die Menschen, die Lebensmittel verteilen (Dienstplan). Beide
+# hießen zusammen einmal „Ausgabe“.
+AUSGABESTELLE = "Ausgabestelle"
+VERTEILUNG = "Verteilung"
 KIOSK = "Kiosk"
 FAHRER = "Fahrer"
 BEIFAHRER = "Beifahrer"
@@ -29,7 +33,8 @@ MITGELIEFERT = {
     ADMIN: (0, True, False, False),
     BUERO: (10, True, False, False),
     AUFNAHME: (15, True, False, False),
-    AUSGABE: (20, False, True, False),
+    AUSGABESTELLE: (20, False, True, False),
+    VERTEILUNG: (25, False, True, False),
     KIOSK: (30, False, False, False),
     FAHRER: (40, False, True, True),
     BEIFAHRER: (50, False, True, False),

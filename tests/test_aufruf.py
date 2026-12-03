@@ -112,7 +112,7 @@ def test_modul_einschalten_in_den_tafel_einstellungen(admin_client):
 def test_rechte_ausgeschalteter_module_bleiben_beim_speichern_der_rolle(admin_client):
     from apps.konten.models import Rolle
 
-    rolle = Rolle.objects.get(gruppe__name=rollen.AUSGABE)
+    rolle = Rolle.objects.get(gruppe__name=rollen.AUSGABESTELLE)
     assert "aufruf.steuern" in rolle.rechte  # Datenmigration
     antwort = admin_client.post(reverse("konten:rolle", args=[rolle.pk]), {
         "name": rolle.name, "beschreibung": "", "reihenfolge": rolle.reihenfolge,
@@ -517,7 +517,7 @@ def test_mobil_und_steuerung_seiten(modul_an, admin_client, mitte, tag_daten):
 
 def test_nur_eigene_ausgabestelle(modul_an, client, anmelden, benutzer_mit_rolle, mitte, tag_daten):
     andere = Ausgabestelle.objects.create(name="Nord")
-    anton = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     anton.ausgabestellen.add(mitte)
     anmelden(client, anton)
     assert client.get(reverse("aufruf:steuerung", args=[steuer(mitte)])).status_code == 200
@@ -817,7 +817,7 @@ def test_knoepfe_nur_auf_der_einlass_seite(
     modul_an, mitte, tag_daten, benutzer_mit_rolle, anmelden
 ):
     """Hereinrufen, starten, zurück nur am Einlass; sonst zeigt der Kasten nur, wer dran ist."""
-    konto = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     konto.ausgabestellen.set([mitte])
     c = anmelden(Client(), konto)
     url = reverse("aufruf:leiste")
@@ -836,7 +836,7 @@ def test_knoepfe_nur_auf_der_einlass_seite(
 
 
 def test_leiste_unter_dem_menue(modul_an, mitte, tag_daten, benutzer_mit_rolle, anmelden):
-    konto = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     konto.ausgabestellen.set([mitte])
     c = anmelden(Client(), konto)
     url = reverse("aufruf:leiste")
@@ -872,7 +872,7 @@ def test_leiste_unter_dem_menue(modul_an, mitte, tag_daten, benutzer_mit_rolle, 
 
 
 def test_leiste_fehler_und_ohne_stelle(modul_an, mitte, benutzer_mit_rolle, anmelden):
-    konto = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     c = anmelden(Client(), konto)
     Ausgabestelle.objects.create(name="Nord")
     url = reverse("aufruf:leiste")
@@ -903,7 +903,7 @@ def test_einlass_knopf_verschieben(modul_an, mitte, tag_daten, benutzer_mit_roll
     frueher = timezone.now() - dt.timedelta(minutes=20)
     tag.stand["rueckgaengig"][-1]["zeitpunkt"] = frueher.isoformat()
     tag.save()
-    konto = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     konto.ausgabestellen.set([mitte])
     c = anmelden(Client(), konto)
     seite = c.get(reverse("ausgabe:empfang"), {"nummer": erster}).content.decode()
@@ -922,7 +922,7 @@ def test_einlass_knopf_verschieben(modul_an, mitte, tag_daten, benutzer_mit_roll
             reverse("aufruf:verschieben", args=[steuer(mitte), "999"]), follow=True
         ).content.decode()
     )
-    recht_nehmen(rollen.AUSGABE, "aufruf.steuern")
+    recht_nehmen(rollen.AUSGABESTELLE, "aufruf.steuern")
     assert c.post(url).status_code == 403
     seite = c.get(reverse("ausgabe:empfang"), {"nummer": erster}).content.decode()
     assert "Nummern verschieben" not in seite
@@ -948,7 +948,7 @@ def test_ausgabestelle_ohne_aufruf(modul_an, admin_client, mitte, tag_daten, ben
         "Kein Aufruf an dieser Ausgabestelle"
         in admin_client.get(reverse("aufruf:einstellungen")).content.decode()
     )
-    konto = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     konto.ausgabestellen.set([mitte])
     c = anmelden(Client(), konto)
     assert c.get(reverse("aufruf:leiste")).content == b""

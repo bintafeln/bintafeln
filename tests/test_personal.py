@@ -29,7 +29,7 @@ URLAUB, KRANK = Abwesenheit.Art.URLAUB, Abwesenheit.Art.KRANK
 
 @pytest.fixture
 def kim(benutzer_mit_rolle):
-    b = benutzer_mit_rolle("kim", rollen.AUSGABE)
+    b = benutzer_mit_rolle("kim", rollen.AUSGABESTELLE)
     b.first_name, b.last_name, b.beschaeftigung = "Kim", "Probe", "fest"
     b.save()
     return b
@@ -243,7 +243,7 @@ def test_personal_rolle_vergibt_nur_ein_admin(admin, benutzer_mit_rolle):
 
 
 def test_liste(admin_client, kim, benutzer_mit_rolle):
-    ohne = benutzer_mit_rolle("alex", rollen.AUSGABE)
+    ohne = benutzer_mit_rolle("alex", rollen.AUSGABESTELLE)
     vertrag(ohne, dt.date(2020, 1, 1), dt.date(2020, 12, 31))
     vertrag(kim, dt.date(2026, 1, 1), taetigkeit="Lager")
     inhalt = admin_client.get(LISTE).content.decode()

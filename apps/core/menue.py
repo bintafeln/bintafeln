@@ -58,7 +58,7 @@ def menue(request) -> list[dict]:
     inhalt = {
         "Ausgabestelle": {"": [], "Wochenübersicht": []},
         # Dienstpläne aller Art unter einem Punkt; die Module hängen sich als Abschnitt ein
-        "Dienstpläne": {"": [], "Ausgabe": [], "Fahrdienst": []},
+        "Dienstpläne": {"": [], "Verteilung": [], "Fahrdienst": []},
         "Kunden": {"": []},
         # „Anträge und Warteliste“ ist ein eigener Hauptbereich (direkt unter „Kunden“); sein
         # Abzeichen zeigt nur die Zahl der aktuellen Anträge, nicht zusätzlich die Abgleich-Fälle.

@@ -99,12 +99,12 @@ def test_loeschen_in_den_papierkorb(admin_client, notizen):
 
 def test_nur_mit_recht_und_nur_eigene_kunden(client, admin, notizen, benutzer_mit_rolle, anmelden,
                                              recht_geben):  # fmt: skip
-    anton = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     anton.ausgabestellen.set([notizen["mitte"]])
     c = anmelden(Client(), anton)
     assert c.get(URL).status_code == 403  # Einlass: Notizen nur beim einzelnen Kunden
     assert c.post(LOESCHEN, {"id": notizen["einfach"].pk}).status_code == 403
-    recht_geben(rollen.AUSGABE, "kunden.notizen_loeschen")
+    recht_geben(rollen.AUSGABESTELLE, "kunden.notizen_loeschen")
     c = anmelden(Client(), anton)
     assert _texte(c.get(URL)) == ["Bringt Tüten mit"]  # nur Kunden der eigenen Ausgabestelle
     assert "Ausgabestelle</label>" not in c.get(URL).content.decode()  # nur eine: kein Filter

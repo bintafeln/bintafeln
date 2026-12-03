@@ -680,7 +680,7 @@ def test_angebot_steht_in_den_angaben_und_zusage_von_hand(admin_client, admin, l
     zusage = reverse("kunden:angebot_zusage", args=[w.pk])
     assert zusage in seite and "Zusage des Kunden eintragen" in seite
     # ohne das Recht: kein Knopf, kein Eintragen
-    buero = anmelden(Client(), benutzer_mit_rolle("ohne", rollen.AUSGABE))
+    buero = anmelden(Client(), benutzer_mit_rolle("ohne", rollen.AUSGABESTELLE))
     assert buero.post(zusage).status_code == 403
     assert admin_client.get(zusage).status_code == 405
     django_mail.outbox.clear()

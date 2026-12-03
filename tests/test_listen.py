@@ -89,7 +89,7 @@ def test_uebersicht_und_rechte(admin_client, daten, benutzer_mit_rolle, anmelden
     assert (
         "Kundenliste einer Ausgabestelle" in seite and "Personen nach Staatsangehörigkeit" in seite
     )
-    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABE))
+    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     seite = c.get(reverse("listen:uebersicht")).content.decode()
     assert "Kinder unter 6" in seite and "Staatsangehörigkeit" not in seite  # ohne Stammdaten
     assert c.get(reverse("listen:liste", args=["nationalitaet"])).status_code == 403
@@ -168,7 +168,7 @@ def test_sortieren_spalten_und_rechte(admin_client, daten, benutzer_mit_rolle, a
     antwort = admin_client.get(*url("alle_kunden", sort="-kundennummer", s=spalten_))
     assert zeilen(antwort) == ["3", "2", "1"]
     assert [s.titel for s in antwort.context["e"].spalten] == ["Kundennummer", "Telefon"]
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     b.ausgabestellen.set([daten[0]])
     c = anmelden(Client(), b)
     antwort = c.get(*url("alle_kunden", s=["kundennummer", "telefon", "einkommensart"]))
@@ -221,7 +221,7 @@ def test_eigene_listen(admin_client, daten, benutzer_mit_rolle, anmelden):
     antwort = admin_client.get(reverse("listen:eigene", args=[e.pk]))
     ziel = reverse("listen:liste", args=["kinder"])
     assert antwort.url == f"{ziel}?geladen=1&alter_bis=10&eigene={e.pk}"
-    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABE))
+    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     assert c.get(reverse("listen:eigene", args=[e.pk])).status_code == 302  # für alle
     assert c.post(reverse("listen:eigene_loeschen", args=[e.pk])).status_code == 403
     c.post(reverse("listen:speichern", args=["kinder"]), {"titel": "", "abfrage": "",
@@ -240,9 +240,9 @@ def test_eigene_liste_sichtbarkeit(admin_client, daten, benutzer_mit_rolle, anme
 
     mitte = Ausgabestelle.objects.create(name="Freigabe-Stelle A")
     nord = Ausgabestelle.objects.create(name="Freigabe-Stelle B")
-    anton = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     anton.ausgabestellen.add(mitte)
-    berta = benutzer_mit_rolle("berta", rollen.AUSGABE)
+    berta = benutzer_mit_rolle("berta", rollen.AUSGABESTELLE)
     berta.ausgabestellen.add(nord)
     ca, cb = anmelden(Client(), anton), anmelden(Client(), berta)
     oeffnen = lambda c, e: c.get(reverse("listen:eigene", args=[e.pk])).status_code  # noqa: E731
@@ -301,7 +301,7 @@ def test_eigene_liste_bearbeiten(admin_client, daten, benutzer_mit_rolle, anmeld
     assert "Gespeicherte Liste „Kinder bis 12“ bearbeiten" in seite
 
     # Ausgabe-Konto (ohne „listen.teilen“) darf die fremde Liste nicht bearbeiten
-    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABE))
+    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     assert c.post(akt, {"titel": "X", "abfrage": "geladen=1"}).status_code == 403
     # Die eigene Liste darf es umbenennen, die Freigabe aber nicht setzen
     c.post(reverse("listen:speichern", args=["kinder"]),
@@ -399,9 +399,9 @@ def test_merkmal_spalte_haushalt(admin_client, merkmal_sb):
 def test_merkmal_nur_mit_art9_recht(
     client, merkmal_sb, benutzer_mit_rolle, anmelden, recht_geben, recht_nehmen
 ):
-    recht_geben(rollen.AUSGABE, "kunden.alle_ausgabestellen")
-    recht_nehmen(rollen.AUSGABE, "kunden.besondere_kategorie")
-    benutzer = benutzer_mit_rolle("ohne9", rollen.AUSGABE)
+    recht_geben(rollen.AUSGABESTELLE, "kunden.alle_ausgabestellen")
+    recht_nehmen(rollen.AUSGABESTELLE, "kunden.besondere_kategorie")
+    benutzer = benutzer_mit_rolle("ohne9", rollen.AUSGABESTELLE)
     c = anmelden(client, benutzer)
     seite = c.get(*url("alle_kunden"))
     # Ohne Art.-9-Recht: kein Merkmal-Filter sichtbar …

@@ -53,14 +53,14 @@ def stellen():
 
 @pytest.fixture
 def mitte_client(admin, stellen, benutzer_mit_rolle, anmelden):
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     b.ausgabestellen.set([stellen[0]])
     return anmelden(Client(), b)
 
 
 @pytest.fixture
 def nord_client(admin, stellen, benutzer_mit_rolle, anmelden):
-    b = benutzer_mit_rolle("nora", rollen.AUSGABE)
+    b = benutzer_mit_rolle("nora", rollen.AUSGABESTELLE)
     b.ausgabestellen.set([stellen[1]])
     return anmelden(Client(), b)
 
@@ -78,9 +78,9 @@ def posten(client, stelle, **mehr):
 def test_rechte_und_vorgaben():
     from apps.konten.models import Rolle
 
-    assert "abrechnung.fuehren" in Rolle.objects.get(gruppe__name=rollen.AUSGABE).rechte
+    assert "abrechnung.fuehren" in Rolle.objects.get(gruppe__name=rollen.AUSGABESTELLE).rechte
     assert "abrechnung.pruefen" in Rolle.objects.get(gruppe__name=rollen.BUERO).rechte
-    assert "abrechnung.pruefen" not in Rolle.objects.get(gruppe__name=rollen.AUSGABE).rechte
+    assert "abrechnung.pruefen" not in Rolle.objects.get(gruppe__name=rollen.AUSGABESTELLE).rechte
 
 
 def test_monate():
@@ -318,7 +318,7 @@ def test_pdf_und_zip(mitte_client, stellen, admin_client, pdf_text):
 
 
 def test_mehrere_stellen_ohne_zuordnung(admin, stellen, benutzer_mit_rolle, anmelden):
-    c = anmelden(Client(), benutzer_mit_rolle("berta", rollen.AUSGABE))
+    c = anmelden(Client(), benutzer_mit_rolle("berta", rollen.AUSGABESTELLE))
     seite_ = c.get(reverse("abrechnung:uebersicht")).content.decode()
     assert "Mitte" in seite_ and "Nord" in seite_  # ohne Zuordnung: alle zur Auswahl
     keine = anmelden(Client(), benutzer_mit_rolle("kim", rollen.KIOSK))
@@ -326,7 +326,7 @@ def test_mehrere_stellen_ohne_zuordnung(admin, stellen, benutzer_mit_rolle, anme
 
 
 def test_stellenkonto_ohne_zuordnung_sieht_hinweis(admin, benutzer_mit_rolle, anmelden):
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     b.ausgabestellen.set([Ausgabestelle.objects.create(name="Weg")])
     Ausgabestelle.objects.all().delete()
     c = anmelden(Client(), b)

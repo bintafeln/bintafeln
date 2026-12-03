@@ -144,7 +144,7 @@ def test_mitarbeit_in_der_adress_maske(admin_client, admin, django_user_model, c
     alt = Ausgabestelle.objects.create(name="Alt", aktiv=False)
     # neu anlegen: Rolle, Ausgabestelle und Tage in einem Zug – das Konto entsteht dabei
     daten = {"art": "person", "vorname": "Tilda", "nachname": "Tagwerk", "mitarbeit_felder": "1",
-             "rollen": [rollen.AUSGABE], "beschaeftigung": "ehrenamtlich",
+             "rollen": [rollen.AUSGABESTELLE], "beschaeftigung": "ehrenamtlich",
              "ausgabestellen": [mitte.pk], "ausgabetage": ["Mi", "Mo"]}  # fmt: skip
     admin_client.post(reverse("adressen:neu"), daten)
     a = Adresse.objects.get(nachname="Tagwerk")
@@ -174,13 +174,13 @@ def test_mitarbeit_in_der_adress_maske(admin_client, admin, django_user_model, c
     assert konto.username == "tilda"
     # eine Anfrage ohne die Felder (z. B. von einer alten Seite) leert nichts
     ohne = {"art": "person", "vorname": "Tilda", "nachname": "Tagwerk", "konto": konto.pk,
-            "rollen": [rollen.AUSGABE]}  # fmt: skip
+            "rollen": [rollen.AUSGABESTELLE]}  # fmt: skip
     admin_client.post(url, ohne)
     konto.refresh_from_db()
     assert konto.ausgabetage == "Fr" and konto.ausgabestellen.count() == 3
     # ohne das Recht, Mitarbeitende zu verwalten, gibt es die Felder nicht
-    recht_geben(rollen.AUSGABE, "adressen.sehen", "adressen.bearbeiten")
-    anmelden(client, benutzer_mit_rolle("bea", rollen.AUSGABE))
+    recht_geben(rollen.AUSGABESTELLE, "adressen.sehen", "adressen.bearbeiten")
+    anmelden(client, benutzer_mit_rolle("bea", rollen.AUSGABESTELLE))
     seite = client.get(url).content.decode()
     assert "Nachname" in seite and 'name="ausgabetage"' not in seite
     assert 'name="mitarbeit_felder"' not in seite
@@ -242,7 +242,7 @@ def test_zugang_in_der_adress_maske(admin_client, admin):
     )
     url = reverse("adressen:bearbeiten", args=[a.pk])
     assert 'id="zugang"' not in admin_client.get(url).content.decode()  # ohne Konto kein Abschnitt
-    konto = verwaltung.konto_fuer_adresse(admin, a, [rollen.AUSGABE])
+    konto = verwaltung.konto_fuer_adresse(admin, a, [rollen.AUSGABESTELLE])
     verwaltung.stammdaten_aus_adresse(a)
     seite = admin_client.get(url).content.decode()
     weiter = f"{url}#zugang"
@@ -384,7 +384,7 @@ def test_suche_und_rechte(client, admin, benutzer_mit_rolle, anmelden, markt):
     assert "Adressbuch</a>" in client.get(reverse("core:start")).content.decode()
     assert client.post(reverse("adressen:loeschen", args=[markt.pk])).status_code == 403
     client.logout()
-    anton = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     anmelden(client, anton)
     assert client.get(LISTE).status_code == 403
     assert not any(g.bereich == "adressen" for g in suche.suchen(anton, "frisch").gruppen)
@@ -452,15 +452,15 @@ def test_konto_und_rollen_verknuepfen(admin_client, django_user_model):
         "art": "person", "vorname": "Helga", "nachname": "Helfer", "konto": konto.pk,
     }).content.decode()  # fmt: skip
     assert "mindestens eine Rolle" in fehlt
-    # Mit Rolle Ausgabe: Konto verknüpft und Rolle gesetzt
+    # Mit Rolle Ausgabestelle: Konto verknüpft und Rolle gesetzt
     antwort = admin_client.post(neu, {
         "art": "person", "vorname": "Helga", "nachname": "Helfer", "plz": "1", "ort": "X",
-        "konto": konto.pk, "rollen": [rollen.AUSGABE],
+        "konto": konto.pk, "rollen": [rollen.AUSGABESTELLE],
     })  # fmt: skip
     a = Adresse.objects.get(nachname="Helfer")
     assert antwort.url == reverse("adressen:adresse", args=[a.pk])
     assert a.konto_id == konto.pk
-    assert set(konto.groups.values_list("name", flat=True)) == {rollen.AUSGABE}
+    assert set(konto.groups.values_list("name", flat=True)) == {rollen.AUSGABESTELLE}
     # Detailseite: Abschnitt Mitarbeit mit Rolle und Verweis auf die Stammdaten des Kontos
     seite = admin_client.get(antwort.url).content.decode()
     assert "Mitarbeit" in seite and "Ausgabe" in seite and "Stammdaten" in seite
@@ -605,7 +605,7 @@ def test_druckliste_zusammenstellen_und_pdf(admin_client, django_user_model, pdf
                            plz="12345", ort="Musterstadt", telefon="0123")  # fmt: skip
     konto = django_user_model.objects.create_user("helga", first_name="Helga", last_name="Helfer",
                                                    beschaeftigung="ehrenamtlich")  # fmt: skip
-    konto.groups.add(Group.objects.get(name=rollen.AUSGABE))
+    konto.groups.add(Group.objects.get(name=rollen.AUSGABESTELLE))
     Adresse.objects.create(art=Adresse.Art.PERSON, nachname="Helfer", vorname="Helga",
                            konto=konto)  # fmt: skip
 
@@ -631,7 +631,7 @@ def test_druckliste_zusammenstellen_und_pdf(admin_client, django_user_model, pdf
     mit_rollen = admin_client.get(DRUCK, {"spalte": ["nachname", "rollen"]})
     assert "Rollen" in mit_rollen.context["kopf"]
     werte = [w for _, zeile in mit_rollen.context["vorschau"] for w in zeile]
-    assert rollen.AUSGABE in werte
+    assert rollen.AUSGABESTELLE in werte
 
     # Filter „nur Ehrenamtliche" grenzt auf die Mitarbeiterin ein
     nur_ehr = admin_client.get(DRUCK, {"mitarbeit": "ehrenamtlich"})
@@ -792,11 +792,11 @@ def test_sammel_bearbeiten_nur_sichtbare_grundspalten(admin_client):
 
 
 def test_sammel_bearbeiten_braucht_recht(client, anmelden, admin, django_user_model):
-    """Ohne das Recht „adressen.bearbeiten“ ist das Sammel-Bearbeiten gesperrt (Rolle Ausgabe)."""
+    """Ohne das Recht „adressen.bearbeiten“ ist das Sammel-Bearbeiten gesperrt (Rolle Ausgabestelle)."""
     nutzer = django_user_model.objects.create_user("helfer")
     from django.contrib.auth.models import Group
 
-    nutzer.groups.add(Group.objects.get(name=rollen.AUSGABE))
+    nutzer.groups.add(Group.objects.get(name=rollen.AUSGABESTELLE))
     anmelden(client, nutzer)
     antwort = client.get(reverse("adressen:sammel_bearbeiten"))
     assert antwort.status_code == 403
@@ -932,8 +932,8 @@ def test_konto_auswahl_nur_ohne_konto_und_teamliste_oeffnet_adresse(
     liste = admin_client.get(reverse("konten:ehrenamtliche")).content.decode()
     assert f'href="{url}">Muster</a>' in liste
     # ohne Recht, Adressen zu bearbeiten: wie bisher die Konto-Seite
-    ohne = benutzer_mit_rolle("teamleitung", rollen.AUSGABE)
-    recht_geben(rollen.AUSGABE, "mitarbeitende.verwalten")
+    ohne = benutzer_mit_rolle("teamleitung", rollen.AUSGABESTELLE)
+    recht_geben(rollen.AUSGABESTELLE, "mitarbeitende.verwalten")
     anmelden(client, ohne)
     liste = client.get(reverse("konten:ehrenamtliche")).content.decode()
     assert url not in liste
@@ -1123,7 +1123,7 @@ def test_druckliste_mehrfach_filtern_und_kategorie(admin_client, admin, client, 
         return a
 
     person("Fahrerin", rollen.FAHRER)
-    person("Ausgeberin", rollen.AUSGABE, art="fest")
+    person("Ausgeberin", rollen.AUSGABESTELLE, art="fest")
     ehemalig = person("Ehemals", rollen.BEIFAHRER)
     verwaltung.sperren(admin, ehemalig.konto)
     spender = person("Spenderin")
@@ -1156,8 +1156,8 @@ def test_druckliste_mehrfach_filtern_und_kategorie(admin_client, admin, client, 
     assert pdf["Content-Type"] == "application/pdf"
 
     # ohne Mitarbeiter-Recht: Kategorie ja, Konto-Filter nein
-    ohne = benutzer_mit_rolle("nur.adressen", rollen.AUSGABE)
-    recht_geben(rollen.AUSGABE, "adressen.sehen")
+    ohne = benutzer_mit_rolle("nur.adressen", rollen.AUSGABESTELLE)
+    recht_geben(rollen.AUSGABESTELLE, "adressen.sehen")
     anmelden(client, ohne)
     inhalt = client.get(DRUCK).content.decode()
     assert 'name="kategorie"' in inhalt and 'name="rolle"' not in inhalt

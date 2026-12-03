@@ -101,7 +101,7 @@ def test_faellig_innerhalb_des_vorlaufs(fahrer):
 
 def test_ifsg_nur_fuer_lebensmittel_rollen(benutzer_mit_rolle, admin):
     benutzer_mit_rolle("kiosk", rollen.KIOSK)
-    ausgabe = benutzer_mit_rolle("ausgabe", rollen.AUSGABE)
+    ausgabe = benutzer_mit_rolle("ausgabe", rollen.AUSGABESTELLE)
     assert was(personal.faelligkeiten(HEUTE)) == [("Belehrung nach IfSG", None)]
     assert personal.faelligkeiten(HEUTE)[0].benutzer == ausgabe
 
@@ -137,7 +137,7 @@ def test_stammdaten_leeren(fahrer, admin, benutzer_mit_rolle, kopien_erlaubt):
     Schulung.objects.create(benutzer=fahrer, thema="Hygiene", datum=dt.date(2020, 1, 1))
     verwaltung.sperren(admin, fahrer)
     # noch aktiv bzw. kürzlich gesperrt: bleibt
-    jung = benutzer_mit_rolle("jung", rollen.AUSGABE)
+    jung = benutzer_mit_rolle("jung", rollen.AUSGABESTELLE)
     Stammdaten.objects.create(benutzer=jung, strasse="Bleibt 2")
     verwaltung.sperren(admin, jung)
     assert LogEntry.objects.get_for_object(s).exists()
@@ -310,7 +310,7 @@ def test_schulungen_eintragen_und_loeschen(admin_client, fahrer):
 
 
 def test_null_monate_keine_wiedervorlage(fahrer, benutzer_mit_rolle):
-    benutzer_mit_rolle("lena", rollen.AUSGABE)
+    benutzer_mit_rolle("lena", rollen.AUSGABESTELLE)
     assert was(personal.faelligkeiten(HEUTE), fahrer)  # Führerschein, Belehrung fehlen
     PersonalEinstellungen.objects.update(fs_pruefung_monate=0, ifsg_wiederholung_monate=0)
     assert personal.faelligkeiten(HEUTE) == []

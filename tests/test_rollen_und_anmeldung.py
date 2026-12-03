@@ -90,10 +90,10 @@ def test_mein_konto_zeigt_eigene_rollen(client, benutzer_mit_rolle, admin, anmel
     assert '<span class="marke-rolle">Admin</span>' in inhalt
     client.post(reverse("konten:abmelden"))
 
-    anmelden(client, benutzer_mit_rolle("zwei", rollen.KIOSK, rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("zwei", rollen.KIOSK, rollen.AUSGABESTELLE))
     inhalt = client.get(reverse("konten:mein_konto")).content.decode()
     # in der festen Reihenfolge der Rollen
-    assert inhalt.index(">Ausgabe<") < inhalt.index(">Kiosk<")
+    assert inhalt.index(">Ausgabestelle<") < inhalt.index(">Kiosk<")
     assert "keine – bitte" not in inhalt
 
 
@@ -190,7 +190,7 @@ def test_fehlversuche_einstellbar_und_admin_hebt_sperre_auf(admin_client, benutz
     client = Client()  # eigener Browser der Person (admin_client ist schon angemeldet)
     from apps.konten.models import AnmeldeEinstellungen
 
-    helfer = benutzer_mit_rolle("helfer", rollen.AUSGABE)
+    helfer = benutzer_mit_rolle("helfer", rollen.AUSGABESTELLE)
     e = AnmeldeEinstellungen.laden()
     e.fehlversuche, e.sperre_minuten = 8, 30
     e.save()
@@ -326,7 +326,7 @@ def test_zwei_faktor_neu_einrichten(client, admin, anmelden):
 
 
 def test_zwei_faktor_neu_ohne_einrichtung_fuehrt_zur_einrichtung(client, admin, benutzer_mit_rolle):
-    b = benutzer_mit_rolle("ohne2fa", rollen.AUSGABE)
+    b = benutzer_mit_rolle("ohne2fa", rollen.AUSGABESTELLE)
     client.force_login(b)
     antwort = client.post(reverse("konten:zwei_faktor_neu"), {"code": "123456"})
     assert antwort.url == reverse("konten:zwei_faktor_einrichten")
@@ -339,7 +339,7 @@ def test_sperre_auch_je_besucher_adresse(client, admin, benutzer_mit_rolle):
 
     from apps.konten import anmeldesperre
 
-    benutzer_mit_rolle("helfer", rollen.AUSGABE)
+    benutzer_mit_rolle("helfer", rollen.AUSGABESTELLE)
     url = reverse("konten:anmelden")
     fremd = Client(REMOTE_ADDR="203.0.113.50")
     for i in range(anmeldesperre.JE_ADRESSE):
