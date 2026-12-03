@@ -156,7 +156,7 @@ def test_programm_und_handbuch_ohne_kuerzel(admin_client, admin, daten):
     programm = next(g for g in e.gruppen if g.bereich == "programm")
     alle = next(t for t in programm.treffer if t.url == reverse("kunden:ausgabestellen"))
     assert alle.titel == "Ausgabestellen"
-    assert alle.zusatz == "Menü: Einstellungen › Ausgabe"
+    assert alle.zusatz == "Menü: Ausgabestelle › Einstellungen"
     assert e.gruppen[0].bereich == "programm"
     hilfe = next(g for g in e.gruppen if g.bereich == "hilfe")
     assert hilfe.treffer[0].titel.startswith("Ausgabestellen")  # Titel vor Text
@@ -171,7 +171,7 @@ def test_programm_und_handbuch_ohne_kuerzel(admin_client, admin, daten):
     antraege = next(t for t in treffer_a if t.titel == "Anträge")
     assert antraege.zusatz == "Menü: Anträge und Warteliste"
     gruppen = next(t for t in treffer if t.titel == "Kundengruppen")
-    assert gruppen.zusatz == "Menü: Einstellungen › Kunden"
+    assert gruppen.zusatz == "Menü: Kunden › Einstellungen"
     assert len({t.url for t in treffer}) == len(treffer)
     assert suche._programm(admin, "xyzxyz", 5, menue=menue(anfrage)) == []
 

@@ -259,7 +259,7 @@ befehl_bank() {
     echo
     echo "Fertig. Weiter in bintafeln:"
     echo "  1. Einstellungen → Tafel → Tafel und Module: Kontoumsätze einschalten"
-    echo "  2. Einstellungen → Team → Rollen und Rechte: die beiden Rechte zu Kontoumsätze vergeben"
+    echo "  2. Verein → Team → Rollen und Rechte: die beiden Rechte zu Kontoumsätze vergeben"
     echo "  3. Oben rechts auf den eigenen Namen → Mein Konto → Bankzugang einrichten"
 }
 

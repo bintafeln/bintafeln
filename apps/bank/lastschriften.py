@@ -132,7 +132,7 @@ def entwurf_anlegen(posten: list[dict], faellig, wer: str):
 
     glaeubiger = BankEinstellungen.laden().glaeubiger_id
     if not glaeubiger_id_gueltig(glaeubiger):
-        raise BankFehler("Bitte zuerst unter Einstellungen → Finanzen → Kontoumsätze die "
+        raise BankFehler("Bitte zuerst unter Finanzen → Einstellungen → Kontoumsätze die "
                          "Gläubiger-Identifikationsnummer der Tafel eintragen.")  # fmt: skip
     if not posten:
         raise BankFehler("Bitte mindestens einen Zahler anhaken.")

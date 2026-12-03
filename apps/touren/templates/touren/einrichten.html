@@ -3,7 +3,7 @@
 {% block inhalt %}
 <section class="karte">
   <h1>Touren einrichten</h1>
-  <p class="hinweis">Zentrale, Warengruppen, die Liste „Was war an der Station?“ und Fahrzeuge.{% if darf_einstellen %} Mailversand, Karte und Aufbewahrung stehen unter <a href="{% url 'touren:einstellungen' %}">Einstellungen → Touren</a>.{% else %} Ob Lieferscheine per E-Mail verschickt werden, stellt der Admin ein.{% endif %}</p>
+  <p class="hinweis">Zentrale, Warengruppen, die Liste „Was war an der Station?“ und Fahrzeuge.{% if darf_einstellen %} Mailversand, Karte und Aufbewahrung stehen unter <a href="{% url 'touren:einstellungen' %}">Touren → Einstellungen</a>.{% else %} Ob Lieferscheine per E-Mail verschickt werden, stellt der Admin ein.{% endif %}</p>
   <form method="post" data-autosave>
     {% csrf_token %}<input type="hidden" name="einrichten" value="1">
     {% include "includes/formular.html" %}

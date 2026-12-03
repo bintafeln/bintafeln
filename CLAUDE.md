@@ -318,20 +318,24 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Zeilentabellen (Formsets) auf solchen Seiten: `<tbody id="…" data-autosave-zeilen>`, sonst legt
   das nächste Speichern neue Zeilen doppelt an.
 - Menü links: Einträge je Rolle in `apps/core/menue.py` (neue Seiten dort eintragen statt
-  Links in die Seiten zu setzen). Alles Einstellungsartige unter „Einstellungen“, jede Adresse
+  Links in die Seiten zu setzen). Einstellungen stehen bei ihrem Bereich (ADR 0218): als
+  Gruppe in `gruppen_einstellungen` bzw. vom Modul als "Einstellungen/<Hauptbereich>" eingetragen,
+  werden sie dessen letzter, zugeklappter Abschnitt „Einstellungen“ (`menue.BEREICH_DER_GRUPPE` für
+  abweichende Namen); die des Teams stehen unter „Verein → Team“; unter dem Hauptbereich
+  „Einstellungen“ bleibt nur Tafel, Monitore, Protokolle, Systemsteuerung. Jede Adresse
   nur einmal (`tests/test_menue.py`). Klick-Folgen in Texten immer vollständig, wie man sie
-  klickt: „Einstellungen → Verein → Adresskategorien“, nie „Einstellungen → Adresskategorien“
-  (derselbe Test prüft Vorlagen, Handbuch und Meldungen gegen das Menü); auch das laufende Verwalten der Ausgabe (Sonderaktionen,
-  Korrekturwünsche) steht unter „Einstellungen → Ausgabe“, nicht unter „Ausgabestelle“; Fahrdienst und Dienstplan unter „Dienstpläne“.
+  klickt: „Verein → Einstellungen → Adresskategorien“, nie „Einstellungen → Adresskategorien“
+  (derselbe Test prüft Vorlagen, Handbuch und Meldungen gegen das Menü); das laufende Verwalten der Ausgabe (Sonderaktionen,
+  Korrekturwünsche) steht direkt unter „Ausgabestelle“, nicht im Abschnitt „Einstellungen“; Fahrdienst und Dienstplan unter „Dienstpläne“.
   Ein Modul kann einen eigenen Hauptbereich mitbringen (er steht nach den Dienstplänen; mit
   `Modul.menue_unten` unter „Einstellungen“, so „Tickets“): „Touren“
   mit allem zur Tourenplanung, auch „Einrichten“ (Warengruppen, Fahrzeuge, Zentrale – Recht
-  `touren.planen`, `views_lieferscheine.einrichten`); unter „Einstellungen → Touren“ steht nur, was
+  `touren.planen`, `views_lieferscheine.einrichten`); unter „Touren → Einstellungen“ steht nur, was
   der Admin entscheidet (Mailversand, Kartenschlüssel, ECO, Aufbewahrung).
   Abschnitte unter „Verein“ in fester Reihenfolge (`menue.VEREIN_FOLGE`). Alles mit Geld steht im
   eigenen Hauptbereich „Finanzen“ (ADR 0208, `menue.FINANZEN_FOLGE`): „Konten“ (Kontoumsätze,
   Personalkosten, Lastschriften – vom Modul `bank`) und „Spenden“; die Einstellungen dazu unter
-  „Einstellungen → Finanzen“. Kasse und Abrechnung der Ausgabestellen bleiben bei der Ausgabe,
+  „Finanzen → Einstellungen“. Kasse und Abrechnung der Ausgabestellen bleiben bei der Ausgabe,
   Mitglieder unter „Verein“. Handbuch-Kapitel eines Moduls in einem festen Teil: `Modul.hilfe_teil`.
   Werkseinstellungen eines Kontos: `verwaltung.werkseinstellungen()`; `Benutzer.ansicht_stand`
   lässt den Browser gemerkte Ansichten (localStorage `bintafeln-*`) vergessen.

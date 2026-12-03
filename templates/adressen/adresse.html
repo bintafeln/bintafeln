@@ -114,7 +114,7 @@
     {% if bank.abo %}<dt>Nächster Einzug</dt><dd>{% with tag=bank.naechster_einzug %}{{ tag|date:"d.m.Y"|default:"–" }}{% if tag and tag < heute %} <span class="marke-warnung">überfällig</span>{% endif %}{% if not bank.abo_naechster_einzug %} <span class="leise">(nach dem Rhythmus; kein Tag eingetragen)</span>{% endif %}{% endwith %}</dd>{% endif %}
   </dl>
   {% else %}<p>Keine Bankverbindung und kein Spenden-Abo eingetragen.</p>{% endif %}
-  <p class="hinweis">Diesen Abschnitt sieht nur, wer das Recht dafür hat (Einstellungen → Team → Rollen und Rechte).</p>
+  <p class="hinweis">Diesen Abschnitt sieht nur, wer das Recht dafür hat (Verein → Team → Rollen und Rechte).</p>
   <div class="aktionsleiste"><a class="knopf knopf-zweitrangig" href="{% url 'adressen:bankdaten' a.pk %}">{% if bank %}Ändern{% else %}Eintragen{% endif %}</a></div>
 </section>
 {% endif %}

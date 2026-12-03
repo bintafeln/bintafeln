@@ -10,7 +10,7 @@
 # soll. Dieselbe Liste ist die Erlaubnisliste fürs Schalten: Home Assistant führt nur Aufträge für
 # Geräte aus dieser Liste aus, und nur die unten genannten Dienste.
 #
-# Den Schlüssel aus bintafeln (Einstellungen → Gebäude → Home Assistant und Geräte) in die
+# Den Schlüssel aus bintafeln (Gebäude → Einstellungen → Home Assistant und Geräte) in die
 # secrets.yaml legen:   bintafeln_schluessel: "…"
 
 rest_command:

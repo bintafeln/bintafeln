@@ -1,5 +1,5 @@
 {% if verbunden is None %}
-<p class="meldung warnung">Home Assistant hat sich noch nie gemeldet.{% if darf.einrichten %} Die Verbindung richten Sie unter <a href="{% url 'gebaeude:einrichten' %}">Einstellungen → Gebäude → Home Assistant und Geräte</a> ein.{% endif %}</p>
+<p class="meldung warnung">Home Assistant hat sich noch nie gemeldet.{% if darf.einrichten %} Die Verbindung richten Sie unter <a href="{% url 'gebaeude:einrichten' %}">Gebäude → Einstellungen → Home Assistant und Geräte</a> ein.{% endif %}</p>
 {% elif not verbunden %}
 <p class="meldung warnung"><strong>Keine Verbindung zu Home Assistant</strong> seit {{ kontakt|date:"d.m.Y, H:i" }} Uhr. Die Werte unten sind der letzte bekannte Stand.</p>
 {% else %}
@@ -24,5 +24,5 @@
   </li>
 {% endfor %}</ul>
 {% empty %}
-<p>Noch keine Batterie zu sehen.{% if darf.einrichten %} Unter <a href="{% url 'gebaeude:einrichten' %}">Einstellungen → Gebäude → Home Assistant und Geräte</a> bei den Batterien die Art „Batterie“ wählen und „Zeigen“ anhaken.{% endif %}</p>
+<p>Noch keine Batterie zu sehen.{% if darf.einrichten %} Unter <a href="{% url 'gebaeude:einrichten' %}">Gebäude → Einstellungen → Home Assistant und Geräte</a> bei den Batterien die Art „Batterie“ wählen und „Zeigen“ anhaken.{% endif %}</p>
 {% endfor %}

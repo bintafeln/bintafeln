@@ -429,7 +429,7 @@ class Sonderaktion(models.Model):
     nur_mit_kindern = models.BooleanField(
         "Nur Haushalte mit Kindern",
         default=False,
-        help_text="Kinder bis zum Alter aus „Einstellungen → Kunden → Kundenstamm und "
+        help_text="Kinder bis zum Alter aus „Kunden → Einstellungen → Kundenstamm und "
         "Zusatzfelder → Kind bis“.",
     )
 

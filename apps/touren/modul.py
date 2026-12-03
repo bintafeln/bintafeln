@@ -8,7 +8,7 @@ from apps.core.module import Modul
 
 def menue(eintrag):
     """Alles zu den Touren steht im eigenen Hauptbereich „Touren“ – auch das, was die
-    Fahrdienstleitung einrichtet. Unter „Einstellungen → Touren“ bleibt nur, was der Admin
+    Fahrdienstleitung einrichtet. Unter „Touren → Einstellungen“ bleibt nur, was der Admin
     entscheidet (Mailversand, Karte, Aufbewahrung)."""
     from apps.touren.models import TourenEinstellungen
 

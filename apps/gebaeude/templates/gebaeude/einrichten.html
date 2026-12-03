@@ -74,7 +74,7 @@
     <button type="submit" class="knopf">Speichern</button>
   </form>
   <h2 id="tuerfreigabe">Türfreigabe per Anruf</h2>
-  <p class="hinweis">Nur wenn Home Assistant eine Türfreigabe hat, die bei einem Anruf von einer gespeicherten Rufnummer öffnet: Hier wird zugeordnet, welches gemeldete Gerät welche Aufgabe hat. Sind die ersten fünf zugeordnet, gibt es die Seite „Einstellungen → Gebäude → Rufnummern der Türfreigabe“. Die Geräte müssen in Home Assistant in der Liste <code>geraete</code> stehen; „Zeigen“ und „Schaltbar“ brauchen sie nicht.</p>
+  <p class="hinweis">Nur wenn Home Assistant eine Türfreigabe hat, die bei einem Anruf von einer gespeicherten Rufnummer öffnet: Hier wird zugeordnet, welches gemeldete Gerät welche Aufgabe hat. Sind die ersten fünf zugeordnet, gibt es die Seite „Gebäude → Einstellungen → Rufnummern der Türfreigabe“. Die Geräte müssen in Home Assistant in der Liste <code>geraete</code> stehen; „Zeigen“ und „Schaltbar“ brauchen sie nicht.</p>
   <form method="post" data-autosave>
     {% csrf_token %}
     <input type="hidden" name="tuerfreigabe" value="1">

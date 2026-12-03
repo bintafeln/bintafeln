@@ -44,7 +44,8 @@
     während der drei Tage Ruhe. Auch sie bleibt bis „Gelesen“ und erinnert danach wieder nach drei Tagen.</li>
   <li><strong>Gewechselt:</strong> Liegt die Batterie wieder über der Grenze, verschwinden Eule und Hinweis von
     selbst. Fällt sie später wieder darunter, geht es von vorn los.</li>
-  <li><strong>Einstellen:</strong> Auf der Seite „Home Assistant und Geräte“ im Abschnitt „Batteriewarnung“ stehen
+  <li><strong>Einstellen:</strong> Unter <strong>Gebäude → Einstellungen → Home Assistant und Geräte</strong> im
+    Abschnitt „Batteriewarnung“ stehen
     die Grenze („Warnen unter … %“, 0 schaltet die Warnung aus) und die Ruhe nach „Gelesen“ („Erneut erinnern nach
     … Tagen“).</li>
 </ul>
@@ -66,7 +67,7 @@
   in den letzten 24 Stunden geschaltet wurde und von wem.</p>
 {% endif %}
 <h3>Wer was darf</h3>
-<p>Es gibt fünf Rechte (Einstellungen → Team → Rollen und Rechte): „Offene Fenster und Türen sehen“ – etwa für alle,
+<p>Es gibt fünf Rechte (Verein → Team → Rollen und Rechte): „Offene Fenster und Türen sehen“ – etwa für alle,
   die abends als Letzte gehen –, „Heizung, Licht und Stromverbrauch sehen“, „Heizung und Licht schalten“,
   „Batteriewarnungen bekommen“ und „Home
   Assistant verbinden und Geräte einrichten“. Zunächst hat sie nur der Admin.</p>
@@ -81,7 +82,7 @@
 <p>Home Assistant meldet sich selbst bei bintafeln und holt dabei die Schaltaufträge ab. Die Verbindung geht also
   immer von Home Assistant aus; in dem Netz, in dem es steht, wird nichts nach außen geöffnet.</p>
 <ol>
-  <li>Unter <strong>Einstellungen → Gebäude → Home Assistant und Geräte</strong> einen <strong>Schlüssel
+  <li>Unter <strong>Gebäude → Einstellungen → Home Assistant und Geräte</strong> einen <strong>Schlüssel
     erzeugen</strong>. Er wird nur einmal gezeigt; bintafeln speichert nur einen Prüfwert.</li>
   <li>Die Konfiguration für Home Assistant dort herunterladen, in die <code>configuration.yaml</code> einfügen und
     den Schlüssel in die <code>secrets.yaml</code> eintragen.</li>
@@ -120,9 +121,9 @@
     gespeicherten Nummern, die beiden Textfelder für Nummer und Name, die Tasten „Nummer speichern“ und „Nummer
     entfernen“ – und, wenn vorhanden, Schalter „Automatik“, Zielrufnummer und Status. Beispiele stehen
     auskommentiert in der Konfiguration.</li>
-  <li>Unter <strong>Einstellungen → Gebäude → Home Assistant und Geräte</strong> im Abschnitt „Türfreigabe per
+  <li>Unter <strong>Gebäude → Einstellungen → Home Assistant und Geräte</strong> im Abschnitt „Türfreigabe per
     Anruf“ je Aufgabe das gemeldete Gerät auswählen. „Zeigen“ und „Schaltbar“ brauchen diese Geräte nicht.</li>
-  <li>Sind die ersten fünf Aufgaben zugeordnet, gibt es die Seite <strong>Einstellungen → Gebäude → Rufnummern der
+  <li>Sind die ersten fünf Aufgaben zugeordnet, gibt es die Seite <strong>Gebäude → Einstellungen → Rufnummern der
     Türfreigabe</strong>.</li>
 </ol>
 {% hilfe_bild "gebaeude-tuerfreigabe" "① Stand der Türfreigabe, ② gespeicherte Rufnummern mit „Entfernen“, ③ neue Rufnummer eintragen." %}

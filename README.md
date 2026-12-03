@@ -127,7 +127,7 @@ erfundenen Haushalten; wie man eine eigene einrichtet, steht in
 - **Sicherung:** täglich und verschlüsselt, mit Wiederherstellung und Update per Befehl
   (`./betrieb`). Die Startseite zeigt Admins den Stand der Sicherung.
 - **Kundenstamm (im Aufbau):** Datenmodell für Haushalte, Personen, Abholberechtigte, Sperren,
-  Anmerkungen und Kundengruppen. Unter „Einstellungen → Kunden → Kundenstamm und Zusatzfelder“ legt ein Admin fest, welche
+  Anmerkungen und Kundengruppen. Unter „Kunden → Einstellungen → Kundenstamm und Zusatzfelder“ legt ein Admin fest, welche
   Angaben erfasst werden, und richtet eigene **Zusatzfelder** ein (z. B. „Schwerbehindert“).
   **Import** mit Prüfbericht unter „Kunden“; Liste und Suche folgen.
 - **Hilfe im Programm:** ein ausführliches Handbuch („Hilfe“ im Menü), das nur die Kapitel
@@ -349,7 +349,7 @@ alle Server-Prozesse und übersteht ein Update.
 
 - **Einrichten:** „Mein Konto“ → „Jetzt einrichten“, QR-Code scannen, Code eingeben. Danach
   erscheinen einmalig **10 Notfallcodes**. Jeder funktioniert einmal anstelle der App.
-- **Pflicht je Rolle:** in der Rolle („Einstellungen → Team → Rollen und Rechte“) per Häkchen.
+- **Pflicht je Rolle:** in der Rolle („Verein → Team → Rollen und Rechte“) per Häkchen.
   Voreingestellt: Admin, Büro und Personal.
   Wer eine Pflicht-Rolle hat, wird nach der Anmeldung direkt zur Einrichtung geleitet und kann
   bis dahin nichts anderes öffnen. Auch der erste Admin richtet sie direkt nach der
@@ -384,7 +384,7 @@ Einrichten und Entfernen stehen im Änderungsprotokoll, Schlüssel und Codes nie
 
 ## Rollen und Rechte
 
-„Einstellungen → Team → Rollen und Rechte“ (Admin; andere nur mit dem Recht „Rollen und Rechte“):
+„Verein → Team → Rollen und Rechte“ (Admin; andere nur mit dem Recht „Rollen und Rechte“):
 
 - **Liste** aller Rollen mit Zahl der Rechte, Zahl der Konten und Pflichten.
 - **Neue Rolle** oder eine Rolle öffnen: Name, Beschreibung, Pflichten (Zwei-Faktor-Anmeldung,
@@ -420,7 +420,7 @@ Gibt eine Ausgabestelle an mehreren Tagen aus, filtert die Kundenliste nach **Au
 startet mit dem eigenen Tag (Feld „Ausgabetage“ bei den Mitarbeitenden; sonst der heutige, falls
 an dem Tag Ausgabe ist). „Anzeigen“ wählt 25 (Vorgabe), 50, 100 oder alle Haushalte je Seite. Mit dem Recht „Kundenliste als CSV-Datei exportieren“ (Vorgabe: Büro und
 Ausgabe) lädt „Als CSV exportieren (Excel)“ die gefilterte Liste herunter; die Spalten wählt der
-Admin unter „Einstellungen → Kunden → Kundenstamm und Zusatzfelder“, Kontaktdaten, Kontostand und Art.-9-Felder
+Admin unter „Kunden → Einstellungen → Kundenstamm und Zusatzfelder“, Kontaktdaten, Kontostand und Art.-9-Felder
 bleiben ohne das passende Recht leer, und jeder Export steht im Zugriffsprotokoll (ADR 0058).
 Die Kundenliste zeigt dieselben Spalten wie der Export (Einstellung „Spalten der Kundenliste und
 des Exports“); unter „Spalten wählen“ blendet jede Person einzelne für ihr Konto aus
@@ -436,7 +436,7 @@ Druck nehmen die angehakten Zeilen, ohne Haken alle (`{% auswahl_formular %}`,
 ## Mitarbeitende
 
 **Konten der Ausgabestellen** (ADR 0059): Für Einlass-Tablets, die wechselnde Personen bedienen,
-bekommt jede Ausgabestelle unter „Einstellungen → Ausgabe → Ausgabestellen-Konten“ ein eigenes Konto. Anmeldung mit
+bekommt jede Ausgabestelle unter „Ausgabestelle → Einstellungen → Ausgabestellen-Konten“ ein eigenes Konto. Anmeldung mit
 dem **Namen der Ausgabestelle** und Passwort, ohne Zwei-Faktor; Rolle Ausgabestelle, nur Kunden dieser
 Ausgabestelle; Abmeldung nach 30 Minuten ohne Eingabe. Nach 5 falschen Passwörtern ist die
 Anmeldung eines Kontos 15 Minuten gesperrt (gilt für alle Konten). Zwei-Faktor sehen diese
@@ -488,7 +488,7 @@ bearbeitet nur ein Admin. Rollen, die man nicht vergeben darf, bleiben beim Bear
   - Belehrung nach § 43 IfSG und Schulungen mit Ablaufdatum
 - **Fällig:** Die Liste zeigt oben, wann ein Führerschein wieder angesehen werden muss, wann
   eine IfSG-Folgebelehrung fällig ist und welche Schulungen ablaufen. Die Startseite weist
-  darauf hin. Unter „Einstellungen → Team → Fristen und Dokumente“ heißt 0 Monate beim
+  darauf hin. Unter „Verein → Team → Fristen und Dokumente“ heißt 0 Monate beim
   Führerschein bzw. bei der Belehrung: keine Wiedervorlage dazu (Vorgabe für neue Installationen).
 - **Führerschein-Kopie** nur, wenn unter „Fristen einstellen“ erlaubt (Vorgabe: aus). Sie wird
   verschlüsselt gespeichert, und jeder Abruf wird protokolliert.
@@ -589,7 +589,7 @@ Excel- und CSV-Dateien (siehe „Daten importieren“). Nach der Prüfung wählt
 hinzufügen**, **hinzufügen und aktualisieren** (Vorgabe, löscht nichts) oder **Vollaustausch**
 (ADR 0078).
 
-1. Vorher unter „Einstellungen → Kunden → Kundenstamm und Zusatzfelder“ festlegen, welche Angaben erfasst werden, und
+1. Vorher unter „Kunden → Einstellungen → Kundenstamm und Zusatzfelder“ festlegen, welche Angaben erfasst werden, und
    benötigte **Zusatzfelder** anlegen (ihre Schlüssel bestimmen die Spalten `zusatz_…`).
 2. „Kunden“ → „Neuen Stand importieren“ (führt in den Import-Assistenten, siehe „Daten
    importieren“) → „Kundenstamm“, Dateien auswählen → Zuordnung prüfen → **Prüfen und abgleichen**.
@@ -621,12 +621,12 @@ Regeln:
   Datensätze), nicht jeder einzelne Datensatz.
 - Importieren dürfen Admin und Büro.
 - Abholungen und Ausnahmen werden nur innerhalb der **Aufbewahrungsfrist** übernommen
-  („Einstellungen → Kunden → Kundenstamm und Zusatzfelder“, Vorgabe 3 Jahre). Ältere löscht bintafeln automatisch.
+  („Kunden → Einstellungen → Kundenstamm und Zusatzfelder“, Vorgabe 3 Jahre). Ältere löscht bintafeln automatisch.
 
 ### Kundenstamm selbst führen (Import sperren)
 
 Sobald die Tafel die Kundendaten übernommen hat und nicht mehr aus einem Altsystem importiert,
-unter „Einstellungen → Kunden → Kundenstamm und Zusatzfelder“ **„Kundenstamm wird in bintafeln selbst geführt“** einschalten
+unter „Kunden → Einstellungen → Kundenstamm und Zusatzfelder“ **„Kundenstamm wird in bintafeln selbst geführt“** einschalten
 (ADR 0103). Dann verschwinden die Hinweise, dass ein Import Änderungen überschreiben kann, und der
 Kundenstamm-Import wird gesperrt (das Ziel „Kundenstamm“ wird im Import-Assistenten nicht mehr
 angeboten), damit nichts versehentlich überschrieben wird. Zum erneuten Importieren die Einstellung
@@ -674,7 +674,7 @@ Im Seitenkopf steht auf jeder Seite ein **Suchfeld**. Ab 3 Zeichen erscheinen di
 darunter, Enter öffnet eine Ergebnisseite – bei einer genauen Kundennummer („k 10141“ oder
 nur „10141“, führende Nullen egal) gleich den Kunden. Auch auf dem iPad lassen sich die Treffer
 antippen. Ohne Kürzel sucht es **Seiten des Programms**
-(Menüpunkte, z. B. „ausgabestellen“ führt zu „Einstellungen → Ausgabe → Ausgabestellen“), **Listen und
+(Menüpunkte, z. B. „ausgabestellen“ führt zu „Ausgabestelle → Einstellungen → Ausgabestellen“), **Listen und
 Einstellungen** (Ausgabestellen, Kundengruppen, Einkommens- und Dokumentarten, Notiz- und
 Serienbrief-Vorlagen, Rollen, Mitgliedsnummern, Belegnummern von Spenden, aus Modulen z. B.
 Selbstabholer und Termine), Kunden (Vor- und
@@ -716,7 +716,7 @@ Dokumente, Historie.
 - **Suche** nach Kundennummer oder Name; Status und Kundengruppe lassen sich filtern. Eine
   vollständige Kundennummer mit Enter (z. B. vom Scanner) öffnet den Haushalt direkt.
 - Die **Detailseite** zeigt je nach Rechten unterschiedlich viel. Vorgaben der mitgelieferten
-  Rollen (änderbar unter „Einstellungen → Team → Rollen und Rechte“):
+  Rollen (änderbar unter „Verein → Team → Rollen und Rechte“):
 
   | Rolle | sieht |
   |---|---|
@@ -742,7 +742,7 @@ Dokumente, Historie.
   „Person bearbeiten“ nach der **Behinderung (Art. 9)**: keine Angabe, keine Behinderung oder der
   Grad (GdB 20 bis 100), mit GdB dazu die Merkzeichen zum Ankreuzen wie im Antrag und
   „Schwerbehindertenausweis vorgelegt“. Wann „Schwerbehindert“ gilt, legt die Tafel unter
-  „Einstellungen → Kunden → Kundenstamm und Zusatzfelder“ fest (ADR 0092): ab GdB (Vorgabe 50), optional eines bestimmter
+  „Kunden → Einstellungen → Kundenstamm und Zusatzfelder“ fest (ADR 0092): ab GdB (Vorgabe 50), optional eines bestimmter
   Merkzeichen, optional nur mit vorgelegtem Ausweis; geänderte Bedingungen bewerten alle Personen
   mit GdB neu, ohne GdB bleibt der Haken. Bl und TBl setzen „Blind“; gespeicherte Werte bei Taub und Stumm bleiben. Was auf „ja“ steht, sieht der Einlass
   unter „Merkmale“; Schwerbehindert, Taub, Stumm und Blind (Art. 9) nur mit dem Recht „besondere
@@ -750,24 +750,24 @@ Dokumente, Historie.
   bzw. ein Kürzel auf den Ausweis. Jedes Merkmal lässt sich ab- und zuschalten, aber nicht löschen;
   eigene legt die Tafel als Zusatzfeld an (Schalter „Am Einlass anzeigen“, „Auf dem Ausweis“).
   Mitgeliefert sind außerdem ausgeschaltete Zusatzfelder als Vorschlag (Ernährung, kein Schweinefleisch,
-  Allergien, Haustiere, keine Kochmöglichkeit), einzuschalten unter „Einstellungen → Kunden → Kundenstamm und Zusatzfelder“; die zwei mit Art.-9-Bezug sind entsprechend markiert. Kundengruppen, Ausgabestellen
-  und Einkommensarten pflegt der Admin unter „Einstellungen → Kunden“ und „Einstellungen → Ausgabe → Ausgabestellen“.
+  Allergien, Haustiere, keine Kochmöglichkeit), einzuschalten unter „Kunden → Einstellungen → Kundenstamm und Zusatzfelder“; die zwei mit Art.-9-Bezug sind entsprechend markiert. Kundengruppen, Ausgabestellen
+  und Einkommensarten pflegt der Admin unter „Kunden → Einstellungen“ und „Ausgabestelle → Einstellungen → Ausgabestellen“.
   **Achtung:** Ein Vollaustausch aus dem Altsystem ersetzt alle Änderungen; der Prüfbericht nennt
   die Zahl der geänderten Haushalte (ADR 0025). Beim Ergänzen bleiben sie, Konflikte sind je Feld
   wählbar (ADR 0078).
-- **Ausgabestellen** („Einstellungen → Ausgabe → Ausgabestellen“, ADR 0048): Übersicht und eigene Seite je
+- **Ausgabestellen** („Ausgabestelle → Einstellungen → Ausgabestellen“, ADR 0048): Übersicht und eigene Seite je
   Ausgabestelle mit Anschrift, Telefon, E-Mail, allgemeinen Anmerkungen, Zeiten (Ausgabe,
   Anlieferung, Sortieren …), Ansprechpartnern (Mitarbeitende per Auswahl oder extern) und ihren
   Kundengruppen. „In Google Maps öffnen“ zeigt den Weg; die eingebettete Karte lädt erst nach
   Klick auf „Karte anzeigen“, vorher gehen keine Daten an Google. Pflegen mit dem Recht
   „Kundengruppen, Ausgabestellen …“ („Bearbeiten“ auf der Seite).
 - **Notizen:** Ausgabestelle, Büro und Admin schreiben Notizen zum Haushalt, auf der Haushaltsseite
-  oder direkt am Einlass. **Notiz-Vorlagen** („Einstellungen → Kunden → Notiz-Vorlagen“, Admin) erscheinen abgesetzt unter den Notizen als umrandete „+“-Knöpfe (deutlich anders als Notizen): ein Klick speichert den Text als Notiz. Jede
+  oder direkt am Einlass. **Notiz-Vorlagen** („Kunden → Einstellungen → Notiz-Vorlagen“, Admin) erscheinen abgesetzt unter den Notizen als umrandete „+“-Knöpfe (deutlich anders als Notizen): ein Klick speichert den Text als Notiz. Jede
   Notiz lässt sich einzeln löschen: Büro und Admin jede, die Ausgabe ihre eigenen (auch an
   späteren Tagen), nie die anderer. Notizen hängen an der Kundennummer und
   bleiben beim Import erhalten; gibt es die Kundennummer nicht mehr, werden sie gelöscht
   (ADR 0026). Die **internen Anmerkungen** aus dem Altsystem sehen nur Büro und Admin.
-- **Krankmeldung** (ADR 0075, einschalten unter „Einstellungen → Kunden → Kundenstamm und Zusatzfelder“): Einlass und
+- **Krankmeldung** (ADR 0075, einschalten unter „Kunden → Einstellungen → Kundenstamm und Zusatzfelder“): Einlass und
   Verwaltung tragen ein, dass ein Kunde von … bis … krank, in Reha oder im Krankenhaus ist (Notiz
   mit Zeitraum, Anmerkung freiwillig, auch rückwirkend). Der Einlass zeigt sie unter der Ampel; sie
   bleibt auch nach dem Ende stehen („entschuldigt“) und wird erst gelöscht, wenn der Kunde wieder
@@ -786,7 +786,7 @@ Dokumente, Historie.
   Einwilligungen usw. als PDF oder Foto hochladen (höchstens 10 MB), mit Dokumentart, Titel und
   Dokumentdatum. Sie werden verschlüsselt gespeichert, nie öffentlich ausgeliefert, und jeder
   Abruf steht im Zugriffsprotokoll und im Änderungsprotokoll. Jede **Dokumentart** hat eine
-  eigene Aufbewahrungsfrist („Einstellungen → Kunden → Dokumentarten“, Admin; Vorgaben: Bescheid 24,
+  eigene Aufbewahrungsfrist („Kunden → Einstellungen → Dokumentarten“, Admin; Vorgaben: Bescheid 24,
   Datenschutzeinwilligung 36, Sonstiges 12 Monate), gezählt ab dem Dokumentdatum, ohne Datum ab
   dem Hochladen. Danach löscht bintafeln das Dokument automatisch; die Tabelle zeigt den Tag.
   Dokumente hängen an der Kundennummer und überstehen den Import; wird der Haushalt gelöscht,
@@ -795,7 +795,7 @@ Dokumente, Historie.
   Kundenstamm bzw. aufgenommen (mit Antragsnummer), Status, Kundengruppe, Ausweis verlängert,
   Personen hinzugekommen oder entfallen, jeweils mit Quelle (Import, Aufnahme, Bearbeitung) und
   wer es war. Beim Import entsteht sie aus dem Vergleich mit dem vorherigen Stand. Sie hängt an
-  der Kundennummer und wird nach 3 Jahren gelöscht (einstellbar unter „Einstellungen → Kunden →
+  der Kundennummer und wird nach 3 Jahren gelöscht (einstellbar unter „Kunden → Einstellungen →
   Kundenstamm und Zusatzfelder“; ADR 0031).
 - **Nachrichten der Ausgabestellen** (ADR 0062): Gehört ein gesuchter Kunde nicht zur eigenen
   Ausgabestelle, schreibt man mit „✉ Nachricht an die Verwaltung“ (Einlass und Kundenliste) eine
@@ -811,8 +811,8 @@ Dokumente, Historie.
   Posteingang“ zum Nachlesen stehen.
 - **Ausweise zusammen verlängern** (ADR 0068): Meldet eine Ausgabestelle „Bescheid geprüft –
   Ausweis verlängern“ (Nachrichten-Fenster oder ein Notiz-Knopf mit „Meldet der Verwaltung“ unter
-  „Einstellungen → Kunden → Notiz-Vorlagen“), steht der Haushalt unter „Kunden → Ausweise verlängern“ (Recht „Haushalte
-  anlegen und bearbeiten“). Jeder wird nach den Bedingungen in „Einstellungen → Kunden → Kundenstamm und Zusatzfelder“
+  „Kunden → Einstellungen → Notiz-Vorlagen“), steht der Haushalt unter „Kunden → Ausweise verlängern“ (Recht „Haushalte
+  anlegen und bearbeiten“). Jeder wird nach den Bedingungen in „Kunden → Einstellungen → Kundenstamm und Zusatzfelder“
   geprüft: ohne Bedingung, jede Person oder mindestens eine Person erfüllt eine Bedingung
   (Mindestalter oder Ja/Nein-Zusatzfelder wie „Schwerbehindert“); sind Einkommensarten gewählt,
   muss der Haushalt **zusätzlich** eine davon haben (z. B. Bürgergeld, Wohngeld); gesperrte, beendete
@@ -836,12 +836,12 @@ Dokumente, Historie.
   lässt sich dort trotzdem verlängern).
 - **Kundengruppe nur mit gültigem Ausweis** (ADR 0061): Pausierte, gesperrte, beendete Kunden
   und Kunden mit abgelaufenem Ausweis fallen automatisch aus der Kundengruppe, bei Änderungen
-  sofort, sonst täglich und beim Import. Abschaltbar unter „Einstellungen → Kunden →
+  sofort, sonst täglich und beim Import. Abschaltbar unter „Kunden → Einstellungen →
   Kundenstamm und Zusatzfelder“. Die Haushaltsseite zeigt unter der Historie, von wann bis wann ein Kunde in
   welcher Kundengruppe war (auch in der Auskunft; gelöscht wie die Historie).
 - Jeder Aufruf einer Detailseite steht im **Zugriffsprotokoll** („Kunden“ → „Zugriffsprotokoll“,
   nur Admin). Die Einträge werden nach 365 Tagen gelöscht, einstellbar unter
-  „Einstellungen → Kunden → Kundenstamm und Zusatzfelder“.
+  „Kunden → Einstellungen → Kundenstamm und Zusatzfelder“.
 - Oben auf der Detailseite stehen die wichtigsten Knöpfe: **Zum Einlass** (öffnet den Einlass
   mit diesem Kunden), **Ausweis drucken** (Admin, Büro), **Bearbeiten** und **Löschen …**
   (Admin). Löschen zeigt erst eine Seite, die aufzählt, was mitgelöscht wird; erst „Ja, …
@@ -849,8 +849,8 @@ Dokumente, Historie.
   wird.
 - Admin und Büro finden auf der Detailseite zwei PDFs:
   - **Kundenausweis drucken:** Karte im Scheckkartenformat, mit Kundennummer als Barcode für den
-    Scanner am Einlass. In 100 % Größe drucken. **Gestalten** (Admin): „Einstellungen →
-    Kunden → Kundenausweis“. Elemente (Ausweisname, Name der Tafel, Logo, Name,
+    Scanner am Einlass. In 100 % Größe drucken. **Gestalten** (Admin): „Kunden →
+    Einstellungen → Kundenausweis“. Elemente (Ausweisname, Name der Tafel, Logo, Name,
     Kundengruppe, Ausgabestelle, Gültig bis, Kunde seit, Anzahl Personen, „Personen/Minderjährige“
     (z. B. 6/3: 6 Personen, davon 3 unter dem Alter aus „Kind bis“), freier Text mit
     Platzhaltern, farbige Fläche) einfügen, mit der Maus verschieben und in der Größe ändern;
@@ -964,7 +964,7 @@ Menschen können sich online anmelden oder ihre Berechtigung verlängern (ADR 00
   3. **Angehörige** aus Haushalt und Antrag (mit eigener Staatsangehörigkeit), ergänzen oder
      entfernen.
   4. **Bescheid und Gültigkeit:** Bescheidart (Liste „Einkommensarten“) und Gültigkeit des
-     Ausweises; Vorschlag aus „Einstellungen → Kunden → Kundenstamm und Zusatzfelder“ (Vorgabe 12 Monate bis Monatsende).
+     Ausweises; Vorschlag aus „Kunden → Einstellungen → Kundenstamm und Zusatzfelder“ (Vorgabe 12 Monate bis Monatsende).
   5. **Kundengruppe:** nur Gruppen mit freiem Platz (Höchstzahl Haushalte der Kundengruppe;
      beendete Haushalte zählen nicht).
   6. **Prüfen und speichern:** neuer Kunde mit der nächsten freien Kundennummer oder bestehender
@@ -986,6 +986,7 @@ Menschen können sich online anmelden oder ihre Berechtigung verlängern (ADR 00
    Gruppe, aus der heute hier trotzdem jemand abgeholt hat, und Abholungen ohne Kundengruppe; vorne
    ist also nie mehr als hinten. Die Zahl zählt nach jeder Abholung sofort weiter (ADR 0067). Maus
    darüber oder antippen zeigt je Kundengruppe abgeholt/erwartet, Ausnahmen und wer noch fehlt,
+   darunter „Letzter Kunde vor … Minuten“,
    bei einer zusätzlichen Ausgabe auch, wer laut zusätzlicher Ausgabe dran ist. Die Zahl lädt sich alle 30
    Sekunden neu (Abholungen an anderen Geräten). Über „Abmelden“ steht der Name der angemeldeten
    Person.
@@ -1009,7 +1010,7 @@ Menschen können sich online anmelden oder ihre Berechtigung verlängern (ADR 00
    - 🟡 Ausweis läuft bald ab (Vorwarnung in Wochen, Vorgabe 5, einstellbar) oder fehlt,
      andere Ausgabestelle, Status pausiert, heute schon abgeholt, wenn mehrfaches Abholen erlaubt ist, Kundengruppe ohne Wochentage (dann lässt sich
      nicht prüfen, ob heute dran ist; für „jeden Tag“ alle Tage anhaken)
-   - Unter „Einstellungen → Ausgabe → Ausgabe, Ampel und Beiträge“: **Abholungen am selben Tag** (1 = einmal,
+   - Unter „Ausgabestelle → Einstellungen → Ausgabe, Ampel und Beiträge“: **Abholungen am selben Tag** (1 = einmal,
      2 = zweimal, 0 = beliebig oft) und **Höchstzahl je Zeitraum** (0 = keine Grenze).
    - **Eigene Texte der Ampel:** Ebenda lässt sich jede Meldung in eigenen Worten formulieren
      (leer = Standardtext), mit Platzhaltern wie `{datum}`, `{gruppe}` oder `{tage}`; welche
@@ -1018,10 +1019,10 @@ Menschen können sich online anmelden oder ihre Berechtigung verlängern (ADR 00
    Daneben stehen Haushaltsgröße, alle Personen und Abholberechtigten mit Geburtsdatum,
    Ausgabestelle, Karte gültig bis, Kontostand, die letzten Abholungen und die **Notizen**;
    eine neue Notiz lässt sich gleich dort speichern. **Was der Einlass zeigt**, stellt der Admin
-   unter „Einstellungen → Ausgabe → Ausgabe, Ampel und Beiträge“ ein (Haken „Einlass zeigt: …“):
+   unter „Ausgabestelle → Einstellungen → Ausgabe, Ampel und Beiträge“ ein (Haken „Einlass zeigt: …“):
    Haushaltsgröße, Geburtsdaten, Abholberechtigte, Anschrift (Vorgabe aus), Begründung aktiver
    Sperren, letzte Abholungen, Farbe der Kundengruppe, Kontostand. Jede **Kundengruppe** kann eine
-   **Farbe** bekommen („Einstellungen → Kunden → Kundengruppen“); am Einlass erscheint dann ein farbiges
+   **Farbe** bekommen („Kunden → Einstellungen → Kundengruppen“); am Einlass erscheint dann ein farbiges
    Band mit dem Gruppennamen.
 4. **Kunde anmelden:** Solange ein Kunde angezeigt wird, ist das Suchfeld ausgeblendet. Oben
    rechts stehen Beitrag, „Gezahlt“ und die Knöpfe **„Abholung eintragen“** und **„Abbrechen“**.
@@ -1054,14 +1055,14 @@ Menschen können sich online anmelden oder ihre Berechtigung verlängern (ADR 00
 7. Den **Kontoverlauf** mit allen Buchungen und Korrekturbuchungen gibt es auf der Haushaltsseite
    (Admin, Büro).
 
-Die Regeln stehen unter „Einstellungen → Ausgabe → Ausgabe, Ampel und Beiträge“. Jeder Scan steht im
+Die Regeln stehen unter „Ausgabestelle → Einstellungen → Ausgabe, Ampel und Beiträge“. Jeder Scan steht im
 Zugriffsprotokoll. **Achtung:** Ein Vollaustausch des Kundenstamms ersetzt auch die am Einlass
 eingetragenen Abholungen und Ausnahmen; der Prüfbericht warnt davor (ADR 0013). Beim Ergänzen
 bleiben sie.
 
 ### Beiträge
 
-Unter „Einstellungen → Ausgabe → Ausgabe, Ampel und Beiträge“:
+Unter „Ausgabestelle → Einstellungen → Ausgabe, Ampel und Beiträge“:
 
 - **Beitrag je zahlender Person** (Vorgabe 1,50 €) und **ab welchem Alter** gezahlt wird
   (Vorgabe 18). Personen ohne Geburtsdatum zahlen mit. Beispiel: 2 Erwachsene und 3 Kinder
@@ -1069,10 +1070,10 @@ Unter „Einstellungen → Ausgabe → Ausgabe, Ampel und Beiträge“:
 - **Zusatzbeiträge** (je Abholung, je Erwachsenem, je Kind) gelten nur, wenn eingeschaltet
   (Vorgabe aus). Nach dem Update behalten Installationen mit bisher eingestellten Beträgen ihre
   Berechnung: Zusatzbeiträge sind dort eingeschaltet, der Beitrag je Person ist 0.
-- **Beitragsfreie Zeiträume** („Einstellungen → Ausgabe → Beitragsfreie Zeiträume“, z. B. vor
+- **Beitragsfreie Zeiträume** („Ausgabestelle → Einstellungen → Beitragsfreie Zeiträume“, z. B. vor
   Weihnachten): Der Einlass schlägt dann 0 € vor und zeigt „Heute beitragsfrei“; Vorschläge
   für Vorauszahlungen zählen diese Tage nicht.
-- **Zusätzliche Ausgaben** (ADR 0072, „Einstellungen → Ausgabe → Zusätzliche Ausgaben“): außerplanmäßige
+- **Zusätzliche Ausgaben** (ADR 0072, „Ausgabestelle → Einstellungen → Zusätzliche Ausgaben“): außerplanmäßige
   Ausgabe an einem Datum und einer Ausgabestelle, z. B. Mi 23.12. mit den Kunden vom Donnerstag.
   Gewählt werden ein Wochentag (alle Kundengruppen der Stelle mit diesem Ausgabetag) und/oder
   einzelne Kundengruppen, auch mehrere und auch von anderen Ausgabestellen. An dem Tag sind genau
@@ -1106,7 +1107,7 @@ Anmerkung.
 - Alle mit dem Recht „Korrekturwünsche vom Einlass entscheiden“ (Admin immer; z. B. dem Büro
   geben) bekommen eine Mail, wenn ein Mailserver eingerichtet ist, und sehen auf der Startseite
   die Zahl der offenen Wünsche.
-- „Einstellungen → Ausgabe → Korrekturwünsche“: **Zurücknehmen** führt die Korrektur aus (Kundenkonto und Kasse
+- „Ausgabestelle → Korrekturwünsche“: **Zurücknehmen** führt die Korrektur aus (Kundenkonto und Kasse
   werden mitkorrigiert), **Ablehnen** lässt alles, wie es ist; beides optional mit Antwort.
 - Am Einlass steht beim Eintrag „Korrektur beantragt …, wartet auf Entscheidung“.
 - Wer das Recht zum Zurücknehmen hat, kann es direkt tun, auch an späteren Tagen.
@@ -1114,7 +1115,7 @@ Anmerkung.
 
 ### Sonderaktionen
 
-„Einstellungen → Ausgabe → Sonderaktionen“ (Admin, Büro): Aktionen neben der normalen Ausgabe, z. B.
+„Ausgabestelle → Sonderaktionen“ (Admin, Büro): Aktionen neben der normalen Ausgabe, z. B.
 Weihnachtsgutscheine oder Schulranzen.
 
 - **Anlegen:** Bezeichnung, Zeitraum, wie viel je Haushalt (einmal je Haushalt, je Kind oder je
@@ -1264,7 +1265,7 @@ Ersetzt das bisherige Neuanmeldungs-Programm (ADR 0051) und arbeitet direkt mit 
 - **Doppelte Anträge** erkennen und mit Vermerk streichen; **Streichungsliste** (PDF), nach
   einstellbaren Tagen gelöscht.
 - Rechte „Warteliste ansehen“ und „Einladen, absagen …“ (Vorgabe Büro), Einstellungen unter
-  „Einstellungen → Kunden → Warteliste und Einladungen“. Einladungen stehen in der Auskunft zum
+  „Anträge und Warteliste → Einstellungen → Warteliste und Einladungen“. Einladungen stehen in der Auskunft zum
   Antrag.
 
 ### Wochenübersicht der Ausgabestellen
@@ -1298,7 +1299,7 @@ Jede Ausgabestelle macht ihre Monatsabrechnung in bintafeln (ADR 0060), Menü �
   Quittung einzeln zum Herunterladen, jede Abrechnung als **PDF**.
 - Rechte „Abrechnung der eigenen Ausgabestelle führen“ (Vorgabe Ausgabestelle und Büro, nur für die
   zugeordneten Ausgabestellen) und „Abrechnungen aller Ausgabestellen prüfen“ (Vorgabe Büro).
-  Arten der Ausgaben und Aufbewahrung (Vorgabe 5 Jahre) unter „Einstellungen → Ausgabe →
+  Arten der Ausgaben und Aufbewahrung (Vorgabe 5 Jahre) unter „Ausgabestelle → Einstellungen →
   Abrechnung“.
 
 ### Listen
@@ -1335,7 +1336,7 @@ Ersetzt den gedruckten Fahrerplan mit den gelben Aufklebern (ADR 0074).
 - **Fahrerplan** (Recht „Fahrerplan sehen“, Vorgabe Fahrer, Beifahrer, Büro): ein Monat, Zeilen
   die Fahrtage, Spalten die Touren mit Fahrer und Beifahrern. Wer ausfällt, ist gelb markiert und
   der Platz „offen“; ein Ersatz steht grün daneben.
-- **Feste Besetzung** je Tour und Wochentag unter „Einstellungen → Dienstpläne → Fahrdienst:
+- **Feste Besetzung** je Tour und Wochentag unter „Dienstpläne → Einstellungen → Fahrdienst:
   Touren und Springer“ (Recht „Fahrdienst planen“, Vorgabe Büro); daraus entsteht jede Woche der
   Plan. Dazu Springer (auf jeder Tour, auf Wunsch nur an bestimmten Tagen), Fahrtage, Feiertage.
 - **Wer im Fahrdienst mitfährt**, wird an der Person im **Adressbuch** eingestellt (ADR 0097):
@@ -1401,7 +1402,7 @@ Maps. Lieferscheine bauen darauf auf.
   fortlaufende Nummer, liegt als PDF verschlüsselt in bintafeln und geht per E-Mail nur an die
   Station. Ohne E-Mail-Adresse oder bei einem Versandfehler bleibt er gespeichert und „nicht
   verschickt“; das Büro sendet unter „Touren → Lieferscheine“ nach. Warengruppen,
-  Mailtext, Aufbewahrung (Vorgabe 10 Jahre) und der Hauptschalter unter „Touren → Einrichten“ und „Einstellungen → Touren →
+  Mailtext, Aufbewahrung (Vorgabe 10 Jahre) und der Hauptschalter unter „Touren → Einrichten“ und „Touren → Einstellungen →
   Mailversand, Karte und Aufbewahrung“ (Admin); je Station abschaltbar.
 - **Stationsfolgen importieren:** `tourstationen.csv` nach
   [docs/importformat-touren.md](docs/importformat-touren.md); je Tour ersetzt die Datei die
@@ -1425,7 +1426,7 @@ Maps. Lieferscheine bauen darauf auf.
   oder alle aktiven Stationen auf einmal; legt eine Organisation an oder verknüpft eine
   vorhandene mit gleichem Namen und gleicher PLZ. Märkte, Bäckereien und Lieferanten bekommen
   die Kategorie „Märkte und Lieferanten“, Einrichtungen „Soziale Einrichtung“ (Namen unter
-  „Einstellungen → Touren → Mailversand, Karte und Aufbewahrung“). Danach gleichen sich Station
+  „Touren → Einstellungen → Mailversand, Karte und Aufbewahrung“). Danach gleichen sich Station
   und Adresse in beide Richtungen ab (ADR 0184): Name, Ansprechpartner, Anschrift, Telefon,
   E-Mail – jeweils die gerade geänderte Angabe. Ist die Station eine Ausgabestelle der Tafel,
   gleichen sich Ausgabestelle, Station und Adresse ab.
@@ -1435,8 +1436,8 @@ Maps. Lieferscheine bauen darauf auf.
 Ersetzt den ausgehängten Papierplan der Ausgabe (ADR 0077), wie der Fahrdienst aufgebaut.
 
 - **Je Ausgabestelle** einzeln zuschaltbar, mit beliebigen Ausgabetagen (z. B. Mo, Mi, Fr), je Tag
-  eine **Teamleitung** und „Abmeldungen unter“ (Telefon). Einstellungen unter „Einstellungen →
-  Dienstpläne → Verteilung: Aufgaben und Besetzung“ (Recht „Dienstplan planen“, Vorgabe Büro).
+  eine **Teamleitung** und „Abmeldungen unter“ (Telefon). Einstellungen unter „Dienstpläne →
+  Einstellungen → Verteilung: Aufgaben und Besetzung“ (Recht „Dienstplan planen“, Vorgabe Büro).
 - **Aufgaben** je Ausgabetag mit Uhrzeit (z. B. Teamleitung 09:00–15:00, Kasse, 4× Obst, Springer),
   „muss besetzt sein“ abschaltbar; „Übernehmen von“ kopiert einen anderen Tag; „Standard-Aufgaben
   anlegen“ füllt alle Ausgabetage ohne Aufgaben mit den Aufgaben des Papierplans (ohne Namen),
@@ -1557,8 +1558,8 @@ Für Tafeln, die ihre Spendenbescheinigungen weiterhin in WISO MeinVerein ausste
   BINTAFELN_ABRUF_SCHLUESSEL=<langer zufälliger Text, z. B. aus: openssl rand -hex 32>
   ```
 
-  Danach `./betrieb update`. Die Adressen der Seiten in WISO MeinVerein stehen unter „Einstellungen
-  → Finanzen → WISO MeinVerein“. Die **Zugangsdaten sind persönlich** (ADR 0129): Jede Person mit dem
+  Danach `./betrieb update`. Die Adressen der Seiten in WISO MeinVerein stehen unter „Finanzen
+  → Einstellungen → WISO MeinVerein“. Die **Zugangsdaten sind persönlich** (ADR 0129): Jede Person mit dem
   Recht „Automatischer Abruf mit eigenen Zugangsdaten“ trägt ihre eigene Anmeldung unter „Mein
   Konto“ ein (Passwort verschlüsselt; ändern und löschen nur dort); niemand sonst sieht sie oder ruft
   damit ab. Die Seite zeigt außerdem die bisherigen Abrufe mit Zeitraum und Ergebnis. Der Abruf bedient die
@@ -1572,7 +1573,7 @@ Welche Dateien und Spalten gebraucht werden, steht im Handbuch im Programm.
 Für Tafeln, die Spenden direkt aus den Kontoumsätzen übernehmen wollen. bintafeln selbst spricht
 nie mit der Bank: Das übernimmt ein zusätzlicher Dienst mit dem freien Banking-Programm AqBanking
 (FinTS/HBCI mit PIN und Freigabe in der Banking-App). Er kann nur lesen, keine Überweisungen.
-Einrichten in bintafeln unter „Einstellungen → Finanzen → Kontoumsätze“ mit dem Knopf
+Einrichten in bintafeln unter „Finanzen → Einstellungen → Kontoumsätze“ mit dem Knopf
 **„Bank-Dienst einrichten“** (wer das Programm aktualisieren darf; den Auftrag führt der
 Update-Dienst aus, ADR 0189) – oder auf dem Server, im Ordner der Installation, mit **einem Befehl**:
 
@@ -1617,7 +1618,7 @@ Tafel → Tafel und Module“):
   der automatische Abruf ruht, bis sie einmal selbst abruft und freigibt.
 - **Die Umsätze** stehen unter „Finanzen → Konten → Kontoumsätze“ für alle mit dem Recht
   „Kontoumsätze sehen und bearbeiten“. Gespeichert werden Eingänge und Ausgänge; nur Eingänge
-  lässt sich unter „Einstellungen → Finanzen → Kontoumsätze“ einstellen.
+  lässt sich unter „Finanzen → Einstellungen → Kontoumsätze“ einstellen.
 - **Als Spende übernehmen** (ADR 0188): Bei jedem Eingang wählt man über „Als Spende“ den
   Spender – bintafeln schlägt passende Adressen vor – und bestätigt. Steht dieselbe Spende schon
   in der Spendenliste (von Hand erfasst oder aus WISO MeinVerein eingelesen), lässt sich der
@@ -1639,11 +1640,11 @@ Lieferanten, Partner, Presse, Behörden, Mitglieder und ehrenamtliche Helfer (Ka
 Serienbriefe (Modul 5, ADR 0044); Kunden stehen weiter im Kundenstamm.
 
 - **Adresse**: Organisation (mit Ansprechperson) oder Person, Anschrift, Telefon, Mobil, E-Mail,
-  Webseite, Kategorien (Mehrfachauswahl, gepflegt unter „Einstellungen → Verein → Adresskategorien“),
+  Webseite, Kategorien (Mehrfachauswahl, gepflegt unter „Verein → Einstellungen → Adresskategorien“),
   Notiz.
 - **Nummern** (ADR 0133): Mitglieder haben ihre Mitgliedsnummer, alle anderen Adressen bekommen
   automatisch eine Adressnummer aus einem eigenen Bereich ab 2000 (einstellbar unter
-  „Einstellungen → Verein → Mitglieder“). Spalte „Nr.“ in der Liste, sortier- und durchsuchbar. Beim Update
+  „Verein → Einstellungen → Mitglieder“). Spalte „Nr.“ in der Liste, sortier- und durchsuchbar. Beim Update
   bekommen alle vorhandenen Adressen ohne Mitgliedschaft einmal eine Nummer.
 - **Kategorie „Spender“ automatisch** (ADR 0132): Wer eine Spende hat (von Hand, Import oder
   WISO MeinVerein; reine Mitgliedsbeiträge zählen nicht), bekommt die Kategorie „Spender“
@@ -1685,7 +1686,7 @@ Mitgliedern „Mitglied Nr.“ mit Link, beide Listen verweisen aufeinander.
   CSV-Export. Beitragszahlungen sind Spenden mit dem Häkchen „Mitgliedsbeitrag“ („Zahlung
   erfassen“ auf der Seite des Mitglieds belegt alles vor) und lassen sich daher auch mit
   Zuwendungsbestätigungen bestätigen.
-- **Einstellungen → Verein → Mitglieder** (nur Admin): „Mitglieder zahlen Beiträge“ (Vorgabe aus, weil
+- **Verein → Einstellungen → Mitglieder** (nur Admin): „Mitglieder zahlen Beiträge“ (Vorgabe aus, weil
   die meisten Tafeln keine Beiträge erheben), nächste Nummer; bei Beiträgen zusätzlich Vorgabe
   Jahresbeitrag und Beitrag im Ein-/Austrittsjahr anteilig oder voll. Ist „Mitglieder zahlen
   Beiträge“ aus, erscheint nirgends etwas zu Beiträgen: kein Jahresbeitrag im Formular, kein
@@ -1771,11 +1772,11 @@ Adresse im Adressbuch (ADR 0045).
   kann dieselbe Bestätigung mit ihrer eigenen Unterschrift neu ausfertigen. Ob das Finanzamt
   eingescannte Unterschriften anerkennt, hängt davon ab, ob das Verfahren dort angezeigt wurde
   (R 10b.1 Abs. 4 EStR) – bitte mit der Steuerberatung klären.
-- **Stempel der Tafel (ADR 0137):** unter „Einstellungen → Finanzen → Spenden und Zuwendungsbestätigungen“
+- **Stempel der Tafel (ADR 0137):** unter „Finanzen → Einstellungen → Spenden und Zuwendungsbestätigungen“
   als Bild hinterlegen; er steht leicht schräg rechts neben der Unterschrift auf jeder
   Bestätigung. Bei Stempel und Unterschrift macht bintafeln den weißen Hintergrund durchsichtig,
   damit kein Text der Bestätigung verdeckt wird.
-- **Einrichten** (nur Admin) unter „Einstellungen → Finanzen → Spenden und Zuwendungsbestätigungen“: Name
+- **Einrichten** (nur Admin) unter „Finanzen → Einstellungen → Spenden und Zuwendungsbestätigungen“: Name
   und Anschrift der Körperschaft, steuerbegünstigte Zwecke, Art des Bescheids
   (Freistellungsbescheid, Anlage zum KSt-Bescheid, Feststellung nach § 60a AO), Finanzamt,
   Steuernummer, Datum, Veranlagungszeitraum, Startnummer, „Maschinelle Erstellung
