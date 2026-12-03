@@ -264,8 +264,9 @@ def menue(request) -> list[dict]:
     # Einstellungen stehen bei ihrem Bereich (ADR 0218): Jede Gruppe hier, die einen Hauptbereich
     # im Menü hat, wird dessen zugeklappter Abschnitt „Einstellungen“ – „Ausgabestelle →
     # Einstellungen → Schließzeiten“. Unter dem Hauptbereich „Einstellungen“ bleibt nur, was kein
-    # Gegenstück hat (Tafel, Monitore, Protokolle, Systemsteuerung). Module hängen ihre Einträge
-    # über "Einstellungen/<Gruppe>" an; heißt die Gruppe wie ein Hauptbereich, landen sie dort.
+    # Gegenstück hat (Monitore, Protokolle, Systemsteuerung mit den Grundeinstellungen der Tafel).
+    # Module hängen ihre Einträge über "Einstellungen/<Gruppe>" an; heißt die Gruppe wie ein
+    # Hauptbereich, landen sie dort.
     export = "daten.exportieren" if "daten.exportieren" in darf else "daten.importieren"
     gruppen_einstellungen = {
         "Tafel": [
@@ -346,6 +347,8 @@ def menue(request) -> list[dict]:
     }  # fmt: skip
     for gruppe, eintraege in modul_einstellungen:
         gruppen_einstellungen.setdefault(gruppe, []).extend(eintraege)
+    # Die Grundeinstellungen der Tafel stehen vorn in der Systemsteuerung – ein Punkt weniger
+    gruppen_einstellungen["Systemsteuerung"][:0] = gruppen_einstellungen.pop("Tafel")
     # Laufende Arbeit der Ausgabe ist keine Einstellung: direkt unter „Ausgabestelle“
     dazu("Ausgabestelle", [
         ("sonderaktionen.verwalten", _eintrag("Sonderaktionen", "ausgabe:sonderaktionen")),
@@ -387,11 +390,12 @@ def menue(request) -> list[dict]:
             b_["abschnitte"] = teile
         (nach_einstellungen if titel in unten else bereiche).append(b_)
 
-    # Was bleibt, hat kein Gegenstück im Menü: allgemeines zuerst („Tafel“), dann wie eingetragen
+    # Was bleibt, hat kein Gegenstück im Menü: die Systemsteuerung (mit „Tafel und Module“) zuerst,
+    # dann wie eingetragen
     bisher = list(gruppen_einstellungen)
 
     def rang(titel):
-        return (0, 0) if titel == "Tafel" else (1, bisher.index(titel))
+        return (0, 0) if titel == "Systemsteuerung" else (1, bisher.index(titel))
 
     untergruppen = []
     for titel, eintraege in sorted(gruppen_einstellungen.items(), key=lambda g: rang(g[0])):

@@ -478,7 +478,7 @@ bearbeitet nur ein Admin. Rollen, die man nicht vergeben darf, bleiben beim Bear
   Sicherheitsupdate, Tickets) sofort, stündlich/täglich/wöchentlich gesammelt oder nie, dazu
   Uhrzeit und Wochentag. Vor dem Versand fällt Erledigtes weg; der App-Container verschickt
   gesammelte Mails alle fünf Minuten (`benachrichtigungen_senden` in `docker/entrypoint.sh`).
-- **Wer bekommt welche Mail** (ADR 0125): „Einstellungen → Tafel → Mail-Empfänger“ zeigt jede
+- **Wer bekommt welche Mail** (ADR 0125): „Einstellungen → Systemsteuerung → Mail-Empfänger“ zeigt jede
   Mail des Programms mit Anlass und Empfängern. Bei Mails an eine Gruppe (Korrekturwunsch,
   Sicherheitsupdate, neuer Antrag, Ausfall im Fahrdienst) wählt die Tafel dort die Personen aus;
   ohne Auswahl gilt die Vorgabe (alle mit dem passenden Recht, beim neuen Antrag niemand).
@@ -554,17 +554,17 @@ Vorschlag für Vorauszahlungen am Einlass.
 
 ## bintafeln-Verzeichnis
 
-Unter „Einstellungen → Tafel → bintafeln-Verzeichnis“ kann sich eine Tafel **freiwillig** beim
+Unter „Einstellungen → Systemsteuerung → bintafeln-Verzeichnis“ kann sich eine Tafel **freiwillig** beim
 Herausgeber melden (ADR 0089). Gemeldet werden nur Name der Tafel, Kontakt-Mail, Version und eine
 zufällige Kennung der Installation, nie Kunden- oder Personendaten: beim Einschalten, nach jedem
 Update und einmal pro Woche. Ausschalten löscht den Eintrag. Ziel ist
 `BINTAFELN_VERZEICHNIS_URL` (leer = Adresse des Herausgebers). Die Installation des Herausgebers
 nimmt Meldungen mit `BINTAFELN_VERZEICHNIS_EMPFANG=true` an und zeigt sie unter
-„Einstellungen → Tafel → Gemeldete Tafeln“.
+„Einstellungen → Systemsteuerung → Gemeldete Tafeln“.
 
 ## E-Mail
 
-Unter „Einstellungen → Tafel → E-Mail“ trägt ein Admin den Mailserver der Tafel ein: Server, Port,
+Unter „Einstellungen → Systemsteuerung → E-Mail“ trägt ein Admin den Mailserver der Tafel ein: Server, Port,
 Verschlüsselung, Benutzer, Passwort und Absender. Die Angaben gibt es beim Mail-Anbieter unter
 dem Stichwort „SMTP“ – gemeint ist der Server zum **Senden** (z. B. `smtp.strato.de`, nicht
 `imap.…`). Nach dem Speichern im Bereich **„Testen“**:
@@ -876,7 +876,7 @@ Menschen können sich online anmelden oder ihre Berechtigung verlängern (ADR 00
   Nachweise nötig sind) und Einverständniserklärung (z. B. PDF zum Unterschreiben) eintragen.
   Datenschutzerklärung, Impressum und Einverständniserklärung gelten für die ganze Tafel und lassen
   sich statt als Link auch **direkt im Programm** als Text hinterlegen (Admin:
-  „Einstellungen → Tafel → Rechtstexte“, mit HTML-Editor, ADR 0094). Ist für eine dieser drei
+  „Einstellungen → Systemsteuerung → Rechtstexte“, mit HTML-Editor, ADR 0094). Ist für eine dieser drei
   **kein externer Link** eingetragen, führt der Link auf eine eigene Seite mit diesem Text; ein
   eingetragener Link hat Vorrang (der Impressum-Link steht auch auf der Anmeldeseite und unten auf jeder Seite); die drei
   letzten stehen gut sichtbar über dem Formular; vor dem Absenden müssen Häkchen bestätigt
@@ -1133,7 +1133,7 @@ Weihnachtsgutscheine oder Schulranzen.
 ## Zusätzliche Module
 
 Programme, die nicht jede Tafel braucht, sind **zuschaltbare Module** (ADR 0049). Ein Admin
-schaltet sie unter „Einstellungen → Tafel → Tafel und Module → Zusätzliche Module“ ein. Ausgeschaltete Module
+schaltet sie unter „Einstellungen → Systemsteuerung → Tafel und Module → Zusätzliche Module“ ein. Ausgeschaltete Module
 erscheinen nirgends (kein Menü, keine Seiten, keine Rechte, keine Hilfe); ihre Daten bleiben
 erhalten. Welche bisherigen Zusatzprogramme als Module kommen, steht in `docs/altprogramme.md`.
 
@@ -1462,7 +1462,7 @@ Wer etwas findet (Gerät defekt, Lager, Fahrzeug, Fehler im Programm), eröffnet
 Ticket eröffnen“ ein Ticket mit Kategorie, Beschreibung und auf Wunsch Fotos/PDF (verschlüsselt
 abgelegt). Zuschaltbares Modul (ADR 0087).
 
-- **Kategorien** unter „Einstellungen → Tafel → Ticket-Kategorien“ (Recht „Ticket-Kategorien und
+- **Kategorien** unter „Einstellungen → Systemsteuerung → Ticket-Kategorien“ (Recht „Ticket-Kategorien und
   Zuständige einstellen“): je Kategorie Personen und/oder Rollen, die benachrichtigt werden und
   die Tickets bearbeiten dürfen. Das Recht „Alle Tickets sehen und bearbeiten“ (Vorgabe Büro)
   gilt für alle Kategorien.
@@ -1512,7 +1512,7 @@ Ersetzt die bisherige „App-Übersicht“ (ADR 0057): Kacheln mit Symbol oder e
 JPG, WebP oder SVG; SVG wird beim Hochladen von Skripten bereinigt), Titel, Untertitel,
 Beschreibung und Adresse unter der Begrüßung, in Gruppen geordnet, auf Wunsch mit rotem
 Warnhinweis. „Sichtbar für“ zeigt eine Kachel nur den angehakten Rollen (mehrere möglich, z. B.
-Serververwaltung nur für Admins; Admins sehen immer alle). Pflege unter „Einstellungen → Tafel → Links auf der Startseite“
+Serververwaltung nur für Admins; Admins sehen immer alle). Pflege unter „Einstellungen → Systemsteuerung → Links auf der Startseite“
 (Recht „Links auf der Startseite pflegen“, Vorgabe nur Admin). Nur http(s)-Adressen und Pfade in
 bintafeln; die Suche findet die Links mit.
 
@@ -1595,7 +1595,7 @@ Der Befehl erledigt alles Nötige selbst und lässt sich gefahrlos wiederholen:
 - Er baut und startet den Dienst (beim ersten Mal einige Minuten) und nennt die nächsten Schritte
   in bintafeln.
 
-Das Modul selbst wird unter „Einstellungen → Tafel → Tafel und Module“ ein- und ausgeschaltet.
+Das Modul selbst wird unter „Einstellungen → Systemsteuerung → Tafel und Module“ ein- und ausgeschaltet.
 Den Dienst auf dem Server nimmt `sudo ./betrieb bank aus` wieder heraus; Bankzugänge und Umsätze in bintafeln bleiben dabei erhalten. Das
 Banking-Programm AqBanking wird mit jedem Update von bintafeln frisch aus der Paketquelle geholt.
 
@@ -1604,7 +1604,7 @@ Der Dienst bewahrt je Zugang nur die Einstellungen des Banking-Programms auf
 lässt sich vorher mit `docker/bankversuch/` ausprobieren (Anleitung dort in `LIESMICH.md`).
 
 In bintafeln gehört dazu das Modul **„Kontoumsätze“** (ADR 0187, einschalten unter „Einstellungen →
-Tafel → Tafel und Module“):
+Systemsteuerung → Tafel und Module“):
 
 - **Der Bankzugang ist persönlich.** Wer das Recht „Eigenen Bankzugang einrichten und abrufen“
   hat, trägt seinen Online-Banking-Zugang unter „Mein Konto“ ein. Niemand sonst sieht ihn oder
@@ -1862,7 +1862,7 @@ Daten der Module (Selbstabholer, Links, Termine der Warteliste, eigene Listen, S
   wieder am Haushalt. Ist die Kundennummer inzwischen neu vergeben oder fehlt etwas (z. B. die
   Kundengruppe), ändert sich nichts und es gibt eine Meldung. Eine Rolle stellt nur wieder her, wer
   alle ihre Rechte hat.
-- Nach 30, 60, 90 oder 365 Tagen („Einstellungen → Tafel → Tafel und Module“, Feld „Papierkorb
+- Nach 30, 60, 90 oder 365 Tagen („Einstellungen → Systemsteuerung → Tafel und Module“, Feld „Papierkorb
   leeren nach“, Vorgabe 30) löscht bintafeln
   endgültig, mit den verschlüsselten Dateien; „Endgültig löschen“ geht auch sofort. Die Auskunft
   zum Haushalt nennt, was noch im Papierkorb liegt.

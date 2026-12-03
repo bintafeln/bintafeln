@@ -11,7 +11,7 @@ passendes PDF; manche möchten diese Texte lieber direkt im Programm pflegen.
 - Die Texte gehören der **ganzen Tafel**, nicht nur dem Antragsmodul. `TafelEinstellungen` bekommt
   je einen Textbereich `datenschutz_text`, `impressum_text` und `einverstaendnis_text` (HTML über
   den vorhandenen Editor, Bilder per Adresse). Bearbeitet werden sie unter
-  „Einstellungen → Tafel → Rechtstexte“ (`core:rechtstexte`, Recht `einstellungen.tafel`).
+  „Einstellungen → Systemsteuerung → Rechtstexte“ (`core:rechtstexte`, Recht `einstellungen.tafel`).
 - **Der externe Link hat Vorrang**, der interne Text ist die Rückfallebene: Ist ein externer Link
   eingetragen, führt der Link im Formular dorthin. Ist **kein** externer Link gesetzt, aber ein
   Text, führt er auf eine **interne, öffentliche Seite** mit diesem Text (`antrag:rechtstext`,

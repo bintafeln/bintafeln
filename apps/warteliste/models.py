@@ -108,8 +108,8 @@ class WartelisteEinstellungen(models.Model):
     kopfzeile = models.TextField(
         "Kopfzeile der Mail", blank=True,
         help_text="Optionaler Kopf oben in Einladung und Absage (über der Anrede), z. B. ein "
-        "Begrüßungssatz. Für alle Sprachen gleich. Das Logo der Tafel (Einstellungen → Tafel) "
-        "erscheint automatisch darüber.",
+        "Begrüßungssatz. Für alle Sprachen gleich. Das Logo der Tafel (Einstellungen → "
+        "Systemsteuerung → Tafel und Module) erscheint automatisch darüber.",
     )  # fmt: skip
 
     TEXTFELDER = ["betreff", "anrede", "einleitung", "schluss", "mitbringen", "gruss",

@@ -14,7 +14,7 @@ bintafeln selbst darf weiterhin keinen Zugriff auf Docker bekommen (ADR 0043).
 
 - **Ein fester Auftrag an den Update-Dienst.** Die Seite „Einstellungen → Verein → Kontoumsätze“
   zeigt, ob der Bank-Dienst läuft, und bietet sonst „Bank-Dienst einrichten“ an. Einen Knopf zum
-  Ausschalten gibt es nicht: Das Modul wird wie jedes andere unter „Einstellungen → Tafel → Tafel
+  Ausschalten gibt es nicht: Das Modul wird wie jedes andere unter „Einstellungen → Systemsteuerung → Tafel
   und Module“ ausgeschaltet; den Dienst selbst nimmt nur der Befehl auf dem Server heraus.
   bintafeln legt dafür nur die Datei `dienst_auftrag.txt` in den gemeinsamen Ordner
   (`dienst=bank`, `aktion=an|aus`). Der Update-Dienst nimmt ausschließlich Dienste aus seiner
