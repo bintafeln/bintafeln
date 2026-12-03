@@ -4,6 +4,7 @@ import datetime as dt
 from urllib.parse import urlencode
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import OuterRef, Subquery, Value
 from django.db.models.functions import Concat
@@ -659,3 +660,13 @@ def notiz_loeschen(request, pk):
 
     _notiz_in_papierkorb(request.user, notiz)
     return _zurueck(request, h, "Notiz in den Papierkorb gelegt.")
+
+
+@login_required
+def schliesszeiten_pdf(request):
+    """Die kommenden Schließzeiten als PDF zum Ausdrucken – für jedes angemeldete Konto; welche
+    Ausgabestellen darin stehen, folgt der Wahl der Ausgabestelle (ADR 0144, Nachtrag)."""
+    from apps.ausgabe import schliesszeiten
+
+    inhalt = schliesszeiten.pdf(schliesszeiten.kommende(request.user))
+    return pdf_antwort(inhalt, f"schliesszeiten-{timezone.localdate():%Y-%m-%d}.pdf")
