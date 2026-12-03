@@ -321,7 +321,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Links in die Seiten zu setzen). Einstellungen stehen bei ihrem Bereich (ADR 0218): als
   Gruppe in `gruppen_einstellungen` bzw. vom Modul als "Einstellungen/<Hauptbereich>" eingetragen,
   werden sie dessen letzter, zugeklappter Abschnitt „Einstellungen“ (`menue.BEREICH_DER_GRUPPE` für
-  abweichende Namen); die des Teams stehen unter „Verein → Team“; unter dem Hauptbereich
+  abweichende Namen); die des Teams (Rollen und Rechte,
+  Fristen, Arbeitszeit) unter „Verein → Einstellungen“; unter dem Hauptbereich
   „Einstellungen“ bleibt nur Tafel, Monitore, Protokolle, Systemsteuerung. Jede Adresse
   nur einmal (`tests/test_menue.py`). Klick-Folgen in Texten immer vollständig, wie man sie
   klickt: „Verein → Einstellungen → Adresskategorien“, nie „Einstellungen → Adresskategorien“
