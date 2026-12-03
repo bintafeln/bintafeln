@@ -286,6 +286,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
 - Listen am Handy: unter 40rem zeigt jede `table.tabelle` ihre Zeilen als Karten mit der
   Spaltenüberschrift vor jedem Wert (`data-titel`); fehlt sie, trägt `static/js/tabellen_titel.js` sie
   aus dem Tabellenkopf nach. Jede Liste braucht deshalb einen `<thead>`.
+- Reihenfolge in Zeilentabellen ohne Zahlenfeld (ADR 0223): `<tbody data-reihenfolge>`, das Feld
+  `…reihenfolge` je Zeile ersetzt `static/js/reihenfolge.js` durch Griff ⠿ und ↑/↓ und nummeriert
+  nach jedem Verschieben neu (Spalte mit `class="reihenfolge-spalte"`). Neue Listen so anschließen.
 - Spaltenbreite in Listen per Ziehen: `static/js/spaltenbreite.js` (alle Tabellen in
   `.tabelle-rahmen`, Breiten je Liste im localStorage `bintafeln-breite-…`, Knopf zum Zurücksetzen).
 - Lange Mehrfachauswahlen als aufklappbares Menü: Widget `Mehrfachauswahl` (`apps/core/forms.py`,
