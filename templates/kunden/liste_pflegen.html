@@ -12,11 +12,11 @@
   {% if art == "adresskategorien" %}<p class="hinweis">Zwei Kategorien meinen dasselbe? <a href="{% url 'adressen:kategorien_zusammenfuehren' %}">Kategorien zusammenführen</a></p>{% endif %}
   {% if art == "kundengruppen" %}<p class="hinweis">Ein Import mit kundengruppen.csv überschreibt Kundengruppen mit gleichem Kürzel.</p>{% endif %}
   <div class="tabelle-rahmen">
-  <table class="tabelle liste-pflegen">
-    <thead><tr>{% for k in kopf %}<th>{{ k }}</th>{% endfor %}<th>Stand</th></tr></thead>
+  <table class="tabelle liste-pflegen" data-sortierbar id="liste-pflegen">
+    <thead><tr>{% for k in kopf %}<th aria-sort="none"><button type="button" class="sortieren" data-sort="text">{{ k }}</button></th>{% endfor %}<th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Stand</button></th></tr></thead>
     <tbody>
     {% for pk, werte, aktiv in zeilen %}
-      <tr>{% for titel, w in werte %}<td data-titel="{{ titel }}"{% if not aktiv %} class="aus"{% endif %}>{% if forloop.first %}<a href="{% url 'kunden:listeneintrag' art pk %}">{{ w }}</a>{% else %}{{ w }}{% endif %}</td>{% endfor %}<td data-titel="Stand">{% if aktiv %}aktiv{% else %}<span class="marke-warnung">inaktiv</span>{% endif %}</td></tr>
+      <tr>{% for titel, w, s in werte %}<td data-titel="{{ titel }}" data-wert="{{ s }}"{% if not aktiv %} class="aus"{% endif %}>{% if forloop.first %}<a href="{% url 'kunden:listeneintrag' art pk %}">{{ w }}</a>{% else %}{{ w }}{% endif %}</td>{% endfor %}<td data-titel="Stand">{% if aktiv %}aktiv{% else %}<span class="marke-warnung">inaktiv</span>{% endif %}</td></tr>
     {% empty %}
       <tr><td colspan="{{ kopf|length|add:1 }}">Noch keine.</td></tr>
     {% endfor %}

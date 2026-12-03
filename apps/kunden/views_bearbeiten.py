@@ -396,6 +396,15 @@ def _zelle(eintrag, attribut) -> str:
     return str(wert)
 
 
+def _sortwert(eintrag, attribut) -> str:
+    """Wonach die Spalte im Browser sortiert: Datum als JJJJ-MM-TT, sonst wie angezeigt."""
+    wert = getattr(eintrag, attribut, "")
+    wert = wert() if callable(wert) else wert
+    if isinstance(wert, dt.date):
+        return wert.isoformat()
+    return "" if wert is None else str(wert)
+
+
 def _liste(art):
     if art not in LISTEN:
         raise Http404
@@ -414,7 +423,11 @@ def liste(request, art):
             belegt=Count("haushalte", filter=~Q(haushalte__status__in=Haushalt.NICHT_MEHR))
         )
     zeilen = [
-        (e.pk, [(t, _zelle(e, a)) for t, a in spalten], getattr(e, "aktiv", True))
+        (
+            e.pk,
+            [(t, _zelle(e, a), _sortwert(e, a)) for t, a in spalten],
+            getattr(e, "aktiv", True),
+        )
         for e in eintraege
     ]
     return render(request, "kunden/liste_pflegen.html", {
