@@ -76,7 +76,7 @@ def test_seite_braucht_recht(admin_client, client, anmelden, benutzer_mit_rolle,
     inhalt = admin_client.get(GEB).content.decode()
     assert "Geburtstage des Teams" in inhalt and "Heute" in inhalt
     # Rolle ohne das Recht: kein Zugriff
-    anmelden(client, benutzer_mit_rolle("aus", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("aus", rollen.AUSGABESTELLE))
     assert client.get(GEB).status_code == 403
 
 
@@ -142,7 +142,7 @@ def test_eigener_brief_heute_und_danke(client, anmelden, django_user_model, admi
     heute = timezone.localdate()
     if (heute.month, heute.day) == (2, 29):
         pytest.skip("am Schalttag gibt es 1980 den 29.02., der Test rechnet mit festen Jahren")
-    ich = _person(django_user_model, "Erika", "Probe", _geb(), "Ausgabe")
+    ich = _person(django_user_model, "Erika", "Probe", _geb(), "Verteilung")
     _person(django_user_model, "Otto", "Kollege", _geb())  # hat auch heute, geht mich nichts an
     anmelden(client, ich)
     seite = client.get(START).content.decode()
@@ -160,7 +160,7 @@ def test_eigener_brief_heute_und_danke(client, anmelden, django_user_model, admi
 
 
 def test_eigener_brief_gestern(client, anmelden, django_user_model, admin):
-    ich = _person(django_user_model, "Erika", "Probe", _geb(1), "Ausgabe")
+    ich = _person(django_user_model, "Erika", "Probe", _geb(1), "Verteilung")
     anmelden(client, ich)
     seite = client.get(START).content.decode()
     assert "Nachträglich alles Gute zum Geburtstag, Erika!" in seite
@@ -389,15 +389,15 @@ def test_geburtstagsmail_nur_mit_beiden_rechten(
     _person(django_user_model, "Otto", "Heutig", _geb(0))
     otto = Adresse.objects.get(nachname="Heutig")
     Adresse.objects.filter(pk=otto.pk).update(email="otto@example.org")
-    vera = _person(django_user_model, "Vera", "Vorstand", _geb(100), "Ausgabe")
+    vera = _person(django_user_model, "Vera", "Vorstand", _geb(100), "Verteilung")
     anmelden(client, vera)
     adresse = _mail_adresse(otto.pk, heute)
     assert client.get(adresse).status_code == 403
-    recht_geben("Ausgabe", "mitarbeitende.geburtstagsbrief")
+    recht_geben("Verteilung", "mitarbeitende.geburtstagsbrief")
     assert client.get(adresse).status_code == 403
     start = client.get(START).content.decode()
     assert "Otto Heutig" in start and "Glückwunsch per E-Mail" not in start
-    recht_geben("Ausgabe", "serienbriefe.erstellen")
+    recht_geben("Verteilung", "serienbriefe.erstellen")
     assert client.get(adresse).status_code == 200
     assert "Glückwunsch per E-Mail" in client.get(START).content.decode()
     # sich selbst schreibt niemand

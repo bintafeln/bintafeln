@@ -25,7 +25,7 @@ def module_an():
 @pytest.fixture
 def kim(benutzer_mit_rolle, admin):
     """Fest angestellt, mit PIN."""
-    b = benutzer_mit_rolle("kim", "Ausgabe")
+    b = benutzer_mit_rolle("kim", "Ausgabestelle")
     b.first_name, b.last_name, b.beschaeftigung = "Kim", "Probe", "fest"
     b.save()
     pin.setzen(b, "482915")
@@ -77,10 +77,10 @@ def test_knopf_in_der_vorgabe_nur_am_dienstplan_monitor(dienstplan_monitor, kim)
 def test_stempeln_mit_name_und_pin(dienstplan_monitor, kim, benutzer_mit_rolle):
     """Erst wird die PIN geprüft, dann erscheinen die passenden Knöpfe; gestempelt wird für die
     Person, deren PIN stimmt. Wer nicht stempelt oder keine PIN hat, steht nicht zur Wahl."""
-    ohne_pin = benutzer_mit_rolle("ole", "Ausgabe")
+    ohne_pin = benutzer_mit_rolle("ole", "Ausgabestelle")
     ohne_pin.beschaeftigung = "fest"
     ohne_pin.save()
-    ehrenamt = benutzer_mit_rolle("eva", "Ausgabe")  # stempelt nicht
+    ehrenamt = benutzer_mit_rolle("eva", "Ausgabestelle")  # stempelt nicht
     pin.setzen(ehrenamt, "482915")
     c, url = Client(), _url(dienstplan_monitor)
     fenster = c.get(url).content.decode()
@@ -167,7 +167,7 @@ def test_qr_code_vor_der_anmeldung(dienstplan_monitor, kim, anmelden, benutzer_m
     antwort = c.get(reverse("aushang:stempeln_handy", args=[stempeln.marke(dienstplan_monitor)]))
     assert antwort.status_code == 302 and reverse("konten:anmelden") in antwort.url
     assert arbeitszeit.SITZUNG_FREIGABE in c.session
-    fremd = anmelden(Client(), benutzer_mit_rolle("eva", "Ausgabe"))
+    fremd = anmelden(Client(), benutzer_mit_rolle("eva", "Ausgabestelle"))
     antwort = fremd.get(
         reverse("aushang:stempeln_handy", args=[stempeln.marke(dienstplan_monitor)]), follow=True
     )
@@ -177,7 +177,7 @@ def test_qr_code_vor_der_anmeldung(dienstplan_monitor, kim, anmelden, benutzer_m
 def test_pin_abschnitt_auf_mein_konto_auch_fuers_stempeln(kim, anmelden, recht_nehmen):
     """Die PIN brauchen jetzt auch Angestellte ohne Dienst- oder Fahrerplan."""
     for recht in ("dienstplan.sehen", "fahrdienst.sehen"):
-        recht_nehmen("Ausgabe", recht)
+        recht_nehmen("Ausgabestelle", recht)
     c = anmelden(Client(), get_user_model().objects.get(pk=kim.pk))
     assert "PIN für Aushang-Monitore" in c.get(reverse("konten:mein_konto")).content.decode()
 

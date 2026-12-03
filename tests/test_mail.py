@@ -212,7 +212,7 @@ def test_test_erst_nach_einrichtung(admin_client):
 
 def neu(client, **daten):
     werte = {"username": "kim", "first_name": "Kim", "beschaeftigung": "ehrenamtlich",
-             "rollen": [rollen.AUSGABE], **daten}  # fmt: skip
+             "rollen": [rollen.AUSGABESTELLE], **daten}  # fmt: skip
     return client.post(reverse("konten:mitarbeiter_neu"), werte)
 
 
@@ -258,7 +258,7 @@ def test_einladung_scheitert_dann_startpasswort(admin_client, mailserver, monkey
 
 
 def test_link_senden_durch_admin(admin_client, benutzer_mit_rolle, mailserver):
-    ziel = benutzer_mit_rolle("kim", rollen.AUSGABE)
+    ziel = benutzer_mit_rolle("kim", rollen.AUSGABESTELLE)
     url = reverse("konten:link_senden", args=[ziel.pk])
     seite = reverse("konten:mitarbeiter", args=[ziel.pk])
     assert "Link zum neuen Passwort per Mail" not in admin_client.get(seite).content.decode()
@@ -279,7 +279,7 @@ def test_vergessen_nur_mit_mailserver(client, admin):
 
 
 def test_vergessen(client, admin, benutzer_mit_rolle, mailserver):
-    kim = benutzer_mit_rolle("kim", rollen.AUSGABE)
+    kim = benutzer_mit_rolle("kim", rollen.AUSGABESTELLE)
     kim.email = "kim@example.org"
     kim.save()
     assert "Passwort vergessen?" in client.get(reverse("konten:anmelden")).content.decode()

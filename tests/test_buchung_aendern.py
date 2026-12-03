@@ -83,7 +83,7 @@ def test_ansicht_aendern_und_loeschen(admin_client, haushalt):
 
 
 def test_ohne_recht_gesperrt(admin, anmelden, client, haushalt, benutzer_mit_rolle):
-    anmelden(client, benutzer_mit_rolle(rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle(rollen.AUSGABESTELLE))
     b = konto.einzahlen(haushalt, D("5.00"), None, "Kasse")
     assert client.get(reverse("ausgabe:buchung", args=[b.pk])).status_code == 403
     assert client.post(reverse("ausgabe:buchung_loeschen", args=[b.pk])).status_code == 403
@@ -126,7 +126,7 @@ def test_mitarbeitende_und_personal_speichern_sofort(admin_client, admin, benutz
     """Teil 2 von ADR 0145: Konto, Stammdaten, Rolle, Benachrichtigungen, Arbeitszeit."""
     from apps.konten.models import Rolle
 
-    person = benutzer_mit_rolle(rollen.AUSGABE)
+    person = benutzer_mit_rolle(rollen.AUSGABESTELLE)
     rolle = Rolle.objects.first()
     for ziel in (
         reverse("konten:mitarbeiter", args=[person.pk]),

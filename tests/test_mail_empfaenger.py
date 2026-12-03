@@ -27,7 +27,7 @@ def test_ohne_auswahl_bekommen_alle_berechtigten_die_mail(admin, benutzer_mit_ro
     konto(benutzer_mit_rolle, "anna")
     konto(benutzer_mit_rolle, "bert")
     konto(benutzer_mit_rolle, "ohne", email="")
-    konto(benutzer_mit_rolle, "aus", rollen.AUSGABE)  # darf nicht entscheiden
+    konto(benutzer_mit_rolle, "aus", rollen.AUSGABESTELLE)  # darf nicht entscheiden
     erwartet = sorted(
         ["anna@example.org", "bert@example.org", *([admin.email] * bool(admin.email))]
     )
@@ -105,7 +105,7 @@ def test_gesperrte_oder_ohne_recht_bekommen_nichts_mehr(admin_client, benutzer_m
 
 def test_seite_zeigt_alle_mails_und_wer_sie_bekommt(admin_client, benutzer_mit_rolle):
     konto(benutzer_mit_rolle, "anna")
-    aus = konto(benutzer_mit_rolle, "aus", rollen.AUSGABE)
+    aus = konto(benutzer_mit_rolle, "aus", rollen.AUSGABESTELLE)
     aus.first_name, aus.last_name = "Aurel", "Ausgabe"
     aus.save()
     seite = admin_client.get(SEITE).content.decode()
@@ -237,7 +237,7 @@ def test_ticket_mails_folgen_der_wahl(admin, admin_client, benutzer_mit_rolle,
     m = MailEinstellungen.laden()
     m.server, m.absender = "smtp.example.org", "tafel@example.org"
     m.save()
-    theo = konto(benutzer_mit_rolle, "theo", rollen.AUSGABE)
+    theo = konto(benutzer_mit_rolle, "theo", rollen.AUSGABESTELLE)
     berta = konto(benutzer_mit_rolle, "berta", rollen.BUERO)  # darf alle Tickets bearbeiten
     technik = Kategorie.objects.create(name="Technik")
     technik.personen.add(theo)

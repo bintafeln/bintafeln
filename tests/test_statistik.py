@@ -206,7 +206,7 @@ def test_seite_und_rechte(client, admin_client, benutzer_mit_rolle, anmelden, da
         in admin_client.get(URL, {"zeitraum": "eigen", "von": "x"}).content.decode()
     )
 
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))  # derselbe Client
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))  # derselbe Client
     assert client.get(URL).status_code == 403
     client.logout()
     anmelden(client, benutzer_mit_rolle("berta", rollen.BUERO))
@@ -216,8 +216,8 @@ def test_seite_und_rechte(client, admin_client, benutzer_mit_rolle, anmelden, da
 def test_ausgabestelle_sieht_nur_eigene_zahlen(client, admin, benutzer_mit_rolle, anmelden,
                                               recht_geben, daten):  # fmt: skip
     mitte, nord = daten
-    recht_geben(rollen.AUSGABE, "statistik.sehen")
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    recht_geben(rollen.AUSGABESTELLE, "statistik.sehen")
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     b.ausgabestellen.set([mitte])
     anmelden(client, b)
     zeit = {"zeitraum": "eigen", "von": "2026-01-01", "bis": "2026-03-31"}
@@ -289,8 +289,8 @@ def test_spenden_und_mitglieder_auf_der_seite(client, admin_client, benutzer_mit
     inhalt = admin_client.get(URL, {**zeit, "stelle": mitte.pk}).content.decode()
     assert "Geldspenden" not in inhalt and "Mitglieder nach Art" not in inhalt
     # Ohne die Rechte des Bereichs: nichts vom Verein
-    recht_geben(rollen.AUSGABE, "statistik.sehen")
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    recht_geben(rollen.AUSGABESTELLE, "statistik.sehen")
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     inhalt = client.get(URL, zeit).content.decode()
     assert "Geldspenden" not in inhalt and "Mitglieder nach Art" not in inhalt
 
@@ -313,8 +313,8 @@ def test_jahresbericht(client, admin_client, benutzer_mit_rolle, anmelden, recht
     assert f"Jahresbericht {timezone.localdate().year}" in text
     # Ausgabestelle: nur deren Zahlen, ohne Verein
     mitte, nord = daten
-    recht_geben(rollen.AUSGABE, "statistik.sehen")
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    recht_geben(rollen.AUSGABESTELLE, "statistik.sehen")
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     b.ausgabestellen.set([mitte])
     anmelden(client, b)
     text = pdf_text(client.get(reverse("statistik:jahresbericht"), {"jahr": "2026",

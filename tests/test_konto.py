@@ -343,7 +343,7 @@ def test_empfang_ungueltige_eingaben(ausgabe, haushalt, daten, text):
 
 
 def test_storno_nimmt_buchung_zurueck(ausgabe, haushalt, recht_geben):
-    recht_geben(rollen.AUSGABE, "einlass.zuruecknehmen")
+    recht_geben(rollen.AUSGABESTELLE, "einlass.zuruecknehmen")
     eintragen(ausgabe, haushalt, beitrag="3", bar="0")
     assert stand(haushalt) == D("3.00")
     a = Abholung.objects.get()
@@ -363,7 +363,7 @@ def test_empfang_einzahlung_und_vorschlag(ausgabe, haushalt, recht_geben, monkey
     sitzung.set_expiry(mitte + dt.timedelta(hours=10))
     sitzung.save()
     monkeypatch.setattr(timezone, "now", lambda: mitte)
-    recht_geben(rollen.AUSGABE, "einlass.zuruecknehmen")
+    recht_geben(rollen.AUSGABESTELLE, "einlass.zuruecknehmen")
     e = AusgabeEinstellungen.laden()
     e.beitrag_je_abholung = D("1.50")
     e.save()

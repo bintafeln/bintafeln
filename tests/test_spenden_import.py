@@ -116,7 +116,7 @@ def test_oberflaeche(admin_client):
 
 
 def test_rechte(admin, benutzer_mit_rolle, anmelden):
-    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABE))
+    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     assert c.get(reverse("spenden:importieren")).status_code == 403
 
 

@@ -40,7 +40,7 @@ MODUL = Modul(
          "dazu. Jeder Export steht im Zugriffsprotokoll."),
         ("listen.teilen", "Eigene Listen für alle speichern", ""),
     ),
-    vorgaben={"Büro": ("listen.nutzen", "listen.teilen"), "Ausgabe": ("listen.nutzen",)},
+    vorgaben={"Büro": ("listen.nutzen", "listen.teilen"), "Ausgabestelle": ("listen.nutzen",)},
     kapitel=(("listen", "Listen", ("listen.nutzen",)),),
     menue=menue,
     suchen=suchen,

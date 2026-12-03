@@ -673,9 +673,9 @@ def test_mitarbeitende_aus_excel(admin_client, admin, django_user_model):
 
 
 def test_ohne_recht_kein_ziel(client, admin, benutzer_mit_rolle, anmelden, recht_geben):
-    anmelden(client, benutzer_mit_rolle("aus", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("aus", rollen.AUSGABESTELLE))
     assert client.get(START).status_code == 403
-    recht_geben(rollen.AUSGABE, "einstellungen.listen")
+    recht_geben(rollen.AUSGABESTELLE, "einstellungen.listen")
     inhalt = client.get(START).content.decode()
     assert "Ausgabestellen" in inhalt and "Mitarbeitende –" not in inhalt
     antwort = client.post(

@@ -132,7 +132,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Beispieldatei und Test in `tests/test_kunden_import.py`. Bearbeiten durch den Admin in
   `views_bearbeiten.py`/`forms_bearbeiten.py`; jede Änderung setzt `Haushalt.geaendert_am`.
   Notizen (`Notiz`, ADR 0026) hängen an der Kundennummer und überstehen den Import; die Rolle
-  Ausgabe sieht nur die Angaben aus ADR 0026.
+  Ausgabestelle sieht nur die Angaben aus ADR 0026.
   Dokumente zum Haushalt (`HaushaltDokument`, ADR 0030) ebenfalls an der Kundennummer,
   verschlüsselt über `apps.core.privatdateien`, Frist je `Dokumentart`, Ansichten in
   `views_dokumente.py`; am Einlass legt `views_dokumente.foto` Fotos von Nachweisen ab (Recht
@@ -235,6 +235,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `{% if "kunden.kontakt" in rechte %}`. Katalog und Vorgaben der mitgelieferten Rollen in
   `apps/konten/rechte.py`; neue Rechte dort ergänzen und per Datenmigration bestehenden Rollen
   geben. Rolle Admin hat immer alle Rechte. In Tests: Fixture `recht_geben`.
+  Mitgelieferte Rollen „Ausgabestelle“ (Konten der Ausgabestellen und wer am Einlass arbeitet:
+  Einlass, Kasse, Kunden) und „Verteilung“ (wer Lebensmittel verteilt: nur Dienstplan) sind
+  getrennt (ADR 0217, `rollen.AUSGABESTELLE`/`rollen.VERTEILUNG`); hießen zusammen „Ausgabe“.
   Umgekehrte Sicht „Wer darf was?“ (je Recht die Rollen und Personen): `views_rollen.wer_darf_was()`.
   `tests/test_zugriffsschutz.py` prüft alle Adressen (ADR 0065): öffentliche Seiten und Seiten
   für alle Angemeldeten dort eintragen; Rechte immer vor der Suche nach dem Datensatz prüfen.

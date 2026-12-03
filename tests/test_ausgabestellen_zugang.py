@@ -36,7 +36,7 @@ def stellen():
 @pytest.fixture
 def anton(client, admin, benutzer_mit_rolle, anmelden, stellen):
     """Ausgabe, zugeordnet zur Ausgabestelle Mitte."""
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     b.ausgabestellen.set([stellen[0]])
     anmelden(client, b)
     return client
@@ -44,7 +44,7 @@ def anton(client, admin, benutzer_mit_rolle, anmelden, stellen):
 
 def test_sperrgrund(benutzer_mit_rolle, stellen):
     mitte, nord = stellen
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     h100, h200, h300 = (Haushalt.objects.get(kundennummer=n) for n in ("100", "200", "300"))
     assert all(zugang.sperrgrund(b, h) == "" for h in (h100, h200, h300))  # ohne Zuordnung
 
@@ -75,7 +75,7 @@ def test_nachfrist_ausgeschiedene_bleiben_eine_weile_sichtbar(benutzer_mit_rolle
     heute = timezone.localdate()
     g_mitte = Kundengruppe.objects.get(name="Montag Mitte")
     g_nord = Kundengruppe.objects.get(name="Dienstag Nord")
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     b.ausgabestellen.set([mitte])
 
     def ausgeschieden(nummer, gruppe, vor_tagen):
@@ -138,7 +138,7 @@ def test_kundenliste_und_detail(anton):
 
 
 def test_detail_ohne_einlass_nur_eigene(anton, recht_nehmen):
-    recht_nehmen(rollen.AUSGABE, "einlass.nutzen")
+    recht_nehmen(rollen.AUSGABESTELLE, "einlass.nutzen")
     detail = anton.get(reverse("kunden:haushalt", args=["200"]))
     assert detail.status_code == 403
     assert "Kein Zugriff" in detail.content.decode() and "„Nord“" in detail.content.decode()
@@ -156,8 +156,8 @@ def test_daten_an_der_kundennummer(anton, admin):
 
 def test_dokument_fremder_ausgabestelle(client, admin, benutzer_mit_rolle, anmelden, stellen,
                                         recht_geben):  # fmt: skip
-    recht_geben(rollen.AUSGABE, "kunden.dokumente")
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    recht_geben(rollen.AUSGABESTELLE, "kunden.dokumente")
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     b.ausgabestellen.set([stellen[0]])
     anmelden(client, b)
     art = Dokumentart.objects.first()
@@ -176,7 +176,7 @@ def test_zuordnung_im_mitarbeitendenformular(admin_client, stellen):
     mitte, nord = stellen
     admin_client.post(reverse("konten:mitarbeiter_neu"), {
         "username": "neu", "first_name": "N", "last_name": "Eu", "beschaeftigung": "ehrenamtlich",
-        "rollen": [rollen.AUSGABE], "ausgabestellen": [nord.pk],
+        "rollen": [rollen.AUSGABESTELLE], "ausgabestellen": [nord.pk],
     })  # fmt: skip
     from django.contrib.auth import get_user_model
 
@@ -184,7 +184,7 @@ def test_zuordnung_im_mitarbeitendenformular(admin_client, stellen):
     assert list(neu.ausgabestellen.all()) == [nord]
     admin_client.post(reverse("konten:mitarbeiter", args=[neu.pk]), {
         "username": "neu", "first_name": "N", "last_name": "Eu", "beschaeftigung": "ehrenamtlich",
-        "rollen": [rollen.AUSGABE], "ausgabestellen": [mitte.pk, nord.pk],
+        "rollen": [rollen.AUSGABESTELLE], "ausgabestellen": [mitte.pk, nord.pk],
     })  # fmt: skip
     assert set(neu.ausgabestellen.all()) == {mitte, nord}
 
@@ -255,7 +255,7 @@ def test_kundenliste_der_gewaehlten_stelle(admin_client, admin, stellen, benutze
     # Konten einer Ausgabestelle: Menü wie bisher, die Angabe ändert an ihrer Liste nichts
     from django.test import Client
 
-    konto = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     konto.ausgabestellen.set([mitte])
     anton = anmelden(Client(), konto)
     assert not [e for e in menue(konto) if e["url"] == url]

@@ -144,7 +144,7 @@ def test_mein_konto_einstellen(admin_client, chefin):
 
 
 def test_ohne_mailadresse_hinweis(client, admin, benutzer_mit_rolle, anmelden):
-    anmelden(client, benutzer_mit_rolle("anton", "Ausgabe"))
+    anmelden(client, benutzer_mit_rolle("anton", "Ausgabestelle"))
     seite = client.get(URL).content.decode()
     assert "keine E-Mail-Adresse" in seite
 

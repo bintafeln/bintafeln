@@ -19,7 +19,7 @@ EINSTELLUNGEN = reverse("kunden:einstellungen")
 NEU = reverse("kunden:zusatzfeld_neu")
 
 
-@pytest.mark.parametrize("rolle", [rollen.BUERO, rollen.AUSGABE, rollen.KIOSK])
+@pytest.mark.parametrize("rolle", [rollen.BUERO, rollen.AUSGABESTELLE, rollen.KIOSK])
 def test_nur_admin(client, admin, benutzer_mit_rolle, anmelden, rolle):
     anmelden(client, benutzer_mit_rolle("person", rolle))
     assert client.get(EINSTELLUNGEN).status_code == 403

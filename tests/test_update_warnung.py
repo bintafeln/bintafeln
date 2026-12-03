@@ -107,10 +107,10 @@ def test_startseite_nur_mit_update_recht(client, admin_client, ordner, benutzer_
     seite = admin_client.get(START).content.decode()
     assert "Sicherheitsupdate verfügbar: Version 2026.10.3" in seite
     assert "seit 4 Tagen" in seite and "Lücke im Formular" in seite
-    einlass = benutzer_mit_rolle("einlass", "Ausgabe")
+    einlass = benutzer_mit_rolle("einlass", "Ausgabestelle")
     anmelden(client, einlass)
     assert "Sicherheitsupdate" not in client.get(START).content.decode()
-    recht_geben("Ausgabe", "system.update")
+    recht_geben("Ausgabestelle", "system.update")
     assert "Sicherheitsupdate" in client.get(START).content.decode()
 
 
@@ -141,7 +141,7 @@ def test_mail_einmal_je_sicherheitsupdate(admin_client, admin, ordner, benutzer_
     monkeypatch.setattr("apps.core.mail.eingerichtet", lambda: True)
     admin.email = "chefin@example.org"
     admin.save()
-    einlass = benutzer_mit_rolle("einlass", "Ausgabe")
+    einlass = benutzer_mit_rolle("einlass", "Ausgabestelle")
     einlass.email = "einlass@example.org"  # ohne Update-Recht: keine Mail
     einlass.save()
     versionen(ordner, f"version=2026.10.3|{_tag(0)}|x\t", "stufe=2026.10.3|sicherheit",

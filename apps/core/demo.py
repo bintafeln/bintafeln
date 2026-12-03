@@ -32,9 +32,9 @@ BEISPIELE = Path(settings.BASE_DIR) / "docs" / "beispiele" / "import"
 KONTEN = [
     ("demo-admin", "Ada", "Admin", [rollen.ADMIN], False),
     ("demo-buero", "Berta", "Büro", [rollen.BUERO], False),
-    ("demo-ausgabe", "Anton", "Ausgabe", [rollen.AUSGABE], False),
+    ("demo-ausgabe", "Anton", "Ausgabe", [rollen.AUSGABESTELLE, rollen.VERTEILUNG], False),
     ("demo-personal", "Paula", "Personal", [rollen.PERSONAL], False),
-    ("demo-fest", "Frieda", "Fest", [rollen.AUSGABE, rollen.FAHRER], True),
+    ("demo-fest", "Frieda", "Fest", [rollen.AUSGABESTELLE, rollen.VERTEILUNG, rollen.FAHRER], True),
 ]
 
 
@@ -127,7 +127,7 @@ def _module() -> None:
         tablet = get_user_model().objects.create_user(
             username=TABLET, password=settings.DEMO_PASSWORT, first_name=stelle.name, stelle=stelle,
         )  # fmt: skip
-        tablet.groups.set(Group.objects.filter(name=rollen.AUSGABE))
+        tablet.groups.set(Group.objects.filter(name=rollen.AUSGABESTELLE))
         tablet.ausgabestellen.set([stelle])
 
 

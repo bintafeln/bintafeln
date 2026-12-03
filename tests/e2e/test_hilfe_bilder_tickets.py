@@ -20,7 +20,7 @@ def _tickets(admin, benutzer_mit_rolle):
     t = TafelEinstellungen.laden()
     t.module = ["tickets"]
     t.save()
-    theo = benutzer_mit_rolle("theo", rollen.AUSGABE)
+    theo = benutzer_mit_rolle("theo", rollen.AUSGABESTELLE)
     theo.first_name, theo.last_name = "Theo", "Technik"
     theo.save()
     technik = Kategorie.objects.create(name="Technik und Geräte",

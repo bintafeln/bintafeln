@@ -110,7 +110,7 @@ def test_sichtbar_nur_mit_recht_und_eigener_stelle(admin, client, benutzer_mit_r
     a = Adresse.objects.create(nachname="Spender", vorname="Sam")
     papierkorb.loeschen(admin, "Adresse", "Sam Spender", a, recht="adressen.loeschen")
 
-    anton = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     anmelden(client, anton)
     assert client.get(KORB).status_code == 200
     assert "Der Papierkorb ist leer" in client.get(KORB).content.decode()
@@ -119,7 +119,7 @@ def test_sichtbar_nur_mit_recht_und_eigener_stelle(admin, client, benutzer_mit_r
     assert client.get(reverse("core:papierkorb_eintrag", args=[eintrag.pk])).status_code == 404
     assert client.post(reverse("core:papierkorb_loeschen", args=[eintrag.pk])).status_code == 404
 
-    recht_geben(rollen.AUSGABE, "kunden.loeschen")
+    recht_geben(rollen.AUSGABESTELLE, "kunden.loeschen")
     anton.ausgabestellen.add(stellen["Mitte"].ausgabestelle)
     sichtbar = list(papierkorb.sichtbar(anton).values_list("bezeichnung", flat=True))
     assert sichtbar == ["Mitte"]  # nur die eigene Ausgabestelle, keine Adresse

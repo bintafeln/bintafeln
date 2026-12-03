@@ -79,8 +79,8 @@ def test_aktive_seite_oeffnet_ihr_untermenue(admin):
 
 
 def test_nur_untermenues_mit_rechten(benutzer_mit_rolle, recht_geben):
-    recht_geben(rollen.AUSGABE, "einstellungen.ausgabe")
-    anton = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    recht_geben(rollen.AUSGABESTELLE, "einstellungen.ausgabe")
+    anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     assert list(titel(einstellungen(anton))) == ["Ausgabe"]
     assert einstellungen(benutzer_mit_rolle("berta", rollen.KIOSK)) is None
 
@@ -175,7 +175,7 @@ def test_liste_leuchtet_auf_ihrer_eigenen_seite(admin):
 
 
 def test_dienstplaene_unter_einem_punkt(admin):
-    """Fahrdienst und Dienstplan der Ausgabe stehen unter „Dienstpläne“, ihre Einstellungen
+    """Fahrdienst und Dienstplan der Verteilung stehen unter „Dienstpläne“, ihre Einstellungen
     unter „Einstellungen → Dienstpläne“."""
     b = alle_bereiche(admin, ["fahrdienst", "dienstplan"])
     assert "Fahrdienst" not in b
@@ -183,11 +183,13 @@ def test_dienstplaene_unter_einem_punkt(admin):
         a["titel"]: [e["titel"] for e in a["eintraege"]] for a in b["Dienstpläne"]["abschnitte"]
     }
     # „Meine Einsätze“ steht nur einmal oben, nicht je Dienstplan
-    assert teile == {"": ["Meine Einsätze"], "Ausgabe": ["Dienstplan der Ausgabe"],
+    assert teile == {"": ["Meine Einsätze"], "Verteilung": ["Dienstplan der Verteilung"],
                      "Fahrdienst": ["Fahrerplan"]}  # fmt: skip
     dp = next(g for g in b["Einstellungen"]["gruppen"] if g["titel"] == "Dienstpläne")
-    assert sorted(e["titel"] for e in dp["eintraege"]) == ["Ausgabe: Aufgaben und Besetzung",
-                                                     "Fahrdienst: Touren und Springer"]  # fmt: skip
+    assert sorted(e["titel"] for e in dp["eintraege"]) == [
+        "Fahrdienst: Touren und Springer",
+        "Verteilung: Aufgaben und Besetzung",
+    ]
     # Alles rund um Bildschirme steht an einem Ort: „Einstellungen → Monitore“
     b = alle_bereiche(admin, ["fahrdienst", "dienstplan", "aushang"])
     gruppen = {g["titel"]: [e["titel"] for e in g["eintraege"]]
@@ -199,7 +201,7 @@ def test_dienstplaene_unter_einem_punkt(admin):
 
 
 def test_ausgabe_sieht_keine_warteliste_und_stempeln_nur_wer_stempelt(benutzer_mit_rolle):
-    anton = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     b = alle_bereiche(anton, ["warteliste", "abrechnung"])
     alles = [e["titel"] for x in b.values() for e in x["eintraege"]]
     assert "Ausgabestelle" in b and "Meine Arbeitszeit" not in alles
@@ -215,7 +217,7 @@ def test_name_oben_rechts_oeffnet_mein_konto(admin_client):
 
 
 def test_fest_angestellte_stempeln_im_menue(benutzer_mit_rolle):
-    berta = benutzer_mit_rolle("berta", rollen.AUSGABE)
+    berta = benutzer_mit_rolle("berta", rollen.AUSGABESTELLE)
     berta.beschaeftigung = berta.Beschaeftigung.FEST
     berta.save()
     # unter „Dienstpläne“, kein eigener Bereich mehr – auch ohne Dienstplan-Module
@@ -275,8 +277,8 @@ def test_meine_einsaetze_auf_einer_seite(admin, client, anmelden, benutzer_mit_r
     assert 'id="einsaetze-ausgabe"' in seite and 'id="einsaetze-fahrdienst"' in seite
     assert c.get(reverse("dienstplan:meine")).url == url + "#einsaetze-ausgabe"
     assert c.get(reverse("fahrdienst:meine")).url == url + "#einsaetze-fahrdienst"
-    # Rolle Ausgabe: nur der Dienstplan der Ausgabe, im Menü trotzdem genau ein Eintrag
-    helfer = benutzer_mit_rolle("helga", rollen.AUSGABE)
+    # Rolle Ausgabestelle: nur der Dienstplan der Verteilung, im Menü trotzdem genau ein Eintrag
+    helfer = benutzer_mit_rolle("helga", rollen.AUSGABESTELLE)
     seite = anmelden(client, helfer).get(url).content.decode()
     assert 'id="einsaetze-ausgabe"' in seite and 'id="einsaetze-fahrdienst"' not in seite
     b = alle_bereiche(helfer, ["fahrdienst", "dienstplan"])

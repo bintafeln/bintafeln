@@ -143,7 +143,7 @@ def test_sammeldruck(admin_client, pdf_text, gruppe, monkeypatch):
 
 
 def test_sammeldruck_nicht_fuer_ausgabe(client, admin, benutzer_mit_rolle, anmelden, gruppe):
-    anmelden(client, benutzer_mit_rolle("kim", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("kim", rollen.AUSGABESTELLE))
     assert client.get(reverse("kunden:ausweise")).status_code == 403
     seite = client.get(reverse("kunden:uebersicht")).content.decode()
     assert "Ausweise dieser" not in seite

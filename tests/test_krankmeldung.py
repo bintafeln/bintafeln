@@ -108,7 +108,7 @@ def test_falsche_angaben(h, an, admin_client, daten, fehler):
 
 
 def test_einlass_zeigt_und_meldet(h, an, client, admin, benutzer_mit_rolle, anmelden):
-    anmelden(client, benutzer_mit_rolle("ausgabe", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("ausgabe", rollen.AUSGABESTELLE))
     seite = client.post(reverse("ausgabe:krank", args=["00042"]),
                         {"krank_grund": "krankenhaus", "krank_von": HEUTE.isoformat()},
                         HTTP_HX_REQUEST="true").content.decode()  # fmt: skip
@@ -155,7 +155,7 @@ def test_einlass_zeigt_vergangene_als_entschuldigt(
 ):
     """Am Einlass rückwirkend eintragen; die Meldung steht danach als „entschuldigt“."""
     vorgestern = (HEUTE - dt.timedelta(days=2)).isoformat()
-    anmelden(client, benutzer_mit_rolle("ausgabe", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("ausgabe", rollen.AUSGABESTELLE))
     seite = client.post(reverse("ausgabe:krank", args=["00042"]),
                         {"krank_grund": "krank", "krank_von": vorgestern, "krank_bis": vorgestern},
                         HTTP_HX_REQUEST="true").content.decode()  # fmt: skip

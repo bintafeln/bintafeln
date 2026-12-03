@@ -78,7 +78,7 @@ def test_einlass(client, admin, benutzer_mit_rolle, anmelden, h):
     a = aktion(menge="je_kind", beschreibung="Nur gegen Unterschrift")
     SonderaktionAuswahl.objects.create(aktion=a, bezeichnung="Spielzeug", reihenfolge=0)
     kleidung = SonderaktionAuswahl.objects.create(aktion=a, bezeichnung="Kleidung", reihenfolge=1)
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     seite = client.get(reverse("ausgabe:empfang"), {"nummer": "4711"}, **HX).content.decode()
     assert "Sonderaktion: Weihnachtsgutschein" in seite and "Nur gegen Unterschrift" in seite
     assert "2× Spielzeug" in seite and "2× Kleidung" in seite
@@ -140,7 +140,7 @@ def test_verwalten(client, admin_client, benutzer_mit_rolle, anmelden, h):
     admin_client.post(reverse("ausgabe:sonderaktion_loeschen", args=[a.pk]))
     assert not Sonderaktion.objects.exists() and not Teilnahme.objects.exists()
 
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))  # derselbe Client
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))  # derselbe Client
     assert client.get(reverse("ausgabe:sonderaktionen")).status_code == 403
 
 

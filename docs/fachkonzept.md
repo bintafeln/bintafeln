@@ -146,7 +146,7 @@ Kundennummer aus dem Import, greifen für diese Daten die Löschfristen.
 
 Zusatzfelder der besonderen Kategorie sieht nur, wer dafür ausdrücklich berechtigt ist.
 
-Die Rolle Ausgabe sieht außerdem die letzten fünf Abholungen und die Ausnahmen eines Haushalts.
+Die Rolle Ausgabestelle sieht außerdem die letzten fünf Abholungen und die Ausnahmen eines Haushalts.
 
 ### Zugriffsprotokoll
 

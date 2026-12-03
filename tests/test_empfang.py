@@ -39,7 +39,7 @@ def als(client, admin, benutzer_mit_rolle, anmelden):
 
 @pytest.fixture
 def ausgabe(als):
-    return als(rollen.AUSGABE)
+    return als(rollen.AUSGABESTELLE)
 
 
 @pytest.fixture
@@ -167,7 +167,7 @@ def test_ausgabestelle_waehlen(ausgabe, stelle):
     antwort = ausgabe.post(url, {"ausgabestelle": nord.pk, "weiter": "/kunden/"})
     assert antwort.url == "/kunden/"
     assert ausgabe.get(EMPFANG).context["stelle"] == nord
-    konto = get_user_model().objects.get(username="ausgabe")
+    konto = get_user_model().objects.get(username="ausgabestelle")
     assert konto.gewaehlte_stelle == nord  # bleibt über die Anmeldung hinaus
     assert ausgabe.post(url, {"ausgabestelle": stelle.pk, "weiter": "https://fremd.example/"}
                         ).url == EMPFANG  # fmt: skip
@@ -177,7 +177,7 @@ def test_ausgabestelle_waehlen(ausgabe, stelle):
 
 def test_ausgabestelle_nur_aus_den_eigenen(als, admin, stelle, benutzer_mit_rolle, anmelden):
     nord = Ausgabestelle.objects.create(name="Nord")
-    konto = benutzer_mit_rolle("mitte", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("mitte", rollen.AUSGABESTELLE)
     konto.ausgabestellen.set([stelle])
     c = anmelden(Client(), konto)
     c.post(reverse("ausgabe:ausgabestelle"), {"ausgabestelle": nord.pk})
@@ -245,7 +245,8 @@ def test_abholung_eintragen_mit_vorschlag(ausgabe, haushalt, stelle):
     assert "Heute bereits abgeholt" in wieder and "Abholung eintragen" not in wieder
     assert "Zur Suche" in wieder
     a = Abholung.objects.get()
-    assert (a.beitrag, a.ausgabestelle, a.eingetragen_von) == (Decimal("2.50"), stelle, "ausgabe")
+    assert (a.beitrag, a.ausgabestelle) == (Decimal("2.50"), stelle)
+    assert a.eingetragen_von == "ausgabestelle"
     assert a.erfasst_am is not None and a.datum == timezone.localdate()
     haushalt.refresh_from_db()
     assert haushalt.letzter_besuch == timezone.localdate()
@@ -278,7 +279,7 @@ def test_ohne_htmx_weiterleitung_mit_meldung(ausgabe, haushalt):
 
 
 def test_zuruecknehmen(ausgabe, haushalt, recht_geben):
-    recht_geben(rollen.AUSGABE, "einlass.zuruecknehmen")
+    recht_geben(rollen.AUSGABESTELLE, "einlass.zuruecknehmen")
     frueher = timezone.localdate() - dt.timedelta(days=30)
     Abholung.objects.create(haushalt=haushalt, datum=frueher)
     eintragen(ausgabe, haushalt)
@@ -294,7 +295,7 @@ def test_zuruecknehmen(ausgabe, haushalt, recht_geben):
 
 
 def test_zuruecknehmen_der_einzigen_abholung(ausgabe, haushalt, recht_geben):
-    recht_geben(rollen.AUSGABE, "einlass.zuruecknehmen")
+    recht_geben(rollen.AUSGABESTELLE, "einlass.zuruecknehmen")
     eintragen(ausgabe, haushalt)
     ausgabe.post(reverse("ausgabe:zuruecknehmen", args=[Abholung.objects.get().pk]), **HX)
     haushalt.refresh_from_db()
@@ -430,7 +431,7 @@ def test_einlass_zeigt_angaben_und_notizen(ausgabe, haushalt):
     assert "Notiz gespeichert." in inhalt and "Bringt Nachweis nächste Woche" in inhalt
     assert '<div class="notiz">' in inhalt  # gespeicherte Notizen farbig hinterlegt
     n = Notiz.objects.get()
-    assert n.kundennummer == "00042" and n.verfasst_von == "ausgabe"
+    assert n.kundennummer == "00042" and n.verfasst_von == "ausgabestelle"
     # eigene Notizen darf die Ausgabe löschen (auch ältere), fremde nicht
     assert "löschen</button>" in inhalt
     fremd = Notiz.objects.create(kundennummer="00042", text="Von Berta", verfasst_von="Berta")
@@ -450,7 +451,7 @@ def test_notiz_vorlagen_am_einlass(als, haushalt):
 
     NotizVorlage.objects.create(text="Bescheide geprüft, kann verlängert werden", reihenfolge=1)
     NotizVorlage.objects.create(text="Alte Vorlage", aktiv=False)
-    ausgabe = als(rollen.AUSGABE)
+    ausgabe = als(rollen.AUSGABESTELLE)
     inhalt = ausgabe.get(EMPFANG, {"nummer": "42"}, **HX).content.decode()
     assert "Bescheide geprüft, kann verlängert werden</button>" in inhalt
     assert "Alte Vorlage" not in inhalt and "Notiz-Vorlagen bearbeiten" not in inhalt
@@ -479,7 +480,7 @@ def test_beitrag_ab_alter_und_beitragsfrei(als, haushalt):
                                               bis=heute + dt.timedelta(days=3))  # fmt: skip
     assert e.beitrag_fuer(haushalt, heute, 18) == Decimal("0.00")
     assert z.aktiv and str(z).startswith("Weihnachten: ")
-    ausgabe = als(rollen.AUSGABE)
+    ausgabe = als(rollen.AUSGABESTELLE)
     inhalt = ausgabe.get(EMPFANG, {"nummer": "42"}, **HX).content.decode()
     assert (
         "Heute beitragsfrei: Weihnachten" in inhalt
@@ -564,7 +565,7 @@ def test_letzte_kunden(ausgabe, haushalt, stelle, benutzer_mit_rolle, anmelden):
     assert seite.index("00043</strong> Max Probe") < seite.index("00042</strong> Erika Muster")
     assert "aufgerufen" in seite and '?nummer=00043"' in seite
     # Eine andere Person an derselben Ausgabestelle sieht die Abholung, nicht die Aufrufe
-    c = anmelden(Client(), benutzer_mit_rolle("berta", rollen.AUSGABE))
+    c = anmelden(Client(), benutzer_mit_rolle("berta", rollen.AUSGABESTELLE))
     c.post(reverse("ausgabe:ausgabestelle"), {"ausgabestelle": stelle.pk})
     seite = c.get(EMPFANG).content.decode()
     assert "Letzte Kunden heute (1)" in seite and "00043" not in seite

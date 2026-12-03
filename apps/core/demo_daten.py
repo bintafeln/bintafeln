@@ -200,20 +200,20 @@ def kundenstamm(dateien: dict, heute: dt.date) -> dict:
 
 # Benutzername, Vorname, Nachname, Rollen – alles erfunden; „demo-“ kennzeichnet Demo-Konten.
 TEAM = [
-    ("demo-ehrenamt-01", "Clara", "Morgentau", [rollen.AUSGABE]),
-    ("demo-ehrenamt-02", "Enno", "Silbersee", [rollen.AUSGABE]),
-    ("demo-ehrenamt-03", "Hanna", "Lindenblatt", [rollen.AUSGABE]),
-    ("demo-ehrenamt-04", "Ivo", "Fuchsbau", [rollen.AUSGABE]),
-    ("demo-ehrenamt-05", "Jule", "Regenbogen", [rollen.AUSGABE]),
-    ("demo-ehrenamt-06", "Kalle", "Nussbaumer", [rollen.AUSGABE]),
-    ("demo-ehrenamt-07", "Lotta", "Heidekraut", [rollen.AUSGABE]),
-    ("demo-ehrenamt-08", "Milo", "Kranichzug", [rollen.AUSGABE]),
-    ("demo-ehrenamt-09", "Nele", "Blaubeer", [rollen.AUSGABE, rollen.BUERO]),
+    ("demo-ehrenamt-01", "Clara", "Morgentau", [rollen.VERTEILUNG]),
+    ("demo-ehrenamt-02", "Enno", "Silbersee", [rollen.VERTEILUNG]),
+    ("demo-ehrenamt-03", "Hanna", "Lindenblatt", [rollen.VERTEILUNG]),
+    ("demo-ehrenamt-04", "Ivo", "Fuchsbau", [rollen.VERTEILUNG]),
+    ("demo-ehrenamt-05", "Jule", "Regenbogen", [rollen.VERTEILUNG]),
+    ("demo-ehrenamt-06", "Kalle", "Nussbaumer", [rollen.VERTEILUNG]),
+    ("demo-ehrenamt-07", "Lotta", "Heidekraut", [rollen.VERTEILUNG]),
+    ("demo-ehrenamt-08", "Milo", "Kranichzug", [rollen.VERTEILUNG]),
+    ("demo-ehrenamt-09", "Nele", "Blaubeer", [rollen.VERTEILUNG, rollen.BUERO]),
     ("demo-ehrenamt-10", "Onno", "Sternthaler", [rollen.BUERO]),
     ("demo-ehrenamt-11", "Pia", "Apfelgarten", [rollen.BUERO]),
     ("demo-ehrenamt-12", "Rafi", "Distelfink", [rollen.FAHRER]),
     ("demo-ehrenamt-13", "Svea", "Erlenbruch", [rollen.FAHRER]),
-    ("demo-ehrenamt-14", "Tamo", "Wolkenstein", [rollen.FAHRER, rollen.AUSGABE]),
+    ("demo-ehrenamt-14", "Tamo", "Wolkenstein", [rollen.FAHRER, rollen.VERTEILUNG]),
     ("demo-ehrenamt-15", "Ute", "Glockenblum", [rollen.PERSONAL]),
 ]
 

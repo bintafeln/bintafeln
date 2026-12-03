@@ -105,7 +105,7 @@ def test_mail_an_freie_adresse_auch_fuer_konten_einer_ausgabestelle(
     assert "wurde an lager@example.org gesendet" in antwort.content.decode()
     assert django_mail.outbox[-1].to == ["lager@example.org"]
     # Konto einer Ausgabestelle: dasselbe Feld; ohne Eintrag gilt die Auswahl
-    konto = benutzer_mit_rolle("tablet", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("tablet", rollen.AUSGABESTELLE)
     konto.stelle = Ausgabestelle.objects.create(name="Nord", email="nord@example.org")
     konto.save()
     assert druckansicht.frei_erlaubt(konto)
@@ -131,7 +131,7 @@ def test_ausgabestelle_ohne_eigene_adresse_hat_das_freie_feld(benutzer_mit_rolle
     t = TafelEinstellungen.laden()
     t.email = ""
     t.save()
-    konto = benutzer_mit_rolle("tablet", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("tablet", rollen.AUSGABESTELLE)
     konto.stelle = Ausgabestelle.objects.create(name="Süd")
     konto.save()
     anfrage = type("Anfrage", (), {"user": konto})()

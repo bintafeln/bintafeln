@@ -143,7 +143,7 @@ def test_anzeige_nur_admin_und_buero(client, admin_client, benutzer_mit_rolle, a
     HaushaltEreignis.objects.create(kundennummer="5", quelle="import", text="Neu im Kundenstamm")
     seite = admin_client.get(reverse("kunden:haushalt", args=["5"])).content.decode()
     assert "Historie" in seite and "Neu im Kundenstamm" in seite
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     seite = client.get(reverse("kunden:haushalt", args=[h.kundennummer])).content.decode()
     assert "Neu im Kundenstamm" not in seite
 

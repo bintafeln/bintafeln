@@ -39,9 +39,9 @@ def test_anlegen_und_anmelden_mit_namen(admin_client, mitte):
     assert antwort.status_code == 302
     konto = get_user_model().objects.get(stelle=mitte)
     assert konto.username == f"ausgabestelle-{mitte.pk}" and konto.first_name == "Carnaper Tisch"
-    assert list(konto.groups.values_list("name", flat=True)) == [rollen.AUSGABE]
+    assert list(konto.groups.values_list("name", flat=True)) == [rollen.AUSGABESTELLE]
     assert list(konto.ausgabestellen.all()) == [mitte]
-    assert not zwei_faktor.ist_pflicht(konto)  # Rolle Ausgabe hat sonst Pflicht
+    assert not zwei_faktor.ist_pflicht(konto)  # Rolle Ausgabestelle hat sonst Pflicht
     seite = admin_client.get(reverse("konten:stelle", args=[mitte.pk])).content.decode()
     assert "Anmelden mit" in seite and "Passwort ändern" in seite
     # Tablet: Name der Ausgabestelle (Groß/Klein egal) und Passwort, kein Code
@@ -127,7 +127,7 @@ def test_sperre_nach_fehlversuchen(admin, mitte, admin_client):
 
 
 def test_nur_fuer_verwalter(admin, benutzer_mit_rolle, anmelden, mitte):
-    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABE))
+    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     assert c.get(reverse("konten:stellen")).status_code == 403
     assert c.get(reverse("konten:stelle", args=[mitte.pk])).status_code == 403
 
@@ -207,14 +207,14 @@ def test_dienstplan_nur_wenn_admin_fuer_stelle_einschaltet(admin_client, mitte):
     tablet.post(ANMELDEN, {"username": "Carnaper Tisch", "password": PW})
     plan = reverse("dienstplan:plan")
     # Standard: nicht im Menü und nicht erreichbar
-    assert "Dienstplan der Ausgabe" not in tablet.get(reverse("core:start")).content.decode()
+    assert "Dienstplan der Verteilung" not in tablet.get(reverse("core:start")).content.decode()
     assert tablet.get(plan).status_code == 403
     # Admin schaltet ihn für diese Ausgabestelle ein
     admin_client.post(reverse("konten:stelle", args=[mitte.pk]), {"aktion": "dienstplan_an"})
     mitte.refresh_from_db()
     assert mitte.dienstplan_sichtbar
     # Jetzt sichtbar und erreichbar
-    assert "Dienstplan der Ausgabe" in tablet.get(reverse("core:start")).content.decode()
+    assert "Dienstplan der Verteilung" in tablet.get(reverse("core:start")).content.decode()
     assert tablet.get(plan).status_code == 200
     # Und wieder ausschaltbar
     admin_client.post(reverse("konten:stelle", args=[mitte.pk]), {"aktion": "dienstplan_aus"})

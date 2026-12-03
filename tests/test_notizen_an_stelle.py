@@ -35,7 +35,7 @@ def haushalt(nummer, stelle):
 
 @pytest.fixture
 def ausgabe(mitte, benutzer_mit_rolle, anmelden):
-    konto = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     konto.ausgabestellen.set([mitte])
     return anmelden(Client(), konto)
 
@@ -234,11 +234,11 @@ def test_ausweise_auswahl_nur_mit_recht_und_eigene_stelle(
     haushalt("801", nord)
     haushalt("802", mitte)
     url = reverse("kunden:ausweise_auswahl")
-    konto = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     konto.ausgabestellen.set([mitte])
     anmelden(client, konto)
     assert client.post(url, {"nummer": ["801"]}).status_code == 403
-    recht_geben(rollen.AUSGABE, "kunden.ausweis")
+    recht_geben(rollen.AUSGABESTELLE, "kunden.ausweis")
     antwort = client.post(url, {"nummer": ["801"]})  # fremde Ausgabestelle
     assert antwort.status_code == 302 and antwort.url == reverse("kunden:verlaengern")
     assert client.post(url, {"nummer": ["801", "802"]})["Content-Type"] == "application/pdf"

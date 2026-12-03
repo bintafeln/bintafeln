@@ -28,5 +28,5 @@ def test_nur_admins_sehen_version(datei, client, admin_client, benutzer_mit_roll
     datei.write_text("2026.10.3")
     assert "Version 2026.10.3" in admin_client.get(reverse("core:start")).content.decode()
     admin_client.logout()
-    anmelden(client, benutzer_mit_rolle("kim", "Ausgabe"))
+    anmelden(client, benutzer_mit_rolle("kim", "Ausgabestelle"))
     assert "Version 2026" not in client.get(reverse("core:start")).content.decode()

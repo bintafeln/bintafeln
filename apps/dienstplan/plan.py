@@ -154,8 +154,8 @@ def eingesetzt(datum: dt.date, ausser=None) -> set[int]:
 
 
 def einteilbare_rollen() -> list[str]:
-    """Rollen, deren Konten im Dienstplan einteilbar sind (ADR 0097); leer = Ausgabe."""
-    return DienstplanEinstellungen.laden().rollen or [rollen.AUSGABE]
+    """Rollen, deren Konten im Dienstplan einteilbar sind (ADR 0097); leer = Verteilung."""
+    return DienstplanEinstellungen.laden().rollen or [rollen.VERTEILUNG]
 
 
 def einteilbare():
@@ -263,7 +263,8 @@ def _benachrichtigen(ausfall: Ausfall, adresse: str) -> None:
                                 + dienste + link)  # fmt: skip
     if not an:
         return
-    text = (f"{ausfall.helfer} fällt in der Ausgabe aus: {zeit} ({ausfall.get_grund_display()}).\n"
+    grund = ausfall.get_grund_display()
+    text = (f"{ausfall.helfer} fällt in der Verteilung aus: {zeit} ({grund}).\n"
             + (f"Anmerkung: {ausfall.anmerkung}\n" if ausfall.anmerkung else "")
             + f"Eingetragen von: {ausfall.eingetragen_von}\n\n" + dienste + link)  # fmt: skip
     from apps.core import benachrichtigung

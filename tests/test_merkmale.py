@@ -111,7 +111,7 @@ def test_einlass_zeigt_nur_ja_und_art9_nur_mit_recht(
     assert '<span class="merkmal">Blind</span>' not in seite  # „nein“ wird nicht gezeigt
     assert Zugriff.objects.get(benutzername="chefin").besondere_kategorie
 
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     seite = client.get(EMPFANG, {"nummer": "00042"}).content.decode()
     assert "Vegetarier" in seite and "Schwerbehindert" not in seite  # Art. 9 ohne Recht
     assert not Zugriff.objects.get(benutzername="anton").besondere_kategorie
@@ -131,7 +131,7 @@ def test_einlass_rollstuhl_symbol_bei_schwerbehindert(
     seite = admin_client.get(EMPFANG, {"nummer": "00042"}).content.decode()
     assert 'class="rollstuhl"' in seite and "♿" in seite
 
-    anton = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     assert merkmale.rollstuhl_einlass(haushalt, anton) is False  # ohne Art.-9-Recht kein Symbol
     anmelden(client, anton)
     assert "♿" not in client.get(EMPFANG, {"nummer": "00042"}).content.decode()

@@ -20,8 +20,8 @@ def _zeit(tag: dt.date, uhr: str) -> dt.datetime:
 
 
 def _kim(benutzer_mit_rolle):
-    """Erfundene Festangestellte „Kim Probe“ mit der Rolle Ausgabe."""
-    kim = benutzer_mit_rolle("kim", rollen.AUSGABE)
+    """Erfundene Festangestellte „Kim Probe“ mit der Rolle Ausgabestelle."""
+    kim = benutzer_mit_rolle("kim", rollen.AUSGABESTELLE)
     kim.first_name, kim.last_name, kim.beschaeftigung = "Kim", "Probe", "fest"
     kim.save()
     return kim
@@ -78,7 +78,7 @@ def test_hilfe_bild_rollen(angemeldet, admin, muster):
     aufnehmen(seite, "rollen-liste", karte,
               Marke(seite.get_by_role("link", name="Neue Rolle"), nummer=1, von="links",
                     laenge=40),
-              Marke(karte.get_by_role("link", name="Ausgabe", exact=True), nummer=2,
+              Marke(karte.get_by_role("link", name="Verteilung", exact=True), nummer=2,
                     von="links", laenge=40))  # fmt: skip
 
     seite.get_by_role("link", name="Neue Rolle").click()
@@ -118,7 +118,7 @@ def test_hilfe_bild_mitarbeitende(angemeldet, admin, muster, benutzer_mit_rolle)
     seite.fill("#id_first_name", "Jonas")
     seite.fill("#id_last_name", "Probe")
     seite.get_by_label("Ausgabestelle Nord").check()
-    seite.get_by_label("Ausgabe", exact=True).check()
+    seite.get_by_label("Verteilung", exact=True).check()
     ausgabestellen = seite.locator("#id_ausgabestellen").locator("xpath=..")
     rollenwahl = seite.locator("#id_rollen").locator("xpath=..")
     aufnehmen(seite, "mitarbeitende-neu", seite.locator("section.karte").first,

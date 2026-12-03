@@ -252,10 +252,10 @@ def test_anderer_tag_ueber_die_adresse(fahrer):
 
 def test_buero_legt_kurzfristige_tour_an_und_schickt_sie(buero, django_user_model, mail_an):
     anna = person(django_user_model, "Anna")
-    fest = person(django_user_model, "Vera", rolle="Ausgabe")
+    fest = person(django_user_model, "Vera", rolle="Verteilung")
     fest.konto.beschaeftigung = "fest"
     fest.konto.save()
-    person(django_user_model, "Nils", rolle="Ausgabe")  # weder Fahrdienst noch angestellt
+    person(django_user_model, "Nils", rolle="Verteilung")  # weder Fahrdienst noch angestellt
     seite = buero.get(reverse("touren:tour_neu") + "?kurz").content.decode()
     assert "Anna Probe" in seite and "Vera Probe" in seite and "Nils Probe" not in seite
     antwort = buero.post(reverse("touren:tour_neu") + "?kurz", {

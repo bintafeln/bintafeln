@@ -108,9 +108,9 @@ def test_rechte_und_menue(client, benutzer_mit_rolle, anmelden, recht_geben):
 
     from apps.core.menue import menue
 
-    wer = benutzer_mit_rolle("abends", rollen.AUSGABE)
+    wer = benutzer_mit_rolle("abends", rollen.AUSGABESTELLE)
     anmelden(client, wer)
-    recht_geben(rollen.AUSGABE, "gebaeude.fenster")  # nur die Fenster: keine Batterien
+    recht_geben(rollen.AUSGABESTELLE, "gebaeude.fenster")  # nur die Fenster: keine Batterien
     assert client.get(SEITE).status_code == 403
 
     def eintraege():
@@ -120,6 +120,6 @@ def test_rechte_und_menue(client, benutzer_mit_rolle, anmelden, recht_geben):
                 for e in b["eintraege"]]  # fmt: skip
 
     assert eintraege() == ["Heizung, Fenster, Licht"]
-    recht_geben(rollen.AUSGABE, "gebaeude.sehen")
+    recht_geben(rollen.AUSGABESTELLE, "gebaeude.sehen")
     assert client.get(SEITE).status_code == 200
     assert eintraege() == ["Heizung, Fenster, Licht", "Batterien"]

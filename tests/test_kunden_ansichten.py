@@ -116,7 +116,7 @@ def test_kiosk_hat_keinen_zugriff(als, bestand):
 
 
 def test_ausgabe_sieht_liste_aber_nicht_import(als, bestand):
-    client = als(rollen.AUSGABE)
+    client = als(rollen.AUSGABESTELLE)
     start = client.get("/").content.decode()
     # nur einmal im Menü: als Kundenliste der Ausgabestelle, nicht noch unter „Kunden“
     assert "Kundenliste</a>" in start and "Kunden einsehen" not in start
@@ -125,7 +125,7 @@ def test_ausgabe_sieht_liste_aber_nicht_import(als, bestand):
     assert "Neuen Stand importieren" not in inhalt
 
 
-@pytest.mark.parametrize("rolle", [rollen.BUERO, rollen.AUSGABE])
+@pytest.mark.parametrize("rolle", [rollen.BUERO, rollen.AUSGABESTELLE])
 def test_zugriffsprotokoll_nur_admin(als, rolle):
     assert als(rolle).get(ZUGRIFFE).status_code == 403
 
@@ -167,7 +167,7 @@ def test_merkmal_filter_sichtbar_fuer_admin(admin_client, bestand):
 
 
 def test_merkmal_filter_nur_mit_art9_recht(als, bestand):
-    c = als(rollen.AUSGABE)  # ohne das Recht „Angaben der besonderen Kategorie“
+    c = als(rollen.AUSGABESTELLE)  # ohne das Recht „Angaben der besonderen Kategorie“
     assert 'name="merkmal"' not in c.get(LISTE).content.decode()
     ohne = {h.kundennummer for h in c.get(LISTE).context["seite"]}
     mit = {h.kundennummer for h in c.get(LISTE, {"merkmal": "schwerbehindert"}).context["seite"]}
@@ -252,8 +252,8 @@ def test_buero_sieht_alles_und_zugriff_wird_protokolliert(als, bestand):
 
 
 def test_ausgabe_sieht_nur_das_noetige(als, bestand, recht_nehmen):
-    recht_nehmen(rollen.AUSGABE, "einlass.nutzen")  # sonst geht es gleich zum Einlass
-    client = als(rollen.AUSGABE)
+    recht_nehmen(rollen.AUSGABESTELLE, "einlass.nutzen")  # sonst geht es gleich zum Einlass
+    client = als(rollen.AUSGABESTELLE)
     inhalt = client.get(detail("1001")).content.decode()
     for text in (
         "Musterweg 1",
@@ -274,9 +274,9 @@ def test_ausgabe_sieht_nur_das_noetige(als, bestand, recht_nehmen):
 
 
 def test_ausgabe_mit_freigabe_fuer_besondere_kategorie(als, bestand, recht_geben, recht_nehmen):
-    recht_geben(rollen.AUSGABE, "kunden.besondere_kategorie")
-    recht_nehmen(rollen.AUSGABE, "einlass.nutzen")
-    inhalt = als(rollen.AUSGABE).get(detail("1001")).content.decode()
+    recht_geben(rollen.AUSGABESTELLE, "kunden.besondere_kategorie")
+    recht_nehmen(rollen.AUSGABESTELLE, "einlass.nutzen")
+    inhalt = als(rollen.AUSGABESTELLE).get(detail("1001")).content.decode()
     assert "Schwerbehindert: ja" in inhalt
     assert Zugriff.objects.get().besondere_kategorie is True
 
@@ -284,7 +284,7 @@ def test_ausgabe_mit_freigabe_fuer_besondere_kategorie(als, bestand, recht_geben
 def test_ausgabestelle_geht_gleich_zum_einlass(als, bestand, admin, anmelden):
     from django.test import Client
 
-    ausgabe = als(rollen.AUSGABE)
+    ausgabe = als(rollen.AUSGABESTELLE)
     antwort = ausgabe.get(detail("1001"))
     assert antwort.url == "/ausgabe/?nummer=1001"
     # Der Link „Alle Angaben zum Haushalt“ am Einlass führte nur im Kreis: nicht anzeigen

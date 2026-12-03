@@ -43,7 +43,7 @@ MODUL = Modul(
         ("abrechnung.pruefen", "Abrechnungen aller Ausgabestellen prüfen",
          "Bestätigen, zurückgeben, Quittungen herunterladen und Einstellungen der Abrechnung."),
     ),
-    vorgaben={"Ausgabe": ("abrechnung.fuehren",),
+    vorgaben={"Ausgabestelle": ("abrechnung.fuehren",),
               "Büro": ("abrechnung.fuehren", "abrechnung.pruefen")},
     kapitel=(("abrechnung", "Abrechnung der Ausgabestellen",
               ("abrechnung.fuehren", "abrechnung.pruefen")),),

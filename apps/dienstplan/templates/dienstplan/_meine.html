@@ -1,7 +1,7 @@
-{# Abschnitt „Ausgabe“ auf der Seite „Meine Einsätze“ (Modul.meine_einsaetze) #}
+{# Abschnitt „Verteilung“ auf der Seite „Meine Einsätze“ (Modul.meine_einsaetze) #}
 <section class="karte" id="einsaetze-ausgabe">
   <div class="fd-kopf">
-    <h2>Ausgabe</h2>
+    <h2>Verteilung</h2>
     {% if darf_melden or planen %}<a class="knopf" href="{% url 'dienstplan:ausfall' %}">Ich kann nicht – Ausfall melden</a>{% endif %}
   </div>
   {% if not ich %}<p>Sie sind noch nicht als Helfer im Dienstplan eingetragen.</p>{% else %}

@@ -113,7 +113,7 @@ def test_auskunft_kunde_ohne_besondere_kategorie(admin_client, pdf_text, haushal
 
 def test_auskunft_und_ausweis_nicht_fuer_ausgabe(client, admin, benutzer_mit_rolle, anmelden,
                                                  haushalt):  # fmt: skip
-    anmelden(client, benutzer_mit_rolle("kim", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("kim", rollen.AUSGABESTELLE))
     assert client.get(reverse("kunden:auskunft", args=["T-4711"])).status_code == 403
     assert client.get(reverse("kunden:ausweis", args=["T-4711"])).status_code == 403
     seite = client.get(reverse("kunden:haushalt", args=["T-4711"])).content.decode()
@@ -190,7 +190,7 @@ def test_kassenbericht_monat_jahr(admin_client, pdf_text, haushalt, ansicht, wer
 
 def test_kassenabschluss_ausgabe_ohne_einzelbuchungen(client, admin, benutzer_mit_rolle, anmelden,
                                                       pdf_text, haushalt):  # fmt: skip
-    anmelden(client, benutzer_mit_rolle("kim", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("kim", rollen.AUSGABESTELLE))
     inhalt = pdf_text(
         client.get(reverse("ausgabe:kasse"), {"datum": "2026-10-19", "format": "pdf"})
     )

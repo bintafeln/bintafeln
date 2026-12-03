@@ -22,7 +22,7 @@ def stellen(admin, benutzer_mit_rolle, anmelden):
     mitte = Ausgabestelle.objects.create(name="Mitte")
     nord = Ausgabestelle.objects.create(name="Nord")
     Ausgabestelle.objects.create(name="Alt", aktiv=False)
-    anton = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     anton.ausgabestellen.set([mitte])
     return anmelden(Client(), anton), mitte, nord
 

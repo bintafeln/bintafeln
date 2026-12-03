@@ -53,7 +53,7 @@ def test_ohne_kommende_kein_link_und_leeres_pdf(admin_client, pdf_text):
 def test_konto_einer_ausgabestelle_sieht_nur_die_eigene(client, anmelden, benutzer_mit_rolle,
                                                          admin_user, zeiten, pdf_text):  # fmt: skip
     mitte, _ = zeiten
-    konto = benutzer_mit_rolle("stelle-mitte", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("stelle-mitte", rollen.AUSGABESTELLE)
     konto.stelle = mitte
     konto.save()
     anmelden(client, konto)

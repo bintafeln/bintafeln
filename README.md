@@ -88,8 +88,8 @@ erfundenen Haushalten; wie man eine eigene einrichtet, steht in
   Danach ist die Seite gesperrt.
 - **Rollen und Rechte:** Rollen sind frei anlegbar und löschbar; jede Rolle bekommt einzeln
   ausgewählte Rechte (rund 45, z. B. „Kundenliste“, „Anschrift sehen“, „Abholungen buchen“,
-  „Dokumente hochladen“). Mitgeliefert: Admin, Büro, Ausgabe, Kiosk, Fahrer, Beifahrer,
-  Personal (siehe „Rollen und Rechte“ unten). Konten bekommen ihre Rollen unter
+  „Dokumente hochladen“). Mitgeliefert: Admin, Büro, Ausgabestelle,
+  Verteilung, Kiosk, Fahrer, Beifahrer, Personal (siehe „Rollen und Rechte“ unten). Konten bekommen ihre Rollen unter
   „Mitarbeitende“.
 - **Tafel-Einstellungen:** Name, Logo, Farbe (voreingestellt Tafel-Orange) und Anschrift der
   Tafel – in der Datenbank, nicht im Code. Dazu ein **Hintergrundbild** für die Anmeldeseite
@@ -437,7 +437,7 @@ Druck nehmen die angehakten Zeilen, ohne Haken alle (`{% auswahl_formular %}`,
 
 **Konten der Ausgabestellen** (ADR 0059): Für Einlass-Tablets, die wechselnde Personen bedienen,
 bekommt jede Ausgabestelle unter „Einstellungen → Ausgabe → Ausgabestellen-Konten“ ein eigenes Konto. Anmeldung mit
-dem **Namen der Ausgabestelle** und Passwort, ohne Zwei-Faktor; Rolle Ausgabe, nur Kunden dieser
+dem **Namen der Ausgabestelle** und Passwort, ohne Zwei-Faktor; Rolle Ausgabestelle, nur Kunden dieser
 Ausgabestelle; Abmeldung nach 30 Minuten ohne Eingabe. Nach 5 falschen Passwörtern ist die
 Anmeldung eines Kontos 15 Minuten gesperrt (gilt für alle Konten). Zwei-Faktor sehen diese
 Konten nur, wenn unter „Einstellungen → Systemsteuerung → Anmeldung und Zwei-Faktor“ freigeschaltet
@@ -761,7 +761,7 @@ Dokumente, Historie.
   Kundengruppen. „In Google Maps öffnen“ zeigt den Weg; die eingebettete Karte lädt erst nach
   Klick auf „Karte anzeigen“, vorher gehen keine Daten an Google. Pflegen mit dem Recht
   „Kundengruppen, Ausgabestellen …“ („Bearbeiten“ auf der Seite).
-- **Notizen:** Ausgabe, Büro und Admin schreiben Notizen zum Haushalt, auf der Haushaltsseite
+- **Notizen:** Ausgabestelle, Büro und Admin schreiben Notizen zum Haushalt, auf der Haushaltsseite
   oder direkt am Einlass. **Notiz-Vorlagen** („Einstellungen → Kunden → Notiz-Vorlagen“, Admin) erscheinen abgesetzt unter den Notizen als umrandete „+“-Knöpfe (deutlich anders als Notizen): ein Klick speichert den Text als Notiz. Jede
   Notiz lässt sich einzeln löschen: Büro und Admin jede, die Ausgabe ihre eigenen (auch an
   späteren Tagen), nie die anderer. Notizen hängen an der Kundennummer und
@@ -975,7 +975,7 @@ Menschen können sich online anmelden oder ihre Berechtigung verlängern (ADR 00
 
 ## Einlass
 
-„Einlass“ im Menü (Admin, Büro, Ausgabe):
+„Einlass“ im Menü (Admin, Büro, Ausgabestelle):
 
 1. Oben im linken Menü die **Ausgabestelle** wählen, an der man arbeitet. Die Wahl steht am
    Benutzer und gilt auch nach dem Abmelden, bis man eine andere wählt; Einlass, „Nachricht an
@@ -1091,7 +1091,7 @@ Ging am Einlass einmal nichts und die Kunden stehen auf einer Papierliste (ADR 0
   Beitrag, gilt als bar gezahlt), „Angehakte nachtragen“. Einzelne Kunden auch über die Kundennummer.
 - Abholung und Buchung zählen für den gewählten Tag, also in dessen Kasse; die Abholung ist als
   „nachgetragen“ markiert.
-- Recht „Abholungen von heute und gestern nachtragen“ (Ausgabe, Büro): nur heute und gestern, nur
+- Recht „Abholungen von heute und gestern nachtragen“ (Ausgabestelle, Büro): nur heute und gestern, nur
   eigene Ausgabestellen, nicht bei roter Ampel. Recht „… ohne Zeitgrenze und trotz Rot“ (Admin):
   jeder vergangene Tag, auch rote Fälle.
 
@@ -1150,7 +1150,7 @@ kommen direkt aus dem Kundenstamm, ein Download von Listen entfällt.
   heraus. Wer heute schon am Einlass war (Abholung gebucht, z. B. mit Ausnahme vorgezogen),
   verschwindet aus der Warteschlange – auch sofort aus „Bitte eintreten“ (der Platz bleibt bis
   zum nächsten „Weiter“ leer, niemand wird nachgerufen).
-- **Steuern** (Recht „Kunden aufrufen“, Vorgabe Büro und Ausgabe): Menü
+- **Steuern** (Recht „Kunden aufrufen“, Vorgabe Büro und Ausgabestelle): Menü
   „Aufruf ↗“ im Kasten unter dem Menü (öffnet die Handy-Steuerung der Ausgabestelle in einem
   neuen Tab); die ganze Steuerung am PC ist unter „Einstellungen → Monitore → Aufruf, Monitor und Kiosk“
   verlinkt. Weiter, Zurück, Abfrage einer Nummer und „zu spät
@@ -1296,7 +1296,7 @@ Jede Ausgabestelle macht ihre Monatsabrechnung in bintafeln (ADR 0060), Menü �
   **gibt zurück** (mit Grund). Übersicht aller Ausgabestellen je Monat mit Saldo, **Quittungen als
   ZIP** (alle Ausgabestellen fürs Büro; je Abrechnung auch für die Ausgabestelle selbst), jede
   Quittung einzeln zum Herunterladen, jede Abrechnung als **PDF**.
-- Rechte „Abrechnung der eigenen Ausgabestelle führen“ (Vorgabe Ausgabe und Büro, nur für die
+- Rechte „Abrechnung der eigenen Ausgabestelle führen“ (Vorgabe Ausgabestelle und Büro, nur für die
   zugeordneten Ausgabestellen) und „Abrechnungen aller Ausgabestellen prüfen“ (Vorgabe Büro).
   Arten der Ausgaben und Aufbewahrung (Vorgabe 5 Jahre) unter „Einstellungen → Ausgabe →
   Abrechnung“.
@@ -1325,7 +1325,7 @@ Auswahl erscheint wie in der Kundenliste nur, wenn an mindestens zwei Tagen ausg
 - Nur Kunden der eigenen Ausgabestellen; Listen mit Staatsangehörigkeit oder Einkommensart nur
   mit „Stammdaten sehen“, Kontaktdaten und Kontostand nur mit den Rechten dazu.
 - **Eigene Listen** speichern die Einstellungen unter einem Titel (privat oder für alle).
-- Rechte „Listen ansehen, drucken und exportieren“ (Vorgabe Büro und Ausgabe) und „Eigene Listen
+- Rechte „Listen ansehen, drucken und exportieren“ (Vorgabe Büro und Ausgabestelle) und „Eigene Listen
   für alle speichern“ (Büro). Neue Listen sind ein Eintrag in `apps/listen/katalog.py`.
 
 ### Fahrdienst
@@ -1427,13 +1427,13 @@ Maps. Lieferscheine bauen darauf auf.
   E-Mail – jeweils die gerade geänderte Angabe. Ist die Station eine Ausgabestelle der Tafel,
   gleichen sich Ausgabestelle, Station und Adresse ab.
 
-### Dienstplan der Ausgabe
+### Dienstplan der Verteilung
 
 Ersetzt den ausgehängten Papierplan der Ausgabe (ADR 0077), wie der Fahrdienst aufgebaut.
 
 - **Je Ausgabestelle** einzeln zuschaltbar, mit beliebigen Ausgabetagen (z. B. Mo, Mi, Fr), je Tag
   eine **Teamleitung** und „Abmeldungen unter“ (Telefon). Einstellungen unter „Einstellungen →
-  Dienstpläne → Ausgabe: Aufgaben und Besetzung“ (Recht „Dienstplan planen“, Vorgabe Büro).
+  Dienstpläne → Verteilung: Aufgaben und Besetzung“ (Recht „Dienstplan planen“, Vorgabe Büro).
 - **Aufgaben** je Ausgabetag mit Uhrzeit (z. B. Teamleitung 09:00–15:00, Kasse, 4× Obst, Springer),
   „muss besetzt sein“ abschaltbar; „Übernehmen von“ kopiert einen anderen Tag; „Standard-Aufgaben
   anlegen“ füllt alle Ausgabetage ohne Aufgaben mit den Aufgaben des Papierplans (ohne Namen),
@@ -1442,7 +1442,7 @@ Ersetzt den ausgehängten Papierplan der Ausgabe (ADR 0077), wie der Fahrdienst 
   Helfer“ markieren und auf aktiv stellen. Aktive Helfer stehen im Dienstplan und im Fahrdienst zur
   Auswahl; wer ein Konto hat, sieht den Plan und meldet sich selbst ab. Die Einstellungsseite zeigt
   die aktiven Helfer und verlinkt ins Adressbuch.
-- **Plan** „Dienstpläne → Ausgabe → Dienstplan der Ausgabe“: Ausgabestelle, Ausgabetag und Monat wählen; Zeilen Aufgaben,
+- **Plan** „Dienstpläne → Verteilung → Dienstplan der Verteilung“: Ausgabestelle, Ausgabetag und Monat wählen; Zeilen Aufgaben,
   Spalten Termine. Ausfall (krank, Urlaub, Sonstiges, wie lange) selbst oder durch die Teamleitung;
   der Platz steht dann „offen“, Ersatz (nur wer frei ist) oder Gast eintragen.
 - **Benachrichtigung** per E-Mail an die Teamleitung des betroffenen Tages (sonst an alle, die
@@ -1822,7 +1822,7 @@ zeigt sie bildschirmfüllend, „← Zurück“ schließt und lässt die Seite a
 
 ## Kasse
 
-„Kasse“ im Menü (Admin, Büro, Ausgabe) wertet die Kontobuchungen aus:
+„Kasse“ im Menü (Admin, Büro, Ausgabestelle) wertet die Kontobuchungen aus:
 
 - **Tag** (je Ausgabestelle), **Monat** (je Tag) und **Jahr** (je Monat). Jeder Tag, Monat und
   jedes Jahr lässt sich rückwirkend wählen oder mit „früher“/„später“ durchblättern; ein Klick

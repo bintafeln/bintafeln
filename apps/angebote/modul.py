@@ -56,7 +56,7 @@ MODUL = Modul(
          "Am Einlass Personen eines Haushalts für ein Angebot eintragen und wieder austragen."),
     ),
     vorgaben={"Büro": ("angebote.verwalten", "angebote.eintragen"),
-              "Ausgabe": ("angebote.eintragen",)},
+              "Ausgabestelle": ("angebote.eintragen",)},
     kapitel=(("angebote", "Angebote mit Anmeldung",
               ("angebote.verwalten", "angebote.eintragen")),),
     menue=menue,

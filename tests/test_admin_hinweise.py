@@ -15,8 +15,8 @@ def test_spaltenhinweis_nur_mit_einstellungsrecht(admin_client, client, benutzer
     # Admin (hat einstellungen.kundenstamm) sieht den Verweis auf die Einstellungen.
     assert "legt der Admin unter" in admin_client.get(url).content.decode()
     # Ausgabe-Konto mit Kundenliste, aber ohne Einstellungsrecht: kein Verweis (weniger Ballast).
-    b = benutzer_mit_rolle("anna", rollen.AUSGABE)
-    recht_geben(rollen.AUSGABE, "kunden.liste")
+    b = benutzer_mit_rolle("anna", rollen.AUSGABESTELLE)
+    recht_geben(rollen.AUSGABESTELLE, "kunden.liste")
     anmelden(client, b)
     assert "legt der Admin unter" not in client.get(url).content.decode()
 

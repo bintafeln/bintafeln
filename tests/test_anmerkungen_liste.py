@@ -115,10 +115,10 @@ def test_umwandeln_nur_eigene_kunden(admin, anmerkungen, benutzer_mit_rolle, anm
                                      recht_geben):  # fmt: skip
     from apps.kunden.models import Notiz
 
-    anton = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     anton.ausgabestellen.set([anmerkungen["mitte"]])
-    recht_geben(rollen.AUSGABE, "kunden.anmerkungen")
-    recht_geben(rollen.AUSGABE, "kunden.bearbeiten")
+    recht_geben(rollen.AUSGABESTELLE, "kunden.anmerkungen")
+    recht_geben(rollen.AUSGABESTELLE, "kunden.bearbeiten")
     c = anmelden(Client(), anton)
     c.post(UMWANDELN, {"id": [anmerkungen["voraus"].pk, anmerkungen["umzug"].pk]})
     assert [n.text for n in Notiz.objects.all()] == [TEXTE[0]]  # die fremde bleibt Anmerkung
@@ -127,11 +127,11 @@ def test_umwandeln_nur_eigene_kunden(admin, anmerkungen, benutzer_mit_rolle, anm
 
 def test_rechte_und_nur_eigene_kunden(admin, anmerkungen, benutzer_mit_rolle, anmelden,
                                       recht_geben):  # fmt: skip
-    anton = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     anton.ausgabestellen.set([anmerkungen["mitte"]])
     c = anmelden(Client(), anton)
     assert c.get(URL).status_code == 403
-    recht_geben(rollen.AUSGABE, "kunden.anmerkungen")
+    recht_geben(rollen.AUSGABESTELLE, "kunden.anmerkungen")
     c = anmelden(Client(), anton)
     inhalt = c.get(URL).content.decode()
     assert _texte(c.get(URL)) == [TEXTE[0]]  # nur Kunden der eigenen Ausgabestelle
@@ -139,7 +139,7 @@ def test_rechte_und_nur_eigene_kunden(admin, anmerkungen, benutzer_mit_rolle, an
     assert c.post(LOESCHEN, {"id": anmerkungen["voraus"].pk}).status_code == 403
     assert "in Notizen umwandeln" not in inhalt
     assert c.post(UMWANDELN, {"id": anmerkungen["voraus"].pk}).status_code == 403
-    recht_geben(rollen.AUSGABE, "kunden.bearbeiten")
+    recht_geben(rollen.AUSGABESTELLE, "kunden.bearbeiten")
     c = anmelden(Client(), anton)
     c.post(LOESCHEN, {"id": [anmerkungen["voraus"].pk, anmerkungen["umzug"].pk]})
     assert sorted(Bemerkung.objects.values_list("text", flat=True)) == sorted(TEXTE[1:])

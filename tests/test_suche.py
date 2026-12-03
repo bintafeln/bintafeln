@@ -85,7 +85,7 @@ def test_kuerzel(admin, daten):
 
 def test_rechte_und_ausgabestelle(client, benutzer_mit_rolle, anmelden, daten):
     mitte, _ = daten
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     b.ausgabestellen.set([mitte])
     anmelden(client, b)
     e = suche.suchen(b, "mül")
@@ -124,10 +124,10 @@ def test_notizen_und_anmerkungen_ab_einem_zeichen(admin, admin_client, daten):
 def test_nur_einlass_fuehrt_zum_einlass(client, benutzer_mit_rolle, daten):
     from apps.konten.models import Rolle
 
-    rolle = Rolle.objects.get(gruppe__name=rollen.AUSGABE)
+    rolle = Rolle.objects.get(gruppe__name=rollen.AUSGABESTELLE)
     rolle.rechte = ["einlass.nutzen"]
     rolle.save()
-    b = benutzer_mit_rolle("emil", rollen.AUSGABE)
+    b = benutzer_mit_rolle("emil", rollen.AUSGABESTELLE)
     treffer = suche.suchen(b, "mül").gruppen[0].treffer[0]
     assert treffer.url == f"{reverse('ausgabe:empfang')}?nummer=1001"
 
@@ -177,7 +177,7 @@ def test_programm_und_handbuch_ohne_kuerzel(admin_client, admin, daten):
 
 
 def test_programm_nur_mit_rechten(admin, client, benutzer_mit_rolle, anmelden, daten):
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     e = client.get(reverse("core:suche"), {"q": "p rollen"}).context["e"]
     assert e.gruppen == []  # „Rollen und Rechte“ sieht nur, wer das Recht hat
 
@@ -274,7 +274,7 @@ def test_enter_mit_kundennummer_geht_direkt_zum_kunden(admin_client, client, ben
     assert admin_client.get(URL, {"q": "k 100"}).status_code == 200
     assert admin_client.get(URL, {"q": "n 1001"}).status_code == 200
     mitte, _ = daten
-    b = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     b.ausgabestellen.set([mitte])
     anmelden(client, b)
     assert client.get(URL, {"q": "k 2002"}).status_code == 200  # Nord: nicht seine
@@ -303,7 +303,7 @@ def test_seiten_hinter_einem_knopf_werden_gefunden(admin_client, admin, client, 
             continue  # Modulseiten prüft der Test des Moduls
         assert admin_client.get(url).status_code == 200, u.url_name
     # Ohne das Recht: kein Treffer, und die Seite selbst ist gesperrt
-    helfer = benutzer_mit_rolle("helferin", rollen.AUSGABE)
+    helfer = benutzer_mit_rolle("helferin", rollen.AUSGABESTELLE)
     anmelden(client, helfer)
     assert "Online-Zugänge freigeben" not in titel(helfer, "online-zug")
     rechte = rollen.rechte_von(helfer)

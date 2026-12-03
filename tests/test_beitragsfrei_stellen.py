@@ -106,9 +106,9 @@ def test_formular_und_liste(admin_client, welt):
 def test_einlass_zeigt_beitragsfrei_nur_an_der_stelle(admin, welt, benutzer_mit_rolle, anmelden):
     mitte, nord, in_mitte, in_nord = welt
     _zeitraum(timezone.localdate(), mitte)
-    anton = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    anton = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     anton.ausgabestellen.set([mitte])
-    berta = benutzer_mit_rolle("berta", rollen.AUSGABE)
+    berta = benutzer_mit_rolle("berta", rollen.AUSGABESTELLE)
     berta.ausgabestellen.set([nord])
     url = reverse("ausgabe:empfang")
     in_der_mitte = anmelden(Client(), anton).get(url, {"nummer": "42"}, **HX).content.decode()

@@ -20,7 +20,7 @@ def test_katalog_eindeutig_und_vorgaben_gueltig():
     for name, liste in rechte.VORGABEN.items():
         assert set(liste) <= rechte.ALLE, name
     assert set(rolle("Büro").rechte) == set(rechte.VORGABEN["Büro"])
-    assert set(rolle("Ausgabe").rechte) == set(rechte.VORGABEN["Ausgabe"])
+    assert set(rolle("Ausgabestelle").rechte) == set(rechte.VORGABEN["Ausgabestelle"])
 
 
 def test_rolle_aufnahme_mitgeliefert():
@@ -50,7 +50,7 @@ def test_rechte_von(admin, benutzer_mit_rolle):
     assert rollen.rechte_von(admin) == rechte.ALLE
     nur_admin_gruppe = benutzer_mit_rolle("ada", rollen.ADMIN)
     assert rollen.rechte_von(nur_admin_gruppe) == rechte.ALLE
-    zwei = benutzer_mit_rolle("zwei", rollen.AUSGABE, rollen.PERSONAL)
+    zwei = benutzer_mit_rolle("zwei", rollen.AUSGABESTELLE, rollen.PERSONAL)
     assert "personal.sehen" in rollen.rechte_von(zwei) and "einlass.nutzen" in rollen.rechte_von(
         zwei
     )
@@ -148,8 +148,9 @@ def test_nicht_vergebbare_rolle_bleibt_beim_bearbeiten(benutzer_mit_rolle, recht
     recht_geben(rollen.BUERO, "mitarbeitende.verwalten")
     berta = benutzer_mit_rolle("berta", rollen.BUERO)
     paula = benutzer_mit_rolle("paula", rollen.PERSONAL, rollen.KIOSK)
-    verwaltung.bearbeiten(berta, paula, [rollen.AUSGABE])
-    assert set(paula.groups.values_list("name", flat=True)) == {rollen.PERSONAL, rollen.AUSGABE}
+    verwaltung.bearbeiten(berta, paula, [rollen.AUSGABESTELLE])
+    namen = set(paula.groups.values_list("name", flat=True))
+    assert namen == {rollen.PERSONAL, rollen.AUSGABESTELLE}
 
 
 def test_pflichten_aus_der_rolle(benutzer_mit_rolle):
@@ -260,7 +261,7 @@ def test_wer_darf_was_nur_mit_recht_und_ohne_ausgeschaltete_module(client, anmel
 
     from apps.konten import views_rollen
 
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     assert client.get(reverse("konten:wer_darf")).status_code == 403
     codes = {z["recht"].code for b in views_rollen.wer_darf_was() for z in b["zeilen"]}
     assert "bank.umsaetze" not in codes  # das Modul ist nicht eingeschaltet

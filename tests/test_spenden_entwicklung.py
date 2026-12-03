@@ -97,7 +97,7 @@ def test_seite_csv_und_rechte(daten, admin_client, admin, benutzer_mit_rolle, an
     csv = admin_client.get(url, {"jahr": 2025, "csv": "hoehe"})
     assert csv["Content-Disposition"].endswith('spendenentwicklung-hoehe-2025.csv"')
     assert "über 500 €;1;750,00 €" in csv.content.decode("utf-8-sig")
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     assert client.get(url).status_code == 403
 
 

@@ -43,7 +43,7 @@ def buero_client(client, admin, benutzer_mit_rolle, anmelden):
     return anmelden(client, benutzer_mit_rolle("buero", rollen.BUERO))
 
 
-@pytest.mark.parametrize("rolle", [rollen.AUSGABE, rollen.KIOSK])
+@pytest.mark.parametrize("rolle", [rollen.AUSGABESTELLE, rollen.KIOSK])
 def test_import_nur_admin_und_buero(client, admin, benutzer_mit_rolle, anmelden, rolle):
     anmelden(client, benutzer_mit_rolle("person", rolle))
     assert client.get(IMPORT).status_code == 403

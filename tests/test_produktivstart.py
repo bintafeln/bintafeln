@@ -82,7 +82,7 @@ def test_vorschau_zaehlt(admin):
 
 def test_seite_nur_mit_recht(admin_client, client, benutzer_mit_rolle, anmelden):
     assert admin_client.get(URL).status_code == 200
-    konto = benutzer_mit_rolle("otto", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("otto", rollen.AUSGABESTELLE)
     assert anmelden(client, konto).get(URL).status_code == 403
 
 

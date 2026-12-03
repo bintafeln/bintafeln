@@ -415,7 +415,7 @@ def test_ohne_recht_kein_zugriff(client, admin, benutzer_mit_rolle, anmelden):
     from apps.konten import rollen
 
     _modul_an()  # admin sorgt dafür, dass ein Superuser existiert (keine Einrichtungs-Umleitung)
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     assert client.get(reverse("uebernahme:start")).status_code == 403
 
 

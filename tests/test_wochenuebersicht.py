@@ -211,7 +211,7 @@ def test_reihenfolge_pflegen(modul_an, admin_client, daten):
 
 
 def test_rechte_und_modulschalter(admin, benutzer_mit_rolle, anmelden, daten):
-    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABE))
+    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     url = reverse("wochenuebersicht:uebersicht")
     assert c.get(url).status_code == 404  # Modul aus
     TafelEinstellungen.objects.update(module=["wochenuebersicht"])
@@ -445,7 +445,7 @@ def test_eigene_liste_nur_mit_anmeldung_und_recht(admin, benutzer_mit_rolle, anm
     ohne = Client().get(adresse)
     assert ohne.status_code == 302 and "anmelden" in ohne["Location"]
     assert adresse in ohne["Location"]  # nach dem Anmelden geht es zur Liste
-    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABE))
+    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     assert c.get(adresse).status_code == 403
     b = anmelden(Client(), benutzer_mit_rolle("berta", rollen.BUERO))
     assert b.get(adresse).status_code == 200

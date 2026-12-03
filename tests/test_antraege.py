@@ -1699,7 +1699,7 @@ def test_auskunft_und_export(admin_client, antrag, pdf_text):
 
 
 def test_nur_admin_und_buero(client, admin, benutzer_mit_rolle, anmelden, antrag):
-    anmelden(client, benutzer_mit_rolle("kim", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("kim", rollen.AUSGABESTELLE))
     assert client.get(reverse("antraege:liste")).status_code == 403
     assert "Anträge</a>" not in client.get(reverse("core:start")).content.decode()
     client.logout()
@@ -1713,7 +1713,7 @@ def test_einstellungen_und_texte(admin_client, benutzer_mit_rolle):
     b.email = "berta@example.org"
     b.save()
     # Nur die kleine Gruppe mit Antrags-Zugriff steht zur Benachrichtigung – nicht das ganze Team.
-    aus = benutzer_mit_rolle("anton", rollen.AUSGABE)
+    aus = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
     aus.first_name, aus.last_name, aus.email = "Anton", "Ausgabe", "anton@example.org"
     aus.save()
     url = reverse("antraege:einstellungen")
@@ -1852,7 +1852,7 @@ def test_menue_zeigt_zahl_offener_antraege(admin_client, client, benutzer_mit_ro
         'title="offene Anträge">0</span>'
         in admin_client.get(reverse("core:start")).content.decode()
     )  # die Zahl steht immer da, auch bei 0
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     # Ohne das Recht „Anträge“ gibt es kein Anträge-Abzeichen (andere, leere Abzeichen schon).
     assert "offene Anträge" not in client.get(reverse("core:start")).content.decode()
 

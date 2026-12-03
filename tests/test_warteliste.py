@@ -877,7 +877,7 @@ def test_rechte(modul_an, client, anmelden, benutzer_mit_rolle):
     anmelden(client, benutzer_mit_rolle("berta", rollen.BUERO))
     assert client.get(reverse("warteliste:liste")).status_code == 200
     assert client.get(reverse("warteliste:einstellungen")).status_code == 403
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     assert client.get(reverse("warteliste:liste")).status_code == 403
 
 
@@ -1403,5 +1403,5 @@ def test_kalendereintrag_ohne_ende_und_einzahl(admin_client, modul_an):
 
 def test_kalendereintrag_nur_mit_recht(client, admin, modul_an, benutzer_mit_rolle, anmelden):
     t = termin()
-    c = anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    c = anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     assert c.get(reverse("warteliste:termin_kalender", args=[t.pk])).status_code == 403

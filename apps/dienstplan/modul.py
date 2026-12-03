@@ -6,18 +6,19 @@ from apps.core.module import Aushangseite, Modul
 
 def menue(eintrag):
     return [
-        ("Dienstpläne/Ausgabe", [
-            ("dienstplan.sehen", eintrag("Dienstplan der Ausgabe", "dienstplan:plan", genau=True)),
+        ("Dienstpläne/Verteilung", [
+            ("dienstplan.sehen",
+             eintrag("Dienstplan der Verteilung", "dienstplan:plan", genau=True)),
         ]),
         ("Einstellungen/Dienstpläne", [
-            ("dienstplan.planen", eintrag("Ausgabe: Aufgaben und Besetzung",
+            ("dienstplan.planen", eintrag("Verteilung: Aufgaben und Besetzung",
                                           "dienstplan:einstellungen")),
         ]),
     ]  # fmt: skip
 
 
 def meine_einsaetze(request):
-    """Abschnitt „Ausgabe“ auf „Meine Einsätze“: eigene Dienste der nächsten vier Wochen und
+    """Abschnitt „Verteilung“ auf „Meine Einsätze“: eigene Dienste der nächsten vier Wochen und
     eigene Ausfälle."""
     import datetime as dt
 
@@ -57,7 +58,7 @@ def auskunft_mitarbeiter(benutzer, pdf):
                          or Ausfall.objects.filter(helfer=h).exists()
                          or Ersatz.objects.filter(helfer=h).exists()):  # fmt: skip
         return
-    pdf.ueberschrift("Dienstplan der Ausgabe")
+    pdf.ueberschrift("Dienstplan der Verteilung")
     pdf.absatz(f"Helfer: {h.name}{', Telefon ' + h.telefon if h.telefon else ''}"
                f"{', E-Mail ' + h.email if h.email else ''}.")  # fmt: skip
     feste = Besetzung.objects.filter(helfer=h).select_related("aufgabe__stelle__ausgabestelle")
@@ -150,7 +151,7 @@ MODUL = Modul(
             wann="Sobald sich jemand vor dem Ende des Ausfalls wieder gesund meldet.",
             wahl=Empfaengerwahl(_berechtigte, _VORGABE, fest=False)),
     ),
-    titel="Dienstplan der Ausgabe",
+    titel="Dienstplan der Verteilung",
     beschreibung="Dienstplan je Ausgabestelle und Ausgabetag: Aufgaben, feste Besetzung, Ausfälle "
     "und Ersatz, Teamleitung wird benachrichtigt, PDF zum Aushängen",
     app_label="dienstplan",
@@ -161,8 +162,10 @@ MODUL = Modul(
         ("dienstplan.planen", "Dienstplan planen: Ersatz, Ausfälle, Aufgaben, Besetzung",
          "Bekommt Ausfälle per E-Mail, wenn für den Tag keine Teamleitung eingetragen ist."),
     ),
-    vorgaben={"Büro": ("dienstplan.sehen", "dienstplan.planen"), "Ausgabe": ("dienstplan.sehen",)},
-    kapitel=(("dienstplan", "Dienstplan der Ausgabe", ("dienstplan.sehen", "dienstplan.planen")),),
+    vorgaben={"Büro": ("dienstplan.sehen", "dienstplan.planen"),
+              "Verteilung": ("dienstplan.sehen",), "Ausgabestelle": ("dienstplan.sehen",)},
+    kapitel=(("dienstplan", "Dienstplan der Verteilung",
+              ("dienstplan.sehen", "dienstplan.planen")),),
     menue=menue,
     meine_einsaetze=meine_einsaetze,
     einsaetze_recht="dienstplan.sehen",

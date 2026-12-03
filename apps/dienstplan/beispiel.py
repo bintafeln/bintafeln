@@ -55,9 +55,9 @@ def anlegen(seed: int | None = None) -> dict:
         namen = [(v, n) for v in VORNAMEN for n in NACHNAMEN]
         zufall.shuffle(namen)
         pro_tag = sum(a[3] for a in AUFGABEN)
-        # Einteilbar ist, wer ein Konto mit der Rolle Ausgabe hat (ADR 0097); die erfundenen
+        # Einteilbar ist, wer ein Konto mit der Rolle Verteilung hat (ADR 0097); die erfundenen
         # Helfer bekommen deshalb ein Konto mit dieser Rolle.
-        ausgabe = Group.objects.get_or_create(name=rollen.AUSGABE)[0]
+        ausgabe = Group.objects.get_or_create(name=rollen.VERTEILUNG)[0]
         helfer = []
         for i, (v, n) in enumerate(namen[: pro_tag + 6]):
             konto = get_user_model().objects.create(

@@ -335,6 +335,6 @@ def test_stempel_nur_mit_recht(client, anmelden, vera):
 def test_mein_konto_ohne_recht_keine_kachel(benutzer_mit_rolle, anmelden, client):
     """Wer keine Bestätigungen ausstellt, sieht auf „Mein Konto“ keine Kachel für die
     Unterschrift."""
-    erika = benutzer_mit_rolle("erika", rollen.AUSGABE)
+    erika = benutzer_mit_rolle("erika", rollen.AUSGABESTELLE)
     inhalt = anmelden(client, erika).get(reverse("konten:mein_konto")).content.decode()
     assert "Meine Unterschrift" not in inhalt and "Zugangsdaten WISO MeinVerein" not in inhalt

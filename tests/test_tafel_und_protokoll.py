@@ -40,7 +40,7 @@ def test_anschrift_und_str():
     assert leer.anschrift == "Hauptstr. 1, 12345 Musterstadt"
 
 
-@pytest.mark.parametrize("rolle", [rollen.BUERO, rollen.AUSGABE, rollen.KIOSK])
+@pytest.mark.parametrize("rolle", [rollen.BUERO, rollen.AUSGABESTELLE, rollen.KIOSK])
 def test_nur_admin_darf_einstellungen(client, admin, benutzer_mit_rolle, anmelden, rolle):
     anmelden(client, benutzer_mit_rolle("person", rolle))
     assert client.get(reverse("core:einstellungen")).status_code == 403

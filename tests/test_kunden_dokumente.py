@@ -108,7 +108,7 @@ def test_fehlende_datei_gibt_404(admin_client, h, bescheid):
 
 def test_nur_admin_und_buero(client, admin, benutzer_mit_rolle, anmelden, h, bescheid):
     d = HaushaltDokument.objects.create(kundennummer="3001", art=bescheid, titel="T")
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     seite = client.get(reverse("kunden:haushalt", args=["3001"])).content.decode()
     assert "Dokument hochladen" not in seite
     assert client.get(reverse("kunden:dokument", args=[d.pk])).status_code == 403
@@ -214,7 +214,7 @@ def test_foto_eines_nachweises_am_einlass(client, anmelden, benutzer_mit_rolle, 
     from apps.kunden.models import Notiz
 
     art = Dokumentart.objects.get(bezeichnung="Behindertenausweis")  # aus der Migration
-    anmelden(client, benutzer_mit_rolle("einlass", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("einlass", rollen.AUSGABESTELLE))
     einlass = f"{reverse('ausgabe:empfang')}?nummer=3001"
     seite = client.get(einlass).content.decode()
     assert "Foto aufnehmen" in seite and reverse("kunden:dokument_foto", args=["3001"]) in seite
@@ -252,8 +252,8 @@ def test_foto_eines_nachweises_am_einlass(client, anmelden, benutzer_mit_rolle, 
 def test_foto_nur_mit_recht(client, anmelden, benutzer_mit_rolle, h, admin):
     from apps.konten.models import Rolle
 
-    konto = benutzer_mit_rolle("ohne", rollen.AUSGABE)
-    rolle = Rolle.objects.get(gruppe__name=rollen.AUSGABE)
+    konto = benutzer_mit_rolle("ohne", rollen.AUSGABESTELLE)
+    rolle = Rolle.objects.get(gruppe__name=rollen.AUSGABESTELLE)
     rolle.rechte = [r for r in rolle.rechte if r != "kunden.dokument_foto"]
     rolle.save()
     anmelden(client, konto)

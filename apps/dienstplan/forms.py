@@ -51,7 +51,8 @@ class EinstellungenForm(forms.ModelForm):
     rollen = forms.MultipleChoiceField(
         label="Rollen für den Dienstplan", required=False,
         widget=forms.CheckboxSelectMultiple,
-        help_text="Wer eine dieser Rollen hat, lässt sich im Dienstplan einteilen. Leer = Ausgabe.",
+        help_text="Wer eine dieser Rollen hat, lässt sich im Dienstplan einteilen. "
+        "Leer = Verteilung.",
     )  # fmt: skip
 
     class Meta:

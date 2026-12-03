@@ -63,7 +63,7 @@ MODUL = Modul(
          "Sieht nur Kundennummern, keine Namen."),
         ("einstellungen.aufruf", "Aufruf einstellen: Monitor, Infos, Anzeige-Links", ""),
     ),
-    vorgaben={"Büro": ("aufruf.steuern",), "Ausgabe": ("aufruf.steuern",)},
+    vorgaben={"Büro": ("aufruf.steuern",), "Ausgabestelle": ("aufruf.steuern",)},
     kapitel=(
         ("aufruf", "Aufruf: Kundennummern aufrufen, Monitor und Kiosk",
          ("aufruf.steuern", "einstellungen.aufruf")),

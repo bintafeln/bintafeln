@@ -32,7 +32,7 @@ def test_admin_sieht_alles(admin_client):
 
 
 def test_einlass_sieht_nur_seine_kapitel(client, admin, benutzer_mit_rolle, anmelden):
-    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABE))
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     inhalt = client.get(URL).content.decode()
     for sichtbar in ("erste-schritte", "einlass", "scannen", "ampel", "notizen", "korrigieren"):
         assert f'id="{sichtbar}"' in inhalt, sichtbar

@@ -24,7 +24,7 @@ TAG = dt.date(2026, 10, 20)
 
 @pytest.fixture
 def fest(benutzer_mit_rolle):
-    b = benutzer_mit_rolle("kim", rollen.AUSGABE)
+    b = benutzer_mit_rolle("kim", rollen.AUSGABESTELLE)
     b.beschaeftigung = b.Beschaeftigung.FEST
     b.save()
     return b
@@ -32,7 +32,7 @@ def fest(benutzer_mit_rolle):
 
 @pytest.fixture
 def ehrenamt(benutzer_mit_rolle):
-    return benutzer_mit_rolle("eli", rollen.AUSGABE)
+    return benutzer_mit_rolle("eli", rollen.AUSGABESTELLE)
 
 
 def buchen(benutzer, von, bis=None, tag=TAG):
@@ -105,7 +105,7 @@ def test_konto_der_ausgabestelle_erfasst_keine_arbeitszeit(benutzer_mit_rolle, c
     from apps.kunden.models import Ausgabestelle
 
     einstellen(aktiv=True, ehrenamtliche_stempeln=True)
-    konto = benutzer_mit_rolle("ausgabe-nord", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("ausgabe-nord", rollen.AUSGABESTELLE)
     konto.stelle = Ausgabestelle.objects.create(name="Nord")
     konto.save()
     assert not arbeitszeit.erfasst(konto) and not arbeitszeit.darf_stempeln(konto)
@@ -245,8 +245,8 @@ def test_einstellungen(admin_client, client, anmelden, fest):
 def test_einzelne_ehrenamtliche_auswaehlen(admin_client, benutzer_mit_rolle, ehrenamt, fest):
     """In den Einstellungen wählt man aus, welche Ehrenamtlichen stempeln."""
     url = reverse("personal:arbeitszeit_einstellungen")
-    andere = benutzer_mit_rolle("emil", rollen.AUSGABE)
-    nie = benutzer_mit_rolle("erna", rollen.AUSGABE)
+    andere = benutzer_mit_rolle("emil", rollen.AUSGABESTELLE)
+    nie = benutzer_mit_rolle("erna", rollen.AUSGABESTELLE)
     nie.zeiterfassung = "aus"
     nie.save()
     seite = admin_client.get(url).content.decode()
@@ -267,7 +267,7 @@ def test_einzelne_ehrenamtliche_auswaehlen(admin_client, benutzer_mit_rolle, ehr
     # Konten der Ausgabestellen stehen nicht in der Liste; gleiche Namen bekommen den Benutzernamen
     from apps.kunden.models import Ausgabestelle
 
-    konto = benutzer_mit_rolle("ausgabe-nord", rollen.AUSGABE)
+    konto = benutzer_mit_rolle("ausgabe-nord", rollen.AUSGABESTELLE)
     konto.stelle = Ausgabestelle.objects.create(name="Nord")
     konto.save()
     for b in (ehrenamt, andere):

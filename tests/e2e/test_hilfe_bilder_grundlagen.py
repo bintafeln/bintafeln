@@ -40,8 +40,8 @@ def _animationen_abwarten(seite):
 
 
 def _einlass_konto(benutzer_mit_rolle):
-    """Ein Konto mit der Rolle Ausgabe an der Ausgabestelle Mitte (ohne Rücknahme-Recht)."""
-    b = benutzer_mit_rolle("anna", rollen.AUSGABE)
+    """Ein Konto mit der Rolle Ausgabestelle an der Ausgabestelle Mitte (ohne Rücknahme-Recht)."""
+    b = benutzer_mit_rolle("anna", rollen.AUSGABESTELLE)
     b.first_name, b.last_name = "Anna", "Probe"
     b.gewaehlte_stelle = Ausgabestelle.objects.get(name="Ausgabestelle Mitte")
     b.save()

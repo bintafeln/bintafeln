@@ -260,7 +260,7 @@ def test_monate_waehlbar(gemeldet, admin_client):
 
 def test_einlass_meldet_mit_anliegen(admin, benutzer_mit_rolle, anmelden):
     haushalt("301", (70, None))
-    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABE))
+    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     seite = c.get(reverse("ausgabe:empfang"), {"nummer": "301"}).content.decode()
     assert "Bescheid geprüft – Ausweis verlängern" in seite  # Fenster auch beim eigenen Kunden
     assert "Gehört jetzt zu unserer Ausgabestelle" not in seite  # nicht mehr angeboten
@@ -290,7 +290,7 @@ def test_notiz_knopf_meldet_der_verwaltung(admin, benutzer_mit_rolle, anmelden):
                                 melden="verlaengern")  # fmt: skip
     NotizVorlage.objects.create(text="Bringt Bescheid nächste Woche")
     haushalt("401", (70, None))
-    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABE))
+    c = anmelden(Client(), benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     url = reverse("ausgabe:notiz", args=["401"])
     c.post(url, {"text": "Bescheide geprüft, kann verlängert werden"})
     c.post(url, {"text": "Bescheide geprüft, kann verlängert werden"})  # doppelt: eine Meldung
