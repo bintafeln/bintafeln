@@ -106,6 +106,9 @@ class Modul:
     suchen: Callable | None = None
     # Beitrag zur Startseite unter der Begrüßung: startseite(request) -> HTML (render_to_string)
     startseite: Callable | None = None
+    # Steht auf der Startseite nach den Beiträgen der anderen Module (die Link-Kacheln: Meldungen
+    # wie „Fenster offen“ gehören darüber, nicht darunter)
+    startseite_unten: bool = False
     # Eigene Übernahmen auf der Seite „Daten importieren“: datenimport(request) ->
     # [{"titel", "beschreibung", "url"}]; das Modul prüft selbst die Rechte. So stehen alle
     # Importwege an einer Stelle, statt als eigene Menüpunkte.
@@ -248,7 +251,9 @@ def ausweis_qr(haushalt) -> str:
 def startseite(request) -> list[str]:
     """HTML-Beiträge der eingeschalteten Module für die Startseite (leere fallen weg)."""
     an = eingeschaltet()
-    teile = [m.startseite(request) for m in alle() if m.kennung in an and m.startseite]
+    module = [m for m in alle() if m.kennung in an and m.startseite]
+    module.sort(key=lambda m: m.startseite_unten)  # stabil: sonst die Reihenfolge der Module
+    teile = [m.startseite(request) for m in module]
     return [t for t in teile if t]
 
 

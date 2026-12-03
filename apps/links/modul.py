@@ -40,5 +40,6 @@ MODUL = Modul(
     kapitel=(("links", "Links auf der Startseite", ()),),
     menue=menue,
     startseite=startseite,
+    startseite_unten=True,
     suchen=suchen,
 )  # fmt: skip
