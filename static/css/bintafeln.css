@@ -2547,6 +2547,12 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
 /* Tourenplanung: Stationen links, Routenvorschau rechts (schmal: Karte darüber) */
 .tour-karte-rahmen { border: 1px solid var(--rand); border-radius: var(--radius); padding: .6rem .8rem; margin: 0 0 1rem; background: var(--grund); }
 .tour-karte-rahmen h3 { margin: 0 0 .3rem; font-size: 1.05rem; }
+/* Lieferscheine: je Tag eine Überschrift über den Zeilen */
+.tabelle tr.tag-kopf th { text-align: left; background: var(--flaeche-2); padding-top: .7rem; font-size: 1rem; }
+.tabelle tbody.tag-gruppe + tbody.tag-gruppe tr.tag-kopf th { border-top: 2px solid var(--rand); }
+@media (max-width: 40rem) {
+  .tabelle tr.tag-kopf, .tabelle tr.tag-kopf th { display: block; width: auto; }
+}
 .tour-karte iframe { display: block; width: 100%; height: 22rem; border: 0; border-radius: 6px; margin-bottom: .5rem; }
 @media (min-width: 70rem) {
   .tour-planung { display: grid; grid-template-columns: minmax(0, 3fr) minmax(20rem, 2fr); gap: 1.2rem; align-items: start; }

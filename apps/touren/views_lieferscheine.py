@@ -120,7 +120,9 @@ def pdf(request, pk):
 def liste(request):
     f = {"q": request.GET.get("q", "").strip(), "von": request.GET.get("von", ""),
          "bis": request.GET.get("bis", ""), "stand": request.GET.get("stand", "")}  # fmt: skip
-    scheine = Lieferschein.objects.select_related("station").prefetch_related("positionen")
+    # nach Tagen gruppiert: erst der Tag, darin die neueste Nummer zuerst
+    scheine = (Lieferschein.objects.select_related("station").prefetch_related("positionen")
+               .order_by("-datum", "-nummer"))  # fmt: skip
     if f["q"]:
         q = f["q"]
         scheine = scheine.filter(Q(station_name__icontains=q) | Q(tour_name__icontains=q)
