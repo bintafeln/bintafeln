@@ -38,7 +38,7 @@ def _zeile(html, zweck="Erstattung Porto"):
 def test_offen_zeigt_beide_knoepfe(admin_client, eingang):
     zeile = _zeile(admin_client.get(LISTE, {"stand": "alle"}).content.decode())
     assert reverse("bank:spende", args=[eingang.pk]) in zeile and ">Keine Spende</button>" in zeile
-    assert reverse("bank:umsatz_aendern", args=[eingang.pk]) not in zeile
+    assert reverse("bank:umsatz_aendern", args=[eingang.pk]) in zeile  # „ändern“ hat jede Zeile
 
 
 def test_keine_spende_ohne_knoepfe_nur_aendern(admin_client, eingang):
@@ -71,17 +71,17 @@ def test_zurueck_zu_offen_ueber_die_aendern_seite(admin_client, eingang):
     assert "boese.example" not in html
 
 
-def test_mit_kategorie_und_ausgang_kein_aendern(admin_client, eingang):
+def test_mit_kategorie_und_ausgang_kein_zurueck_zu_offen(admin_client, eingang):
     kat = Kategorie.objects.get_or_create(name="Erstattungen")[0]
     Umsatz.objects.filter(pk=eingang.pk).update(stand="uebergangen", kategorie=kat)
     ausgang = Umsatz.objects.create(schluessel="a1", datum=TAG, betrag=D("-12.00"),
                                     zweck="Abschlag Strom", stand="uebergangen")  # fmt: skip
     html = admin_client.get(LISTE, {"stand": "alle"}).content.decode()
-    assert reverse("bank:umsatz_aendern", args=[eingang.pk]) not in html
-    assert reverse("bank:umsatz_aendern", args=[ausgang.pk]) not in html
+    # „ändern“ gibt es bei jedem Umsatz (dort die Kategorie) – „Doch eine Spende“ aber nicht
     for u in (eingang, ausgang):
+        assert reverse("bank:umsatz_aendern", args=[u.pk]) in html
         seite = admin_client.get(reverse("bank:umsatz_aendern", args=[u.pk])).content.decode()
-        assert "Doch eine Spende" not in seite and "nichts zu ändern" in seite
+        assert "Doch eine Spende" not in seite and "Kategorie speichern" in seite
 
 
 def test_von_hand_gebuchtes_auf_der_buchungsseite(admin_client):
