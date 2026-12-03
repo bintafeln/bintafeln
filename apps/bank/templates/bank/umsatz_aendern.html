@@ -8,13 +8,29 @@
     <tbody>
       <tr><th>Konto</th><td>{{ u.konto.bezeichnung|default:"–" }}</td></tr>
       <tr><th>Datum</th><td>{{ u.datum|date:"d.m.Y" }}</td></tr>
-      <tr><th>Betrag</th><td><strong>{{ u.betrag|floatformat:2 }} €</strong></td></tr>
+      <tr><th>Betrag</th><td><strong{% if u.betrag < 0 %} class="betrag-minus"{% endif %}>{{ u.betrag|floatformat:2 }} €</strong>{% if not u.eingang %} <span class="leise">(Abbuchung)</span>{% endif %}</td></tr>
       <tr><th>Auftraggeber</th><td>{{ u.name|default:"–" }}</td></tr>
       <tr><th>Verwendungszweck</th><td>{{ u.zweck|default:"–" }}</td></tr>
-      <tr><th>Stand</th><td>{{ u.get_stand_display }}</td></tr>
+      <tr><th>Stand</th><td>{% if u.eingang %}{{ u.get_stand_display }}{% if u.stand == "spende" and u.spende_id %} – <a href="{% url 'spenden:bearbeiten' u.spende_id %}">{{ u.spende.adresse.name }}</a>{% endif %}{% else %}Ausgang{% endif %}</td></tr>
     </tbody>
   </table>
   <p class="hinweis">Datum, Betrag und Text kommen von der Bank und lassen sich nicht ändern.</p>
+  {% if kategorie_waehlbar %}
+  <h2 id="kategorie">Kategorie</h2>
+  <form method="post" action="{% url 'bank:kategorie_setzen' u.pk %}" class="aktionsleiste">
+    {% csrf_token %}
+    <input type="hidden" name="zurueck" value="{{ zurueck }}">
+    <select name="kategorie" id="u-kategorie" aria-label="Kategorie">
+      <option value="">– keine –</option>
+      {% for k in kategorien %}<option value="{{ k.pk }}"{% if k.pk == u.kategorie_id %} selected{% endif %}>{{ k.voll }}</option>{% endfor %}
+      {% if u.kategorie and not u.kategorie.aktiv %}<option value="{{ u.kategorie_id }}" selected>{{ u.kategorie.voll }}</option>{% endif %}
+    </select>
+    <button type="submit" class="knopf">Kategorie speichern</button>
+  </form>
+  <p class="hinweis">Die Kategorie gilt gleich für alle weiteren Umsätze mit demselben Namen, die noch keine haben; künftige bekommen sie beim Abruf von selbst.{% if u.eingang %} Ein Eingang mit Kategorie gilt als „keine Spende“.{% endif %}</p>
+  {% elif u.stand == "spende" %}
+  <p>Dieser Eingang ist als Spende übernommen.{% if u.spende_id %} <a href="{% url 'bank:loesen' u.pk %}">Zuordnung ändern</a>{% endif %}</p>
+  {% endif %}
   {% if u.ausgleich and not u.eingang %}
   <h2 id="gegenbuchung">Gegenbuchung</h2>
   <p>bintafeln hat diese Abbuchung als <strong>Gegenbuchung</strong> erkannt: PayPal hat damit eine Zahlung der Tafel vom Bankkonto geholt. Die Ausgabe selbst steht beim PayPal-Konto; hier zählt sie deshalb in keiner Summe. Stimmt das nicht, nehmen Sie es zurück – die Abbuchung zählt dann wieder als Ausgabe.</p>
@@ -23,7 +39,6 @@
     <input type="hidden" name="zurueck" value="{{ zurueck }}">
     <button type="submit" name="stand" value="uebergangen" class="knopf knopf-zweitrangig">Das ist keine Gegenbuchung</button>
   </form>
-  {% elif doch_offen %}{% include "bank/_doch_offen.html" %}
-  {% else %}<p>An diesem Umsatz gibt es hier nichts zu ändern. Die Kategorie wählen Sie in der Liste.</p>{% endif %}
+  {% elif doch_offen %}{% include "bank/_doch_offen.html" %}{% endif %}
 </section>
 {% endblock %}
