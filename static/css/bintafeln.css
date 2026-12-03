@@ -2686,14 +2686,39 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
   background: color-mix(in srgb, var(--stufe) 25%, var(--flaeche)); }
 .batterie-balken > span { display: block; height: 100%; background: var(--stufe); border-radius: .25rem; }
 @media (max-width: 40rem) { .batterien { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* Reihenfolge ändern: Kacheln lassen sich ziehen; Pfeile für Tastatur und genaues Setzen */
-.batterie-griff { display: none; }
-.ordnen .batterie { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-.ordnen .batterie-griff { display: flex; gap: .25rem; grid-column: 1 / -1; justify-content: flex-end; }
-.ordnen .batterie.wird-gezogen { cursor: grabbing; outline: 2px dashed var(--akzent); opacity: .85; }
-.batterie-pfeil { font: inherit; font-size: .8rem; line-height: 1; padding: .15rem .45rem; cursor: pointer;
+/* Seiten des Moduls Gebäude in Abschnitten (ADR 0220): Überschriften über die ganze Breite,
+   Gruppen schmal (ein Drittel), halb oder ganz; am Handy alles untereinander */
+.abschnitte { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .2rem 1rem;
+  align-items: start; }
+.abschnitte > * { grid-column: 1 / -1; min-width: 0; }
+.abschnitte > .breite--halb { grid-column: span 3; }
+.abschnitte > .breite--schmal { grid-column: span 2; }
+@media (max-width: 40rem) { .abschnitte > .breite--halb, .abschnitte > .breite--schmal { grid-column: 1 / -1; } }
+.abschnitt-ueberschrift { font-size: 1.2rem; margin: .9rem 0 .1rem; padding-bottom: .2rem;
+  border-bottom: 2px solid var(--akzent); }
+.abschnitt-gruppe > h3 { font-size: 1rem; margin: .5rem 0 .3rem; }
+.umschalter { display: flex; flex-wrap: wrap; gap: .35rem; margin: .2rem 0 .6rem; }
+/* Seite „… anordnen“ */
+.anordnen > .abschnitt-bearbeiten { border: 1px dashed var(--rand); border-radius: var(--radius);
+  padding: .4rem .5rem; margin: .25rem 0; background: var(--flaeche); }
+.anordnen > .abschnitt-ueberschrift { font-size: 1rem; border-bottom-width: 2px; }
+.abschnitt-leiste { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.abschnitt-titel { flex: 1 1 10rem; min-width: 0; font-weight: 600; }
+.anordnen > .abschnitt-ueberschrift .abschnitt-titel { font-size: 1.1rem; }
+.abschnitt-pfeile { display: inline-flex; gap: .25rem; }
+.anordnen-liste { list-style: none; margin: .4rem 0 0; padding: .25rem; min-height: 2.5rem; display: grid;
+  gap: .3rem; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  background: var(--flaeche-2); border-radius: var(--radius); }
+.anordnen-kachel { display: grid; gap: .2rem; padding: .3rem .45rem; font-size: .85rem; cursor: grab;
+  touch-action: none; user-select: none; -webkit-user-select: none; border: 1px solid var(--rand);
+  border-radius: var(--radius); background: var(--flaeche); }
+.anordnen-kachel.wird-gezogen { cursor: grabbing; outline: 2px dashed var(--akzent); opacity: .85; }
+.anordnen-name { overflow-wrap: anywhere; font-weight: 600; }
+.anordnen-griff { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
+.anordnen-gruppe { font-size: .8rem; max-width: 100%; flex: 1 1 6rem; }
+.anordnen-pfeil { font: inherit; font-size: .8rem; line-height: 1; padding: .2rem .5rem; cursor: pointer;
   border: 1px solid var(--rand); border-radius: var(--radius); background: var(--flaeche); color: var(--text); }
-.batterie-pfeil:focus-visible { outline: 3px solid var(--fokus); }
+.anordnen-pfeil:focus-visible { outline: 3px solid var(--fokus); }
 
 /* --- Nachtmodus (ADR 0164): dunkle Oberfläche, wählbar je Konto unter „Mein Konto“.
    data-nacht am <html> setzt base.html („Dunkel“) oder static/js/darstellung.js („Wie das

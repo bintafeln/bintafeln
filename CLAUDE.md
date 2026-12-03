@@ -673,9 +673,13 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   im Heimnetz wird nichts geöffnet. Regeln nur in `apps/gebaeude/ablauf.py` (`melden()`,
   `schalten()` – nur freigegebene Geräte und nur die Aktionen aus `AKTIONEN`, nie ein frei
   gewählter Dienst); gemeldete Zustände ändern sich laufend und stehen deshalb nicht im Protokoll.
-  Seite „Batterien“ (Art `BATTERIE`, aus der Geräteklasse `battery`): `ablauf.batterien()` – je
-  Raum, Farbe nur über `ablauf.batterie_stand()` (unter 30 / bis 69 / ab 70 %, sonst „unbekannt“);
-  auf der Übersicht stehen Batterien nicht.
+  Seite „Batterien“ (Art `BATTERIE`, aus der Geräteklasse `battery`): `ablauf.batterien()` –
+  angeordnet oder „schwächste zuerst“, Farbe nur über `ablauf.batterie_stand()` (unter 30 / bis 69 /
+  ab 70 %, sonst „unbekannt“); auf der Übersicht stehen Batterien nicht.
+  Seiten anordnen (ADR 0220): `Abschnitt` (Überschrift/Gruppe, Breite) je Seite, `Geraet.abschnitt`;
+  nur über `ablauf.aufbau()`/`anordnen_beginnen()`/`anordnung_speichern()`, ohne Abschnitte je Raum
+  eine Gruppe; Seite „… anordnen“ mit `static/js/gebaeude_anordnen.js`. Neue Seiten des Moduls
+  bekommen einen Eintrag in `Abschnitt.Seite` und `ablauf.seiten_geraete()`.
   Batteriewarnung (ADR 0219): Grenze und Ruhe in `GebaeudeEinstellungen.warnen_unter`/`erinnern_nach`;
   `ablauf.batterien_pruefen()` nach jeder Meldung (`Geraet.batterie_tief_seit`, wieder darüber →
   vergessen samt Ruhe), Warnungen „tief“/„stumm“ nur über `ablauf.batterie_warnungen()`, „Gelesen“

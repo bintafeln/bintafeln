@@ -16,6 +16,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.gebaeude.models import (
+    Abschnitt,
     Auftrag,
     BatteriePush,
     BatterieRuhe,
@@ -233,20 +234,127 @@ def batterie_stand(zustand) -> tuple[int | None, str]:
     return prozent, stufe
 
 
-def batterien() -> list[tuple[str, list[Geraet]]]:
-    """Die Batterien für die Seite: je Raum eine Gruppe (ohne Raum am Ende), darin nach
-    Reihenfolge und Name. Welche Batterien es gibt, bestimmt allein, was Home Assistant meldet
-    und was die Tafel zum Zeigen angehakt hat."""
-    gruppen: dict[str, list[Geraet]] = {}
+def _batterie_werte(g: Geraet, grenze: int) -> Geraet:
+    g.prozent, g.stufe = batterie_stand(g.zustand)
+    if _tief(g.prozent, grenze):
+        g.stufe = "kritisch"
+    return g
+
+
+def batterien(schwaechste_zuerst: bool = False) -> list[Block]:
+    """Die Batterien für die Seite, angeordnet wie eingerichtet (``aufbau()``). Mit
+    ``schwaechste_zuerst`` eine einzige Liste, die schwächste oben – ohne Wert ganz oben, denn
+    eine Batterie, die nichts mehr meldet, ist vielleicht schon leer."""
     grenze = GebaeudeEinstellungen.laden().warnen_unter
-    geraete = sichtbare().filter(art=Geraet.Art.BATTERIE)
-    for g in sorted(geraete, key=lambda g: (not g.raum, g.raum.lower(), g.reihenfolge,
-                                            g.name.lower(), g.pk)):  # fmt: skip
-        g.prozent, g.stufe = batterie_stand(g.zustand)
-        if _tief(g.prozent, grenze):
-            g.stufe = "kritisch"
-        gruppen.setdefault(g.raum or "Ohne Raum", []).append(g)
-    return list(gruppen.items())
+    geraete = [_batterie_werte(g, grenze) for g in seiten_geraete(Abschnitt.Seite.BATTERIEN)]
+    if schwaechste_zuerst:
+        geraete.sort(key=lambda g: (g.prozent is not None, g.prozent or 0, g.name.lower()))
+        return [Block(Abschnitt.Art.GRUPPE, "Schwächste zuerst", Abschnitt.Breite.VOLL, geraete)]
+    return aufbau(Abschnitt.Seite.BATTERIEN, geraete)
+
+
+# --- Seiten anordnen: Überschriften und Gruppen (ADR 0220) ----------------------------------
+# Jede Seite des Moduls zeigt ihre Kacheln in Abschnitten: Überschriften (über die ganze Breite)
+# und Gruppen (schmal, halb, ganz) mit Kacheln. Solange die Tafel nichts eingerichtet hat,
+# ist jeder Raum eine Gruppe. Wer zum ersten Mal anordnet, bekommt die Räume als Gruppen.
+
+OHNE_GRUPPE = "Weitere"
+
+
+@dataclass
+class Block:
+    art: str  # Abschnitt.Art
+    titel: str
+    breite: str  # Abschnitt.Breite
+    geraete: list
+    abschnitt: Abschnitt | None = None
+
+    @property
+    def ueberschrift(self) -> bool:
+        return self.art == Abschnitt.Art.UEBERSCHRIFT
+
+
+def seiten_geraete(seite: str) -> list[Geraet]:
+    """Die Geräte, die auf ``seite`` stehen."""
+    arten = {Abschnitt.Seite.BATTERIEN: [Geraet.Art.BATTERIE]}[seite]
+    return list(sichtbare().filter(art__in=arten))
+
+
+def _sortiert(geraete) -> list[Geraet]:
+    return sorted(geraete, key=lambda g: (g.reihenfolge, g.name.lower(), g.pk))
+
+
+def _nach_raeumen(geraete) -> list[Block]:
+    raeume: dict[str, list[Geraet]] = {}
+    for g in sorted(geraete, key=lambda g: (not g.raum, g.raum.lower())):
+        raeume.setdefault(g.raum or "Ohne Raum", []).append(g)
+    return [Block(Abschnitt.Art.GRUPPE, raum, Abschnitt.Breite.VOLL, _sortiert(liste))
+            for raum, liste in raeume.items()]  # fmt: skip
+
+
+def aufbau(seite: str, geraete: list[Geraet]) -> list[Block]:
+    """Die Abschnitte einer Seite mit ihren Geräten. Ohne eingerichtete Abschnitte je Raum eine
+    Gruppe; Geräte ohne Gruppe (z. B. neu gemeldete) am Ende unter „Weitere“."""
+    abschnitte = list(Abschnitt.objects.filter(seite=seite))
+    if not abschnitte:
+        return _nach_raeumen(geraete)
+    je = {a.pk: [] for a in abschnitte}
+    weitere = []
+    for g in geraete:
+        je.get(g.abschnitt_id, weitere).append(g)
+    bloecke = [Block(a.art, a.titel, a.breite, _sortiert(je[a.pk]), a) for a in abschnitte]
+    if weitere:
+        bloecke.append(Block(Abschnitt.Art.GRUPPE, OHNE_GRUPPE, Abschnitt.Breite.VOLL,
+                             _sortiert(weitere)))  # fmt: skip
+    return bloecke
+
+
+@transaction.atomic
+def anordnen_beginnen(seite: str) -> None:
+    """Beim ersten Anordnen werden die Räume zu Gruppen, damit nichts verloren geht."""
+    if Abschnitt.objects.filter(seite=seite).exists():
+        return
+    for stelle, block in enumerate(_nach_raeumen(seiten_geraete(seite)), start=1):
+        a = Abschnitt.objects.create(seite=seite, titel=block.titel, reihenfolge=stelle * 10)
+        Geraet.objects.filter(pk__in=[g.pk for g in block.geraete]).update(abschnitt=a)
+
+
+def abschnitt_neu(seite: str, art: str) -> Abschnitt:
+    """Neue Überschrift oder Gruppe am Ende der Seite."""
+    letzte = Abschnitt.objects.filter(seite=seite).order_by("-reihenfolge").first()
+    titel = "Neue Überschrift" if art == Abschnitt.Art.UEBERSCHRIFT else "Neue Gruppe"
+    stelle = (letzte.reihenfolge if letzte else 0) + 10
+    return Abschnitt.objects.create(seite=seite, art=art, titel=titel, reihenfolge=stelle)
+
+
+@transaction.atomic
+def anordnung_speichern(seite: str, bloecke: list) -> None:
+    """Speichert, was auf der Seite „Anordnen“ zu sehen ist: Reihenfolge, Titel und Breite der
+    Abschnitte und welche Geräte in welcher Gruppe in welcher Folge stehen. ``bloecke``: Liste
+    von ``{"id": pk oder None (für „Weitere“), "titel", "breite", "geraete": [pk, …]}``. Fremdes
+    (andere Seite, unbekannte Geräte) wird übergangen."""
+    abschnitte = Abschnitt.objects.filter(seite=seite).in_bulk()
+    geraete = {g.pk: g for g in seiten_geraete(seite)}
+    breiten = set(Abschnitt.Breite.values)
+    stelle = 0
+    for block in bloecke if isinstance(bloecke, list) else []:
+        if not isinstance(block, dict):
+            continue
+        a = abschnitte.get(block.get("id")) if isinstance(block.get("id"), int) else None
+        if a is not None:
+            stelle += 10
+            a.reihenfolge = stelle
+            a.titel = str(block.get("titel", a.titel))[:80].strip()
+            if block.get("breite") in breiten:
+                a.breite = block["breite"]
+            a.save()
+        if a is not None and a.art == Abschnitt.Art.UEBERSCHRIFT:
+            continue
+        for nr, pk in enumerate(block.get("geraete") or [], start=1):
+            g = geraete.pop(pk, None) if isinstance(pk, int) else None
+            if g is not None:
+                g.abschnitt, g.reihenfolge = a, nr * 10
+                g.save(update_fields=["abschnitt", "reihenfolge"])
 
 
 # --- Batteriewarnung (ADR 0219) ---------------------------------------------------------------
@@ -364,19 +472,6 @@ def batterie_gelesen(benutzer, schluessel: list[str]) -> int:
         # nach der Ruhe darf wieder eine Push-Nachricht kommen
         BatteriePush.objects.filter(geraet=w.geraet, benutzer=benutzer, art=w.art).delete()
     return len(gelesen)
-
-
-def batterien_ordnen(folge: list[int]) -> None:
-    """Die Batterien in ``folge`` bekommen diese Reihenfolge (10, 20, 30 …); nur Batterien,
-    andere Geräte bleiben, wie sie sind. Die Reihenfolge gilt innerhalb des Raums."""
-    batterien = Geraet.objects.filter(art=Geraet.Art.BATTERIE, pk__in=folge).in_bulk()
-    geaendert = []
-    for stelle, pk in enumerate(folge, start=1):
-        g = batterien.get(pk)
-        if g is not None and g.reihenfolge != stelle * 10:
-            g.reihenfolge = stelle * 10
-            geaendert.append(g)
-    Geraet.objects.bulk_update(geaendert, ["reihenfolge"])
 
 
 def wartende() -> dict[int, Auftrag]:
