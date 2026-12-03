@@ -2780,18 +2780,32 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
 .bank-zeiger { animation: blinken .8s steps(2) infinite alternate; }
 
 /* Kontoumsätze: Kontokarten mit Kontostand */
-.konto-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem; margin: .5rem 0 1rem; }
-.konto-karte { display: flex; flex-direction: column; gap: .15rem; padding: .7rem .9rem; border: 2px solid var(--rand);
-  border-radius: var(--radius); background: var(--flaeche); color: var(--text); text-decoration: none; min-width: 0; }
+.konto-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .5rem; margin: .4rem 0 .6rem; }
+.konto-karte { display: flex; flex-direction: column; gap: 0; padding: .35rem .7rem .4rem; border: 2px solid var(--rand);
+  border-radius: var(--radius); background: var(--flaeche); color: var(--text); text-decoration: none; min-width: 0;
+  line-height: 1.25; }
 .konto-karte:hover, .konto-karte:focus-visible { border-color: var(--akzent); text-decoration: none; }
 .konto-karte.gewaehlt { border-color: var(--akzent); background: var(--flaeche-2); }
-.konto-name { font-weight: 600; overflow-wrap: anywhere; }
-.konto-stand { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.konto-karte > .leise { font-size: .8rem; }
+.konto-name { font-weight: 600; font-size: .9rem; overflow-wrap: anywhere; }
+.konto-stand { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .konto-minus { color: #b3261e; }
 :root[data-nacht] .konto-minus { color: #ff8a80; }
 #bank-verlauf { margin: 0 0 .5rem; padding-left: 1.2rem; max-width: 60rem; }
 #bank-verlauf svg { overflow: visible; }
-.konto-verlauf-titel { font-size: 1.05rem; margin: .5rem 0 .2rem; }
+/* Seitenkopf: Überschrift links, Knöpfe der Seite rechts daneben */
+.seitenkopf-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; }
+.seitenkopf-zeile h1 { flex: 1 1 auto; margin: 0; }
+.seitenkopf-knoepfe { margin: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+/* Bereich zum Auf- und Zuklappen; der Stand wird je Gerät gemerkt (klappe.js) */
+.klappe { border: 1px solid var(--rand); border-radius: var(--radius); margin: 0 0 .7rem; background: var(--flaeche); }
+.klappe > summary { cursor: pointer; padding: .4rem .7rem; }
+.klappe[open] > summary { border-bottom: 1px solid var(--rand); }
+.klappe > :not(summary) { margin-left: .7rem; margin-right: .7rem; }
+.klappe > #bank-verlauf { margin-top: .5rem; }
+/* Knöpfe des gewählten Kontos stehen direkt über seinen Buchungen */
+.konto-aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .6rem 0 .4rem; }
+.konto-aktionen-titel { font-weight: 600; }
 
 /* Kontoumsätze: Kategorie direkt in der Zeile wählen */
 .kategorie-wahl { display: inline; margin: 0; }

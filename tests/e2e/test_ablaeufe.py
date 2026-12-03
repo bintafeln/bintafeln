@@ -2771,3 +2771,32 @@ def test_neue_adresse_speichert_sofort(angemeldet, admin):
     expect(nachname).to_have_value("Gartenzwerg")
     seite.get_by_role("link", name="Fertig").click()
     expect(seite).to_have_url(re.compile(rf"/adressen/{a.pk}/$"))
+
+
+def test_kontoumsaetze_verlauf_zuklappen_wird_gemerkt(angemeldet, admin):
+    """Der Verlauf des Kontostands lässt sich zuklappen; beim nächsten Aufruf ist er noch zu."""
+    from decimal import Decimal
+
+    from apps.bank.models import Bankkonto, Umsatz
+    from apps.core.models import TafelEinstellungen
+
+    t = TafelEinstellungen.laden()
+    t.module = ["bank"]
+    t.save()
+    heute = dt.date.today()
+    konto = Bankkonto.objects.create(bezeichnung="Barkasse", stand_von_hand=Decimal("100"),
+                                     stand_von_hand_am=heute - dt.timedelta(days=30))  # fmt: skip
+    Umsatz.objects.create(konto=konto, datum=heute - dt.timedelta(days=3), betrag=Decimal("12"),
+                          name="Greta Garten", zweck="Kuchenverkauf", von_hand=True)  # fmt: skip
+    seite = angemeldet(admin)
+    seite.goto(reverse("bank:umsaetze") + f"?konto={konto.pk}")
+    klappe = seite.locator("#bank-verlauf-klappe")
+    expect(seite.locator("#bank-verlauf")).to_be_visible()
+    klappe.locator("summary").click()
+    expect(seite.locator("#bank-verlauf")).to_be_hidden()
+    seite.reload()
+    expect(seite.locator("#bank-verlauf")).to_be_hidden()
+    seite.locator("#bank-verlauf-klappe summary").click()
+    expect(seite.locator("#bank-verlauf")).to_be_visible()
+    seite.reload()
+    expect(seite.locator("#bank-verlauf")).to_be_visible()

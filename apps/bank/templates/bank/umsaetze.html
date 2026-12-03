@@ -3,11 +3,13 @@
 {% block titel %}Kontoumsätze{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <h1>Kontoumsätze</h1>
+  <div class="seitenkopf-zeile">
+    <h1>Kontoumsätze</h1>
+    {% if meine %}<p class="seitenkopf-knoepfe" id="bank-abrufen">{% for z in meine %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:zugang' z.pk %}">Abrufen: {{ z.name }}</a> {% endfor %}</p>{% endif %}
+  </div>
   <p class="hinweis">Die Buchungen der Konten, die für den Abruf gewählt sind. Abgerufen wird mit dem persönlichen
     Bankzugang – eingerichtet und gestartet unter „Mein Konto“ (oben rechts auf Ihren Namen).</p>
   {% if not verfuegbar %}<p class="meldung warnung">Der Bank-Dienst ist auf diesem Server nicht eingeschaltet; es können keine Umsätze abgerufen werden. Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>{% endif %}
-  {% if meine %}<p>{% for z in meine %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:zugang' z.pk %}">Abrufen: {{ z.name }}</a> {% endfor %}</p>{% endif %}
   {% if kopf.staende %}
   <div class="konto-karten" id="bank-konten">
     <a class="konto-karte{% if not filter.konto and not filter.bank %} gewaehlt{% endif %}" href="?stand={{ filter.stand }}">
@@ -23,14 +25,12 @@
     </a>
     {% endfor %}
   </div>
-  {% for s in kopf.staende %}{% if filter.konto == s.konto.pk|stringformat:'s' %}
-  {% if s.konto.ohne_bank %}{% if darf_kasse %}<p id="bank-kasse-knoepfe"><a class="knopf knopf-klein" href="{% url 'bank:kasse_buchung' s.konto.pk %}">Buchung eintragen</a> <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:kasse_import' s.konto.pk %}">Buchungen einlesen</a> <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:konto_stand' s.konto.pk %}">Bestand und Kassensturz</a>{% if abrechnungen_offen %} <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:kasse_einnahmen' s.konto.pk %}">Abrechnungen der Ausgabestellen ({{ abrechnungen_offen }})</a>{% endif %}</p>{% endif %}
-  {% else %}<p class="hinweis">{% if s.quelle != "bank" %}Die Bank hat für dieses Konto bisher keinen Kontostand geliefert. {% endif %}<a href="{% url 'bank:konto_stand' s.konto.pk %}">Kontostand von Hand eintragen</a></p>{% endif %}
-  {% endif %}{% endfor %}
   {% if kopf.verlauf %}
-  <h2 class="konto-verlauf-titel">{{ kopf.titel }} <small class="leise">{{ kopf.von|date:"d.m.Y" }} bis {{ kopf.bis|date:"d.m.Y" }}</small></h2>
-  <figure class="diagramm-rahmen" id="bank-verlauf">{{ kopf.verlauf }}</figure>
-  {% if kopf.nur_eingaenge %}<p class="hinweis">Es werden nur Eingänge gespeichert; der Verlauf zeigt deshalb die Ausgaben nicht. Für den echten Verlauf unter Einstellungen → Finanzen → Kontoumsätze den Haken „Nur Eingänge speichern“ entfernen und den Zeitraum neu abrufen.</p>{% endif %}
+  <details class="klappe" id="bank-verlauf-klappe" data-merken="bank-verlauf" open>
+    <summary><strong>{{ kopf.titel }}</strong> <span class="leise">Verlauf vom {{ kopf.von|date:"d.m.Y" }} bis {{ kopf.bis|date:"d.m.Y" }}</span></summary>
+    <figure class="diagramm-rahmen" id="bank-verlauf">{{ kopf.verlauf }}</figure>
+    {% if kopf.nur_eingaenge %}<p class="hinweis">Es werden nur Eingänge gespeichert; der Verlauf zeigt deshalb die Ausgaben nicht. Für den echten Verlauf unter Einstellungen → Finanzen → Kontoumsätze den Haken „Nur Eingänge speichern“ entfernen und den Zeitraum neu abrufen.</p>{% endif %}
+  </details>
   {% endif %}
   {% endif %}
   {% if darf_spende %}
@@ -88,6 +88,10 @@
     <button type="submit" class="knopf">Suchen</button>
     {% filter_zuruecksetzen %}<input type="hidden" name="sort" value="{{ filter.sort }}">
   </form>
+  {% for s in kopf.staende %}{% if filter.konto == s.konto.pk|stringformat:'s' %}
+  {% if s.konto.ohne_bank %}{% if darf_kasse %}<p class="konto-aktionen" id="bank-kasse-knoepfe"><span class="konto-aktionen-titel">{{ s.konto.bezeichnung|default:"Konto" }}:</span> <a class="knopf knopf-klein" href="{% url 'bank:kasse_buchung' s.konto.pk %}">Buchung eintragen</a> <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:kasse_import' s.konto.pk %}">Buchungen einlesen</a> <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:konto_stand' s.konto.pk %}">Bestand und Kassensturz</a>{% if abrechnungen_offen %} <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:kasse_einnahmen' s.konto.pk %}">Abrechnungen der Ausgabestellen ({{ abrechnungen_offen }})</a>{% endif %}</p>{% endif %}
+  {% else %}<p class="hinweis konto-aktionen">{% if s.quelle != "bank" %}Die Bank hat für dieses Konto bisher keinen Kontostand geliefert. {% endif %}<a href="{% url 'bank:konto_stand' s.konto.pk %}">Kontostand von Hand eintragen</a></p>{% endif %}
+  {% endif %}{% endfor %}
   <div id="ergebnis">
   <div class="liste-aktionen"><span class="hinweis">{{ seite.paginator.count }} Umsätze, zusammen {{ summe|floatformat:2 }} €{% if ausgaenge %} (Eingänge {{ eingaenge|floatformat:2 }} €, Ausgänge {{ ausgaenge|floatformat:2 }} €){% endif %} · {{ offen }} offen</span>
     <a class="knopf knopf-zweitrangig knopf-klein" href="?{{ export }}">Als CSV herunterladen</a></div>
