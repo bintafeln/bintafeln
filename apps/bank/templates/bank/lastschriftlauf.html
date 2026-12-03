@@ -43,7 +43,8 @@
   <form method="post" id="lastschrift-einreichen">
     {% csrf_token %}
     <div class="feld"><label for="konto">Einziehen auf das Konto</label>
-      <select name="konto" id="konto" required>{% for k in konten %}<option value="{{ k.pk }}">{{ k }} ({{ k.zugang.name }})</option>{% endfor %}</select></div>
+      <select name="konto" id="konto" required>{% for k in konten %}<option value="{{ k.pk }}"{% if k.pk == standard_konto %} selected{% endif %}>{{ k }} ({{ k.zugang.name }}){% if k.pk == standard_konto %} – Standard{% endif %}</option>{% endfor %}</select>
+      <span class="hilfetext">Das Standardkonto ist vorgewählt. <button type="submit" name="aktion" value="standard" class="knopf knopf-zweitrangig knopf-klein" formnovalidate>Gewähltes Konto als Standard festlegen</button></span></div>
     <div class="feld"><label for="pin">PIN fürs Online-Banking</label>
       <input type="password" name="pin" id="pin" autocomplete="off"><span class="hilfetext">Leer lassen, wenn die PIN bei Ihrem Bankzugang gespeichert ist.</span></div>
     <button type="submit" name="aktion" value="einreichen" class="knopf" onclick="return confirm('{{ posten|length }} Lastschriften über {{ lauf.summe|floatformat:2 }} € jetzt bei der Bank einreichen?')">{{ posten|length }} Lastschriften einreichen</button>

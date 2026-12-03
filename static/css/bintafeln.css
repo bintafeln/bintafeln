@@ -1432,6 +1432,15 @@ body:has(.hintergrund) .fuss { background: var(--flaeche); }
 .filter-kompakt { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .4rem .6rem; margin-bottom: .6rem; }
 .filter-feld { display: flex; flex-direction: column; flex: 0 1 auto; min-width: 0; }
 .filter-feld.filter-suche { flex: 1 1 14rem; }
+/* Viele Filter in einer Zeile (Kontoumsätze): Jedes Feld nur so breit wie sein Inhalt – ein
+   Auswahlfeld wie der gewählte Eintrag (field-sizing, wo der Browser es kann), sonst höchstens
+   12rem; das Suchfeld wächst nicht über die ganze Seite. */
+.filter-eng .filter-feld select { width: auto; max-width: 12rem; field-sizing: content; text-overflow: ellipsis; }
+.filter-eng .filter-feld.filter-suche { flex: 0 1 12rem; }
+.filter-eng .filter-feld .datum-feld { width: auto; gap: .2rem; }
+.filter-eng .filter-feld .datum-feld .datum, .filter-eng .filter-feld input[type="date"] { width: 6.4rem; flex: 0 0 auto; }
+.filter-eng .filter-feld .datum-feld .datum-kalender { min-height: 2rem; padding: 0 .35rem; font-size: .95rem; }
+.filter-eng .filter-zuruecksetzen { min-height: 2rem; }
 .filter-feld label, .filter-feld .feld-titel, .listen-filter .feld label { font-size: .78rem; font-weight: 600; color: var(--leise); margin-bottom: .1rem; }
 .filter-feld input, .filter-feld select,
 .listen-filter .feld input, .listen-filter .feld select {
