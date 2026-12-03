@@ -148,7 +148,12 @@ def test_oberflaeche(admin_client, einstellungen, spender, pdf_text):
     seite = admin_client.post(url, follow=True).content.decode()
     assert "1 Zuwendungsbestätigung ausgestellt" in seite and "nummern=1" in seite
     # Bestätigte Spende: nicht mehr änderbar, Adresse nicht löschbar
-    assert admin_client.get(reverse("spenden:bearbeiten", args=[s.pk])).status_code == 302
+    adresse = reverse("spenden:bearbeiten", args=[s.pk])
+    assert "Spende ansehen" in admin_client.get(adresse).content.decode()
+    admin_client.post(adresse, {"art": "geld", "adresse": s.adresse_id, "datum": "01.02.2026",
+                                "betrag": "999"})  # fmt: skip
+    s.refresh_from_db()
+    assert s.betrag != 999
     admin_client.post(reverse("spenden:loeschen", args=[s.pk]))
     assert Spende.objects.exists()
     admin_client.post(reverse("adressen:loeschen", args=[spender.pk]))

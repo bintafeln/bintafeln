@@ -829,7 +829,11 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   (Quelle `empfaenger.OHNE`, `ohne_empfaenger(exemplare)`): keine Anschrift, neutrale Anrede, nur
   als PDF und für sich allein.
 - Spenden: `Spende.fremdbeleg` (ADR 0128) kennzeichnet Spenden mit Beleg aus einem anderen
-  Programm (von Hand an der Spende änderbar; `fremdbeleg_von_hand` schützt das vor dem Einlesen); „versendet“ bekommt nie eine Bestätigung aus bintafeln, „offene“ bestätigt bintafeln
+  Programm (von Hand an der Spende änderbar; `fremdbeleg_von_hand` schützt das vor dem Einlesen); ohne solchen Beleg
+  vermerkt `Spende.verschickt_von_hand` dasselbe von Hand – „anderswo verschickt“ fragt deshalb immer
+  `Spende.verschickt_q()` bzw. `anderswo_verschickt` ab, nie `fremdbeleg` allein; `Spende.anmerkung` ist intern
+  (auf keiner Bestätigung) und über `views.anmerkung` auch bei bestätigten Spenden änderbar, die sonst nur
+  lesbar öffnen (`views._bestaetigte_zeigen()`); „versendet“ bekommt nie eine Bestätigung aus bintafeln, „offene“ bestätigt bintafeln
   selbst (eine einzeln, mehrere im Jahr als Sammelbestätigung, dann ohne den fremden Beleg) – die
   Regel steht nur in `bestaetigung.offene_geldspenden()` und `dank._beizulegende()`; Übersicht aller
   Spender eines Jahres in `bestaetigung.spenderuebersicht()`.

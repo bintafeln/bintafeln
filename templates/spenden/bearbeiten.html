@@ -1,9 +1,26 @@
 {% extends "base.html" %}
-{% block titel %}{% if s.pk %}Spende bearbeiten{% else %}Spende erfassen{% endif %}{% endblock %}
+{% block titel %}{% if gesperrt %}Spende ansehen{% elif s.pk %}Spende bearbeiten{% else %}Spende erfassen{% endif %}{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
   <p><a class="zurueck-knopf" href="{% url 'spenden:liste' %}">← Spenden</a></p>
-  <h1>{% if s.pk %}Spende bearbeiten{% else %}Spende erfassen{% endif %}</h1>
+  <h1>{% if gesperrt %}Spende ansehen{% elif s.pk %}Spende bearbeiten{% else %}Spende erfassen{% endif %}</h1>
+  {% if gesperrt %}
+  <p class="meldung warnung" id="spende-bestaetigt">Diese Spende ist mit <strong>Zuwendungsbestätigung Nr. {{ s.bestaetigung.nummer }}</strong> bestätigt. Was auf der Bestätigung steht, lässt sich deshalb nicht mehr ändern – dazu die Bestätigung zuerst stornieren (Finanzen → Spenden → Zuwendungsbestätigungen). Die Anmerkung unten können Sie weiter ändern.</p>
+  <fieldset disabled class="ohne-rahmen">
+    {% include "includes/formular_abschnitte.html" %}
+  </fieldset>
+  <h2 id="anmerkung">Anmerkung</h2>
+  <form method="post" action="{% url 'spenden:anmerkung' s.pk %}">
+    {% csrf_token %}
+    <div class="feld"><label for="spende-anmerkung">Anmerkung</label>
+      <textarea name="anmerkung" id="spende-anmerkung" rows="3" maxlength="2000">{{ s.anmerkung }}</textarea>
+      <small class="hilfe">Interne Notiz zu dieser Spende. Steht auf keiner Bestätigung.</small></div>
+    <div class="aktionsleiste">
+      <button type="submit" class="knopf">Anmerkung speichern</button>
+      <a class="knopf knopf-abbrechen" href="{% url 'spenden:liste' %}">Zurück</a>
+    </div>
+  </form>
+  {% else %}
   <p class="hinweis">Geldspende: Betrag und Zahlungsweg. Sachspende: was genau (mit Zustand), Menge und, falls eine
     Zuwendungsbestätigung gewünscht ist, der Wert und die Herkunft.</p>
   <form method="post"{% if s.pk %} data-autosave{% endif %}>
@@ -15,6 +32,7 @@
       <a class="knopf knopf-abbrechen" href="{% url 'spenden:liste' %}">{% if s.pk %}Zurück{% else %}Abbrechen{% endif %}</a>
     </div>
   </form>
+  {% endif %}
   {% if spender %}
   <section id="spender" class="spende-spender">
     <h2>Spender: {{ spender.name }}</h2>
@@ -33,7 +51,19 @@
   </section>
   {% endif %}
   {% for abschnitt in modul_abschnitte %}{{ abschnitt }}{% endfor %}
-  {% if s.pk and s.fremdbeleg %}
+  {% if s.pk and not gesperrt and not s.fremdbeleg and s.art == "geld" %}
+  <div class="notiz" id="versand">
+    <p class="notiz-text"><strong>Bescheinigung:</strong>
+      {% if s.verschickt_von_hand %}<span class="marke-warnung">von Hand vermerkt</span> schon verschickt – bintafeln stellt keine Bestätigung aus und schreibt keinen Dankesbrief.
+      {% else %}noch nicht verschickt – bintafeln stellt die Bestätigung aus. Hat der Spender die Bescheinigung schon auf anderem Weg bekommen (z. B. von Hand ausgestellt), vermerken Sie das hier.{% endif %}</p>
+    <form method="post" action="{% url 'spenden:versand_vermerk' s.pk %}" class="aktionsleiste">
+      {% csrf_token %}
+      {% if s.verschickt_von_hand %}<button type="submit" name="vermerk" value="offen" class="knopf knopf-zweitrangig">Doch noch nicht verschickt</button>
+      {% else %}<button type="submit" name="vermerk" value="versendet" class="knopf knopf-zweitrangig">Bescheinigung ist schon verschickt</button>{% endif %}
+    </form>
+  </div>
+  {% endif %}
+  {% if s.pk and s.fremdbeleg and not gesperrt %}
   <div class="notiz" id="versand">
     <p class="notiz-text"><strong>Bescheinigung aus WISO MeinVerein:</strong>
       {% if s.fremdbeleg == "versendet" %}dort schon verschickt – bintafeln stellt keine eigene Bestätigung aus.{% else %}dort noch nicht verschickt – bintafeln stellt die Bestätigung aus.{% endif %}
@@ -46,7 +76,7 @@
     </form>
   </div>
   {% endif %}
-  {% if s.pk %}
+  {% if s.pk and not gesperrt %}
   <form method="post" action="{% url 'spenden:loeschen' s.pk %}" class="abseits" onsubmit="return confirm('Diese Spende löschen?')">
     {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Spende löschen</button>
   </form>

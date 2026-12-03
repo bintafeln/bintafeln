@@ -71,7 +71,7 @@
     <tbody>
     {% for s in seite %}
       <tr><td class="auswahl"><input type="checkbox" name="id" value="{{ s.pk }}" form="auswahl" aria-label="Zeile auswählen"></td>
-        {% spalte "datum" %}<td data-titel="Datum">{% if "spenden.erfassen" in rechte and not s.bestaetigt %}<a href="{% url 'spenden:bearbeiten' s.pk %}">{{ s.datum|date:"d.m.Y" }}</a>{% else %}{{ s.datum|date:"d.m.Y" }}{% endif %}</td>
+        {% spalte "datum" %}<td data-titel="Datum">{% if "spenden.erfassen" in rechte %}<a href="{% url 'spenden:bearbeiten' s.pk %}">{{ s.datum|date:"d.m.Y" }}</a>{% else %}{{ s.datum|date:"d.m.Y" }}{% endif %}</td>
         {% spalte "spender" %}{% if "spender" in sichtbar %}<td data-titel="Nachname / Organisation"><a href="{% url 'adressen:adresse' s.adresse_id %}">{{ s.adresse.nachname|default:s.adresse.organisation|default:s.adresse.name }}</a></td>
         <td data-titel="Vorname">{{ s.adresse.vorname }}</td>{% endif %}
         {% include "includes/adress_spalten_zellen.html" with a=s.adresse %}
@@ -82,6 +82,7 @@
           {% if s.bestaetigt %}<span class="status status-fertig">✓ Bescheinigt von bintafeln</span>
             {% if "spenden.bestaetigen" in rechte %}<a href="{% url 'spenden:pdf' %}?nummern={{ s.bestaetigung.nummer }}" target="_blank" rel="noopener">{% if s.bestaetigung.art == "sammel" %}Sammelbestätigung{% else %}Bestätigung{% endif %} Nr. {{ s.bestaetigung.nummer }}</a>{% else %}<span class="leise">Nr. {{ s.bestaetigung.nummer }}</span>{% endif %}
           {% elif s.fremdbeleg == "versendet" %}<span class="status status-fertig">✓ Schon verschickt (WISO MeinVerein)</span>
+          {% elif s.verschickt_von_hand %}<span class="status status-fertig">✓ Schon verschickt (von Hand vermerkt)</span>
           {% elif s.sammel %}<span class="status status-offen">Noch nicht verschickt</span>
             <span class="leise">kommt in die Sammelbestätigung aus bintafeln ({{ s.sammel }} Spenden {{ s.datum.year }})</span>
           {% elif s.einzeln %}<span class="status status-offen">Noch nicht verschickt</span>
