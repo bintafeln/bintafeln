@@ -8,7 +8,7 @@ ein Programm, das heimlich „nach Hause telefoniert“, passt nicht zum Datensc
 
 ## Entscheidung
 
-- Unter „Einstellungen → Tafel → bintafeln-Verzeichnis“ kann eine Tafel sich **freiwillig**
+- Unter „Einstellungen → Systemsteuerung → bintafeln-Verzeichnis“ kann eine Tafel sich **freiwillig**
   melden (Vorgabe: aus). Gemeldet werden nur Name der Tafel, eine Kontakt-Mail (leer = E-Mail der
   Tafel), die Version und eine zufällige Kennung der Installation – nie Kunden- oder
   Personendaten. Die Seite zeigt genau diese Angaben und die Zieladresse.

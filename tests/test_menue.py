@@ -57,7 +57,9 @@ def test_vertraege_und_zeiten_eigenstaendig_ohne_verwaltung(benutzer_mit_rolle):
 def test_admin_sieht_alle_untermenues(admin):
     gruppen = titel(einstellungen(admin))
     # nur noch, was zu keinem Bereich des Menüs gehört (ADR 0218)
-    assert list(gruppen) == ["Tafel", "Protokolle", "Systemsteuerung"]
+    assert list(gruppen) == ["Systemsteuerung", "Protokolle"]
+    # „Tafel“ ist in der Systemsteuerung aufgegangen – die Grundeinstellungen stehen vorn
+    assert gruppen["Systemsteuerung"][:2] == ["Tafel und Module", "Rechtstexte"]
     assert gruppen["Protokolle"] == ["Änderungsprotokoll", "Anmeldeprotokoll"]
     assert "Sicherungen" in gruppen["Systemsteuerung"]
     assert "Monitore" not in gruppen  # Modul aus: die Gruppe erscheint gar nicht
@@ -66,8 +68,7 @@ def test_admin_sieht_alle_untermenues(admin):
     t = TafelEinstellungen.laden()
     t.module = ["touren", "fahrdienst", "aushang"]
     t.save()
-    assert list(titel(einstellungen(admin))) == ["Tafel", "Monitore", "Protokolle",
-                                                 "Systemsteuerung"]  # fmt: skip
+    assert list(titel(einstellungen(admin))) == ["Systemsteuerung", "Monitore", "Protokolle"]
 
 
 def test_modul_haengt_sich_ins_passende_untermenue(admin):
@@ -351,7 +352,7 @@ FREMDE_PFADE = (
     "Einstellungen → Spalten",  # „Erweiterte Einstellungen → Spalten“ in WISO MeinVerein
     "Einstellungen → Sicherheit",  # Nextcloud
     "Dienstpläne → Meine Arbeitszeit",  # nur, wer selbst stempelt
-    "Einstellungen → Tafel → Gemeldete Tafeln",  # nur beim Herausgeber (ADR 0089)
+    "Einstellungen → Systemsteuerung → Gemeldete Tafeln",  # nur beim Herausgeber (ADR 0089)
 )
 
 

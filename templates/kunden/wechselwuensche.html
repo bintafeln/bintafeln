@@ -53,14 +53,19 @@
 
   {% if erledigte %}
   <h2>Zuletzt entschieden</h2>
-  <div class="tabelle-rahmen"><table class="tabelle">
-    <thead><tr><th>Kunde</th><th>Wunsch</th><th>Entscheidung</th><th>E-Mail an den Kunden</th></tr></thead>
+  <div class="tabelle-rahmen"><table class="tabelle" data-sortierbar id="wechsel-entschieden">
+    <thead><tr>
+      <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Kunde</button></th>
+      <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Wunsch</button></th>
+      <th aria-sort="descending"><button type="button" class="sortieren ab" data-sort="text">Entscheidung</button></th>
+      <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">E-Mail an den Kunden</button></th>
+    </tr></thead>
     <tbody>{% for w in erledigte %}
       <tr><td data-titel="Kunde"><a href="{% url 'kunden:haushalt' w.kundennummer %}">{{ w.kundennummer }}</a></td>
         <td data-titel="Wunsch">{{ w.wunsch }}</td>
-        <td data-titel="Entscheidung">{% if w.status == "genehmigt" %}<span class="marke-ok">genehmigt</span> {{ w.neue_gruppe }}{% if w.ab %}, ab {{ w.ab|date:"d.m.Y" }}{% endif %}{% else %}<span class="marke-warnung">abgelehnt</span>{% endif %}
+        <td data-titel="Entscheidung" data-wert="{{ w.entschieden_am|date:'Y-m-d H:i' }}">{% if w.status == "genehmigt" %}<span class="marke-ok">genehmigt</span> {{ w.neue_gruppe }}{% if w.ab %}, ab {{ w.ab|date:"d.m.Y" }}{% endif %}{% else %}<span class="marke-warnung">abgelehnt</span>{% endif %}
           <br><small class="leise">{{ w.entschieden_am|date:"d.m.Y" }} von {{ w.entschieden_von }}{% if w.antwort %} · „{{ w.antwort }}“{% endif %}</small></td>
-        <td data-titel="E-Mail">{{ w.mail_stand }}</td></tr>
+        <td data-titel="E-Mail" data-wert="{{ w.mail_wert }}">{{ w.mail_stand }}</td></tr>
     {% endfor %}</tbody>
   </table></div>
   {% endif %}

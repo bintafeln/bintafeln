@@ -15,7 +15,7 @@ class Migration(migrations.Migration):
             name="kopfzeile",
             field=models.TextField(
                 blank=True,
-                help_text="Optionaler Kopf oben in Einladung und Absage (über der Anrede), z. B. ein Begrüßungssatz. Für alle Sprachen gleich. Das Logo der Tafel (Einstellungen → Tafel) erscheint automatisch darüber.",
+                help_text="Optionaler Kopf oben in Einladung und Absage (über der Anrede), z. B. ein Begrüßungssatz. Für alle Sprachen gleich. Das Logo der Tafel (Einstellungen → Systemsteuerung → Tafel und Module) erscheint automatisch darüber.",
                 verbose_name="Kopfzeile der Mail",
             ),
         ),

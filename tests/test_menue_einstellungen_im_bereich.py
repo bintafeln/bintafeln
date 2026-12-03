@@ -36,10 +36,9 @@ def test_jeder_bereich_hat_seine_einstellungen_zuletzt(admin):
                  "Anträge und Warteliste", "Verein", "Finanzen", "Auswertungen"):  # fmt: skip
         assert list(_teile(b[name]))[-1] == "Einstellungen", name
     assert list(_teile(b["Einstellungen"])) == [
-        "Tafel",
+        "Systemsteuerung",
         "Monitore",
         "Protokolle",
-        "Systemsteuerung",
     ]
     assert "Schließzeiten" in _teile(b["Ausgabestelle"])["Einstellungen"]
     assert "Kundenausweis" in _teile(b["Kunden"])["Einstellungen"]

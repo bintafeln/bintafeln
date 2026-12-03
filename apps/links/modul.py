@@ -5,7 +5,7 @@ from apps.core.module import Modul
 
 def menue(eintrag):
     return [
-        ("Einstellungen/Tafel", [
+        ("Einstellungen/Systemsteuerung", [
             ("einstellungen.links", eintrag("Links auf der Startseite", "links:liste")),
         ]),
     ]  # fmt: skip

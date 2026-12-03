@@ -47,7 +47,7 @@
     </div>
     <div class="aktionsleiste">
       {% if per_brief %}<button type="submit" name="schritt" value="pdf" class="knopf" formtarget="_blank">Angehakte Briefe als PDF erstellen ({{ per_brief|length }} per Brief)</button>{% endif %}
-      {% if per_mail %}{% if mail_bereit %}<button type="submit" name="schritt" value="senden" class="knopf">Angehakte E-Mails senden ({{ per_mail|length }} per E-Mail)</button>{% else %}<span class="hinweis">{% if "einstellungen.mail" in rechte %}Für E-Mails bitte zuerst unter „Einstellungen → Tafel → E-Mail“ einen Mailserver einrichten.{% else %}Für E-Mails ist noch kein Mailserver eingerichtet.{% endif %}</span>{% endif %}{% endif %}
+      {% if per_mail %}{% if mail_bereit %}<button type="submit" name="schritt" value="senden" class="knopf">Angehakte E-Mails senden ({{ per_mail|length }} per E-Mail)</button>{% else %}<span class="hinweis">{% if "einstellungen.mail" in rechte %}Für E-Mails bitte zuerst unter „Einstellungen → Systemsteuerung → E-Mail“ einen Mailserver einrichten.{% else %}Für E-Mails ist noch kein Mailserver eingerichtet.{% endif %}</span>{% endif %}{% endif %}
     </div>
     <p class="hinweis">Zuwendungsbestätigungen für Sachspenden stellen Sie wie bisher einzeln aus.</p>
     {% else %}

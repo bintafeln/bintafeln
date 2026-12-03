@@ -10,7 +10,7 @@ Antrags-Einstellungen, die für Ausfälle im Fahrdienst in den Fahrdienst-Einste
 
 ## Entscheidung
 
-- **Eine Seite** „Einstellungen → Tafel → Mail-Empfänger“ (`core:mail_empfaenger`, Recht
+- **Eine Seite** „Einstellungen → Systemsteuerung → Mail-Empfänger“ (`core:mail_empfaenger`, Recht
   `einstellungen.mail`) zeigt jede Mail mit Anlass und Empfängern.
 - **Benachrichtigungen an Mitarbeitende** beschreibt weiter `benachrichtigung.Art`, jetzt mit
   `wann` und `an`. Geht eine Mail an eine Gruppe, trägt die Art eine `Empfaengerwahl`

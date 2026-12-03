@@ -93,8 +93,8 @@ Nach der Installation öffnet man die genannte Adresse im Browser. Die Einrichtu
 
 1. **Name der Tafel und erstes Admin-Konto** eintragen.
 2. **Zwei-Faktor-Anmeldung** einrichten: bintafeln zeigt einen QR-Code, den man mit einer Authenticator-App auf dem Handy einliest. Die Notfallcodes ausdrucken und sicher aufbewahren – sie helfen, wenn das Handy verloren geht.
-3. **Tafel und Module**: Einstellungen → Tafel → Tafel und Module. Anschrift, Logo, Farbe und welche zusätzlichen Module die Tafel nutzt.
-4. **E-Mail**: Einstellungen → Tafel → E-Mail. Den Mailserver der Tafel eintragen (Server zum Senden, „SMTP“), dann „Verbindung prüfen“ und eine Testmail senden. Ohne Mailserver gibt es keine Einladungen per Mail und kein „Passwort vergessen?“.
+3. **Tafel und Module**: Einstellungen → Systemsteuerung → Tafel und Module. Anschrift, Logo, Farbe und welche zusätzlichen Module die Tafel nutzt.
+4. **E-Mail**: Einstellungen → Systemsteuerung → E-Mail. Den Mailserver der Tafel eintragen (Server zum Senden, „SMTP“), dann „Verbindung prüfen“ und eine Testmail senden. Ohne Mailserver gibt es keine Einladungen per Mail und kein „Passwort vergessen?“.
 5. **Sicherung**: auf dem Server `./betrieb schluessel` ausführen (siehe „Sichern und Wiederherstellen“). Ohne diesen Schritt wird nicht gesichert.
 6. **Zweites Admin-Konto** für eine weitere Person anlegen.
 
@@ -183,7 +183,7 @@ Mit dem Modul „Kontoumsätze“ holt bintafeln die Umsätze der Tafelkonten ab
 
 **Einmalig einrichten:**
 
-1. Modul einschalten: Einstellungen → Tafel → Tafel und Module, „Kontoumsätze“.
+1. Modul einschalten: Einstellungen → Systemsteuerung → Tafel und Module, „Kontoumsätze“.
 2. Bank-Dienst einschalten: Finanzen → Einstellungen → Kontoumsätze, Knopf „Bank-Dienst einrichten“ – oder auf dem Server `sudo ./betrieb bank`. Das dauert beim ersten Mal einige Minuten.
 3. Rechte vergeben: Wer abrufen soll, braucht „Eigenen Bankzugang einrichten und abrufen“; wer die Umsätze bearbeitet, „Kontoumsätze sehen und bearbeiten“.
 
@@ -224,7 +224,7 @@ Die Verbindung geht immer von Home Assistant aus: Es meldet sich alle 30 Sekunde
 
 **Einrichten:**
 
-1. Modul einschalten: Einstellungen → Tafel → Tafel und Module, „Gebäude“.
+1. Modul einschalten: Einstellungen → Systemsteuerung → Tafel und Module, „Gebäude“.
 2. In bintafeln auf der Einstellungsseite des Moduls einen Schlüssel erzeugen. Er wird nur einmal gezeigt.
 3. Die Konfiguration für Home Assistant dort herunterladen und in die Datei `configuration.yaml` von Home Assistant einfügen. Den Schlüssel in die Datei `secrets.yaml` eintragen.
 4. In der Konfiguration unter „geraete“ die Kennungen der Geräte eintragen, die bintafeln sehen soll, und Home Assistant neu starten. Home Assistant führt nur Aufträge für Geräte aus dieser Liste aus.
@@ -241,7 +241,7 @@ Die Verbindung geht immer von Home Assistant aus: Es meldet sich alle 30 Sekunde
 
 # Module, Monitore und Tablets
 
-**Module** schaltet die Tafel unter Einstellungen → Tafel → Tafel und Module ein und aus. Ein ausgeschaltetes Modul ist nicht erreichbar; seine Daten bleiben erhalten. Jedes Modul hat ein eigenes Kapitel im Handbuch.
+**Module** schaltet die Tafel unter Einstellungen → Systemsteuerung → Tafel und Module ein und aus. Ein ausgeschaltetes Modul ist nicht erreichbar; seine Daten bleiben erhalten. Jedes Modul hat ein eigenes Kapitel im Handbuch.
 
 **Monitore** (Aufruf der Nummern, Aushang von Dienst- und Fahrerplan) laufen ohne Anmeldung über einen Link mit Schlüssel: Einstellungen → Monitore → Aufruf, Monitor und Kiosk und Einstellungen → Monitore → Aushang-Monitore. Wer den Link kennt, sieht den Monitor; bei Verdacht den Schlüssel dort erneuern.
 
@@ -276,7 +276,7 @@ Wer als Admin ausscheidet, wird gesperrt; vorher sollte eine zweite Person Admin
 
 Damit anmelden, die Zwei-Faktor-Anmeldung einrichten und unter Verein → Team dem eigentlichen Konto wieder helfen (Passwort-Link senden, Zwei-Faktor zurücksetzen).
 
-**Mails kommen nicht an.** Einstellungen → Tafel → E-Mail, „Verbindung prüfen“. Meist hat sich das Passwort des Postfachs geändert.
+**Mails kommen nicht an.** Einstellungen → Systemsteuerung → E-Mail, „Verbindung prüfen“. Meist hat sich das Passwort des Postfachs geändert.
 
 **Die Sicherung ist rot.** Einstellungen → Systemsteuerung → Sicherungen zeigt den Fehler je Auftrag. Häufig: Ziel nicht erreichbar (Platte abgezogen) oder Platte voll. Auf dem Server hilft `docker compose logs backup`.
 

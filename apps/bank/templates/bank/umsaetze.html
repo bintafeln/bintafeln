@@ -19,9 +19,9 @@
     </a>
     {% for s in kopf.staende %}
     <a class="konto-karte{% if filter.konto == s.konto.pk|stringformat:'s' %} gewaehlt{% endif %}" href="?stand={{ filter.stand }}&amp;konto={{ s.konto.pk }}">
-      <span class="konto-name">{{ s.konto.bezeichnung|default:"Konto" }} <span class="leise">{{ s.konto.iban_kurz }}</span></span>
+      <span class="konto-name">{{ s.name }}{% if s.nummer %} <span class="leise">{{ s.nummer }}</span>{% endif %}</span>
       <span class="konto-stand{% if s.betrag is not None and s.betrag < 0 %} konto-minus{% endif %}">{% if s.betrag is not None %}{{ s.betrag|floatformat:"2g" }} €{% else %}–{% endif %}</span>
-      <span class="leise">{{ s.bank }}{% if s.konto.ohne_bank %}{% if s.vom %} · gerechnet ab {{ s.vom|date:"d.m.Y" }}{% endif %}{% elif s.quelle == "bank" %} · laut Bank am {{ s.vom|date:"d.m.Y" }}{% elif s.quelle == "hand" %} · gerechnet ab {{ s.vom|date:"d.m.Y" }}{% else %} · Kontostand unbekannt{% endif %}</span>
+      <span class="leise">{{ s.unterzeile }}</span>
     </a>
     {% endfor %}
   </div>
@@ -50,7 +50,7 @@
     <div class="filter-feld"><label for="konto">Konto</label>
       <select name="konto" id="konto" onchange="this.form.submit()">
         <option value="">alle</option>
-        {% for s in kopf.staende %}<option value="{{ s.konto.pk }}"{% if filter.konto == s.konto.pk|stringformat:'s' %} selected{% endif %}>{{ s.konto.bezeichnung|default:"Konto" }} {{ s.konto.iban_kurz }} ({{ s.bank }})</option>{% endfor %}
+        {% for s in kopf.staende %}<option value="{{ s.konto.pk }}"{% if filter.konto == s.konto.pk|stringformat:'s' %} selected{% endif %}>{{ s.name }}{% if s.nummer %} {{ s.nummer }}{% endif %}{% if s.bank_anders %} ({{ s.bank_anders }}){% endif %}</option>{% endfor %}
       </select></div>
     {% endif %}
     <div class="filter-feld"><label for="kategorie">Kategorie</label>
@@ -116,17 +116,17 @@
             <noscript><button type="submit" class="knopf knopf-klein">Setzen</button></noscript>
           </form>{% endif %}
           {% if darf_personen and u.kategorie.personen %}<br>{% if u.personen %}<a class="leise" href="{% url 'bank:personen_zuordnen' u.pk %}?zurueck={{ request.get_full_path|urlencode }}" title="Zuordnung ändern">{% for p in u.personen %}{{ p.person.get_full_name|default:p.person.get_username }}{% if not forloop.last %}, {% endif %}{% endfor %}</a>{% else %}<a class="knopf knopf-klein knopf-zweitrangig" href="{% url 'bank:personen_zuordnen' u.pk %}?zurueck={{ request.get_full_path|urlencode }}">Personen zuordnen</a>{% endif %}{% endif %}</td>
-        <td data-titel="Stand">{% if u.eingang %}<span class="{% if u.stand == 'spende' %}marke-ok{% elif u.stand == 'offen' %}marke-warnung{% else %}marke-neutral{% endif %}">{{ u.get_stand_display }}</span>{% else %}<span class="leise">Ausgang</span>{% endif %}{% if u.stand == "spende" %}{% if u.spende_id %} <a href="{% url 'spenden:bearbeiten' u.spende_id %}">{{ u.spende.adresse.name }}</a>{% elif u.teile_anzahl %} <span class="leise">Sammellastschrift, auf {{ u.teile_anzahl }} Spenden aufgeteilt</span>{% else %} <span class="leise">(Spende inzwischen gelöscht)</span>{% endif %}{% endif %}{% if u.bearbeitet_von %}<br><span class="leise">{{ u.bearbeitet_von }}, {{ u.bearbeitet_am|date:"d.m.Y" }}</span>{% endif %}</td>
+        <td data-titel="Stand">{% if u.eingang %}<span class="{% if u.stand == 'spende' %}marke-ok{% elif u.stand == 'offen' %}marke-warnung{% else %}marke-neutral{% endif %}">{{ u.get_stand_display }}</span>{% else %}<span class="leise">Ausgang</span>{% endif %}{% if u.stand == "spende" %}{% if u.spende_id %} {% if darf_adresse %}<a href="{% url 'adressen:adresse' u.spende.adresse_id %}" title="Seite des Spenders mit allen Spenden">{{ u.spende.adresse.name }}</a>{% else %}{{ u.spende.adresse.name }}{% endif %}{% elif u.teile_anzahl %} <span class="leise">Sammellastschrift, auf {{ u.teile_anzahl }} Spenden aufgeteilt</span>{% else %} <span class="leise">(Spende inzwischen gelöscht)</span>{% endif %}{% endif %}{% if u.bearbeitet_von %}<br><span class="leise">{{ u.bearbeitet_von }}, {{ u.bearbeitet_am|date:"d.m.Y" }}</span>{% endif %}</td>
         <td>{% if u.teile_anzahl %}{% if u.sammel %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:sammellastschrift' u.pk %}">Aufteilung ansehen</a>{% endif %}
           {% else %}{% if u.sammel and u.stand != "spende" %}<a class="knopf knopf-klein" href="{% url 'bank:sammellastschrift' u.pk %}">Auf Spenden-Abos aufteilen</a> {% endif %}
-          {% if darf_spende and u.eingang and not u.kategorie_id and u.stand != "uebergangen" %}{% if u.stand != "spende" or not u.spende_id %}<a class="knopf knopf-klein{% if u.sammel %} knopf-zweitrangig{% endif %}" href="{% url 'bank:spende' u.pk %}?zurueck={{ request.get_full_path|urlencode }}">Als Spende</a> {% else %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:loesen' u.pk %}">Zuordnung ändern</a>{% endif %}{% endif %}
+          {% if darf_spende and u.eingang and not u.kategorie_id and u.stand != "uebergangen" %}{% if u.stand != "spende" or not u.spende_id %}<a class="knopf knopf-klein{% if u.sammel %} knopf-zweitrangig{% endif %}" href="{% url 'bank:spende' u.pk %}?zurueck={{ request.get_full_path|urlencode }}">Als Spende</a> {% endif %}{% endif %}
           {% if u.stand != "spende" or not u.spende_id %}<form method="post" action="{% url 'bank:umsatz' u.pk %}">{% csrf_token %}
           <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
           {% if u.stand == "spende" %}<button type="submit" name="stand" value="offen" class="knopf knopf-zweitrangig knopf-klein" title="Die Spende dazu wurde gelöscht. Der Umsatz kommt zurück zu den offenen und lässt sich neu zuordnen.">Zurück zu „offen“</button>
           {% elif not u.eingang %}{# Ausgänge sind nie Spenden – nichts zu entscheiden #}
           {% elif u.stand == "offen" %}<button type="submit" name="stand" value="uebergangen" class="knopf knopf-zweitrangig knopf-klein" title="Dieser Eingang ist keine Spende (z. B. Erstattung, Rückzahlung) – aus den offenen nehmen">Keine Spende</button>{% endif %}
         </form>{% endif %}{% endif %}
-          {% if u.von_hand and darf_kasse %}<a class="link leise" href="{% url 'bank:kasse_buchung_aendern' u.pk %}">ändern</a> {% elif not u.von_hand %}<a class="link leise" href="{% url 'bank:umsatz_aendern' u.pk %}?zurueck={{ request.get_full_path|urlencode }}" title="Kategorie ändern, „Keine Spende“ oder eine Gegenbuchung zurücknehmen, Umsatz löschen">ändern</a> {% endif %}</td>
+          {% if u.von_hand and darf_kasse %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:kasse_buchung_aendern' u.pk %}">ändern</a> {% elif not u.von_hand %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:umsatz_aendern' u.pk %}?zurueck={{ request.get_full_path|urlencode }}" title="Kategorie ändern, Zuordnung zur Spende ändern, „Keine Spende“ oder eine Gegenbuchung zurücknehmen, Umsatz löschen">ändern</a> {% endif %}</td>
       </tr>
     {% empty %}
       <tr><td colspan="8">Keine Umsätze gefunden.</td></tr>
