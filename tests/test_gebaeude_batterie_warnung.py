@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from apps.core.models import TafelEinstellungen
 from apps.gebaeude import ablauf
-from apps.gebaeude.models import BatterieRuhe, GebaeudeEinstellungen, Geraet
+from apps.gebaeude.models import BatteriePush, BatterieRuhe, GebaeudeEinstellungen, Geraet
 from apps.konten import rollen
 
 pytestmark = pytest.mark.django_db
@@ -205,3 +205,81 @@ def test_fristen_raeumen_abgelaufene_ruhe_ab(client, admin, admin_client):
     BatterieRuhe.objects.update(bis=timezone.now() - dt.timedelta(minutes=1))
     ablauf.fristen()
     assert not BatterieRuhe.objects.exists()
+
+
+# --- Push-Nachricht aufs Handy -------------------------------------------------------------
+
+
+@pytest.fixture
+def handy(admin, monkeypatch):
+    """Die Chefin hat Nachrichten auf dem Handy eingeschaltet; ``gesendet`` sammelt, was ankäme
+    (entschlüsselt wie im Browser)."""
+    from apps.core import push
+    from tests.test_aufruf_handy import _browser, _entschluesseln
+
+    privat, p256dh, auth = _browser()
+    push.abonnieren(admin, "https://fcm.googleapis.com/fcm/send/chefin", p256dh, auth)
+    gesendet = []
+
+    def _senden(adresse, daten, kopf):
+        if not adresse.endswith("/chefin"):  # andere Konten: nur merken, wohin es ginge
+            gesendet.append({"an": adresse})
+        else:
+            gesendet.append(json.loads(_entschluesseln(daten, privat, p256dh, auth)))
+        return 201
+
+    monkeypatch.setattr(push, "_senden", _senden)
+    monkeypatch.setattr(push, "_im_hintergrund", lambda fn: fn())
+    # sonst erst nach dem Ende der Transaktion, die der Test nie beendet
+    monkeypatch.setattr(push, "nach_speichern", lambda fn: fn())
+    return gesendet
+
+
+def test_push_einmal_je_warnung(client, admin, admin_client, handy):
+    batterie("Thermostat")
+    melden(client, Thermostat="7")
+    assert len(handy) == 1
+    assert handy[0]["titel"] == "Batterie prüfen"
+    assert handy[0]["text"] == "Thermostat (Lager): nur noch 7 %"
+    assert handy[0]["link"] == reverse("gebaeude:batterien")
+    melden(client, Thermostat="6")  # dieselbe Warnung: keine zweite Nachricht
+    assert len(handy) == 1
+
+
+def test_push_bei_kein_wert_mehr_und_nach_der_ruhe(client, admin, admin_client, handy):
+    g = batterie("Thermostat")
+    melden(client, Thermostat="7")
+    admin_client.post(GELESEN, {"warnung": f"{g.pk}-tief"})
+    melden(client, Thermostat="5")  # Ruhe: nichts
+    assert len(handy) == 1
+    melden(client, Thermostat="unavailable")  # verstummt: sofort
+    assert len(handy) == 2 and "liefert jetzt keinen Wert mehr" in handy[1]["text"]
+    admin_client.post(GELESEN, {"warnung": f"{g.pk}-stumm"})
+    melden(client, Thermostat="4")
+    assert len(handy) == 2
+    BatterieRuhe.objects.update(bis=timezone.now() - dt.timedelta(seconds=1))
+    melden(client, Thermostat="4")  # nach der Ruhe wieder
+    assert len(handy) == 3 and handy[2]["text"] == "Thermostat (Lager): nur noch 4 %"
+
+
+def test_push_nach_wechsel_von_vorn(client, admin, handy):
+    batterie("Thermostat")
+    batterie("Fenster")
+    melden(client, Thermostat="7", Fenster="8")
+    assert handy[0]["titel"] == "2 Batterien prüfen"
+    melden(client, Thermostat="100", Fenster="8")
+    melden(client, Thermostat="9", Fenster="8")
+    assert len(handy) == 2 and handy[1]["text"] == "Thermostat (Lager): nur noch 9 %"
+
+
+def test_kein_push_ohne_recht(client, admin, handy, benutzer_mit_rolle):
+    from apps.core import push
+    from tests.test_aufruf_handy import _browser
+
+    person = benutzer_mit_rolle("hausmeister", "Büro")
+    _, p256dh, auth = _browser()
+    push.abonnieren(person, "https://fcm.googleapis.com/fcm/send/haus", p256dh, auth)
+    batterie("Thermostat")
+    melden(client, Thermostat="7")
+    assert len(handy) == 1 and "an" not in handy[0]  # nur die Chefin
+    assert not BatteriePush.objects.filter(benutzer=person).exists()

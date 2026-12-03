@@ -109,7 +109,7 @@ MODUL = Modul(
             "Liegt eine Batterie unter der eingestellten Grenze oder meldet sie danach keinen "
             "Wert mehr, kommt eine Eule in die Kopfzeile, bis man „Gelesen“ bestätigt. "
             "Danach erinnert sie nach den eingestellten Tagen erneut, solange die Batterie zu "
-            "schwach ist.",
+            "schwach ist. Wer Nachrichten aufs Handy eingeschaltet hat, bekommt sie auch dort.",
         ),
         (
             "gebaeude.einrichten",
@@ -136,5 +136,5 @@ MODUL = Modul(
     fristen=fristen,
     anleitung=anleitung,
     kopfzeile="gebaeude/_batterie_eule_platz.html",
-    sicherung_ausgenommen=("gebaeude.auftrag", "gebaeude.batterieruhe"),
+    sicherung_ausgenommen=("gebaeude.auftrag", "gebaeude.batterieruhe", "gebaeude.batteriepush"),
 )

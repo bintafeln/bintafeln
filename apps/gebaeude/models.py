@@ -174,6 +174,26 @@ class BatterieRuhe(models.Model):
         return f"{self.geraet} ({self.get_art_display()})"
 
 
+class BatteriePush(models.Model):
+    """Diese Warnung ist als Push-Nachricht an diese Person gegangen (ADR 0219). Fällt bei
+    „Gelesen“ weg, damit nach der Ruhe wieder eine kommt."""
+
+    geraet = models.ForeignKey(Geraet, on_delete=models.CASCADE, related_name="+")
+    benutzer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                 related_name="+")  # fmt: skip
+    art = models.CharField(max_length=10, choices=BatterieRuhe.Art.choices)
+    am = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Push-Nachricht zu einer Batteriewarnung"
+        verbose_name_plural = "Push-Nachrichten zu Batteriewarnungen"
+        constraints = [models.UniqueConstraint(fields=["geraet", "benutzer", "art"],
+                                               name="batteriepush_einmal")]  # fmt: skip
+
+    def __str__(self):
+        return f"{self.geraet} ({self.get_art_display()})"
+
+
 auditlog.register(GebaeudeEinstellungen, exclude_fields=["schluessel_hash", "letzter_kontakt"])
 auditlog.register(Geraet, exclude_fields=["zustand", "werte", "gemeldet_am", "batterie_tief_seit"])
 auditlog.register(Auftrag)

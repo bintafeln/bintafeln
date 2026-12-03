@@ -25,7 +25,9 @@ verstummt, und so lange, bis sie gewechselt ist.
   Datensicherung.
 - Auf der Seite „Batterien“ steht oben ein roter Hinweis mit allen Warnungen; die Kacheln unter
   der Grenze bekommen die Stufe „kritisch“ (dunkelrot mit Rahmen).
-- Nur die Eule: keine Mail, keine Push-Nachricht. Nicht die Eulenpost (ADR 0142) – die gilt je
+- Zur Eule eine Push-Nachricht über `apps/core/push.py` (`ablauf.batterie_push()` nach jeder
+  Meldung): je Person und Warnung einmal (`BatteriePush`), nach „Gelesen“ fällt der Eintrag weg,
+  sodass nach der Ruhe wieder eine kommt. Keine Mail. Nicht die Eulenpost (ADR 0142) – die gilt je
   Ausgabestelle, die Batteriewarnung je Person.
 
 ## Begründung

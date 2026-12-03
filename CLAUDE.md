@@ -681,7 +681,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   vergessen samt Ruhe), Warnungen „tief“/„stumm“ nur über `ablauf.batterie_warnungen()`, „Gelesen“
   über `ablauf.batterie_gelesen()` (`BatterieRuhe` je Person, Batterie und Art); Eule in der
   Kopfzeile über `Modul.kopfzeile` (`gebaeude/_batterie_eule.html`, Recht `gebaeude.batterie_warnung`),
-  nur Eule, keine Mail.
+  dazu Push über `ablauf.batterie_push()` (je Person und Warnung einmal, `BatteriePush`), keine Mail.
   Tasten (Art `TASTE`, Kennung `button.…`, ADR 0214): nur „Drücken“ mit Rückfrage; dafür genügt
   `gebaeude.sehen` (`views._recht_zum_schalten()`), „schaltbar“ bleibt nötig.
   Rufnummern der Türfreigabe (ADR 0214): keine festen Kennungen – die Tafel ordnet die Aufgaben zu

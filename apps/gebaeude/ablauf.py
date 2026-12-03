@@ -15,7 +15,13 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.gebaeude.models import Auftrag, BatterieRuhe, GebaeudeEinstellungen, Geraet
+from apps.gebaeude.models import (
+    Auftrag,
+    BatteriePush,
+    BatterieRuhe,
+    GebaeudeEinstellungen,
+    Geraet,
+)
 
 STILL_NACH = dt.timedelta(minutes=5)  # so lange ohne Meldung gilt die Verbindung als gestört
 AUFTRAG_GILT = dt.timedelta(minutes=10)  # danach wird ein nicht abgeholter Auftrag verworfen
@@ -278,6 +284,49 @@ def batterien_pruefen() -> None:
         elif prozent is not None and not _tief(prozent, grenze) and g.batterie_tief_seit:
             Geraet.objects.filter(pk=g.pk).update(batterie_tief_seit=None)
             BatterieRuhe.objects.filter(geraet=g).delete()
+            BatteriePush.objects.filter(geraet=g).delete()
+    batterie_push()
+
+
+def _warnung_text(w: Warnung, grenze: int) -> str:
+    ort = f" ({w.geraet.raum})" if w.geraet.raum else ""
+    if w.stumm:
+        return (f"{w.geraet.name}{ort}: war unter {grenze} % und liefert jetzt keinen Wert mehr – "
+                "bitte kontrollieren")  # fmt: skip
+    return f"{w.geraet.name}{ort}: nur noch {w.prozent} %"
+
+
+def batterie_push() -> None:
+    """Push aufs Handy, sobald die Eule für jemanden (wieder) erscheint – je Warnung einmal; nach
+    „Gelesen“ und abgelaufener Ruhe erneut. Nur an Konten mit dem Recht, die Nachrichten auf
+    einem Gerät eingeschaltet haben."""
+    from django.contrib.auth import get_user_model
+    from django.urls import reverse
+
+    from apps.core import push
+    from apps.konten import rollen
+
+    if not batterie_warnungen():
+        return
+    grenze = GebaeudeEinstellungen.laden().warnen_unter
+    konten = get_user_model().objects.filter(is_active=True, push_abos__isnull=False).distinct()
+    for konto in konten:
+        if not rollen.hat_recht(konto, "gebaeude.batterie_warnung"):
+            continue
+        schon = set(BatteriePush.objects.filter(benutzer=konto).values_list("geraet_id", "art"))
+        neu = [w for w in batterie_warnungen(konto) if (w.geraet.pk, w.art) not in schon]
+        if not neu:
+            continue
+        BatteriePush.objects.bulk_create(
+            [BatteriePush(geraet=w.geraet, benutzer=konto, art=w.art) for w in neu],
+            ignore_conflicts=True,
+        )
+        titel = "Batterie prüfen" if len(neu) == 1 else f"{len(neu)} Batterien prüfen"
+        text = "\n".join(_warnung_text(w, grenze) for w in neu)
+        link = reverse("gebaeude:batterien" if rollen.hat_recht(konto, "gebaeude.sehen")
+                       else "core:start")  # fmt: skip
+        push.nach_speichern(lambda k=konto, t=titel, x=text, li=link: push.an_benutzer(
+            k, t, x, li, "batteriewarnung"))  # fmt: skip
 
 
 def batterie_warnungen(benutzer=None) -> list[Warnung]:
@@ -312,6 +361,8 @@ def batterie_gelesen(benutzer, schluessel: list[str]) -> int:
     for w in gelesen:
         BatterieRuhe.objects.update_or_create(geraet=w.geraet, benutzer=benutzer, art=w.art,
                                               defaults={"bis": bis})  # fmt: skip
+        # nach der Ruhe darf wieder eine Push-Nachricht kommen
+        BatteriePush.objects.filter(geraet=w.geraet, benutzer=benutzer, art=w.art).delete()
     return len(gelesen)
 
 
