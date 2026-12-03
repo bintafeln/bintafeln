@@ -471,14 +471,15 @@ def test_vermerk_von_hand_an_der_spende(export, admin_client):
     assert einlesen.uebersicht_einlesen(uebersicht([(2, None)], kopf=kopf)).berichtigt == 1
     admin_client.post(ziel, {"vermerk": "quatsch"})  # ändert nichts
     assert Spende.objects.get(pk=spende.pk).fremdbeleg == OFFEN
-    # ohne Beleg aus einem anderen Programm gibt es nichts zu vermerken
+    # ohne Beleg aus einem anderen Programm: eigener Vermerk von Hand, `fremdbeleg` bleibt leer
     ohne = Spende.objects.filter(fremdbeleg="").first() or Spende.objects.create(
         adresse=spende.adresse, datum=spende.datum, betrag=5, art=spende.art
     )
     antwort = admin_client.post(reverse("spenden:versand_vermerk", args=[ohne.pk]),
                                 {"vermerk": "versendet"}, follow=True)  # fmt: skip
-    assert "keinen Beleg aus einem anderen Programm" in antwort.content.decode()
-    assert Spende.objects.get(pk=ohne.pk).fremdbeleg == ""
+    assert "schon verschickt" in antwort.content.decode()
+    ohne.refresh_from_db()
+    assert ohne.fremdbeleg == "" and ohne.verschickt_von_hand
 
 
 def test_uebersicht_mit_sq_verschickt(export):

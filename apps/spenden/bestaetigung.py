@@ -58,7 +58,8 @@ def offene_geldspenden(adresse, jahr: int):
     # bestätigt bintafeln nie noch einmal. Alles dort noch nicht Versendete bestätigt bintafeln
     # selbst – eine Spende einzeln, mehrere im Jahr als Sammelbestätigung; die Belege aus dem
     # anderen Programm liegen dann nicht bei.
-    return spenden.exclude(fremdbeleg=Spende.Fremdbeleg.VERSENDET)
+    # Ebenso, was von Hand als schon verschickt vermerkt ist.
+    return spenden.exclude(Spende.verschickt_q())
 
 
 def spenderuebersicht(jahr: int) -> list[dict]:

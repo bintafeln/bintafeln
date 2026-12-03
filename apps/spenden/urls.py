@@ -15,6 +15,7 @@ urlpatterns = [
     path("<int:pk>/loeschen/", views.loeschen, name="loeschen"),
     path("adresse/<int:pk>/loeschen/", views.mehrere_loeschen, name="mehrere_loeschen"),
     path("<int:pk>/versand/", views.versand_vermerk, name="versand_vermerk"),
+    path("<int:pk>/anmerkung/", views.anmerkung, name="anmerkung"),
     path("bestaetigungen/", views.bestaetigungen, name="bestaetigungen"),
     path("bestaetigungen/ausstellen/", views.ausstellen, name="ausstellen"),
     path("bestaetigungen/pdf/", views.pdf, name="pdf"),

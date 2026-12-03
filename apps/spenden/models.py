@@ -172,6 +172,17 @@ class Spende(models.Model):
     fremdbeleg_von_hand = models.BooleanField(
         "Vermerk von Hand gesetzt", default=False, editable=False
     )
+    # Von Hand vermerkt: Die Bescheinigung ist schon auf anderem Weg ausgestellt und verschickt
+    # (z. B. von Hand geschrieben) – bintafeln stellt dann keine aus. Eigenes Feld, damit das
+    # Einlesen von Belegen aus einem anderen Programm (``fremdbeleg``) davon unberührt bleibt.
+    verschickt_von_hand = models.BooleanField(
+        "Bescheinigung schon verschickt (von Hand vermerkt)", default=False, editable=False
+    )
+    anmerkung = models.TextField(
+        "Anmerkung", blank=True, max_length=2000,
+        help_text="Interne Notiz zu dieser Spende, z. B. eine Absprache mit dem Spender. Steht "
+        "auf keiner Bestätigung und lässt sich auch nach dem Bestätigen noch ändern.",
+    )  # fmt: skip
     bestaetigung = models.ForeignKey(
         Zuwendungsbestaetigung, on_delete=models.SET_NULL, null=True, blank=True,
         related_name="spenden", editable=False,
@@ -208,6 +219,16 @@ class Spende(models.Model):
             raise ValidationError({"betrag": "Der Betrag darf nicht negativ sein."})
         if self.art == self.Art.SACH and not self.beschreibung:
             raise ValidationError({"beschreibung": "Bitte angeben, was gespendet wurde."})
+
+    @staticmethod
+    def verschickt_q() -> models.Q:
+        """Die Bescheinigung ist auf anderem Weg schon verschickt: in einem anderen Programm
+        (ADR 0128) oder von Hand vermerkt. Dafür stellt bintafeln keine Bestätigung aus."""
+        return models.Q(fremdbeleg=Spende.Fremdbeleg.VERSENDET) | models.Q(verschickt_von_hand=True)
+
+    @property
+    def anderswo_verschickt(self) -> bool:
+        return self.fremdbeleg == self.Fremdbeleg.VERSENDET or self.verschickt_von_hand
 
     @property
     def bestaetigt(self) -> bool:

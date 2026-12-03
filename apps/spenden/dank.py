@@ -49,7 +49,7 @@ def auswahl(jahr: int, art: str = "alle", nur_offen: bool = True) -> list[Dank]:
     gewaehlt = alle.filter(bedankt_am__isnull=True) if nur_offen else alle
     # In einem anderen Programm schon bescheinigt und versendet (ADR 0128): kein Dankesbrief
     # mehr von hier; für „mehrfach“ zählen diese Spenden trotzdem mit.
-    gewaehlt = gewaehlt.exclude(fremdbeleg=Spende.Fremdbeleg.VERSENDET)
+    gewaehlt = gewaehlt.exclude(Spende.verschickt_q())
     danke: dict[int, Dank] = {}
     for s in gewaehlt.order_by("adresse__organisation", "adresse__nachname", "datum"):
         n = anzahl[s.adresse_id]

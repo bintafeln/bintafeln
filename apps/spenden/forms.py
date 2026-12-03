@@ -16,7 +16,7 @@ class SpendeForm(forms.ModelForm):
     einheit = forms.ChoiceField(label="Einheit", required=False)
 
     ABSCHNITTE = [
-        ("Spende", ["art", "adresse", "datum", "betrag", "zweck", "belegnummer"]),
+        ("Spende", ["art", "adresse", "datum", "betrag", "zweck", "belegnummer", "anmerkung"]),
         ("Geldspende", ["zahlungsweg", "mitgliedsbeitrag", "verzicht_aufwand"]),
         ("Sachspende", ["beschreibung", "menge", "einheit", "herkunft", "unterlagen"]),
     ]
@@ -26,8 +26,9 @@ class SpendeForm(forms.ModelForm):
         fields = ["art", "adresse", "datum", "betrag", "zweck", "belegnummer", "zahlungsweg",
                   "mitgliedsbeitrag",
                   "verzicht_aufwand", "beschreibung", "menge", "einheit", "herkunft",
-                  "unterlagen"]  # fmt: skip
-        widgets = {"datum": DatumEingabe(), "art": forms.RadioSelect}
+                  "unterlagen", "anmerkung"]  # fmt: skip
+        widgets = {"datum": DatumEingabe(), "art": forms.RadioSelect,
+                   "anmerkung": forms.Textarea(attrs={"rows": 3})}  # fmt: skip
         localized_fields = ["betrag", "menge"]  # „50,00“ wie gewohnt
 
     def __init__(self, *args, **kwargs):

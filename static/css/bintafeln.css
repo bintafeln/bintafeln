@@ -639,6 +639,8 @@ textarea.html-eingabe { font-family: ui-monospace, Menlo, Consolas, monospace; f
 .tabelle.kompakt td { padding: .35rem .5rem; }
 .tabelle.kompakt td::before { content: none; }
 .zahl { text-align: right; white-space: nowrap; }
+/* gesperrte Angaben (bestätigte Spende): Felder zeigen, aber ohne den Rahmen eines <fieldset> */
+fieldset.ohne-rahmen { border: 0; margin: 0; padding: 0; min-width: 0; }
 /* Abbuchungen (Kontoumsätze): rot, damit man sie von Eingängen unterscheidet; das Minus bleibt */
 .betrag-minus { color: var(--fehler); }
 .gruppe-stelle th { background: var(--grund); font-weight: 700; padding: .4rem .5rem; }

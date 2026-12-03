@@ -92,8 +92,8 @@ def _spalten(benutzer) -> list[tuple[str, str]]:
 
 # Filter „Bescheinigung“: verschickt heißt aus bintafeln bestätigt (nicht storniert) oder im
 # anderen Programm versendet (ADR 0128)
-_VERSCHICKT = Q(bestaetigung__isnull=False, bestaetigung__storniert_am__isnull=True) | Q(
-    fremdbeleg=Spende.Fremdbeleg.VERSENDET
+_VERSCHICKT = (
+    Q(bestaetigung__isnull=False, bestaetigung__storniert_am__isnull=True) | Spende.verschickt_q()
 )
 BESCHEINIGT = {"verschickt": _VERSCHICKT, "offen": ~_VERSCHICKT & Q(art=Spende.Art.GELD)}
 
@@ -235,7 +235,8 @@ def _csv_text(spenden, jahr, mit_adresse=False) -> str:
                     "ja" if s.mitgliedsbeitrag else "", s.zahlungsweg, s.beschreibung,
                     s.menge or "", s.einheit, s.zweck,
                     s.bestaetigung.nummer if s.bestaetigt else s.get_fremdbeleg_display()
-                    if s.fremdbeleg else ""])  # fmt: skip
+                    if s.fremdbeleg else "von Hand als verschickt vermerkt"
+                    if s.verschickt_von_hand else ""])  # fmt: skip
     return "﻿" + puffer.getvalue()
 
 
@@ -244,10 +245,7 @@ def _csv_text(spenden, jahr, mit_adresse=False) -> str:
 def bearbeiten(request, pk=None):
     s = get_object_or_404(Spende, pk=pk) if pk else Spende()
     if s.bestaetigt:
-        messages.error(request, f"Diese Spende ist mit Zuwendungsbestätigung Nr. "
-                                f"{s.bestaetigung.nummer} bestätigt. Zum Ändern die Bestätigung "
-                                "zuerst stornieren.")  # fmt: skip
-        return redirect("spenden:bestaetigungen")
+        return _bestaetigte_zeigen(request, s)
     initial = {}
     if not pk and request.GET.get("adresse", "").isdigit():
         initial["adresse"] = request.GET["adresse"]
@@ -269,6 +267,34 @@ def bearbeiten(request, pk=None):
     return render(
         request, "spenden/bearbeiten.html", {"form": form, "s": s, **_spender(request, s)}
     )
+
+
+def _bestaetigte_zeigen(request, s: Spende):
+    """Eine bestätigte Spende: ansehen ja, ändern nein – was auf der Zuwendungsbestätigung steht,
+    bleibt, bis die Bestätigung storniert ist. Die Anmerkung lässt sich weiter ändern."""
+    if request.method == "POST":
+        messages.error(request, f"Diese Spende ist mit Zuwendungsbestätigung Nr. "
+                                f"{s.bestaetigung.nummer} bestätigt. Zum Ändern die Bestätigung "
+                                "zuerst stornieren.")  # fmt: skip
+        return redirect("spenden:bearbeiten", pk=s.pk)
+    form = SpendeForm(instance=s)
+    form.fields.pop("anmerkung")  # hat unten ihr eigenes Formular
+    for feld in form.fields.values():
+        feld.disabled = True
+    return render(request, "spenden/bearbeiten.html", {
+        "form": form, "s": s, "gesperrt": True, **_spender(request, s),
+    })  # fmt: skip
+
+
+@require_POST
+@rollen.recht_erforderlich("spenden.erfassen")
+def anmerkung(request, pk):
+    """Die interne Anmerkung zu einer Spende – auch bei einer bestätigten."""
+    s = get_object_or_404(Spende, pk=pk)
+    s.anmerkung = request.POST.get("anmerkung", "").strip()[:2000]
+    s.save(update_fields=["anmerkung"])
+    messages.success(request, "Anmerkung gespeichert.")
+    return redirect(reverse("spenden:bearbeiten", args=[s.pk]) + "#anmerkung")
 
 
 def _spender(request, s: Spende) -> dict:
@@ -360,12 +386,20 @@ def versand_vermerk(request, pk):
     „auto“ gibt die Spende wieder frei."""
     s = get_object_or_404(Spende, pk=pk)
     wahl = request.POST.get("vermerk", "")
-    ziel = redirect("spenden:bearbeiten", pk=s.pk)
-    if not s.fremdbeleg:
-        messages.error(request, "Zu dieser Spende gibt es keinen Beleg aus einem anderen Programm.")
-        return ziel
+    ziel = redirect(reverse("spenden:bearbeiten", args=[s.pk]) + "#versand")
     if s.bestaetigt:
         messages.error(request, "Diese Spende ist schon von bintafeln bestätigt.")
+        return ziel
+    if not s.fremdbeleg:
+        # kein Beleg aus einem anderen Programm: der Vermerk von Hand (nur Geldspenden)
+        if s.art != Spende.Art.GELD or wahl not in ("versendet", "offen"):
+            return ziel
+        s.verschickt_von_hand = wahl == "versendet"
+        s.save(update_fields=["verschickt_von_hand"])
+        messages.success(request, "Als „schon verschickt“ vermerkt: bintafeln stellt keine "
+                         "Bestätigung aus und schreibt keinen Dankesbrief." if s.verschickt_von_hand
+                         else "Vermerk zurückgenommen: Die Spende gilt als noch nicht "
+                         "verschickt.")  # fmt: skip
         return ziel
     if wahl == "auto":
         s.fremdbeleg_von_hand = False
@@ -434,7 +468,7 @@ def _belege_und_sammel(spenden) -> None:
     for s in spenden:
         s.beleg = belege.get(s.pk)
         s.sammel = s.einzeln = 0
-        if s.bestaetigt or s.art != Spende.Art.GELD or s.fremdbeleg == Spende.Fremdbeleg.VERSENDET:
+        if s.bestaetigt or s.art != Spende.Art.GELD or s.anderswo_verschickt:
             continue
         schluessel = (s.adresse_id, s.datum.year)
         if schluessel not in offen:
