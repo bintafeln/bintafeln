@@ -36,6 +36,18 @@ def batterien(request):
     return render(request, vorlage or "gebaeude/batterien.html", kontext)
 
 
+@require_POST
+@rollen.recht_erforderlich("gebaeude.einrichten")
+def batterien_ordnen(request):
+    """Neue Reihenfolge der Batterien eines Raums, wie sie auf der Seite gezogen wurden."""
+    try:
+        folge = [int(pk) for pk in request.POST.getlist("geraet")]
+    except ValueError:
+        return HttpResponse(status=400)
+    ablauf.batterien_ordnen(folge)
+    return HttpResponse(status=204)
+
+
 @csrf_exempt
 @require_POST
 def melden(request):

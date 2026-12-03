@@ -8,7 +8,7 @@
 {% for raum, liste in gruppen %}
 <h2>{{ raum }}</h2>
 <ul class="batterien">{% for g in liste %}
-  <li class="batterie batterie--{{ g.stufe }}">
+  <li class="batterie batterie--{{ g.stufe }}" data-pk="{{ g.pk }}">
     <svg class="batterie-symbol" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><rect x="2" y="7" width="18" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="20" y="10" width="2.5" height="4" rx="1" fill="currentColor"/>{% if g.prozent is not None %}<rect class="batterie-fuellung" x="4" y="9" width="{% widthratio g.prozent 100 14 %}" height="6" rx="1"/>{% endif %}</svg>
     <span class="batterie-name">{{ g.name }}</span>
     <strong class="batterie-wert">{% if g.prozent is None %}unbekannt{% else %}{{ g.prozent }} %{% endif %}</strong>

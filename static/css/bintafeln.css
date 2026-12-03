@@ -2640,10 +2640,13 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
 .gebaeude-auftraege { margin-top: 1rem; }
 /* Batterien: Kacheln je Raum, Farbe nach Ladestand (rot unter 30 %, orange bis 69 %, grün ab 70 %).
    Schrift bleibt in der Textfarbe; die Farbe tragen Balken, Symbol und die aufgehellte Fläche. */
-.batterien { list-style: none; margin: 0 0 1.2rem; padding: 0; display: grid; gap: .6rem;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
+/* Kleine Kacheln, damit viele Batterien auf eine Seite passen */
+.batterien { list-style: none; margin: 0 0 .7rem; padding: 0; display: grid; gap: .35rem;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+#gebaeude-batterien h2 { font-size: 1rem; margin: .6rem 0 .3rem; }
 .batterie { --stufe: #84868a; display: grid; grid-template-columns: auto 1fr auto; align-items: center;
-  gap: .3rem .5rem; padding: .6rem .7rem; border-radius: var(--radius);
+  gap: .15rem .35rem; padding: .3rem .45rem; border-radius: var(--radius); font-size: .85rem;
+  line-height: 1.2;
   border: 1px solid color-mix(in srgb, var(--stufe) 45%, var(--flaeche));
   background: color-mix(in srgb, var(--stufe) 14%, var(--flaeche)); }
 .batterie--niedrig { --stufe: #c62f2f; }
@@ -2653,10 +2656,19 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
 .batterie-fuellung { fill: var(--stufe); }
 .batterie-name { overflow-wrap: anywhere; }
 .batterie-wert { white-space: nowrap; }
-.batterie-balken { grid-column: 1 / -1; height: .5rem; border-radius: .25rem; overflow: hidden;
+.batterie-symbol { width: 1.15rem; height: 1.15rem; }
+.batterie-balken { grid-column: 1 / -1; height: .3rem; border-radius: .25rem; overflow: hidden;
   background: color-mix(in srgb, var(--stufe) 25%, var(--flaeche)); }
 .batterie-balken > span { display: block; height: 100%; background: var(--stufe); border-radius: .25rem; }
-@media (max-width: 40rem) { .batterien { grid-template-columns: 1fr; } }
+@media (max-width: 40rem) { .batterien { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Reihenfolge ändern: Kacheln lassen sich ziehen; Pfeile für Tastatur und genaues Setzen */
+.batterie-griff { display: none; }
+.ordnen .batterie { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ordnen .batterie-griff { display: flex; gap: .25rem; grid-column: 1 / -1; justify-content: flex-end; }
+.ordnen .batterie.wird-gezogen { cursor: grabbing; outline: 2px dashed var(--akzent); opacity: .85; }
+.batterie-pfeil { font: inherit; font-size: .8rem; line-height: 1; padding: .15rem .45rem; cursor: pointer;
+  border: 1px solid var(--rand); border-radius: var(--radius); background: var(--flaeche); color: var(--text); }
+.batterie-pfeil:focus-visible { outline: 3px solid var(--fokus); }
 
 /* --- Nachtmodus (ADR 0164): dunkle Oberfläche, wählbar je Konto unter „Mein Konto“.
    data-nacht am <html> setzt base.html („Dunkel“) oder static/js/darstellung.js („Wie das

@@ -7,6 +7,7 @@ app_name = "gebaeude"
 urlpatterns = [
     path("", views.uebersicht, name="uebersicht"),
     path("batterien/", views.batterien, name="batterien"),
+    path("batterien/ordnen/", views.batterien_ordnen, name="batterien_ordnen"),
     path("tuerfreigabe/", views.tuerfreigabe, name="tuerfreigabe"),
     path("melden/", views.melden, name="melden"),
     path("einrichten/", views.einrichten, name="einrichten"),
