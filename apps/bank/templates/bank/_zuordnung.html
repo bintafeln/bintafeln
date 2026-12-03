@@ -1,0 +1,26 @@
+{# Zuordnung zu einer Spende ändern – auf der Seite „Umsatz ändern“, Aktionen gehen an bank:loesen #}
+<h2 id="zuordnung">Zuordnung zur Spende</h2>
+<p>Zugeordnet: Spende von <strong>{{ s.adresse.name }}</strong> vom {{ s.datum|date:"d.m.Y" }}{% if u.bearbeitet_von %} <span class="leise">({{ u.bearbeitet_von }}, {{ u.bearbeitet_am|date:"d.m.Y" }})</span>{% endif %}</p>
+{% if s.bestaetigt %}
+<p class="meldung warnung">Für diese Spende gibt es die Zuwendungsbestätigung Nr. {{ s.bestaetigung.nummer }}. Löschen
+  lässt sie sich erst, wenn die Bestätigung storniert ist (Finanzen → Spenden → Zuwendungsbestätigungen).</p>
+{% endif %}
+<p>Stimmt etwas nicht?</p>
+<form method="post" action="{% url 'bank:loesen' u.pk %}" class="aktionsleiste">
+  {% csrf_token %}
+  <input type="hidden" name="aktion" value="loeschen"><input type="hidden" name="weiter" value="neu">
+  <button type="submit" class="knopf"{% if s.bestaetigt %} disabled{% endif %}>Falscher Spender: neu zuordnen</button>
+  <span class="hinweis">Die Spende von {{ s.adresse.name }} geht in den Papierkorb; danach wählen Sie den richtigen Spender.</span>
+</form>
+<form method="post" action="{% url 'bank:loesen' u.pk %}" class="aktionsleiste">
+  {% csrf_token %}
+  <input type="hidden" name="aktion" value="loeschen">
+  <button type="submit" class="knopf knopf-zweitrangig"{% if s.bestaetigt %} disabled{% endif %}>Das war keine Spende</button>
+  <span class="hinweis">Die Spende geht in den Papierkorb, der Umsatz ist wieder offen.</span>
+</form>
+<form method="post" action="{% url 'bank:loesen' u.pk %}" class="aktionsleiste">
+  {% csrf_token %}
+  <input type="hidden" name="aktion" value="loesen">
+  <button type="submit" class="knopf knopf-zweitrangig">Nur die Zuordnung lösen</button>
+  <span class="hinweis">Die Spende bleibt in der Spendenliste (z. B. weil sie zu einem anderen Umsatz gehört); dieser Umsatz ist wieder offen.</span>
+</form>
