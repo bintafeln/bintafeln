@@ -1,11 +1,17 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
 {% block titel %}Batterien{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <h1>Batterien</h1>
-  {# erneuert sich von selbst #}
-  <div id="gebaeude-batterien" hx-get="{% url 'gebaeude:batterien' %}" hx-trigger="every 60s" hx-swap="innerHTML">
+  <div class="titel-zeile">
+    <h1>Batterien</h1>
+    {% if darf.einrichten %}<button type="button" class="knopf knopf-zweitrangig knopf-klein" id="batterien-ordnen-knopf" aria-pressed="false" data-text-fertig="Fertig">Reihenfolge ändern</button>{% endif %}
+  </div>
+  {% if darf.einrichten %}<p class="hinweis" id="batterien-ordnen-hinweis" hidden>Kacheln mit der Maus oder dem Finger an die gewünschte Stelle ziehen – oder mit den Pfeilen verschieben. Jede Änderung wird sofort gespeichert; die Reihenfolge gilt innerhalb eines Raums.</p>{% endif %}
+  {# erneuert sich von selbst – nicht, während die Reihenfolge geändert wird #}
+  <div id="gebaeude-batterien" hx-get="{% url 'gebaeude:batterien' %}" hx-trigger="every 60s [!this.classList.contains('ordnen')]" hx-swap="innerHTML"{% if darf.einrichten %} data-ordnen-url="{% url 'gebaeude:batterien_ordnen' %}"{% endif %}>
     {% include "gebaeude/_batterien.html" %}
   </div>
+  {% if darf.einrichten %}<form hidden>{% csrf_token %}</form>
+  <script src="{% static 'js/batterien_ordnen.js' %}" defer></script>{% endif %}
 </section>
 {% endblock %}

@@ -28,6 +28,11 @@
 </ul>
 {% load handbuch %}{% hilfe_bild "gebaeude-batterien" "① Je Batterie eine Kachel mit Name, Ladestand und Balken, ② rot: unter 30 %, ③ grau: kein Wert gemeldet." %}
 <p>Auf der Seite „Heizung, Fenster, Licht“ stehen die Batterien nicht.</p>
+{% if "gebaeude.einrichten" in rechte %}<p><strong>Reihenfolge ändern:</strong> Mit dem Knopf „Reihenfolge ändern“ oben
+  auf der Seite lassen sich die Kacheln eines Raums mit der Maus oder dem Finger an die gewünschte Stelle ziehen –
+  oder mit den kleinen Pfeilen ↑ ↓ verschieben. Jede Änderung wird sofort gespeichert; „Fertig“ beendet das Ordnen.
+  Solange geordnet wird, lädt sich die Seite nicht von selbst neu. In welchem Raum eine Batterie steht, legen Sie auf
+  der Seite „Home Assistant und Geräte“ fest (Spalte „Raum oder Ort“).</p>{% endif %}
 {% endif %}
 {% if "gebaeude.batterie_warnung" in rechte or "gebaeude.einrichten" in rechte %}
 <h3>Batteriewarnung</h3>
