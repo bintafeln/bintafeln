@@ -410,7 +410,8 @@ def test_tourstart_fremde_tragen_sich_nicht_ein(client, anmelden, heute_tour, re
     assert not Ersatz.objects.exists()
     # mit dem Recht „touren.besetzung“ geht es auch ohne eigenen Platz
     recht_geben("Fahrer", "touren.besetzung")
-    assert client.get(reverse("touren:fahren", args=[t.pk])).status_code == 302
+    # … die Tour öffnet sich dann zum Ansehen, ohne die Frage (wer nicht mitfährt, schaut nur)
+    assert client.get(reverse("touren:fahren", args=[t.pk])).status_code == 200
     client.post(adresse, {"aendern": "1", "platz_1": klaus.pk})
     assert Ersatz.objects.get(platz=1).person == klaus and start.gestartet(t, heute).geaendert
 

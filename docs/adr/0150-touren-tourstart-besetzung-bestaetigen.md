@@ -38,3 +38,10 @@ aber zu einer Tour des Fahrerplans („Nordtour“).
 - Die Schutzregel folgt dem Wunsch, dass sich niemand in eine Tour einträgt, auf der er nicht
   ist: Die Mannschaft regelt ihren eigenen Wagen, alles andere das Büro.
 - Gäste ohne Konto lassen sich am Handy nicht eintragen; das bleibt im Fahrerplan.
+
+## Nachtrag: Ansehen ohne Frage
+
+Gefragt wird nur, wer an dem Tag selbst auf der Tour eingetragen ist. Wer das Recht
+`touren.besetzung` hat, aber nicht mitfährt (Büro), kam bisher beim Öffnen einer Tour ebenfalls
+zuerst auf die Frage und konnte die Tour nicht einfach ansehen. Jetzt öffnet sie sich; bestätigen
+oder ändern kann das Büro weiter über den Verweis auf der Seite.

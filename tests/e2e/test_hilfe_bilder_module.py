@@ -1149,7 +1149,7 @@ def test_hilfe_bild_touren_start(angemeldet, admin, muster):
     if not Besetzung.objects.filter(tour=ft, wochentag=heute).exists():
         for b in Besetzung.objects.filter(tour=ft, wochentag="Mo"):
             Besetzung.objects.create(tour=ft, wochentag=heute, platz=b.platz, person=b.person)
-    seite = oeffnen(angemeldet, admin, reverse("touren:fahren", args=[tour.pk]))
+    seite = oeffnen(angemeldet, admin, reverse("touren:start", args=[tour.pk]))
     seite.set_viewport_size({"width": 400, "height": 900})
     seite.locator(".tour-aendern summary").click()
     aufnehmen(
