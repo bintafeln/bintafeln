@@ -41,8 +41,9 @@ class GebaeudeEinstellungen(models.Model):
     tuer_status = _aufgabe("Status der Türfreigabe", "Sensor (sensor); " + _NUR_ANZEIGE)
     # Batteriewarnung (ADR 0219)
     warnen_unter = models.PositiveSmallIntegerField(
-        "Warnen unter … %", default=10, validators=[MaxValueValidator(100)],
-        help_text="Liegt eine Batterie darunter, kommt die Eule. 0 schaltet die Warnung aus.",
+        "Warnen unter … %", default=20, validators=[MaxValueValidator(100)],
+        help_text="Liegt eine Batterie darunter, kommt die Eule. Home Assistant meldet meist nur "
+        "10er-Schritte – bei 20 kommt sie also ab 10 %. 0 schaltet die Warnung aus.",
     )  # fmt: skip
     erinnern_nach = models.PositiveSmallIntegerField(
         "Erneut erinnern nach … Tagen", default=3,
