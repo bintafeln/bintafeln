@@ -594,6 +594,12 @@ def test_hilfe_bild_serienbrief_frei(angemeldet, admin, muster):
         " const e = document.querySelector('[data-brief-frei-ebene]');"
         " return b.complete && b.naturalWidth > 0 && e.getBoundingClientRect().height > 100; }"
     )
+    # Auch die Unterschriften selbst müssen geladen sein: Ohne ihr Bild hat das Stück noch keine
+    # Höhe, und die Maus griffe daneben.
+    seite.wait_for_function(
+        "() => [...document.querySelectorAll('.frei-stueck img')].every("
+        "b => b.complete && b.naturalWidth > 0 && b.getBoundingClientRect().height > 5)"
+    )
     # Die erste Unterschrift ein Stück nach rechts unten ziehen
     erste = stuecke.first
     box = erste.bounding_box()

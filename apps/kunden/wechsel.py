@@ -220,17 +220,34 @@ def offene():
 
 def ziele(h: Haushalt | None, wunsch: Wechselwunsch) -> list[dict]:
     """Was beim Genehmigen zur Wahl steht: alle Kundengruppen mit freiem Platz, die gewünschte
-    immer dabei (auch wenn sie inzwischen voll ist – dann mit Hinweis)."""
+    immer dabei (auch wenn sie inzwischen voll ist – dann mit Hinweis). Ebenso die Gruppe, die dem
+    Kunden schon angeboten ist: Solange das Angebot läuft, hält er selbst dort den Platz – sie
+    gilt deshalb als voll und stünde sonst nicht zur Wahl, obwohl genau er dorthin soll."""
     from apps.antraege.aufnahme import freie_gruppen
 
     liste = [
         {"gruppe": e["gruppe"], "text": gruppe_text(e["gruppe"]), "voll": False}
         for e in freie_gruppen(h) if not e["eigene"]
     ]  # fmt: skip
-    g = wunsch.wunsch_gruppe
-    if g is not None and g.aktiv and all(e["gruppe"].pk != g.pk for e in liste):
-        liste.insert(0, {"gruppe": g, "text": gruppe_text(g), "voll": True})
+    eigene = h.kundengruppe_id if h is not None else None
+    for g, reserviert in ((wunsch.wunsch_gruppe, False),
+                          (wunsch.angebot_gruppe, wunsch.angebot_laeuft)):  # fmt: skip
+        if g is None or not g.aktiv or g.pk == eigene:
+            continue
+        eintrag = next((e for e in liste if e["gruppe"].pk == g.pk), None)
+        if eintrag is None:
+            eintrag = {"gruppe": g, "text": gruppe_text(g), "voll": not reserviert}
+            liste.insert(0, eintrag)
+        eintrag["reserviert"] = reserviert
     return liste
+
+
+def vorwahl(wunsch: Wechselwunsch) -> tuple[int | None, dt.date | None]:
+    """Kundengruppe und Datum, die beim Entscheiden vorgewählt sind: was dem Kunden angeboten ist
+    und worauf er (noch) nicht geantwortet hat, sonst sein Wunsch."""
+    if wunsch.angebot_gruppe_id and wunsch.angebot_am and not wunsch.angebot_antwort:
+        return wunsch.angebot_gruppe_id, wunsch.angebot_ab
+    return wunsch.wunsch_gruppe_id, None
 
 
 def _mailen(wunsch: Wechselwunsch, h: Haushalt | None, betreff: str, text: str) -> str:
