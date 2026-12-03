@@ -187,6 +187,36 @@ def ersatz_eintragen(datum, tour, nr, person, von, gast: str = "") -> Ersatz | N
                                  gast="" if person else gast, eingetragen_von=von)  # fmt: skip
 
 
+def ersatz_fuer_wochen(datum, tour, nr, person, von, tage_: int) -> tuple[list, list]:
+    """Derselbe Ersatz für mehrere Wochen: an ``datum`` und an jedem weiteren Fahrtag der
+    nächsten ``tage_`` Tage (7 = eine Woche), an dem auf diesem Platz dieselbe Person fest
+    eingeteilt ist wie an ``datum``. Zurück: (eingetragene Tage, [(Tag, warum nicht)]).
+
+    Der erste Tag wird immer eingetragen (ihn hat die Ansicht schon geprüft). Spätere Tage
+    bleiben aus, wenn dort schon ein Ersatz steht oder die Person nicht frei ist – nichts wird
+    überschrieben."""
+    stamm = platz(datum, tour, nr).stamm
+    ersatz_eintragen(datum, tour, nr, person, von)
+    eingetragen, nicht = [datum], []
+    bis = datum + dt.timedelta(days=max(tage_, 1) - 1)
+    for tag in fahrtage(datum + dt.timedelta(days=1), bis):
+        if not tour.faehrt_am(tag) or nr > tour.plaetze:
+            continue
+        p = platz(tag, tour, nr)
+        if (p.stamm.pk if p.stamm else None) != (stamm.pk if stamm else None):
+            continue  # an dem Tag sitzt hier fest jemand anderes
+        if stamm is None and tag.weekday() != datum.weekday():
+            continue  # freier Platz: nur derselbe Wochentag
+        if p.ersatz is not None:
+            nicht.append((tag, "dort ist schon ein Ersatz eingetragen"))
+        elif person not in sum(verfuegbar(tag, nur_fahrer=nr == 1), []):
+            nicht.append((tag, "Ausfall gemeldet oder schon eingeteilt"))
+        else:
+            ersatz_eintragen(tag, tour, nr, person, von)
+            eingetragen.append(tag)
+    return eingetragen, nicht
+
+
 def einsaetze(person, von: dt.date, bis: dt.date) -> list[Platz]:
     """Alle Plätze, die die Person zwischen ``von`` und ``bis`` hat (fest oder als Ersatz)."""
     if person is None:

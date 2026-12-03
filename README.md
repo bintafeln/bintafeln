@@ -1350,7 +1350,9 @@ Ersetzt den gedruckten Fahrerplan mit den gelben Aufklebern (ADR 0074).
 - **Nur Ausfall melden:** Wer plant, tippt im Plan auf den Namen und meldet erst einmal nur den
   Ausfall (Grund, wie lange), ohne Ersatz; der Platz steht dann „offen“.
 - **Ersatz eintragen:** im Plan auf den Namen tippen; zur Wahl stehen die an dem Tag freien
-  Springer, dann weitere freie Fahrer und Beifahrer.
+  Springer, dann weitere freie Fahrer und Beifahrer. Ein Ersatz gilt für einen Tag; mit „Für wie
+  lange?“ (1 bis 4 Wochen) wird er an jedem Fahrtag der Zeit eingetragen, an dem dieselbe Person
+  auf dem Platz fest eingeteilt ist. Tage, die nicht gehen, bleiben aus und werden genannt.
 - **Jeden Monat öffnen und bearbeiten:** Monat und Jahr oben im Fahrerplan wählen (oder
   Vormonat/Folgemonat). Der Plan wird nie abgeschlossen, er ergibt sich aus der festen Besetzung mit
   Ausfällen und Ersatz. Wer plant, kommt über den Namen der Tour (✎) direkt zu ihrer festen

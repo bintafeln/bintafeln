@@ -236,7 +236,8 @@ def test_hilfe_bild_fahrdienst(angemeldet, admin, muster):
             seite.get_by_role("button", name="Ausfall melden (ohne Ersatz)"), nummer=2, von="rechts"
         ),
         Marke(seite.locator("#benutzer"), nummer=3, von="rechts"),
-        Marke(seite.get_by_role("button", name="Ersatz eintragen"), nummer=4, von="rechts"),
+        Marke(seite.locator("#ersatz-dauer"), nummer=4, von="rechts"),
+        Marke(seite.get_by_role("button", name="Ersatz eintragen"), nummer=5, von="rechts"),
     )
 
     # Ein Fahrer trägt sich selbst aus: „Meine Einsätze“ → „kann nicht“. Die Beispiel-Person

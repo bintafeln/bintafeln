@@ -133,6 +133,18 @@ def platz(request, datum, tour, nr):
             messages.error(request, f"{neu.name} kann am {tag:%d.%m.%Y} nicht einspringen "
                                     "(Ausfall gemeldet oder schon eingeteilt).")  # fmt: skip
             return redirect(request.path)
+        dauer = request.POST.get("dauer", "")
+        dauer = int(dauer) if dauer in {"7", "14", "21", "28"} else 1
+        if neu and dauer > 1:
+            # Ersatz gleich für mehrere Wochen (z. B. bei längerer Krankheit)
+            da, nicht = plan.ersatz_fuer_wochen(tag, t, nr, neu, request.user.get_username(),
+                                                dauer)  # fmt: skip
+            tage = ", ".join(f"{d:%d.%m.}" for d in da)
+            messages.success(request, f"{t}, {platz_name(nr)}: {neu.name} springt ein am {tage}")
+            if nicht:
+                offen = "; ".join(f"{d:%d.%m.} ({warum})" for d, warum in nicht)
+                messages.warning(request, f"Nicht eingetragen – bitte einzeln klären: {offen}")
+            return redirect(zurueck)
         plan.ersatz_eintragen(tag, t, nr, neu, request.user.get_username(), gast=gast)
         if neu:
             text = f"{neu.name} springt ein."

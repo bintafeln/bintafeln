@@ -44,6 +44,11 @@
       </select>
       {% if not springer and not weitere %}<small class="fehler">An diesem Tag ist niemand frei.</small>{% endif %}
     </div>
+    <div class="feld">
+      <label for="ersatz-dauer">Für wie lange?</label>
+      <select name="dauer" id="ersatz-dauer">{% for wert, text in ausfall_form.fields.dauer.choices %}<option value="{{ wert }}">{{ text }}</option>{% endfor %}</select>
+      <small>Bei mehreren Wochen: an jedem Fahrtag in dieser Zeit, an dem {% if p.stamm %}{{ p.stamm.name }}{% else %}niemand{% endif %} auf diesem Platz fest eingeteilt ist. Tage, an denen der Ersatz nicht frei ist oder schon jemand anderes einspringt, bleiben aus und werden danach genannt.</small>
+    </div>
     <button type="submit" class="knopf">Ersatz eintragen</button>
   </form>
   <form method="post" class="abseits">
