@@ -8,6 +8,7 @@ und Abrechnung nehmen diese Stelle, die Kopfzeile zeigt dazu den Fortschritt des
 import datetime as dt
 from dataclasses import dataclass
 
+from django.db.models import Max
 from django.utils import timezone
 
 from apps.konten import rollen
@@ -81,10 +82,24 @@ class Fortschritt:
     zeilen: list[Zeile]  # je Kundengruppe: erwartet, abgeholt, mit Ausnahme
     ausnahmen: int = 0
     sonderausgabe: str = ""  # wer heute laut Sonderausgabe dran ist, z. B. „Kunden vom Montag“
+    letzte: dt.datetime | None = None  # wann heute hier zuletzt jemand eingetragen wurde
 
     @property
     def offen(self) -> int:
         return sum(z.offen for z in self.zeilen)
+
+    @property
+    def letzter_kunde(self) -> str:
+        """„vor 3 Minuten“ – wie lange der letzte Kunde her ist; leer, wenn heute noch keiner da
+        war. Ab einer Stunde die Uhrzeit, damit die Zahl nicht unhandlich wird."""
+        if self.letzte is None:
+            return ""
+        minuten = max(int((timezone.now() - self.letzte).total_seconds() // 60), 0)
+        if minuten == 0:
+            return "gerade eben"
+        if minuten < 60:
+            return "vor 1 Minute" if minuten == 1 else f"vor {minuten} Minuten"
+        return f"um {timezone.localtime(self.letzte):%H:%M} Uhr"
 
 
 def fortschritt(stelle, heute: dt.date) -> Fortschritt | None:
@@ -131,6 +146,8 @@ def fortschritt(stelle, heute: dt.date) -> Fortschritt | None:
         abgeholt=len(abgeholt), erwartet=sum(z.erwartet for z in zeilen),
         gruppen=[g.name for g in gruppen], zeilen=zeilen, ausnahmen=len(mit_ausnahme),
         sonderausgabe=s.wer() if (s := ausgabetag.sonderausgabe(stelle, heute)) else "",
+        # nachgetragene Besuche (Papierliste) sagen nichts darüber, wann jemand da war
+        letzte=abholungen.filter(nachgetragen=False).aggregate(z=Max("erfasst_am"))["z"],
     )  # fmt: skip
 
 
