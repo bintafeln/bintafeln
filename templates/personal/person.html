@@ -54,6 +54,15 @@
 
 <section class="karte">
   <h2>Urlaub {{ jahr }}</h2>
+  <details class="knopf-klappe" id="abwesenheit-eintragen">
+    <summary class="knopf">Urlaub oder Krankheit eintragen</summary>
+    <form method="post" action="{% url 'personal:abwesenheit_neu' p.pk %}">
+      {% csrf_token %}<input type="hidden" name="jahr" value="{{ jahr }}">
+      {% include "includes/formular.html" with form=abwesenheit_form %}
+      <p class="hinweis">Bei Krankheit nie eine Diagnose eintragen.</p>
+      <button type="submit" class="knopf">Eintragen</button>
+    </form>
+  </details>
   <dl class="angaben">
     <dt>Anspruch</dt><dd>{{ urlaub.anspruch|floatformat:"-1" }} Tage</dd>
     <dt>Übertrag aus {{ jahr|add:"-1" }}</dt><dd>{{ urlaub.uebertrag|floatformat:"-1" }} Tage
@@ -97,15 +106,6 @@
     </tbody>
   </table>
   </div>
-  <details class="abseits">
-    <summary>Urlaub oder Krankheit eintragen</summary>
-    <form method="post" action="{% url 'personal:abwesenheit_neu' p.pk %}">
-      {% csrf_token %}<input type="hidden" name="jahr" value="{{ jahr }}">
-      {% include "includes/formular.html" with form=abwesenheit_form %}
-      <p class="hinweis">Bei Krankheit nie eine Diagnose eintragen.</p>
-      <button type="submit" class="knopf">Eintragen</button>
-    </form>
-  </details>
 </section>
 
 <section class="karte">

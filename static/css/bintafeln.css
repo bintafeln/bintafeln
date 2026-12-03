@@ -326,6 +326,11 @@ a.knopf { display: inline-flex; align-items: center; justify-content: center; te
 .notfallcodes { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; }
 .notfallcodes code { font-size: 1.15rem; letter-spacing: .05rem; }
 .abseits { margin-top: 1rem; }
+/* Aufklappen über einen richtigen Knopf statt über die kleine Zeile mit Dreieck */
+.knopf-klappe { margin: .2rem 0 1rem; }
+.knopf-klappe > summary.knopf { display: inline-block; width: auto; list-style: none; cursor: pointer; }
+.knopf-klappe > summary.knopf::-webkit-details-marker { display: none; }
+.knopf-klappe[open] > summary.knopf { margin-bottom: .8rem; }
 
 .meldung-fehler td:first-child { color: var(--fehler); font-weight: 600; }
 .inline + .inline { margin-left: .5rem; }
