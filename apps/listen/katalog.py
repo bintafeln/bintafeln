@@ -39,7 +39,7 @@ def _vormonat(heute):
 
 
 def _lange_nicht(heute):
-    """Dieselbe Grenze wie für den Knopf „Kunden herausnehmen“ (Einstellungen → Kunden)."""
+    """Dieselbe Grenze wie für den Knopf „Kunden herausnehmen“ (Kunden → Einstellungen)."""
     from apps.kunden import herausnehmen
 
     return herausnehmen.grenze(heute)

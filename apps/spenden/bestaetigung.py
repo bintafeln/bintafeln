@@ -42,7 +42,7 @@ def _bereit(e: SpendenEinstellungen) -> None:
     fehlt = e.fehlende_angaben()
     if fehlt:
         raise BestaetigungsFehler(
-            "Für Zuwendungsbestätigungen fehlen noch Angaben unter „Einstellungen → Finanzen → "
+            "Für Zuwendungsbestätigungen fehlen noch Angaben unter „Finanzen → Einstellungen → "
             "Spenden und Zuwendungsbestätigungen“: " + ", ".join(fehlt) + "."
         )
 

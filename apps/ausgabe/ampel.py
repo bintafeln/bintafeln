@@ -204,7 +204,7 @@ def bewerten(haushalt, heute: dt.date, ausgabestelle, einstellungen) -> Bewertun
         elif not tage:
             terminregel(
                 t("keine_wochentage", f"Kundengruppe {gruppe.name} hat keine Wochentage – nicht "
-                  "prüfbar, ob heute dran (Einstellungen → Kunden → Kundengruppen)",
+                  "prüfbar, ob heute dran (Kunden → Einstellungen → Kundengruppen)",
                   gruppe=gruppe.name),
                 GELB,
             )  # fmt: skip

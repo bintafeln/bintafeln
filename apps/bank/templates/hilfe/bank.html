@@ -6,7 +6,7 @@
 <ul>
   <li><strong>Der Dienst „bank“ auf dem Server.</strong> bintafeln selbst spricht nie mit einer Bank; das übernimmt
     ein zusätzlicher Dienst mit dem freien Banking-Programm AqBanking. Wer das Programm aktualisieren darf (Admin),
-    richtet ihn <strong>mit einem Knopf</strong> ein: Einstellungen → Finanzen → Kontoumsätze → „Bank-Dienst
+    richtet ihn <strong>mit einem Knopf</strong> ein: Finanzen → Einstellungen → Kontoumsätze → „Bank-Dienst
     einrichten“. Das dauert beim ersten Mal einige Minuten, bintafeln startet dabei kurz neu. Das ist nur einmal
     nötig; ein- und ausgeschaltet wird das Modul wie jedes andere unter Einstellungen → Tafel → Tafel und Module. Mit jedem Update von bintafeln
     (Einstellungen → Systemsteuerung → Update) wird auch das Banking-Programm frisch geholt – darum müssen Sie sich
@@ -19,7 +19,7 @@
   <li><strong>Online-Banking mit Freigabe in der App</strong> (z. B. pushTAN der Sparkassen, SecureGo plus der Volks-
     und Raiffeisenbanken) und die <strong>FinTS-Adresse</strong> Ihrer Bank. Die Bank nennt sie auf ihren Seiten unter
     „FinTS“ oder „HBCI“.</li>
-  <li><strong>Die Rechte</strong> unter Einstellungen → Team → Rollen und Rechte: „Eigenen Bankzugang einrichten und
+  <li><strong>Die Rechte</strong> unter Verein → Team → Rollen und Rechte: „Eigenen Bankzugang einrichten und
     abrufen“ für die Person mit dem Online-Banking, „Kontoumsätze sehen und bearbeiten“ für alle, die mit den
     Umsätzen arbeiten.</li>
 </ul>
@@ -131,9 +131,9 @@
   Karte neben den Bankkonten; seine Buchungen lassen sich genauso in Kategorien einordnen, als Spende übernehmen und
   Mitarbeitenden zuordnen. Sehen kann sie, wer die Kontoumsätze sieht. Anlegen, buchen, ändern und löschen darf nur,
   wer das Recht „Konten ohne Bank führen“ hat – zunächst nur der Admin; für weitere Rollen wird es unter
-  Einstellungen → Team → Rollen und Rechte vergeben.</p>
+  Verein → Team → Rollen und Rechte vergeben.</p>
 <ul>
-  <li><strong>Anlegen:</strong> Einstellungen → Finanzen → Konten ohne Bank. Tragen Sie einen Namen („Barkasse“) und den
+  <li><strong>Anlegen:</strong> Finanzen → Einstellungen → Konten ohne Bank. Tragen Sie einen Namen („Barkasse“) und den
     Bestand am Ende eines Tages ein. Alle Buchungen ab dem Tag danach rechnet bintafeln dazu.</li>
   <li><strong>Buchung eintragen:</strong> Finanzen → Konten → Kontoumsätze, auf die Karte des Kontos klicken, dann
     „Buchung eintragen“ (die Knöpfe des Kontos stehen direkt über seinen Buchungen): Datum, Einnahme oder Ausgabe, Betrag, von wem oder an wen, Verwendungszweck und – wenn Sie
@@ -146,7 +146,7 @@
   <li><strong>Ändern und löschen:</strong> Von Hand eingetragene Buchungen haben in der Liste „ändern“; auf der Seite der
     Buchung steht unten auch „In den Papierkorb legen“. Hängt eine Spende daran, bleiben Datum und Betrag, bis die Zuordnung zurückgenommen ist.
     Abgerufene Bankumsätze lassen sich nie ändern. Von Hand eingetragene Buchungen bleiben auch dann stehen, wenn für
-    Kontoumsätze eine Aufbewahrungszeit eingestellt ist (Einstellungen → Finanzen → Kontoumsätze).</li>
+    Kontoumsätze eine Aufbewahrungszeit eingestellt ist (Finanzen → Einstellungen → Kontoumsätze).</li>
   <li><strong>Belege:</strong> Beim Eintragen oder Ändern einer Buchung wählen Sie unter „Beleg“ ein Foto oder PDF
     der Quittung (bis 10 MB); am Handy lässt sie sich gleich fotografieren. Der Beleg wird verschlüsselt abgelegt
     und steht in der Liste als Link „Beleg“ bei der Buchung. Weitere Belege zur selben Buchung kommen über „ändern“
@@ -169,7 +169,7 @@
     „Kategorie“ (wie sie in bintafeln heißt). Sie sehen zuerst eine Vorschau. Dort tragen Sie auch den
     <strong>Bestand vor der ersten Buchung</strong> ein – steht in der Datei eine Zeile „Anfangsbestand“ oder
     „Saldovortrag“, ist er schon vorgeschlagen. Dieselbe Datei noch einmal einzulesen legt nichts doppelt an.</li>
-  <li><strong>Konto löschen:</strong> nur solange keine Buchung darin steht (Einstellungen → Finanzen → Konten ohne
+  <li><strong>Konto löschen:</strong> nur solange keine Buchung darin steht (Finanzen → Einstellungen → Konten ohne
     Bank).</li>
 </ul>
 
@@ -277,7 +277,7 @@
   für Zuwendungsbestätigungen) gelten nie als eindeutig, nie als „vermutlich Spende“ und erscheinen nicht unter
   „Spenden auswählen“ – auch wenn dieselbe IBAN im Adressbuch bei einer Person steht. Damit das greift, müssen alle
   eigenen Konten angeschlossen sein oder der Name der Tafel stimmen.</p>
-<p><strong>Von selbst beim Abruf:</strong> Unter Einstellungen → Finanzen → Kontoumsätze gibt es den Haken „Eindeutige
+<p><strong>Von selbst beim Abruf:</strong> Unter Finanzen → Einstellungen → Kontoumsätze gibt es den Haken „Eindeutige
   Spenden beim Abruf von selbst übernehmen“. Dann werden genau diese Fälle gleich nach jedem Abruf zur Spende, ohne
   Nachfrage; in der Liste steht bei ihnen „automatisch“. Alles andere bleibt offen. Jede Übernahme lässt sich über
   „Zuordnung ändern“ zurücknehmen. Ohne den Haken (Vorgabe) wird nichts von selbst übernommen.</p>
@@ -296,7 +296,7 @@
   Aufgeteilt wird nur, wenn die Summe auf den Cent stimmt. Dann entsteht je Spender eine Geldspende mit dem Datum des
   Eingangs – so stimmen die jährlichen Zuwendungsbestätigungen. Steht dieselbe Spende schon in der Spendenliste, wird
   sie zugeordnet statt doppelt angelegt. Unter „Aufteilung ansehen“ lässt sich das Ganze zurücknehmen. Das braucht
-  das Recht auf die Bankverbindungen (Einstellungen → Team → Rollen und Rechte).</p>
+  das Recht auf die Bankverbindungen (Verein → Team → Rollen und Rechte).</p>
 <p><strong>Suchen und eingrenzen:</strong> Das Suchfeld findet Auftraggeber, Verwendungszweck, IBAN und Betrag („50“
   oder „120,50“, bei Abbuchungen auch ohne Minus); mehrere Wörter müssen alle vorkommen. Gesucht wird schon beim Tippen, ab dem
   ersten Zeichen. Dazu lassen sich Stand, Richtung (Eingänge oder Ausgänge) und ein Zeitraum von – bis wählen; jede
@@ -317,7 +317,7 @@
   kurz vor dem letzten Abruf; Sie können ein früheres Datum eintragen, etwa ein Jahr zurück (höchstens drei Jahre). Wie
   weit es wirklich zurückgeht, bestimmt die Bank; für ältere Umsätze verlangt sie meist eine Freigabe in der
   Banking-App. Was schon da ist, wird nicht doppelt angelegt. Der automatische Abruf in der Nacht bleibt beim Anschluss
-  an den letzten Abruf. Beachten Sie die Aufbewahrungszeit unter Einstellungen → Finanzen → Kontoumsätze: Ältere Umsätze,
+  an den letzten Abruf. Beachten Sie die Aufbewahrungszeit unter Finanzen → Einstellungen → Kontoumsätze: Ältere Umsätze,
   die keine Spende geworden sind, löscht bintafeln nach dieser Zeit wieder.</p>
 <p><strong>Während des Abrufs</strong> zeigt die Seite Ihres Bankzugangs einen laufenden Balken, den aktuellen Schritt
   und wie lange der Abruf schon läuft, dazu in einem kleinen dunklen Fenster alle bisherigen Schritte mit Uhrzeit; die
@@ -325,7 +325,7 @@
   Banking-App, steht das dort. Am Ende steht, wie viele neue Umsätze dazugekommen sind – oder warum der Abruf
   fehlgeschlagen ist. Dauert es länger als zwei Minuten, weist die Seite darauf hin; dann „Abbrechen“ und noch einmal
   versuchen.</p>
-<p>Unter Einstellungen → Finanzen → Kontoumsätze legen Sie fest, wie weit der erste Abruf zurückreicht, ab welcher
+<p>Unter Finanzen → Einstellungen → Kontoumsätze legen Sie fest, wie weit der erste Abruf zurückreicht, ab welcher
   Uhrzeit automatisch abgerufen wird, ob <strong>nur Eingänge</strong> gespeichert werden (Vorgabe: nein – alle Buchungen,
   auch Miete, Löhne und Lastschriften, stehen in bintafeln) und wann nicht übernommene Umsätze gelöscht werden.
   Waren bisher nur Eingänge eingestellt, holt ein Abruf mit früherem Datum bei „Umsätze ab“ die fehlenden Ausgänge
@@ -354,7 +354,7 @@
   ist (umgezogen?) oder jemand anderes mit gleichem Namen.</p>
 <p>Mit „Angehakte als Spenden übernehmen“ werden alle angehakten Zeilen übernommen. Steht dieselbe Spende schon in
   der Spendenliste, wird der Umsatz ihr zugeordnet. Neue Spender anlegen darf nur, wer das Recht hat, Adressen zu
-  bearbeiten (Einstellungen → Team → Rollen und Rechte).</p>
+  bearbeiten (Verein → Team → Rollen und Rechte).</p>
 
 <h3>Doppelte Spenden bereinigen</h3>
 <p>Wurde eine Spende aus einem Kontoumsatz übernommen und dieselbe Spende zusätzlich aus WISO MeinVerein eingelesen
@@ -384,7 +384,7 @@
 <p>Der Filter „Kategorie“ zeigt nur die Umsätze einer Kategorie oder alle ohne; „Summen je Kategorie“ unter der
   Liste rechnet Eingänge, Ausgänge und Saldo für die gerade gefilterten Umsätze zusammen, die CSV enthält die
   Kategorie als Spalte.</p>
-<p>Die Kategorien selbst pflegen Sie unter Einstellungen → Finanzen → <strong>Kategorien der Kontoumsätze</strong>:
+<p>Die Kategorien selbst pflegen Sie unter Finanzen → Einstellungen → <strong>Kategorien der Kontoumsätze</strong>:
   neue anlegen, umbenennen, Reihenfolge festlegen, nicht mehr benötigte auf „nicht aktiv“ setzen oder in den
   Papierkorb legen. Mitgeliefert sind gängige Kategorien wie Einkäufe, Gehälter, Sozialversicherung,
   Krankenversicherung, Versicherungen, Miete, Müll, Benzin, Reparaturen und Anschaffungen.</p>
@@ -395,7 +395,7 @@
 
 <h3>Gehälter und Krankenkasse den Mitarbeitenden zuordnen</h3>
 <p>Umsätze in Kategorien mit dem Haken <strong>„Wird Mitarbeitenden zugeordnet“</strong> (mitgeliefert bei Gehälter,
-  Sozialversicherung und Krankenversicherung; einstellbar unter Einstellungen → Finanzen → Kategorien der
+  Sozialversicherung und Krankenversicherung; einstellbar unter Finanzen → Einstellungen → Kategorien der
   Kontoumsätze) lassen sich Personen mit Arbeitsvertrag zuordnen. Das sehen und tun nur, wer Kontoumsätze
   <strong>und</strong> Personal sehen darf; alle anderen sehen in den Kontoumsätzen keine Namen.</p>
 <ol>
@@ -436,7 +436,7 @@
 
 <h3>Lastschriften einziehen</h3>
 <p>Unter <strong>Finanzen → Konten → Lastschriften</strong> ziehen Sie Spenden-Abos und andere Beträge per
-  SEPA-Lastschrift ein. Nötig sind die Gläubiger-Identifikationsnummer der Tafel (Einstellungen → Finanzen →
+  SEPA-Lastschrift ein. Nötig sind die Gläubiger-Identifikationsnummer der Tafel (Finanzen → Einstellungen →
   Kontoumsätze), ein Konto, das bei der Bank für Lastschriften freigeschaltet ist, und Ihr eigener Bankzugang
   (Mein Konto). Wer Lastschriften erstellen darf, legt das Recht „Lastschriften erstellen und einreichen“ fest.</p>
 <ol>

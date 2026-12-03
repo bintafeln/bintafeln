@@ -1,11 +1,20 @@
-{% load handbuch %}<p>Unter „Einstellungen“ finden Sie, wofür Sie Rechte haben, sortiert in Untermenüs: <strong>Tafel</strong>
-  (Tafel und Module, Rechtstexte, E-Mail), <strong>Kunden</strong> (Kundenstamm, Kundengruppen, Listen, Kundenausweis, Anträge),
-  <strong>Ausgabe</strong> (Ampel und Beiträge, beitragsfreie Zeiträume, zugeschaltete Module wie der Aufruf),
-  <strong>Verein</strong> (Adresskategorien, Mitglieder, Spenden), <strong>Dienstpläne</strong> (Aufgaben, Touren,
-  Aushang-Monitore), <strong>Team</strong> (Rollen und Rechte, Fristen und Dokumente, Arbeitszeiterfassung),
-  <strong>Auswertungen</strong> (Statistik), <strong>Protokolle</strong> (Änderungs- und Anmeldeprotokoll) und
-  <strong>Systemsteuerung</strong> (Sicherungen, Export, Update, Gesendete Mails, Daten importieren, Anmeldung und
-  Zwei-Faktor). Ein Untermenü erscheint nur, wenn Sie darin etwas einstellen dürfen.</p>
+{% load handbuch %}<p><strong>Einstellungen stehen bei ihrem Bereich:</strong> Jeder Bereich im Menü links hat ganz unten einen eigenen,
+  zugeklappten Abschnitt <strong>„Einstellungen“</strong> – dort steht, was zu diesem Bereich einzurichten ist:
+  <strong>Ausgabestelle → Einstellungen</strong> (Ausgabestellen und ihre Konten, Ampel und Beiträge, beitragsfreie
+  Zeiträume, Zusätzliche Ausgaben, Schließzeiten), <strong>Kunden → Einstellungen</strong> (Kundenstamm und Zusatzfelder,
+  Kundengruppen, Einkommensarten, Notiz-Vorlagen, Dokumentarten, Kundenausweis, Zugriffsprotokoll),
+  <strong>Anträge und Warteliste → Einstellungen</strong> (Anträge, Warteliste und Einladungen),
+  <strong>Dienstpläne → Einstellungen</strong>, <strong>Verein → Einstellungen</strong> (Adresskategorien, Mitglieder),
+  <strong>Finanzen → Einstellungen</strong> (Spenden und Zuwendungsbestätigungen, Kontoumsätze) und
+  <strong>Auswertungen → Einstellungen</strong> (Statistik); zugeschaltete Module mit eigenem Bereich (Touren, Gebäude)
+  ebenso. Rollen und Rechte, „Wer darf was?“, Fristen und Dokumente sowie die Arbeitszeiterfassung stehen unter
+  <strong>Verein → Team</strong>. Sonderaktionen und Korrekturwünsche sind laufende Arbeit und stehen direkt unter
+  „Ausgabestelle“.</p>
+<p>Unter dem Hauptbereich <strong>„Einstellungen“</strong> bleibt, was die ganze Tafel betrifft: <strong>Tafel</strong>
+  (Tafel und Module, Rechtstexte, E-Mail, Mail-Empfänger), <strong>Monitore</strong> (mit den Modulen Aufruf und Aushang),
+  <strong>Protokolle</strong> (Änderungs- und Anmeldeprotokoll) und <strong>Systemsteuerung</strong> (Sicherungen, Export,
+  Update, Gesendete Mails, Daten importieren, Anmeldung und Zwei-Faktor). Sie sehen überall nur, was Sie einstellen
+  dürfen; ein Abschnitt ohne Einträge erscheint nicht.</p>
 {% if "einstellungen.tafel" in rechte %}{% hilfe_bild "einstellungen-uebersicht" "① „Einstellungen“ im Menü links aufklappen, ② Untermenü wählen, z. B. Tafel → „Tafel und Module“; dort ③ Name der Tafel und ④ Farbe." %}{% endif %}
 <p><strong>Ohne Speichern-Knopf:</strong> Auf den Einstellungsseiten wird jede Änderung sofort gespeichert – Häkchen und
   Auswahl gleich, Text- und Zahlfelder kurz nach dem Tippen. Neben dem Feld erscheint kurz „✓ gespeichert“. Ist ein Wert
@@ -62,6 +71,6 @@
   {% if "einstellungen.ausweis" in rechte %}<li><strong>Kundenausweis</strong> gestalten.</li>{% endif %}
   {% if "einstellungen.ausgabe" in rechte %}<li><strong>Ausgabe, Ampel und Beiträge</strong>: Abholungen je Tag und Zeitraum, „heute nicht dran“ rot oder gelb, Vorwarnung vor Ablauf des Ausweises in Wochen (Vorgabe 5), Beitrag je Person ab Alter, Zusatzbeiträge, Anschreiben, was der Einlass zeigt.</li>{% endif %}
   {% if "einstellungen.antraege" in rechte %}<li><strong>Anträge</strong>: Felder des Formulars (auch „Behinderung (GdB) je Person“, Vorgabe aus, weil Gesundheitsdaten; der Aufnahme-Assistent übernimmt den GdB und setzt „Schwerbehindert“ nach den Bedingungen unter „Kundenstamm“; mit GdB lassen sich die Merkzeichen des Ausweises ankreuzen, z. B. G, aG, B, mehrere zugleich; die Bedeutung steht immer dabei), Sprachen, Texte (im Reiter „Gestalten“ wie in einem Schreibprogramm mit Ausrichtung links/Mitte/rechts, Text- und Markierfarbe und farbigen Kästen oder im Reiter „HTML“; mit eigenem API-Schlüssel von Claude übersetzt „Mit KI in alle Sprachen übersetzen“ auf der Seite „Texte: Deutsch“ die eigenen Texte in alle Sprachen; auch ein Hinweis über dem Feld für die Nachweise, z. B. welche Unterlagen nötig sind), Links (Datenschutz, Impressum, Erklärungen, Voraussetzungen, Einverständniserklärung); Datenschutz, Impressum und Einverständniserklärung lassen sich auch direkt als Text im Programm hinterlegen (unter „Einstellungen → Tafel → Rechtstexte“), dann führt der Link auf eine eigene Seite, Hinweis auf die Sprachwahl (ein roter Pfeil zeigt beim ersten Aufruf auf die Sprachwahl; passt die gewählte Staatsangehörigkeit nicht zur Sprache, erscheint er in der passenden Sprache mit Knopf zum Umstellen, die Angaben bleiben dabei erhalten), Aufbau der Seite (Kopfzeile mit Logo und Name, Überschrift und Fußzeile jeweils zeigen oder ausblenden; dazu unter „Texte je Sprache“ ein eigener Kopf- und Fußbereich im Editor, leer in einer Sprache = der deutsche), Einzugsgebiet (Anschrift nach PLZ-Bereichen wie 45127-45359 und/oder Orten prüfen: nicht prüfen, annehmen und markieren oder nicht annehmen; ob es die Anschrift gibt, wird nicht geprüft), welche Häkchen vor dem Absenden Pflicht sind (Speichern der Angaben, Datenschutzerklärung, Einverständniserklärung, dazu zuschaltbar Voraussetzungen und Erklärungen/Flyer; ein eingetragener Link steht darunter), Fristen, erste Antragsnummer. Wer bei einem neuen Antrag eine Mail bekommt, steht unter „Einstellungen → Tafel → Mail-Empfänger“.</li>{% endif %}
-  {% if "einstellungen.personal" in rechte %}<li><strong>Fristen und Dokumente</strong> (Einstellungen → Team): Fristen für Wiedervorlagen, Dokumentkategorien.</li>{% endif %}
-  {% if "einstellungen.arbeitszeit" in rechte %}<li><strong>Arbeitszeiterfassung</strong> (Einstellungen → Team): Arbeitszeiterfassung ganz ein- oder ausschalten, Stempeln für Ehrenamtliche, offene Zeiten, Pausenregeln. Einzelheiten im Kapitel „Meine Arbeitszeit (Stempeln)“.</li>{% endif %}
+  {% if "einstellungen.personal" in rechte %}<li><strong>Fristen und Dokumente</strong> (Verein → Team): Fristen für Wiedervorlagen, Dokumentkategorien.</li>{% endif %}
+  {% if "einstellungen.arbeitszeit" in rechte %}<li><strong>Arbeitszeiterfassung</strong> (Verein → Team): Arbeitszeiterfassung ganz ein- oder ausschalten, Stempeln für Ehrenamtliche, offene Zeiten, Pausenregeln. Einzelheiten im Kapitel „Meine Arbeitszeit (Stempeln)“.</li>{% endif %}
 </ul>

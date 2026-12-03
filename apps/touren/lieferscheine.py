@@ -204,7 +204,7 @@ def senden(ls: Lieferschein) -> bool:
     inhalt = pdf(ls)
     fehler = ""
     if einstellungen.versand == Versand.AUS:
-        fehler = "Der Versand per E-Mail ist ausgeschaltet (Einstellungen → Touren)."
+        fehler = "Der Versand per E-Mail ist ausgeschaltet (Touren → Einstellungen)."
     elif not ziel:
         fehler = ("Für den Testbetrieb ist keine Test-Adresse eingetragen." if test
                   else "Bei der Station ist keine E-Mail-Adresse eingetragen.")  # fmt: skip
