@@ -863,14 +863,21 @@ def _doch_offen(eintrag) -> bool:
 @never_cache
 @mit_umsaetzen
 def umsatz_aendern(request, pk):
-    """Die Ändern-Seite eines abgerufenen Umsatzes: Hier – nicht mehr in der Liste – nimmt man
-    „Keine Spende“ zurück. Was von der Bank kommt, bleibt unverändert."""
-    eintrag = get_object_or_404(Umsatz.objects.select_related("konto"), pk=pk)
+    """Die Ändern-Seite eines abgerufenen Umsatzes – für jeden Umsatz, auch für Ausgänge: Kategorie
+    wählen, „Keine Spende“ oder eine Gegenbuchung zurücknehmen. Was von der Bank kommt, bleibt
+    unverändert."""
+    eintrag = get_object_or_404(
+        Umsatz.objects.select_related("konto", "kategorie", "spende__adresse"), pk=pk
+    )
     zurueck = request.GET.get("zurueck", "")
     if not zurueck.startswith(reverse("bank:umsaetze")):
         zurueck = reverse("bank:umsaetze")
     return render(request, "bank/umsatz_aendern.html", {
         "u": eintrag, "zurueck": zurueck, "doch_offen": _doch_offen(eintrag),
+        "kategorien": kategorien.waehlbar(),
+        # wie in der Liste: eine übernommene Spende hat keine Kategorie
+        "kategorie_waehlbar": not (eintrag.stand == Umsatz.Stand.SPENDE
+                                   and not eintrag.kategorie_id),
     })  # fmt: skip
 
 
