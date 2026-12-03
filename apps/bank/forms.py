@@ -329,17 +329,24 @@ class NeueAdresseForm(forms.ModelForm):
     """Neuer Spender aus einem Umsatz: nur das Nötigste, der Rest im Adressbuch."""
 
     anrede = forms.ChoiceField(label="Anrede", required=False)
+    anrede2 = forms.ChoiceField(label="Anrede der zweiten Person", required=False)
 
     class Meta:
         model = Adresse
-        fields = ["art", "anrede", "organisation", "vorname", "nachname", "strasse", "plz", "ort",
-                  "email"]  # fmt: skip
+        fields = ["art", "anrede", "organisation", "vorname", "nachname",
+                  "anrede2", "vorname2", "nachname2", "strasse", "plz", "ort", "email"]  # fmt: skip
 
     def __init__(self, *args, **kwargs):
-        from apps.core.auswahl import ANREDEN_ADRESSE, mit_vorhandenem
+        from apps.core.auswahl import ANREDEN, ANREDEN_ADRESSE, mit_vorhandenem
 
         super().__init__(*args, **kwargs)
         self.fields["anrede"].choices = mit_vorhandenem(ANREDEN_ADRESSE, "")
+        # Zweite Person wie im Adressbuch: Ehepaare mit gemeinsamem Konto spenden zusammen
+        self.fields["anrede2"].choices = mit_vorhandenem(ANREDEN, "")
+        self.fields["vorname2"].help_text = (
+            "Für Ehepaare und Gemeinschaftskonten: eine Adresse, eine Zuwendungsbestätigung, "
+            "beide Namen."
+        )
         self.fields["email"].help_text = (
             "Für den Versand der Zuwendungsbestätigung per E-Mail. Aus dem Umsatz vorbelegt, "
             "wenn dort eine steht – bitte prüfen."

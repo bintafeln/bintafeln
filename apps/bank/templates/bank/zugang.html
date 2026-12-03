@@ -3,7 +3,6 @@
 {% block inhalt %}
 <section class="karte">
   <p>{% if "bank.umsaetze" in rechte %}<a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}">← Kontoumsätze</a>
-    <a class="leise" href="{% url 'konten:mein_konto' %}#bankzugang">Mein Konto</a>
     {% else %}<a class="zurueck-knopf" href="{% url 'konten:mein_konto' %}#bankzugang">← Mein Konto</a>{% endif %}</p>
   <h1>{% if zugang %}{% if paypal %}PayPal-Zugang{% else %}Bankzugang{% endif %} „{{ zugang.name }}“{% elif paypal %}PayPal-Zugang einrichten{% else %}Bankzugang einrichten{% endif %}</h1>
   {% if not verfuegbar %}
