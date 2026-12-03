@@ -1347,10 +1347,13 @@ Ersetzt den gedruckten Fahrerplan mit den gelben Aufklebern (ADR 0074).
   oder durch die Fahrdienstleitung; Zeitraum und Grund (krank, Urlaub, Sonstiges). Den Grund
   sieht nur, wer plant. Die eingestellten Personen (sonst alle, die planen) bekommen eine E-Mail
   mit den betroffenen Einsätzen und den freien Springern.
-- **Nur Ausfall melden:** Wer plant, tippt im Plan auf den Namen und meldet erst einmal nur den
-  Ausfall (Grund, wie lange), ohne Ersatz; der Platz steht dann „offen“.
-- **Ersatz eintragen:** im Plan auf den Namen tippen; zur Wahl stehen die an dem Tag freien
-  Springer, dann weitere freie Fahrer und Beifahrer.
+- **Ausfall melden, mit oder ohne Ersatz:** Wer plant, tippt im Plan auf den Namen. Eine Maske,
+  ein Knopf: Grund und „Wie lange?“ wählen; bleibt „Wer springt ein?“ leer, steht der Platz
+  „offen“. Mit Ersatz (zur Wahl stehen die freien Springer, dann weitere freie Fahrer und
+  Beifahrer) wird er für dieselbe Zeit eingetragen – an jedem Fahrtag, an dem die ausgefallene
+  Person auf dem Platz eingeteilt ist. Tage, die nicht gehen, bleiben aus und werden genannt.
+- **Ersatz später eintragen:** Ist der Ausfall schon gemeldet, zeigt die Maske nur noch den Ersatz
+  (wer, für wie lange: nur dieser Tag oder 1 bis 4 Wochen).
 - **Jeden Monat öffnen und bearbeiten:** Monat und Jahr oben im Fahrerplan wählen (oder
   Vormonat/Folgemonat). Der Plan wird nie abgeschlossen, er ergibt sich aus der festen Besetzung mit
   Ausfällen und Ersatz. Wer plant, kommt über den Namen der Tour (✎) direkt zu ihrer festen

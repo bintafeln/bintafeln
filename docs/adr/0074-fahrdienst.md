@@ -64,3 +64,13 @@ Zeitraums (`plan.fahrtage`) sind die Vereinigung der Fahrtage aller aktiven Tour
 wenn gesperrt). Das bisherige `FahrdienstEinstellungen.fahrtage` bleibt als Vorbelegung für neue
 Touren erhalten; eine Datenmigration überträgt den bisherigen Wert in jede bestehende Tour, damit
 sich für den Bestand nichts ändert.
+
+## Nachtrag: Ersatz für mehrere Wochen (2026-12-03)
+
+Ein Ersatz bleibt ein Eintrag je Tag, Tour und Platz. Bei längerer Krankheit musste er bisher an
+jedem Tag einzeln eingetragen werden. `plan.ersatz_fuer_wochen()` trägt ihn auf Wunsch für 1 bis
+4 Wochen ein: an jedem Fahrtag der Zeit, an dem auf diesem Platz dieselbe Person fest eingeteilt
+ist wie am gewählten Tag (auf einem freien Platz: derselbe Wochentag). Nichts wird überschrieben:
+Tage mit vorhandenem Ersatz oder an denen die Person nicht frei ist, bleiben aus und werden
+gemeldet. Es entsteht kein neuer Datentyp – die einzelnen Einträge lassen sich wie bisher je Tag
+zurücknehmen.
