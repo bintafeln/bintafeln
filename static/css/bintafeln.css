@@ -1436,9 +1436,10 @@ body:has(.hintergrund) .fuss { background: var(--flaeche); }
    Auswahlfeld wie der gewählte Eintrag (field-sizing, wo der Browser es kann), sonst höchstens
    12rem; das Suchfeld wächst nicht über die ganze Seite. */
 .filter-eng .filter-feld select { width: auto; max-width: 12rem; field-sizing: content; text-overflow: ellipsis; }
-.filter-eng .filter-feld.filter-suche { flex: 0 1 12rem; }
+.filter-eng { column-gap: .5rem; }
+.filter-eng .filter-feld.filter-suche { flex: 0 1 10rem; }
 .filter-eng .filter-feld .datum-feld { width: auto; gap: .2rem; }
-.filter-eng .filter-feld .datum-feld .datum, .filter-eng .filter-feld input[type="date"] { width: 6.4rem; flex: 0 0 auto; }
+.filter-eng .filter-feld .datum-feld .datum, .filter-eng .filter-feld input[type="date"] { width: 6.1rem; flex: 0 0 auto; }
 .filter-eng .filter-feld .datum-feld .datum-kalender { min-height: 2rem; padding: 0 .35rem; font-size: .95rem; }
 .filter-eng .filter-zuruecksetzen { min-height: 2rem; }
 .filter-feld label, .filter-feld .feld-titel, .listen-filter .feld label { font-size: .78rem; font-weight: 600; color: var(--leise); margin-bottom: .1rem; }
