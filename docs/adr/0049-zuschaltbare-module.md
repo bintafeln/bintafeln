@@ -18,7 +18,7 @@ Sonderfällen für jedes dieser Programme gefüllt werden.
   Menüeinträge und den Bereich für die Datensicherung.
 - `settings.BINTAFELN_MODULE` listet die installierten Module; sie stehen in `INSTALLED_APPS`,
   ihre Migrationen laufen immer (Updates und Sicherungen bleiben gleich).
-- Jede Tafel schaltet Module in **Einstellungen → Tafel → Zusätzliche Module** ein
+- Jede Tafel schaltet Module in **Einstellungen → Systemsteuerung → Zusätzliche Module** ein
   (`TafelEinstellungen.module`, Vorgabe: aus).
 - Ausgeschaltet heißt: keine Menüeinträge, keine Hilfe-Kapitel, keine Rechte in der
   Rollenverwaltung (gespeicherte Rechte bleiben unverändert) und keine Seiten – die
