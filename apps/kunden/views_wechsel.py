@@ -1,6 +1,7 @@
 """Wechselwunsch eines Kunden eintragen und entscheiden (ADR 0173). Regeln in ``wechsel.py``."""
 
 import datetime as dt
+import re
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -107,6 +108,16 @@ def wunsch(request, kundennummer):
     })  # fmt: skip
 
 
+def _mail_wert(stand: str) -> str:
+    """Sortierwert der Spalte „E-Mail an den Kunden“: das Datum darin als JJJJ-MM-TT HH:MM, damit
+    die Spalte nach der Zeit sortiert und nicht nach dem Text."""
+    treffer = re.search(r"(\d{2})\.(\d{2})\.(\d{4})(?: (\d{2}:\d{2}))?", stand or "")
+    if not treffer:
+        return ""
+    tag, monat, jahr, zeit = treffer.groups()
+    return f"{jahr}-{monat}-{tag} {zeit or ''}".strip()
+
+
 @never_cache
 @entscheiden_recht
 def liste(request):
@@ -137,7 +148,10 @@ def liste(request):
             w.jetzt = wechsel.gruppe_text(w.haushalt.kundengruppe)
             offene.append(w)
         elif w.haushalt is not None:
+            w.mail_wert = _mail_wert(w.mail_stand)
             erledigte.append(w)
+    # zuletzt entschiedene oben; jede Spalte sortiert der Browser (static/js/sortieren.js)
+    erledigte.sort(key=lambda w: (w.entschieden_am or w.erstellt_am, w.pk), reverse=True)
     return render(request, "kunden/wechselwuensche.html", {
         "offene": offene, "erledigte": erledigte[:50], "heute": heute,
         "tage": Wechselwunsch.AUFBEWAHREN_TAGE, "angebot_tage": wechsel.ANGEBOT_TAGE,
