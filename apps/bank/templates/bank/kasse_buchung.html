@@ -23,6 +23,7 @@
   {% endfor %}</ul>
   {% else %}<p class="leise">Noch kein Beleg. Oben unter „Beleg“ ein Foto oder PDF wählen und speichern.</p>{% endif %}
   {% if doch_offen %}{% include "bank/_doch_offen.html" with u=umsatz %}{% endif %}
+  {% if loeschbar %}{% include "bank/_loeschen.html" with u=umsatz %}{% endif %}
   {% endif %}
 </section>
 {% endblock %}
