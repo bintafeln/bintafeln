@@ -61,9 +61,10 @@ def heute(request):
     person = ablauf.person_von(request.user)
     zeilen = []
     for t in ablauf.touren_am(tag):
-        wer = ablauf.besetzung(t, tag)
+        wer, halte = ablauf.besetzung(t, tag), ablauf.halte(t, tag)
         zeilen.append({
-            "tour": t, "besetzung": wer, "stationen": len(ablauf.halte(t, tag)),
+            # die Halte auch für die Übersicht beim Überfahren der Karte (Name, Straße)
+            "tour": t, "besetzung": wer, "stationen": len(halte), "halte": halte,
             "stand": anfahrten.fortschritt(t, tag), "fahrt": fahrten.heute(t, tag),
             "darf_zusatz": zusatz.darf(request.user, t, tag),
             "meine": person is not None and any(
