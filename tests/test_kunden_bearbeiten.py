@@ -387,7 +387,7 @@ def test_listen_pflegen(admin_client):
         kundennummer="5003", kundengruppe=gruppe, status=Haushalt.Status.BEENDET
     )
     liste = admin_client.get(url("liste", "kundengruppen")).content.decode()
-    assert 'data-titel="Belegung">2</td>' in liste
+    assert 'data-titel="Belegung" data-wert="2">2</td>' in liste
     antwort = admin_client.post(url("listeneintrag_loeschen", "ausgabestellen", stelle.pk),
                                 follow=True)  # fmt: skip
     assert "wird noch verwendet" in antwort.content.decode()
