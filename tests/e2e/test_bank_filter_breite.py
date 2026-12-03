@@ -36,15 +36,20 @@ def test_filter_in_einer_zeile(angemeldet, admin):
     seite.goto(reverse("bank:umsaetze"))
     if os.environ.get("BINTAFELN_BILD"):
         seite.locator("form.filter-eng").screenshot(path=os.environ["BINTAFELN_BILD"])
-    felder = seite.locator("form.filter-eng .filter-feld")
-    kaesten = [felder.nth(i).bounding_box() for i in range(felder.count())]
-    assert len(kaesten) >= 8
+    # alle Maße auf einmal, nachdem die Seite fertig geladen ist (sonst verschiebt sich die Zeile
+    # zwischen zwei Messungen)
+    seite.wait_for_load_state("networkidle")
+    unten = seite.evaluate("""() => {
+        const form = document.querySelector("form.filter-eng");
+        const u = (el) => Math.round(el.getBoundingClientRect().bottom);
+        return {felder: [...form.querySelectorAll(".filter-feld")].map(u),
+                knoepfe: [form.querySelector("button.knopf"),
+                          form.querySelector(".filter-zuruecksetzen")].map(u)};
+    }""")
+    assert len(unten["felder"]) >= 8
     # alle Felder und die Knöpfe enden auf derselben Höhe: eine Zeile
-    unten = {round(k["y"] + k["height"]) for k in kaesten}
-    assert max(unten) - min(unten) <= 2, kaesten
-    for knopf in ("button.knopf", ".filter-zuruecksetzen"):
-        k = seite.locator(f"form.filter-eng {knopf}").first.bounding_box()
-        assert abs(k["y"] + k["height"] - max(unten)) <= 2, knopf
+    alle = unten["felder"] + unten["knoepfe"]
+    assert max(alle) - min(alle) <= 2, unten
     # das Suchfeld und die Auswahlfelder bleiben schmal, auch mit langen Namen in der Auswahl
     assert seite.locator("form.filter-eng .filter-suche").bounding_box()["width"] <= 200
     for feld in ("#konto", "#kategorie"):
