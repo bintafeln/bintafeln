@@ -37,7 +37,9 @@
 
   function verbergen(rahmen) {
     var karten = rahmen.querySelector("[data-tourkarte-karten]");
+    document.body.classList.remove("karte-gross-offen");
     if (karten) {
+      karten.classList.remove("ist-gross");
       karten.hidden = true;
       karten.querySelectorAll("iframe").forEach(function (bild) { bild.remove(); });
     }
@@ -52,7 +54,29 @@
     document.querySelectorAll("[data-tourkarte]").forEach(zeigen);
   }
 
+  // „Groß zeigen“: die Karte über die ganze Seite – ohne Vollbild-Schnittstelle, die das iPhone
+  // für Seitenteile nicht kennt. Die Karte bleibt dieselbe, wird also nicht neu geladen.
+  function gross(rahmen, an) {
+    var karten = rahmen.querySelector("[data-tourkarte-karten]");
+    if (!karten) { return; }
+    karten.classList.toggle("ist-gross", an);
+    document.body.classList.toggle("karte-gross-offen", an);
+    var knopf = rahmen.querySelector(an ? "[data-tourkarte-klein]" : "[data-tourkarte-gross]");
+    if (knopf) { knopf.focus(); }
+  }
+
+  document.addEventListener("keydown", function (ereignis) {
+    if (ereignis.key !== "Escape") { return; }
+    var offen = document.querySelector("[data-tourkarte-karten].ist-gross");
+    if (offen) { gross(offen.closest("[data-tourkarte]"), false); }
+  });
+
   document.addEventListener("click", function (ereignis) {
+    var umschalten = ereignis.target.closest("[data-tourkarte-gross], [data-tourkarte-klein]");
+    if (umschalten) {
+      gross(umschalten.closest("[data-tourkarte]"), umschalten.hasAttribute("data-tourkarte-gross"));
+      return;
+    }
     var knopf = ereignis.target.closest("[data-tourkarte-zeigen], [data-tourkarte-verbergen]");
     if (!knopf) { return; }
     var rahmen = knopf.closest("[data-tourkarte]");

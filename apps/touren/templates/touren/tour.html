@@ -27,7 +27,7 @@
   </div>
   {% endif %}
   {% if kurz %}<p class="hinweis">Eine Tour nur für einen Tag, z. B. eine Sonderabholung. Sie steht nicht im Fahrerplan; wer fährt, wählen Sie hier.</p>{% endif %}
-  <form method="post"{% if tour %} data-autosave{% endif %}>
+  <form method="post"{% if tour %} data-autosave{% endif %}{% if not kurz %} class="tour-formular"{% endif %}>
     {% csrf_token %}
     {% include "includes/formular.html" %}
     {% if kurz and not tour %}
@@ -59,14 +59,13 @@
   </form>
   {% if tour %}
   <div class="aktionsleiste">
-    <a class="knopf knopf-zweitrangig" href="{% url 'touren:fahren' tour.pk %}">So sehen es die Fahrer</a>
+    <a class="knopf knopf-zweitrangig" href="{% url 'touren:fahren' tour.pk %}" aria-describedby="fahreransicht-hilfe">📱 Fahreransicht öffnen</a>
     {% if not aus_fahrerplan %}
     <form method="post" action="{% url 'touren:tour_senden' tour.pk %}" class="inline" onsubmit="return confirm('Die Tour mit allen Stationen jetzt per E-Mail an die gewählten Personen schicken?')">{% csrf_token %}
       <button type="submit" class="knopf">✉ An die Fahrer schicken</button></form>
     {% endif %}
   </div>
-  {% if tour.gesendet_am %}<p class="hinweis">Zuletzt geschickt am {{ tour.gesendet_am|date:"d.m.Y H:i" }}.</p>{% endif %}
-  {% if aus_fahrerplan %}<p class="hinweis">Die Besetzung kommt aus dem Fahrerplan und steht oben auf dieser Seite; deshalb gibt es hier keine Felder für Fahrer, Beifahrer und Gast. „Fahrtage“ grenzen nur ein, an welchen Tagen des Fahrerplans diese Reihenfolge gilt.</p>{% endif %}
+  <p class="hinweis" id="fahreransicht-hilfe">„Fahreransicht“ zeigt die Tour so, wie Fahrer und Beifahrer sie unterwegs auf dem Handy sehen – zum Nachsehen, ob alles stimmt.{% if tour.gesendet_am %} Zuletzt an die Fahrer geschickt am {{ tour.gesendet_am|date:"d.m.Y H:i" }}.{% endif %}</p>
   {% endif %}
 </section>
 {% if tour %}
@@ -76,15 +75,17 @@
   <h2>Stationen in Fahrtreihenfolge</h2>
   {% if halte %}
   <div class="tabelle-rahmen"><table class="tabelle" id="tour-halte">
-    <thead><tr><th class="zahl">Nr.</th><th>Station</th><th>Nur an diesen Tagen</th><th>Reihenfolge</th></tr></thead>
+    <thead><tr><th class="zahl">Nr.</th><th>Station</th>{% if tage_wahl %}<th>Angefahren am</th>{% endif %}<th>Reihenfolge</th></tr></thead>
     <tbody>{% for h in halte %}
       <tr>
         <td data-titel="Nr." class="zahl">{{ forloop.counter }}</td>
-        <td data-titel="Station"><a href="{% url 'touren:station' h.station.pk %}">{{ h.station.name }}</a>{% if not h.station.aktiv %} <span class="marke-warnung">nicht mehr angefahren</span>{% endif %}<br><small class="leise">{{ h.station.anschrift }}</small></td>
-        <td data-titel="Nur an diesen Tagen">
+        <td data-titel="Station"><a href="{% url 'touren:station' h.station.pk %}">{{ h.station.name }}</a>{% if not h.station.aktiv %} <span class="marke-warnung">nicht mehr angefahren</span>{% endif %}<br><small class="leise">{{ h.station.anschrift }}</small>
+          {% if h.nie_angefahren %}<form method="post" action="{% url 'touren:halt_aendern' h.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="aktion" value="tage">
+            <span class="marke-warnung">an keinem Fahrtag der Tour ({{ h.wochentage }})</span> <button type="submit" class="knopf knopf-zweitrangig knopf-klein">An allen Fahrtagen anfahren</button></form>{% endif %}</td>
+        {% if tage_wahl %}<td data-titel="Angefahren am">
           <form method="post" action="{% url 'touren:halt_aendern' h.pk %}" class="tour-tagewahl">{% csrf_token %}<input type="hidden" name="aktion" value="tage">
-            {% for t in wochentage %}<label><input type="checkbox" name="wochentage" value="{{ t }}"{% if t in h.wochentage %} checked{% endif %} onchange="this.form.submit()"> {{ t }}</label>{% endfor %}
-            <noscript><button type="submit" class="knopf knopf-klein">Speichern</button></noscript></form></td>
+            {% for t in tage_wahl %}<label><input type="checkbox" name="wochentage" value="{{ t }}"{% if t in h.wochentage %} checked{% endif %} onchange="this.form.submit()"> {{ t }}</label>{% endfor %}
+            <noscript><button type="submit" class="knopf knopf-klein">Speichern</button></noscript></form></td>{% endif %}
         <td data-titel="Reihenfolge">
           <form method="post" action="{% url 'touren:halt_aendern' h.pk %}" class="inline tour-folge">{% csrf_token %}
             <button type="submit" name="aktion" value="hoch" class="knopf knopf-zweitrangig knopf-klein" aria-label="{{ h.station.name }} früher"{% if forloop.first %} disabled{% endif %}>↑</button>
@@ -94,7 +95,7 @@
       </tr>
     {% endfor %}</tbody>
   </table></div>
-  <p class="hinweis">Kein Tag angehakt = die Station wird an allen Fahrtagen der Tour angefahren.</p>
+  {% if tage_wahl %}<p class="hinweis">Die Tour fährt an mehreren Tagen. Wird eine Station nur an einzelnen davon angefahren, die Tage anhaken; kein Haken = an allen Fahrtagen der Tour.</p>{% endif %}
   {% else %}<p class="hinweis">Noch keine Station auf dieser Tour.</p>{% endif %}
   <div class="feld"><label for="station-suche">Station suchen und anhängen</label>
     <input type="search" id="station-suche" name="q" placeholder="Name, Straße, Ort, Telefon …" autocomplete="off"
