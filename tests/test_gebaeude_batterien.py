@@ -70,7 +70,7 @@ def test_gruppen_nach_raum_und_reihenfolge():
     batterie("Versteckt", "10", raum="Büro", anzeigen=False)
     Geraet.objects.create(kennung="sensor.strom", name="Strom", art=Geraet.Art.STROM,
                           anzeigen=True, zustand="12")  # fmt: skip
-    gruppen = [(raum, [g.name for g in liste]) for raum, liste in ablauf.batterien()]
+    gruppen = [(b.titel, [g.name for g in b.geraete]) for b in ablauf.batterien()]
     assert gruppen == [
         ("Büro", ["Thermostat Büro"]),
         ("Lager", ["Thermostat", "anton", "Fenster links"]),
@@ -86,8 +86,8 @@ def test_seite_zeigt_kacheln_mit_farbe_und_balken(admin_client):
     html = admin_client.get(SEITE).content.decode()
     for stufe in ("niedrig", "mittel", "gut", "unbekannt"):
         assert html.count(f'class="batterie batterie--{stufe}"') == 1
-    assert "<h2>Büro</h2>" in html and "<h2>Lager</h2>" in html and "<h2>Ohne Raum</h2>" in html
-    assert html.index("<h2>Büro</h2>") < html.index("<h2>Lager</h2>") < html.index("Ohne Raum")
+    assert "<h3>Büro</h3>" in html and "<h3>Lager</h3>" in html and "<h3>Ohne Raum</h3>" in html
+    assert html.index("<h3>Büro</h3>") < html.index("<h3>Lager</h3>") < html.index("Ohne Raum")
     assert "23 %" in html and 'style="width: 23%"' in html
     assert "64 %" in html and 'style="width: 64%"' in html
     assert "unbekannt" in html and 'style="width: 0%"' in html

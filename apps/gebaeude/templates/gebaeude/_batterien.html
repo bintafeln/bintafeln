@@ -13,16 +13,21 @@
   {% endfor %}</ul>
 </div>
 {% endif %}
-{% for raum, liste in gruppen %}
-<h2>{{ raum }}</h2>
-<ul class="batterien">{% for g in liste %}
+<div class="abschnitte">
+{% for b in bloecke %}
+{% if b.ueberschrift %}<h2 class="abschnitt-ueberschrift">{{ b.titel }}</h2>
+{% else %}<section class="abschnitt-gruppe breite--{{ b.breite }}">
+<h3>{{ b.titel }}</h3>
+<ul class="batterien">{% for g in b.geraete %}
   <li class="batterie batterie--{{ g.stufe }}" data-pk="{{ g.pk }}">
     <svg class="batterie-symbol" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><rect x="2" y="7" width="18" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="20" y="10" width="2.5" height="4" rx="1" fill="currentColor"/>{% if g.prozent is not None %}<rect class="batterie-fuellung" x="4" y="9" width="{% widthratio g.prozent 100 14 %}" height="6" rx="1"/>{% endif %}</svg>
     <span class="batterie-name">{{ g.name }}</span>
     <strong class="batterie-wert">{% if g.prozent is None %}unbekannt{% else %}{{ g.prozent }} %{% endif %}</strong>
     <span class="batterie-balken" role="img" aria-label="{% if g.prozent is None %}Ladestand unbekannt{% else %}Ladestand {{ g.prozent }} Prozent{% endif %}"><span style="width: {{ g.prozent|default_if_none:0 }}%"></span></span>
   </li>
-{% endfor %}</ul>
+{% empty %}<li class="leise">leer</li>{% endfor %}</ul>
+</section>{% endif %}
 {% empty %}
 <p>Noch keine Batterie zu sehen.{% if darf.einrichten %} Unter <a href="{% url 'gebaeude:einrichten' %}">Gebäude → Einstellungen → Home Assistant und Geräte</a> bei den Batterien die Art „Batterie“ wählen und „Zeigen“ anhaken.{% endif %}</p>
 {% endfor %}
+</div>
