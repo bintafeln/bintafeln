@@ -29,7 +29,7 @@
   </form>
   <p class="hinweis">Die Kategorie gilt gleich für alle weiteren Umsätze mit demselben Namen, die noch keine haben; künftige bekommen sie beim Abruf von selbst.{% if u.eingang %} Ein Eingang mit Kategorie gilt als „keine Spende“.{% endif %}</p>
   {% elif u.stand == "spende" %}
-  <p>Dieser Eingang ist als Spende übernommen.{% if u.spende_id %} <a href="{% url 'bank:loesen' u.pk %}">Zuordnung ändern</a>{% endif %}</p>
+  {% if darf_loesen %}{% include "bank/_zuordnung.html" %}{% else %}<p>Dieser Eingang ist als Spende übernommen.</p>{% endif %}
   {% endif %}
   {% if u.ausgleich and not u.eingang %}
   <h2 id="gegenbuchung">Gegenbuchung</h2>

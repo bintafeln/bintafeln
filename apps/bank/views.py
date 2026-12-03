@@ -438,6 +438,7 @@ def umsaetze(request):
         if rollen.hat_recht(request.user, "bank.zugang") else [],
         "verfuegbar": dienst.verfuegbar(),
         "darf_spende": darf_spende, "darf_personen": darf_personen,
+        "darf_adresse": rollen.hat_recht(request.user, "adressen.sehen"),
         "darf_kasse": (darf_kasse := rollen.hat_recht(request.user, "bank.kasse")),
         "abrechnungen_offen": len(einnahmen.vorschlaege()) if darf_kasse else 0,
     })  # fmt: skip
@@ -876,6 +877,9 @@ def umsatz_aendern(request, pk):
     return render(request, "bank/umsatz_aendern.html", {
         "u": eintrag, "zurueck": zurueck, "doch_offen": _doch_offen(eintrag),
         "kategorien": kategorien.waehlbar(), "loeschbar": ablauf.loeschbar(eintrag),
+        "s": eintrag.spende,
+        "darf_loesen": (bankspenden.loesbar(eintrag)
+                        and rollen.hat_recht(request.user, "spenden.erfassen")),
         # wie in der Liste: eine übernommene Spende hat keine Kategorie
         "kategorie_waehlbar": not (eintrag.stand == Umsatz.Stand.SPENDE
                                    and not eintrag.kategorie_id),
@@ -1062,7 +1066,8 @@ def sammellastschrift(request, pk):
 @rollen.recht_erforderlich("spenden.erfassen")
 def loesen(request, pk):
     """Eine Zuordnung nachträglich ändern: doch keine Spende (Spende in den Papierkorb) oder
-    falsch zugeordnet (Spende bleibt). Der Umsatz ist danach wieder offen."""
+    falsch zugeordnet (Spende bleibt). Der Umsatz ist danach wieder offen. Die Knöpfe stehen auf
+    der Seite „Umsatz ändern“; ein Aufruf ohne POST führt dorthin."""
     eintrag = get_object_or_404(Umsatz.objects.select_related("spende__adresse"), pk=pk)
     if not bankspenden.loesbar(eintrag):
         messages.error(request, "Diesem Umsatz ist keine Spende zugeordnet.")
@@ -1082,7 +1087,7 @@ def loesen(request, pk):
             return redirect(f"{reverse('bank:umsaetze')}?stand=alle&q={eintrag.name}")
         except BankFehler as fehler:
             messages.error(request, str(fehler))
-    return render(request, "bank/loesen.html", {"u": eintrag, "s": eintrag.spende})
+    return redirect(reverse("bank:umsatz_aendern", args=[eintrag.pk]) + "#zuordnung")
 
 
 @require_POST

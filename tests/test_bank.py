@@ -521,7 +521,7 @@ def test_als_spende_mit_vorschlag_aus_dem_adressbuch(kasse, eingang):
     eingang.refresh_from_db()
     assert Spende.objects.count() == 1 and eingang.stand == "spende"
     html = kasse.get(reverse("bank:umsaetze") + "?stand=spende").content.decode()
-    assert reverse("spenden:bearbeiten", args=[spende.pk]) in html and seite not in html
+    assert reverse("adressen:adresse", args=[erika.pk]) in html and seite not in html
 
 
 def test_vorhandene_spende_wird_zugeordnet_statt_doppelt_angelegt(kasse, eingang):
@@ -758,9 +758,12 @@ def test_zuordnung_nachtraeglich_aendern(kasse, buchungen, recht_geben):
     spende = Spende.objects.get()
     assert len(spende.zweck) == 200 and spende.zweck.endswith("…")  # vollständig am Umsatz
     liste = kasse.get(reverse("bank:umsaetze"), {"stand": "spende"}).content.decode()
-    assert "Zuordnung ändern" in liste
+    assert "Zuordnung ändern" not in liste  # steht auf der Seite „ändern“, kein eigener Knopf
+    assert reverse("bank:umsatz_aendern", args=[u.pk]) in liste
+    aendern = reverse("bank:umsatz_aendern", args=[u.pk])
+    assert "Falscher Spender" in kasse.get(aendern).content.decode()
     seite = reverse("bank:loesen", args=[u.pk])
-    assert "Falscher Spender" in kasse.get(seite).content.decode()
+    assert kasse.get(seite).url == aendern + "#zuordnung"
     # falscher Spender: Spende in den Papierkorb, weiter zur Wahl des richtigen
     antwort = kasse.post(seite, {"aktion": "loeschen", "weiter": "neu"})
     assert antwort.url == reverse("bank:spende", args=[u.pk])
@@ -788,7 +791,8 @@ def test_bestaetigte_spende_wird_nicht_geloescht(kasse, buchungen, recht_geben, 
     )
     spende.save()
     seite = reverse("bank:loesen", args=[u.pk])
-    assert "Zuwendungsbestätigung Nr. 1" in kasse.get(seite).content.decode()
+    aendern = reverse("bank:umsatz_aendern", args=[u.pk])
+    assert "Zuwendungsbestätigung Nr. 1" in kasse.get(aendern).content.decode()
     html = kasse.post(seite, {"aktion": "loeschen"}, follow=True).content.decode()
     assert "zuerst die Bestätigung stornieren" in html
     u.refresh_from_db()

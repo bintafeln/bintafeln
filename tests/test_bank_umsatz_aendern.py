@@ -93,4 +93,4 @@ def test_uebernommene_spende_ohne_kategorie_wahl(admin_client):
     bankspenden.uebernehmen(ein, erika, "Karla Kasse")
     html = admin_client.get(reverse("bank:umsatz_aendern", args=[ein.pk])).content.decode()
     assert "Kategorie speichern" not in html
-    assert "als Spende übernommen" in html and reverse("bank:loesen", args=[ein.pk]) in html
+    assert "Zuordnung zur Spende" in html and reverse("bank:loesen", args=[ein.pk]) in html
