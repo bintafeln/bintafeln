@@ -2358,6 +2358,19 @@ h1 .eule, h2 .eule { width: 2.2rem; height: 2.2rem; margin-right: .25rem; }
 .eulen-dialog .eule { animation: none; }
 .nachricht.ungelesen { border-left: 4px solid var(--fehler); }
 .post-lesestand { margin: .25rem 0 0; padding-left: 1.1rem; font-size: .9rem; }
+/* Batteriewarnung (ADR 0219): Eule in der Kopfzeile, der Brief klappt darunter auf */
+.batterie-eule { position: relative; display: inline-flex; align-items: center; }
+.batterie-eule-klappe > summary { list-style: none; cursor: pointer; }
+.batterie-eule-klappe > summary::-webkit-details-marker { display: none; }
+.batterie-eule-brief { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 60; width: min(24rem, 90vw);
+  padding: .8rem 1rem; background: var(--flaeche); color: var(--text); border: 3px solid var(--fehler);
+  border-radius: .6rem; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); text-align: left; font-size: .95rem; }
+.batterie-eule-brief h2 { display: flex; align-items: center; gap: .4rem; margin: 0 0 .4rem; font-size: 1.1rem; color: var(--fehler); }
+.batterie-eule-brief .eule { animation: none; }
+.kopf .batterie-eule-brief a.knopf-zweitrangig { color: var(--akzent-dunkel); }
+:root[data-nacht] .kopf .batterie-eule-brief a.knopf-zweitrangig { color: var(--text); }
+.batterie-eule-liste { margin: 0 0 .6rem; padding-left: 1.1rem; }
+.batterie-warnung ul { margin: .3rem 0 0; padding-left: 1.1rem; }
 @media (prefers-reduced-motion: reduce) {
   .eulen-landeplatz .eule, .eulen-landeplatz.eule-gelandet .eule { animation: none; }
 }
@@ -2647,6 +2660,7 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
   border: 1px solid color-mix(in srgb, var(--stufe) 45%, var(--flaeche));
   background: color-mix(in srgb, var(--stufe) 14%, var(--flaeche)); }
 .batterie--niedrig { --stufe: #c62f2f; }
+.batterie--kritisch { --stufe: #9b1212; border: 2px solid var(--stufe); background: #fdeaea; }
 .batterie--mittel { --stufe: #dd8a0c; }
 .batterie--gut { --stufe: #2f8f4e; }
 .batterie-symbol { color: var(--stufe); }
@@ -2692,6 +2706,7 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
 /* Batterien: kräftigere Stufenfarben auf dunkler Fläche */
 :root[data-nacht] .batterie { --stufe: #99a39c; }
 :root[data-nacht] .batterie--niedrig { --stufe: #ef6b62; }
+:root[data-nacht] .batterie--kritisch { --stufe: #ff8a80; background: #3a1414; }
 :root[data-nacht] .batterie--mittel { --stufe: #eba23a; }
 :root[data-nacht] .batterie--gut { --stufe: #55b877; }
 :root[data-nacht] .marke-warnung { background: color-mix(in srgb, #df2020 22%, var(--flaeche)); }

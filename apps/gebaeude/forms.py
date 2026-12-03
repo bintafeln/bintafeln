@@ -43,3 +43,11 @@ class TuerfreigabeForm(forms.ModelForm):
         if len(gewaehlt) != len(set(gewaehlt)):
             raise forms.ValidationError("Jedes Gerät kann nur eine Aufgabe haben.")
         return daten
+
+
+class BatterieWarnungForm(forms.ModelForm):
+    """Grenze und Erinnerung der Batteriewarnung (ADR 0219)."""
+
+    class Meta:
+        model = GebaeudeEinstellungen
+        fields = ["warnen_unter", "erinnern_nach"]

@@ -672,6 +672,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Seite „Batterien“ (Art `BATTERIE`, aus der Geräteklasse `battery`): `ablauf.batterien()` – je
   Raum, Farbe nur über `ablauf.batterie_stand()` (unter 30 / bis 69 / ab 70 %, sonst „unbekannt“);
   auf der Übersicht stehen Batterien nicht.
+  Batteriewarnung (ADR 0219): Grenze und Ruhe in `GebaeudeEinstellungen.warnen_unter`/`erinnern_nach`;
+  `ablauf.batterien_pruefen()` nach jeder Meldung (`Geraet.batterie_tief_seit`, wieder darüber →
+  vergessen samt Ruhe), Warnungen „tief“/„stumm“ nur über `ablauf.batterie_warnungen()`, „Gelesen“
+  über `ablauf.batterie_gelesen()` (`BatterieRuhe` je Person, Batterie und Art); Eule in der
+  Kopfzeile über `Modul.kopfzeile` (`gebaeude/_batterie_eule.html`, Recht `gebaeude.batterie_warnung`),
+  nur Eule, keine Mail.
   Tasten (Art `TASTE`, Kennung `button.…`, ADR 0214): nur „Drücken“ mit Rückfrage; dafür genügt
   `gebaeude.sehen` (`views._recht_zum_schalten()`), „schaltbar“ bleibt nötig.
   Rufnummern der Türfreigabe (ADR 0214): keine festen Kennungen – die Tafel ordnet die Aufgaben zu

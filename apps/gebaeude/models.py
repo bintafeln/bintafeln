@@ -5,6 +5,8 @@ Zustände der gewählten Geräte und holt dabei ab, was zu schalten ist.
 """
 
 from auditlog.registry import auditlog
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 _NUR_ANZEIGE = "nur zur Anzeige, kann leer bleiben."
@@ -37,6 +39,16 @@ class GebaeudeEinstellungen(models.Model):
     tuer_automatik = _aufgabe("Schalter „Automatik“", "Schalter (switch); " + _NUR_ANZEIGE)
     tuer_ziel = _aufgabe("Feld mit der Zielrufnummer", "Textfeld (text); " + _NUR_ANZEIGE)
     tuer_status = _aufgabe("Status der Türfreigabe", "Sensor (sensor); " + _NUR_ANZEIGE)
+    # Batteriewarnung (ADR 0219)
+    warnen_unter = models.PositiveSmallIntegerField(
+        "Warnen unter … %", default=10, validators=[MaxValueValidator(100)],
+        help_text="Liegt eine Batterie darunter, kommt die Eule. 0 schaltet die Warnung aus.",
+    )  # fmt: skip
+    erinnern_nach = models.PositiveSmallIntegerField(
+        "Erneut erinnern nach … Tagen", default=3,
+        validators=[MinValueValidator(1), MaxValueValidator(60)],
+        help_text="So lange ist nach „Gelesen“ Ruhe, solange die Batterie noch zu schwach ist.",
+    )  # fmt: skip
 
     class Meta:
         verbose_name = "Einstellungen Gebäude"
@@ -88,6 +100,9 @@ class Geraet(models.Model):
     zustand = models.CharField(max_length=100, blank=True, editable=False)
     werte = models.JSONField(default=dict, blank=True, editable=False)  # ist, soll, einheit
     gemeldet_am = models.DateTimeField(null=True, blank=True, editable=False)
+    # Batteriewarnung (ADR 0219): seit wann die Batterie unter der Grenze liegt; bleibt stehen,
+    # wenn sie danach keinen Wert mehr meldet, und fällt erst weg, wenn sie wieder darüber liegt
+    batterie_tief_seit = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         verbose_name = "Gerät"
@@ -135,6 +150,30 @@ class Auftrag(models.Model):
         return self.text
 
 
+class BatterieRuhe(models.Model):
+    """Wer eine Batteriewarnung als gelesen bestätigt hat, hat bis „bis“ Ruhe – je Batterie und
+    Art der Warnung (ADR 0219)."""
+
+    class Art(models.TextChoices):
+        TIEF = "tief", "unter der Grenze"
+        STUMM = "stumm", "meldet keinen Wert mehr"
+
+    geraet = models.ForeignKey(Geraet, on_delete=models.CASCADE, related_name="+")
+    benutzer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                 related_name="+")  # fmt: skip
+    art = models.CharField(max_length=10, choices=Art.choices)
+    bis = models.DateTimeField()
+
+    class Meta:
+        verbose_name = "Ruhe nach einer Batteriewarnung"
+        verbose_name_plural = "Ruhe nach Batteriewarnungen"
+        constraints = [models.UniqueConstraint(fields=["geraet", "benutzer", "art"],
+                                               name="batterieruhe_einmal")]  # fmt: skip
+
+    def __str__(self):
+        return f"{self.geraet} ({self.get_art_display()})"
+
+
 auditlog.register(GebaeudeEinstellungen, exclude_fields=["schluessel_hash", "letzter_kontakt"])
-auditlog.register(Geraet, exclude_fields=["zustand", "werte", "gemeldet_am"])
+auditlog.register(Geraet, exclude_fields=["zustand", "werte", "gemeldet_am", "batterie_tief_seit"])
 auditlog.register(Auftrag)

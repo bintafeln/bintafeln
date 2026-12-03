@@ -3,7 +3,15 @@
 {% elif not verbunden %}
 <p class="meldung warnung"><strong>Keine Verbindung zu Home Assistant</strong> seit {{ kontakt|date:"d.m.Y, H:i" }} Uhr. Die Werte unten sind der letzte bekannte Stand.</p>
 {% else %}
-<p class="hinweis">Stand von {{ kontakt|date:"H:i" }} Uhr. Rot: unter 30 %, orange: 30 bis 69 %, grün: ab 70 %.</p>
+<p class="hinweis">Stand von {{ kontakt|date:"H:i" }} Uhr. {% if grenze %}Dunkelrot mit Rahmen: unter {{ grenze }} %, rot: {{ grenze }} bis 29 %{% else %}Rot: unter 30 %{% endif %}, orange: 30 bis 69 %, grün: ab 70 %.</p>
+{% endif %}
+{% if warnungen %}
+<div class="meldung error batterie-warnung" role="alert">
+  <strong>Batterie{{ warnungen|length|pluralize:"n" }} prüfen:</strong>
+  <ul>{% for w in warnungen %}
+    <li><strong>{{ w.geraet.name }}</strong>{% if w.geraet.raum %} ({{ w.geraet.raum }}){% endif %}: {% if w.stumm %}war unter {{ grenze }} % und liefert jetzt keinen Wert mehr – bitte kontrollieren{% else %}nur noch {{ w.prozent }} %{% endif %}</li>
+  {% endfor %}</ul>
+</div>
 {% endif %}
 {% for raum, liste in gruppen %}
 <h2>{{ raum }}</h2>

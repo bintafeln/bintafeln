@@ -64,3 +64,30 @@ def test_hilfe_bild_gebaeude_tuerfreigabe(angemeldet, admin, muster):
         Marke(seite.locator("#gebaeude-tuer-liste"), "rahmen", nummer=2),
         Marke(seite.get_by_role("button", name="Hinzufügen"), nummer=3, von="rechts"),
     )  # fmt: skip
+
+
+def test_hilfe_bild_gebaeude_batteriewarnung(angemeldet, admin, muster):
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude"]
+    t.save()
+    GebaeudeEinstellungen.objects.update_or_create(
+        pk=GebaeudeEinstellungen.EINZIGE_ID, defaults={"letzter_kontakt": timezone.now()}
+    )
+    for nr, (name, raum, zustand) in enumerate([
+        ("Thermostat Lager", "Lager", "7"), ("Fenster Büro", "Büro", "unavailable"),
+    ]):  # fmt: skip
+        Geraet.objects.create(kennung=f"sensor.muster_{nr}_batterie", name=name, raum=raum,
+                              zustand=zustand, art=Geraet.Art.BATTERIE, anzeigen=True,
+                              batterie_tief_seit=timezone.now())  # fmt: skip
+    seite = oeffnen(angemeldet, admin, reverse("core:start"))
+    eule = seite.locator("#batterie-eule summary")
+    expect(eule).to_be_visible()
+    eule.click()
+    brief = seite.locator(".batterie-eule-brief")
+    expect(brief).to_contain_text("nur noch 7 %")
+    aufnehmen(
+        seite, "gebaeude-batteriewarnung", [seite.locator("header.kopf"), brief],
+        Marke(eule, nummer=1, von="links"),
+        Marke(seite.locator(".batterie-eule-liste"), "rahmen", nummer=2),
+        Marke(brief.get_by_role("button", name="✓ Gelesen"), nummer=3, von="links"),
+    )  # fmt: skip

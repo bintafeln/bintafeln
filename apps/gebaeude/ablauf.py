@@ -15,7 +15,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.gebaeude.models import Auftrag, GebaeudeEinstellungen, Geraet
+from apps.gebaeude.models import Auftrag, BatterieRuhe, GebaeudeEinstellungen, Geraet
 
 STILL_NACH = dt.timedelta(minutes=5)  # so lange ohne Meldung gilt die Verbindung als gestört
 AUFTRAG_GILT = dt.timedelta(minutes=10)  # danach wird ein nicht abgeholter Auftrag verworfen
@@ -149,6 +149,7 @@ def melden(zeilen: list) -> list[dict]:
     GebaeudeEinstellungen.objects.filter(pk=GebaeudeEinstellungen.EINZIGE_ID).update(
         letzter_kontakt=jetzt
     )
+    batterien_pruefen()
     with transaction.atomic():
         offen = list(Auftrag.objects.select_for_update().filter(
             Q(geraet__schaltbar=True) | Q(tuer=True, geraet_id__in=tuer_geraete()),
@@ -231,12 +232,87 @@ def batterien() -> list[tuple[str, list[Geraet]]]:
     Reihenfolge und Name. Welche Batterien es gibt, bestimmt allein, was Home Assistant meldet
     und was die Tafel zum Zeigen angehakt hat."""
     gruppen: dict[str, list[Geraet]] = {}
+    grenze = GebaeudeEinstellungen.laden().warnen_unter
     geraete = sichtbare().filter(art=Geraet.Art.BATTERIE)
     for g in sorted(geraete, key=lambda g: (not g.raum, g.raum.lower(), g.reihenfolge,
                                             g.name.lower(), g.pk)):  # fmt: skip
         g.prozent, g.stufe = batterie_stand(g.zustand)
+        if _tief(g.prozent, grenze):
+            g.stufe = "kritisch"
         gruppen.setdefault(g.raum or "Ohne Raum", []).append(g)
     return list(gruppen.items())
+
+
+# --- Batteriewarnung (ADR 0219) ---------------------------------------------------------------
+
+
+@dataclass
+class Warnung:
+    geraet: Geraet
+    art: str  # BatterieRuhe.Art
+    prozent: int | None
+
+    @property
+    def schluessel(self) -> str:
+        return f"{self.geraet.pk}-{self.art}"
+
+    @property
+    def stumm(self) -> bool:
+        return self.art == BatterieRuhe.Art.STUMM
+
+
+def _tief(prozent: int | None, grenze: int) -> bool:
+    return prozent is not None and prozent < grenze
+
+
+def batterien_pruefen() -> None:
+    """Merkt sich nach jeder Meldung, welche Batterie unter die Grenze gefallen ist. Meldet sie
+    danach keine Zahl mehr, bleibt das stehen (dann kommt die Warnung „liefert keinen Wert mehr“).
+    Liegt sie wieder darüber, ist alles vergessen – auch die Ruhe nach „Gelesen“."""
+    grenze = GebaeudeEinstellungen.laden().warnen_unter
+    jetzt = timezone.now()
+    for g in Geraet.objects.filter(art=Geraet.Art.BATTERIE):
+        prozent, _ = batterie_stand(g.zustand)
+        if _tief(prozent, grenze) and g.batterie_tief_seit is None:
+            Geraet.objects.filter(pk=g.pk).update(batterie_tief_seit=jetzt)
+        elif prozent is not None and not _tief(prozent, grenze) and g.batterie_tief_seit:
+            Geraet.objects.filter(pk=g.pk).update(batterie_tief_seit=None)
+            BatterieRuhe.objects.filter(geraet=g).delete()
+
+
+def batterie_warnungen(benutzer=None) -> list[Warnung]:
+    """Alle Batterien auf der Seite, die unter der Grenze liegen oder danach verstummt sind. Mit
+    Benutzer nur die, für die er gerade keine Ruhe hat."""
+    grenze = GebaeudeEinstellungen.laden().warnen_unter
+    if not grenze:
+        return []
+    geraete = sichtbare().filter(art=Geraet.Art.BATTERIE, batterie_tief_seit__isnull=False)
+    warnungen = []
+    for g in sorted(geraete, key=lambda g: (not g.raum, g.raum.lower(), g.reihenfolge,
+                                            g.name.lower(), g.pk)):  # fmt: skip
+        prozent, _ = batterie_stand(g.zustand)
+        if prozent is None:
+            warnungen.append(Warnung(g, BatterieRuhe.Art.STUMM, None))
+        elif _tief(prozent, grenze):
+            warnungen.append(Warnung(g, BatterieRuhe.Art.TIEF, prozent))
+    if benutzer is None:
+        return warnungen
+    ruhe = set(BatterieRuhe.objects.filter(benutzer=benutzer, bis__gt=timezone.now())
+               .values_list("geraet_id", "art"))  # fmt: skip
+    return [w for w in warnungen if (w.geraet.pk, w.art) not in ruhe]
+
+
+def batterie_gelesen(benutzer, schluessel: list[str]) -> int:
+    """„Gelesen“: Ruhe für die genannten Warnungen, so viele Tage wie eingestellt. Gilt nur für
+    Warnungen, die gerade offen sind."""
+    tage = GebaeudeEinstellungen.laden().erinnern_nach
+    bis = timezone.now() + dt.timedelta(days=tage)
+    offen = {w.schluessel: w for w in batterie_warnungen(benutzer)}
+    gelesen = [offen[s] for s in schluessel if s in offen]
+    for w in gelesen:
+        BatterieRuhe.objects.update_or_create(geraet=w.geraet, benutzer=benutzer, art=w.art,
+                                              defaults={"bis": bis})  # fmt: skip
+    return len(gelesen)
 
 
 def wartende() -> dict[int, Auftrag]:
@@ -374,5 +450,7 @@ def tuer_entfernen(option: str, wer: str) -> list[Auftrag]:
 
 
 def fristen() -> None:
-    """Schaltaufträge sind nach 90 Tagen nur noch im Änderungsprotokoll."""
+    """Schaltaufträge sind nach 90 Tagen nur noch im Änderungsprotokoll; abgelaufene Ruhe nach
+    einer Batteriewarnung braucht niemand mehr."""
+    BatterieRuhe.objects.filter(bis__lt=timezone.now()).delete()
     Auftrag.objects.filter(angelegt_am__lt=timezone.now() - dt.timedelta(days=90)).delete()

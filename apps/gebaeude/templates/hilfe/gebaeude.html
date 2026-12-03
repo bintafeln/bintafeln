@@ -18,6 +18,8 @@
   die der Heizungsthermostate und Fensterkontakte. Je Raum gibt es eine Überschrift, darunter je Batterie eine Kachel
   mit Namen, Prozentwert und Balken. Die Seite erneuert sich jede Minute.</p>
 <ul>
+  <li><strong>Dunkelrot mit Rahmen:</strong> unter der Warngrenze (Vorgabe 10 %) – jetzt wechseln. Diese Batterien
+    stehen zusätzlich in einem roten Hinweis oben auf der Seite.</li>
   <li><strong>Rot:</strong> unter 30 % – bald wechseln.</li>
   <li><strong>Orange:</strong> 30 bis 69 %.</li>
   <li><strong>Grün:</strong> ab 70 %.</li>
@@ -26,6 +28,27 @@
 </ul>
 {% load handbuch %}{% hilfe_bild "gebaeude-batterien" "① Je Batterie eine Kachel mit Name, Ladestand und Balken, ② rot: unter 30 %, ③ grau: kein Wert gemeldet." %}
 <p>Auf der Seite „Heizung, Fenster, Licht“ stehen die Batterien nicht.</p>
+{% endif %}
+{% if "gebaeude.batterie_warnung" in rechte or "gebaeude.einrichten" in rechte %}
+<h3>Batteriewarnung</h3>
+<p>Fällt eine Batterie auf der Seite „Batterien“ unter die Warngrenze (Vorgabe 10 %), bekommt jeder mit dem Recht
+  „Batteriewarnungen bekommen“ eine <strong>Eule oben in der Kopfzeile</strong> – auf jeder Seite, mit der Zahl der
+  Warnungen. Ein Klick auf die Eule zeigt, welche Batterie in welchem Raum wie viel Prozent hat.</p>
+{% hilfe_bild "gebaeude-batteriewarnung" "① Die Eule in der Kopfzeile mit der Zahl der Warnungen, ② welche Batterie, in welchem Raum, wie viel Prozent, ③ „Gelesen“ bestätigt." %}
+<ul>
+  <li><strong>Gelesen:</strong> Die Eule bleibt, bis man „Gelesen“ drückt. Danach ist für diese Person drei Tage
+    Ruhe. Liegt die Batterie dann immer noch unter der Grenze, kommt die Eule wieder – und so weiter, bis die Batterie
+    gewechselt ist.</li>
+  <li><strong>Kein Wert mehr:</strong> War eine Batterie unter der Grenze und liefert jetzt gar keinen Wert mehr,
+    kommt sofort eine eigene Eule: „war unter 10 % und liefert jetzt keinen Wert mehr – bitte kontrollieren“ – auch
+    während der drei Tage Ruhe. Auch sie bleibt bis „Gelesen“ und erinnert danach wieder nach drei Tagen.</li>
+  <li><strong>Gewechselt:</strong> Liegt die Batterie wieder über der Grenze, verschwinden Eule und Hinweis von
+    selbst. Fällt sie später wieder darunter, geht es von vorn los.</li>
+  <li><strong>Einstellen:</strong> Auf der Seite „Home Assistant und Geräte“ im Abschnitt „Batteriewarnung“ stehen
+    die Grenze („Warnen unter … %“, 0 schaltet die Warnung aus) und die Ruhe nach „Gelesen“ („Erneut erinnern nach
+    … Tagen“).</li>
+</ul>
+<p>Es kommt nur die Eule, keine Mail und keine Push-Nachricht. Zunächst hat das Recht nur der Admin.</p>
 {% endif %}
 {% if "gebaeude.sehen" in rechte %}
 <h3>Schranke und Tore</h3>
@@ -43,8 +66,9 @@
   in den letzten 24 Stunden geschaltet wurde und von wem.</p>
 {% endif %}
 <h3>Wer was darf</h3>
-<p>Es gibt vier Rechte (Einstellungen → Team → Rollen und Rechte): „Offene Fenster und Türen sehen“ – etwa für alle,
-  die abends als Letzte gehen –, „Heizung, Licht und Stromverbrauch sehen“, „Heizung und Licht schalten“ und „Home
+<p>Es gibt fünf Rechte (Einstellungen → Team → Rollen und Rechte): „Offene Fenster und Türen sehen“ – etwa für alle,
+  die abends als Letzte gehen –, „Heizung, Licht und Stromverbrauch sehen“, „Heizung und Licht schalten“,
+  „Batteriewarnungen bekommen“ und „Home
   Assistant verbinden und Geräte einrichten“. Zunächst hat sie nur der Admin.</p>
 <ul>
   <li><strong>Schranke und Tore drücken</strong> darf, wer „Heizung, Licht und Stromverbrauch sehen“ hat – dafür
