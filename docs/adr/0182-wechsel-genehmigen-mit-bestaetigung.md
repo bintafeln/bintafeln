@@ -33,3 +33,11 @@ Eine Bestätigung, die nichts bewirkt, hilft nicht; deshalb hängt der Umzug an 
 Weg dafür gab es schon – ein zweiter wäre nur eine zweite Fehlerquelle. Drucken kann das Programm
 nicht selbst, aber es kann dafür sorgen, dass der Ausweis in der Liste steht, aus der ohnehin
 gedruckt wird.
+
+## Nachtrag: reservierte Kundengruppe steht zur Wahl
+
+Solange der Kunde nicht bestätigt hat, hält er selbst den Platz in der genehmigten Kundengruppe.
+War es der letzte, galt die Gruppe als voll und fehlte in der Auswahl – „Ohne Bestätigung
+genehmigen“ ging dann gerade für den Kunden nicht, für den der Platz reserviert war.
+`wechsel.ziele()` nimmt die angebotene Gruppe deshalb immer auf („für diesen Kunden reserviert“),
+`wechsel.vorwahl()` wählt sie samt Datum vor, solange der Kunde nicht geantwortet hat.

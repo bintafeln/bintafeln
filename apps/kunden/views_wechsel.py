@@ -112,7 +112,9 @@ def wunsch(request, kundennummer):
 def liste(request):
     """Offene Wechselwünsche zum Entscheiden, darunter die zuletzt entschiedenen."""
     alle = list(
-        Wechselwunsch.objects.select_related("wunsch_gruppe__ausgabestelle", "stelle")[:300]
+        Wechselwunsch.objects.select_related(
+            "wunsch_gruppe__ausgabestelle", "angebot_gruppe__ausgabestelle", "stelle"
+        )[:300]
     )
     haushalte = {
         h.kundennummer: h
@@ -122,20 +124,22 @@ def liste(request):
             request.user,
         )
     }  # fmt: skip
-    offene, erledigte = [], []
+    offene, erledigte, heute = [], [], timezone.localdate()
     for w in alle:
         w.haushalt = haushalte.get(w.kundennummer)
         if w.status == Wechselwunsch.Status.OFFEN:
             if w.haushalt is None:
                 continue  # Kunde einer anderen Ausgabestelle oder nicht mehr vorhanden
             w.ziele = wechsel.ziele(w.haushalt, w)
+            w.vorwahl, ab = wechsel.vorwahl(w)
+            w.ab_vorwahl = max(ab or heute, heute)
             w.kontakt = wechsel.erreichbar(w.haushalt)
             w.jetzt = wechsel.gruppe_text(w.haushalt.kundengruppe)
             offene.append(w)
         elif w.haushalt is not None:
             erledigte.append(w)
     return render(request, "kunden/wechselwuensche.html", {
-        "offene": offene, "erledigte": erledigte[:50], "heute": timezone.localdate(),
+        "offene": offene, "erledigte": erledigte[:50], "heute": heute,
         "tage": Wechselwunsch.AUFBEWAHREN_TAGE, "angebot_tage": wechsel.ANGEBOT_TAGE,
     })  # fmt: skip
 

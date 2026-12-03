@@ -193,7 +193,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `angebot_zusage_eintragen()` ein (Recht `kunden.wechsel_entscheiden`).
   „Genehmigen“ fragt den Kunden (ADR 0182): `genehmigen_und_fragen()` – derselbe Link wie beim
   Angebot (`Wechselwunsch.angebot_genehmigt`), umgezogen wird erst mit seinem „Ja“; ohne
-  E-Mail-Adresse oder mit „Ohne Bestätigung genehmigen“ gleich (`genehmigen()`). Gilt der Wechsel,
+  E-Mail-Adresse oder mit „Ohne Bestätigung genehmigen“ gleich (`genehmigen()`). Die schon
+  angebotene Gruppe steht dafür immer zur Wahl und ist vorgewählt (`ziele()`, `vorwahl()`) – die
+  eigene Reservierung macht sie sonst voll. Gilt der Wechsel,
   meldet `an_stelle.ausweis_melden()` den neuen Ausweis (bei späterem Datum am Stichtag über
   `GeplanterWechsel.ausweis_melden`).
   Status nach Sperre und Ausweis (ADR 0176): `apps/kunden/status.py` – laufende `Sperre` → „gesperrt“
