@@ -2,7 +2,13 @@ from django import forms
 from django.utils import timezone
 
 from apps.adressen.models import Adresse
-from apps.core.auswahl import ANREDEN_ADRESSE, SACH_EINHEITEN, ZAHLUNGSWEGE, mit_vorhandenem
+from apps.core.auswahl import (
+    ANREDEN_ADRESSE,
+    SACH_EINHEITEN,
+    ZAHLUNGSWEG_OHNE_GELD,
+    ZAHLUNGSWEGE,
+    mit_vorhandenem,
+)
 from apps.konten.forms import DatumEingabe
 from apps.spenden.models import Spende, SpendenEinstellungen
 
@@ -50,6 +56,13 @@ class SpendeForm(forms.ModelForm):
 
     def abschnitte(self):
         return [(t, [self[n] for n in namen if n in self.fields]) for t, namen in self.ABSCHNITTE]
+
+    def clean(self):
+        daten = super().clean()
+        # Verzicht auf Erstattung: Es fließt kein Geld – ohne Angabe gilt dieser Zahlungsweg
+        if daten.get("verzicht_aufwand") and not daten.get("zahlungsweg"):
+            daten["zahlungsweg"] = ZAHLUNGSWEG_OHNE_GELD
+        return daten
 
 
 class SpendenEinstellungenForm(forms.ModelForm):

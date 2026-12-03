@@ -221,6 +221,14 @@ class Spende(models.Model):
             raise ValidationError({"beschreibung": "Bitte angeben, was gespendet wurde."})
 
     @staticmethod
+    def ohne_geld_q() -> models.Q:
+        """Zu dieser Spende fließt nie Geld: Verzicht auf Erstattung von Aufwendungen oder
+        Zahlungsweg „Kein Geldfluss“. Zu einem Kontoumsatz gehört sie deshalb nie."""
+        from apps.core.auswahl import ZAHLUNGSWEG_OHNE_GELD
+
+        return models.Q(verzicht_aufwand=True) | models.Q(zahlungsweg=ZAHLUNGSWEG_OHNE_GELD)
+
+    @staticmethod
     def verschickt_q() -> models.Q:
         """Die Bescheinigung ist auf anderem Weg schon verschickt: in einem anderen Programm
         (ADR 0128) oder von Hand vermerkt. Dafür stellt bintafeln keine Bestätigung aus."""

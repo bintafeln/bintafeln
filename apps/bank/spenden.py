@@ -387,13 +387,13 @@ def anschrift_setzen(adresse: Adresse, angaben: dict, wer: str) -> None:
 
 def aehnliche(umsatz: Umsatz, adresse: Adresse) -> list[Spende]:
     """Spenden dieses Spenders mit demselben Betrag um denselben Tag, die noch keinem Umsatz
-    zugeordnet sind – vermutlich dieselbe Spende."""
+    zugeordnet sind – vermutlich dieselbe Spende. Nie eine Spende ohne Geldfluss (Verzicht)."""
     spanne = dt.timedelta(days=TAGE)
     return list(Spende.objects.filter(
         adresse=adresse, art=Spende.Art.GELD, betrag=umsatz.betrag,
         datum__range=(umsatz.datum - spanne, umsatz.datum + spanne), kontoumsaetze__isnull=True,
         sammelteile__isnull=True,
-    ))  # fmt: skip
+    ).exclude(Spende.ohne_geld_q()))  # fmt: skip
 
 
 def namensteile(name: str) -> dict:
