@@ -31,6 +31,35 @@ class Stand:
     def bank(self) -> str:
         return self.konto.zugang.name if self.konto.zugang_id else OHNE_BANK
 
+    @property
+    def name(self) -> str:
+        return self.konto.bezeichnung or "Konto"
+
+    @property
+    def nummer(self) -> str:
+        """IBAN-Ende oder Kontonummer; leer, wenn sie nur die Bezeichnung wiederholt (PayPal)."""
+        kurz = self.konto.iban_kurz
+        return "" if kurz.lower() in self.name.lower() else kurz
+
+    @property
+    def bank_anders(self) -> str:
+        """Der Name der Bank, wenn er nicht schon in Bezeichnung oder Nummer steht."""
+        schon = f"{self.name} {self.nummer}".lower()
+        return "" if self.bank.lower() in schon else self.bank
+
+    @property
+    def unterzeile(self) -> str:
+        """Zeile unter dem Kontostand der Karte: Bank und woher der Stand kommt."""
+        if self.konto.ohne_bank:
+            herkunft = f"gerechnet ab {self.vom:%d.%m.%Y}" if self.vom else ""
+        elif self.quelle == "bank":
+            herkunft = f"laut Bank am {self.vom:%d.%m.%Y}"
+        elif self.quelle == "hand":
+            herkunft = f"gerechnet ab {self.vom:%d.%m.%Y}"
+        else:
+            herkunft = "Kontostand unbekannt"
+        return " · ".join(t for t in (self.bank_anders, herkunft) if t)
+
 
 def _bezug(konto: Bankkonto) -> tuple[Decimal | None, dt.date | None, str]:
     """Der Bezugspunkt des Kontos: der jüngere von Bank und Hand; die Bank gewinnt am selben Tag."""

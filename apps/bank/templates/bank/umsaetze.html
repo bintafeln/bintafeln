@@ -19,9 +19,9 @@
     </a>
     {% for s in kopf.staende %}
     <a class="konto-karte{% if filter.konto == s.konto.pk|stringformat:'s' %} gewaehlt{% endif %}" href="?stand={{ filter.stand }}&amp;konto={{ s.konto.pk }}">
-      <span class="konto-name">{{ s.konto.bezeichnung|default:"Konto" }} <span class="leise">{{ s.konto.iban_kurz }}</span></span>
+      <span class="konto-name">{{ s.name }}{% if s.nummer %} <span class="leise">{{ s.nummer }}</span>{% endif %}</span>
       <span class="konto-stand{% if s.betrag is not None and s.betrag < 0 %} konto-minus{% endif %}">{% if s.betrag is not None %}{{ s.betrag|floatformat:"2g" }} €{% else %}–{% endif %}</span>
-      <span class="leise">{{ s.bank }}{% if s.konto.ohne_bank %}{% if s.vom %} · gerechnet ab {{ s.vom|date:"d.m.Y" }}{% endif %}{% elif s.quelle == "bank" %} · laut Bank am {{ s.vom|date:"d.m.Y" }}{% elif s.quelle == "hand" %} · gerechnet ab {{ s.vom|date:"d.m.Y" }}{% else %} · Kontostand unbekannt{% endif %}</span>
+      <span class="leise">{{ s.unterzeile }}</span>
     </a>
     {% endfor %}
   </div>
@@ -50,7 +50,7 @@
     <div class="filter-feld"><label for="konto">Konto</label>
       <select name="konto" id="konto" onchange="this.form.submit()">
         <option value="">alle</option>
-        {% for s in kopf.staende %}<option value="{{ s.konto.pk }}"{% if filter.konto == s.konto.pk|stringformat:'s' %} selected{% endif %}>{{ s.konto.bezeichnung|default:"Konto" }} {{ s.konto.iban_kurz }} ({{ s.bank }})</option>{% endfor %}
+        {% for s in kopf.staende %}<option value="{{ s.konto.pk }}"{% if filter.konto == s.konto.pk|stringformat:'s' %} selected{% endif %}>{{ s.name }}{% if s.nummer %} {{ s.nummer }}{% endif %}{% if s.bank_anders %} ({{ s.bank_anders }}){% endif %}</option>{% endfor %}
       </select></div>
     {% endif %}
     <div class="filter-feld"><label for="kategorie">Kategorie</label>
