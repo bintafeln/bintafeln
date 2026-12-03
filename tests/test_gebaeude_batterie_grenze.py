@@ -9,7 +9,7 @@ from django.apps import apps as django_apps
 from apps.gebaeude.models import GebaeudeEinstellungen
 
 pytestmark = pytest.mark.django_db
-migration = importlib.import_module("apps.gebaeude.migrations.0005_batteriegrenze_20")
+migration = importlib.import_module("apps.gebaeude.migrations.0006_batteriegrenze_20")
 
 
 def test_vorgabe_ist_20():

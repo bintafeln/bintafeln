@@ -71,6 +71,38 @@ class GebaeudeEinstellungen(models.Model):
         return cls.objects.get_or_create(pk=cls.EINZIGE_ID)[0]
 
 
+class Abschnitt(models.Model):
+    """Überschrift oder Gruppe auf einer Seite des Moduls (ADR 0220): die Tafel ordnet die Kacheln
+    selbst an. Solange eine Seite keine Abschnitte hat, gliedert sie sich nach den Räumen."""
+
+    class Seite(models.TextChoices):
+        BATTERIEN = "batterien", "Batterien"
+
+    class Art(models.TextChoices):
+        UEBERSCHRIFT = "ueberschrift", "Überschrift"
+        GRUPPE = "gruppe", "Gruppe"
+
+    class Breite(models.TextChoices):
+        SCHMAL = "schmal", "schmal (ein Drittel)"
+        HALB = "halb", "halbe Zeile"
+        VOLL = "voll", "ganze Zeile"
+
+    seite = models.CharField(max_length=20, choices=Seite.choices)
+    art = models.CharField(max_length=15, choices=Art.choices, default=Art.GRUPPE)
+    titel = models.CharField("Titel", max_length=80, blank=True)
+    breite = models.CharField("Breite", max_length=10, choices=Breite.choices,
+                              default=Breite.VOLL)  # fmt: skip
+    reihenfolge = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "Abschnitt einer Gebäude-Seite"
+        verbose_name_plural = "Abschnitte der Gebäude-Seiten"
+        ordering = ["seite", "reihenfolge", "pk"]
+
+    def __str__(self):
+        return self.titel or self.get_art_display()
+
+
 class Geraet(models.Model):
     """Ein Gerät oder Sensor aus Home Assistant. Angelegt wird es beim ersten Melden; ob es auf
     der Seite steht und sich schalten lässt, entscheidet die Tafel."""
@@ -97,6 +129,9 @@ class Geraet(models.Model):
         "Tasten (drücken).",
     )  # fmt: skip
     reihenfolge = models.PositiveSmallIntegerField("Reihenfolge", default=0)
+    # Gruppe auf der Seite (ADR 0220); ohne steht das Gerät unter „Weitere“
+    abschnitt = models.ForeignKey(Abschnitt, null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name="geraete", editable=False)  # fmt: skip
     # Was Home Assistant zuletzt gemeldet hat – ändert sich laufend, deshalb nicht im Protokoll
     zustand = models.CharField(max_length=100, blank=True, editable=False)
     werte = models.JSONField(default=dict, blank=True, editable=False)  # ist, soll, einheit

@@ -15,8 +15,11 @@
 {% if "gebaeude.sehen" in rechte %}
 <h3>Batterien</h3>
 <p>Unter <strong>Gebäude → Batterien</strong> steht der Ladestand der Batterien, die Home Assistant meldet – etwa
-  die der Heizungsthermostate und Fensterkontakte. Je Raum gibt es eine Überschrift, darunter je Batterie eine Kachel
-  mit Namen, Prozentwert und Balken. Die Seite erneuert sich jede Minute.</p>
+  die der Heizungsthermostate und Fensterkontakte. Je Batterie gibt es eine Kachel mit Namen, Prozentwert und Balken,
+  gegliedert in Gruppen – anfangs eine je Raum. Die Seite erneuert sich jede Minute. Oben wählen Sie
+  <strong>„Eigene Anordnung“</strong> oder <strong>„Schwächste zuerst“</strong>: Dann stehen alle Batterien in einer
+  Liste, ganz oben die, die keinen Wert mehr melden, dann die schwächste. Die Wahl merkt sich bintafeln für Ihr
+  Konto.</p>
 <ul>
   <li><strong>Dunkelrot mit Rahmen:</strong> unter der Warngrenze (Vorgabe 20 %; Home Assistant meldet meist nur 10er-Schritte, die Eule kommt also ab 10 %) – jetzt wechseln. Diese Batterien
     stehen zusätzlich in einem roten Hinweis oben auf der Seite.</li>
@@ -28,11 +31,20 @@
 </ul>
 {% load handbuch %}{% hilfe_bild "gebaeude-batterien" "① Je Batterie eine Kachel mit Name, Ladestand und Balken, ② rot: unter 30 %, ③ grau: kein Wert gemeldet." %}
 <p>Auf der Seite „Heizung, Fenster, Licht“ stehen die Batterien nicht.</p>
-{% if "gebaeude.einrichten" in rechte %}<p><strong>Reihenfolge ändern:</strong> Mit dem Knopf „Reihenfolge ändern“ oben
-  auf der Seite lassen sich die Kacheln eines Raums mit der Maus oder dem Finger an die gewünschte Stelle ziehen –
-  oder mit den kleinen Pfeilen ↑ ↓ verschieben. Jede Änderung wird sofort gespeichert; „Fertig“ beendet das Ordnen.
-  Solange geordnet wird, lädt sich die Seite nicht von selbst neu. In welchem Raum eine Batterie steht, legen Sie auf
-  der Seite „Home Assistant und Geräte“ fest (Spalte „Raum oder Ort“).</p>{% endif %}
+{% if "gebaeude.einrichten" in rechte %}<p><strong>Anordnen:</strong> Mit dem Knopf „Anordnen“ oben auf der Seite
+  öffnet sich eine eigene Seite. Beim ersten Mal wird jeder Raum zu einer Gruppe; danach richten Sie die Seite frei ein:</p>
+<ul>
+  <li><strong>„+ Überschrift“</strong> legt einen großen Titel über die ganze Breite an, z. B. „Erdgeschoss“.</li>
+  <li><strong>„+ Gruppe“</strong> legt einen Kasten für Kacheln an. Je Gruppe wählen Sie die Breite: schmal (ein
+    Drittel), halbe Zeile oder ganze Zeile – so stehen kleine Gruppen nebeneinander. Am Handy stehen sie untereinander.</li>
+  <li>Titel ändern Sie direkt im Feld; mit den Pfeilen ↑ ↓ rechts daneben wandern Überschrift oder Gruppe nach oben
+    oder unten. „Entfernen“ legt sie in den Papierkorb, ihre Kacheln stehen danach unter „Weitere“.</li>
+  <li>Kacheln ziehen Sie mit der Maus oder dem Finger an eine andere Stelle oder in eine andere Gruppe – oder Sie
+    verschieben sie mit den Pfeilen bzw. über „In Gruppe …“.</li>
+</ul>
+<p>Jede Änderung wird sofort gespeichert. Eine Batterie, die Home Assistant neu meldet, steht unter „Weitere“, bis
+  Sie sie einer Gruppe zuordnen.</p>
+{% hilfe_bild "gebaeude-anordnen" "① Überschrift, ② Gruppe mit Breite, ③ Kachel in eine andere Gruppe verschieben." %}{% endif %}
 {% endif %}
 {% if "gebaeude.batterie_warnung" in rechte or "gebaeude.einrichten" in rechte %}
 <h3>Batteriewarnung</h3>

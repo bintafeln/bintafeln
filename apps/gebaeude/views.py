@@ -11,9 +11,10 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
+from apps.core import listen, papierkorb
 from apps.gebaeude import ablauf
 from apps.gebaeude.forms import BatterieWarnungForm, GeraetFormSet, TuerfreigabeForm
-from apps.gebaeude.models import GebaeudeEinstellungen, Geraet
+from apps.gebaeude.models import Abschnitt, GebaeudeEinstellungen, Geraet
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
 
@@ -25,9 +26,14 @@ TUER_EINGABE = "gebaeude_tuer_eingabe"  # abgelehnte Eingabe der Türfreigabe, z
 @never_cache
 @rollen.recht_erforderlich("gebaeude.sehen")
 def batterien(request):
-    """Ladestand der Batterien, je Raum als Kacheln mit Balken."""
+    """Ladestand der Batterien als Kacheln mit Balken, angeordnet wie eingerichtet – oder die
+    schwächste zuerst (gemerkt am Konto)."""
+    if umleitung := listen.filter_merken(request, "gebaeude-batterien", ["sortierung"]):
+        return umleitung
+    schwach = request.GET.get("sortierung") == "schwach"
     kontext = {
-        "gruppen": ablauf.batterien(),
+        "bloecke": ablauf.batterien(schwaechste_zuerst=schwach),
+        "schwach": schwach,
         "warnungen": ablauf.batterie_warnungen(),
         "grenze": GebaeudeEinstellungen.laden().warnen_unter,
         "verbunden": ablauf.verbunden(),
@@ -60,16 +66,65 @@ def batterie_gelesen(request):
                     else "core:start")  # fmt: skip
 
 
+TITEL = {Abschnitt.Seite.BATTERIEN: ("Batterien", "gebaeude:batterien")}
+
+
+def _seite(seite: str) -> str:
+    if seite not in Abschnitt.Seite.values:
+        raise Http404
+    return seite
+
+
+@never_cache
+@rollen.recht_erforderlich("gebaeude.einrichten")
+def anordnen(request, seite):
+    """Überschriften und Gruppen einer Seite einrichten, Kacheln verschieben (ADR 0220)."""
+    seite = _seite(seite)
+    ablauf.anordnen_beginnen(seite)
+    titel, adresse = TITEL[seite]
+    return render(request, "gebaeude/anordnen.html", {
+        "seite": seite, "titel": titel, "zurueck": reverse(adresse),
+        "bloecke": ablauf.aufbau(seite, ablauf.seiten_geraete(seite)),
+        "breiten": Abschnitt.Breite.choices,
+    })  # fmt: skip
+
+
 @require_POST
 @rollen.recht_erforderlich("gebaeude.einrichten")
-def batterien_ordnen(request):
-    """Neue Reihenfolge der Batterien eines Raums, wie sie auf der Seite gezogen wurden."""
+def anordnen_speichern(request, seite):
+    """Speichert die Anordnung, wie sie auf der Seite zu sehen ist (JSON, nach jeder Änderung)."""
+    seite = _seite(seite)
     try:
-        folge = [int(pk) for pk in request.POST.getlist("geraet")]
+        bloecke = json.loads(request.body or b"[]") if len(request.body) <= 200_000 else None
     except ValueError:
+        bloecke = None
+    if not isinstance(bloecke, list):
         return HttpResponse(status=400)
-    ablauf.batterien_ordnen(folge)
+    ablauf.anordnung_speichern(seite, bloecke)
     return HttpResponse(status=204)
+
+
+@require_POST
+@rollen.recht_erforderlich("gebaeude.einrichten")
+def abschnitt_neu(request, seite):
+    seite = _seite(seite)
+    art = request.POST.get("art")
+    if art not in Abschnitt.Art.values:
+        return HttpResponse(status=400)
+    a = ablauf.abschnitt_neu(seite, art)
+    return redirect(reverse("gebaeude:anordnen", args=[seite]) + f"#abschnitt-{a.pk}")
+
+
+@require_POST
+@rollen.recht_erforderlich("gebaeude.einrichten")
+def abschnitt_loeschen(request, pk):
+    """Überschrift oder Gruppe in den Papierkorb; ihre Kacheln stehen danach unter „Weitere“."""
+    a = get_object_or_404(Abschnitt, pk=pk)
+    papierkorb.loeschen(request.user, "Abschnitt einer Gebäude-Seite",
+                        f"{a.get_art_display()} „{a}“ ({a.get_seite_display()})", a,
+                        recht="gebaeude.einrichten")  # fmt: skip
+    messages.success(request, f"„{a}“ liegt im Papierkorb.")
+    return redirect("gebaeude:anordnen", seite=a.seite)
 
 
 @csrf_exempt

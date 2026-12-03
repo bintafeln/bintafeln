@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% load static %}
+{% block titel %}{{ titel }} anordnen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{{ zurueck }}">← {{ titel }}</a></p>
+  <h1>{{ titel }} anordnen</h1>
+  <p class="hinweis">Überschriften und Gruppen anlegen, benennen und mit den Pfeilen verschieben; bei Gruppen die Breite wählen. Kacheln mit der Maus oder dem Finger in eine andere Gruppe oder an eine andere Stelle ziehen – oder mit den Pfeilen und „In Gruppe“ verschieben. Jede Änderung wird sofort gespeichert.</p>
+  <form method="post" action="{% url 'gebaeude:abschnitt_neu' seite %}" class="aktionsleiste" id="abschnitt-neu">
+    {% csrf_token %}
+    <button type="submit" name="art" value="ueberschrift" class="knopf knopf-zweitrangig knopf-klein">+ Überschrift</button>
+    <button type="submit" name="art" value="gruppe" class="knopf knopf-zweitrangig knopf-klein">+ Gruppe</button>
+    <span class="leise" id="anordnen-stand" aria-live="polite"></span>
+  </form>
+  <div class="abschnitte anordnen" id="anordnen" data-speichern-url="{% url 'gebaeude:anordnen_speichern' seite %}">
+    {% for b in bloecke %}
+    <section class="abschnitt-bearbeiten {% if b.ueberschrift %}abschnitt-ueberschrift{% else %}abschnitt-gruppe breite--{{ b.breite }}{% endif %}"{% if b.abschnitt %} id="abschnitt-{{ b.abschnitt.pk }}" data-pk="{{ b.abschnitt.pk }}"{% else %} data-weitere{% endif %}>
+      <div class="abschnitt-leiste">
+        {% if b.abschnitt %}
+        <input type="text" class="abschnitt-titel" value="{{ b.titel }}" maxlength="80" aria-label="Titel{% if b.ueberschrift %} der Überschrift{% else %} der Gruppe{% endif %}">
+        {% if not b.ueberschrift %}<select class="abschnitt-breite" aria-label="Breite der Gruppe „{{ b.titel }}“">{% for wert, name in breiten %}<option value="{{ wert }}"{% if wert == b.breite %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>{% endif %}
+        <span class="abschnitt-pfeile">
+          <button type="button" class="anordnen-pfeil" data-block="vor" aria-label="„{{ b.titel }}“ nach oben" title="nach oben">↑</button>
+          <button type="button" class="anordnen-pfeil" data-block="zurueck" aria-label="„{{ b.titel }}“ nach unten" title="nach unten">↓</button>
+        </span>
+        <button type="submit" form="loeschen-{{ b.abschnitt.pk }}" class="knopf knopf-gefahr knopf-klein" title="In den Papierkorb; die Kacheln stehen danach unter „{{ ohne_gruppe|default:'Weitere' }}“">Entfernen</button>
+        {% else %}
+        <strong>{{ b.titel }}</strong> <span class="leise">noch in keiner Gruppe</span>
+        {% endif %}
+      </div>
+      {% if not b.ueberschrift %}
+      <ul class="anordnen-liste">{% for g in b.geraete %}
+        <li class="anordnen-kachel" data-pk="{{ g.pk }}">
+          <span class="anordnen-name">{{ g.name }}</span>
+          <span class="anordnen-griff">
+            <button type="button" class="anordnen-pfeil" data-kachel="vor" aria-label="{{ g.name }} nach vorn" title="nach vorn">↑</button>
+            <button type="button" class="anordnen-pfeil" data-kachel="zurueck" aria-label="{{ g.name }} nach hinten" title="nach hinten">↓</button>
+            <select class="anordnen-gruppe" aria-label="{{ g.name }} in Gruppe"><option value="">In Gruppe …</option></select>
+          </span>
+        </li>
+      {% endfor %}</ul>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
+  {% for b in bloecke %}{% if b.abschnitt %}<form method="post" action="{% url 'gebaeude:abschnitt_loeschen' b.abschnitt.pk %}" id="loeschen-{{ b.abschnitt.pk }}" hidden>{% csrf_token %}</form>{% endif %}{% endfor %}
+  <script src="{% static 'js/gebaeude_anordnen.js' %}" defer></script>
+</section>
+{% endblock %}

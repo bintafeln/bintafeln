@@ -5,7 +5,7 @@ from django.utils import timezone
 from playwright.sync_api import expect
 
 from apps.core.models import TafelEinstellungen
-from apps.gebaeude.models import GebaeudeEinstellungen, Geraet
+from apps.gebaeude.models import Abschnitt, GebaeudeEinstellungen, Geraet
 from tests.e2e.hilfe_bilder import Marke, aufnehmen, oeffnen
 
 
@@ -33,6 +33,37 @@ def test_hilfe_bild_gebaeude_batterien(angemeldet, admin, muster):
         Marke(seite.locator(".batterie--mittel"), nummer=1, von="rechts"),
         Marke(seite.locator(".batterie--niedrig"), nummer=2, von="unten", laenge=40),
         Marke(seite.locator(".batterie--unbekannt"), nummer=3, von="unten", laenge=40),
+    )  # fmt: skip
+
+
+def test_hilfe_bild_gebaeude_anordnen(angemeldet, admin, muster):
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude"]
+    t.save()
+    kopf = Abschnitt.objects.create(seite="batterien", art="ueberschrift", titel="Erdgeschoss",
+                                    reihenfolge=10)  # fmt: skip
+    buero = Abschnitt.objects.create(seite="batterien", titel="Büro", breite="halb", reihenfolge=20)
+    lager = Abschnitt.objects.create(
+        seite="batterien", titel="Lager", breite="halb", reihenfolge=30
+    )
+    assert kopf.pk
+    for nr, (name, gruppe) in enumerate([
+        ("Thermostat Büro", buero), ("Fenster Büro", buero),
+        ("Thermostat Lager", lager), ("Fenster Lager", lager),
+    ]):  # fmt: skip
+        Geraet.objects.create(kennung=f"sensor.muster_{nr}_batterie", name=name, zustand="60",
+                              art=Geraet.Art.BATTERIE, anzeigen=True, abschnitt=gruppe,
+                              reihenfolge=nr)  # fmt: skip
+    seite = oeffnen(angemeldet, admin, reverse("gebaeude:anordnen", args=["batterien"]))
+    seite.get_by_role("button", name="Menü einfahren").click()
+    expect(seite.locator("nav.seitenmenue")).to_be_hidden()
+    expect(seite.locator(".anordnen-kachel")).to_have_count(4)
+    aufnehmen(
+        seite, "gebaeude-anordnen", seite.locator("section.karte"),
+        Marke(seite.locator(".abschnitt-ueberschrift .abschnitt-titel"), nummer=1, von="unten",
+              laenge=30),
+        Marke(seite.locator(".abschnitt-breite").first, nummer=2, von="unten", laenge=30),
+        Marke(seite.locator(".anordnen-gruppe").first, nummer=3, von="unten", laenge=30),
     )  # fmt: skip
 
 

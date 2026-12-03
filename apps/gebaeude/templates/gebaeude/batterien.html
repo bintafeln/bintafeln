@@ -1,17 +1,18 @@
-{% extends "base.html" %}{% load static %}
+{% extends "base.html" %}
 {% block titel %}Batterien{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
   <div class="titel-zeile">
     <h1>Batterien</h1>
-    {% if darf.einrichten %}<button type="button" class="knopf knopf-zweitrangig knopf-klein" id="batterien-ordnen-knopf" aria-pressed="false" data-text-fertig="Fertig">Reihenfolge ändern</button>{% endif %}
+    {% if darf.einrichten %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'gebaeude:anordnen' 'batterien' %}">Anordnen</a>{% endif %}
   </div>
-  {% if darf.einrichten %}<p class="hinweis" id="batterien-ordnen-hinweis" hidden>Kacheln mit der Maus oder dem Finger an die gewünschte Stelle ziehen – oder mit den Pfeilen verschieben. Jede Änderung wird sofort gespeichert; die Reihenfolge gilt innerhalb eines Raums.</p>{% endif %}
-  {# erneuert sich von selbst – nicht, während die Reihenfolge geändert wird #}
-  <div id="gebaeude-batterien" hx-get="{% url 'gebaeude:batterien' %}" hx-trigger="every 60s [!this.classList.contains('ordnen')]" hx-swap="innerHTML"{% if darf.einrichten %} data-ordnen-url="{% url 'gebaeude:batterien_ordnen' %}"{% endif %}>
+  <p class="umschalter" id="batterien-sortierung" aria-label="Sortierung">
+    <a class="knopf knopf-klein{% if schwach %} knopf-zweitrangig{% endif %}" href="?sortierung=eigen"{% if not schwach %} aria-current="true"{% endif %}>Eigene Anordnung</a>
+    <a class="knopf knopf-klein{% if not schwach %} knopf-zweitrangig{% endif %}" href="?sortierung=schwach"{% if schwach %} aria-current="true"{% endif %}>Schwächste zuerst</a>
+  </p>
+  {# erneuert sich von selbst #}
+  <div id="gebaeude-batterien" hx-get="{% url 'gebaeude:batterien' %}?sortierung={% if schwach %}schwach{% else %}eigen{% endif %}" hx-trigger="every 60s" hx-swap="innerHTML">
     {% include "gebaeude/_batterien.html" %}
   </div>
-  {% if darf.einrichten %}<form hidden>{% csrf_token %}</form>
-  <script src="{% static 'js/batterien_ordnen.js' %}" defer></script>{% endif %}
 </section>
 {% endblock %}

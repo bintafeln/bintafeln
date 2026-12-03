@@ -18,7 +18,7 @@ def auf_10(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("gebaeude", "0004_batteriewarnung")]
+    dependencies = [("gebaeude", "0005_abschnitte")]
 
     operations = [
         migrations.AlterField(
