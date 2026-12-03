@@ -1448,6 +1448,9 @@ body:has(.hintergrund) .fuss { background: var(--flaeche); }
 .liste-aktionen { gap: .4rem .75rem; }
 .export-mail { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 .export-mail-feld { min-height: 2rem; max-width: 15rem; }
+.export-mehr { flex-basis: 100%; font-size: .92rem; }
+.export-mehr > summary { cursor: pointer; color: var(--leise); }
+.export-mehr[open] > summary { margin-bottom: .4rem; }
 /* Leerspalten fürs PDF (includes/leerspalten.html) */
 .leerspalten { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 .leerspalten label { display: inline-flex; align-items: center; gap: .35rem; margin: 0; font-weight: 400; }
