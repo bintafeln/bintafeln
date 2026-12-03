@@ -759,8 +759,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Filter gemerkt über `listen.filter_merken(…, views.FILTER)` – hier ausnahmsweise mit Zeitraum (frei gewählt, kein Jahr).
   Seiten, die von einer Zeile wegführen („Als Spende“), bekommen `?zurueck=<Adresse der Liste>` mit und
   leiten danach genau dorthin (`views._zurueck_zur_liste()`); die Höhe stellt `listen_position.js` her.
-  Bereiche, die über einer Liste nachladen (die Hinweise), bekommen `data-stehenbleiben`
-  (`static/js/stehenbleiben.js`): Wer weiter unten ist, dem rutscht die Liste dabei nicht weg.
+  Lädt auf irgendeiner Seite ein Bereich oberhalb des Sichtbaren nach (htmx), gleicht
+  `static/js/stehenbleiben.js` die Höhe aus – wer weiter unten ist, dem rutscht die Liste nicht weg
+  (gilt überall von selbst; `data-stehenbleiben` erzwingt es auch für halb sichtbare Bereiche).
   Personalkosten (ADR 0201): `Personalposten` je Umsatz und Person, nur in Kategorien mit
   `Kategorie.personen`; Regeln nur in `apps/bank/personalkosten.py` (`zuordnen()` – Summe auf den
   Cent, `vorschlag()` – nie automatisch, `uebersicht()`), sehen nur mit `personalkosten.darf()`
