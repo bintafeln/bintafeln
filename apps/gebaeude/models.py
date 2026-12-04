@@ -105,6 +105,7 @@ class Abschnitt(models.Model):
     class Art(models.TextChoices):
         UEBERSCHRIFT = "ueberschrift", "Überschrift"
         GRUPPE = "gruppe", "Gruppe"
+        FREI = "frei", "Freier Platz"
 
     class Breite(models.TextChoices):
         SCHMAL = "schmal", "schmal (ein Drittel)"

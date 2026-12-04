@@ -2900,6 +2900,10 @@ a.heiz-name:hover { color: var(--akzent); }
 .abschnitt-ueberschrift { font-size: 1.2rem; margin: .9rem 0 .1rem; padding-bottom: .2rem;
   border-bottom: 2px solid var(--akzent); }
 .abschnitt-gruppe > h3 { font-size: 1rem; margin: .5rem 0 .3rem; }
+/* Freier Platz (ADR 0220): hält die Stelle frei, damit Gruppen nebeneinander anders stehen; am Handy
+   ohne Bedeutung, dort ausgeblendet */
+.abschnitt-frei { min-height: 1rem; }
+@media (max-width: 40rem) { .abschnitte > .abschnitt-frei { display: none; } }
 .umschalter { display: flex; flex-wrap: wrap; gap: .35rem; margin: .2rem 0 .6rem; }
 /* Seite „… anordnen“ */
 .anordnen > .abschnitt-bearbeiten { border: 1px dashed var(--rand); border-radius: var(--radius);
@@ -2909,6 +2913,8 @@ a.heiz-name:hover { color: var(--akzent); }
 .abschnitt-titel { flex: 1 1 10rem; min-width: 0; font-weight: 600; }
 .anordnen > .abschnitt-ueberschrift .abschnitt-titel { font-size: 1.1rem; }
 .abschnitt-pfeile { display: inline-flex; gap: .25rem; }
+.anordnen > .abschnitt-frei-bearbeiten { border-style: dotted; background: transparent; }
+.abschnitt-frei-name { flex: 1 1 6rem; color: var(--leise); font-style: italic; }
 .anordnen-liste { list-style: none; margin: .4rem 0 0; padding: .25rem; min-height: 2.5rem; display: grid;
   gap: .3rem; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
   background: var(--flaeche-2); border-radius: var(--radius); }

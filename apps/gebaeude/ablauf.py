@@ -452,6 +452,11 @@ class Block:
     def ueberschrift(self) -> bool:
         return self.art == Abschnitt.Art.UEBERSCHRIFT
 
+    @property
+    def frei(self) -> bool:
+        """Leerer Platz ohne Kacheln, damit die Seite übersichtlicher gegliedert ist."""
+        return self.art == Abschnitt.Art.FREI
+
 
 def seiten_geraete(seite: str) -> list[Geraet]:
     """Die Geräte, die auf ``seite`` stehen."""
@@ -509,9 +514,11 @@ def anordnen_beginnen(seite: str) -> None:
 
 
 def abschnitt_neu(seite: str, art: str) -> Abschnitt:
-    """Neue Überschrift oder Gruppe am Ende der Seite."""
+    """Neue Überschrift, Gruppe oder neuer freier Platz am Ende der Seite."""
     letzte = Abschnitt.objects.filter(seite=seite).order_by("-reihenfolge").first()
-    titel = "Neue Überschrift" if art == Abschnitt.Art.UEBERSCHRIFT else "Neue Gruppe"
+    titel = {Abschnitt.Art.UEBERSCHRIFT: "Neue Überschrift", Abschnitt.Art.FREI: ""}.get(
+        art, "Neue Gruppe"
+    )
     stelle = (letzte.reihenfolge if letzte else 0) + 10
     return Abschnitt.objects.create(seite=seite, art=art, titel=titel, reihenfolge=stelle)
 
@@ -533,11 +540,12 @@ def anordnung_speichern(seite: str, bloecke: list) -> None:
         if a is not None:
             stelle += 10
             a.reihenfolge = stelle
-            a.titel = str(block.get("titel", a.titel))[:80].strip()
+            if a.art != Abschnitt.Art.FREI:
+                a.titel = str(block.get("titel", a.titel))[:80].strip()
             if block.get("breite") in breiten:
                 a.breite = block["breite"]
             a.save()
-        if a is not None and a.art == Abschnitt.Art.UEBERSCHRIFT:
+        if a is not None and a.art in (Abschnitt.Art.UEBERSCHRIFT, Abschnitt.Art.FREI):
             continue
         for nr, pk in enumerate(block.get("geraete") or [], start=1):
             g = geraete.pop(pk, None) if isinstance(pk, int) else None

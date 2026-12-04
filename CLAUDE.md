@@ -735,7 +735,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   (Ist/Soll) über `apps/gebaeude/temperatur.py` (`erfassen()` nach jeder Meldung, höchstens alle fünf
   Minuten je Heizung, `TAGE` = 8, vorübergehend); Achse ab knapp unter dem kleinsten Wert
   (`diagramme.verlauf(…, ab=…)`).
-  Seiten anordnen (ADR 0220): `Abschnitt` (Überschrift/Gruppe, Breite) je Seite, `Geraet.abschnitt`;
+  Seiten anordnen (ADR 0220): `Abschnitt` (Überschrift/Gruppe/freier Platz, Breite) je Seite, `Geraet.abschnitt`;
   nur über `ablauf.aufbau()`/`anordnen_beginnen()`/`anordnung_speichern()`, ohne Abschnitte je Raum
   eine Gruppe; Seite „… anordnen“ mit `static/js/gebaeude_anordnen.js`. Neue Seiten des Moduls
   bekommen einen Eintrag in `Abschnitt.Seite` und `ablauf.seiten_geraete()`.
