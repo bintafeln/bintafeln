@@ -1547,7 +1547,7 @@ a.marke-rolle { text-decoration: none; }
 .fd-tag dt a { color: inherit; }
 .fd-tag dd { margin: 0; padding: .35rem 0; border-top: 1px solid var(--rand); display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; }
 .fd-tag dt:first-of-type, .fd-tag dd:first-of-type { border-top: 0; }
-.fd-tag .fd-platz { white-space: normal; padding: .1rem .3rem; }
+.fd-tag .fd-platz { white-space: normal; padding: .1rem .3rem; font-size: 1.2rem; }
 .fd-frueher { margin-bottom: .75rem; }
 .fd-frueher > summary { cursor: pointer; color: var(--akzent-dunkel); font-weight: 600; padding: .4rem 0; }
 .fd-frueher[open] { padding-bottom: .5rem; border-bottom: 2px dotted var(--rand); }
@@ -1571,7 +1571,8 @@ a.marke-rolle { text-decoration: none; }
   gap: .35rem .6rem; }
 .fd-springer-liste li { background: var(--flaeche-2, #f3f3f3); border-radius: var(--radius);
   padding: .2rem .55rem; }
-.fd-plan { border-collapse: collapse; width: 100%; min-width: 48rem; font-size: .95rem; }
+/* Groß genug für alle: Namen zwei Stufen größer als früher (.95rem) */
+.fd-plan { border-collapse: collapse; width: 100%; min-width: 48rem; font-size: 1.2rem; }
 .fd-plan th, .fd-plan td { border: 1px solid var(--rand); padding: .35rem .5rem; text-align: left; vertical-align: top; }
 .fd-plan thead th { background: var(--flaeche-2, #f3f3f3); position: sticky; top: 0; }
 .fd-plan tbody th { white-space: nowrap; font-weight: 700; }
