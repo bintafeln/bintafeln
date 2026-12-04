@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("gebaeude", "0011_energie"),
+        ("gebaeude", "0012_temperaturverlauf"),
     ]
 
     operations = [
