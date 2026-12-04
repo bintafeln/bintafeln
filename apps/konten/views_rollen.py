@@ -32,8 +32,12 @@ class RolleForm(forms.ModelForm):
 
     class Meta:
         model = Rolle
-        fields = ["beschreibung", "zwei_faktor_pflicht", "braucht_belehrung",
-                  "braucht_fuehrerschein", "reihenfolge"]  # fmt: skip
+        fields = [
+            "beschreibung",
+            "zwei_faktor_pflicht",
+            "braucht_belehrung",
+            "braucht_fuehrerschein",
+        ]  # Reihenfolge per ↑/↓ in der Liste (ADR 0224)
 
     def __init__(self, *args, eigene, **kwargs):
         super().__init__(*args, **kwargs)
@@ -93,9 +97,11 @@ def _darf_aendern(request, rolle) -> bool:
 
 @verwalten
 def liste(request):
-    eintraege = Rolle.objects.select_related("gruppe").annotate(
-        mitglieder=Count("gruppe__user", distinct=True)
-    )
+    eintraege = (
+        Rolle.objects.select_related("gruppe")
+        .annotate(mitglieder=Count("gruppe__user", distinct=True))
+        .order_by("reihenfolge", "gruppe__name")
+    )  # mit annotate gilt die Sortierung des Modells nicht
     return render(
         request, "konten/rollen.html", {"eintraege": eintraege, "anzahl": len(katalog.ALLE)}
     )

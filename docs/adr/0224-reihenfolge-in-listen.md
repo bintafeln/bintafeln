@@ -25,6 +25,9 @@ Eintrag nach vorn zu holen, musste man mehrere Einträge öffnen und Zahlen ausr
   Aufruf-Monitor, Aufgaben des Dienstplans (je Ausgabestelle und Wochentag; eine neue Aufgabe kommt
   weiter ans Ende ihres Tages), Touren des Fahrdienstes, Zusatzfelder des Kundenstamms und
   Kategorien der Kontoumsätze (eine Liste, Unterkategorien stehen dazwischen, wo man sie hinzieht).
+- Danach: Rollen (Verein → Einstellungen → Rollen und Rechte), Übergabe-Notizen der
+  Betriebsanleitung und – als Zeilentabelle nach ADR 0223 – die Reihenfolge der Ausgabestellen in
+  der Wochenübersicht. Damit gibt es nirgends mehr ein Zahlenfeld „Reihenfolge“.
 - Bewusst nicht: die Geräte im Gebäude (eigene Seite „… anordnen“, ADR 0220).
 
 ## Begründung

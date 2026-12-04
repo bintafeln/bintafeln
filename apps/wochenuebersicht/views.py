@@ -205,7 +205,8 @@ def reihenfolge(request):
     werte = dict(StellenReihenfolge.objects.values_list("ausgabestelle_id", "reihenfolge"))
     if request.method == "POST":
         for stelle in stellen:
-            text = request.POST.get(f"r_{stelle.pk}", "").strip()
+            # Feldname endet auf „reihenfolge“: static/js/reihenfolge.js setzt Griff und ↑/↓ ein
+            text = request.POST.get(f"r_{stelle.pk}_reihenfolge", "").strip()
             if text.isdigit():
                 StellenReihenfolge.objects.update_or_create(
                     ausgabestelle=stelle, defaults={"reihenfolge": min(int(text), 9999)}

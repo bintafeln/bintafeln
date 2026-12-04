@@ -49,7 +49,7 @@ def test_uebergabe_notiz_pflegen(admin_client, pdf_text):
     neu = reverse("core:anleitung_notiz_neu")
     assert "Keine Passwörter" in admin_client.get(neu).content.decode()
     notiz = "Server bei einem Hoster, Vertrag läuft auf den Verein."
-    admin_client.post(neu, {"titel": "Server und Hoster", "reihenfolge": 1, "text": notiz})
+    admin_client.post(neu, {"titel": "Server und Hoster", "text": notiz})
     n = UebergabeNotiz.objects.get()
     assert n.text.startswith("Server bei") and "Hoster" not in n.text_verschluesselt
     assert n.geaendert_von
