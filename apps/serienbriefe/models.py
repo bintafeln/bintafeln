@@ -58,6 +58,17 @@ class Vorlage(models.Model):
                 verwendung=""
             )
 
+    def duplizieren(self) -> "Vorlage":
+        """Kopie als Grundlage für eine neue Vorlage: alles außer der Verwendung (die gilt je
+        Verwendung nur für eine Vorlage), Name mit „(Kopie)“, bei Bedarf durchnummeriert."""
+        name, n = f"{self.name} (Kopie)"[:100], 2
+        while Vorlage.objects.filter(name=name).exists():
+            name, n = f"{self.name} (Kopie {n})"[:100], n + 1
+        return Vorlage.objects.create(
+            name=name, betreff=self.betreff, text=self.text, briefkopf=self.briefkopf,
+            fusszeile=self.fusszeile, freie_grafiken=list(self.freie_grafiken or []),
+        )  # fmt: skip
+
 
 class Versand(models.Model):
     class Art(models.TextChoices):

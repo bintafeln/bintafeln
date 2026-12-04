@@ -11,6 +11,7 @@ urlpatterns = [
     path("vorlagen/<int:pk>/", views.vorlage, name="vorlage"),
     path("vorlagen/vorschau/", views.vorlage_vorschau, name="vorlage_vorschau"),
     path("vorlagen/vorschau/bild/", views.vorlage_bild, name="vorlage_bild"),
+    path("vorlagen/<int:pk>/duplizieren/", views.vorlage_duplizieren, name="vorlage_duplizieren"),
     path("vorlagen/<int:pk>/loeschen/", views.vorlage_loeschen, name="vorlage_loeschen"),
     path("grafiken/", views.grafiken_liste, name="grafiken"),
     path("grafiken/<int:pk>/", views.grafik, name="grafik"),
