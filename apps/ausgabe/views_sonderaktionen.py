@@ -1,9 +1,9 @@
 """Sonderaktionen verwalten (Admin, Büro). Eingetragen wird am Einlass (views.py)."""
 
 from django.contrib import messages
-from django.db.models import Count, Sum
+from django.db.models import Count, Q, Sum
 from django.db.models.functions import Length
-from django.http import HttpResponse
+from django.http import HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -63,15 +63,18 @@ SORTIERUNG = {
 OHNE_STELLE = "ohne"
 
 
-def _stelle_filtern(teilnahmen, wert: str):
-    """Nur die Teilnahmen einer Ausgabestelle (``ohne`` = ohne Ausgabestelle); gibt die Teilnahmen
-    und die gewählte Stelle (oder ``OHNE_STELLE``/``None``) zurück."""
-    if wert == OHNE_STELLE:
-        return teilnahmen.filter(ausgabestelle__isnull=True), OHNE_STELLE
-    stelle = Ausgabestelle.objects.filter(pk=wert).first() if wert.isdigit() else None
-    if stelle:
-        return teilnahmen.filter(ausgabestelle=stelle), stelle
-    return teilnahmen, None
+def _stellen_filtern(teilnahmen, werte):
+    """Nur die Teilnahmen der gewählten Ausgabestellen (mehrere möglich; ``ohne`` = ohne
+    Ausgabestelle, nichts gewählt = alle). Gibt die Teilnahmen und die gültigen Werte zurück."""
+    pks = {int(w) for w in werte if w.isdigit()}
+    pks &= set(Ausgabestelle.objects.filter(pk__in=pks).values_list("pk", flat=True))
+    ohne = OHNE_STELLE in werte
+    if not pks and not ohne:
+        return teilnahmen, []
+    bedingung = Q(ausgabestelle__in=pks)
+    if ohne:
+        bedingung |= Q(ausgabestelle__isnull=True)
+    return teilnahmen.filter(bedingung), [str(p) for p in sorted(pks)] + ([OHNE_STELLE] * ohne)
 
 
 @never_cache
@@ -82,13 +85,25 @@ def ansehen(request, pk):
         return gemerkt
     aktion = get_object_or_404(Sonderaktion, pk=pk)
     alle = aktion.teilnahmen.select_related("auswahl", "ausgabestelle")
-    teilnahmen, stelle = _stelle_filtern(alle, request.GET.get("stelle", ""))
+    teilnahmen, gewaehlt = _stellen_filtern(alle, request.GET.getlist("stelle"))
     teilnahmen, sort = listen.sortieren(teilnahmen, request.GET.get("sort"), SORTIERUNG,
                                         "-zeitpunkt")  # fmt: skip
     if request.GET.get("format") == "csv":
         return _csv(aktion, teilnahmen)
-    je_auswahl = aktion.auswahl.annotate(anzahl=Count("teilnahmen"), summe=Sum("teilnahmen__menge"))
-    ohne = alle.filter(auswahl__isnull=True).aggregate(anzahl=Count("pk"), summe=Sum("menge"))
+    # Alle Zahlen folgen der Auswahl der Ausgabestellen
+    je_auswahl = [
+        (a, teilnahmen.filter(auswahl=a).aggregate(anzahl=Count("pk"), summe=Sum("menge")))
+        for a in aktion.auswahl.all()
+    ]
+    ohne = teilnahmen.filter(auswahl__isnull=True).aggregate(anzahl=Count("pk"), summe=Sum("menge"))
+    stellen = [(s.pk, s.name) for s in Ausgabestelle.objects.order_by("name")]
+    if alle.filter(ausgabestelle__isnull=True).exists() or OHNE_STELLE in gewaehlt:
+        stellen.append((OHNE_STELLE, "ohne Ausgabestelle"))
+    namen = dict((str(w), n) for w, n in stellen)
+    abfrage = QueryDict(mutable=True)
+    abfrage.setlist("stelle", gewaehlt)
+    abfrage["sort"] = sort
+    abfrage["format"] = "csv"
     return render(
         request,
         "ausgabe/sonderaktion.html",
@@ -99,9 +114,10 @@ def ansehen(request, pk):
             "ohne": ohne,
             "gesamt": alle.aggregate(anzahl=Count("pk"), summe=Sum("menge")),
             "gefiltert": teilnahmen.aggregate(anzahl=Count("pk"), summe=Sum("menge")),
-            "ohne_stelle": alle.filter(ausgabestelle__isnull=True).exists(),
-            "stellen": Ausgabestelle.objects.order_by("name"),
-            "stelle": stelle,
+            "stellen": stellen,
+            "gewaehlt": gewaehlt,
+            "gewaehlt_namen": [namen[w] for w in gewaehlt if w in namen],
+            "csv_adresse": "?" + abfrage.urlencode(),
             "sort": sort,
         },
     )

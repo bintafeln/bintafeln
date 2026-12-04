@@ -935,6 +935,12 @@ h1 small.leise { font-size: .6em; font-weight: 400; color: var(--leise); white-s
 /* Antragsliste */
 .liste-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .liste-kopf h1 { margin: 0; }
+/* Seite einer Sonderaktion: Filter und Knöpfe in der Kopfzeile, Angaben und Zahlen nebeneinander */
+.sonderaktion-kopf .filter-kompakt { margin: 0 0 0 auto; }
+.sonderaktion-uebersicht { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: .5rem 2rem; align-items: start; margin-top: 1rem; }
+.sonderaktion-uebersicht h2 { margin-top: 0; }
+.sonderaktion-uebersicht .tabelle { width: auto; min-width: 60%; }
 /* nur nebeneinander: untereinander (Handy) würde flex-basis zur Höhe des Suchfelds */
 @media (min-width: 40rem) { .liste-filter .suche { flex: 1 1 18rem; } }
 .sortieren { color: var(--text); text-decoration: none; white-space: nowrap; }
