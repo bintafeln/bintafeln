@@ -229,7 +229,7 @@ def melden(request):
 
 def _rechte(benutzer) -> dict:
     return {r: rollen.hat_recht(benutzer, f"gebaeude.{r}")
-            for r in ("fenster", "sehen", "schalten", "einrichten")}  # fmt: skip
+            for r in ("fenster", "fenster_zeit", "sehen", "schalten", "einrichten")}  # fmt: skip
 
 
 @never_cache
