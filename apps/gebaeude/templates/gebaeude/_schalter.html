@@ -1,0 +1,39 @@
+{% if verbunden is None %}
+<p class="meldung warnung">Home Assistant hat sich noch nie gemeldet.{% if darf.einrichten %} Die Verbindung richten Sie unter <a href="{% url 'gebaeude:einrichten' %}">Gebäude → Einstellungen → Home Assistant und Geräte</a> ein.{% endif %}</p>
+{% elif not verbunden %}
+<p class="meldung warnung"><strong>Keine Verbindung zu Home Assistant</strong> seit {{ kontakt|date:"d.m.Y, H:i" }} Uhr. Die Schalter zeigen den letzten bekannten Stand; geschaltet wird erst wieder, wenn Home Assistant sich meldet.</p>
+{% else %}
+<p class="hinweis">Stand von {{ kontakt|date:"H:i" }} Uhr. Was Sie schalten, schaltet Home Assistant meist in unter einer Minute; die Karte zeigt, wann es bestätigt ist. Die kleinen Monitore zeigen, was gerade auf dem echten Monitor steht.</p>
+{% endif %}
+<div class="abschnitte">
+{% for b in bloecke %}
+{% if b.ueberschrift %}<h2 class="abschnitt-ueberschrift">{{ b.titel }}</h2>
+{% else %}<section class="abschnitt-gruppe breite--{{ b.breite }}">
+<h3>{{ b.titel }}</h3>
+<ul class="bildschirm-karten">{% for g in b.geraete %}
+  <li class="schalter-karte bildschirm-karte schalter-karte--{% if g.unbekannt %}unbekannt{% elif g.an %}an{% else %}aus{% endif %}" data-pk="{{ g.pk }}">
+    <div class="bildschirm-schalter">
+      {% include "gebaeude/_kippschalter.html" with seite="schalter" %}
+    </div>
+    {% if g.bildschirm_vorschau %}
+    <figure class="kleinbild kleinbild--{% if g.unbekannt %}unbekannt{% elif g.an %}an{% else %}aus{% endif %}">
+      <div class="kleinbild-gehaeuse">
+        <div class="kleinbild-bild">
+          <iframe id="kleinbild-{{ g.pk }}" hx-preserve="true" src="{{ g.bildschirm_vorschau.adresse }}" title="{{ g.bildschirm_vorschau.titel }}" loading="lazy" tabindex="-1"></iframe>
+          <span class="kleinbild-dunkel" aria-hidden="true">aus</span>
+        </div>
+        <span class="kleinbild-led" aria-hidden="true"></span>
+      </div>
+      <span class="kleinbild-fuss" aria-hidden="true"></span>
+      <figcaption>{{ g.bildschirm_vorschau.titel }} · <a href="{{ g.bildschirm_vorschau.adresse }}" target="_blank" rel="noopener">groß ansehen</a></figcaption>
+    </figure>
+    {% elif g.bildschirm_gesperrt %}
+    <p class="hinweis kleinbild-gesperrt">Das Bild des Monitors sehen nur Konten mit dem Recht „Kundenmonitore als kleine Vorschau sehen“.</p>
+    {% endif %}
+  </li>
+{% empty %}<li class="leise">leer</li>{% endfor %}</ul>
+</section>{% endif %}
+{% empty %}
+<p>Noch kein Schalter auf dieser Seite.{% if darf.einrichten %} Unter <a href="{% url 'gebaeude:einrichten' %}">Gebäude → Einstellungen → Home Assistant und Geräte</a> bei einem Schalter „Auch auf Seite: Monitore und Schalter“ wählen, „schaltbar“ anhaken und unter „Vorschau“ den passenden Monitor.{% endif %}</p>
+{% endfor %}
+</div>

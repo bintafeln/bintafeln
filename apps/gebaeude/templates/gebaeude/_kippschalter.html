@@ -1,0 +1,10 @@
+{# Ein Schalter als großer Kippschalter mit Rückmeldung (ADR 0229, 0230); seite = wohin danach #}
+<span class="heiz-name">{{ g.name }}</span>
+{% if g.darf_schalten %}
+<form method="post" action="{% url 'gebaeude:schalten' g.pk %}">{% csrf_token %}
+  <input type="hidden" name="seite" value="{{ seite }}">
+  <button type="submit" name="aktion" value="{% if g.an %}aus{% else %}an{% endif %}" class="kippschalter" role="switch" aria-checked="{% if g.an %}true{% else %}false{% endif %}" aria-label="{{ g.name }}"><span class="kippschalter-knopf"></span></button>
+</form>
+{% else %}<span class="kippschalter" aria-hidden="true"><span class="kippschalter-knopf"></span></span>{% endif %}
+<strong class="schalter-stand">{% if g.unbekannt %}nicht erreichbar{% elif g.an %}an{% else %}aus{% endif %}</strong>
+{% include "gebaeude/_rueckmeldung.html" %}

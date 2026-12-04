@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titel %}Monitore und Schalter{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <div class="titel-zeile">
+    <h1>Monitore und Schalter</h1>
+    {% if darf.einrichten %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'gebaeude:anordnen' 'schalter' %}">Anordnen</a>{% endif %}
+  </div>
+  {# erneuert sich von selbst; die kleinen Monitore bleiben dabei stehen (hx-preserve) #}
+  <div id="gebaeude-schalter" hx-get="{% url 'gebaeude:schalter' %}" hx-trigger="every 30s" hx-swap="innerHTML">
+    {% include "gebaeude/_schalter.html" %}
+  </div>
+</section>
+{% endblock %}

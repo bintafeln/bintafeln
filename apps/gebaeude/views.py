@@ -112,10 +112,29 @@ def heizung(request):
     return render(request, vorlage or "gebaeude/heizung.html", kontext)
 
 
+@never_cache
+@rollen.recht_erforderlich("gebaeude.sehen")
+def schalter(request):
+    """Schalter wie die Kundenmonitore, daneben der Monitor als kleine Vorschau (ADR 0230)."""
+    darf = _rechte(request.user)
+    bloecke = ablauf.schalter(request.user)
+    for g in (g for b in bloecke for g in b.geraete):
+        g.darf_schalten = g.schaltbar and darf["schalten"]
+    kontext = {
+        "bloecke": bloecke,
+        "verbunden": ablauf.verbunden(),
+        "kontakt": GebaeudeEinstellungen.laden().letzter_kontakt,
+        "darf": darf,
+    }
+    vorlage = "gebaeude/_schalter.html" if request.headers.get("HX-Request") else None
+    return render(request, vorlage or "gebaeude/schalter.html", kontext)
+
+
 TITEL = {
     Abschnitt.Seite.BATTERIEN: ("Batterien", "gebaeude:batterien"),
     Abschnitt.Seite.FENSTER: ("Fenster und Türen", "gebaeude:fenster"),
     Abschnitt.Seite.HEIZUNG: ("Heizung", "gebaeude:heizung"),
+    Abschnitt.Seite.SCHALTER: ("Monitore und Schalter", "gebaeude:schalter"),
 }
 
 
@@ -254,8 +273,9 @@ def schalten(request, pk):
     else:
         messages.success(request, f"{auftrag.text} – wird geschaltet, sobald Home Assistant "
                          "sich meldet (meist in unter einer Minute).")  # fmt: skip
-    # zurück auf die Seite, von der geschaltet wurde (nur diese beiden)
-    return redirect("gebaeude:heizung" if request.POST.get("seite") == "heizung"
+    # zurück auf die Seite, von der geschaltet wurde (nur diese)
+    seite = request.POST.get("seite")
+    return redirect(f"gebaeude:{seite}" if seite in ("heizung", "schalter")
                     else "gebaeude:uebersicht")  # fmt: skip
 
 

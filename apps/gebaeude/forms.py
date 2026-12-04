@@ -6,7 +6,19 @@ from apps.gebaeude.models import GebaeudeEinstellungen, Geraet
 class GeraetForm(forms.ModelForm):
     class Meta:
         model = Geraet
-        fields = ["name", "art", "raum", "anzeigen", "schaltbar", "schalterseite", "reihenfolge"]
+        fields = ["name", "art", "raum", "anzeigen", "schaltbar", "schalterseite", "bildschirm",
+                  "reihenfolge"]  # fmt: skip
+
+    def __init__(self, *args, monitore=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        # Monitore aus den Modulen (ADR 0230); ein gespeicherter, der fehlt, bleibt wählbar
+        wahl = [("", "– keiner –"), *monitore]
+        gespeichert = self.instance.bildschirm
+        if gespeichert and gespeichert not in dict(wahl):
+            wahl.append((gespeichert, "(nicht mehr vorhanden)"))
+        self.fields["bildschirm"] = forms.ChoiceField(
+            label="Vorschau", required=False, choices=wahl,
+            help_text=Geraet._meta.get_field("bildschirm").help_text)  # fmt: skip
 
     def clean(self):
         daten = super().clean()
@@ -14,13 +26,29 @@ class GeraetForm(forms.ModelForm):
         if daten.get("schaltbar") and daten.get("art") not in schaltbare:
             self.add_error("schaltbar", "Schalten lassen sich nur Heizungen, Licht oder "
                            "Schalter und Tasten.")  # fmt: skip
+        if (daten.get("bildschirm")
+                and daten.get("schalterseite") != Geraet.Schalterseite.SCHALTER):  # fmt: skip
+            self.add_error("bildschirm", "Eine Vorschau gibt es nur bei Schaltern auf der Seite "
+                           "„Monitore und Schalter“.")  # fmt: skip
         if daten.get("schalterseite") and daten.get("art") != Geraet.Art.LICHT:
             self.add_error("schalterseite", "Auf eine weitere Seite kommen nur Schalter (Art "
                            "„Licht oder Schalter“).")  # fmt: skip
         return daten
 
 
-GeraetFormSet = forms.modelformset_factory(Geraet, form=GeraetForm, extra=0)
+class _GeraetFormSet(forms.BaseModelFormSet):
+    def __init__(self, *args, **kwargs):
+        from apps.core import module
+
+        self.monitore = [(b.kennung, b.titel) for b in module.bildschirme()]  # einmal je Seite
+        super().__init__(*args, **kwargs)
+
+    def get_form_kwargs(self, index):
+        return {**super().get_form_kwargs(index), "monitore": self.monitore}
+
+
+GeraetFormSet = forms.modelformset_factory(Geraet, form=GeraetForm, formset=_GeraetFormSet,
+                                           extra=0)  # fmt: skip
 
 
 class TuerfreigabeForm(forms.ModelForm):

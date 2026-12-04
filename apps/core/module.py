@@ -49,6 +49,17 @@ class Aushangseite:
 
 
 @dataclass(frozen=True)
+class Bildschirm:
+    """Ein Monitor eines Moduls, den andere Seiten als kleine Vorschau zeigen können (ADR 0230),
+    z. B. der Kundenmonitor einer Ausgabestelle neben seinem Schalter."""
+
+    kennung: str  # eindeutig über alle Module, z. B. "aufruf:3"
+    titel: str  # in der Auswahl, z. B. „Kundenmonitor Nordstadt“
+    adresse: str  # Vorschau für angemeldete Konten – nie mit einem Geräte-Schlüssel darin
+    recht: str  # wer die Vorschau sehen darf
+
+
+@dataclass(frozen=True)
 class Modul:
     kennung: str
     titel: str
@@ -134,6 +145,8 @@ class Modul:
     # ist das Recht, mit dem die Seite im Menü steht; meine_einsaetze(request) -> HTML (ein
     # <section class="karte"> mit <h2>) oder "".
     meine_einsaetze: Callable | None = None
+    # Monitore für kleine Vorschauen auf anderen Seiten (ADR 0230): bildschirme() -> [Bildschirm]
+    bildschirme: Callable | None = None
     einsaetze_recht: str = ""
     # Abschnitt auf der Antragsseite (apps/antraege): antrag(request, antrag) -> HTML oder "".
     # So zeigt z. B. die Warteliste ihre Aktionen (Status, Einladen, Anmerkungen) direkt auf der
@@ -174,6 +187,12 @@ def eingeschaltet() -> set[str]:
 
 def aktiv(kennung: str) -> bool:
     return kennung in eingeschaltet()
+
+
+def bildschirme() -> list[Bildschirm]:
+    """Alle Monitore der eingeschalteten Module, die sich als Vorschau zeigen lassen."""
+    an = eingeschaltet()
+    return [b for m in alle() if m.kennung in an and m.bildschirme for b in m.bildschirme()]
 
 
 def ausgeschaltete_rechte() -> set[str]:

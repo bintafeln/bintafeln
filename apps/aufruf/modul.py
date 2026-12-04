@@ -37,6 +37,12 @@ def auskunft_haushalt(haushalt, pdf):
                    f"{timezone.localtime(code.erstellt_am):%d.%m.%Y}.")  # fmt: skip
 
 
+def bildschirme():
+    from apps.aufruf import views_vorschau
+
+    return views_vorschau.bildschirme()
+
+
 def menue(eintrag):
     return [
         ("Einstellungen/Monitore", [
@@ -62,8 +68,11 @@ MODUL = Modul(
         ("aufruf.steuern", "Kunden aufrufen (Steuerung, Handy), zu spät Gekommene einsortieren",
          "Sieht nur Kundennummern, keine Namen."),
         ("einstellungen.aufruf", "Aufruf einstellen: Monitor, Infos, Anzeige-Links", ""),
+        ("aufruf.vorschau", "Kundenmonitore als kleine Vorschau sehen",
+         "Z. B. neben dem Schalter des Monitors unter „Gebäude → Monitore und Schalter“; "
+         "zeigt nur Kundennummern, ohne den Schlüssel des Monitors."),
     ),
-    vorgaben={"Büro": ("aufruf.steuern",), "Ausgabestelle": ("aufruf.steuern",)},
+    vorgaben={"Büro": ("aufruf.steuern", "aufruf.vorschau"), "Ausgabestelle": ("aufruf.steuern",)},
     kapitel=(
         ("aufruf", "Aufruf: Kundennummern aufrufen, Monitor und Kiosk",
          ("aufruf.steuern", "einstellungen.aufruf")),
@@ -71,6 +80,7 @@ MODUL = Modul(
     menue=menue,
     einlass=einlass,
     ausweis_qr=ausweis_qr,
+    bildschirme=bildschirme,
     auskunft_haushalt=auskunft_haushalt,
     seitenleiste="aufruf/_leiste_platz.html",
     sicherung_bereich="kunden",

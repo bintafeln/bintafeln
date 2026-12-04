@@ -369,6 +369,25 @@ def heizung() -> list[Block]:
     return aufbau(Abschnitt.Seite.HEIZUNG, geraete)
 
 
+def schalter(benutzer) -> list[Block]:
+    """Schalter für die Seite „Monitore und Schalter“ (ADR 0230) mit Rückmeldung. Hat ein Schalter
+    einen Monitor (``Geraet.bildschirm``), steht er als ``g.bildschirm_vorschau`` daran – oder als
+    ``g.bildschirm_gesperrt``, wenn ``benutzer`` das Recht für die Vorschau nicht hat."""
+    from apps.core import module
+    from apps.konten import rollen
+
+    geraete = seiten_geraete(Abschnitt.Seite.SCHALTER)
+    rueckmeldung(geraete)
+    monitore = {b.kennung: b for b in module.bildschirme()} if any(
+        g.bildschirm for g in geraete) else {}  # fmt: skip
+    for g in geraete:
+        b = monitore.get(g.bildschirm)
+        frei = b is not None and rollen.hat_recht(benutzer, b.recht)
+        g.bildschirm_vorschau = b if frei else None
+        g.bildschirm_gesperrt = b if b is not None and not frei else None
+    return aufbau(Abschnitt.Seite.SCHALTER, geraete)
+
+
 def _auf_skala(wert) -> int | None:
     """Stelle einer Temperatur auf der Skala von GRAD_VON bis GRAD_BIS in Prozent."""
     try:
@@ -408,10 +427,13 @@ def seiten_geraete(seite: str) -> list[Geraet]:
         Abschnitt.Seite.BATTERIEN: [Geraet.Art.BATTERIE],
         Abschnitt.Seite.FENSTER: [Geraet.Art.FENSTER],
         Abschnitt.Seite.HEIZUNG: [Geraet.Art.HEIZUNG],
+        Abschnitt.Seite.SCHALTER: [],
     }[seite]
     bedingung = Q(art__in=arten)
     if seite == Abschnitt.Seite.HEIZUNG:  # dazu Schalter wie die Komfortschaltung
         bedingung |= Q(art=Geraet.Art.LICHT, schalterseite=Geraet.Schalterseite.HEIZUNG)
+    if seite == Abschnitt.Seite.SCHALTER:  # nur Schalter, die die Tafel dorthin gelegt hat
+        bedingung |= Q(art=Geraet.Art.LICHT, schalterseite=Geraet.Schalterseite.SCHALTER)
     return list(sichtbare().filter(bedingung))
 
 

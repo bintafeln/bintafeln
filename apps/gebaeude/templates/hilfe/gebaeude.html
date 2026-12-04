@@ -33,6 +33,19 @@
 {% if "gebaeude.einrichten" in rechte %}<p>Auf die Seite kommen alle Heizungen, die „Auf der Seite zeigen“ haben. Einen
   Schalter holen Sie dazu, indem Sie in der Geräteliste in der Spalte <strong>„Auch auf Seite“</strong> „Heizung“
   wählen (nur bei der Art „Licht oder Schalter“). „Anordnen“ funktioniert wie bei den Batterien.</p>{% endif %}
+<h3>Monitore und Schalter</h3>
+<p>Unter <strong>Gebäude → Monitore und Schalter</strong> stehen Schalter wie die der Kundenmonitore als große
+  Kippschalter – mit derselben Rückmeldung wie auf der Seite „Heizung“. Neben einem Schalter kann der Monitor selbst als
+  kleines Bild stehen: Er zeigt, was in diesem Moment auf dem echten Kundenmonitor zu sehen ist, und erneuert sich
+  von selbst. Ist der Schalter aus, ist der kleine Monitor dunkel. „groß ansehen“ öffnet das Bild in einem eigenen
+  Fenster. Der kleine Monitor ist stumm und lässt sich nicht verstellen.</p>
+<p>Das Bild sehen nur Konten mit dem Recht <strong>„Kundenmonitore als kleine Vorschau sehen“</strong> (Modul
+  „Aufruf“); alle anderen sehen nur den Schalter. Der geheime Link des Monitors erscheint dabei nie.</p>
+{% hilfe_bild "gebaeude-schalter" "① Kippschalter mit Stand und Rückmeldung, ② der echte Kundenmonitor als kleines Bild." %}
+{% if "gebaeude.einrichten" in rechte %}<p>Einen Schalter holen Sie mit <strong>„Auch auf Seite: Monitore und
+  Schalter“</strong> in der Geräteliste auf die Seite; in der Spalte <strong>„Vorschau“</strong> wählen Sie den
+  Monitor, der daneben erscheint (zur Wahl stehen die Kundenmonitore aller Ausgabestellen, wenn das Modul „Aufruf“
+  eingeschaltet ist). „Anordnen“ funktioniert wie bei den Batterien.</p>{% endif %}
 {% endif %}
 <h3>Fenster und Türen</h3>
 <p>Unter <strong>Gebäude → Fenster und Türen</strong> steht jedes Fenster und jede Tür als kleines Bild:</p>

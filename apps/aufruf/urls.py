@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apps.aufruf import views, views_anzeige, views_einstellungen, views_homepage
+from apps.aufruf import views, views_anzeige, views_einstellungen, views_homepage, views_vorschau
 
 app_name = "aufruf"
 
@@ -20,6 +20,9 @@ urlpatterns = [
     path("einstellungen/info/<int:pk>/loeschen/", views_einstellungen.info_loeschen,
          name="info_loeschen"),
     # Anzeige-Geräte ohne Anmeldung, nur mit Schlüssel
+    path("vorschau/<int:pk>/", views_vorschau.monitor, name="vorschau"),
+    path("vorschau/<int:pk>/stand/", views_vorschau.stand, name="vorschau_stand"),
+    path("vorschau/<int:pk>/info/<int:info>/", views_vorschau.datei, name="vorschau_datei"),
     path("anzeige/<str:schluessel>/", views_anzeige.anzeige, name="anzeige"),
     path("anzeige/<str:schluessel>/monitor/", views_anzeige.monitor, name="monitor"),
     path("anzeige/<str:schluessel>/abfrage/", views_anzeige.abfrage, name="abfrage"),
