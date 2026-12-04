@@ -111,7 +111,8 @@ def test_sichtbar_fuer_mehrere_rollen(modul_an, client, anmelden, benutzer_mit_r
     titel = lambda b: [x.titel for _, liste in sichtbar(b) for x in liste]  # noqa: E731
     ausgabe = benutzer_mit_rolle("ausgabe", rollen.AUSGABESTELLE)
     assert titel(ausgabe) == ["Für alle"]
-    assert titel(benutzer_mit_rolle("buero", rollen.BUERO)) == ["Für alle", "Sitzungsprotokolle"]
+    # Neue Links kommen ans Ende (ADR 0224)
+    assert titel(benutzer_mit_rolle("buero", rollen.BUERO)) == ["Sitzungsprotokolle", "Für alle"]
     assert "Sitzungsprotokolle" in titel(benutzer_mit_rolle("leitung", rollen.ADMIN))
     ausgabe.groups.add(vorstand)
     assert "Sitzungsprotokolle" in titel(type(ausgabe).objects.get(pk=ausgabe.pk))

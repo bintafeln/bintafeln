@@ -24,12 +24,15 @@
 
 <section class="karte">
   <h2>Touren und feste Besetzung</h2>
+  <p class="hinweis">In dieser Reihenfolge stehen die Touren im Plan; ändern mit ↑/↓ oder am Griff ⠿, gespeichert wird
+    sofort.</p>
   <div class="tabelle-rahmen">
   <table class="tabelle">
-    <thead><tr><th>Tour</th><th>Plätze</th><th>Fährt</th><th>Aktiv</th><th></th></tr></thead>
-    <tbody>
+    <thead><tr><th class="reihenfolge-spalte">Reihenfolge</th><th>Tour</th><th>Plätze</th><th>Fährt</th><th>Aktiv</th><th></th></tr></thead>
+    <tbody data-reihenfolge data-reihenfolge-adresse="{% url 'core:reihenfolge' 'fahrdienst.touren' %}">
     {% for t in touren %}
-      <tr>
+      <tr data-pk="{{ t.pk }}">
+        <td data-titel="Reihenfolge" class="reihenfolge-spalte reihenfolge-platz"></td>
         <td data-titel="Tour"><a href="{% url 'fahrdienst:tour' t.pk %}">{{ t.name }}</a></td>
         <td data-titel="Plätze">{{ t.plaetze }}</td>
         <td data-titel="Fährt">{% if t.ab %}ab {{ t.ab|date:"d.m.Y" }} {% endif %}{% if t.bis %}bis {{ t.bis|date:"d.m.Y" }}{% elif not t.ab %}immer{% else %}dauerhaft{% endif %}</td>
@@ -37,7 +40,7 @@
         <td data-titel="Aktion"><a href="{% url 'fahrdienst:besetzung' t.pk %}">feste Besetzung</a></td>
       </tr>
     {% empty %}
-      <tr><td colspan="5">Noch keine Touren.</td></tr>
+      <tr><td colspan="6">Noch keine Touren.</td></tr>
     {% endfor %}
     </tbody>
   </table>

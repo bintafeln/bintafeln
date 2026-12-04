@@ -28,8 +28,9 @@
   function melden(koerper, text, fehler) {
     var tabelle = koerper.closest("table");
     var rahmen = tabelle.closest(".tabelle-rahmen") || tabelle;
-    var hinweis = rahmen.parentNode.querySelector(".reihenfolge-stand");
-    if (!hinweis) {
+    // Gleich hinter der eigenen Tabelle – auf einer Seite können mehrere Listen stehen
+    var hinweis = rahmen.nextElementSibling;
+    if (!hinweis || !hinweis.classList.contains("reihenfolge-stand")) {
       hinweis = document.createElement("p");
       hinweis.className = "reihenfolge-stand hinweis";
       hinweis.setAttribute("role", "status");

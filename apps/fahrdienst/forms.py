@@ -104,7 +104,7 @@ class TourForm(forms.ModelForm):
 
     class Meta:
         model = Tour
-        fields = ["name", "reihenfolge", "plaetze", "mindestbesetzung", "fahrtage", "aktiv",
+        fields = ["name", "plaetze", "mindestbesetzung", "fahrtage", "aktiv",
                   "ab", "bis"]  # fmt: skip
         widgets = {"ab": DatumEingabe(), "bis": DatumEingabe()}
 

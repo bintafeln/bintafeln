@@ -830,7 +830,8 @@ def kategorien_pflegen(request):
         return redirect("bank:kategorien")
     return render(request, "bank/kategorien.html", {
         "form": form,
-        "liste": Kategorie.objects.select_related("ober").annotate(anzahl=Count("umsaetze")),
+        "liste": Kategorie.objects.select_related("ober").annotate(anzahl=Count("umsaetze"))
+        .order_by("reihenfolge", "name"),
     })  # fmt: skip
 
 

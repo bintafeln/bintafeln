@@ -116,3 +116,27 @@ def test_notizvorlagen_ordnen(angemeldet, admin, muster):
         seite.locator("#liste-pflegen tbody tr").first.locator(".reihenfolge-runter").click()
     texte = list(NotizVorlage.objects.order_by("reihenfolge").values_list("text", flat=True))
     assert texte == ["Muster zwei", "Muster eins"]
+
+
+def test_links_zwei_listen_auf_einer_seite(angemeldet, admin, muster):
+    from apps.links.models import Link, LinkGruppe
+
+    _module("links")
+    Link.objects.all().delete()
+    LinkGruppe.objects.all().delete()
+    a = LinkGruppe.objects.create(titel="Muster A")
+    b = LinkGruppe.objects.create(titel="Muster B")
+    for titel in ("Eins", "Zwei"):
+        Link.objects.create(titel=titel, adresse="/kunden/", gruppe=a)
+    seite = oeffnen(angemeldet, admin, reverse("links:liste"))
+    gruppen = seite.locator('tbody[data-reihenfolge-adresse$="/links.gruppen/"]')
+    with seite.expect_response(lambda r: "/reihenfolge/links.gruppen/" in r.url):
+        gruppen.locator("tr").nth(1).locator(".reihenfolge-hoch").click()
+    assert list(LinkGruppe.objects.values_list("pk", flat=True)) == [b.pk, a.pk]
+    # Die Meldung steht unter der Liste, die gespeichert wurde
+    rahmen = seite.locator(".tabelle-rahmen", has=gruppen)
+    expect(rahmen.locator("xpath=following-sibling::*[1]")).to_have_text("Reihenfolge gespeichert.")
+    links = seite.locator('tbody[data-reihenfolge-adresse$="/links.links/"]')
+    with seite.expect_response(lambda r: "/reihenfolge/links.links/" in r.url):
+        links.locator("tr").first.locator(".reihenfolge-runter").click()
+    assert list(a.links.values_list("titel", flat=True)) == ["Zwei", "Eins"]

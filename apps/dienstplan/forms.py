@@ -101,17 +101,9 @@ class DiensttagForm(forms.ModelForm):
 class AufgabeForm(forms.ModelForm):
     class Meta:
         model = Aufgabe
-        fields = ["name", "von", "bis", "reihenfolge", "pflicht"]
+        fields = ["name", "von", "bis", "pflicht"]
         widgets = {"von": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
                    "bis": forms.TimeInput(attrs={"type": "time"}, format="%H:%M")}  # fmt: skip
-        help_texts = {"reihenfolge": "Leer = ans Ende."}
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["reihenfolge"].required = False
-
-    def clean_reihenfolge(self):
-        return self.cleaned_data.get("reihenfolge") or 0
 
 
 class AusfallForm(forms.ModelForm):

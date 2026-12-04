@@ -6,13 +6,14 @@
   <h1>Kategorien der Kontoumsätze</h1>
   <p class="hinweis">Mit Kategorien ordnen Sie Umsätze ein, die keine Spenden sind – Einkäufe, Gehälter, Versicherungen
     und so weiter –, damit sie sich leichter finden und zusammenzählen lassen. Die Liste ist ein Vorschlag; ändern,
-    ergänzen oder abschalten Sie sie nach Bedarf.</p>
+    ergänzen oder abschalten Sie sie nach Bedarf. In dieser Reihenfolge stehen sie zur Wahl; ändern mit ↑/↓ oder am
+    Griff ⠿, gespeichert wird sofort.</p>
   <div class="tabelle-rahmen">
   <table class="tabelle" id="bank-kategorien">
-    <thead><tr><th>Name</th><th class="zahl">Reihenfolge</th><th>Aktiv</th><th>Personalkosten</th><th class="zahl">Umsätze</th></tr></thead>
-    <tbody>{% for k in liste %}
-      <tr><td data-titel="Name"><a href="{% url 'bank:kategorie' k.pk %}">{{ k.voll }}</a></td>
-        <td data-titel="Reihenfolge" class="zahl">{{ k.reihenfolge }}</td>
+    <thead><tr><th class="reihenfolge-spalte">Reihenfolge</th><th>Name</th><th>Aktiv</th><th>Personalkosten</th><th class="zahl">Umsätze</th></tr></thead>
+    <tbody data-reihenfolge data-reihenfolge-adresse="{% url 'core:reihenfolge' 'bank.kategorien' %}">{% for k in liste %}
+      <tr data-pk="{{ k.pk }}"><td data-titel="Reihenfolge" class="reihenfolge-spalte reihenfolge-platz"></td>
+        <td data-titel="Name"><a href="{% url 'bank:kategorie' k.pk %}">{{ k.voll }}</a></td>
         <td data-titel="Aktiv">{% if k.aktiv %}ja{% else %}<span class="leise">abgeschaltet</span>{% endif %}</td>
         <td data-titel="Personalkosten">{% if k.personen %}Mitarbeitenden zuordnen{% else %}–{% endif %}</td>
         <td data-titel="Umsätze" class="zahl">{% if k.anzahl %}<a href="{% url 'bank:umsaetze' %}?stand=alle&amp;kategorie={{ k.pk }}">{{ k.anzahl }}</a>{% else %}0{% endif %}</td></tr>

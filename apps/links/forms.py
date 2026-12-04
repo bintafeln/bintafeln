@@ -14,7 +14,7 @@ class LinkForm(forms.ModelForm):
     class Meta:
         model = Link
         fields = ["titel", "untertitel", "beschreibung", "adresse", "symbol", "bild", "gruppe",
-                  "warnung", "rollen", "neuer_tab", "reihenfolge", "aktiv"]  # fmt: skip
+                  "warnung", "rollen", "neuer_tab", "aktiv"]  # fmt: skip
         widgets = {"bild": BildEingabe(attrs={"accept": "image/jpeg,image/png,image/webp,"
                                                       "image/svg+xml,.svg"}),
                    "rollen": Mehrfachauswahl(leer="alle Angemeldeten")}  # fmt: skip
@@ -45,4 +45,4 @@ class LinkForm(forms.ModelForm):
 class GruppeForm(forms.ModelForm):
     class Meta:
         model = LinkGruppe
-        fields = ["titel", "reihenfolge"]
+        fields = ["titel"]
