@@ -63,7 +63,7 @@ class KommentarForm(forms.Form):
 class KategorieForm(forms.ModelForm):
     class Meta:
         model = Kategorie
-        fields = ["name", "beschreibung", "personen", "rollen", "aktiv", "reihenfolge"]
+        fields = ["name", "beschreibung", "personen", "rollen", "aktiv"]
         widgets = {
             "personen": Mehrfachauswahl(leer="niemand"),
             "rollen": Mehrfachauswahl(leer="keine Rolle"),

@@ -5,3 +5,10 @@ class AdressenConfig(AppConfig):
     name = "apps.adressen"
     label = "adressen"
     verbose_name = "Adressbuch"
+
+    def ready(self):
+        # Reihenfolge per Ziehen in der Liste (ADR 0224)
+        from apps.adressen.models import AdressKategorie
+        from apps.core import reihenfolge
+
+        reihenfolge.registrieren("adressen.kategorien", AdressKategorie, "einstellungen.listen")

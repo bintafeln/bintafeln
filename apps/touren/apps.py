@@ -22,3 +22,9 @@ class TourenConfig(AppConfig):
                               dispatch_uid=f"touren-abgleich-nach-{modell.__name__}")  # fmt: skip
         post_save.connect(ausgabestellen.nach_speichern, sender=Ausgabestelle,
                           dispatch_uid="touren-ausgabestelle-nach")  # fmt: skip
+
+        # Reihenfolge der Fahrzeuge per Ziehen in der Liste (ADR 0224)
+        from apps.core import reihenfolge
+        from apps.touren.models import Fahrzeug
+
+        reihenfolge.registrieren("touren.fahrzeuge", Fahrzeug, "touren.planen")
