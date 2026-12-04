@@ -130,7 +130,7 @@ def menue(request) -> list[dict]:
         *([("kunden.liste", alle_kunden)] if an_der_stelle
           else [("kunden.liste", _eintrag("Kundenliste", "kunden:stellenliste"))]),
     ], vorn=True)  # fmt: skip
-    eingang = _eintrag("Posteingang", "kunden:post_eingang")
+    eingang = _eintrag("Post an uns", "kunden:post_eingang")
     if "kunden.nachrichten" in darf:
         from apps.kunden import an_verwaltung
 
@@ -138,8 +138,11 @@ def menue(request) -> list[dict]:
         eingang["zahl_titel"] = "offene Post von Ausgabestellen"
     dazu("Post", [
         ("kunden.nachrichten", eingang),
-        ("kunden.nachrichten", _eintrag("Post an Ausgabestellen", "kunden:post_schreiben")),
-        ("einlass.nutzen", _eintrag("Post der Verwaltung", "kunden:postfach", genau=True)),
+        # Eine Seite für die Post an die Ausgabestellen (ADR 0226): die Verwaltung sieht dort
+        # alles, was sie geschrieben hat, eine Ausgabestelle die Post an sie
+        ("kunden.nachrichten", _eintrag("Post von uns", "kunden:postfach", genau=True)),
+        *([] if "kunden.nachrichten" in darf else [
+            ("einlass.nutzen", _eintrag("Post der Verwaltung", "kunden:postfach", genau=True))]),
         ("einlass.nutzen", _eintrag("Nachricht an die Verwaltung", "kunden:an_verwaltung")),
     ])  # fmt: skip
     if darf_stempeln(b):  # nur, wer selbst stempelt; steht bei den Dienstplänen

@@ -224,9 +224,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Post der Verwaltung an Ausgabestellen (`Rundschreiben`/`PostEmpfang`, Eule in der Kopfzeile über
   `templates/kunden/_eulenpost.html` und `static/js/eulenpost.js`) in `apps/kunden/eulenpost.py` (ADR 0142).
   Alles zur Post steht im Hauptbereich „Post“ (ADR 0216): Ausgabestellen antworten an der Post
-  (`eulenpost.antworten()` → `StellenNachricht.rundschreiben`), die Verwaltung liest alles im
-  Posteingang (`views_post.eingang`, `an_verwaltung.eingang()`); „Kunden → Nachrichten der
-  Ausgabestellen“ zeigt nur Nachrichten zu Kunden.
+  (`eulenpost.antworten()` → `StellenNachricht.rundschreiben`), die Verwaltung liest alles unter
+  „Post an uns“ (`views_post.eingang`, `an_verwaltung.eingang()`); „Kunden → Nachrichten der
+  Ausgabestellen“ zeigt nur Nachrichten zu Kunden. Die Post an die Ausgabestellen hat eine Seite
+  (`views_post.postfach`, ADR 0226): mit `kunden.nachrichten` „Post von uns“ (schreiben, alles
+  Gesendete), sonst „Post der Verwaltung“ der eigenen Stelle; Filter und Sortierung nur über
+  `eulenpost.Filter` (`gesendet()`, `postfach()`).
 - Statische Dateien laufen im Betrieb über `ManifestStaticFilesStorage` (Dateinamen mit
   Prüfsumme), weil Caddy sie einen Tag zwischenspeichern lässt. Tests nutzen die einfache
   Ablage.

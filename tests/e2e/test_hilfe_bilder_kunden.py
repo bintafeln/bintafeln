@@ -228,10 +228,16 @@ def test_hilfe_bild_anmerkungen_liste(angemeldet, admin, muster):
     assert Bemerkung.objects.filter(haushalt=h).count() == 1
 
 
-def test_hilfe_bild_eulenpost(angemeldet, admin, muster):
+def test_hilfe_bild_eulenpost(angemeldet, admin, muster, benutzer_mit_rolle):
+    from apps.konten import rollen
     from apps.kunden import eulenpost
 
     mitte = Ausgabestelle.objects.get(name="Ausgabestelle Mitte")
+    # Die Ausgabestelle sieht „Post der Verwaltung“ (die Verwaltung „Post von uns“, ADR 0226)
+    anna = benutzer_mit_rolle("anna", rollen.AUSGABESTELLE)
+    anna.first_name, anna.last_name, anna.gewaehlte_stelle = "Anna", "Probe", mitte
+    anna.save()
+    anna.ausgabestellen.set([mitte])
     alt = eulenpost.schreiben(
         [mitte], admin, "Neue Öffnungszeiten", "Ab Dezember öffnen wir um 10 Uhr."
     )
@@ -239,7 +245,7 @@ def test_hilfe_bild_eulenpost(angemeldet, admin, muster):
     eulenpost.schreiben(
         [mitte], admin, "Kühlware", "Morgen kommt keine Kühlware, bitte Bescheid geben."
     )
-    seite = oeffnen(angemeldet, admin, reverse("kunden:postfach"))
+    seite = oeffnen(angemeldet, anna, reverse("kunden:postfach"))
     expect(seite.locator(".eulen-landeplatz.eule-gelandet")).to_be_visible(timeout=6000)
     seite.wait_for_timeout(700)  # Landung abwarten
     karte = seite.locator("section.karte").first
@@ -274,6 +280,26 @@ def test_hilfe_bild_posteingang(angemeldet, admin, muster):
               Marke(offen.locator("summary", has_text="Antworten"), nummer=2, von="rechts",
                     laenge=40),
               Marke(offen.get_by_role("button", name="✓ erledigt"), "rahmen", 3))  # fmt: skip
+
+
+def test_hilfe_bild_post_von_uns(angemeldet, admin, muster):
+    from apps.kunden import eulenpost
+    from apps.kunden.models import StellenNachricht
+
+    stellen = list(Ausgabestelle.objects.filter(aktiv=True).order_by("name")[:2])
+    alt = eulenpost.schreiben(stellen, admin, "Neue Öffnungszeiten",
+                              "Ab Dezember öffnen wir um 10 Uhr.")  # fmt: skip
+    eulenpost.gelesen(alt.empfaenge.first(), admin)
+    StellenNachricht.objects.create(
+        stelle=stellen[0], von="Einlass", betreff="Antwort: Neue Öffnungszeiten",
+        rundschreiben=alt, text="Danke, hängen wir aus.")  # fmt: skip
+    seite = oeffnen(angemeldet, admin, reverse("kunden:postfach"))
+    filter_form = seite.locator("form.filter-kompakt")
+    aufnehmen(seite, "post-von-uns", seite.locator("main"),
+              Marke(seite.locator("summary", has_text="Neue Post schreiben"), "rahmen", 1),
+              Marke(filter_form, "rahmen", 2),
+              Marke(seite.locator(".post-lesestand").first, "rahmen", 3),
+              Marke(seite.locator(".post-antwort").first, "rahmen", 4))  # fmt: skip
 
 
 def test_hilfe_bild_an_verwaltung(angemeldet, admin, muster):

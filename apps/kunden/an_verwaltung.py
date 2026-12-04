@@ -3,7 +3,7 @@
 Die Ausgabestelle schreibt über „Post → Nachricht an die Verwaltung“ oder antwortet auf eine Post
 der Verwaltung (``rundschreiben``, ADR 0216); die Nachricht geht per Mail an die E-Mail der Tafel
 (oder an die unter „Mail-Empfänger“ gewählten Personen). Die Verwaltung liest und antwortet unter
-„Post → Posteingang“; die Antwort steht auf der Startseite der Ausgabestelle, bis dort jemand
+„Post → Post an uns“; die Antwort steht auf der Startseite der Ausgabestelle, bis dort jemand
 „gelesen“ klickt.
 """
 

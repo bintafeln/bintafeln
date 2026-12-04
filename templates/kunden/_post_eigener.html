@@ -1,0 +1,14 @@
+{# Lesen und Antworten für die eigene Ausgabestelle – im Postfach und auf „Post von uns“ (ADR 0216, 0226) #}
+<div class="nachricht-knoepfe">
+  {% if not e.gelesen_am %}<form method="post" action="{% url 'kunden:post_gelesen' e.pk %}" class="inline">{% csrf_token %}
+    <button type="submit" class="knopf">✓ Gelesen{% if fuer_stelle %} ({{ stelle.name }}){% endif %}</button></form>{% endif %}
+  <details class="nachricht-antwort"{% if antworten_auf == e.pk|stringformat:"s" %} open{% endif %}>
+    <summary class="knopf knopf-zweitrangig">✉ Antwort an die Verwaltung{% if fuer_stelle %} (als {{ stelle.name }}){% endif %}</summary>
+    <form method="post" action="{% url 'kunden:post_antworten' e.pk %}">{% csrf_token %}
+      <label for="post-antwort-{{ e.pk }}">Antwort an die Verwaltung zu „{{ r.betreff }}“</label>
+      <textarea name="text" id="post-antwort-{{ e.pk }}" rows="3" maxlength="2000" required></textarea>
+      <button type="submit" class="knopf">Antwort senden</button>
+      <small class="hilfe">Absender: {{ user.get_full_name|default:user.username }}, {{ stelle.name }}. Die Post gilt damit als gelesen.</small>
+    </form>
+  </details>
+</div>
