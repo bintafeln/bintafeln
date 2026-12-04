@@ -155,6 +155,22 @@ def _hat_zugang(benutzer) -> bool:
     return rollen.hat_recht(benutzer, "bank.zugang")
 
 
+def startseite(request):
+    """Knopf „Bar buchen“ auf der Startseite: kurzer Weg zur Buchung in ein Konto ohne Bank (z. B.
+    die Barkasse) für alle, die dort buchen dürfen – je Konto ein Knopf."""
+    from django.template.loader import render_to_string
+
+    from apps.bank import kasse
+    from apps.konten import rollen
+
+    if not all(rollen.hat_recht(request.user, r) for r in ("bank.umsaetze", "bank.kasse")):
+        return ""
+    konten = list(kasse.konten())
+    if not konten:
+        return ""
+    return render_to_string("bank/_startseite.html", {"konten": konten}, request=request)
+
+
 MODUL = Modul(
     kennung="bank",
     titel="Kontoumsätze",
@@ -190,6 +206,7 @@ MODUL = Modul(
     spende_seite=spende_seite,
     auskunft_adresse=auskunft_adresse,
     mein_konto=mein_konto,
+    startseite=startseite,
     fristen=fristen,
     sicherung_bereich="adressen",
     benachrichtigungen=(
