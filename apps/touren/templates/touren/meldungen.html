@@ -4,10 +4,10 @@
 {% block inhalt %}
 <section class="karte breit">
   <h1>Meldungen zum Fahrzeug</h1>
-  <p class="hinweis">Was die Fahrer zum Fahrzeug melden: Beanstandungen, „getankt“, Anmerkungen. Offene stehen auch auf Ihrer Startseite. <a href="{% url 'core:hilfe' %}#touren">So funktioniert es</a></p>
+  <p class="hinweis">Was die Fahrer zum Fahrzeug melden: Beanstandungen, „getankt“, Anmerkungen. Je Meldung setzen Sie einen Stand („In Arbeit“, „Bei der nächsten Wartung“, „Behoben“ …); die Liste der Stände pflegen Sie unter „Touren → Einrichten: Warengruppen, Fahrzeuge, Zentrale“. Offene stehen auch auf Ihrer Startseite. <a href="{% url 'core:hilfe' %}#touren">So funktioniert es</a></p>
   <form class="filter-kompakt" method="get">
     <div class="filter-feld"><label for="stand">Stand</label>
-      <select name="stand" id="stand" onchange="this.form.submit()"><option value="offen"{% if filter.stand == "offen" %} selected{% endif %}>offen ({{ offen }})</option><option value="alle"{% if filter.stand != "offen" %} selected{% endif %}>alle</option></select></div>
+      <select name="stand" id="stand" onchange="this.form.submit()"><option value="offen"{% if filter.stand == "offen" %} selected{% endif %}>offen ({{ offen }})</option><option value="neu"{% if filter.stand == "neu" %} selected{% endif %}>offen, noch ohne Stand</option>{% for st in staende_filter %}<option value="s:{{ st }}"{% if filter.stand == "s:"|add:st %} selected{% endif %}>{{ st }}</option>{% endfor %}<option value="alle"{% if filter.stand == "alle" %} selected{% endif %}>alle</option></select></div>
     <div class="filter-feld"><label for="fahrzeug">Fahrzeug</label>
       <select name="fahrzeug" id="fahrzeug" onchange="this.form.submit()"><option value="">alle</option>{% for fz in fahrzeuge %}<option value="{{ fz.pk }}"{% if filter.fahrzeug == fz.pk|stringformat:"s" %} selected{% endif %}>{{ fz }}</option>{% endfor %}</select></div>
     <noscript><button type="submit" class="knopf">Zeigen</button></noscript>

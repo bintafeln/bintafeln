@@ -23,6 +23,7 @@ from apps.touren.forms import (
     EinrichtenForm,
     EinstellungenForm,
     KurztexteFormSet,
+    MeldestaendeFormSet,
     UmstaendeFormSet,
     WarengruppenFormSet,
 )
@@ -189,6 +190,7 @@ def einrichten(request):
         "warengruppen": lambda daten: WarengruppenFormSet(daten, prefix="wg"),
         "umstaende": lambda daten: UmstaendeFormSet(daten, prefix="um"),
         "kurztexte": lambda daten: KurztexteFormSet(daten, prefix="kt"),
+        "meldestaende": lambda daten: MeldestaendeFormSet(daten, prefix="ms"),
     }
     welches = next((name for name in teile if name in request.POST), None)
     formulare = {name: bauen(request.POST if name == welches else None)
@@ -201,6 +203,7 @@ def einrichten(request):
         "form": formulare["einrichten"], "gruppen": formulare["warengruppen"],
         "umstaende": formulare["umstaende"],
         "kurztexte": formulare["kurztexte"],
+        "meldestaende": formulare["meldestaende"],
         "fahrzeuge": Fahrzeug.objects.filter(verkauft_am=None).annotate(
             papiere=Count("dokumente")
         ),

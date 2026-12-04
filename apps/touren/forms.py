@@ -7,6 +7,7 @@ from apps.touren.models import (
     Fahrzeug,
     FahrzeugDokument,
     Kurztext,
+    Meldestand,
     Station,
     Tour,
     TourenEinstellungen,
@@ -367,6 +368,14 @@ UmstaendeFormSet = forms.modelformset_factory(
     Umstand,
     form=_ListenzeileForm,
     fields=["name", "reihenfolge", "anmerkung_pflicht", "aktiv"],
+    extra=2,
+    can_delete=False,
+)
+
+MeldestaendeFormSet = forms.modelformset_factory(
+    Meldestand,
+    form=_ListenzeileForm,
+    fields=["name", "reihenfolge", "erledigt", "aktiv"],
     extra=2,
     can_delete=False,
 )

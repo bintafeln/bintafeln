@@ -92,7 +92,7 @@ def startseite(request):
     if rollen.hat_recht(request.user, "touren.fahren"):
         touren = ablauf.meine(request.user, timezone.localdate())
     if rollen.hat_recht(request.user, "touren.fahrten"):  # Fahrdienstleitung
-        offen = list(meldungen.offene()[:20])
+        offen = meldungen.mit_wahl(meldungen.offene()[:20])
     if not touren and not offen:
         return ""
     return render_to_string("touren/_startseite.html", {"touren": touren, "meldungen": offen},

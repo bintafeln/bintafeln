@@ -101,13 +101,20 @@ def meldungen_liste(request):
     liste = Fahrzeugmeldung.objects.select_related("fahrzeug")
     if f["stand"] == "offen":
         liste = liste.filter(erledigt_am__isnull=True)
+    elif f["stand"] == "neu":
+        liste = liste.filter(erledigt_am__isnull=True, stand="")
+    elif f["stand"].startswith("s:"):
+        liste = liste.filter(stand=f["stand"][2:])
     if f["fahrzeug"].isdigit():
         liste = liste.filter(fahrzeug_id=int(f["fahrzeug"]))
     else:
         f["fahrzeug"] = ""
     seite = Paginator(liste, 50).get_page(request.GET.get("seite"))
+    vorkommend = set(Fahrzeugmeldung.objects.exclude(stand="").values_list("stand", flat=True))
     return render(request, "touren/meldungen.html", {
-        "seite": seite, "zeilen": seite.object_list, "filter": f,
+        "seite": seite, "zeilen": meldungen.mit_wahl(seite.object_list), "filter": f,
+        "staende_filter": sorted(vorkommend | {m.name for m in meldungen.staende()},
+                                 key=str.casefold),
         "fahrzeuge": Fahrzeug.objects.all(), "offen": meldungen.offene().count(),
     })  # fmt: skip
 
@@ -116,10 +123,18 @@ def meldungen_liste(request):
 @buch
 def meldung_erledigen(request, pk):
     meldung = get_object_or_404(Fahrzeugmeldung, pk=pk)
+    notiz = request.POST.get("notiz", "")
     if "oeffnen" in request.POST:
         meldungen.wieder_oeffnen(meldung)
     else:
-        meldungen.erledigen(meldung, request.user, request.POST.get("notiz", ""))
+        mit_stand = "stand" in request.POST  # ohne Auswahl (ältere Seite): nur abhaken
+        if mit_stand:
+            try:  # Stand und Notiz (ADR 0222); „✓ Erledigt“ schließt danach in jedem Fall ab
+                meldungen.stand_setzen(meldung, request.user, request.POST["stand"], notiz)
+            except meldungen.MeldungFehler as grund:
+                messages.error(request, str(grund))
+        if "erledigt" in request.POST or not mit_stand:
+            meldungen.erledigen(meldung, request.user, notiz or meldung.erledigt_notiz)
     ziel = request.POST.get("zurueck", "")
     return redirect(ziel if ziel.startswith("/") and not ziel.startswith("//")
                     else "touren:meldungen")  # fmt: skip
