@@ -235,6 +235,8 @@ Die Verbindung geht immer von Home Assistant aus: Es meldet sich alle 30 Sekunde
 
 **Türfreigabe per Anruf**: Öffnet Home Assistant eine Tür, wenn eine gespeicherte Rufnummer anruft, lassen sich die Rufnummern in bintafeln pflegen. Dazu die Geräte der Türfreigabe in Home Assistant in die Geräteliste aufnehmen und in bintafeln unter Gebäude → Einstellungen → Home Assistant und Geräte, Abschnitt „Türfreigabe per Anruf“, den Aufgaben zuordnen. Danach gibt es die Seite Gebäude → Einstellungen → Rufnummern der Türfreigabe. Wer sie bedienen darf, vergibt Zutritt zum Gelände – das Recht „Home Assistant verbinden und Geräte einrichten“ deshalb nur wenigen geben. Die Rufnummern liegen in Home Assistant und als Kopie in bintafeln, also auch in dessen Sicherung.
 
+**Gerät entfernen**: Ein Gerät, das bintafeln nicht mehr zeigen soll, zuerst in Home Assistant aus der Liste „geraete“ streichen und Home Assistant neu starten, danach in bintafeln unter Gebäude → Einstellungen → Home Assistant und Geräte in seiner Zeile auf „Entfernen“ klicken. Es landet im Papierkorb. Wer es nur in bintafeln entfernt, sieht es bei der nächsten Meldung von Home Assistant wieder in der Liste.
+
 **Nach einem Update von bintafeln**: Steht in den Neuerungen, dass sich die Konfiguration für Home Assistant geändert hat, sie in bintafeln neu herunterladen und in Home Assistant ersetzen. Die eigene Geräteliste dabei übernehmen.
 
 **Wenn nichts mehr ankommt**: bintafeln zeigt „Keine Verbindung zu Home Assistant“, sobald fünf Minuten keine Meldung kam. Dann in Home Assistant nachsehen, ob die Automation „bintafeln: Zustände melden und Schaltaufträge holen“ läuft, und ob der Schlüssel in bintafeln inzwischen ersetzt oder gesperrt wurde.

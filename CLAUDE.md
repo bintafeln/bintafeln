@@ -716,6 +716,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   nur über `ablauf.aufbau()`/`anordnen_beginnen()`/`anordnung_speichern()`, ohne Abschnitte je Raum
   eine Gruppe; Seite „… anordnen“ mit `static/js/gebaeude_anordnen.js`. Neue Seiten des Moduls
   bekommen einen Eintrag in `Abschnitt.Seite` und `ablauf.seiten_geraete()`.
+  Gerät entfernen: `views.geraet_entfernen` (Recht `gebaeude.einrichten`, Papierkorb samt Aufträgen
+  und Batterie-Ruhe); meldet Home Assistant es weiter, entsteht es neu.
   Batteriewarnung (ADR 0219): Grenze und Ruhe in `GebaeudeEinstellungen.warnen_unter`/`erinnern_nach`;
   `ablauf.batterien_pruefen()` nach jeder Meldung (`Geraet.batterie_tief_seit`, wieder darüber →
   vergessen samt Ruhe), Warnungen „tief“/„stumm“ nur über `ablauf.batterie_warnungen()`, „Gelesen“

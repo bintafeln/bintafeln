@@ -44,7 +44,7 @@
     {% if formset.total_error_count %}<p class="meldung error">Bitte die markierten Angaben prüfen.</p>{% endif %}
     <div class="tabelle-rahmen">
     <table class="tabelle" id="gebaeude-geraete">
-      <thead><tr><th>Kennung in Home Assistant</th><th>Name</th><th>Art</th><th>Raum</th><th>Zeigen</th><th>Schaltbar</th><th>Auch auf Seite</th><th>Vorschau</th><th>Reihenfolge</th><th>Zuletzt gemeldet</th></tr></thead>
+      <thead><tr><th>Kennung in Home Assistant</th><th>Name</th><th>Art</th><th>Raum</th><th>Zeigen</th><th>Schaltbar</th><th>Auch auf Seite</th><th>Vorschau</th><th>Reihenfolge</th><th>Zuletzt gemeldet</th><th><span class="unsichtbar">Entfernen</span></th></tr></thead>
       <tbody>{% for f in formset %}
         <tr>
           <td data-titel="Kennung">{{ f.id }}<code>{{ f.instance.kennung }}</code></td>
@@ -57,12 +57,16 @@
           <td data-titel="Vorschau">{{ f.bildschirm }}{{ f.bildschirm.errors }}</td>
           <td data-titel="Reihenfolge">{{ f.reihenfolge }}</td>
           <td data-titel="Zuletzt gemeldet">{% if f.instance.gemeldet_am %}{{ f.instance.gemeldet_am|date:"d.m., H:i" }} · {{ f.instance.zustand|default:"–" }}{% else %}–{% endif %}</td>
+          <td data-titel="Entfernen"><button type="submit" form="geraet-entfernen-{{ f.instance.pk }}" class="knopf knopf-klein knopf-gefahr" aria-label="{{ f.instance.name|default:f.instance.kennung }} entfernen" onclick="return confirm('Das Gerät „{{ f.instance.name|default:f.instance.kennung|escapejs }}“ aus bintafeln entfernen? Es landet im Papierkorb. Meldet Home Assistant es weiter, erscheint es neu in der Liste.')">Entfernen</button></td>
         </tr>
       {% endfor %}</tbody>
     </table>
     </div>
-    <button type="submit" class="knopf">Speichern</button>
+    <button type="submit" class="knopf" data-autosave-knopf>Speichern</button>
   </form>
+  {# je Gerät ein eigenes Formular zum Entfernen; die Knöpfe in der Liste gehören über form="…" dazu #}
+  {% for f in formset %}<form id="geraet-entfernen-{{ f.instance.pk }}" method="post" action="{% url 'gebaeude:geraet_entfernen' f.instance.pk %}" hidden>{% csrf_token %}</form>{% endfor %}
+  <p class="hinweis">Ein Gerät, das Home Assistant nicht mehr meldet, nehmen Sie mit „Entfernen“ aus der Liste. Erst aus der Liste <code>geraete</code> in Home Assistant streichen – sonst meldet es sich beim nächsten Mal wieder.</p>
   {% else %}
   <p>Noch kein Gerät gemeldet. Sobald Home Assistant sich mit dem Schlüssel meldet, erscheinen die Geräte hier.</p>
   {% endif %}

@@ -196,6 +196,19 @@ def abschnitt_loeschen(request, pk):
     return redirect("gebaeude:anordnen", seite=a.seite)
 
 
+@require_POST
+@rollen.recht_erforderlich("gebaeude.einrichten")
+def geraet_entfernen(request, pk):
+    """Ein gemeldetes Gerät aus der Liste in den Papierkorb, z. B. weil es in Home Assistant
+    gestrichen wurde – samt seinen Schaltaufträgen und Batteriewarnungen."""
+    g = get_object_or_404(Geraet, pk=pk)
+    papierkorb.loeschen(request.user, "Gerät aus Home Assistant",
+                        f"{g.name or g.kennung} ({g.kennung})", g,
+                        recht="gebaeude.einrichten")  # fmt: skip
+    messages.success(request, f"„{g.name or g.kennung}“ liegt im Papierkorb.")
+    return redirect(reverse("gebaeude:einrichten") + "#geraete")
+
+
 @csrf_exempt
 @require_POST
 def melden(request):
