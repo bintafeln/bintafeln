@@ -20,6 +20,8 @@ die Seiten für Fenster, Heizung und Monitore bekommen.
 - Eigene Seite „… anordnen“ (`views.anordnen`, `static/js/gebaeude_anordnen.js`, Recht
   `gebaeude.einrichten`), Ziehen über Pointer-Events (auch iPad und Handy), dazu Pfeile und
   „In Gruppe …“ für Tastatur und genaues Setzen. Jede Änderung wird sofort gespeichert.
+- Dritte Art „Freier Platz“ (Ergänzung): ein leerer Abschnitt ohne Titel und ohne Kacheln, nur mit
+  Breite, um Gruppen gezielt nebeneinander oder in eine neue Reihe zu setzen; am Handy ausgeblendet.
 - Batterien zusätzlich „Schwächste zuerst“: eine Liste, ohne Wert ganz oben; gemerkt am Konto über
   `listen.filter_merken()`.
 

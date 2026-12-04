@@ -4,30 +4,32 @@
 <section class="karte breit">
   <p><a class="zurueck-knopf" href="{{ zurueck }}">← {{ titel }}</a></p>
   <h1>{{ titel }} anordnen</h1>
-  <p class="hinweis">Überschriften und Gruppen anlegen, benennen und mit den Pfeilen verschieben; bei Gruppen die Breite wählen. Kacheln mit der Maus oder dem Finger in eine andere Gruppe oder an eine andere Stelle ziehen – oder mit den Pfeilen und „In Gruppe“ verschieben. Jede Änderung wird sofort gespeichert.</p>
+  <p class="hinweis">Überschriften, Gruppen und freie Plätze anlegen, benennen und mit den Pfeilen verschieben; bei Gruppen die Breite wählen. Kacheln mit der Maus oder dem Finger in eine andere Gruppe oder an eine andere Stelle ziehen – oder mit den Pfeilen und „In Gruppe“ verschieben. Jede Änderung wird sofort gespeichert.</p>
   <form method="post" action="{% url 'gebaeude:abschnitt_neu' seite %}" class="aktionsleiste" id="abschnitt-neu">
     {% csrf_token %}
     <button type="submit" name="art" value="ueberschrift" class="knopf knopf-zweitrangig knopf-klein">+ Überschrift</button>
     <button type="submit" name="art" value="gruppe" class="knopf knopf-zweitrangig knopf-klein">+ Gruppe</button>
+    <button type="submit" name="art" value="frei" class="knopf knopf-zweitrangig knopf-klein">+ Freier Platz</button>
     <span class="leise" id="anordnen-stand" aria-live="polite"></span>
   </form>
   <div class="abschnitte anordnen" id="anordnen" data-speichern-url="{% url 'gebaeude:anordnen_speichern' seite %}">
     {% for b in bloecke %}
-    <section class="abschnitt-bearbeiten {% if b.ueberschrift %}abschnitt-ueberschrift{% else %}abschnitt-gruppe breite--{{ b.breite }}{% endif %}"{% if b.abschnitt %} id="abschnitt-{{ b.abschnitt.pk }}" data-pk="{{ b.abschnitt.pk }}"{% else %} data-weitere{% endif %}>
+    <section class="abschnitt-bearbeiten {% if b.ueberschrift %}abschnitt-ueberschrift{% elif b.frei %}abschnitt-frei-bearbeiten breite--{{ b.breite }}{% else %}abschnitt-gruppe breite--{{ b.breite }}{% endif %}"{% if b.abschnitt %} id="abschnitt-{{ b.abschnitt.pk }}" data-pk="{{ b.abschnitt.pk }}"{% else %} data-weitere{% endif %}>
       <div class="abschnitt-leiste">
         {% if b.abschnitt %}
-        <input type="text" class="abschnitt-titel" value="{{ b.titel }}" maxlength="80" aria-label="Titel{% if b.ueberschrift %} der Überschrift{% else %} der Gruppe{% endif %}">
-        {% if not b.ueberschrift %}<select class="abschnitt-breite" aria-label="Breite der Gruppe „{{ b.titel }}“">{% for wert, name in breiten %}<option value="{{ wert }}"{% if wert == b.breite %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>{% endif %}
+        {% if b.frei %}<span class="abschnitt-frei-name">Freier Platz</span>
+        {% else %}<input type="text" class="abschnitt-titel" value="{{ b.titel }}" maxlength="80" aria-label="Titel{% if b.ueberschrift %} der Überschrift{% else %} der Gruppe{% endif %}">{% endif %}
+        {% if not b.ueberschrift %}<select class="abschnitt-breite" aria-label="Breite {% if b.frei %}des freien Platzes{% else %}der Gruppe „{{ b.titel }}“{% endif %}">{% for wert, name in breiten %}<option value="{{ wert }}"{% if wert == b.breite %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>{% endif %}
         <span class="abschnitt-pfeile">
-          <button type="button" class="anordnen-pfeil" data-block="vor" aria-label="„{{ b.titel }}“ nach oben" title="nach oben">↑</button>
-          <button type="button" class="anordnen-pfeil" data-block="zurueck" aria-label="„{{ b.titel }}“ nach unten" title="nach unten">↓</button>
+          <button type="button" class="anordnen-pfeil" data-block="vor" aria-label="„{{ b.titel|default:'Freier Platz' }}“ nach oben" title="nach oben">↑</button>
+          <button type="button" class="anordnen-pfeil" data-block="zurueck" aria-label="„{{ b.titel|default:'Freier Platz' }}“ nach unten" title="nach unten">↓</button>
         </span>
         <button type="submit" form="loeschen-{{ b.abschnitt.pk }}" class="knopf knopf-gefahr knopf-klein" title="In den Papierkorb; die Kacheln stehen danach unter „{{ ohne_gruppe|default:'Weitere' }}“">Entfernen</button>
         {% else %}
         <strong>{{ b.titel }}</strong> <span class="leise">noch in keiner Gruppe</span>
         {% endif %}
       </div>
-      {% if not b.ueberschrift %}
+      {% if not b.ueberschrift and not b.frei %}
       <ul class="anordnen-liste">{% for g in b.geraete %}
         <li class="anordnen-kachel" data-pk="{{ g.pk }}">
           <span class="anordnen-name">{{ g.name }}</span>
