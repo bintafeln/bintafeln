@@ -29,7 +29,7 @@ def test_kein_knopf_stellen_feld_sendet_selbst(admin_client, heizung):
     assert ">Stellen<" not in html
     assert 'class="heiz-stellen" data-sofort' in html
     # „Ausschalten“ steht in der Zeile der Vorgaben
-    vorgaben = html[html.index('class="heiz-vorgaben"'):]
+    vorgaben = html[html.index('class="heiz-vorgaben"') :]
     assert "ausschalten" in vorgaben[: vorgaben.index("</div>")]
 
 
