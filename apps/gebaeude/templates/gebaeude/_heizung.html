@@ -14,37 +14,38 @@
 {% if g.art == "heizung" %}
   <li class="heizkoerper heizkoerper--{% if g.unbekannt %}unbekannt{% elif g.zustand == 'off' %}aus{% else %}an{% endif %}" data-pk="{{ g.pk }}">
     <div class="heiz-kopf">
-      <span class="heiz-name">{{ g.name }}</span>
-      <span class="heiz-marke">{% if g.unbekannt %}nicht erreichbar{% elif g.zustand == 'off' %}aus{% else %}an{% endif %}</span>
-    </div>
-    <div class="heiz-werte">
+      <div><span class="heiz-name">{{ g.name }}</span>
+        <span class="heiz-marke">{% if g.unbekannt %}nicht erreichbar{% elif g.zustand == 'off' %}aus{% else %}an{% endif %}</span></div>
       <span class="heiz-ist" title="Temperatur im Raum">{% if g.werte.ist %}{{ g.werte.ist|floatformat:1 }}<small> °C</small>{% else %}–{% endif %}</span>
-      <span class="heiz-soll{% if g.soll_stand %} heiz-soll--{{ g.soll_stand }}{% endif %}"{% if g.soll_stand == "offen" %} title="Noch nicht von Home Assistant bestätigt"{% elif g.soll_stand %} title="Von Home Assistant bestätigt"{% endif %}>gewünscht<br><strong>{% if g.soll %}{{ g.soll|floatformat:1 }} °C{% else %}–{% endif %}</strong></span>
     </div>
+    <p class="heiz-soll{% if g.soll_stand %} heiz-soll--{{ g.soll_stand }}{% endif %}"{% if g.soll_stand == "offen" %} title="Noch nicht von Home Assistant bestätigt"{% elif g.soll_stand %} title="Von Home Assistant bestätigt"{% endif %}>gewünscht <strong>{% if g.soll %}{{ g.soll|floatformat:1 }} °C{% else %}–{% endif %}</strong></p>
     <div class="heiz-skala" role="img" aria-label="{% if g.werte.ist %}im Raum {{ g.werte.ist|floatformat:1 }} °C{% endif %}{% if g.soll %}, gewünscht {{ g.soll|floatformat:1 }} °C{% if g.soll_stand == "offen" %} (noch nicht bestätigt){% endif %}{% endif %}">
       {% if g.ist_prozent is not None %}<span class="heiz-skala-ist" style="width: {{ g.ist_prozent }}%"></span>{% endif %}
       {% if g.soll_prozent is not None %}<span class="heiz-skala-soll" style="left: {{ g.soll_prozent }}%"></span>{% endif %}
     </div>
     <div class="heiz-skala-text"><span>{{ von }} °C</span><span>{{ bis }} °C</span></div>
     {% if g.darf_schalten %}
-    <form method="post" action="{% url 'gebaeude:schalten' g.pk %}" class="heiz-stellen">{% csrf_token %}
-      <input type="hidden" name="seite" value="heizung">
+    {# Eine getippte Temperatur gilt gleich (sofort.js) – „−“/„+“ stellen in halben Graden #}
+    <form method="post" action="{% url 'gebaeude:schalten' g.pk %}" class="heiz-stellen" data-sofort>{% csrf_token %}
+      <input type="hidden" name="seite" value="heizung"><input type="hidden" name="aktion" value="setzen">
+      {# Enter im Feld stellt die Temperatur (sonst nähme der Browser „−“ als ersten Knopf) #}
+      <button type="submit" name="aktion" value="setzen" class="unsichtbar" tabindex="-1" aria-hidden="true">Temperatur übernehmen</button>
       <button type="submit" name="aktion" value="kaelter" class="knopf knopf-zweitrangig heiz-pfeil" aria-label="{{ g.name }} kälter" title="0,5 °C kälter">−</button>
-      <label class="unsichtbar" for="grad-{{ g.pk }}">Temperatur für {{ g.name }}</label>
-      <input type="number" id="grad-{{ g.pk }}" name="grad" min="{{ von }}" max="{{ bis }}" step="0.5" inputmode="decimal" value="{% if g.soll %}{{ g.soll }}{% endif %}" class="heiz-grad{% if g.soll_stand %} heiz-grad--{{ g.soll_stand }}{% endif %}">
+      <label class="unsichtbar" for="grad-{{ g.pk }}">Gewünschte Temperatur für {{ g.name }}</label>
+      <input type="number" id="grad-{{ g.pk }}" name="grad" min="{{ von }}" max="{{ bis }}" step="0.5" inputmode="decimal" value="{% if g.soll %}{{ g.soll }}{% endif %}" class="heiz-grad{% if g.soll_stand %} heiz-grad--{{ g.soll_stand }}{% endif %}"{% if g.soll_stand == "offen" %} title="Gewünscht, noch nicht von Home Assistant bestätigt"{% elif g.soll_stand %} title="Gewünscht, von Home Assistant bestätigt"{% else %} title="Gewünschte Temperatur"{% endif %}>
       <button type="submit" name="aktion" value="waermer" class="knopf knopf-zweitrangig heiz-pfeil" aria-label="{{ g.name }} wärmer" title="0,5 °C wärmer">+</button>
-      <button type="submit" name="aktion" value="setzen" class="knopf heiz-setzen" aria-label="{{ g.name }} auf diese Temperatur stellen">Stellen</button>
     </form>
-    {% if vorgaben %}<div class="heiz-vorgaben">{% for v in vorgaben %}
-      <form method="post" action="{% url 'gebaeude:schalten' g.pk %}" class="inline">{% csrf_token %}
+    <div class="heiz-vorgaben">{% for v in vorgaben %}
+      <form method="post" action="{% url 'gebaeude:schalten' g.pk %}">{% csrf_token %}
         <input type="hidden" name="seite" value="heizung"><input type="hidden" name="aktion" value="setzen"><input type="hidden" name="grad" value="{{ v.wert }}">
         <button type="submit" class="knopf knopf-klein knopf-zweitrangig{% if g.soll and g.soll == v.wert %} gewaehlt{% endif %}" aria-label="{{ g.name }}: {{ v.name }} ({{ v.text }} °C)">{{ v.name }} <small>{{ v.text }}°</small></button>
-      </form>{% endfor %}</div>{% endif %}
-    <form method="post" action="{% url 'gebaeude:schalten' g.pk %}" class="heiz-anaus">{% csrf_token %}
-      <input type="hidden" name="seite" value="heizung">
-      {% if g.zustand == "off" %}<button type="submit" name="aktion" value="an" class="knopf knopf-klein knopf-zweitrangig" aria-label="{{ g.name }} einschalten">Einschalten</button>
-      {% else %}<button type="submit" name="aktion" value="aus" class="knopf knopf-klein knopf-zweitrangig" aria-label="{{ g.name }} ausschalten">Ausschalten</button>{% endif %}
-    </form>
+      </form>{% endfor %}
+      <form method="post" action="{% url 'gebaeude:schalten' g.pk %}">{% csrf_token %}
+        <input type="hidden" name="seite" value="heizung">
+        {% if g.zustand == "off" %}<button type="submit" name="aktion" value="an" class="knopf knopf-klein knopf-zweitrangig" aria-label="{{ g.name }} einschalten">Einschalten</button>
+        {% else %}<button type="submit" name="aktion" value="aus" class="knopf knopf-klein knopf-zweitrangig" aria-label="{{ g.name }} ausschalten">Ausschalten</button>{% endif %}
+      </form>
+    </div>
     {% endif %}
     {% include "gebaeude/_rueckmeldung.html" %}
   </li>
