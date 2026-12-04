@@ -1,5 +1,6 @@
 {# Eine Zeile der Fahrzeugliste unter „Einrichten“; mit archiv=1 für verkaufte Fahrzeuge #}
-<tr{% if not f.aktiv %} class="leise"{% endif %}>
+<tr{% if not f.aktiv %} class="leise"{% endif %}{% if ordnen %} data-pk="{{ f.pk }}"{% endif %}>
+  {% if ordnen %}<td data-titel="Reihenfolge" class="reihenfolge-spalte reihenfolge-platz"></td>{% endif %}
   <td data-titel="Fahrzeug"><a href="{% url 'touren:fahrzeug' f.pk %}"><strong>{{ f.name }}</strong></a>{% if not f.aktiv and not archiv %} <span class="marke-warnung">ausgeschaltet</span>{% endif %}</td>
   <td data-titel="Kennzeichen">{{ f.kennzeichen|default:"–" }}</td>
   <td data-titel="Fahrzeugart">{{ f.typ|default:"–" }}</td>

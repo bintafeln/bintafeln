@@ -339,7 +339,7 @@ class SammelAdresseForm(forms.ModelForm):
 class AdressKategorieForm(forms.ModelForm):
     class Meta:
         model = AdressKategorie
-        fields = ["name", "aktiv", "reihenfolge"]
+        fields = ["name", "aktiv"]
 
 
 class ImportForm(forms.Form):

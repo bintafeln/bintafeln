@@ -234,14 +234,17 @@ def test_fahrzeug_anlegen_und_aendern(admin_client):
     assert wagen.kilometerstand == 45100 and not wagen.aktiv
     seite = admin_client.get(reverse("touren:einrichten")).content.decode()
     assert "Transporter" in seite and "ausgeschaltet" in seite and "45100 km" in seite
-    # ein zweites Fahrzeug bekommt die nächste Stelle vorgeschlagen; gleicher Name geht nicht
+    # die Reihenfolge steht nicht im Formular (Ziehen in der Liste); gleicher Name geht nicht
     assert (
-        'name="reihenfolge" value="2"'
-        in admin_client.get(reverse("touren:fahrzeug_neu")).content.decode()
+        'name="reihenfolge"'
+        not in admin_client.get(reverse("touren:fahrzeug_neu")).content.decode()
     )
-    antwort = admin_client.post(reverse("touren:fahrzeug_neu"), {"name": "Transporter",
-                                                                "reihenfolge": "2"})  # fmt: skip
+    antwort = admin_client.post(reverse("touren:fahrzeug_neu"), {"name": "Transporter"})
     assert antwort.status_code == 200 and Fahrzeug.objects.count() == 1
+    # ein zweites Fahrzeug kommt ans Ende der Liste
+    admin_client.post(reverse("touren:fahrzeug_neu"), {"name": "Stromer", "aktiv": "on"})
+    zweiter = Fahrzeug.objects.get(name="Stromer")
+    assert zweiter.reihenfolge > wagen.reihenfolge
 
 
 def test_frist_und_auskunft(lage, pdf_text):

@@ -317,7 +317,6 @@ class FahrzeugForm(forms.ModelForm):
     class Meta:
         model = Fahrzeug
         fields = ["name", "kennzeichen", "typ", "erstzulassung", "tuev_bis", "kilometerstand",
-                  "reihenfolge",
                   "aktiv", "verkauft_am"]  # fmt: skip
         widgets = {
             "erstzulassung": DatumEingabe(),
@@ -325,8 +324,7 @@ class FahrzeugForm(forms.ModelForm):
             "verkauft_am": DatumEingabe(),
             "typ": forms.TextInput(attrs={"list": "fz-arten", "autocomplete": "off"}),
         }
-        help_texts = {"reihenfolge": "Kleinere Zahl = weiter oben in der Auswahl der Fahrer.",
-                      "aktiv": "Ausschalten, wenn das Fahrzeug nicht mehr gefahren wird; im "
+        help_texts = {"aktiv": "Ausschalten, wenn das Fahrzeug nicht mehr gefahren wird; im "
                                "Fahrtenbuch bleibt es stehen."}  # fmt: skip
 
     def clean(self):

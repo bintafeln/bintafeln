@@ -28,3 +28,9 @@ class TourenConfig(AppConfig):
 
         anordnung.seite("touren.statistik")
         anordnung.seite("touren.kacheln")
+
+        # Reihenfolge der Fahrzeuge per Ziehen in der Liste (ADR 0224)
+        from apps.core import reihenfolge
+        from apps.touren.models import Fahrzeug
+
+        reihenfolge.registrieren("touren.fahrzeuge", Fahrzeug, "touren.planen")

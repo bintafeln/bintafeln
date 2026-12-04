@@ -8,20 +8,21 @@
   </div>
   <p class="hinweis">Je Kategorie legen Sie fest, wer bei einem neuen Ticket Bescheid bekommt: einzelne Personen und/oder alle
     mit einer Rolle. Diese dürfen die Tickets der Kategorie auch bearbeiten. Wie oft die Mails kommen, stellt jede Person
-    selbst unter „Mein Konto → Benachrichtigungen“ ein.</p>
+    selbst unter „Mein Konto → Benachrichtigungen“ ein. Die Reihenfolge der Auswahl ändern Sie mit ↑/↓ oder am Griff ⠿.</p>
   <div class="tabelle-rahmen">
   <table class="tabelle">
-    <thead><tr><th>Kategorie</th><th>Personen</th><th>Rollen</th><th>Aktiv</th></tr></thead>
-    <tbody>
+    <thead><tr><th class="reihenfolge-spalte">Reihenfolge</th><th>Kategorie</th><th>Personen</th><th>Rollen</th><th>Aktiv</th></tr></thead>
+    <tbody data-reihenfolge data-reihenfolge-adresse="{% url 'core:reihenfolge' 'tickets.kategorien' %}">
     {% for k in kategorien %}
-      <tr>
+      <tr data-pk="{{ k.pk }}">
+        <td data-titel="Reihenfolge" class="reihenfolge-spalte reihenfolge-platz"></td>
         <td data-titel="Kategorie"><a href="{% url 'tickets:kategorie' k.pk %}">{{ k.name }}</a>{% if k.beschreibung %}<br><small class="leise">{{ k.beschreibung }}</small>{% endif %}</td>
         <td data-titel="Personen">{% for p in k.personen.all %}{{ p.get_full_name|default:p.username }}{% if not forloop.last %}, {% endif %}{% empty %}–{% endfor %}</td>
         <td data-titel="Rollen">{% for r in k.rollen.all %}{{ r.name }}{% if not forloop.last %}, {% endif %}{% empty %}–{% endfor %}</td>
         <td data-titel="Aktiv">{{ k.aktiv|yesno:"ja,nein" }}</td>
       </tr>
     {% empty %}
-      <tr><td colspan="4">Noch keine Kategorie, z. B. „Technik und Geräte“, „Lager“, „Fahrzeuge“, „Programm (bintafeln)“.</td></tr>
+      <tr><td colspan="5">Noch keine Kategorie, z. B. „Technik und Geräte“, „Lager“, „Fahrzeuge“, „Programm (bintafeln)“.</td></tr>
     {% endfor %}
     </tbody>
   </table>

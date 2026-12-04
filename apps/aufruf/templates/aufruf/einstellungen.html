@@ -66,15 +66,15 @@
 <section class="karte breit">
   <h2>Infos auf dem Monitor</h2>
   <p>Der Monitor zeigt diese Infos im Wechsel neben den Nummern: Text, Bild, PDF oder eine Webseite (z. B. ein
-    Wetter-Widget).</p>
+    Wetter-Widget), in der Reihenfolge der Liste – ändern mit ↑/↓ oder am Griff ⠿, gespeichert wird sofort.</p>
   <div class="aktionsleiste"><a class="knopf" href="{% url 'aufruf:info_neu' %}">Neue Info</a></div>
   <div class="tabelle-rahmen">
   <table class="tabelle">
-    <thead><tr><th>Reihenfolge</th><th>Titel</th><th>Art</th><th>Dauer</th><th>Ausgabestellen</th><th>Aktiv</th></tr></thead>
-    <tbody>
+    <thead><tr><th class="reihenfolge-spalte">Reihenfolge</th><th>Titel</th><th>Art</th><th>Dauer</th><th>Ausgabestellen</th><th>Aktiv</th></tr></thead>
+    <tbody data-reihenfolge data-reihenfolge-adresse="{% url 'core:reihenfolge' 'aufruf.infos' %}">
     {% for i in infos %}
-      <tr>
-        <td data-titel="Reihenfolge">{{ i.reihenfolge }}</td>
+      <tr data-pk="{{ i.pk }}">
+        <td data-titel="Reihenfolge" class="reihenfolge-spalte reihenfolge-platz"></td>
         <td data-titel="Titel"><a href="{% url 'aufruf:info' i.pk %}">{{ i.titel }}</a></td>
         <td data-titel="Art">{{ i.get_art_display }}</td>
         <td data-titel="Dauer">{{ i.dauer }} s</td>

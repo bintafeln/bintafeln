@@ -21,10 +21,11 @@
     zuschalten, aber nicht löschen.</p>
   <div class="tabelle-rahmen">
   <table class="tabelle">
-    <thead><tr><th>Bezeichnung</th><th>Importspalte</th><th>Gilt für</th><th>Typ</th><th>Hinweis</th></tr></thead>
-    <tbody>
+    <thead><tr><th class="reihenfolge-spalte">Reihenfolge</th><th>Bezeichnung</th><th>Importspalte</th><th>Gilt für</th><th>Typ</th><th>Hinweis</th></tr></thead>
+    <tbody data-reihenfolge data-reihenfolge-adresse="{% url 'core:reihenfolge' 'kunden.zusatzfelder' %}">
     {% for feld in zusatzfelder %}
-      <tr>
+      <tr data-pk="{{ feld.pk }}">
+        <td data-titel="Reihenfolge" class="reihenfolge-spalte reihenfolge-platz"></td>
         <td data-titel="Bezeichnung"><a href="{% url 'kunden:zusatzfeld' feld.pk %}">{{ feld.bezeichnung }}</a></td>
         <td data-titel="Importspalte"><code>{{ feld.import_spalte }}</code></td>
         <td data-titel="Gilt für">{{ feld.get_gilt_fuer_display }}</td>
@@ -32,11 +33,13 @@
         <td data-titel="Hinweis">{% if feld.fest %}mitgeliefert {% endif %}{% if feld.besondere_kategorie %}Art. 9 {% endif %}{% if feld.einlass %}Einlass {% endif %}{% if feld.ausweis %}Ausweis {% endif %}{% if not feld.aktiv %}<strong>inaktiv</strong>{% endif %}</td>
       </tr>
     {% empty %}
-      <tr><td colspan="5">Noch keine Zusatzfelder angelegt.</td></tr>
+      <tr><td colspan="6">Noch keine Zusatzfelder angelegt.</td></tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
+  <p class="hinweis">In dieser Reihenfolge stehen die Felder auf der Kundenseite und beim Bearbeiten; ändern mit ↑/↓
+    oder am Griff ⠿, gespeichert wird sofort.</p>
   <p><a class="knopf" href="{% url 'kunden:zusatzfeld_neu' %}">Zusatzfeld anlegen</a></p>
 </section>
 {% endblock %}

@@ -1437,7 +1437,7 @@ def test_hilfe_bild_touren_fahrzeug(angemeldet, admin, muster):
                             erstzulassung=dt.date(2011, 5, 2),
                             verkauft_am=dt.date(2026, 9, 30))  # fmt: skip
     seite = oeffnen(angemeldet, admin, reverse("touren:einrichten"))
-    seite.set_viewport_size({"width": 1000, "height": 900})
+    seite.set_viewport_size({"width": 1250, "height": 900})
     liste = seite.locator("#fahrzeuge")
     liste.locator("#fahrzeuge-archiv summary").click()
     aufnehmen(
@@ -1445,8 +1445,8 @@ def test_hilfe_bild_touren_fahrzeug(angemeldet, admin, muster):
         "touren-fahrzeuge",
         [liste],
         Marke(liste.get_by_role("link", name="＋ Neues Fahrzeug"), art="rahmen", nummer=1),
-        Marke(liste.locator("tbody tr").first.locator("td").nth(5), art="rahmen", nummer=2),
-        Marke(liste.locator("tbody tr").first.locator("td").first, art="rahmen", nummer=3),
+        Marke(liste.locator("tbody tr").first.locator("td").nth(6), art="rahmen", nummer=2),
+        Marke(liste.locator("tbody tr").first.locator("td").nth(1), art="rahmen", nummer=3),
         Marke(liste.locator("#fahrzeuge-archiv"), art="rahmen", nummer=4),
         rand=8,
     )

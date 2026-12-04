@@ -204,9 +204,10 @@ def einrichten(request):
         "umstaende": formulare["umstaende"],
         "kurztexte": formulare["kurztexte"],
         "meldestaende": formulare["meldestaende"],
+        # mit Count gilt die Sortierung des Modells nicht – deshalb ausdrücklich
         "fahrzeuge": Fahrzeug.objects.filter(verkauft_am=None).annotate(
             papiere=Count("dokumente")
-        ),
+        ).order_by("reihenfolge", "name"),
         "verkauft": Fahrzeug.objects.exclude(verkauft_am=None).annotate(
             papiere=Count("dokumente")
         ).order_by("-verkauft_am", "name"),

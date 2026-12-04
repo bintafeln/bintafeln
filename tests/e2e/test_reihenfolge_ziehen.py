@@ -69,3 +69,74 @@ def test_neue_zeile_kommt_ans_ende(angemeldet, admin, muster):
     zeilen.nth(0).locator(".reihenfolge-runter").click()
     _speichern(seite)
     assert _gruppen() == ["Brot", "Obst", "Milch", "Gemüse"]
+
+
+def _fahrzeuge():
+    from apps.touren.models import Fahrzeug
+
+    return list(Fahrzeug.objects.order_by("reihenfolge", "name").values_list("name", flat=True))
+
+
+def test_fahrzeuge_ordnen_speichert_sofort(angemeldet, admin, muster):
+    """Liste ohne Formular (ADR 0224): Verschieben geht gleich an den Server."""
+    from apps.touren.models import Fahrzeug
+
+    _module("touren")
+    for nr, name in enumerate(("Bulli", "Kastenwagen", "Stromer"), start=1):
+        Fahrzeug.objects.create(name=name, reihenfolge=nr)
+    seite = oeffnen(angemeldet, admin, reverse("touren:einrichten"))
+    zeilen = seite.locator("#fahrzeuge-tabelle tbody tr")
+    with seite.expect_response(lambda r: "/reihenfolge/touren.fahrzeuge/" in r.url):
+        zeilen.nth(2).locator(".reihenfolge-hoch").click()
+    expect(seite.locator(".reihenfolge-stand")).to_have_text("Reihenfolge gespeichert.")
+    assert _fahrzeuge() == ["Bulli", "Stromer", "Kastenwagen"]
+
+    zeilen.nth(0).scroll_into_view_if_needed()
+    griff = zeilen.nth(0).locator(".reihenfolge-griff").bounding_box()
+    ziel = zeilen.nth(2).bounding_box()
+    with seite.expect_response(lambda r: "/reihenfolge/touren.fahrzeuge/" in r.url):
+        seite.mouse.move(griff["x"] + griff["width"] / 2, griff["y"] + griff["height"] / 2)
+        seite.mouse.down()
+        seite.mouse.move(griff["x"] + 5, ziel["y"] + ziel["height"] - 2, steps=8)
+        seite.mouse.up()
+    assert _fahrzeuge() == ["Stromer", "Kastenwagen", "Bulli"]
+    # Nach dem Neuladen steht die Liste so da
+    seite.reload()
+    expect(seite.locator("#fahrzeuge-tabelle tbody tr").first).to_contain_text("Stromer")
+
+
+def test_notizvorlagen_ordnen(angemeldet, admin, muster):
+    from apps.kunden.models import NotizVorlage
+
+    NotizVorlage.objects.all().delete()
+    for nr, text in enumerate(("Muster eins", "Muster zwei"), start=1):
+        NotizVorlage.objects.create(text=text, reihenfolge=nr)
+    seite = oeffnen(angemeldet, admin, reverse("kunden:liste", args=["notizvorlagen"]))
+    with seite.expect_response(lambda r: "/reihenfolge/kunden.notizvorlagen/" in r.url):
+        seite.locator("#liste-pflegen tbody tr").first.locator(".reihenfolge-runter").click()
+    texte = list(NotizVorlage.objects.order_by("reihenfolge").values_list("text", flat=True))
+    assert texte == ["Muster zwei", "Muster eins"]
+
+
+def test_links_zwei_listen_auf_einer_seite(angemeldet, admin, muster):
+    from apps.links.models import Link, LinkGruppe
+
+    _module("links")
+    Link.objects.all().delete()
+    LinkGruppe.objects.all().delete()
+    a = LinkGruppe.objects.create(titel="Muster A")
+    b = LinkGruppe.objects.create(titel="Muster B")
+    for titel in ("Eins", "Zwei"):
+        Link.objects.create(titel=titel, adresse="/kunden/", gruppe=a)
+    seite = oeffnen(angemeldet, admin, reverse("links:liste"))
+    gruppen = seite.locator('tbody[data-reihenfolge-adresse$="/links.gruppen/"]')
+    with seite.expect_response(lambda r: "/reihenfolge/links.gruppen/" in r.url):
+        gruppen.locator("tr").nth(1).locator(".reihenfolge-hoch").click()
+    assert list(LinkGruppe.objects.values_list("pk", flat=True)) == [b.pk, a.pk]
+    # Die Meldung steht unter der Liste, die gespeichert wurde
+    rahmen = seite.locator(".tabelle-rahmen", has=gruppen)
+    expect(rahmen.locator("xpath=following-sibling::*[1]")).to_have_text("Reihenfolge gespeichert.")
+    links = seite.locator('tbody[data-reihenfolge-adresse$="/links.links/"]')
+    with seite.expect_response(lambda r: "/reihenfolge/links.links/" in r.url):
+        links.locator("tr").first.locator(".reihenfolge-runter").click()
+    assert list(a.links.values_list("titel", flat=True)) == ["Zwei", "Eins"]

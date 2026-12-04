@@ -8,7 +8,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Max, Q
+from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -256,8 +256,8 @@ def _fahrzeugarten() -> list[str]:
 @never_cache
 @rollen.recht_erforderlich("touren.planen")
 def fahrzeug_neu(request):
-    naechste = (Fahrzeug.objects.aggregate(n=Max("reihenfolge"))["n"] or 0) + 1
-    form = FahrzeugForm(request.POST or None, initial={"reihenfolge": naechste, "aktiv": True})
+    # Neue Fahrzeuge kommen ans Ende der Liste (apps/core/reihenfolge.py, ADR 0224)
+    form = FahrzeugForm(request.POST or None, initial={"aktiv": True})
     if request.method == "POST" and form.is_valid():
         wagen = form.save()
         messages.success(request, f"Fahrzeug „{wagen.name}“ angelegt. Jetzt können Sie Papiere "

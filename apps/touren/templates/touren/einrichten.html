@@ -54,17 +54,17 @@
 </section>
 <section class="karte" id="meldestaende">
   <h2>Meldungen zum Fahrzeug: Stände</h2>
-  <p class="hinweis">Unter „Touren → Meldungen zum Fahrzeug“ und auf der Startseite setzen Sie je Meldung einen dieser Stände (kleinste Zahl zuerst). Ein Stand mit „Schließt ab“ (z. B. „Behoben“) erledigt die Meldung; die anderen („In Arbeit“, „Bei der nächsten Wartung“) lassen sie offen, sodass die Fahrer sie weiter sehen. Nicht mehr gebrauchte Stände ausschalten; schon gesetzte bleiben stehen.</p>
+  <p class="hinweis">Unter „Touren → Meldungen zum Fahrzeug“ und auf der Startseite setzen Sie je Meldung einen dieser Stände (Reihenfolge mit ↑/↓ oder am Griff ⠿). Ein Stand mit „Schließt ab“ (z. B. „Behoben“) erledigt die Meldung; die anderen („In Arbeit“, „Bei der nächsten Wartung“) lassen sie offen, sodass die Fahrer sie weiter sehen. Nicht mehr gebrauchte Stände ausschalten; schon gesetzte bleiben stehen.</p>
   <form method="post" action="#meldestaende">
     {% csrf_token %}<input type="hidden" name="meldestaende" value="1">
     {{ meldestaende.management_form }}
     {% if meldestaende.non_form_errors %}<p class="fehler">{{ meldestaende.non_form_errors|join:" " }}</p>{% endif %}
     <div class="tabelle-rahmen"><table class="tabelle" id="meldestaende-tabelle">
-      <thead><tr><th>Name</th><th>Reihenfolge</th><th>Schließt ab</th><th>Aktiv</th></tr></thead>
-      <tbody>{% for f in meldestaende %}
+      <thead><tr><th>Name</th><th class="reihenfolge-spalte">Reihenfolge</th><th>Schließt ab</th><th>Aktiv</th></tr></thead>
+      <tbody data-reihenfolge>{% for f in meldestaende %}
         <tr>{{ f.id }}
           <td data-titel="Name">{{ f.name }}{% if f.name.errors %}<small class="fehler">{{ f.name.errors|join:" " }}</small>{% endif %}</td>
-          <td data-titel="Reihenfolge">{{ f.reihenfolge }}</td>
+          <td data-titel="Reihenfolge" class="reihenfolge-spalte">{{ f.reihenfolge }}</td>
           <td data-titel="Schließt ab">{{ f.erledigt }}</td>
           <td data-titel="Aktiv">{{ f.aktiv }}</td></tr>
       {% endfor %}</tbody>
@@ -95,12 +95,12 @@
 </section>
 <section class="karte" id="fahrzeuge">
   <h2>Fahrzeuge</h2>
-  <p class="hinweis">Beim Beginn einer Fahrt wählen die Fahrer das Fahrzeug und tragen den Kilometerstand ein; ohne Fahrzeuge hier wird nur der Kilometerstand gefragt. Ein Fahrzeug antippen, um es zu ändern und <strong>Papiere</strong> (Fahrzeugschein, Fahrzeugbrief …) zu hinterlegen.</p>
+  <p class="hinweis">Beim Beginn einer Fahrt wählen die Fahrer das Fahrzeug und tragen den Kilometerstand ein; ohne Fahrzeuge hier wird nur der Kilometerstand gefragt. Ein Fahrzeug antippen, um es zu ändern und <strong>Papiere</strong> (Fahrzeugschein, Fahrzeugbrief …) zu hinterlegen. In dieser Reihenfolge (↑/↓ oder am Griff ⠿ ziehen) stehen sie in der Auswahl der Fahrer.</p>
   <p><a class="knopf" href="{% url 'touren:fahrzeug_neu' %}">＋ Neues Fahrzeug</a></p>
   {% if fahrzeuge %}
   <div class="tabelle-rahmen"><table class="tabelle" id="fahrzeuge-tabelle">
-    <thead><tr><th>Fahrzeug</th><th>Kennzeichen</th><th>Fahrzeugart</th><th>Erstzulassung</th><th>Nächster TÜV</th><th class="zahl">Kilometerstand</th><th>Papiere</th></tr></thead>
-    <tbody>{% for f in fahrzeuge %}{% include "touren/_fahrzeug_zeile.html" %}{% endfor %}</tbody>
+    <thead><tr><th class="reihenfolge-spalte">Reihenfolge</th><th>Fahrzeug</th><th>Kennzeichen</th><th>Fahrzeugart</th><th>Erstzulassung</th><th>Nächster TÜV</th><th class="zahl">Kilometerstand</th><th>Papiere</th></tr></thead>
+    <tbody data-reihenfolge data-reihenfolge-adresse="{% url 'core:reihenfolge' 'touren.fahrzeuge' %}">{% for f in fahrzeuge %}{% include "touren/_fahrzeug_zeile.html" with ordnen=1 %}{% endfor %}</tbody>
   </table></div>
   {% else %}<p class="hinweis">Noch kein Fahrzeug angelegt.</p>{% endif %}
   {% if verkauft %}

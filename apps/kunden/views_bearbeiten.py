@@ -379,9 +379,11 @@ SPALTEN = {
                        ("Bezeichnung", "bezeichnung")],
     "sonderausgaben": [("Datum", "datum"), ("Ausgabestelle", "ausgabestelle"),
                        ("Wer ist dran", "wer"), ("Anmerkung", "anmerkung")],
-    "notizvorlagen": [("Text", "text"), ("Reihenfolge", "reihenfolge"),
-                      ("Meldet der Verwaltung", "get_melden_display")],
+    "notizvorlagen": [("Text", "text"), ("Meldet der Verwaltung", "get_melden_display")],
 }  # fmt: skip
+
+# Listen, deren Reihenfolge man per Ziehen festlegt (ADR 0224, apps/core/reihenfolge.py)
+REIHENFOLGE = {"notizvorlagen": "kunden.notizvorlagen", "adresskategorien": "adressen.kategorien"}
 
 
 def _zelle(eintrag, attribut) -> str:
@@ -432,7 +434,7 @@ def liste(request, art):
     ]
     return render(request, "kunden/liste_pflegen.html", {
         "art": art, "titel": titel, "kopf": [t for t, _ in spalten], "zeilen": zeilen,
-        "listen": LISTEN,
+        "listen": LISTEN, "reihenfolge_liste": REIHENFOLGE.get(art),
     })  # fmt: skip
 
 
