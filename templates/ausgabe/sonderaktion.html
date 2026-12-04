@@ -12,6 +12,7 @@
       {% filter_zuruecksetzen "sort" %}
     </form>
     <div class="aktionsleiste">
+      <a class="knopf knopf-zweitrangig" href="{% url 'ausgabe:sonderaktion_nachtragen' aktion.pk %}">Teilnahmen nachtragen</a>
       {% if teilnahmen %}<a class="knopf knopf-zweitrangig" href="{{ csv_adresse }}">CSV-Export</a>{% endif %}
       <a class="knopf knopf-zweitrangig" href="{% url 'ausgabe:sonderaktion_bearbeiten' aktion.pk %}">Bearbeiten</a>
     </div>
