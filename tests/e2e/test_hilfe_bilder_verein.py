@@ -235,7 +235,7 @@ def test_hilfe_bild_sonderaktion_nachtragen(angemeldet, admin, muster):
     aufnehmen(seite, "sonderaktionen-nachtragen", seite.locator("section.karte").first,
               Marke(seite.locator("form.filter"), "rahmen", 1),
               Marke(seite.get_by_label("Alle anhaken"), nummer=2, von="links"),
-              Marke(seite.locator("tr.rot"), "rahmen", 3),
+              Marke(seite.locator("#zeigen"), "rahmen", 3),
               Marke(seite.get_by_role("button", name="Angehakte eintragen"), nummer=4,
                     von="rechts"))  # fmt: skip
     seite.get_by_role("button", name="Angehakte eintragen").click()

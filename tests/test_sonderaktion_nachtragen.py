@@ -79,7 +79,7 @@ def test_tag_liegt_im_zeitraum(welt):
 
 def test_seite_zeigt_haken_nur_fuer_erlaubte(admin_client, welt):
     html = admin_client.get(
-        _url(welt["a"]), {"datum": welt["gestern"].isoformat()}
+        _url(welt["a"]), {"datum": welt["gestern"].isoformat(), "zeigen": "alle"}
     ).content.decode()
     assert 'name="nummer" value="101"' in html and 'name="nummer" value="201"' in html
     assert 'name="nummer" value="103"' not in html  # ohne Ausweis: nur mit Grund
