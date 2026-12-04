@@ -53,7 +53,8 @@ def _tabelle(tage, touren, groesse, breite, zeilenhoehen=None):
         zellen = [Paragraph(f"<b>{tag}</b>", zelle)]
         for _, plaetze in zeile:
             if plaetze and plaetze[0].streichung:  # ganze Tour gestrichen (ADR 0234)
-                inhalt = "<i>Tour gestrichen</i>"
+                groesser = f"{groesse + 2:g}"  # deutlich: rot, fett, zwei Punkt größer
+                inhalt = f'<font color="#b3261e" size="{groesser}"><b>Tour gestrichen</b></font>'
             else:
                 inhalt = " / ".join(x for x in map(_platz, plaetze) if x) if plaetze else "–"
             zellen.append(Paragraph(inhalt, zelle))
