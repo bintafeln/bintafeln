@@ -77,7 +77,8 @@ def _umstellung():
         MigrationExecutor(connection).loader.project_state(vorher).apps.get_model("auth", "Group")
     )
     assert not Group.objects.filter(name__in=["Verteilung", "Ausgabestelle"]).exists()
-    alt = G.objects.get(name="Ausgabe")
+    # Modelle im alten Stand: Spätere Felder am Benutzer gibt es dort noch nicht
+    alt = Group.objects.get(name="Ausgabe")
     assert set(alt.rolle.rechte) == set(eigene)
     assert {b.username for b in alt.user_set.all()} == {"ausgabestelle-mitte", "vera"}
     G.objects.filter(name="Ausgabe").delete()

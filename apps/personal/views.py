@@ -84,6 +84,7 @@ def person(request, pk):
             "konto": berechnung.stundenkonto(p, jahr, heute),
             "erfasst": arbeitszeit.erfasst(p),
             "zeiterfassung_wahl": p.Zeiterfassung.choices,
+            "zeit_gehen_wahl": p.ZeitGehen.choices,
             "abwesenheiten": [
                 (a, berechnung.arbeitstage(a)) for a in p.abwesenheiten.filter(von__year=jahr)
             ],
@@ -136,6 +137,19 @@ def zeiterfassung(request, pk):
         p.zeiterfassung = wahl
         p.save(update_fields=["zeiterfassung"])
         messages.success(request, f"Arbeitszeiterfassung: {p.get_zeiterfassung_display()}.")
+    return redirect("personal:person", pk=p.pk)
+
+
+@require_POST
+@personal_erforderlich
+def zeit_gehen(request, pk):
+    """Wie bei dieser Person ein automatisch erfasster Arbeitstag endet (ADR 0231)."""
+    p = get_object_or_404(get_user_model(), pk=pk)
+    wahl = request.POST.get("zeit_gehen", "")
+    if wahl in p.ZeitGehen.values:
+        p.zeit_gehen = wahl
+        p.save(update_fields=["zeit_gehen"])
+        messages.success(request, f"Automatische Erfassung: {p.get_zeit_gehen_display()}.")
     return redirect("personal:person", pk=p.pk)
 
 

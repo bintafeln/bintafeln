@@ -128,6 +128,10 @@ KATALOG = [
           "Auf der Startseite geht ein Brief auf, wenn jemand aus dem Team heute oder gestern "
           "Geburtstag hatte – gedacht für den Vorstand. Den eigenen Glückwunsch bekommt jede "
           "Person auch ohne dieses Recht. Vorgabe: nur Admin."),
+    Recht("arbeitszeit.geraet", TEAM, "Eigenes Gerät als Arbeitsplatz merken",
+          "Unter „Mein Konto“ das eigene Gerät merken lassen: Wer dort angemeldet eine Seite "
+          "aufruft, gilt als bei der Arbeit und wird automatisch eingestempelt – auch von "
+          "zu Hause (ADR 0231). Vorgabe: nur Admin."),
     Recht("personal.sehen", TEAM, "Personal: Verträge, Abwesenheiten, Stunden, Arbeitszeiten, "
           "vertrauliche Dokumente"),
     # Adressen und Verein (Modul 5)
@@ -160,6 +164,9 @@ KATALOG = [
     Recht("einstellungen.antraege", EINSTELLUNGEN, "Antragsformular und Texte"),
     Recht("einstellungen.personal", EINSTELLUNGEN, "Mitarbeitende und Dokumentkategorien"),
     Recht("einstellungen.arbeitszeit", EINSTELLUNGEN, "Arbeitszeit"),
+    Recht("einstellungen.arbeitsorte", EINSTELLUNGEN, "Arbeitszeit: Adressen der Arbeitsorte",
+          "Von diesen Internet-Adressen aus stempelt der erste Seitenaufruf automatisch „Kommen“ "
+          "(ADR 0231). Vorgabe: nur Admin."),
     Recht("einstellungen.mitglieder", EINSTELLUNGEN, "Mitglieder (Vorgabe Beitrag, Nummern)"),
     Recht("einstellungen.spenden", EINSTELLUNGEN, "Angaben für Zuwendungsbestätigungen",
           "Steuerbegünstigte Zwecke, Finanzamt, Bescheid, Unterschrift, Nummernkreis."),

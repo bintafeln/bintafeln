@@ -42,6 +42,18 @@ class Benutzer(AbstractUser):
         help_text="Gilt für diese Person und geht der allgemeinen Einstellung vor.",
     )
 
+    class ZeitGehen(models.TextChoices):
+        HAND = "", "„Gehen“ von Hand stempeln"
+        RUHE = "ruhe", "„Gehen“ automatisch nach der Ruhezeit"
+
+    # Automatische Arbeitszeiterfassung (ADR 0231): wie ein automatisch begonnener Tag endet
+    zeit_gehen = models.CharField(
+        "Gehen bei automatischem Kommen", max_length=4, choices=ZeitGehen.choices, blank=True,
+        default="",
+    )  # fmt: skip
+    # Steigt bei „Alle meine Arbeitsgeräte vergessen“: ältere Cookies gelten dann nicht mehr
+    arbeitsplatz_stand = models.PositiveIntegerField("Stand der Arbeitsgeräte", default=0)
+
     class Darstellung(models.TextChoices):
         HELL = "hell", "Hell"
         DUNKEL = "dunkel", "Dunkel (Nachtmodus)"

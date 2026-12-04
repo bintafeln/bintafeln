@@ -12,6 +12,16 @@
     haben: Lassen Sie „Meine Arbeitszeit“ am Handy offen und tippen Sie dort auf <strong>📷 QR-Code scannen</strong> –
     die Kamera öffnet sich in der Seite, danach erscheinen die Knöpfe für ein paar Minuten. Für „Pause“ oder
     „Gehen“ später einfach wieder so scannen; es entsteht keine neue Browserseite.</li>
+  <li><strong>Automatisch eingestempelt</strong>: Hat die Tafel Arbeitsorte eingetragen, stempelt der erste
+    Seitenaufruf dort von selbst „Kommen“ – oben erscheint dann „„Kommen“ … automatisch gestempelt“. In der
+    Monatsübersicht steht dahinter „automatisch“. „Gehen“ stempeln Sie wie gewohnt; ist bei Ihnen „Gehen nach der
+    Ruhezeit“ eingestellt, endet die Zeit von selbst zur Zeit Ihres letzten Seitenaufrufs am Arbeitsort. Nach „Pause“
+    oder nach selbst gestempeltem „Gehen“ wird an diesem Tag nicht automatisch wieder eingestempelt.</li>
+  {% if "arbeitszeit.geraet" in rechte %}<li><strong>Eigenes Gerät als Arbeitsplatz</strong>: Unter „Mein Konto“ (eigener
+    Name oben rechts) bei „Dieses Gerät als Arbeitsplatz“ auf <strong>Als Arbeitsplatz merken</strong> tippen. Ab dann
+    zählt jeder Seitenaufruf auf diesem Gerät mit Ihrem Konto als „bei der Arbeit“ – auch von zu Hause.
+    <strong>Nicht mehr merken</strong> hebt das für dieses Gerät auf, <strong>Alle meine Geräte vergessen</strong> für
+    alle (z. B. wenn ein Handy verloren ging).</li>{% endif %}
   <li>Vergessen zu stempeln? Bitte an die Zuständigen wenden; sie können Zeiten nachtragen.</li>
 </ul>{% else %}<p>Stempeln ist für Ihr Konto derzeit nicht möglich. Dafür gibt es zwei Gründe: Die Tafel hat die
   Arbeitszeiterfassung ausgeschaltet, oder Sie sind ehrenamtlich tätig und die Tafel lässt nur fest Angestellte
@@ -52,6 +62,23 @@
     9 Stunden 45 Minuten, soweit nicht schon selbst gestempelt.</li>
   <li><strong>Offenes „Kommen“</strong>: nach wie vielen Stunden ein fehlendes „Gehen“ als vergessen gilt (Vorgabe
     14 Stunden). Solche Tage erscheinen beim Personal zum Nachtragen.</li>
+</ul>
+<h3>Automatisch erfassen am Arbeitsort</h3>
+<p>Auf derselben Seite, Abschnitt <strong>„Automatisch erfassen am Arbeitsort“</strong>:</p>
+<ul>
+  <li><strong>Adressen der Arbeitsorte</strong> (bis zu drei): die Internet-Adresse, unter der der Anschluss der
+    Tafel erscheint, oder ein ganzes Netz (z. B. 198.51.100.0/24). Die Seite zeigt „Ihre Adresse im Moment“ – sitzen
+    Sie in der Tafel, tragen Sie diese ein. Wer Arbeitszeit erfasst und von dort angemeldet eine Seite aufruft, wird
+    automatisch eingestempelt. Ändern kann die Adressen nur, wer das Recht „Arbeitszeit: Adressen der Arbeitsorte“
+    hat (Vorgabe: nur Admin); alle anderen sehen sie nur. Hat der Anschluss eine wechselnde Adresse, passt das nicht
+    – dann die Geräte als Arbeitsplatz merken lassen.</li>
+  <li><strong>Ruhezeit in Minuten</strong> (Vorgabe 60): für Personen mit „Gehen automatisch nach der Ruhezeit“. Wer
+    so lange keine Seite am Arbeitsort aufgerufen hat, wird zur Zeit des letzten Aufrufs ausgestempelt.</li>
+  <li><strong>Je Person</strong> unter „Verein → Team → Angestellte → Verträge &amp; Zeiten“, Abschnitt „Stundenkonto“:
+    <em>„Gehen“ von Hand stempeln</em> oder <em>„Gehen“ automatisch nach der Ruhezeit</em>.</li>
+  <li><strong>Gerät als Arbeitsplatz</strong>: Wer das Recht „Eigenes Gerät als Arbeitsplatz merken“ hat (Vorgabe: nur
+    Admin), kann unter „Mein Konto“ sein Gerät merken lassen – dann zählt es auch von zu Hause.</li>
+  <li>Die Adresse wird nie gespeichert; die Zeit bekommt nur das Kennzeichen „automatisch“.</li>
 </ul>
 <p>Sehen Sie den Menüpunkt nicht, fehlt Ihrer Rolle das Recht „Arbeitszeit“ im Abschnitt „Einstellungen“ (Verein → Einstellungen →
   Rollen und Rechte).</p>

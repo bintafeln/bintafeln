@@ -93,6 +93,20 @@
       </form>
     </div>
 
+    {% if arbeitsplatz %}
+    <div class="konto-kachel" id="arbeitsplatz">
+      <h2>Dieses Gerät als Arbeitsplatz</h2>
+      <p>Gemerkt, stempelt Ihre Arbeitszeit automatisch „Kommen“, sobald Sie hier angemeldet eine Seite aufrufen –
+        auch von zu Hause. Gilt nur für diesen Browser und nur für Ihr Konto.</p>
+      <p class="sicherung{% if arbeitsplatz.gemerkt %} sicherung-ok{% endif %}">Im Moment: {% if arbeitsplatz.gemerkt %}als Arbeitsplatz gemerkt{% else %}nicht gemerkt{% endif %}.</p>
+      <form method="post" action="{% url 'personal:arbeitsplatz' %}">{% csrf_token %}
+        {% if arbeitsplatz.gemerkt %}<button type="submit" name="aktion" value="vergessen" class="knopf knopf-zweitrangig">Nicht mehr merken</button>
+        {% else %}<button type="submit" name="aktion" value="merken" class="knopf knopf-zweitrangig">Als Arbeitsplatz merken</button>{% endif %}
+        <button type="submit" name="aktion" value="alle" class="knopf knopf-zweitrangig">Alle meine Geräte vergessen</button>
+      </form>
+    </div>
+    {% endif %}
+
     <div class="konto-kachel" id="druckansicht">
       <h2>PDFs auf diesem Gerät</h2>
       <p>Für Tablets im Kiosk-Modus: PDFs öffnen in einem <strong>Fenster über der Seite</strong> mit „Drucken“

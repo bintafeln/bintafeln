@@ -32,7 +32,8 @@ def _gehen(z) -> str:
     """Ende einer Zeitbuchung; mit „(Pause)“, wenn sie mit „Pause“ statt „Gehen“ endete."""
     if z.ende is None:
         return "offen"
-    return _wert(z.ende) + (" (Pause)" if z.pause else "")
+    zusatz = " (Pause)" if z.pause else " (automatisch)" if z.ende_automatisch else ""
+    return _wert(z.ende) + zusatz
 
 
 def mitarbeiter_pdf(b) -> bytes:
@@ -55,6 +56,7 @@ def mitarbeiter_pdf(b) -> bytes:
             ),
             ("Beschäftigung", b.get_beschaeftigung_display()),
             ("Arbeitszeiterfassung", b.get_zeiterfassung_display()),
+            ("Gehen bei automatischem Kommen", b.get_zeit_gehen_display()),
             ("Ausgabetage", b.ausgabetage),
             ("Konto angelegt am", _wert(b.date_joined)),
             ("Zuletzt angemeldet am", _wert(b.last_login)),
@@ -182,7 +184,12 @@ def mitarbeiter_pdf(b) -> bytes:
     doc.tabelle(
         ["Kommen", "Gehen", "Anmerkung", "Korrigiert von"],
         [
-            [_wert(z.beginn), _gehen(z), z.bemerkung, z.korrigiert_von]
+            [
+                _wert(z.beginn) + (" (automatisch)" if z.automatisch else ""),
+                _gehen(z),
+                z.bemerkung,
+                z.korrigiert_von,
+            ]  # fmt: skip
             for z in b.zeitbuchungen.order_by("beginn")
         ],
     )

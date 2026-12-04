@@ -422,7 +422,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `arbeitszeit.erfasst()` (`Benutzer.zeiterfassung` je Person vor `ArbeitszeitEinstellungen.aktiv`);
   ohne Erfassung kein Stundenkonto. Arbeitszeiterfassung (Stempeln, vergessenes
   Gehen, Überschneidungen) in `apps/personal/arbeitszeit.py`, Pausenabzug in
-  `berechnung.arbeitstag()` (ADR 0020). Verschlüsselte Dateien nur über
+  `berechnung.arbeitstag()` (ADR 0020). Automatisch am Arbeitsort (ADR 0231): nur über
+  `apps/personal/automatisch.py` (`AutomatischMiddleware` → `vorbeikommen()`, Adressen
+  `ArbeitszeitEinstellungen.arbeitsort_1…3` nur mit `einstellungen.arbeitsorte`, Gerät per
+  signiertem Cookie nur mit `arbeitszeit.geraet`, „Gehen nach Ruhezeit“ je Person
+  `Benutzer.zeit_gehen` über `ruhe_beenden()`, auch im Befehl `benachrichtigungen_senden`); nie die
+  Adresse speichern, in Tests nur Dokumentationsadressen (203.0.113.0/24 usw.). Verschlüsselte Dateien nur über
   `apps.core.privatdateien`.
 - App `antraege` (Modul 3, ADR 0024): öffentliches Formular `/antrag/<sprache>/` in
   `views_oeffentlich.py`, Bearbeitung in `views.py`, Fristen `models.fristen_anwenden()`.

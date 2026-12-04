@@ -282,6 +282,8 @@ Damit anmelden, die Zwei-Faktor-Anmeldung einrichten und unter Verein → Team d
 
 **Die Sicherung ist rot.** Einstellungen → Systemsteuerung → Sicherungen zeigt den Fehler je Auftrag. Häufig: Ziel nicht erreichbar (Platte abgezogen) oder Platte voll. Auf dem Server hilft `docker compose logs backup`.
 
+**Die Arbeitszeit stempelt nicht mehr automatisch – oder bei allen.** Das automatische „Kommen“ (Verein → Einstellungen → Arbeitszeiterfassung, Abschnitt „Automatisch erfassen am Arbeitsort“) erkennt die Tafel an der Internet-Adresse ihres Anschlusses. Hat die Tafel einen neuen Anschluss oder eine neue Adresse bekommen, dort die Adresse anpassen (die Seite zeigt „Ihre Adresse im Moment“). Steht bintafeln hinter einem fremden Proxy, muss dieser die Adresse des Besuchers weitergeben (`X-Real-IP` oder `X-Forwarded-For`); sonst sehen alle Aufrufe gleich aus und die Adresse des Proxys darf dort nicht eingetragen werden.
+
 **Ein Fehler im Programm.** Unter https://github.com/bintafeln/bintafeln/issues melden – ohne Personendaten und ohne Bildschirmfotos mit echten Namen.
 
 # Übergabe-Liste
