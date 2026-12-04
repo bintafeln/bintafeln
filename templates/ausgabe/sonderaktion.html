@@ -6,6 +6,7 @@
   <div class="liste-kopf">
     <h1>{{ aktion }}</h1>
     <div class="aktionsleiste">
+      <a class="knopf knopf-zweitrangig" href="{% url 'ausgabe:sonderaktion_nachtragen' aktion.pk %}">Teilnahmen nachtragen</a>
       <a class="knopf knopf-zweitrangig" href="{% url 'ausgabe:sonderaktion_bearbeiten' aktion.pk %}">Bearbeiten</a>
     </div>
   </div>

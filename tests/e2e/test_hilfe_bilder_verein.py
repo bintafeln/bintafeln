@@ -203,6 +203,46 @@ def test_hilfe_bild_sonderaktion(angemeldet, admin, muster):
               Marke(seite.get_by_role("link", name="CSV-Export"), "rahmen", 4))  # fmt: skip
 
 
+def test_hilfe_bild_sonderaktion_nachtragen(angemeldet, admin, muster):
+    """Teilnahmen nachtragen (ADR 0241): „alle anhaken“, Auswahl, eintragen."""
+    seite = angemeldet(admin)
+    heute = timezone.localdate()
+    gestern = heute - dt.timedelta(days=1)
+    gruppe, stelle = muster.kundengruppe, muster.kundengruppe.ausgabestelle
+    haushalte = [muster]
+    for nummer, vorname, nachname, ausweis in (
+        ("00057", "Jonas", "Beispiel", heute + dt.timedelta(days=90)),
+        ("00063", "Lena", "Probe", heute + dt.timedelta(days=60)),
+        ("00071", "Paul", "Erfunden", None),
+    ):
+        h = Haushalt.objects.create(kundennummer=nummer, kundengruppe=gruppe,
+                                    ausweis_gueltig_bis=ausweis)  # fmt: skip
+        Person.objects.create(haushalt=h, ist_hauptperson=True, vorname=vorname,
+                              nachname=nachname, geburtsdatum=dt.date(1975, 3, 1))  # fmt: skip
+        haushalte.append(h)
+    for h in haushalte:
+        Abholung.objects.create(haushalt=h, datum=gestern, ausgabestelle=stelle)
+    aktion = Sonderaktion.objects.create(bezeichnung="Wintergutschein", von=gestern,
+                                         bis=heute + dt.timedelta(days=14))  # fmt: skip
+    SonderaktionAuswahl.objects.create(aktion=aktion, bezeichnung="Gutschein 20 €")
+    Teilnahme.objects.create(aktion=aktion, kundennummer="00063", menge=1, ausgabestelle=stelle,
+                             eingetragen_von="Clara Beispiel")  # fmt: skip
+    seite.goto(reverse("ausgabe:sonderaktion_nachtragen", args=[aktion.pk])
+               + f"?datum={gestern:%Y-%m-%d}&stelle={stelle.pk}")  # fmt: skip
+    seite.get_by_label("Alle anhaken").check()
+    expect(seite.locator('input[name="nummer"]:checked')).to_have_count(2)
+    seite.select_option("#auswahl", label="Gutschein 20 €")
+    aufnehmen(seite, "sonderaktionen-nachtragen", seite.locator("section.karte").first,
+              Marke(seite.locator("form.filter"), "rahmen", 1),
+              Marke(seite.get_by_label("Alle anhaken"), nummer=2, von="links"),
+              Marke(seite.locator("tr.rot"), "rahmen", 3),
+              Marke(seite.get_by_role("button", name="Angehakte eintragen"), nummer=4,
+                    von="rechts"))  # fmt: skip
+    seite.get_by_role("button", name="Angehakte eintragen").click()
+    expect(seite.get_by_text("2 Haushalte nachgetragen")).to_be_visible()
+    assert Teilnahme.objects.filter(aktion=aktion).count() == 3
+
+
 # --- Adressbuch und Mitglieder ----------------------------------------------------------------
 
 

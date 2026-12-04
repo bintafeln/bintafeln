@@ -1,6 +1,12 @@
 from django.urls import path
 
-from apps.ausgabe import views, views_korrekturen, views_nachtragen, views_sonderaktionen
+from apps.ausgabe import (
+    views,
+    views_korrekturen,
+    views_nachtragen,
+    views_sonderaktion_nachtragen,
+    views_sonderaktionen,
+)
 
 app_name = "ausgabe"
 
@@ -37,6 +43,11 @@ urlpatterns = [
     path("sonderaktionen/", views_sonderaktionen.liste, name="sonderaktionen"),
     path("sonderaktionen/neu/", views_sonderaktionen.bearbeiten, name="sonderaktion_neu"),
     path("sonderaktionen/<int:pk>/", views_sonderaktionen.ansehen, name="sonderaktion"),
+    path(
+        "sonderaktionen/<int:pk>/nachtragen/",
+        views_sonderaktion_nachtragen.seite,
+        name="sonderaktion_nachtragen",
+    ),
     path(
         "sonderaktionen/<int:pk>/bearbeiten/",
         views_sonderaktionen.bearbeiten,

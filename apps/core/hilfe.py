@@ -146,6 +146,7 @@ _SEITE = {
     "ausgabe:sonderaktionen": "sonderaktionen",
     "ausgabe:sonderaktion": "sonderaktionen",
     "ausgabe:sonderaktion_neu": "sonderaktionen",
+    "ausgabe:sonderaktion_nachtragen": "sonderaktionen",
     "ausgabe:einstellungen": "einstellungen",
     "kunden:uebersicht": "kunden-finden",
     "kunden:haushalt": "kunden-finden",

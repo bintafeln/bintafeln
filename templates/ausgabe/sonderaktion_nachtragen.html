@@ -1,0 +1,82 @@
+{% extends "base.html" %}{% load static liste %}
+{% block titel %}{{ aktion }} nachtragen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'ausgabe:sonderaktion' aktion.pk %}">← {{ aktion }}</a></p>
+  <h1>{{ aktion }}: Teilnahmen nachtragen</h1>
+  {% if not tag %}
+  <p class="hinweis">Die Aktion beginnt am {{ aktion.von|date:"d.m.Y" }}; vorher lässt sich nichts nachtragen.</p>
+  {% else %}
+  <p class="hinweis">Für Haushalte, bei denen die Sonderaktion am Einlass vergessen wurde: Liste wählen, anhaken,
+    „Angehakte eintragen“. Wer schon eingetragen ist oder nicht teilnehmen darf (Ausweis, rote Ampel, nur mit Kindern …),
+    steht mit Grund dabei und lässt sich nicht anhaken.</p>
+  <form method="get" class="filter" data-sofort>
+    <label for="datum">Tag</label>
+    <input type="date" name="datum" id="datum" value="{{ tag|date:'Y-m-d' }}" min="{{ grenzen.0|date:'Y-m-d' }}" max="{{ grenzen.1|date:'Y-m-d' }}">
+    <label for="wer">Wer</label>
+    <select name="wer" id="wer">
+      {% for wert, text in wer_wahl %}<option value="{{ wert }}"{% if wert == wer %} selected{% endif %}>{{ text }}</option>{% endfor %}
+    </select>
+    <label for="stelle">Ausgabestelle</label>
+    <select name="stelle" id="stelle">
+      <option value="">alle</option>
+      {% for s in stellen %}<option value="{{ s.pk }}"{% if s == stelle %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>
+    <label for="gruppe">Kundengruppe</label>
+    <select name="gruppe" id="gruppe">
+      <option value="">alle</option>
+      {% for g in gruppen %}<option value="{{ g.pk }}"{% if g == gruppe %} selected{% endif %}>{{ g.name }}{% if stellen|length > 1 %} ({{ g.ausgabestelle.name }}){% endif %}</option>{% endfor %}
+    </select>
+    <button type="submit" class="knopf">Anzeigen</button>
+    {% filter_zuruecksetzen %}
+  </form>
+  {% if zeilen %}
+  <form method="post" id="nachtragen" data-auswahl>
+    {% csrf_token %}
+    <input type="hidden" name="datum" value="{{ tag|date:'Y-m-d' }}">
+    <input type="hidden" name="wer" value="{{ wer }}">
+    <input type="hidden" name="stelle" value="{{ stelle.pk|default:'' }}">
+    <input type="hidden" name="gruppe" value="{{ gruppe.pk|default:'' }}">
+    <p class="hinweis">{{ zeilen|length }} Haushalt{{ zeilen|length|pluralize:"e" }}: {{ offen }} zum Eintragen, {{ schon }} schon eingetragen{% if gesperrt %}, {{ gesperrt }} ausgeschlossen{% endif %}.</p>
+    <div class="tabelle-rahmen">
+    <table class="tabelle">
+      <thead><tr>
+        <th class="auswahl">{% if offen %}<input type="checkbox" data-alle="nummer" aria-label="Alle anhaken" title="alle / keine">{% endif %}</th>
+        <th>Kunde</th><th>Name</th><th>Kundengruppe</th><th class="zahl">Stück</th><th>Hinweis</th>
+      </tr></thead>
+      <tbody>
+      {% for z in zeilen %}
+        <tr{% if z.schon %} class="erledigt"{% elif z.grund %} class="rot"{% endif %}>
+          <td data-titel="Eintragen" class="auswahl">{% if z.schon %}✓{% elif z.waehlbar %}<input type="checkbox" name="nummer" value="{{ z.h.kundennummer }}" aria-label="{{ z.h.kundennummer }} eintragen">{% endif %}</td>
+          <td data-titel="Kunde">{% if "kunden.ansehen" in rechte %}<a href="{% url 'kunden:haushalt' z.h.kundennummer %}" target="_blank" rel="noopener"><strong>{{ z.h.kundennummer }}</strong></a>{% else %}<strong>{{ z.h.kundennummer }}</strong>{% endif %}</td>
+          <td data-titel="Name">{% with hp=z.hauptperson %}{% if hp %}{{ hp.nachname }}, {{ hp.vorname }}{% endif %}{% endwith %}</td>
+          <td data-titel="Kundengruppe">{{ z.h.kundengruppe.name|default:"–" }}</td>
+          <td data-titel="Stück" class="zahl">{% if z.schon %}{{ z.schon.menge }}{% else %}{{ z.menge }}{% endif %}</td>
+          <td data-titel="Hinweis">{% if z.schon %}schon eingetragen{% if z.schon.auswahl %} ({{ z.schon.auswahl }}){% endif %} am {{ z.schon.zeitpunkt|date:"d.m.Y" }}{% elif z.grund %}<span class="marke-warnung">Nicht:</span> {{ z.grund }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if offen %}
+    <div class="aktionsleiste">
+      {% if optionen %}
+      <label for="auswahl">Auswahl</label>
+      <select name="auswahl" id="auswahl" required>
+        <option value="">bitte wählen</option>
+        {% for o in optionen %}<option value="{{ o.pk }}">{{ o.bezeichnung }}</option>{% endfor %}
+      </select>
+      {% endif %}
+      <button type="submit" class="knopf knopf-eintragen">Angehakte eintragen</button>
+    </div>
+    {% endif %}
+  </form>
+  {% elif wer == "alle" and not stelle and not gruppe %}
+  <p class="hinweis">Bei „alle Haushalte“ bitte eine Ausgabestelle oder Kundengruppe wählen.</p>
+  {% else %}
+  <p class="hinweis">Keine Haushalte für diese Auswahl.</p>
+  {% endif %}
+  {% endif %}
+</section>
+<script src="{% static 'js/auswahl.js' %}" defer></script>
+{% endblock %}

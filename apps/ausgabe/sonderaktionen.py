@@ -76,19 +76,26 @@ def fuer_haushalt(h, heute: dt.date, erwachsene: int, kinder: int, stelle=None) 
     return ergebnis
 
 
+def hinderungsgrund(aktion, h, heute: dt.date, erwachsene: int, kinder: int, stelle=None) -> str:
+    """Warum der Haushalt an diesem Tag nicht an der Aktion teilnehmen kann, sonst ""."""
+    if not aktion.laeuft(heute):
+        return f"„{aktion}“ läuft heute nicht."
+    if not aktion.gilt_an(stelle_fuer(h, stelle)):
+        return f"„{aktion}“ gibt es an dieser Ausgabestelle nicht."
+    if sperre := ausgeschlossen(h, heute, stelle):
+        return sperre
+    if aktion.nur_mit_kindern and not kinder:
+        return f"„{aktion}“ gibt es nur für Haushalte mit Kindern."
+    if menge(aktion, erwachsene, kinder) < 1:
+        return f"Bei „{aktion}“ bekommt dieser Haushalt nichts."
+    return ""
+
+
 def eintragen(aktion, h, *, auswahl, erwachsene, kinder, stelle, von, heute=None) -> Teilnahme:
     heute = heute or timezone.localdate()
-    if not aktion.laeuft(heute):
-        raise SonderaktionFehler(f"„{aktion}“ läuft heute nicht.")
-    if not aktion.gilt_an(stelle_fuer(h, stelle)):
-        raise SonderaktionFehler(f"„{aktion}“ gibt es an dieser Ausgabestelle nicht.")
-    if sperre := ausgeschlossen(h, heute, stelle):
-        raise SonderaktionFehler(sperre)
-    if aktion.nur_mit_kindern and not kinder:
-        raise SonderaktionFehler(f"„{aktion}“ gibt es nur für Haushalte mit Kindern.")
+    if grund := hinderungsgrund(aktion, h, heute, erwachsene, kinder, stelle):
+        raise SonderaktionFehler(grund)
     anzahl = menge(aktion, erwachsene, kinder)
-    if anzahl < 1:
-        raise SonderaktionFehler(f"Bei „{aktion}“ bekommt dieser Haushalt nichts.")
     optionen = list(aktion.auswahl.all())
     if optionen and auswahl not in optionen:
         raise SonderaktionFehler("Bitte eine Auswahl treffen.")
