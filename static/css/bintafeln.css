@@ -2472,6 +2472,20 @@ h1 .eule, h2 .eule { width: 2.2rem; height: 2.2rem; margin-right: .25rem; }
 
 /* Reihenfolge ziehen statt Zahlen eintippen (ADR 0223, static/js/reihenfolge.js) */
 th.reihenfolge-spalte, td.reihenfolge-spalte { width: 1%; white-space: nowrap; }
+/* Geräteliste unter „Gebäude → Einstellungen → Home Assistant und Geräte“: lange Kennungen
+   brechen um, Auswahlfelder nur so breit wie nötig, „Zuletzt gemeldet“ in zwei ruhigen Zeilen */
+@media (min-width: 40rem) {
+  #gebaeude-geraete td[data-titel="Kennung"] { min-width: 13rem; max-width: 17rem; }
+  #gebaeude-geraete td[data-titel="Kennung"] code { overflow-wrap: anywhere; }
+  #gebaeude-geraete td[data-titel="Name"] input { width: 100%; min-width: 10rem; }
+  #gebaeude-geraete td[data-titel="Raum"] input { width: 100%; min-width: 6rem; max-width: 9rem; }
+  #gebaeude-geraete td[data-titel="Art"] select { width: 100%; min-width: 10rem; }
+  #gebaeude-geraete td[data-titel="Auch auf Seite"] select,
+  #gebaeude-geraete td[data-titel="Vorschau"] select { width: 100%; min-width: 7rem; max-width: 10rem; }
+  #gebaeude-geraete td[data-titel="Zuletzt gemeldet"] { min-width: 7rem; }
+}
+.geraet-zeit { white-space: nowrap; }
+.geraet-zustand { display: block; color: var(--leise); overflow-wrap: anywhere; }
 .reihenfolge-leiste { display: inline-flex; gap: .2rem; align-items: center; }
 .reihenfolge-knopf { border: 1px solid var(--rand); background: var(--flaeche); color: var(--leise);
   border-radius: 6px; min-width: 1.9rem; min-height: 1.9rem; padding: 0 .3rem; line-height: 1;

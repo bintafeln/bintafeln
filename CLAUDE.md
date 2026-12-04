@@ -294,7 +294,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   aus dem Tabellenkopf nach. Jede Liste braucht deshalb einen `<thead>`.
 - Reihenfolge in Zeilentabellen ohne Zahlenfeld (ADR 0223): `<tbody data-reihenfolge>`, das Feld
   `…reihenfolge` je Zeile ersetzt `static/js/reihenfolge.js` durch Griff ⠿ und ↑/↓ und nummeriert
-  nach jedem Verschieben neu (Spalte mit `class="reihenfolge-spalte"`). Neue Listen so anschließen.
+  nach jedem Verschieben neu (Spalte mit `class="reihenfolge-spalte"`; mit `data-autosave` sofort gespeichert,
+  `reihenfolge.js` löst dafür „input“ und „change“ aus). Neue Listen so anschließen.
   Listen, deren Einträge auf eigenen Seiten bearbeitet werden (ADR 0224): Liste in `AppConfig.ready`
   mit `apps.core.reihenfolge.registrieren(kennung, modell, recht)` anmelden, `<tbody data-reihenfolge
   data-reihenfolge-adresse="{% url 'core:reihenfolge' kennung %}">`, Zeilen mit `data-pk` und Zelle
