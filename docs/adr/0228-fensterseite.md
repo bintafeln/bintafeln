@@ -17,7 +17,7 @@ wie das Gebäude aufgebaut ist (Stockwerke, Räume), nicht nach den Räumen aus 
 - Anordnen wie bei den Batterien (ADR 0220): neue Seite `Abschnitt.Seite.FENSTER`, Überschriften und
   Gruppen in drei Breiten.
 - Sehen darf, wer `gebaeude.fenster` oder `gebaeude.sehen` hat; die Meldung „offen“ auf der
-  Startseite führt hierher. Die Übersicht „Heizung, Fenster, Licht“ bleibt unverändert.
+  Startseite führt hierher. Die Übersicht „Heizung, Fenster, Licht“ ist inzwischen entfallen (ADR 0212, Nachtrag).
 
 ## Begründung
 

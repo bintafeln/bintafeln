@@ -248,12 +248,6 @@ def test_seite_hinzufuegen_entfernen_und_wartet(admin_client, tuer):
     assert "steht nicht mehr in der Liste" in html and Auftrag.objects.count() == vorher
 
 
-def test_nicht_in_der_liste_der_uebersicht(admin_client, tuer):
-    ablauf.tuer_hinzufuegen("020155503", "Max Beispiel", "Admin")
-    assert not list(ablauf.letzte_auftraege())
-    assert "…5503" not in admin_client.get(reverse("gebaeude:uebersicht")).content.decode()
-
-
 def test_rechte(client, benutzer_mit_rolle, anmelden, recht_geben, tuer):
     anmelden(client, benutzer_mit_rolle("buero", rollen.BUERO))
     recht_geben(rollen.BUERO, "gebaeude.sehen", "gebaeude.schalten", "gebaeude.fenster")

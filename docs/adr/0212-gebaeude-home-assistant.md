@@ -58,3 +58,17 @@ freigegeben hat.
 bintafeln ist damit nicht mehr die einzige Grenze. Der Preis: Die Konfiguration kommt nicht von
 selbst bei den Tafeln an. Wer schon verbunden ist, lädt sie neu herunter; ändert sich `DIENSTE`
 später, steht das in den Neuerungen des Updates.
+
+## Nachtrag: Seite „Heizung, Fenster, Licht“ entfällt
+
+Die erste Seite des Moduls zeigte alle Geräte nach Art untereinander. Inzwischen hat jede Art ihre
+eigene, anordenbare Seite (Heizung, Fenster und Türen, Kundenmonitore, Batterien, Energie); die
+Übersicht war damit doppelt und entfällt. Ihre Adresse `/gebaeude/` führt zu „Fenster und Türen“
+(mit dem Recht `gebaeude.fenster` oder `sehen`), damit Lesezeichen weiter gehen.
+
+- Tasten (Schranke, Tore) standen nur dort. Sie kommen über „Auch auf Seite: Heizung“
+  (`Geraet.schalterseite`) auf die Seite „Heizung“; eine andere Seite ist für Tasten nicht wählbar.
+  Die Migration `0012_tasten_auf_heizung` stellt angezeigte Tasten ohne Seite dorthin.
+- Was nur auf der Übersicht stand, entfällt: Schalter ohne „Auch auf Seite“, die Zahlen von
+  „Stromverbrauch“ und „Weitere Werte“ (der Strom steht auf „Energie“) und die Liste der Schaltungen
+  der letzten 24 Stunden (wer geschaltet hat, steht weiter im Änderungsprotokoll).

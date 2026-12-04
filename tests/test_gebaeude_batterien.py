@@ -96,11 +96,8 @@ def test_seite_zeigt_kacheln_mit_farbe_und_balken(admin_client):
     assert "<h1>" not in teil and "Thermostat Büro" in teil
 
 
-def test_ohne_batterien_hinweis_und_nicht_auf_der_uebersicht(admin_client):
+def test_ohne_batterien_hinweis(admin_client):
     assert "Noch keine Batterie zu sehen" in admin_client.get(SEITE).content.decode()
-    batterie("Thermostat Büro", "23", raum="Büro")
-    uebersicht = admin_client.get(reverse("gebaeude:uebersicht")).content.decode()
-    assert "Thermostat Büro" not in uebersicht
 
 
 def test_rechte_und_menue(client, benutzer_mit_rolle, anmelden, recht_geben):
@@ -119,10 +116,9 @@ def test_rechte_und_menue(client, benutzer_mit_rolle, anmelden, recht_geben):
         return [e["titel"] for b in menue(anfrage) if b["titel"] == "Gebäude"
                 for e in b["eintraege"]]  # fmt: skip
 
-    assert eintraege() == ["Heizung, Fenster, Licht", "Fenster und Türen"]
+    assert eintraege() == ["Fenster und Türen"]
     recht_geben(rollen.AUSGABESTELLE, "gebaeude.sehen")
     assert client.get(SEITE).status_code == 200
     assert eintraege() == [
-        "Heizung, Fenster, Licht", "Heizung", "Fenster und Türen", "Kundenmonitore",
-        "Batterien",
+        "Heizung", "Fenster und Türen", "Kundenmonitore", "Batterien",
     ]  # fmt: skip

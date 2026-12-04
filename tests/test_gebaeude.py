@@ -1,5 +1,5 @@
-"""Modul Gebäude (ADR 0212): Home Assistant meldet Zustände und holt Schaltaufträge ab; die Seite
-zeigt Fenster, Heizung, Licht und Strom; geschaltet wird nur Freigegebenes."""
+"""Modul Gebäude (ADR 0212): Home Assistant meldet Zustände und holt Schaltaufträge ab; die Seiten
+zeigen Fenster und Heizung; geschaltet wird nur Freigegebenes."""
 
 import datetime as dt
 import json
@@ -15,7 +15,8 @@ from apps.konten import rollen
 
 pytestmark = pytest.mark.django_db
 MELDEN = reverse("gebaeude:melden")
-SEITE = reverse("gebaeude:uebersicht")
+FENSTER = reverse("gebaeude:fenster")
+HEIZUNG = reverse("gebaeude:heizung")
 ZEILEN = [
     {"id": "climate.buero", "zustand": "heat", "name": "Büro", "ist": 19.5, "soll": 21},
     {"id": "binary_sensor.fenster_lager", "zustand": "on", "name": "Fenster Lager",
@@ -92,15 +93,11 @@ def test_melden_nur_mit_gueltigem_schluessel(client, schluessel):
     assert GebaeudeEinstellungen.laden().schluessel_hash == ""
 
 
-def test_seite_zeigt_alles_und_was_offen_ist(admin_client, geraete):
-    html = admin_client.get(SEITE).content.decode()
-    assert "1 Fenster oder Tür offen" in html and "Fenster Lager" in html
-    assert "jetzt 19.5 °C" in html and "gewünscht <strong>21.0 °C</strong>" in html
-    assert "1234" in html and "Strom gesamt" in html and "+ wärmer" in html
+def test_seiten_und_startseite_zeigen_was_offen_ist(admin_client, geraete):
+    assert "Fenster Lager" in admin_client.get(FENSTER).content.decode()
+    assert "Büro" in admin_client.get(HEIZUNG).content.decode()
     start = admin_client.get(reverse("core:start")).content.decode()
     assert "gebaeude-startseite" in start and "Fenster Lager" in start
-    teil = admin_client.get(SEITE, headers={"HX-Request": "true"}).content.decode()
-    assert "<h1>" not in teil and "Fenster Lager" in teil  # nur der Stand zum Nachladen
     # ist alles zu, steht nichts auf der Startseite
     Geraet.objects.filter(art="fenster").update(zustand="off")
     assert "gebaeude-startseite" not in admin_client.get(reverse("core:start")).content.decode()
@@ -116,8 +113,7 @@ def test_schalten_legt_auftrag_an_den_home_assistant_abholt(admin_client, client
     texte = list(Auftrag.objects.order_by("pk").values_list("text", flat=True))
     assert texte == ["Büro auf 21,5 °C", "Büro auf 22,0 °C", "Flur aus", "Büro aus"]
     assert Auftrag.objects.first().von
-    html = admin_client.get(SEITE).content.decode()
-    assert "wartet auf Home Assistant" in html and "noch nicht abgeholt" in html
+    assert len(ablauf.wartende()) == 2  # je Gerät der letzte offene Auftrag
     auftraege = _melden(client, schluessel).json()["auftraege"]
     assert [(a["dienst"], a["ziel"], a["daten"]) for a in auftraege] == [
         ("climate.set_temperature", "climate.buero", {"temperature": 21.5}),
@@ -126,7 +122,7 @@ def test_schalten_legt_auftrag_an_den_home_assistant_abholt(admin_client, client
         ("climate.turn_off", "climate.buero", {}),
     ]
     assert _melden(client, schluessel).json() == {"auftraege": []}  # jeder nur einmal
-    assert "wartet auf Home Assistant" not in admin_client.get(SEITE).content.decode()
+    assert ablauf.wartende() == {}
 
 
 def test_schalten_nur_freigegebenes_und_passendes(admin_client, geraete):
@@ -167,14 +163,12 @@ def test_alter_auftrag_verfaellt_und_gesperrtes_wird_nicht_ausgeliefert(client, 
 
 
 def test_keine_verbindung_wird_angezeigt(admin_client, geraete):
-    assert "Keine Verbindung" not in admin_client.get(SEITE).content.decode()
+    assert "Keine Verbindung" not in admin_client.get(HEIZUNG).content.decode()
     GebaeudeEinstellungen.objects.update(letzter_kontakt=timezone.now() - dt.timedelta(minutes=6))
     assert ablauf.verbunden() is False
-    assert "Keine Verbindung zu Home Assistant" in admin_client.get(SEITE).content.decode()
+    assert "Keine Verbindung zu Home Assistant" in admin_client.get(HEIZUNG).content.decode()
     GebaeudeEinstellungen.objects.update(letzter_kontakt=None)
-    Geraet.objects.all().delete()
-    html = admin_client.get(SEITE).content.decode()
-    assert "noch nie gemeldet" in html and "noch kein Gerät" in html
+    assert "noch nie gemeldet" in admin_client.get(HEIZUNG).content.decode()
 
 
 def test_rechte_fenster_sehen_schalten(client, benutzer_mit_rolle, anmelden, recht_geben, geraete):
@@ -182,21 +176,21 @@ def test_rechte_fenster_sehen_schalten(client, benutzer_mit_rolle, anmelden, rec
     anmelden(client, konto)
     buero = geraete["climate.buero"]
     schalten = reverse("gebaeude:schalten", args=[buero.pk])
-    assert client.get(SEITE).status_code == 403
+    assert client.get(FENSTER).status_code == 403
     assert "gebaeude-startseite" not in client.get(reverse("core:start")).content.decode()
     recht_geben(rollen.BUERO, "gebaeude.fenster")  # nur Fenster und Türen
-    html = client.get(SEITE).content.decode()
+    html = client.get(FENSTER).content.decode()
     assert "Fenster Lager" in html and "Tür Hof" in html
-    assert "Büro" not in html and "Strom gesamt" not in html and "wärmer" not in html
+    assert client.get(HEIZUNG).status_code == 403
     assert "gebaeude-startseite" in client.get(reverse("core:start")).content.decode()
     assert client.post(schalten, {"aktion": "aus"}).status_code == 403
     recht_geben(rollen.BUERO, "gebaeude.sehen")  # alles sehen, nichts schalten
-    html = client.get(SEITE).content.decode()
-    assert "Strom gesamt" in html and "wärmer" not in html
+    html = client.get(HEIZUNG).content.decode()
+    assert "Büro" in html and 'value="waermer"' not in html
     assert client.post(schalten, {"aktion": "aus"}).status_code == 403
     assert client.get(reverse("gebaeude:einrichten")).status_code == 403
     recht_geben(rollen.BUERO, "gebaeude.schalten")
-    assert "+ wärmer" in client.get(SEITE).content.decode()
+    assert 'value="waermer"' in client.get(HEIZUNG).content.decode()
     assert client.post(schalten, {"aktion": "aus"}).status_code == 302
 
 
@@ -263,5 +257,5 @@ def test_ohne_modul_nicht_erreichbar(admin_client, client, schluessel):
     t = TafelEinstellungen.laden()
     t.module = []
     t.save()
-    assert admin_client.get(SEITE).status_code in (403, 404)
+    assert admin_client.get(FENSTER).status_code in (403, 404)
     assert _melden(client, schluessel).status_code in (403, 404)

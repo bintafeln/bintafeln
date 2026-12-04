@@ -16,9 +16,6 @@ def menue(eintrag):
              if energie.eingerichtet() else [])  # fmt: skip
     return [
         ("Gebäude", [
-            # ein Eintrag für beide Rechte (dieselbe Adresse erscheint im Menü nur einmal)
-            ("gebaeude.sehen", eintrag("Heizung, Fenster, Licht", "gebaeude:uebersicht")),
-            ("gebaeude.fenster", eintrag("Heizung, Fenster, Licht", "gebaeude:uebersicht")),
             ("gebaeude.sehen", eintrag("Heizung", "gebaeude:heizung")),
             ("gebaeude.sehen", eintrag("Fenster und Türen", "gebaeude:fenster")),
             ("gebaeude.fenster", eintrag("Fenster und Türen", "gebaeude:fenster")),
@@ -87,7 +84,7 @@ def anleitung(request):
 MODUL = Modul(
     kennung="gebaeude",
     titel="Gebäude",
-    beschreibung="Heizung, Fenster, Licht und Stromverbrauch aus Home Assistant auf einer Seite: "
+    beschreibung="Heizung, Fenster und Türen, Schalter und Stromverbrauch aus Home Assistant: "
     "ansehen, schalten und sehen, was offen steht",
     app_label="gebaeude",
     pfade=("/gebaeude/",),
@@ -130,7 +127,7 @@ MODUL = Modul(
     kapitel=(
         (
             "gebaeude",
-            "Gebäude: Heizung, Fenster, Licht (Home Assistant)",
+            "Gebäude: Heizung, Fenster, Energie (Home Assistant)",
             (
                 "gebaeude.fenster",
                 "gebaeude.sehen",

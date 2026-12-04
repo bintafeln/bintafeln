@@ -2758,9 +2758,8 @@ body.karte-gross-offen { overflow: hidden; }
 /* Fahrtenbuch: Kilometer ohne Eintrag (ADR 0161) */
 .fahrt-unbekannt td { background: var(--grund); font-style: italic; }
 
-/* Modul Gebäude (ADR 0212): Schaltknöpfe nebeneinander, am Handy umbrechend */
-.gebaeude-schalter { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; }
-.gebaeude-auftraege { margin-top: 1rem; }
+/* Modul Gebäude (ADR 0212): Taste wie die Schranke auf der Seite „Heizung“ */
+.taste-karte form { margin: 0; }
 /* Batterien: Kacheln je Raum, Farbe nach Ladestand (rot unter 30 %, orange bis 69 %, grün ab 70 %).
    Schrift bleibt in der Textfarbe; die Farbe tragen Balken, Symbol und die aufgehellte Fläche. */
 /* Kleine Kacheln, damit viele Batterien auf eine Seite passen */

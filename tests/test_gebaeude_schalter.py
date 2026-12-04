@@ -64,10 +64,10 @@ def test_schalten_fuehrt_zurueck_auf_die_seite(admin_client, schalter):
     assert antwort.url == SEITE
     html = admin_client.get(SEITE).content.decode()
     assert "wartet auf Home Assistant" in html
-    # fremde Werte für „seite“ führen zur Übersicht
+    # fremde Werte für „seite“ führen zur Heizung
     antwort = admin_client.post(reverse("gebaeude:schalten", args=[mit.pk]),
                                 {"aktion": "an", "seite": "https://anderswo"})  # fmt: skip
-    assert antwort.url == reverse("gebaeude:uebersicht")
+    assert antwort.url == reverse("gebaeude:heizung")
 
 
 def test_vorschau_nur_mit_recht(client, benutzer_mit_rolle, anmelden, recht_geben, schalter,
