@@ -730,6 +730,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Regeln nur in `apps/gebaeude/energie.py` (`erfassen()` nach jeder Meldung: `Energietag` aus den
   Zuwächsen des Zählerstands – Rücksprung zählt nie, `Leistungswert` acht Tage; `stand()`,
   `tagesverlauf()`, `letzte_tage()`, `monate()`), Diagramme `diagramme.verlauf()`/`saeulen_gestapelt()`.
+  Temperaturverlauf je Heizung (Klick auf den Namen, `views_temperatur.verlauf`): `Temperaturwert`
+  (Ist/Soll) über `apps/gebaeude/temperatur.py` (`erfassen()` nach jeder Meldung, höchstens alle fünf
+  Minuten je Heizung, `TAGE` = 8, vorübergehend); Achse ab knapp unter dem kleinsten Wert
+  (`diagramme.verlauf(…, ab=…)`).
   Seiten anordnen (ADR 0220): `Abschnitt` (Überschrift/Gruppe, Breite) je Seite, `Geraet.abschnitt`;
   nur über `ablauf.aufbau()`/`anordnen_beginnen()`/`anordnung_speichern()`, ohne Abschnitte je Raum
   eine Gruppe; Seite „… anordnen“ mit `static/js/gebaeude_anordnen.js`. Neue Seiten des Moduls

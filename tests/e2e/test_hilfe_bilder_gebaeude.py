@@ -268,3 +268,41 @@ def test_hilfe_bild_gebaeude_schalter(angemeldet, admin, muster):
         Marke(seite.locator(".kippschalter").first, nummer=1, von="links"),
         Marke(seite.locator(".kleinbild-gehaeuse").first, nummer=2, von="oben"),
     )  # fmt: skip
+
+
+def test_hilfe_bild_gebaeude_heizung_verlauf(angemeldet, admin, muster):
+    """Klick auf den Namen einer Heizung öffnet ihren Temperaturverlauf (erfundene Werte)."""
+    import datetime as dt
+    import math
+
+    from apps.gebaeude.models import Temperaturwert
+
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude"]
+    t.save()
+    GebaeudeEinstellungen.objects.update_or_create(
+        pk=GebaeudeEinstellungen.EINZIGE_ID, defaults={"letzter_kontakt": timezone.now()}
+    )
+    g = Geraet.objects.create(kennung="climate.muster_verlauf", name="Heizkörper Büro", raum="Büro",
+                              art=Geraet.Art.HEIZUNG, anzeigen=True, zustand="heat",
+                              werte={"ist": "19.5", "soll": "20.0"})  # fmt: skip
+    gestern = timezone.localdate() - dt.timedelta(days=1)
+    anfang = timezone.make_aware(dt.datetime.combine(gestern, dt.time.min))
+    werte = []
+    for i in range(0, 24 * 60, 15):  # nachts 16 °C gewünscht, tagsüber 20 °C
+        soll = 20.0 if 7 * 60 <= i < 18 * 60 else 16.0
+        ist = soll - 1.5 + math.sin(i / 90) * 0.4
+        werte.append(Temperaturwert(geraet=g, zeit=anfang + dt.timedelta(minutes=i), ist=ist,
+                                    soll=soll))  # fmt: skip
+    Temperaturwert.objects.bulk_create(werte)
+    seite = oeffnen(angemeldet, admin, reverse("gebaeude:heizung"))
+    seite.get_by_role("button", name="Menü einfahren").click()
+    seite.get_by_role("link", name="Heizkörper Büro").click()
+    expect(seite.locator("h1")).to_have_text("Heizkörper Büro")
+    seite.get_by_role("link", name="Gestern").click()
+    expect(seite.locator("svg.diagramm")).to_be_visible()
+    aufnehmen(
+        seite, "gebaeude-heizung-verlauf", seite.locator("section.karte"),
+        Marke(seite.locator(".energie-tag").last, nummer=1, von="rechts", laenge=60),
+        Marke(seite.locator("svg.diagramm"), nummer=2, von="rechts", laenge=60),
+    )  # fmt: skip
