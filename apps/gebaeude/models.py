@@ -178,6 +178,8 @@ class Geraet(models.Model):
     zustand = models.CharField(max_length=100, blank=True, editable=False)
     werte = models.JSONField(default=dict, blank=True, editable=False)  # ist, soll, einheit
     gemeldet_am = models.DateTimeField(null=True, blank=True, editable=False)
+    # Wann sich der gemeldete Zustand zuletzt geändert hat (z. B. Fenster auf oder zu)
+    geaendert_am = models.DateTimeField(null=True, blank=True, editable=False)
     # Batteriewarnung (ADR 0219): seit wann die Batterie unter der Grenze liegt; bleibt stehen,
     # wenn sie danach keinen Wert mehr meldet, und fällt erst weg, wenn sie wieder darüber liegt
     batterie_tief_seit = models.DateTimeField(null=True, blank=True, editable=False)
@@ -335,5 +337,7 @@ class Energietag(models.Model):
 
 
 auditlog.register(GebaeudeEinstellungen, exclude_fields=["schluessel_hash", "letzter_kontakt"])
-auditlog.register(Geraet, exclude_fields=["zustand", "werte", "gemeldet_am", "batterie_tief_seit"])
+auditlog.register(
+    Geraet, exclude_fields=["zustand", "werte", "gemeldet_am", "geaendert_am", "batterie_tief_seit"]
+)
 auditlog.register(Auftrag)

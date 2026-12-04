@@ -2806,6 +2806,7 @@ body.karte-gross-offen { overflow: hidden; }
 .fenster-bild .fb-frage { fill: var(--stand); font-size: 26px; font-weight: 700; }
 .fenster-name { overflow-wrap: anywhere; font-size: .9rem; line-height: 1.2; }
 .fenster-zustand { color: var(--stand); font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; }
+.fenster-zeit { color: var(--leise); font-size: .75rem; }
 @media (prefers-reduced-motion: no-preference) {
   .fenster-kachel--offen .fb-fluegel { animation: fenster-wackeln 2.4s ease-in-out infinite; transform-box: fill-box;
     transform-origin: left center; }

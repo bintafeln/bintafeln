@@ -714,7 +714,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   angeordnet oder „schwächste zuerst“, Farbe nur über `ablauf.batterie_stand()` (unter 30 / bis 69 /
   ab 70 %, sonst „unbekannt“); auf der Übersicht stehen Batterien nicht.
   Seite „Fenster und Türen“ (ADR 0228): Bilder über `ablauf.fenster()`/`fenster_stand()`, Tür oder
-  Fenster aus `Geraet.werte["klasse"]` (von `melden()` abgelegt); Recht `gebaeude.fenster` oder `sehen`.
+  Fenster aus `Geraet.werte["klasse"]` (von `melden()` abgelegt); Recht `gebaeude.fenster` oder `sehen`. Zeit der letzten Änderung (`Geraet.geaendert_am`, setzt nur `melden()`
+  beim Wechsel des Zustands) nur mit `gebaeude.fenster_zeit`.
   Seite „Heizung“ (ADR 0229): `ablauf.heizung()` – alle Heizungen und Schalter mit `Geraet.schalterseite`;
   Temperatur nur über `schalten(…, "setzen", grad=…)`/`grad_lesen()` (5–30 °C, halbe Grade), Vorgaben
   `GebaeudeEinstellungen.heizung_vorgaben` über `vorgaben_lesen()`; Rückmeldung (wartet/unterwegs/

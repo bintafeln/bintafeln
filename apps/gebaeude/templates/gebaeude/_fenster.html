@@ -21,6 +21,7 @@
     {% include "gebaeude/_fenster_bild.html" %}
     <span class="fenster-name">{{ g.name }}</span>
     <strong class="fenster-zustand">{% if g.stand == "zu" %}zu{% elif g.stand == "offen" %}offen{% else %}unbekannt{% endif %}</strong>
+    {% if darf.fenster_zeit and g.geaendert_am %}<small class="fenster-zeit" title="Zeit der letzten Änderung">seit {{ g.geaendert_am|date:"d.m.Y, H:i" }} Uhr</small>{% endif %}
   </li>
 {% empty %}<li class="leise">leer</li>{% endfor %}</ul>
 </section>{% endif %}
