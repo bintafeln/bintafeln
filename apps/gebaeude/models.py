@@ -39,6 +39,16 @@ class GebaeudeEinstellungen(models.Model):
     tuer_automatik = _aufgabe("Schalter „Automatik“", "Schalter (switch); " + _NUR_ANZEIGE)
     tuer_ziel = _aufgabe("Feld mit der Zielrufnummer", "Textfeld (text); " + _NUR_ANZEIGE)
     tuer_status = _aufgabe("Status der Türfreigabe", "Sensor (sensor); " + _NUR_ANZEIGE)
+    # Seite „Energie“ (ADR 0232): welcher gemeldete Sensor welcher Zähler ist. Ohne Gesamt-Energie
+    # oder Gesamt-Leistung gibt es die Seite nicht.
+    energie_gesamt = _aufgabe("Energie gesamt (Zählerstand)", "Sensor in kWh oder Wh.")
+    leistung_gesamt = _aufgabe("Leistung gesamt (jetzt)", "Sensor in W oder kW.")
+    energie_l1 = _aufgabe("Energie Phase L1", "Sensor in kWh oder Wh; kann leer bleiben.")
+    energie_l2 = _aufgabe("Energie Phase L2", "Sensor in kWh oder Wh; kann leer bleiben.")
+    energie_l3 = _aufgabe("Energie Phase L3", "Sensor in kWh oder Wh; kann leer bleiben.")
+    leistung_l1 = _aufgabe("Leistung Phase L1", "Sensor in W oder kW; kann leer bleiben.")
+    leistung_l2 = _aufgabe("Leistung Phase L2", "Sensor in W oder kW; kann leer bleiben.")
+    leistung_l3 = _aufgabe("Leistung Phase L3", "Sensor in W oder kW; kann leer bleiben.")
     # Batteriewarnung (ADR 0219)
     # Heizungsseite (ADR 0229): feste Temperaturen zum Antippen, z. B. „Nacht 16; Normal 20“
     heizung_vorgaben = models.CharField(
@@ -70,6 +80,11 @@ class GebaeudeEinstellungen(models.Model):
         "tuer_speichern": "button", "tuer_entfernen": "button", "tuer_automatik": "switch",
         "tuer_ziel": "text", "tuer_status": "sensor",
     }  # fmt: skip
+    # Seite „Energie“ (ADR 0232): Feld → Kurzname im Verlauf (gesamt, l1, l2, l3)
+    ENERGIE_FELDER = {"energie_gesamt": "gesamt", "energie_l1": "l1", "energie_l2": "l2",
+                      "energie_l3": "l3"}  # fmt: skip
+    LEISTUNG_FELDER = {"leistung_gesamt": "gesamt", "leistung_l1": "l1", "leistung_l2": "l2",
+                       "leistung_l3": "l3"}  # fmt: skip
     TUER_NOETIG = ("tuer_liste", "tuer_nummer", "tuer_name", "tuer_speichern", "tuer_entfernen")
 
     @classmethod
@@ -254,6 +269,49 @@ class BatteriePush(models.Model):
 
     def __str__(self):
         return f"{self.geraet} ({self.get_art_display()})"
+
+
+class Leistungswert(models.Model):
+    """Leistung in Watt, wie Home Assistant sie gemeldet hat – für den Verlauf der letzten Tage
+    auf der Seite „Energie“ (ADR 0232). Vorübergehend: nach ``LEISTUNG_TAGE`` gelöscht."""
+
+    zeit = models.DateTimeField(db_index=True)
+    gesamt = models.FloatField(null=True)
+    l1 = models.FloatField(null=True)
+    l2 = models.FloatField(null=True)
+    l3 = models.FloatField(null=True)
+
+    class Meta:
+        verbose_name = "Leistung (Verlauf)"
+        verbose_name_plural = "Leistung (Verlauf)"
+        ordering = ["zeit"]
+
+    def __str__(self):
+        return f"{self.zeit:%d.%m.%Y %H:%M}: {self.gesamt} W"
+
+
+class Energietag(models.Model):
+    """Verbrauch eines Tages in kWh, gesamt und je Phase (ADR 0232). Aufaddiert aus den
+    Zählerständen; ``stand_*`` ist der zuletzt gemeldete Zählerstand. Springt ein Zähler zurück
+    (getauscht, neu gestartet), zählt dieser Sprung nicht als Verbrauch."""
+
+    datum = models.DateField(unique=True)
+    gesamt = models.FloatField(default=0)
+    l1 = models.FloatField(default=0)
+    l2 = models.FloatField(default=0)
+    l3 = models.FloatField(default=0)
+    stand_gesamt = models.FloatField(null=True)
+    stand_l1 = models.FloatField(null=True)
+    stand_l2 = models.FloatField(null=True)
+    stand_l3 = models.FloatField(null=True)
+
+    class Meta:
+        verbose_name = "Stromverbrauch eines Tages"
+        verbose_name_plural = "Stromverbrauch je Tag"
+        ordering = ["datum"]
+
+    def __str__(self):
+        return f"{self.datum:%d.%m.%Y}: {self.gesamt:.1f} kWh"
 
 
 auditlog.register(GebaeudeEinstellungen, exclude_fields=["schluessel_hash", "letzter_kontakt"])

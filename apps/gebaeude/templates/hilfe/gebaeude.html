@@ -100,6 +100,27 @@
 <p>Jede Änderung wird sofort gespeichert. Eine Batterie, die Home Assistant neu meldet, steht unter „Weitere“, bis
   Sie sie einer Gruppe zuordnen.</p>
 {% hilfe_bild "gebaeude-anordnen" "① Überschrift, ② Gruppe mit Breite, ③ Kachel in eine andere Gruppe verschieben." %}{% endif %}
+<h3>Energie</h3>
+<p>Ist ein Stromzähler aus Home Assistant zugeordnet, gibt es die Seite <strong>Gebäude → Energie</strong>. Ganz oben
+  steht groß die <strong>Leistung jetzt</strong> – so viel Strom fließt in diesem Moment –, daneben der Verbrauch
+  <strong>heute</strong> (mit dem Wert von gestern), in <strong>diesem Monat</strong> (mit dem Vormonat), in
+  <strong>diesem Jahr</strong> (mit dem Vergleich zum selben Zeitraum im Vorjahr: rot heißt mehr, grün weniger) und
+  der <strong>Zählerstand</strong>, wie ihn der Zähler zeigt. Diese Zahlen erneuern sich alle 30 Sekunden.</p>
+<p>Darunter die <strong>drei Phasen</strong> L1, L2 und L3 – jede in ihrer eigenen Farbe – mit Leistung, Anteil an der
+  Leistung als Balken, Verbrauch heute und Zählerstand. Liegt eine Phase deutlich höher als die anderen, hängen dort
+  die meisten Geräte.</p>
+<ul>
+  <li><strong>Leistung über den Tag:</strong> die graue Fläche ist die Leistung gesamt, die farbigen Linien die
+    Phasen, gemittelt über je fünf Minuten. Mit der Maus oder dem Finger über dem Diagramm stehen die Werte des
+    Zeitpunkts. Die Knöpfe darüber wählen einen der letzten acht Tage; länger wird der Verlauf nicht aufbewahrt.</li>
+  <li><strong>Verbrauch der letzten 30 Tage:</strong> eine Säule je Tag, aufgeteilt nach Phasen.</li>
+  <li><strong>Verbrauch je Monat:</strong> die Monate dieses Jahres, mit Daten aus dem Vorjahr auch dieses zum
+    Vergleich.</li>
+</ul>
+<p>Unter jedem Diagramm stehen die Zahlen unter „Zahlen als Tabelle“. Den Verbrauch rechnet bintafeln aus den
+  Zählerständen, die Home Assistant meldet; Tage, bevor der Zähler zugeordnet war, kennt es nicht. Wird ein Zähler
+  getauscht und beginnt wieder bei null, zählt dieser Sprung nicht als Verbrauch.</p>
+{% hilfe_bild "gebaeude-energie" "① Leistung jetzt und Verbrauch, ② die drei Phasen mit Anteil, ③ Leistung über den Tag mit Wahl des Tages." %}
 {% endif %}
 {% if "gebaeude.batterie_warnung" in rechte or "gebaeude.einrichten" in rechte %}
 <h3>Batteriewarnung</h3>
@@ -169,6 +190,10 @@
   <li><strong>Batterien:</strong> Sensoren, die Home Assistant mit der Geräteklasse „Batterie“ meldet, bekommen
     beim ersten Melden die Art „Batterie“. Bei Geräten, die schon in der Liste stehen, die Art einmal von Hand auf
     „Batterie“ stellen. Mit „Auf der Seite zeigen“ erscheinen sie unter Gebäude → Batterien.</li>
+  <li><strong>Stromzähler:</strong> Die Sensoren des Zählers (Energie in kWh, Leistung in W, gesamt und auf Wunsch je
+    Phase) in die Liste <code>geraete</code> aufnehmen. Unter Gebäude → Einstellungen → Home Assistant und Geräte im
+    Abschnitt „Energie (Stromzähler)“ je Wert den passenden Sensor wählen; zur Wahl stehen nur Sensoren mit passender
+    Einheit. „Auf der Seite zeigen“ brauchen sie dafür nicht.</li>
   <li><strong>Gerät entfernen:</strong> Ein Gerät, das bintafeln nicht mehr braucht, zuerst in Home Assistant aus
     der Liste <code>geraete</code> streichen, dann in der Geräteliste auf <strong>„Entfernen“</strong> klicken. Es
     landet im Papierkorb, samt seinen Schaltaufträgen und Batteriewarnungen. Meldet Home Assistant es weiter,

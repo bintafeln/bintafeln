@@ -3134,3 +3134,42 @@ body.karte-gross-offen { overflow: hidden; }
 .spenden-wahl .spender-wahl .marke-neutral { font-size: .8em; }
 .spenden-wahl details.anderer-spender { margin-top: .2rem; font-size: .9em; }
 .spenden-wahl details.anderer-spender summary { cursor: pointer; color: var(--akzent); }
+
+/* Seite „Energie“ (ADR 0232): Kacheln, Phasen, Verlauf */
+.energie-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .75rem; margin: .75rem 0; }
+.energie-kachel, .energie-phase { background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); padding: .8rem 1rem; display: flex; flex-direction: column; gap: .15rem; }
+.energie-kachel-gross { border-color: var(--akzent); box-shadow: inset 4px 0 0 var(--akzent); }
+.energie-titel { font-size: .85rem; color: var(--leise); text-transform: uppercase; letter-spacing: .04em; }
+.energie-wert { font-size: 1.9rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.energie-kachel-gross .energie-wert { font-size: 2.4rem; }
+.energie-wert small { font-size: .95rem; font-weight: 500; color: var(--leise); }
+.energie-unter { font-size: .85rem; color: var(--leise); }
+.energie-vergleich { font-weight: 700; }
+.energie-vergleich.mehr { color: var(--fehler); }
+.energie-vergleich.weniger { color: #1d7a50; }
+.energie-zwischen { margin: 1.25rem 0 .25rem; font-size: 1.1rem; }
+.energie-phasen { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; }
+.energie-phase { border-top-width: 4px; }
+.energie-phase-0 { border-top-color: #2a78d6; } .energie-phase-1 { border-top-color: #eb6834; } .energie-phase-2 { border-top-color: #1baf7a; }
+.energie-phase-kopf { display: flex; align-items: center; gap: .4rem; }
+.energie-anteil { margin-left: auto; font-size: .85rem; color: var(--leise); font-variant-numeric: tabular-nums; }
+.energie-balken { height: .5rem; border-radius: .25rem; background: color-mix(in srgb, var(--rand) 60%, var(--flaeche)); overflow: hidden; margin: .25rem 0; }
+.energie-balken span { display: block; height: 100%; border-radius: .25rem; }
+.energie-balken .reihe-0 { background: #2a78d6; } .energie-balken .reihe-1 { background: #eb6834; } .energie-balken .reihe-2 { background: #1baf7a; }
+.energie-phase-zahlen { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .25rem 0 0; font-size: .9rem; }
+.energie-phase-zahlen dt { color: var(--leise); font-size: .8rem; }
+.energie-phase-zahlen dd { margin: 0; font-variant-numeric: tabular-nums; }
+.energie-tage { display: flex; flex-wrap: wrap; gap: .35rem; margin: .25rem 0 .5rem; }
+.energie-tag { padding: .2rem .7rem; border: 1px solid var(--rand); border-radius: 999px; text-decoration: none; color: inherit; font-size: .9rem; }
+.energie-tag.aktiv { background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); }
+.energie-zwei { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); gap: 1rem; }
+.energie-abschnitt .diagramm { max-width: 900px; margin: 0 auto; }
+.diagramm .flaeche-gesamt { fill: #8a8f8b; fill-opacity: .18; }
+.diagramm .linie-gesamt { stroke: #6b716d; }
+.diagramm .zeige { fill: transparent; }
+.diagramm .zeige:hover { fill: rgba(0, 0, 0, .06); }
+.legende-farbe.legende-gesamt { background: #8a8f8b; }
+:root[data-nacht] .energie-vergleich.weniger { color: #55b877; }
+:root[data-nacht] .diagramm .flaeche-gesamt { fill: #c3c8c4; fill-opacity: .14; }
+:root[data-nacht] .diagramm .linie-gesamt { stroke: #aeb4b0; }
+:root[data-nacht] .diagramm .zeige:hover { fill: rgba(255, 255, 255, .08); }

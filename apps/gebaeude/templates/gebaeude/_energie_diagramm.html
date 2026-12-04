@@ -1,0 +1,14 @@
+{# Ein Diagramm der Seite „Energie“ mit Legende und den Zahlen als Tabelle #}
+{% if d.legende %}<ul class="legende">{% for r in d.legende %}<li><span class="legende-farbe {% if r.farbe == 'gesamt' %}legende-gesamt{% else %}reihe-{{ r.farbe }}{% endif %}{% if r.gestrichelt %} legende-gestrichelt{% endif %}"></span>{{ r.name }}</li>{% endfor %}</ul>{% endif %}
+{% if d.svg %}<figure class="diagramm-rahmen">{{ d.svg }}</figure>{% else %}<p class="hinweis">{{ leer }}</p>{% endif %}
+{% if d.zeilen %}
+<details class="statistik-tabelle">
+  <summary>Zahlen als Tabelle</summary>
+  <div class="tabelle-rahmen">
+  <table class="tabelle kompakt">
+    <thead><tr>{% for k in d.kopf %}<th>{{ k }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for zeile in d.zeilen %}<tr>{% for wert in zeile %}<td{% if not forloop.first %} class="zahl"{% endif %}>{{ wert }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</details>
+{% endif %}

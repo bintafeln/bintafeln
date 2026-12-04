@@ -5,12 +5,15 @@ from apps.core.module import Modul
 
 
 def menue(eintrag):
-    from apps.gebaeude import ablauf
+    from apps.gebaeude import ablauf, energie
 
     # Die Seite gibt es nur, wenn die Tafel die Geräte der Türfreigabe zugeordnet hat (ADR 0214)
     tuer = ([("gebaeude.einrichten",
               eintrag("Rufnummern der Türfreigabe", "gebaeude:tuerfreigabe"))]
             if ablauf.tuer_eingerichtet() else [])  # fmt: skip
+    # Die Seite „Energie“ erst, wenn ein Stromzähler zugeordnet ist (ADR 0232)
+    strom = ([("gebaeude.sehen", eintrag("Energie", "gebaeude:energie"))]
+             if energie.eingerichtet() else [])  # fmt: skip
     return [
         ("Gebäude", [
             # ein Eintrag für beide Rechte (dieselbe Adresse erscheint im Menü nur einmal)
@@ -21,6 +24,7 @@ def menue(eintrag):
             ("gebaeude.fenster", eintrag("Fenster und Türen", "gebaeude:fenster")),
             ("gebaeude.sehen", eintrag("Kundenmonitore", "gebaeude:schalter")),
             ("gebaeude.sehen", eintrag("Batterien", "gebaeude:batterien")),
+            *strom,
         ]),
         ("Einstellungen/Gebäude", [
             ("gebaeude.einrichten", eintrag("Home Assistant und Geräte", "gebaeude:einrichten")),
@@ -140,5 +144,10 @@ MODUL = Modul(
     fristen=fristen,
     anleitung=anleitung,
     kopfzeile="gebaeude/_batterie_eule_platz.html",
-    sicherung_ausgenommen=("gebaeude.auftrag", "gebaeude.batterieruhe", "gebaeude.batteriepush"),
+    sicherung_ausgenommen=(
+        "gebaeude.auftrag",
+        "gebaeude.batterieruhe",
+        "gebaeude.batteriepush",
+        "gebaeude.leistungswert",
+    ),
 )
