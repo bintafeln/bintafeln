@@ -18,6 +18,7 @@ urlpatterns = [
     path("tuerfreigabe/", views.tuerfreigabe, name="tuerfreigabe"),
     path("melden/", views.melden, name="melden"),
     path("einrichten/", views.einrichten, name="einrichten"),
+    path("geraet/<int:pk>/entfernen/", views.geraet_entfernen, name="geraet_entfernen"),
     path("einrichten/home-assistant.yaml", views.vorlage, name="vorlage"),
     path("geraet/<int:pk>/schalten/", views.schalten, name="schalten"),
 ]
