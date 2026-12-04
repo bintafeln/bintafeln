@@ -25,16 +25,19 @@
   </form>
 
   <h3>Aufgaben und feste Besetzung</h3>
+  {% if aufgaben %}<p class="hinweis">In dieser Reihenfolge stehen die Aufgaben im Plan; ändern mit ↑/↓ oder am Griff ⠿,
+    gespeichert wird sofort.</p>{% endif %}
   {% if aufgaben %}
   <form method="post" data-autosave>
     {% csrf_token %}
     <input type="hidden" name="aktion" value="besetzung">
     <div class="tabelle-rahmen">
     <table class="tabelle fd-besetzung">
-      <thead><tr><th>Aufgabe</th><th>Zeit</th><th>Wer (jeden {{ tagname }})</th></tr></thead>
-      <tbody>
+      <thead><tr><th class="reihenfolge-spalte">Reihenfolge</th><th>Aufgabe</th><th>Zeit</th><th>Wer (jeden {{ tagname }})</th></tr></thead>
+      <tbody data-reihenfolge data-reihenfolge-adresse="{% url 'core:reihenfolge' 'dienstplan.aufgaben' %}">
       {% for a in aufgaben %}
-        <tr>
+        <tr data-pk="{{ a.pk }}">
+          <td data-titel="Reihenfolge" class="reihenfolge-spalte reihenfolge-platz"></td>
           <td data-titel="Aufgabe"><a href="{% url 'dienstplan:aufgabe' a.pk %}">{{ a.name|default:"…" }}</a>{% if not a.pflicht %} <small class="leise">(darf leer bleiben)</small>{% endif %}</td>
           <td data-titel="Zeit">{{ a.zeit }}</td>
           <td data-titel="Wer">

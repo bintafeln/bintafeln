@@ -156,7 +156,7 @@ class EinstellungenForm(forms.ModelForm):
 class KategorieForm(forms.ModelForm):
     class Meta:
         model = Kategorie
-        fields = ["name", "ober", "reihenfolge", "aktiv", "personen"]
+        fields = ["name", "ober", "aktiv", "personen"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -101,7 +101,6 @@ class ZusatzfeldForm(forms.ModelForm):
             "typ",
             "optionen",
             "besondere_kategorie",
-            "reihenfolge",
             "aktiv",
             "einlass",
             "ausweis",

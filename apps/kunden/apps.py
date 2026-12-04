@@ -9,6 +9,7 @@ class KundenConfig(AppConfig):
     def ready(self):
         # Reihenfolge per Ziehen in der Liste (ADR 0224)
         from apps.core import reihenfolge
-        from apps.kunden.models import NotizVorlage
+        from apps.kunden.models import NotizVorlage, Zusatzfeld
 
         reihenfolge.registrieren("kunden.notizvorlagen", NotizVorlage, "einstellungen.listen")
+        reihenfolge.registrieren("kunden.zusatzfelder", Zusatzfeld, "einstellungen.kundenstamm")

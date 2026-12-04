@@ -9,20 +9,40 @@
     <a class="knopf" href="{% url 'links:link_neu' %}">Neuer Link</a>
     <a class="knopf knopf-zweitrangig" href="{% url 'links:gruppe_neu' %}">Neue Gruppe</a>
   </div>
+  <div class="tabelle-rahmen">
   <table class="tabelle">
-    <thead><tr><th></th><th>Titel</th><th>Gruppe</th><th>Adresse</th><th>Sichtbar für</th><th>Aktiv</th></tr></thead>
-    <tbody>
-      {% for l in links %}
-      <tr><td>{% if l.bild %}<img class="link-bild link-bild-klein" src="{{ l.bild.url }}" alt="">{% else %}{{ l.symbol }}{% endif %}</td><td><a href="{% url 'links:link' l.pk %}">{{ l.titel }}</a>{% if l.warnung %} <span class="marke-warnung">Warnung</span>{% endif %}</td>
-        <td>{{ l.gruppe|default:"–" }}</td><td>{{ l.adresse|truncatechars:50 }}</td><td>{% for g in l.rollen.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% empty %}alle{% endfor %}</td><td>{{ l.aktiv|yesno:"ja,nein" }}</td></tr>
-      {% empty %}
-      <tr><td colspan="6" class="hinweis">Noch keine Links.</td></tr>
+    <thead><tr><th class="reihenfolge-spalte">Reihenfolge</th><th></th><th>Titel</th><th>Gruppe</th><th>Adresse</th><th>Sichtbar für</th><th>Aktiv</th></tr></thead>
+    {% regroup links by gruppe as je_gruppe %}
+    {% for g in je_gruppe %}
+    <tbody data-reihenfolge data-reihenfolge-adresse="{% url 'core:reihenfolge' 'links.links' %}">
+      {% for l in g.list %}
+      <tr data-pk="{{ l.pk }}"><td class="reihenfolge-spalte reihenfolge-platz" data-titel="Reihenfolge"></td>
+        <td>{% if l.bild %}<img class="link-bild link-bild-klein" src="{{ l.bild.url }}" alt="">{% else %}{{ l.symbol }}{% endif %}</td><td><a href="{% url 'links:link' l.pk %}">{{ l.titel }}</a>{% if l.warnung %} <span class="marke-warnung">Warnung</span>{% endif %}</td>
+        <td>{{ l.gruppe|default:"–" }}</td><td>{{ l.adresse|truncatechars:50 }}</td><td>{% for r in l.rollen.all %}{{ r.name }}{% if not forloop.last %}, {% endif %}{% empty %}alle{% endfor %}</td><td>{{ l.aktiv|yesno:"ja,nein" }}</td></tr>
+      {% endfor %}
+    </tbody>
+    {% empty %}
+    <tbody><tr><td colspan="7" class="hinweis">Noch keine Links.</td></tr></tbody>
+    {% endfor %}
+  </table>
+  </div>
+  <p class="hinweis">Die Reihenfolge der Links ändern Sie innerhalb ihrer Gruppe mit ↑/↓ oder am Griff ⠿; gespeichert
+    wird sofort.</p>
+  {% if gruppen %}
+  <h2>Gruppen</h2>
+  <div class="tabelle-rahmen">
+  <table class="tabelle">
+    <thead><tr><th class="reihenfolge-spalte">Reihenfolge</th><th>Gruppe</th><th class="zahl">Links</th></tr></thead>
+    <tbody data-reihenfolge data-reihenfolge-adresse="{% url 'core:reihenfolge' 'links.gruppen' %}">
+      {% for g in gruppen %}
+      <tr data-pk="{{ g.pk }}"><td class="reihenfolge-spalte reihenfolge-platz" data-titel="Reihenfolge"></td>
+        <td data-titel="Gruppe"><a href="{% url 'links:gruppe' g.pk %}">{{ g.titel }}</a></td>
+        <td data-titel="Links" class="zahl">{{ g.links.count }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
-  {% if gruppen %}
-  <h2>Gruppen</h2>
-  <ul>{% for g in gruppen %}<li><a href="{% url 'links:gruppe' g.pk %}">{{ g.titel }}</a> <span class="hinweis">(Reihenfolge {{ g.reihenfolge }})</span></li>{% endfor %}</ul>
+  </div>
+  <p class="hinweis">In dieser Reihenfolge stehen die Gruppen auf der Startseite.</p>
   {% endif %}
 </section>
 {% endblock %}

@@ -21,6 +21,11 @@ Eintrag nach vorn zu holen, musste man mehrere Einträge öffnen und Zahlen ausr
   ans Ende (`ans_ende`, `pre_save`; nicht beim Zurücklesen einer Sicherung, `raw`).
 - Zuerst angeschlossen: Fahrzeuge (Touren → Einrichten), Ticket-Kategorien, Notiz-Vorlagen,
   Adresskategorien; dazu die Stände der Fahrzeugmeldungen (Zeilentabelle nach ADR 0223).
+- Danach: Links und Linkgruppen (die Links je Gruppe als eigene Liste), Infos auf dem
+  Aufruf-Monitor, Aufgaben des Dienstplans (je Ausgabestelle und Wochentag; eine neue Aufgabe kommt
+  weiter ans Ende ihres Tages), Touren des Fahrdienstes, Zusatzfelder des Kundenstamms und
+  Kategorien der Kontoumsätze (eine Liste, Unterkategorien stehen dazwischen, wo man sie hinzieht).
+- Bewusst nicht: die Geräte im Gebäude (eigene Seite „… anordnen“, ADR 0220).
 
 ## Begründung
 

@@ -55,7 +55,7 @@ class InfoForm(forms.ModelForm):
     class Meta:
         model = AufrufInfo
         fields = ["titel", "art", "text", "datei", "adresse", "dauer", "ausgabestellen",
-                  "reihenfolge", "aktiv"]  # fmt: skip
+                  "aktiv"]  # fmt: skip
         widgets = {"ausgabestellen": forms.CheckboxSelectMultiple,
                    "text": forms.Textarea(attrs={"rows": 6})}  # fmt: skip
 
