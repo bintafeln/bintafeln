@@ -146,5 +146,6 @@ MODUL = Modul(
         "gebaeude.batterieruhe",
         "gebaeude.batteriepush",
         "gebaeude.leistungswert",
+        "gebaeude.temperaturwert",
     ),
 )

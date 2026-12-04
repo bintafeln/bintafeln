@@ -2822,6 +2822,8 @@ body.karte-gross-offen { overflow: hidden; }
 .heizkoerper--aus { --heiz: #4a7fb5; }
 .heiz-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; }
 .heiz-name { font-weight: 600; overflow-wrap: anywhere; margin-right: .3rem; }
+a.heiz-name { color: inherit; text-decoration: underline dotted; text-underline-offset: .2em; }
+a.heiz-name:hover { color: var(--akzent); }
 .heiz-marke { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--heiz); font-weight: 700; }
 .heiz-ist { font-size: 1.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .heiz-ist small { font-size: .85rem; font-weight: 600; color: var(--leise); }

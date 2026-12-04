@@ -290,6 +290,25 @@ class Leistungswert(models.Model):
         return f"{self.zeit:%d.%m.%Y %H:%M}: {self.gesamt} W"
 
 
+class Temperaturwert(models.Model):
+    """Temperatur im Raum und gewünschte Temperatur einer Heizung, wie Home Assistant sie gemeldet
+    hat – für den Verlauf beim Klick auf den Namen der Heizung. Vorübergehend: nach
+    ``temperatur.TAGE`` gelöscht."""
+
+    geraet = models.ForeignKey(Geraet, on_delete=models.CASCADE, related_name="+")
+    zeit = models.DateTimeField(db_index=True)
+    ist = models.FloatField(null=True)
+    soll = models.FloatField(null=True)
+
+    class Meta:
+        verbose_name = "Temperatur (Verlauf)"
+        verbose_name_plural = "Temperaturen (Verlauf)"
+        ordering = ["zeit"]
+
+    def __str__(self):
+        return f"{self.geraet} {self.zeit:%d.%m.%Y %H:%M}: {self.ist} °C"
+
+
 class Energietag(models.Model):
     """Verbrauch eines Tages in kWh, gesamt und je Phase (ADR 0232). Aufaddiert aus den
     Zählerständen; ``stand_*`` ist der zuletzt gemeldete Zählerstand. Springt ein Zähler zurück

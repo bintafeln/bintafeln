@@ -27,12 +27,12 @@ def _tag_name(tag: dt.date, heute: dt.date) -> str:
     return f"{WOCHENTAGE[tag.weekday()]} {tag:%d.%m.}"
 
 
-def _gewaehlter_tag(request, heute: dt.date) -> dt.date:
+def _gewaehlter_tag(request, heute: dt.date, tage: int = energie.LEISTUNG_TAGE) -> dt.date:
     try:
         tag = dt.date.fromisoformat(request.GET.get("tag", ""))
     except ValueError:
         return heute
-    return tag if heute - dt.timedelta(days=energie.LEISTUNG_TAGE - 1) <= tag <= heute else heute
+    return tag if heute - dt.timedelta(days=tage - 1) <= tag <= heute else heute
 
 
 def _legende(reihen):

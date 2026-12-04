@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titel %}{{ geraet.name }} – Temperaturverlauf{% endblock %}
+{% block inhalt %}
+<section class="karte breit energie-abschnitt" id="heizung-verlauf">
+  <div class="titel-zeile">
+    <h1>{{ geraet.name }}</h1>
+    <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'gebaeude:heizung' %}">Zurück zur Heizung</a>
+  </div>
+  <p class="hinweis">Temperatur im Raum und gewünschte Temperatur über den Tag (Mittel je {{ raster }} Minuten).
+    bintafeln merkt sich die Werte {{ tage_zahl }} Tage.</p>
+  <nav class="energie-tage" aria-label="Tag wählen">
+    {% for t in tage %}<a href="?tag={{ t.datum|date:'Y-m-d' }}" class="energie-tag{% if t.datum == tag %} aktiv{% endif %}"{% if t.datum == tag %} aria-current="true"{% endif %}>{{ t.name }}</a>{% endfor %}
+  </nav>
+  {% include "gebaeude/_energie_diagramm.html" with d=verlauf leer="Für diesen Tag ist keine Temperatur gemeldet." %}
+</section>
+{% endblock %}
