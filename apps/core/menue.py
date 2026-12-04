@@ -239,7 +239,7 @@ def menue(request) -> list[dict]:
     if "mitarbeitende.verwalten" in darf:
         angestellte = _eintrag("Angestellte", "konten:angestellte", genau=True)
         if "personal.sehen" in darf:
-            angestellte["kinder"] = [_eintrag("Verträge & Zeiten", "personal:liste", genau=True)]
+            angestellte["kinder"] = [_eintrag("Verträge & Zeiten", "personal:liste")]
         ehrenamtliche = _eintrag("Ehrenamtliche", "konten:ehrenamtliche", genau=True)
         # Die Sammel-Liste und die Detail-/Bearbeiten-Seiten liegen unter /konten/mitarbeitende/
         # (ohne eigenen Menüeintrag). Sie öffnen deshalb den Bereich über „Ehrenamtliche“.
@@ -249,7 +249,7 @@ def menue(request) -> list[dict]:
         ]
         team = [(None, ehrenamtliche), (None, angestellte)]
     elif "personal.sehen" in darf:
-        team = [(None, _eintrag("Verträge & Zeiten", "personal:liste", genau=True))]
+        team = [(None, _eintrag("Verträge & Zeiten", "personal:liste"))]
     if "mitarbeitende.geburtstage" in darf:
         team.append((None, _eintrag("Geburtstage", "konten:geburtstage", genau=True)))
     dazu("Verein/Team", team)
@@ -436,8 +436,8 @@ def menue(request) -> list[dict]:
             yield e
             yield from flach(e.get("kinder", []))
 
-    def treffer(e):
-        passt = pfad == e["url"] if e["genau"] else pfad.startswith(e["url"])
+    def treffer(e, streng=True):
+        passt = pfad == e["url"] if e["genau"] and streng else pfad.startswith(e["url"])
         lang = len(e["url"]) if passt else -1
         for a in e["auch"]:
             if pfad.startswith(a):
@@ -445,9 +445,16 @@ def menue(request) -> list[dict]:
         return lang
 
     bester = max((treffer(e) for b in bereiche for e in flach(b["eintraege"])), default=-1)
+    # Unterseiten ohne eigenen Eintrag (Seite einer Person, Stundenkonto …): dann zählt auch bei
+    # „genau“ der Adressanfang, damit der Bereich offen bleibt, in dem man gerade arbeitet.
+    streng = bester >= 0
+    if not streng:
+        bester = max((treffer(e, False) for b in bereiche for e in flach(b["eintraege"])),
+                     default=-1)  # fmt: skip
     for bereich in bereiche:
         for e in flach(bereich["eintraege"]):
-            e["aktiv"] = bester >= 0 and treffer(e) == bester
+            # ohne passenden Eintrag zählt „Start“ (/) nicht, der Anfang jeder Adresse
+            e["aktiv"] = bester >= (0 if streng else 2) and treffer(e, streng) == bester
         bereich["offen"] = any(e["aktiv"] for e in flach(bereich["eintraege"]))
         bereich["einzeln"] = len(bereich["eintraege"]) == 1
         # Unterpunkte (dritte Ebene) klappen erst auf, wenn man sie wählt
