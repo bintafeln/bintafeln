@@ -381,15 +381,15 @@ def _grad_oder_none(wert) -> Decimal | None:
 def sollwert(g) -> None:
     """Gewünschte Temperatur für die Anzeige (nach ``rueckmeldung()``): ``g.soll`` als Text
     „15.5“ und ``g.soll_stand``. Ist der jüngste Auftrag eine Temperatur, die Home Assistant noch
-    nicht bestätigt hat, steht schon der neue Wert da – „offen“ (rot); bestätigt gilt wieder der
-    gemeldete Wert – „bestaetigt“ (grün); ohne frischen Auftrag leer."""
+    nicht bestätigt hat, steht schon der neue Wert da – „offen“ (rot); sonst der gemeldete Wert,
+    also der, den Home Assistant bestätigt hat – „bestaetigt“ (grün); ohne Wert leer."""
     a = g.auftrag
     neu = a.daten.get("temperature") if a and a.dienst == "climate.set_temperature" else None
     if neu is not None and g.rueckmeldung in ("wartet", "unterwegs"):
         grad, g.soll_stand = _grad_oder_none(neu), "offen"
     else:
         grad = _grad_oder_none(g.werte.get("soll"))
-        g.soll_stand = "bestaetigt" if neu is not None else ""
+        g.soll_stand = "bestaetigt" if grad is not None else ""
     g.soll = f"{grad:.1f}" if grad is not None else None
 
 

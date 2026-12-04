@@ -187,7 +187,8 @@ def test_hilfe_bild_gebaeude_heizung(angemeldet, admin, muster):
     # Temperatur eintippen und stellen
     seite.get_by_label("Temperatur für Heizkörper Tür").fill("21.5")
     seite.get_by_role("button", name="Heizkörper Tür auf diese Temperatur stellen").click()
-    expect(seite.locator(".meldungen")).to_contain_text("Heizkörper Tür auf 21,5 °C")
+    expect(seite.locator(".heizkoerper").nth(1)).to_contain_text("Heizkörper Tür auf 21,5 °C")
+    expect(seite.locator(".meldungen")).to_have_count(0)  # keine Zeile oben, nichts springt
     # der neue Wert steht gleich da – rot, bis Home Assistant ihn bestätigt
     expect(seite.get_by_label("Temperatur für Heizkörper Tür")).to_have_value("21.5")
     expect(seite.get_by_label("Temperatur für Heizkörper Tür")).to_have_class(
