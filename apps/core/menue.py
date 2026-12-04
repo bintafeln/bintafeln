@@ -275,11 +275,15 @@ def menue(request) -> list[dict]:
         "Tafel": [
             ("einstellungen.tafel", _eintrag("Tafel und Module", "core:einstellungen", genau=True)),
             ("einstellungen.tafel", _eintrag("Rechtstexte", "core:rechtstexte")),
-            ("einstellungen.mail", _eintrag("E-Mail", "core:mail_einstellungen", genau=True)),
-            ("einstellungen.mail", _eintrag("Mail-Empfänger", "core:mail_empfaenger")),
             ("einstellungen.tafel", _eintrag("bintafeln-Verzeichnis", "core:verzeichnis")),
             *([("einstellungen.tafel", _eintrag("Gemeldete Tafeln", "core:verzeichnis_liste"))]
               if settings.VERZEICHNIS_EMPFANG else []),
+        ],
+        # Alles zu Mails steht bei der Post: „Post → Einstellungen → E-Mail“
+        "Post": [
+            ("einstellungen.mail", _eintrag("E-Mail", "core:mail_einstellungen", genau=True)),
+            ("einstellungen.mail", _eintrag("Mail-Empfänger", "core:mail_empfaenger")),
+            ("system.mails", _eintrag("Gesendete Mails", "core:mails")),
         ],
         "Kunden": [
             ("einstellungen.kundenstamm",
@@ -337,7 +341,6 @@ def menue(request) -> list[dict]:
             ("system.update", _eintrag("Update", "core:update")),
             ("system.anleitung",
              _eintrag("Betriebsanleitung und Übergabe", "core:anleitung")),
-            ("system.mails", _eintrag("Gesendete Mails", "core:mails")),
             *([(None, _eintrag("Daten importieren (CSV, Excel)", "datenimport:start"))]
               if darf & {z.recht for z in ZIELE.values()}
               else []),
