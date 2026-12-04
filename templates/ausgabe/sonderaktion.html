@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load liste %}
 {% block titel %}{{ aktion }}{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
@@ -7,7 +7,6 @@
     <h1>{{ aktion }}</h1>
     <div class="aktionsleiste">
       <a class="knopf knopf-zweitrangig" href="{% url 'ausgabe:sonderaktion_bearbeiten' aktion.pk %}">Bearbeiten</a>
-      <a class="knopf knopf-zweitrangig" href="?format=csv">CSV-Export</a>
     </div>
   </div>
   <dl class="angaben">
@@ -26,17 +25,31 @@
     </tbody>
   </table>
   {% endif %}
-  <h2>Teilnahmen</h2>
+  <h2 id="teilnahmen">Teilnahmen</h2>
+  <form method="get" class="filter" data-sofort>
+    <input type="hidden" name="sort" value="{{ sort }}">
+    <label for="stelle">Ausgabestelle</label>
+    <select name="stelle" id="stelle">
+      <option value="">alle</option>
+      {% for s in stellen %}<option value="{{ s.pk }}"{% if s == stelle %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+      {% if ohne_stelle or stelle == "ohne" %}<option value="ohne"{% if stelle == "ohne" %} selected{% endif %}>ohne Ausgabestelle</option>{% endif %}
+    </select>
+    <button type="submit" class="knopf">Anzeigen</button>
+    {% filter_zuruecksetzen "sort" %}
+  </form>
+  <div id="ergebnis">
+  {% if stelle %}<p class="hinweis">{{ gefiltert.anzahl }} von {{ gesamt.anzahl }} Haushalt{{ gesamt.anzahl|pluralize:"en" }}, {{ gefiltert.summe|default:0 }} Stück{% if stelle == "ohne" %} ohne Ausgabestelle{% else %} bei {{ stelle.name }}{% endif %}.</p>{% endif %}
   {% if teilnahmen %}
+  <p><a class="knopf knopf-zweitrangig knopf-klein" href="?{% if stelle %}stelle={% if stelle == "ohne" %}ohne{% else %}{{ stelle.pk }}{% endif %}&amp;{% endif %}sort={{ sort }}&amp;format=csv">CSV-Export</a></p>
   <div class="tabelle-rahmen">
   <table class="tabelle">
-    <thead><tr><th>Kundennummer</th><th>Auswahl</th><th>Stück</th><th>Wann</th><th>Ausgabestelle</th><th>Von</th></tr></thead>
+    <thead><tr>{% sortkopf "Kundennummer" "kundennummer" sort %}{% sortkopf "Auswahl" "auswahl" sort %}{% sortkopf "Stück" "menge" sort "zahl" %}{% sortkopf "Wann" "zeitpunkt" sort %}{% sortkopf "Ausgabestelle" "stelle" sort %}{% sortkopf "Von" "von" sort %}</tr></thead>
     <tbody>
     {% for t in teilnahmen %}
       <tr>
         <td data-titel="Kundennummer"><a href="{% url 'kunden:haushalt' t.kundennummer %}">{{ t.kundennummer }}</a></td>
         <td data-titel="Auswahl">{{ t.auswahl|default:"–" }}</td>
-        <td data-titel="Stück">{{ t.menge }}</td>
+        <td data-titel="Stück" class="zahl">{{ t.menge }}</td>
         <td data-titel="Wann">{{ t.zeitpunkt|date:"d.m.Y H:i" }}</td>
         <td data-titel="Ausgabestelle">{{ t.ausgabestelle.name|default:"–" }}</td>
         <td data-titel="Von">{{ t.eingetragen_von|default:"–" }}</td>
@@ -45,7 +58,9 @@
     </tbody>
   </table>
   </div>
+  {% elif stelle %}<p class="hinweis">Keine bei dieser Ausgabestelle.</p>
   {% else %}<p class="hinweis">Noch keine.</p>{% endif %}
+  </div>
   <form method="post" action="{% url 'ausgabe:sonderaktion_loeschen' aktion.pk %}" class="abseits"
         onsubmit="return confirm(this.dataset.frage)"
         data-frage="Sonderaktion „{{ aktion }}“ mit {{ gesamt.anzahl }} Teilnahme(n) in den Papierkorb legen?">
