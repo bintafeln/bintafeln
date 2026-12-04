@@ -107,8 +107,12 @@ def eigener_text(vorlage: str, werte: dict) -> str:
     return re.sub(r"\{(\w+)\}", lambda m: str(werte.get(m[1], m[0])), vorlage).strip()
 
 
-def bewerten(haushalt, heute: dt.date, ausgabestelle, einstellungen) -> Bewertung:
-    """Bewertet einen Haushalt für heute an der gewählten Ausgabestelle (oder None)."""
+def bewerten(
+    haushalt, heute: dt.date, ausgabestelle, einstellungen, vor_abholung=False
+) -> Bewertung:
+    """Bewertet einen Haushalt für heute an der gewählten Ausgabestelle (oder None).
+    ``vor_abholung``: so, wie die Ampel beim Kommen stand – heutige Abholungen zählen nicht
+    (für Sonderaktionen, die nach der Abholung eingetragen werden)."""
     b = Bewertung()
     eigene = getattr(einstellungen, "meldungstexte", None) or {}
 
@@ -158,7 +162,8 @@ def bewerten(haushalt, heute: dt.date, ausgabestelle, einstellungen) -> Bewertun
         datum = f"{ausweis:%d.%m.%Y}"
         melden(GELB, t("ausweis_bald", f"Ausweis läuft am {datum} ab", datum=datum))
 
-    abholungen = [a for a in haushalt.abholungen.all() if a.datum <= heute]
+    abholungen = [a for a in haushalt.abholungen.all()
+                  if a.datum < heute or (a.datum == heute and not vor_abholung)]  # fmt: skip
     heute_abgeholt = [a for a in abholungen if a.datum == heute]
     je_tag = einstellungen.max_je_tag  # 0 = beliebig oft am selben Tag
     if heute_abgeholt and je_tag and len(heute_abgeholt) >= je_tag:

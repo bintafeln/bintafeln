@@ -157,7 +157,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   (`konto.vorschlaege()`), Hinweis am Einlass über `stelle.kontext`; kommende als PDF zum Ausdrucken
   mit Link auf der Startseite: `apps/ausgabe/schliesszeiten.py` (`kommende()`, `pdf()`);
   Sonderaktionen: Regeln in `apps/ausgabe/sonderaktionen.py`, `Teilnahme` an der Kundennummer,
-  ADR 0032; aktuelle Ausgabestelle nur über `apps/ausgabe/stelle.py` (`aktuelle()`, Auswahl oben
+  ADR 0032; nur mit gültigem Ausweis und ohne rote Ampel (`sonderaktionen.ausgeschlossen()`, in
+  `fuer_haushalt()` und `eintragen()`; Ampel über `ampel.bewerten(…, vor_abholung=True)`, ADR 0235); aktuelle Ausgabestelle nur über `apps/ausgabe/stelle.py` (`aktuelle()`, Auswahl oben
   im Menü, `Benutzer.gewaehlte_stelle`, Fortschritt in der Kopfzeile, ADR 0067); wer an einem
   Tag dran ist (auch Sonderausgaben) nur über `apps/ausgabe/ausgabetag.py` (ADR 0072).
   Merkmale (Ja/Nein-Zusatzfelder am Einlass und auf dem Ausweis) in `apps/kunden/merkmale.py`,

@@ -9,7 +9,7 @@ from django.utils import timezone
 from apps.ausgabe import sonderaktionen
 from apps.ausgabe.models import Sonderaktion, SonderaktionAuswahl, Teilnahme
 from apps.konten import rollen
-from apps.kunden.models import Haushalt, KundenEinstellungen, Person
+from apps.kunden.models import Haushalt, KundenEinstellungen, Kundengruppe, Person
 
 pytestmark = pytest.mark.django_db
 
@@ -19,7 +19,10 @@ HEUTE = dt.date(2026, 12, 10)
 
 @pytest.fixture
 def h():
-    h = Haushalt.objects.create(kundennummer="4711")
+    # Gültiger Ausweis und jeden Tag dran: Ampel nicht rot (ADR 0235)
+    g = Kundengruppe.objects.create(name="Jeden Tag", wochentage="Mo Di Mi Do Fr Sa So")
+    h = Haushalt.objects.create(kundennummer="4711", ausweis_gueltig_bis=dt.date(2099, 12, 31),
+                                kundengruppe=g)  # fmt: skip
     Person.objects.create(haushalt=h, ist_hauptperson=True, vorname="Erika", nachname="Probe",
                           geburtsdatum=dt.date(1980, 1, 1))  # fmt: skip
     Person.objects.create(haushalt=h, vorname="Mia", nachname="Probe",
