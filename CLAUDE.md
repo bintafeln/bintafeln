@@ -949,6 +949,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `vorschau()` – stellt nur zum Schein aus und rollt zurück, `senden()`, `drucken()`), Ansichten in
   `views_versand.py`; Dankesbrief aus der Vorlage mit `Vorlage.verwendung = SPENDENDANK`; Versand
   vermerkt an der Bestätigung (`versandt_*`).
+  Fehlerhafte Bestätigung löschen nur über `bestaetigung.loeschen()` (Papierkorb, Spenden wieder offen,
+  Nummer nicht neu vergeben; ADR 0237) – verschickte besser `stornieren()`.
   Import in `apps/spenden/importieren.py` (ADR 0055, `belegnummer` gegen Dubletten),
   Dankesbriefe und hochgeladene Belege in `apps/spenden/dank.py` (ADR 0056; PDFs zusammenfügen
   mit `pypdf`, Mail-Anhänge über `mail.senden(..., anhaenge=…)`).

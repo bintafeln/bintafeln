@@ -25,6 +25,11 @@ urlpatterns = [
     path("bestaetigungen/pdf/", views.pdf, name="pdf"),
     path("bestaetigungen/<int:nummer>/stornieren/", views.stornieren, name="stornieren"),
     path(
+        "bestaetigungen/<int:nummer>/loeschen/",
+        views.bestaetigung_loeschen,
+        name="bestaetigung_loeschen",
+    ),
+    path(
         "bestaetigungen/<int:nummer>/unterschreiben/",
         views.neu_unterschreiben,
         name="neu_unterschreiben",

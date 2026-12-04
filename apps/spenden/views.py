@@ -673,6 +673,25 @@ def stornieren(request, nummer):
 
 @require_POST
 @rollen.recht_erforderlich("spenden.bestaetigen")
+def bestaetigung_loeschen(request, nummer):
+    """Eine fehlerhaft ausgestellte Bestätigung in den Papierkorb; ihre Spenden sind danach wieder
+    offen. Zurück auf die Seite der Spende, von der aus gelöscht wurde, sonst zur Liste."""
+    b = get_object_or_404(Zuwendungsbestaetigung, nummer=nummer)
+    jahr = b.ausgestellt_am.year
+    bst.loeschen(b, request.user)
+    messages.success(
+        request,
+        f"Zuwendungsbestätigung Nr. {nummer} in den Papierkorb gelegt. "
+        "Die Spenden sind wieder offen und lassen sich neu bestätigen.",
+    )
+    spende = request.POST.get("spende", "")
+    if spende.isdigit() and Spende.objects.filter(pk=spende).exists():
+        return redirect("spenden:bearbeiten", pk=int(spende))
+    return redirect(f"{reverse('spenden:bestaetigungen')}?jahr={jahr}")
+
+
+@require_POST
+@rollen.recht_erforderlich("spenden.bestaetigen")
 def neu_unterschreiben(request, nummer):
     """Dieselbe Bestätigung mit der eigenen Unterschrift neu ausfertigen."""
     b = get_object_or_404(Zuwendungsbestaetigung, nummer=nummer)

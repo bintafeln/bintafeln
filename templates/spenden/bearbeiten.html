@@ -37,6 +37,13 @@
 
   {% if gesperrt %}
   <p class="meldung warnung" id="spende-bestaetigt">Diese Spende ist mit <strong>Zuwendungsbestätigung Nr. {{ s.bestaetigung.nummer }}</strong> bestätigt. Was auf der Bestätigung steht, lässt sich deshalb nicht mehr ändern – dazu die Bestätigung zuerst stornieren (Finanzen → Spenden → Zuwendungsbestätigungen). Die Anmerkung können Sie weiter ändern.</p>
+  {% if "spenden.bestaetigen" in rechte %}
+  <form method="post" action="{% url 'spenden:bestaetigung_loeschen' s.bestaetigung.nummer %}" class="spende-bestaetigung-loeschen" onsubmit="return confirm('Zuwendungsbestätigung Nr. {{ s.bestaetigung.nummer }} löschen? Sie kommt in den Papierkorb; {% if s.bestaetigung.art == 'sammel' %}alle Spenden darauf sind{% else %}die Spende ist{% endif %} danach wieder offen und lässt sich ändern und neu bestätigen. Die Nummer wird nicht neu vergeben.')">
+    {% csrf_token %}<input type="hidden" name="spende" value="{{ s.pk }}">
+    <button type="submit" class="knopf knopf-zweitrangig knopf-klein gefahr">Fehlerhafte Bestätigung löschen</button>
+    <span class="leise">Schon beim Spender angekommen? Dann besser stornieren (Finanzen → Spenden → Zuwendungsbestätigungen).</span>
+  </form>
+  {% endif %}
   {% endif %}
 
   <div class="spende-raster{% if s.pk %} mit-leiste{% endif %}">
