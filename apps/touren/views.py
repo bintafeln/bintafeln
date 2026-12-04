@@ -32,8 +32,20 @@ def _darf_uebertragen(benutzer) -> bool:
         benutzer, "adressen.bearbeiten")  # fmt: skip
 
 
+OHNE_KETTE = "-"  # Filterwert für Stationen ohne Kette
+
+
+def ketten() -> list[str]:
+    """Alle vorkommenden Ketten für den Filter, ohne Unterschied der Schreibweise (Aldi = ALDI)."""
+    gesehen = {}
+    for name in Station.objects.exclude(kette="").values_list("kette", flat=True):
+        gesehen.setdefault(name.strip().casefold(), name.strip())
+    return sorted(gesehen.values(), key=str.casefold)
+
+
 def _gefiltert(request):
     f = {"art": request.GET.get("art", ""), "stand": request.GET.get("stand", "aktiv"),
+         "kette": request.GET.get("kette", "").strip(),
          "q": request.GET.get("q", "").strip()}  # fmt: skip
     stationen = Station.objects.select_related("adresse")
     if f["stand"] == "aktiv":
@@ -42,6 +54,10 @@ def _gefiltert(request):
         stationen = stationen.filter(aktiv=False)
     if f["art"] in Station.Art.values:
         stationen = stationen.filter(art=f["art"])
+    if f["kette"] == OHNE_KETTE:
+        stationen = stationen.filter(kette="")
+    elif f["kette"]:
+        stationen = stationen.filter(kette__iexact=f["kette"])
     if f["q"]:
         q = f["q"]
         stationen = stationen.filter(
@@ -60,7 +76,7 @@ def _gefiltert(request):
 @never_cache
 @sehen
 def stationen(request):
-    umleiten = listen.filter_merken(request, "touren_stationen", ["art", "stand", "q"])
+    umleiten = listen.filter_merken(request, "touren_stationen", ["art", "stand", "kette", "q"])
     if umleiten is not None:
         return umleiten
     from apps.touren import ausgabestellen
@@ -80,6 +96,7 @@ def stationen(request):
         return antwort
     return render(request, "touren/stationen.html", {
         "stationen": liste, "filter": f, "arten": Station.Art.choices, "staende": STAND,
+        "ketten": ketten(), "ohne_kette": OHNE_KETTE,
         "darf_bearbeiten": rollen.hat_recht(request.user, "touren.stationen_bearbeiten"),
         "darf_uebertragen": _darf_uebertragen(request.user),
         "ohne_adressbuch": Station.objects.filter(aktiv=True, adresse__isnull=True).count(),
