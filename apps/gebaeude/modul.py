@@ -19,6 +19,7 @@ def menue(eintrag):
             ("gebaeude.sehen", eintrag("Heizung", "gebaeude:heizung")),
             ("gebaeude.sehen", eintrag("Fenster und Türen", "gebaeude:fenster")),
             ("gebaeude.fenster", eintrag("Fenster und Türen", "gebaeude:fenster")),
+            ("gebaeude.sehen", eintrag("Monitore und Schalter", "gebaeude:schalter")),
             ("gebaeude.sehen", eintrag("Batterien", "gebaeude:batterien")),
         ]),
         ("Einstellungen/Gebäude", [

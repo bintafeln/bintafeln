@@ -85,6 +85,7 @@ class Abschnitt(models.Model):
         BATTERIEN = "batterien", "Batterien"
         FENSTER = "fenster", "Fenster und Türen"
         HEIZUNG = "heizung", "Heizung"
+        SCHALTER = "schalter", "Monitore und Schalter"
 
     class Art(models.TextChoices):
         UEBERSCHRIFT = "ueberschrift", "Überschrift"
@@ -140,11 +141,19 @@ class Geraet(models.Model):
 
     class Schalterseite(models.TextChoices):
         HEIZUNG = "heizung", "Heizung"
+        SCHALTER = "schalter", "Monitore und Schalter"
 
     schalterseite = models.CharField(
         "Auch auf Seite", max_length=10, blank=True, choices=Schalterseite.choices,
         help_text="Nur für Schalter: zusätzlich auf dieser Seite, z. B. eine Komfortschaltung "
         "auf „Heizung“. Heizungen stehen dort ohnehin.",
+    )  # fmt: skip
+    # Monitor, der neben dem Schalter als kleine Vorschau erscheint (ADR 0230): Kennung eines
+    # ``Bildschirm`` aus einem Modul, z. B. "aufruf:3"
+    bildschirm = models.CharField(
+        "Vorschau", max_length=40, blank=True,
+        help_text="Nur auf „Monitore und Schalter“: Welcher Monitor neben dem Schalter als kleines "
+        "Bild erscheint.",
     )  # fmt: skip
     # Gruppe auf der Seite (ADR 0220); ohne steht das Gerät unter „Weitere“
     abschnitt = models.ForeignKey(Abschnitt, null=True, blank=True, on_delete=models.SET_NULL,

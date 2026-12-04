@@ -2827,6 +2827,33 @@ body.karte-gross-offen { overflow: hidden; }
 .rueckmeldung { margin: 0; font-size: .8rem; }
 .rueckmeldung--warten { color: #9a5b00; }
 .rueckmeldung--ok { color: #2f8f4e; }
+/* Monitore und Schalter (ADR 0230): Schalter links, daneben der echte Monitor als kleines Bild.
+   Der Monitor wird in voller Größe (1920 × 1080) geladen und verkleinert; das Gehäuse bleibt in
+   beiden Darstellungen dunkel wie ein echtes Gerät. */
+.monitor-karten { list-style: none; margin: 0 0 .8rem; padding: 0; display: grid; gap: .8rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 31rem), 1fr)); }
+.monitor-karte { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.2rem; }
+.monitor-karte-schalter { display: flex; flex-direction: column; align-items: flex-start; gap: .45rem; min-width: 8rem; flex: 1 1 8rem; }
+.mini-monitor { --mm-mass: .16; margin: 0; display: flex; flex-direction: column; align-items: center; flex: 0 0 auto; }
+.mini-monitor-gehaeuse { position: relative; padding: .45rem .45rem .75rem; border-radius: .55rem;
+  background: linear-gradient(160deg, #3a3e44, #15171a); box-shadow: 0 6px 14px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.12); }
+.mini-monitor-bild { position: relative; overflow: hidden; border-radius: .15rem; background: #000;
+  width: calc(1920px * var(--mm-mass)); height: calc(1080px * var(--mm-mass)); }
+.mini-monitor-bild iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0;
+  transform: scale(var(--mm-mass)); transform-origin: 0 0; pointer-events: none; background: #fff; }
+.mini-monitor-dunkel { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 30% 25%, #26292d, #050506 70%); color: #5d6268; font-size: .8rem;
+  letter-spacing: .2em; text-transform: uppercase; }
+.mini-monitor--aus .mini-monitor-dunkel { display: flex; }
+.mini-monitor-led { position: absolute; right: .7rem; bottom: .27rem; width: .32rem; height: .32rem; border-radius: 50%;
+  background: #6b6f74; }
+.mini-monitor--an .mini-monitor-led { background: #4cd17a; box-shadow: 0 0 .35rem #4cd17a; }
+.mini-monitor--aus .mini-monitor-led { background: #d9822b; }
+.mini-monitor-fuss { width: 3.2rem; height: .9rem; background: linear-gradient(#2a2d31, #1a1c1f);
+  clip-path: polygon(28% 0, 72% 0, 100% 100%, 0 100%); }
+.mini-monitor figcaption { margin-top: .35rem; font-size: .78rem; color: var(--leise); text-align: center; }
+.mini-monitor-gesperrt { max-width: 16rem; margin: 0; }
+@media (max-width: 30rem) { .mini-monitor { --mm-mass: .13; } }
 /* Seiten des Moduls Gebäude in Abschnitten (ADR 0220): Überschriften über die ganze Breite,
    Gruppen schmal (ein Drittel), halb oder ganz; am Handy alles untereinander */
 .abschnitte { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .2rem 1rem;

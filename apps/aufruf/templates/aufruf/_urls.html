@@ -3,5 +3,6 @@
 <script>
     const URLS = JSON.parse(document.getElementById('aufruf-urls').textContent);
     const CSRF = "{{ csrf_token }}";
+    const VORSCHAU = {% if vorschau %}true{% else %}false{% endif %};
     const ANZAHL = {{ anzahl|default:3 }};
 </script>
