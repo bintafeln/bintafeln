@@ -134,6 +134,16 @@ def grafik_loeschen(request, pk):
 
 @require_POST
 @rollen.recht_erforderlich("serienbriefe.erstellen")
+def vorlage_duplizieren(request, pk):
+    neu = get_object_or_404(Vorlage, pk=pk).duplizieren()
+    messages.success(
+        request, f"Kopie „{neu.name}“ angelegt – jetzt nach Wunsch umbenennen und ändern."
+    )
+    return redirect("serienbriefe:vorlage", neu.pk)
+
+
+@require_POST
+@rollen.recht_erforderlich("serienbriefe.erstellen")
 def vorlage_loeschen(request, pk):
     v = get_object_or_404(Vorlage, pk=pk)
     papierkorb.loeschen(request.user, "Serienbrief-Vorlage", v.name, v,

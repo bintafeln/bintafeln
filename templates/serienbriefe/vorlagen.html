@@ -9,7 +9,8 @@
   </div>
   <ul>
   {% for v in vorlagen %}<li><a href="{% url 'serienbriefe:vorlage' v.pk %}">{{ v.name }}</a> – {{ v.betreff }}{% if v.verwendung %} <span class="marke-ok">{{ v.get_verwendung_display }}</span>{% endif %}
-    · <a href="{% url 'serienbriefe:erstellen' %}?vorlage={{ v.pk }}">verwenden</a></li>
+    · <a href="{% url 'serienbriefe:erstellen' %}?vorlage={{ v.pk }}">verwenden</a>
+    · <form method="post" action="{% url 'serienbriefe:vorlage_duplizieren' v.pk %}" class="inline">{% csrf_token %}<button type="submit" class="link-knopf" title="Kopie dieser Vorlage als Grundlage für eine neue">duplizieren</button></form></li>
   {% empty %}<li>Noch keine Vorlagen.</li>{% endfor %}
   </ul>
 </section>
