@@ -32,3 +32,12 @@ Die Seite nutzt die vorhandenen Aufträge und Prüfungen; neu ist nur eine Aktio
 begrenzt ist. Die Rückmeldung leitet sich aus vorhandenen Zeitpunkten ab, ohne neue Felder.
 Eine Auswahl je Gerät statt einer neuen Art hält die Komfortschaltung ein gewöhnlicher Schalter, den
 man auch auf der Übersicht findet.
+
+## Nachtrag: eingestellter Wert sofort sichtbar
+
+Wer eine Temperatur stellt, sah bis zur Bestätigung durch Home Assistant weiter den alten Wert im
+Feld und bei „gewünscht“ – als hätte das Stellen nicht gewirkt. Jetzt zeigt `ablauf.sollwert()` den
+Wert des jüngsten Temperatur-Auftrags, solange er wartet oder unterwegs ist, in Rot; ist er
+bestätigt, gilt wieder der gemeldete Wert, in Grün. Ohne frischen Auftrag bleibt die Anzeige wie
+bisher. Dafür braucht es keine neuen Felder – die Rückmeldung leitet sich wie zuvor aus den
+Zeitpunkten ab.

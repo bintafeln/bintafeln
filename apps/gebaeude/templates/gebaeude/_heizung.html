@@ -19,9 +19,9 @@
     </div>
     <div class="heiz-werte">
       <span class="heiz-ist" title="Temperatur im Raum">{% if g.werte.ist %}{{ g.werte.ist|floatformat:1 }}<small> °C</small>{% else %}–{% endif %}</span>
-      <span class="heiz-soll">gewünscht<br><strong>{% if g.werte.soll %}{{ g.werte.soll|floatformat:1 }} °C{% else %}–{% endif %}</strong></span>
+      <span class="heiz-soll{% if g.soll_stand %} heiz-soll--{{ g.soll_stand }}{% endif %}"{% if g.soll_stand == "offen" %} title="Noch nicht von Home Assistant bestätigt"{% elif g.soll_stand %} title="Von Home Assistant bestätigt"{% endif %}>gewünscht<br><strong>{% if g.soll %}{{ g.soll|floatformat:1 }} °C{% else %}–{% endif %}</strong></span>
     </div>
-    <div class="heiz-skala" role="img" aria-label="{% if g.werte.ist %}im Raum {{ g.werte.ist|floatformat:1 }} °C{% endif %}{% if g.werte.soll %}, gewünscht {{ g.werte.soll|floatformat:1 }} °C{% endif %}">
+    <div class="heiz-skala" role="img" aria-label="{% if g.werte.ist %}im Raum {{ g.werte.ist|floatformat:1 }} °C{% endif %}{% if g.soll %}, gewünscht {{ g.soll|floatformat:1 }} °C{% if g.soll_stand == "offen" %} (noch nicht bestätigt){% endif %}{% endif %}">
       {% if g.ist_prozent is not None %}<span class="heiz-skala-ist" style="width: {{ g.ist_prozent }}%"></span>{% endif %}
       {% if g.soll_prozent is not None %}<span class="heiz-skala-soll" style="left: {{ g.soll_prozent }}%"></span>{% endif %}
     </div>
@@ -31,14 +31,14 @@
       <input type="hidden" name="seite" value="heizung">
       <button type="submit" name="aktion" value="kaelter" class="knopf knopf-zweitrangig heiz-pfeil" aria-label="{{ g.name }} kälter" title="0,5 °C kälter">−</button>
       <label class="unsichtbar" for="grad-{{ g.pk }}">Temperatur für {{ g.name }}</label>
-      <input type="number" id="grad-{{ g.pk }}" name="grad" min="{{ von }}" max="{{ bis }}" step="0.5" inputmode="decimal" value="{% if g.werte.soll %}{{ g.werte.soll }}{% endif %}" class="heiz-grad">
+      <input type="number" id="grad-{{ g.pk }}" name="grad" min="{{ von }}" max="{{ bis }}" step="0.5" inputmode="decimal" value="{% if g.soll %}{{ g.soll }}{% endif %}" class="heiz-grad{% if g.soll_stand %} heiz-grad--{{ g.soll_stand }}{% endif %}">
       <button type="submit" name="aktion" value="waermer" class="knopf knopf-zweitrangig heiz-pfeil" aria-label="{{ g.name }} wärmer" title="0,5 °C wärmer">+</button>
       <button type="submit" name="aktion" value="setzen" class="knopf heiz-setzen" aria-label="{{ g.name }} auf diese Temperatur stellen">Stellen</button>
     </form>
     {% if vorgaben %}<div class="heiz-vorgaben">{% for v in vorgaben %}
       <form method="post" action="{% url 'gebaeude:schalten' g.pk %}" class="inline">{% csrf_token %}
         <input type="hidden" name="seite" value="heizung"><input type="hidden" name="aktion" value="setzen"><input type="hidden" name="grad" value="{{ v.wert }}">
-        <button type="submit" class="knopf knopf-klein knopf-zweitrangig{% if g.werte.soll and g.werte.soll == v.wert %} gewaehlt{% endif %}" aria-label="{{ g.name }}: {{ v.name }} ({{ v.text }} °C)">{{ v.name }} <small>{{ v.text }}°</small></button>
+        <button type="submit" class="knopf knopf-klein knopf-zweitrangig{% if g.soll and g.soll == v.wert %} gewaehlt{% endif %}" aria-label="{{ g.name }}: {{ v.name }} ({{ v.text }} °C)">{{ v.name }} <small>{{ v.text }}°</small></button>
       </form>{% endfor %}</div>{% endif %}
     <form method="post" action="{% url 'gebaeude:schalten' g.pk %}" class="heiz-anaus">{% csrf_token %}
       <input type="hidden" name="seite" value="heizung">
