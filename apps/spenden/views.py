@@ -305,6 +305,82 @@ def anmerkung(request, pk):
     return redirect(reverse("spenden:bearbeiten", args=[s.pk]) + "#anmerkung")
 
 
+def _bescheinigung(s: Spende) -> dict:
+    """Der Stand der Zuwendungsbestätigung für die Kopfzeile der Spende: kurzer Text, Farbe,
+    Erklärung (als Tooltip) und die Knöpfe zum Vermerk „schon verschickt“ (``versand_vermerk``)."""
+    if s.bestaetigt:
+        return {"text": f"bestätigt, Nr. {s.bestaetigung.nummer}", "marke": "marke-ok",
+                "erklaerung": "bintafeln hat die Zuwendungsbestätigung ausgestellt.",
+                "link": reverse("spenden:bestaetigungen")}  # fmt: skip
+    if s.fremdbeleg:
+        von_hand = " (von Hand gesetzt)" if s.fremdbeleg_von_hand else ""
+        knoepfe = (
+            [
+                (
+                    "auto",
+                    "Wieder nach dem Einlesen richten",
+                    "Der Vermerk folgt dann wieder dem nächsten Finanzexport.",
+                )
+            ]
+            if von_hand
+            else []
+        )
+        if s.fremdbeleg == Spende.Fremdbeleg.VERSENDET:
+            return {
+                "text": f"in WISO MeinVerein verschickt{von_hand}",
+                "marke": "marke-ok",
+                "erklaerung": "bintafeln stellt dafür keine eigene Bestätigung aus.",
+                "knoepfe": [
+                    (
+                        "offen",
+                        "Stimmt nicht: noch nicht verschickt",
+                        "Dann stellt bintafeln die Bestätigung aus.",
+                    ),
+                    *knoepfe,
+                ],
+            }
+        return {
+            "text": f"in WISO MeinVerein noch nicht verschickt{von_hand}",
+            "marke": "marke-warnung",
+            "erklaerung": "bintafeln stellt die Bestätigung aus.",
+            "knoepfe": [
+                (
+                    "versendet",
+                    "Doch schon verschickt",
+                    "Dann stellt bintafeln keine Bestätigung aus.",
+                ),
+                *knoepfe,
+            ],
+        }
+    if s.art != Spende.Art.GELD:
+        if s.betrag is None:
+            return {"text": "ohne Wert keine Bestätigung", "marke": "marke-neutral",
+                    "erklaerung": "Für eine Zuwendungsbestätigung braucht die Sachspende einen "
+                    "Wert."}  # fmt: skip
+        return {"text": "noch nicht bestätigt", "marke": "marke-warnung",
+                "erklaerung": "Bestätigt wird unter Finanzen → Spenden → "
+                "Zuwendungsbestätigungen."}  # fmt: skip
+    if s.verschickt_von_hand:
+        return {"text": "schon verschickt (von Hand vermerkt)", "marke": "marke-ok",
+                "erklaerung": "bintafeln stellt keine Bestätigung aus und schreibt keinen "
+                "Dankesbrief.",
+                "knoepfe": [("offen", "Doch noch nicht verschickt",
+                             "Dann stellt bintafeln die Bestätigung aus.")]}  # fmt: skip
+    return {
+        "text": "noch nicht verschickt",
+        "marke": "marke-warnung",
+        "erklaerung": "bintafeln stellt die Bestätigung aus. Hat der Spender sie schon auf "
+        "anderem Weg bekommen (z. B. von Hand ausgestellt), das hier vermerken.",
+        "knoepfe": [
+            (
+                "versendet",
+                "Schon verschickt",
+                "Die Bescheinigung ist auf anderem Weg ausgestellt und verschickt.",
+            )
+        ],
+    }
+
+
 def _spender(request, s: Spende) -> dict:
     """Der Spender auf der Seite der Spende: seine Angaben für die Zuwendungsbestätigung (ändern
     mit dem Recht aufs Adressbuch) und Abschnitte der Module (z. B. der Kontoumsatz dazu)."""
@@ -315,6 +391,7 @@ def _spender(request, s: Spende) -> dict:
         return {}
     darf = rollen.hat_recht(request.user, "adressen.bearbeiten")
     return {
+        "bescheinigung": _bescheinigung(s),
         "spender": s.adresse if rollen.hat_recht(request.user, "adressen.sehen") else None,
         "spender_form": SpenderAdresseForm(instance=s.adresse) if darf else None,
         "modul_abschnitte": module.spende_seite(request, s),

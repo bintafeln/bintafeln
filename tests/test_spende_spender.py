@@ -38,7 +38,7 @@ def _daten(**mehr):
 def test_spender_auf_der_seite_der_spende_aendern(admin_client, spende):
     seite = reverse("spenden:bearbeiten", args=[spende.pk])
     html = admin_client.get(seite).content.decode()
-    assert "Spender: Erika Beispiel" in html and 'name="strasse"' in html
+    assert "Erika Beispiel" in html and "spende-spender" in html and 'name="strasse"' in html
     assert 'name="email"' in html and 'name="anrede"' in html
     assert 'name="organisation"' not in html
     antwort = admin_client.post(reverse("spenden:spender_adresse", args=[spende.pk]), _daten())
@@ -80,7 +80,7 @@ def test_rechte(client, benutzer_mit_rolle, anmelden, recht_geben, recht_nehmen,
     assert client.post(senden, _daten()).status_code == 403
     recht_geben(rollen.BUERO, "adressen.sehen")  # sehen ja, ändern nein
     html = client.get(seite).content.decode()
-    assert "Spender: Erika Beispiel" in html and 'name="strasse"' not in html
+    assert "Erika Beispiel" in html and "spende-spender" in html and 'name="strasse"' not in html
     assert client.post(senden, _daten()).status_code == 403
     assert Adresse.objects.get().strasse == ""
 

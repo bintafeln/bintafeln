@@ -1,0 +1,32 @@
+{# Die Felder einer Spende: Grundangaben, dann nur die der gewählten Art (Geld oder Sache) #}
+{% if form.non_field_errors %}
+  <div class="fehler" role="alert">{% for fehler in form.non_field_errors %}<p>{{ fehler }}</p>{% endfor %}</div>
+{% endif %}
+{% for feld in form.hidden_fields %}{{ feld }}{% endfor %}
+<fieldset class="spende-art ohne-rahmen">
+  <legend class="unsichtbar">Art der Spende</legend>
+  {% for wahl in form.art %}<label class="spende-art-wahl">{{ wahl.tag }} {{ wahl.choice_label }}</label>{% endfor %}
+  {% for fehler in form.art.errors %}<small class="fehler">{{ fehler }}</small>{% endfor %}
+</fieldset>
+<div class="spende-felder">
+  {% include "spenden/_feld.html" with feld=form.adresse breit=True %}
+  {% include "spenden/_feld.html" with feld=form.datum %}
+  {% include "spenden/_feld.html" with feld=form.betrag %}
+  <div class="spende-teil feld-breit" data-zeigen-bei="art=geld">
+    {% include "spenden/_feld.html" with feld=form.zahlungsweg %}
+    <div class="spende-haken">
+      {% include "spenden/_feld.html" with feld=form.mitgliedsbeitrag %}
+      {% include "spenden/_feld.html" with feld=form.verzicht_aufwand %}
+    </div>
+  </div>
+  <div class="spende-teil feld-breit" data-zeigen-bei="art=sach">
+    {% include "spenden/_feld.html" with feld=form.beschreibung breit=True %}
+    {% include "spenden/_feld.html" with feld=form.menge %}
+    {% include "spenden/_feld.html" with feld=form.einheit %}
+    {% include "spenden/_feld.html" with feld=form.herkunft %}
+    <div class="spende-haken">{% include "spenden/_feld.html" with feld=form.unterlagen %}</div>
+  </div>
+  {% include "spenden/_feld.html" with feld=form.zweck %}
+  {% include "spenden/_feld.html" with feld=form.belegnummer %}
+  {% include "spenden/_feld.html" with feld=form.anmerkung breit=True %}
+</div>

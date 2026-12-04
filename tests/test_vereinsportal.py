@@ -449,7 +449,8 @@ def test_vermerk_von_hand_an_der_spende(export, admin_client):
     spende = Spende.objects.get(belegnummer="2")
     Spende.objects.filter(pk=spende.pk).update(fremdbeleg=V)
     seite = admin_client.get(reverse("spenden:bearbeiten", args=[spende.pk])).content.decode()
-    assert "dort schon verschickt" in seite and "Stimmt nicht: noch nicht verschickt" in seite
+    assert "in WISO MeinVerein verschickt" in seite
+    assert "Stimmt nicht: noch nicht verschickt" in seite
     ziel = reverse("spenden:versand_vermerk", args=[spende.pk])
     assert admin_client.post(ziel, {"vermerk": "offen"}).status_code == 302
     spende.refresh_from_db()
