@@ -191,6 +191,17 @@ def stornieren(b: Zuwendungsbestaetigung, von: str) -> None:
     b.save(update_fields=["storniert_am", "storniert_von"])
 
 
+def loeschen(b: Zuwendungsbestaetigung, benutzer):
+    """Eine fehlerhaft ausgestellte Bestätigung in den Papierkorb (samt Ausfertigungen). Ihre
+    Spenden gelten danach als nicht bestätigt; die Nummer wird nicht neu vergeben. Aus dem
+    Papierkorb zurückgeholt, hängen die Spenden wieder an ihr – außer sie sind inzwischen neu
+    bestätigt."""
+    from apps.core import papierkorb
+
+    return papierkorb.loeschen(benutzer, "Zuwendungsbestätigung", f"{b} – {b.adresse}", b,
+                               recht="spenden.bestaetigen")  # fmt: skip
+
+
 # --- PDF ---------------------------------------------------------------------------------------
 
 

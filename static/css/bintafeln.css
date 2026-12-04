@@ -3235,3 +3235,6 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
 .versand-mail { display: block; width: min(100%, 44rem); height: 26rem; background: #fff; border: 1px solid var(--rand); border-radius: var(--radius); }
 .versand-ergebnis { font-size: 1.1rem; }
 .spende-verschicken { align-items: center; }
+/* Fehlerhafte Zuwendungsbestätigung löschen */
+.link-knopf.gefahr, .spende-bestaetigung-loeschen .gefahr { color: var(--fehler); }
+.spende-bestaetigung-loeschen { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin: -.5rem 0 1rem; font-size: .9rem; }
