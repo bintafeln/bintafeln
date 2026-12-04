@@ -33,7 +33,8 @@ def geraete():
                                  zustand="heat", werte={"ist": "19.5", "soll": "20.0"})  # fmt: skip
     komfort = Geraet.objects.create(kennung="input_boolean.komfort", name="Komfort Büro",
                                     art=Geraet.Art.LICHT, anzeigen=True, schaltbar=True,
-                                    zur_heizung=True, zustand="off", raum="Büro")  # fmt: skip
+                                    schalterseite="heizung", zustand="off",
+                                    raum="Büro")  # fmt: skip
     Geraet.objects.create(kennung="light.flur", name="Licht Flur", art=Geraet.Art.LICHT,
                           anzeigen=True, schaltbar=True, zustand="on")  # fmt: skip
     return heiz, komfort
@@ -104,11 +105,11 @@ def test_einrichten_vorgaben_speichern(admin_client):
     assert seite.status_code == 200 and "Erlaubt sind" in seite.content.decode()
 
 
-def test_zur_heizung_nur_fuer_schalter():
+def test_schalterseite_nur_fuer_schalter():
     g = Geraet.objects.create(kennung="sensor.x", name="X")
-    daten = {"name": "X", "art": "strom", "raum": "", "reihenfolge": 0, "zur_heizung": "on"}
+    daten = {"name": "X", "art": "strom", "raum": "", "reihenfolge": 0, "schalterseite": "heizung"}
     form = GeraetForm(daten, instance=g)
-    assert not form.is_valid() and "zur_heizung" in form.errors
+    assert not form.is_valid() and "schalterseite" in form.errors
     assert GeraetForm({**daten, "art": "licht"}, instance=g).is_valid()
 
 

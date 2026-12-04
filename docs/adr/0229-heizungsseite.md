@@ -17,7 +17,8 @@ wirklich geschaltet hat.
   Home Assistant ändert sich dafür nicht.
 - Vorgaben als Text in `GebaeudeEinstellungen.heizung_vorgaben` („Nacht 16; Normal 20; Warm 22“),
   gelesen über `vorgaben_lesen()`; höchstens acht.
-- Schalter kommen mit `Geraet.zur_heizung` (nur Art „Licht oder Schalter“) auf die Seite – keine
+- Schalter kommen mit `Geraet.schalterseite` („Auch auf Seite“, nur Art „Licht oder Schalter“) auf
+  die Seite – auswählbar, damit spätere Seiten dieselbe Spalte nutzen; keine
   festen Namen oder Kennungen im Code. Helfer-Schalter (`input_boolean`) werden als Schalter
   erkannt und dürfen an/aus geschaltet werden; dafür steht `input_boolean` in `ablauf.DIENSTE`
   (die Tafeln laden die Konfiguration einmal neu herunter).
@@ -29,5 +30,5 @@ wirklich geschaltet hat.
 
 Die Seite nutzt die vorhandenen Aufträge und Prüfungen; neu ist nur eine Aktion, deren Wert eng
 begrenzt ist. Die Rückmeldung leitet sich aus vorhandenen Zeitpunkten ab, ohne neue Felder.
-Ein Haken je Gerät statt einer neuen Art hält die Komfortschaltung ein gewöhnlicher Schalter, den
+Eine Auswahl je Gerät statt einer neuen Art hält die Komfortschaltung ein gewöhnlicher Schalter, den
 man auch auf der Übersicht findet.

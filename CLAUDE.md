@@ -693,7 +693,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   ab 70 %, sonst „unbekannt“); auf der Übersicht stehen Batterien nicht.
   Seite „Fenster und Türen“ (ADR 0228): Bilder über `ablauf.fenster()`/`fenster_stand()`, Tür oder
   Fenster aus `Geraet.werte["klasse"]` (von `melden()` abgelegt); Recht `gebaeude.fenster` oder `sehen`.
-  Seite „Heizung“ (ADR 0229): `ablauf.heizung()` – alle Heizungen und Schalter mit `Geraet.zur_heizung`;
+  Seite „Heizung“ (ADR 0229): `ablauf.heizung()` – alle Heizungen und Schalter mit `Geraet.schalterseite`;
   Temperatur nur über `schalten(…, "setzen", grad=…)`/`grad_lesen()` (5–30 °C, halbe Grade), Vorgaben
   `GebaeudeEinstellungen.heizung_vorgaben` über `vorgaben_lesen()`; Rückmeldung (wartet/unterwegs/
   bestätigt) über `ablauf.rueckmeldung()`. `input_boolean` ist schaltbar wie ein Schalter.

@@ -6,7 +6,7 @@ from apps.gebaeude.models import GebaeudeEinstellungen, Geraet
 class GeraetForm(forms.ModelForm):
     class Meta:
         model = Geraet
-        fields = ["name", "art", "raum", "anzeigen", "schaltbar", "zur_heizung", "reihenfolge"]
+        fields = ["name", "art", "raum", "anzeigen", "schaltbar", "schalterseite", "reihenfolge"]
 
     def clean(self):
         daten = super().clean()
@@ -14,10 +14,9 @@ class GeraetForm(forms.ModelForm):
         if daten.get("schaltbar") and daten.get("art") not in schaltbare:
             self.add_error("schaltbar", "Schalten lassen sich nur Heizungen, Licht oder "
                            "Schalter und Tasten.")  # fmt: skip
-        if daten.get("zur_heizung") and daten.get("art") != Geraet.Art.LICHT:
-            self.add_error("zur_heizung", "Auf die Seite „Heizung“ kommen zusätzlich nur "
-                           "Schalter (Art „Licht oder Schalter“); Heizungen stehen dort "
-                           "ohnehin.")  # fmt: skip
+        if daten.get("schalterseite") and daten.get("art") != Geraet.Art.LICHT:
+            self.add_error("schalterseite", "Auf eine weitere Seite kommen nur Schalter (Art "
+                           "„Licht oder Schalter“).")  # fmt: skip
         return daten
 
 

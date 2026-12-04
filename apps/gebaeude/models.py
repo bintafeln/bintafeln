@@ -137,10 +137,14 @@ class Geraet(models.Model):
         "Tasten (drücken).",
     )  # fmt: skip
     reihenfolge = models.PositiveSmallIntegerField("Reihenfolge", default=0)
-    zur_heizung = models.BooleanField(
-        "Auf der Seite „Heizung“", default=False,
-        help_text="Für Schalter, die zur Heizung gehören – z. B. eine Komfortschaltung. "
-        "Heizungen stehen dort ohnehin.",
+
+    class Schalterseite(models.TextChoices):
+        HEIZUNG = "heizung", "Heizung"
+
+    schalterseite = models.CharField(
+        "Auch auf Seite", max_length=10, blank=True, choices=Schalterseite.choices,
+        help_text="Nur für Schalter: zusätzlich auf dieser Seite, z. B. eine Komfortschaltung "
+        "auf „Heizung“. Heizungen stehen dort ohnehin.",
     )  # fmt: skip
     # Gruppe auf der Seite (ADR 0220); ohne steht das Gerät unter „Weitere“
     abschnitt = models.ForeignKey(Abschnitt, null=True, blank=True, on_delete=models.SET_NULL,

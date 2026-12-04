@@ -177,7 +177,7 @@ def test_hilfe_bild_gebaeude_heizung(angemeldet, admin, muster):
                               reihenfolge=nr)  # fmt: skip
     komfort = Geraet.objects.create(kennung="input_boolean.muster_komfort", name="Komfortschaltung",
                                     raum="Büro", art=Geraet.Art.LICHT, anzeigen=True,
-                                    schaltbar=True, zur_heizung=True, zustand="off",
+                                    schaltbar=True, schalterseite="heizung", zustand="off",
                                     reihenfolge=9)  # fmt: skip
     seite = oeffnen(angemeldet, admin, reverse("gebaeude:heizung"))
     seite.get_by_role("button", name="Menü einfahren").click()

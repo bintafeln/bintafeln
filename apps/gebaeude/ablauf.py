@@ -411,7 +411,7 @@ def seiten_geraete(seite: str) -> list[Geraet]:
     }[seite]
     bedingung = Q(art__in=arten)
     if seite == Abschnitt.Seite.HEIZUNG:  # dazu Schalter wie die Komfortschaltung
-        bedingung |= Q(art=Geraet.Art.LICHT, zur_heizung=True)
+        bedingung |= Q(art=Geraet.Art.LICHT, schalterseite=Geraet.Schalterseite.HEIZUNG)
     return list(sichtbare().filter(bedingung))
 
 
