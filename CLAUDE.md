@@ -706,6 +706,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Temperatur nur über `schalten(…, "setzen", grad=…)`/`grad_lesen()` (5–30 °C, halbe Grade), Vorgaben
   `GebaeudeEinstellungen.heizung_vorgaben` über `vorgaben_lesen()`; Rückmeldung (wartet/unterwegs/
   bestätigt) über `ablauf.rueckmeldung()`. `input_boolean` ist schaltbar wie ein Schalter.
+  Seite „Monitore und Schalter“ (ADR 0230): `ablauf.schalter(benutzer)` – Schalter mit
+  `schalterseite="schalter"`, Kippschalter-Baustein `gebaeude/_kippschalter.html`; der Monitor daneben
+  über `Geraet.bildschirm` (Kennung eines `apps.core.module.Bildschirm` aus dem Haken
+  `Modul.bildschirme`, nur mit dessen Recht als Bild). Der Aufruf bietet dafür `aufruf:vorschau` an
+  (`views_vorschau.py`: angemeldet, Recht `aufruf.vorschau`, ohne Geräte-Schlüssel, stumm, nur
+  gleiche Herkunft einbettbar); nie den Schlüssel-Link eines Geräts in eine Seite einbetten.
   Seiten anordnen (ADR 0220): `Abschnitt` (Überschrift/Gruppe, Breite) je Seite, `Geraet.abschnitt`;
   nur über `ablauf.aufbau()`/`anordnen_beginnen()`/`anordnung_speichern()`, ohne Abschnitte je Raum
   eine Gruppe; Seite „… anordnen“ mit `static/js/gebaeude_anordnen.js`. Neue Seiten des Moduls
@@ -731,7 +737,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Ein neuer Dienst in `schalten()` gehört dort hinein (`tests/test_gebaeude_vorlage.py`), und die
   Tafeln müssen die Konfiguration neu herunterladen – in den Commit-Stichpunkten ansagen.
   Hooks `Modul.fristen`, `Modul.auskunft_mitarbeiter`, `Modul.aushang`,
-  `Modul.einlass`, `Modul.auskunft_antrag`, `Modul.kopfzeile`, `Modul.seitenleiste`, `Modul.suchen`,
+  `Modul.einlass`, `Modul.auskunft_antrag`, `Modul.kopfzeile`, `Modul.bildschirme` (Monitore als Vorschau, ADR 0230), `Modul.seitenleiste`, `Modul.suchen`,
   `Modul.startseite` (Meldungen stehen über den Link-Kacheln: `Modul.startseite_unten`), `Modul.mein_konto` (persönliche Angaben eines Kontos – PIN, Zugangsdaten,
   Unterschrift – werden nur auf „Mein Konto“ eingetragen, geändert und gelöscht; andere Seiten
   zeigen nur den Stand und verweisen dorthin), `Modul.datenimport` (eigene Übernahmen auf der Seite

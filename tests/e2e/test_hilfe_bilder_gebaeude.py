@@ -198,3 +198,55 @@ def test_hilfe_bild_gebaeude_heizung(angemeldet, admin, muster):
         Marke(seite.locator(".heiz-stellen").first, nummer=2, von="links"),
         Marke(seite.locator(".schalter-karte .kippschalter"), nummer=3, von="rechts"),
     )  # fmt: skip
+
+
+def test_hilfe_bild_gebaeude_schalter(angemeldet, admin, muster):
+    """Monitore und Schalter (ADR 0230): der kleine Monitor zeigt den echten Kundenmonitor, bleibt
+    beim Erneuern der Seite stehen, und der Schalter schaltet mit Rückmeldung."""
+    from apps.aufruf.models import AufrufEinstellungen
+    from apps.ausgabe.models import Ausgabestelle
+    from apps.gebaeude.models import Auftrag
+
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude", "aufruf"]
+    t.save()
+    GebaeudeEinstellungen.objects.update_or_create(
+        pk=GebaeudeEinstellungen.EINZIGE_ID, defaults={"letzter_kontakt": timezone.now()}
+    )
+    stelle = Ausgabestelle.objects.filter(aktiv=True).first() or Ausgabestelle.objects.create(
+        name="Musterstelle")  # fmt: skip
+    monitor = AufrufEinstellungen.laden(stelle)
+    an = Geraet.objects.create(kennung="switch.muster_monitor_1", name="Kundenmonitor Eingang",
+                               raum="Wartebereich", art=Geraet.Art.LICHT, anzeigen=True,
+                               schaltbar=True, schalterseite="schalter", zustand="on",
+                               bildschirm=f"aufruf:{monitor.pk}", reihenfolge=1)  # fmt: skip
+    Geraet.objects.create(kennung="switch.muster_monitor_2", name="Kundenmonitor Hof",
+                          raum="Wartebereich", art=Geraet.Art.LICHT, anzeigen=True,
+                          schaltbar=True, schalterseite="schalter", zustand="off",
+                          bildschirm=f"aufruf:{monitor.pk}", reihenfolge=2)  # fmt: skip
+    seite = oeffnen(angemeldet, admin, reverse("gebaeude:schalter"))
+    seite.get_by_role("button", name="Menü einfahren").click()
+    expect(seite.locator(".kleinbild")).to_have_count(2)
+    rahmen = seite.frame_locator(f"#kleinbild-{an.pk}")
+    expect(rahmen.locator("body")).to_be_visible()
+    expect(seite.locator(".kleinbild--aus .kleinbild-dunkel")).to_be_visible()
+    # Erneuern wie alle 30 Sekunden: der kleine Monitor wird nicht neu geladen
+    seite.evaluate(f"document.getElementById('kleinbild-{an.pk}').dataset.alt = '1'")
+    seite.evaluate("htmx.ajax('GET', location.pathname, {target: '#gebaeude-schalter', "
+                   "headers: {'HX-Request': 'true'}})")  # fmt: skip
+    seite.wait_for_load_state("networkidle")
+    expect(seite.locator(f"#kleinbild-{an.pk}")).to_have_attribute("data-alt", "1")
+    # Schalter umlegen: Rückmeldung „wartet“
+    seite.get_by_role("switch", name="Kundenmonitor Eingang").click()
+    expect(seite.locator(".schalter-karte").first).to_contain_text("wartet auf Home Assistant")
+    assert Auftrag.objects.filter(geraet=an, dienst="homeassistant.turn_off").exists()
+    Auftrag.objects.all().delete()
+    seite.goto(reverse("gebaeude:schalter"))
+    seite.evaluate("document.querySelectorAll('.meldungen').forEach(e => e.remove())")
+    expect(seite.frame_locator(f"#kleinbild-{an.pk}").locator("body")).to_be_visible()
+    seite.wait_for_timeout(500)
+    aufnehmen(
+        seite, "gebaeude-schalter", seite.locator("section.karte"),
+        Marke(seite.locator(".kippschalter").first, nummer=1, von="links"),
+        Marke(seite.locator(".kleinbild-gehaeuse").first, nummer=2, von="oben"),
+    )  # fmt: skip

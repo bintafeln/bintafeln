@@ -53,18 +53,17 @@ def infos(e) -> list[AufrufInfo]:
                 .filter(Q(ausgabestellen=None) | Q(ausgabestellen=stelle)).distinct())  # fmt: skip
 
 
-def _info_daten(e, info) -> dict:
-    url = (
-        info.adresse
-        if info.art == AufrufInfo.Art.WEBSEITE
-        else (reverse("aufruf:anzeige_datei", args=[e.schluessel, info.pk]) if info.datei else "")
-    )
+def _info_daten(e, info, vorschau=False) -> dict:
+    datei = (reverse("aufruf:vorschau_datei", args=[e.pk, info.pk]) if vorschau
+             else reverse("aufruf:anzeige_datei", args=[e.schluessel, info.pk]))  # fmt: skip
+    url = info.adresse if info.art == AufrufInfo.Art.WEBSEITE else (datei if info.datei else "")
     return {"id": info.pk, "art": info.art, "titel": info.titel, "text": info.text,
             "url": url, "dauer": info.dauer}  # fmt: skip
 
 
-def _kontext(e, monitor=False, **mehr) -> dict:
-    return {"stelle": e.ausgabestelle, "urls": _urls(e, monitor), "anzahl": e.anzahl, **mehr}
+def _kontext(e, monitor=False, urls=None, **mehr) -> dict:
+    return {"stelle": e.ausgabestelle, "urls": urls or _urls(e, monitor), "anzahl": e.anzahl,
+            **mehr}  # fmt: skip
 
 
 @never_cache
@@ -74,19 +73,28 @@ def anzeige(request, schluessel):
 
 @never_cache
 def monitor(request, schluessel):
-    e = _einstellungen(schluessel)
+    return monitor_antwort(request, _einstellungen(schluessel))
+
+
+def monitor_antwort(request, e, urls=None, vorschau=False):
+    """Der große Monitor einer Ausgabestelle. ``vorschau``: als kleines Bild auf einer Seite im
+    Programm (ADR 0230) – ohne Schlüssel in den Adressen, stumm, ohne Zahnrad."""
+    extra = {"urls": urls, "vorschau": vorschau}
     heute = timezone.localdate()
     # Der große Monitor zeigt Aufgerufene bis zum nächsten „Weiter“, auch wenn schon eingelassen
     d = ablauf.stand_fuer_anzeige(ablauf.aktualisieren(e.ausgabestelle, heute), e, heute,
                                   eingelassene_zeigen=True)  # fmt: skip
     if "error" in d:
-        return render(request, "aufruf/monitor_wartet.html", _kontext(e, monitor=True))
+        return render(request, "aufruf/monitor_wartet.html", _kontext(e, monitor=True, **extra))
     if d["finished"]:
-        return render(request, "aufruf/monitor_fertig.html", _kontext(e, monitor=True, **d))
+        return render(
+            request, "aufruf/monitor_fertig.html", _kontext(e, monitor=True, **extra, **d)
+        )
     return render(request, "aufruf/monitor.html", _kontext(
-        e, monitor=True, **d, plaetze=plaetze(d["current_numbers"], d["priority_flags"], e.anzahl),
+        e, monitor=True, **extra, **d,
+        plaetze=plaetze(d["current_numbers"], d["priority_flags"], e.anzahl),
         layout={k: str(v) for k, v in e.layout_werte().items()},
-        infos=[_info_daten(e, i) for i in infos(e)] if e.info_rotation else [],
+        infos=[_info_daten(e, i, vorschau) for i in infos(e)] if e.info_rotation else [],
         info_rotation=e.info_rotation,
     ))  # fmt: skip
 
@@ -103,7 +111,10 @@ def kiosk(request, schluessel):
 
 @never_cache
 def stand(request, schluessel):
-    e = _einstellungen(schluessel)
+    return stand_antwort(request, _einstellungen(schluessel))
+
+
+def stand_antwort(request, e):
     heute = timezone.localdate()
     monitor_ = request.GET.get("monitor") == "1"  # großer Monitor: Aufgerufene bleiben stehen
     d = ablauf.stand_fuer_anzeige(ablauf.aktualisieren(e.ausgabestelle, heute), e, heute,
@@ -188,7 +199,10 @@ def layout(request, schluessel):
 @xframe_options_sameorigin
 def datei(request, schluessel, pk):
     """Bild oder PDF einer Info, nur für Monitore mit gültigem Schlüssel."""
-    e = _einstellungen(schluessel)
+    return datei_antwort(_einstellungen(schluessel), pk)
+
+
+def datei_antwort(e, pk):
     info = get_object_or_404(AufrufInfo, pk=pk, aktiv=True)
     if info not in infos(e) or not info.datei:
         raise Http404

@@ -8,6 +8,7 @@ urlpatterns = [
     path("", views.uebersicht, name="uebersicht"),
     path("fenster/", views.fenster, name="fenster"),
     path("heizung/", views.heizung, name="heizung"),
+    path("schalter/", views.schalter, name="schalter"),
     path("batterien/", views.batterien, name="batterien"),
     path("batterien/warnung/", views.batterie_eule, name="batterie_eule"),
     path("batterien/warnung/gelesen/", views.batterie_gelesen, name="batterie_gelesen"),

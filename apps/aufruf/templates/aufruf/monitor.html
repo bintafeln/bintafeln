@@ -745,6 +745,7 @@
             /* Keine Animationen mehr */
         }
     </style>
+{% if vorschau %}<style>.layout-settings-btn, .layout-settings-panel, .audio-test-btn { display: none !important; }</style>{% endif %}
 </head>
 <body>
     <!-- Vollbild-Hinweis -->
@@ -1052,6 +1053,7 @@
         
         async function loadLayoutSettings() {
             updateSliders();
+            if (!URLS.layout) return;  // Vorschau: Aufteilung nur lesen
             
             try {
                 const response = await fetch(URLS.layout);
@@ -1262,6 +1264,7 @@
             },
 
             playPing() {
+                if (VORSCHAU) return;  // kleine Vorschau im Programm: stumm
                 if (this.isReady && this.audioContext && this.audioContext.state === 'running') {
                     try {
                         const oscillator = this.audioContext.createOscillator();
