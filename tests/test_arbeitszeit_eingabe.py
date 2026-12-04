@@ -137,7 +137,7 @@ def test_skript_nicht_ohne_erfassung(client, anmelden, benutzer_mit_rolle, ort):
 
 
 def test_migrationen(fest):
-    konten = importlib.import_module("apps.konten.migrations.0054_gehen_ohne_eingabe")
+    konten = importlib.import_module("apps.konten.migrations.0055_gehen_ohne_eingabe")
     personal = importlib.import_module("apps.personal.migrations.0012_gehen_ohne_eingabe")
     fest.zeit_gehen = ""
     fest.save()

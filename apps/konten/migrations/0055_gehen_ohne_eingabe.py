@@ -15,7 +15,7 @@ def zurueck(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("konten", "0053_arbeitszeit_automatisch"),
+        ("konten", "0054_recht_schliesszeiten"),
     ]
 
     operations = [
