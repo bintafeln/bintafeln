@@ -119,3 +119,21 @@ def fristen_anwenden(heute: dt.date | None = None) -> int:
 def ticket_offen(schluessel: str) -> bool:
     """Benachrichtigung „neues Ticket“ entfällt, wenn es schon jemand übernommen hat."""
     return Ticket.objects.filter(pk=schluessel or 0, status=Ticket.Status.OFFEN).exists()
+
+
+def offene_fuer(benutzer):
+    """Nicht erledigte Tickets, um die sich diese Person kümmern kann – für die Startseite.
+
+    Wie beim Bearbeiten: mit dem Recht alle, sonst die der eigenen Kategorien. Selbst gemeldete
+    zählen nicht mit; neue (offen) stehen vor denen in Arbeit, jeweils die jüngsten zuerst.
+    """
+    tickets = Ticket.objects.exclude(status=Ticket.Status.ERLEDIGT).select_related(
+        "kategorie", "erstellt_von", "zustaendig")  # fmt: skip
+    if benutzer.pk:
+        tickets = tickets.exclude(erstellt_von=benutzer)
+    if not rollen.hat_recht(benutzer, BEARBEITEN):
+        eigene_kategorien = Kategorie.objects.filter(
+            Q(personen=benutzer) | Q(rollen__in=benutzer.groups.all())).distinct()  # fmt: skip
+        tickets = tickets.filter(kategorie__in=eigene_kategorien)
+    # „offen“ vor „in_arbeit“: rückwärts nach dem Alphabet
+    return tickets.order_by("-status", "-erstellt_am")

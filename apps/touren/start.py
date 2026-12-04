@@ -27,8 +27,11 @@ NICHT_FREI = ("Diese Person kann an dem Tag nicht auf diesem Platz fahren (Ausfa
 def gefragt(tour: Tour, datum: dt.date) -> bool:
     """Gibt es zu dieser Tour an dem Tag eine Besetzung zu bestätigen? Nur für Touren aus dem
     Fahrerplan, an Tagen, an denen sie fährt."""
+    from apps.touren import schliessung
+
     return bool(tour.fahrdienst_tour_id and not tour.datum and module.aktiv("fahrdienst")
-                and ablauf.faehrt_am(tour, datum))  # fmt: skip
+                and ablauf.faehrt_am(tour, datum)
+                and not schliessung.gestrichen(tour, datum))  # fmt: skip
 
 
 def gestartet(tour: Tour, datum: dt.date) -> Tourstart | None:

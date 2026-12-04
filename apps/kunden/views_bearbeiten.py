@@ -448,14 +448,19 @@ def listeneintrag(request, art, pk=None):
     instanz = get_object_or_404(modell, pk=pk) if pk else modell()
     form = form_klasse(request.POST or None, instance=instanz)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        eintrag = form.save()
         messages.success(request, f"{einzeln} gespeichert.")
+        if not pk and _zusatz(request, art, eintrag):
+            # Module zeigen unter dem Eintrag weitere Angaben (z. B. welche Touren ausfallen):
+            # nach dem Anlegen gleich dorthin
+            return redirect("kunden:listeneintrag", art=art, pk=eintrag.pk)
         return redirect("kunden:liste", art=art)
     return render(
         request,
         "kunden/eintrag.html",
         {
             "form": form,
+            "zusatz": _zusatz(request, art, instanz) if pk else [],
             "titel": f"{einzeln} {'bearbeiten' if pk else 'hinzufügen'}",
             "zurueck": reverse("kunden:liste", args=[art]),
             "loeschen": (
@@ -466,6 +471,16 @@ def listeneintrag(request, art, pk=None):
             "loeschen_frage": f"{einzeln} „{instanz}“ in den Papierkorb legen?" if pk else "",
         },
     )
+
+
+def _zusatz(request, art, eintrag) -> list:
+    """Abschnitte der eingeschalteten Module unter einem Listeneintrag (``Modul.eintrag_seite``)."""
+    from apps.core import module
+
+    an = module.eingeschaltet()
+    teile = [m.eintrag_seite(request, art, eintrag) for m in module.alle()
+             if m.eintrag_seite and m.kennung in an]  # fmt: skip
+    return [t for t in teile if t]
 
 
 @require_POST

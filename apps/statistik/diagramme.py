@@ -255,3 +255,96 @@ def linien(beschriftungen: list[str], serien, titel: str, einheit: str = "") -> 
             f'<text class="beschriftung" x="{x:.1f}" y="{y + 4:.1f}">{escape(kurz)}</text>'
         )
     return _rahmen(titel, teile)
+
+
+def verlauf(zeiten: list[str], serien, titel: str, einheit: str = "", nachkomma: int = 1,
+            jede: int = 1) -> str:  # fmt: skip
+    """Dichter Verlauf über einen Tag (z. B. Leistung alle 5 Minuten). Eine Reihe mit der Farbe
+    ``"gesamt"`` steht als ruhige graue Fläche dahinter, die übrigen als Linien in ihrer Farbe.
+    Werte ``None`` sind Lücken – die Linie setzt dort aus. Beim Überfahren zeigt je Zeitpunkt
+    ein unsichtbarer Streifen alle Werte dieses Zeitpunkts; beschriftet wird nur jede ``jede``-te
+    Zeit."""
+    werte = [w for s in serien for w in s.werte if w is not None]
+    if not zeiten or not werte:
+        return ""
+    obergrenze, gitter = _skala(max(werte))
+    innen_b, innen_h = BREITE - LINKS - RECHTS, HOEHE - OBEN - UNTEN
+    schritt = innen_b / max(1, len(zeiten) - 1)
+    teile = _achse_y(obergrenze, gitter, nachkomma)
+
+    def punkt(i, w):
+        return LINKS + schritt * i, OBEN + innen_h - innen_h * max(w, 0) / obergrenze
+
+    def stuecke(s):  # zusammenhängende Abschnitte ohne Lücke
+        stueck = []
+        for i, w in enumerate(s.werte):
+            if w is None:
+                if stueck:
+                    yield stueck
+                stueck = []
+            else:
+                stueck.append(punkt(i, w))
+        if stueck:
+            yield stueck
+
+    for s in sorted(serien, key=lambda r: r.farbe != "gesamt"):  # Fläche zuerst, Linien darüber
+        for stueck in stuecke(s):
+            linie = " ".join(f"{'M' if k == 0 else 'L'}{x:.1f},{y:.1f}"
+                             for k, (x, y) in enumerate(stueck))  # fmt: skip
+            if s.farbe == "gesamt":
+                grund = OBEN + innen_h
+                teile.append(f'<path class="flaeche-gesamt" d="{linie} L{stueck[-1][0]:.1f},'
+                             f'{grund} L{stueck[0][0]:.1f},{grund} Z"/>')  # fmt: skip
+            teile.append(f'<path class="linie linie-{s.farbe}" d="{linie}"/>')
+    for i, name in enumerate(zeiten):
+        if i % jede == 0:
+            teile.append(
+                f'<text class="beschriftung" x="{LINKS + schritt * i:.1f}" '
+                f'y="{HOEHE - UNTEN + 16}" text-anchor="middle">{escape(name)}</text>'
+            )
+        inhalt = [f"{s.name}: {_zahl(s.werte[i], nachkomma)}{einheit}"
+                  for s in serien if s.werte[i] is not None]  # fmt: skip
+        if inhalt:
+            x = LINKS + schritt * (i - 0.5)
+            teile.append(
+                f'<rect class="zeige" x="{max(LINKS, x):.1f}" y="{OBEN}" width="{schritt:.2f}" '
+                f'height="{innen_h}"><title>{escape(name)} Uhr – {escape(", ".join(inhalt))}'
+                "</title></rect>"
+            )
+    return _rahmen(titel, teile)
+
+
+def saeulen_gestapelt(beschriftungen: list[str], serien, titel: str, einheit: str = "",
+                      nachkomma: int = 1, jede: int = 1) -> str:  # fmt: skip
+    """Säulen aus übereinander gestapelten Teilen (z. B. Verbrauch je Tag nach Phasen): 2px Abstand
+    zwischen den Teilen, nur die oberste Kante gerundet; Tooltip je Teil mit der Summe."""
+    if not beschriftungen or not serien:
+        return ""
+    summen = [sum(s.werte[i] or 0 for s in serien) for i in range(len(beschriftungen))]
+    obergrenze, gitter = _skala(max(summen))
+    innen_b, innen_h = BREITE - LINKS - RECHTS, HOEHE - OBEN - UNTEN
+    feld = innen_b / len(beschriftungen)
+    b = max(2.0, min(28.0, feld - 2))
+    teile = _achse_y(obergrenze, gitter, nachkomma)
+    for i, name in enumerate(beschriftungen):
+        x = LINKS + feld * i + (feld - b) / 2
+        unten = OBEN + innen_h
+        sichtbar = [s for s in serien if (s.werte[i] or 0) > 0]
+        for k, s in enumerate(sichtbar):
+            h = innen_h * s.werte[i] / obergrenze
+            oberste = k == len(sichtbar) - 1
+            luecke = 0 if oberste else min(2, h / 2)
+            tip = (f"{name}, {s.name}: {_zahl(s.werte[i], nachkomma)}{einheit} "
+                   f"(zusammen {_zahl(summen[i], nachkomma)}{einheit})")  # fmt: skip
+            if oberste:
+                teile.append(_saeule(x, unten - h, b, h, f"reihe-{s.farbe}", tip))
+            elif h - luecke > 0:
+                teile.append(
+                    f'<rect class="reihe-{s.farbe}" x="{x:.1f}" y="{unten - h + luecke:.1f}" '
+                    f'width="{b:.1f}" height="{h - luecke:.1f}"><title>{escape(tip)}</title></rect>'
+                )
+            unten -= h
+        if i % jede == 0:
+            teile.append(f'<text class="beschriftung" x="{x + b / 2:.1f}" y="{HOEHE - UNTEN + 16}" '
+                         f'text-anchor="middle">{escape(name)}</text>')  # fmt: skip
+    return _rahmen(titel, teile)

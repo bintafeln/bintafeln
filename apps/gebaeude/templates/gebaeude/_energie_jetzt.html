@@ -1,0 +1,58 @@
+{# Kacheln oben auf der Seite „Energie“: jetzt, heute, Monat, Jahr, Zählerstand; darunter die Phasen #}
+{% if verbunden is None %}
+<p class="meldung warnung">Home Assistant hat sich noch nie gemeldet.{% if darf_einrichten %} Die Verbindung richten Sie unter <a href="{% url 'gebaeude:einrichten' %}">Gebäude → Einstellungen → Home Assistant und Geräte</a> ein.{% endif %}</p>
+{% elif not verbunden %}
+<p class="meldung warnung"><strong>Keine Verbindung zu Home Assistant</strong> seit {{ kontakt|date:"d.m.Y, H:i" }} Uhr. Die Werte sind der letzte bekannte Stand.</p>
+{% else %}
+<p class="hinweis">Stand von {{ kontakt|date:"H:i" }} Uhr. Die Werte oben erneuern sich alle 30 Sekunden.</p>
+{% endif %}
+<div class="energie-kacheln">
+  {% if s.mit_leistung %}
+  <div class="energie-kachel energie-kachel-gross">
+    <span class="energie-titel">Leistung jetzt</span>
+    <span class="energie-wert">{% if kw is None %}–{% else %}{{ kw|floatformat:"2g" }}{% endif %}<small> kW</small></span>
+    <span class="energie-unter">{% if kw is None %}kein aktueller Wert{% else %}so viel Strom fließt gerade{% endif %}</span>
+  </div>
+  {% endif %}
+  {% if s.mit_energie %}
+  <div class="energie-kachel">
+    <span class="energie-titel">Heute</span>
+    <span class="energie-wert">{{ s.heute|floatformat:"1g" }}<small> kWh</small></span>
+    <span class="energie-unter">{% if s.gestern is not None %}gestern {{ s.gestern|floatformat:"1g" }} kWh{% else %}seit Mitternacht{% endif %}</span>
+  </div>
+  <div class="energie-kachel">
+    <span class="energie-titel">Dieser Monat</span>
+    <span class="energie-wert">{{ s.monat|floatformat:"0g" }}<small> kWh</small></span>
+    <span class="energie-unter">{% if s.vormonat is not None %}Vormonat {{ s.vormonat|floatformat:"0g" }} kWh{% else %}seit dem 1.{% endif %}</span>
+  </div>
+  <div class="energie-kachel">
+    <span class="energie-titel">Dieses Jahr</span>
+    <span class="energie-wert">{{ s.jahr|floatformat:"0g" }}<small> kWh</small></span>
+    <span class="energie-unter">{% if vergleich_jahr %}<span class="energie-vergleich {{ vergleich_jahr.art }}" title="gegenüber demselben Zeitraum im Vorjahr">{{ vergleich_jahr.text }}</span> zum Vorjahr{% else %}seit dem 1. Januar{% endif %}</span>
+  </div>
+  {% if s.stand is not None %}
+  <div class="energie-kachel">
+    <span class="energie-titel">Zählerstand</span>
+    <span class="energie-wert">{{ s.stand|floatformat:"0g" }}<small> kWh</small></span>
+    <span class="energie-unter">wie der Zähler ihn zeigt</span>
+  </div>
+  {% endif %}
+  {% endif %}
+</div>
+{% if phasen %}
+<h2 class="energie-zwischen">Die drei Phasen</h2>
+<div class="energie-phasen">
+  {% for ph in phasen %}
+  <div class="energie-phase energie-phase-{{ ph.p.farbe }}">
+    <div class="energie-phase-kopf"><span class="legende-farbe reihe-{{ ph.p.farbe }}"></span><strong>{{ ph.p.name }}</strong>
+      {% if ph.p.anteil is not None %}<span class="energie-anteil">{{ ph.p.anteil|floatformat:"0" }} %</span>{% endif %}</div>
+    <span class="energie-wert">{% if ph.kw is None %}–{% else %}{{ ph.kw|floatformat:"2g" }}{% endif %}<small> kW</small></span>
+    {% if ph.p.anteil is not None %}<div class="energie-balken" role="img" aria-label="{{ ph.p.name }}: {{ ph.p.anteil|floatformat:'0' }} % der Leistung"><span class="reihe-{{ ph.p.farbe }}" style="width: {{ ph.p.anteil|floatformat:'1u' }}%"></span></div>{% endif %}
+    <dl class="energie-phase-zahlen">
+      {% if ph.p.heute is not None %}<div><dt>heute</dt><dd>{{ ph.p.heute|floatformat:"1g" }} kWh</dd></div>{% endif %}
+      {% if ph.p.stand is not None %}<div><dt>Zählerstand</dt><dd>{{ ph.p.stand|floatformat:"0g" }} kWh</dd></div>{% endif %}
+    </dl>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

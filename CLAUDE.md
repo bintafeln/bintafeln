@@ -153,7 +153,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Schätzung über `konto.alte_abholungen_schaetzen()`, rücknehmbar mit `schaetzung_entfernen()`), `beitrag` ist nie Bargeld; Kasse-Auswertung in
   `apps/ausgabe/kasse.py`; Kamera-Scanner `static/js/kamera_scanner.js` für Felder mit
   `data-kamera`, Bibliothek fest unter `static/vendor/barcode-detector`, kein CDN, ADR 0029;
-  Schließzeiten je Ausgabestelle (`Schliesszeit`, ADR 0144): zählen im Vorauszahlungs-Vorschlag nicht mit
+  Schließzeiten je Ausgabestelle (`Schliesszeit`, ADR 0144; Touren dazu über
+  `apps/touren/schliessung.py` – Tour fällt aus, nur der Halt entfällt oder fährt normal, ADR 0234): zählen im Vorauszahlungs-Vorschlag nicht mit
   (`konto.vorschlaege()`), Hinweis am Einlass über `stelle.kontext`; kommende als PDF zum Ausdrucken
   mit Link auf der Startseite: `apps/ausgabe/schliesszeiten.py` (`kommende()`, `pdf()`);
   Sonderaktionen: Regeln in `apps/ausgabe/sonderaktionen.py`, `Teilnahme` an der Kundennummer,
@@ -554,7 +555,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `apps/listen/katalog.py`, Spalten mit Recht in `spalten.py`, Rechnen in `abfrage.py`). `links`
   (ADR 0057, Kacheln auf der Startseite; sichtbar für die an der Kachel angehakten Rollen,
   `Link.rollen`, leer = alle, Admin immer – ADR 0185, die Rollen wählt die Tafel, nie fest im Code). `fahrdienst` (ADR 0074,
-  Regeln in `apps/fahrdienst/plan.py`, Plan aus fester Besetzung, Ausfall und Ersatz je Tag).
+  Regeln in `apps/fahrdienst/plan.py`, Plan aus fester Besetzung, Ausfall und Ersatz je Tag;
+  gestrichene Touren als `Streichung` über `apps/fahrdienst/streichung.py` – kein Ausfall, die Mannschaft ist frei, ADR 0234).
   `dienstplan` (ADR 0077, wie Fahrdienst je Ausgabestelle und Ausgabetag, Regeln in
   `apps/dienstplan/plan.py`, `Helfer` mit oder ohne Konto). Telegram für beide: `apps/core/telegram.py`.
   `touren` (ADR 0147, Stationen der Abholtouren als eigene Liste `Station`, nicht das Adressbuch;
@@ -717,6 +719,11 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `Modul.bildschirme`, nur mit dessen Recht als Bild). Der Aufruf bietet dafür `aufruf:vorschau` an
   (`views_vorschau.py`: angemeldet, Recht `aufruf.vorschau`, ohne Geräte-Schlüssel, stumm, nur
   gleiche Herkunft einbettbar); nie den Schlüssel-Link eines Geräts in eine Seite einbetten.
+  Seite „Energie“ (ADR 0232): Stromzähler über die Zuordnung `GebaeudeEinstellungen.energie_*`/
+  `leistung_*` (gesamt, l1–l3; `EnergieForm`), Seite und Menü nur mit `energie.eingerichtet()`;
+  Regeln nur in `apps/gebaeude/energie.py` (`erfassen()` nach jeder Meldung: `Energietag` aus den
+  Zuwächsen des Zählerstands – Rücksprung zählt nie, `Leistungswert` acht Tage; `stand()`,
+  `tagesverlauf()`, `letzte_tage()`, `monate()`), Diagramme `diagramme.verlauf()`/`saeulen_gestapelt()`.
   Seiten anordnen (ADR 0220): `Abschnitt` (Überschrift/Gruppe, Breite) je Seite, `Geraet.abschnitt`;
   nur über `ablauf.aufbau()`/`anordnen_beginnen()`/`anordnung_speichern()`, ohne Abschnitte je Raum
   eine Gruppe; Seite „… anordnen“ mit `static/js/gebaeude_anordnen.js`. Neue Seiten des Moduls
@@ -743,7 +750,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Tafeln müssen die Konfiguration neu herunterladen – in den Commit-Stichpunkten ansagen.
   Hooks `Modul.fristen`, `Modul.auskunft_mitarbeiter`, `Modul.aushang`,
   `Modul.einlass`, `Modul.auskunft_antrag`, `Modul.kopfzeile`, `Modul.bildschirme` (Monitore als Vorschau, ADR 0230), `Modul.seitenleiste`, `Modul.suchen`,
-  `Modul.startseite` (Meldungen stehen über den Link-Kacheln: `Modul.startseite_unten`), `Modul.mein_konto` (persönliche Angaben eines Kontos – PIN, Zugangsdaten,
+  `Modul.startseite` (Meldungen stehen über den Link-Kacheln: `Modul.startseite_unten`), `Modul.regelmaessig` (alle fünf Minuten in `benachrichtigungen_senden`),
+  `Modul.eintrag_seite` (Abschnitt unter einem Listeneintrag, z. B. der Schließzeit), `Modul.mein_konto` (persönliche Angaben eines Kontos – PIN, Zugangsdaten,
   Unterschrift – werden nur auf „Mein Konto“ eingetragen, geändert und gelöscht; andere Seiten
   zeigen nur den Stand und verweisen dorthin), `Modul.datenimport` (eigene Übernahmen auf der Seite
   „Daten importieren“ statt eigener Menüpunkte), `Modul.nach_aufnahme` (Weg zurück nach dem

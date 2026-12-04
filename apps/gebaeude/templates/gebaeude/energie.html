@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titel %}Energie{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Energie</h1>
+  {# Kacheln oben erneuern sich alle 30 Sekunden #}
+  <div id="energie-jetzt" hx-get="{% url 'gebaeude:energie' %}" hx-trigger="every 30s" hx-swap="innerHTML">
+    {% include "gebaeude/_energie_jetzt.html" %}
+  </div>
+</section>
+
+<section class="karte breit energie-abschnitt" id="energie-verlauf">
+  <div class="liste-kopf"><h2>Leistung über den Tag</h2></div>
+  <nav class="energie-tage" aria-label="Tag wählen">
+    {% for t in tage %}<a href="?tag={{ t.datum|date:'Y-m-d' }}#energie-verlauf" class="energie-tag{% if t.datum == tag %} aktiv{% endif %}"{% if t.datum == tag %} aria-current="true"{% endif %}>{{ t.name }}</a>{% endfor %}
+  </nav>
+  {% include "gebaeude/_energie_diagramm.html" with d=verlauf leer="Für diesen Tag ist keine Leistung gemeldet." %}
+</section>
+
+<div class="energie-zwei">
+<section class="karte energie-abschnitt" id="energie-tage">
+  <div class="liste-kopf"><h2>Verbrauch der letzten 30 Tage</h2></div>
+  {% include "gebaeude/_energie_diagramm.html" with d=letzte leer="Noch kein Verbrauch erfasst." %}
+</section>
+<section class="karte energie-abschnitt" id="energie-monate">
+  <div class="liste-kopf"><h2>Verbrauch je Monat</h2></div>
+  {% include "gebaeude/_energie_diagramm.html" with d=monate leer="Noch kein Verbrauch erfasst." %}
+</section>
+</div>
+{% endblock %}

@@ -123,6 +123,29 @@ def fristen():
     ausgabestellen.abgleichen()  # Ausgabestellen als Stationen aktuell halten (ADR 0171)
 
 
+def regelmaessig():
+    from apps.touren import schliessung
+
+    return schliessung.benachrichtigen()
+
+
+def eintrag_seite(request, art, eintrag):
+    """Unter einer Schließzeit: welche Touren an der Ausgabestelle halten und ob sie ausfallen
+    (ADR 0234)."""
+    if art != "schliesszeiten" or not eintrag.pk:
+        return ""
+    from django.template.loader import render_to_string
+
+    from apps.konten import rollen
+    from apps.touren import schliessung
+
+    return render_to_string("touren/_schliessung.html", {
+        "s": eintrag, "zeilen": schliessung.betroffene(eintrag),
+        "station": schliessung.station_von(eintrag),
+        "darf": rollen.hat_recht(request.user, "touren.planen"),
+    }, request=request)  # fmt: skip
+
+
 def auskunft_mitarbeiter(benutzer, pdf):
     from django.db.models import Q
 
@@ -233,6 +256,8 @@ MODUL = Modul(
     startseite=startseite,
     kopfzeile="touren/_heuler_platz.html",
     fristen=fristen,
+    regelmaessig=regelmaessig,
+    eintrag_seite=eintrag_seite,
     auskunft_mitarbeiter=auskunft_mitarbeiter,
     sicherung_bereich="mitarbeitende",
 )  # fmt: skip

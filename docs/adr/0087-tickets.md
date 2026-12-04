@@ -27,3 +27,11 @@ undicht), sagt es heute irgendwem. Es geht verloren, oder niemand weiß, wer sic
 Kategorien mit Zuständigen bilden ab, wie Tafeln arbeiten (Technik, Lager, Fahrzeuge,
 Programm). Rollen statt nur Einzelpersonen halten die Zuordnung aktuell, wenn Leute wechseln.
 Die Benachrichtigungen aus ADR 0086 verhindern, dass Tickets in Mailfluten untergehen.
+
+## Nachtrag: offene Tickets auf der Startseite
+
+Wer für Tickets zuständig ist, erfuhr von einem neuen Ticket nur per Mail. Jetzt zeigt die
+Startseite (Haken `Modul.startseite`) die Anzahl der offenen Tickets und die jüngsten davon. Welche
+das sind, entscheidet nur `ablauf.offene_fuer()`: wie beim Bearbeiten mit dem Recht „Alle Tickets
+sehen und bearbeiten“ alle, sonst die der eigenen Kategorien; nicht erledigt; selbst gemeldete
+zählen nicht – wer meldet, bekommt die Antwort ohnehin per Mail. Neue stehen vor denen in Arbeit.

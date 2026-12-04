@@ -14,6 +14,7 @@
     {% include "includes/formular.html" %}
     <button type="submit" class="knopf">{% if form.instance.pk %}Speichern{% else %}Anlegen{% endif %}</button>
   </form>
+  {% for teil in zusatz %}{{ teil }}{% endfor %}
   {% if loeschen %}
   <form method="post" action="{{ loeschen }}" class="abseits" onsubmit="return confirm(this.dataset.frage)" data-frage="{{ loeschen_frage|default:'Wirklich löschen?' }}">
     {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Löschen</button>

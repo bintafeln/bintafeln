@@ -25,6 +25,7 @@ from apps.touren import (
     lieferscheine,
     mein_fahrzeug,
     nachrichten,
+    schliessung,
     suche,
     tourtag,
     zusatz,
@@ -68,6 +69,7 @@ def heute(request):
             "tour": t, "besetzung": wer, "stationen": len(halte), "halte": halte,
             "stand": anfahrten.fortschritt(t, tag), "fahrt": fahrten.heute(t, tag),
             "darf_zusatz": zusatz.darf(request.user, t, tag),
+            "gestrichen": schliessung.gestrichen(t, tag),  # ADR 0234
             "meine": person is not None and any(
                 b["person"] is not None and b["person"].pk == person.pk for b in wer),
         })  # fmt: skip
@@ -104,6 +106,7 @@ def fahren(request, pk):
     """Eine Tour für unterwegs: Stationen der Reihe nach, je Station Navigation und Anfahrt."""
     tour = get_object_or_404(Tour.objects.select_related("fahrdienst_tour"), pk=pk)
     tag = tour.datum or _tag(request)
+    gestrichen = schliessung.gestrichen(tour, tag)  # Tour fällt an dem Tag aus (ADR 0234)
     gefragt = tag == timezone.localdate() and tourstart.gefragt(tour, tag)
     gestartet = tourstart.gestartet(tour, tag) if gefragt else None
     darf_start = gefragt and tourstart.darf(request.user, tour, tag)
@@ -120,7 +123,7 @@ def fahren(request, pk):
         tour.datum == tag == timezone.localdate() and tourstart.darf(request.user, tour, tag)
     ))  # fmt: skip
     fahrt_moeglich = (tag == timezone.localdate() and ablauf.faehrt_am(tour, tag)
-                      and tourstart.darf(request.user, tour, tag))  # fmt: skip
+                      and not gestrichen and tourstart.darf(request.user, tour, tag))  # fmt: skip
     halte = ablauf.halte(tour, tag)
     # Lieferscheine sieht und füllt nur aus, wer auf dieser Tour fährt – das Büro alle (ADR 0156)
     eigene = tourstart.darf(request.user, tour, tag) or rollen.hat_recht(
@@ -137,6 +140,7 @@ def fahren(request, pk):
             aktuell = nr
     return render(request, "touren/fahren.html", {
         "tour": tour, "tag": tag, "halte": halte, "faehrt": ablauf.faehrt_am(tour, tag),
+        "gestrichen": gestrichen, "ist_heute": tag == timezone.localdate(),
         "besetzung": ablauf.besetzung(tour, tag),
         "routen": ablauf.routen([h.station for h in halte],
                                 TourenEinstellungen.laden().start_ziel),
