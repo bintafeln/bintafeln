@@ -2861,6 +2861,47 @@ body.karte-gross-offen { overflow: hidden; }
   border: 1px solid var(--rand); border-radius: var(--radius); background: var(--flaeche); color: var(--text); }
 .anordnen-pfeil:focus-visible { outline: 3px solid var(--fokus); }
 
+/* Buchung eintragen/ändern (Konto ohne Bank): Betrag oben, Felder in Blöcken, Belege daneben */
+.buchung-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+  gap: .5rem 1.5rem; margin-bottom: .5rem; }
+.buchung-kopf h1 { margin-bottom: .2rem; }
+.buchung-konto { margin: 0; color: var(--leise); }
+.buchung-betrag { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.buchung-betrag-zahl { font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+.buchung-raster { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  gap: 1.25rem; align-items: start; margin-top: 1rem; }
+.buchung-breit { grid-column: 1 / -1; }
+.buchung-haupt { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+.buchung-block { border: 1px solid var(--rand); border-radius: var(--radius); padding: 1rem 1.25rem .25rem;
+  margin: 0; min-width: 0; background: var(--flaeche); }
+.buchung-block legend, .buchung-belege h2 { font-size: 1.05rem; font-weight: 700; padding: 0 .35rem; margin: 0; }
+.buchung-belege h2 { padding: 0; margin-bottom: .75rem; }
+.buchung-zeile { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0 1rem; }
+.buchung-haupt .aktionsleiste { margin-top: -.25rem; }
+.art-wahl { display: inline-flex; border: 1px solid var(--rand); border-radius: var(--radius); overflow: hidden;
+  align-self: flex-start; }
+.art-knopf { display: flex; align-items: center; margin: 0; cursor: pointer; font-weight: 600; }
+.art-knopf + .art-knopf { border-left: 1px solid var(--rand); }
+.art-knopf input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.art-knopf span { padding: .55rem 1.4rem; min-height: 2.4rem; display: flex; align-items: center; }
+.art-knopf input:checked + span { background: var(--akzent); color: var(--auf-akzent); }
+.art-knopf.art-aus input:checked + span { background: var(--fehler); }
+.art-knopf input:focus-visible + span { outline: 3px solid var(--fokus); outline-offset: -3px; }
+.mit-einheit { display: flex; align-items: stretch; }
+.mit-einheit input { flex: 1; min-width: 0; text-align: right; font-size: 1.15rem; font-weight: 600;
+  border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.mit-einheit span { display: flex; align-items: center; padding: 0 .8rem; border: 1px solid var(--rand);
+  border-left: 0; border-radius: 0 var(--radius) var(--radius) 0; background: var(--grund); color: var(--leise); }
+.beleg-liste { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-direction: column; gap: .5rem; }
+.beleg-liste li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .6rem;
+  padding-bottom: .5rem; border-bottom: 1px solid var(--rand); }
+.buchung-weiteres { margin-top: 2rem; padding-top: .5rem; border-top: 1px solid var(--rand); }
+.buchung-weiteres h2 { font-size: 1.05rem; margin-top: 1rem; }
+@media (max-width: 50rem) {
+  .buchung-raster { grid-template-columns: 1fr; }
+  .buchung-betrag { align-items: flex-start; text-align: left; }
+}
+
 /* --- Nachtmodus (ADR 0164): dunkle Oberfläche, wählbar je Konto unter „Mein Konto“.
    data-nacht am <html> setzt base.html („Dunkel“) oder static/js/darstellung.js („Wie das
    Gerät“). Neue Regeln mit fester heller Farbe brauchen hier ein dunkles Gegenstück. --- */
