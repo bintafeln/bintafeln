@@ -112,10 +112,14 @@ def _mit_namen(adressen):
     )
 
 
-def nach_namen(text: str, grenze: int = 10) -> list[Adresse]:
+def nach_namen(text: str, grenze: int = 10, anfang: bool = False) -> list[Adresse]:
     """Adressen, in deren Namen alle Wörter von ``text`` vorkommen (ab drei Buchstaben; ß und ss,
-    ä, ae und a usw. gelten als gleich)."""
-    woerter = [schreibweise(w) for w in re.split(r"[\s,;.&+]+", text or "")
+    ä, ae und a usw. gelten als gleich).
+
+    ``anfang`` (Vorschläge beim Tippen): Sobald ein Wort drei Buchstaben hat, zählen auch kürzere –
+    als Anfang eines Namens („Klaus M“ findet Klaus Müller, auch wenn es viele Klaus gibt)."""
+    alle = [w for w in re.split(r"[\s,;.&+]+", text or "") if w]
+    woerter = [schreibweise(w) for w in alle
                if len(w) >= 3 and w.lower() not in FUELLWOERTER][:6]  # fmt: skip
     if not woerter:
         return []
@@ -124,6 +128,14 @@ def nach_namen(text: str, grenze: int = 10) -> list[Adresse]:
         adressen = adressen.filter(Q(n_org__contains=wort) | Q(n_vor__contains=wort)
                                    | Q(n_nach__contains=wort)
                                    | Q(n_nach2__contains=wort))  # fmt: skip
+    if anfang:
+        for wort in [schreibweise(w) for w in alle if len(w) < 3][:4]:
+            adressen = adressen.filter(
+                Q(n_nach__startswith=wort) | Q(n_nach2__startswith=wort)
+                | Q(n_vor__startswith=wort) | Q(n_vor__contains=" " + wort)
+                | Q(n_org__startswith=wort) | Q(n_org__contains=" " + wort)
+            )  # fmt: skip
+        adressen = adressen.order_by("nachname", "vorname", "organisation", "pk")
     return list(adressen[:grenze])
 
 

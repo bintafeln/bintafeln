@@ -563,7 +563,7 @@ def kasse_namen(request):
     """Vorschläge für „Von / An“: Namen aus dem Adressbuch als Einträge einer Auswahlliste."""
     from django.utils.html import format_html_join
 
-    treffer = bankspenden.nach_namen(request.GET.get("name", ""), grenze=12)
+    treffer = bankspenden.nach_namen(request.GET.get("name", ""), grenze=40, anfang=True)
     return HttpResponse(format_html_join("", '<option value="{}"></option>',
                                          ((a.name,) for a in treffer)))  # fmt: skip
 
