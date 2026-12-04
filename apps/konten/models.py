@@ -43,13 +43,13 @@ class Benutzer(AbstractUser):
     )
 
     class ZeitGehen(models.TextChoices):
-        HAND = "", "„Gehen“ von Hand stempeln"
-        RUHE = "ruhe", "„Gehen“ automatisch nach der Ruhezeit"
+        RUHE = "ruhe", "„Gehen“ automatisch, wenn eine Weile keine Eingabe kommt"
+        HAND = "hand", "„Gehen“ von Hand stempeln"
 
     # Automatische Arbeitszeiterfassung (ADR 0231): wie ein automatisch begonnener Tag endet
     zeit_gehen = models.CharField(
-        "Gehen bei automatischem Kommen", max_length=4, choices=ZeitGehen.choices, blank=True,
-        default="",
+        "Gehen bei automatischem Kommen", max_length=4, choices=ZeitGehen.choices,
+        default=ZeitGehen.RUHE,
     )  # fmt: skip
     # Steigt bei „Alle meine Arbeitsgeräte vergessen“: ältere Cookies gelten dann nicht mehr
     arbeitsplatz_stand = models.PositiveIntegerField("Stand der Arbeitsgeräte", default=0)

@@ -32,6 +32,7 @@
   <script src="{% static 'js/reihenfolge.js' %}" defer></script>
   <script src="{% static 'js/anordnen.js' %}" defer></script>
   <script src="{% static 'js/eulenpost.js' %}" defer></script>
+  {% if arbeitszeit_eingabe %}<script src="{% static 'js/arbeitszeit_eingabe.js' %}" data-adresse="{% url 'personal:eingabe' %}" defer></script>{% endif %}
   {% if menue %}<script src="{% static 'js/menue_einfahren.js' %}"></script>{% endif %}
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% if menue %} class="mit-menue"{% endif %}{% if user.is_authenticated %} data-ansicht-stand="{{ user.ansicht_stand }}" data-pdf-vorschau="{% url 'core:druck_vorschau' %}"{% if pdf_im_fenster %} data-pdf-fenster="1"{% endif %}{% endif %}>

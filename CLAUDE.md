@@ -427,8 +427,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `berechnung.arbeitstag()` (ADR 0020). Automatisch am Arbeitsort (ADR 0231): nur über
   `apps/personal/automatisch.py` (`AutomatischMiddleware` → `vorbeikommen()`, Adressen
   `ArbeitszeitEinstellungen.arbeitsort_1…3` nur mit `einstellungen.arbeitsorte`, Gerät per
-  signiertem Cookie nur mit `arbeitszeit.geraet`, „Gehen nach Ruhezeit“ je Person
-  `Benutzer.zeit_gehen` über `ruhe_beenden()`, auch im Befehl `benachrichtigungen_senden`); nie die
+  signiertem Cookie nur mit `arbeitszeit.geraet`, „Gehen“ nach der Ruhezeit ohne Eingabe
+  über `ruhe_beenden()`, auch im Befehl `benachrichtigungen_senden`; Eingaben – Taste, Maus, Tippen – meldet
+  `static/js/arbeitszeit_eingabe.js` höchstens einmal je Minute an `automatisch.eingabe()`, ADR 0239;
+  `Benutzer.zeit_gehen = "hand"` nimmt eine Person aus); nie die
   Adresse speichern, in Tests nur Dokumentationsadressen (203.0.113.0/24 usw.). Verschlüsselte Dateien nur über
   `apps.core.privatdateien`.
 - App `antraege` (Modul 3, ADR 0024): öffentliches Formular `/antrag/<sprache>/` in

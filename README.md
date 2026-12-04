@@ -550,8 +550,9 @@ bearbeitet nur ein Admin. Rollen, die man nicht vergeben darf, bleiben beim Bear
 - **Automatisch am Arbeitsort** (ADR 0231): Bis zu drei Adressen oder Netze des Anschlusses der
   Tafel (ändern nur mit dem Recht „Arbeitszeit: Adressen der Arbeitsorte“, Vorgabe Admin). Der
   erste Seitenaufruf von dort stempelt „Kommen“; ebenso von einem Gerät, das jemand unter „Mein
-  Konto“ als Arbeitsplatz gemerkt hat (eigenes Recht). „Gehen“ je Person von Hand oder nach der
-  Ruhezeit zur Zeit des letzten Aufrufs. Die Adresse wird nie gespeichert.
+  Konto“ als Arbeitsplatz gemerkt hat (eigenes Recht). „Gehen“ von selbst, wenn die Ruhezeit
+  (Vorgabe 15 Minuten) lang keine Eingabe kam – Taste, Maus, Tippen; zur Zeit der letzten Eingabe,
+  ohne Abmelden (ADR 0239). Je Person lässt sich „Gehen von Hand“ einstellen. Die Adresse wird nie gespeichert.
 
 **Feiertage:** Unter „Einstellungen“ das **Bundesland** der Tafel wählen. Dann zählen dessen
 gesetzliche Feiertage weder als Arbeitstag (Urlaub, Krankheit, Stundenkonto) noch als Abholtag im

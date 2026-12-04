@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -199,3 +200,12 @@ def arbeitsplatz(request):
         automatisch.geraet_vergessen(antwort)
         messages.success(request, "Dieses Gerät ist nicht mehr als Arbeitsplatz gemerkt.")
     return antwort
+
+
+@require_POST
+@login_required
+def eingabe(request):
+    """Eingabe auf einer offenen Seite am Arbeitsort (ADR 0239), höchstens einmal je Minute von
+    ``static/js/arbeitszeit_eingabe.js`` gemeldet. Antwortet ohne Inhalt."""
+    automatisch.eingabe(request)
+    return HttpResponse(status=204)

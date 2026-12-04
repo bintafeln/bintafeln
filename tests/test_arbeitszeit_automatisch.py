@@ -128,6 +128,8 @@ def test_ruhezeit_beendet_zur_letzten_aktivitaet(fest, benutzer_mit_rolle):
     fest.zeit_gehen = fest.ZeitGehen.RUHE
     fest.save()
     hand = benutzer_mit_rolle("hans", rollen.AUSGABESTELLE)
+    hand.zeit_gehen = hand.ZeitGehen.HAND
+    hand.save()
     jetzt = timezone.now().replace(microsecond=0)
     aktiv = jetzt - dt.timedelta(minutes=31)
     b = Zeitbuchung.objects.create(benutzer=fest, beginn=aktiv - dt.timedelta(hours=2),
@@ -304,13 +306,14 @@ def test_ungueltige_adresse(client, anmelden, admin):
 def test_gehen_je_person(client, anmelden, admin, fest):
     anmelden(client, admin)
     seite = client.get(reverse("personal:person", args=[fest.pk])).content.decode()
-    assert "Gehen“ automatisch nach der Ruhezeit" in seite
-    client.post(reverse("personal:zeit_gehen", args=[fest.pk]), {"zeit_gehen": "ruhe"})
+    assert "Gehen“ automatisch, wenn eine Weile keine Eingabe kommt" in seite
+    assert fest.zeit_gehen == "ruhe"  # Vorgabe (ADR 0239)
+    client.post(reverse("personal:zeit_gehen", args=[fest.pk]), {"zeit_gehen": "hand"})
     fest.refresh_from_db()
-    assert fest.zeit_gehen == "ruhe"
+    assert fest.zeit_gehen == "hand"
     client.post(reverse("personal:zeit_gehen", args=[fest.pk]), {"zeit_gehen": "unsinn"})
     fest.refresh_from_db()
-    assert fest.zeit_gehen == "ruhe"
+    assert fest.zeit_gehen == "hand"
 
 
 def test_kennzeichen_in_liste_und_auskunft(client, anmelden, fest, pdf_text):

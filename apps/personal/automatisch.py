@@ -7,9 +7,11 @@ aufruft, wird automatisch eingestempelt. Arbeitsort ist
 - ein Gerät, das die Person unter „Mein Konto“ als Arbeitsplatz gemerkt hat (signiertes Cookie,
   an das Konto gebunden; nur mit dem Recht ``arbeitszeit.geraet``).
 
-„Gehen“ stempelt die Person von Hand – oder, wenn bei ihr „Gehen nach Ruhezeit“ eingestellt ist,
-endet die laufende Zeit von selbst zur Zeit des letzten Seitenaufrufs am Arbeitsort, sobald die
-Ruhezeit verstrichen ist. Die Adresse des Besuchers wird nie gespeichert;
+„Gehen“ kommt von selbst (ADR 0239): Kommt am Arbeitsort die Ruhezeit lang (Vorgabe 15 Minuten)
+keine Eingabe – keine Taste, keine Maus, kein Tippen auf dem Bildschirm, kein Seitenaufruf –,
+endet die laufende Zeit zur Zeit der letzten Eingabe. Die Eingaben meldet ``static/js/
+arbeitszeit_eingabe.js`` höchstens einmal je Minute an ``eingabe()``. Wer bei sich „Gehen von
+Hand“ eingestellt hat, stempelt selbst. Die Adresse des Besuchers wird nie gespeichert;
 die Buchung trägt nur das Kennzeichen „automatisch“.
 """
 
@@ -125,9 +127,9 @@ def _beenden(buchung: Zeitbuchung) -> None:
 
 
 def ruhe_beenden(jetzt=None, benutzer=None) -> int:
-    """Beendet offene Buchungen von Personen mit „Gehen nach Ruhezeit“, deren letzter
-    Seitenaufruf am Arbeitsort länger als die Ruhezeit zurückliegt – mit dem Zeitpunkt dieses
-    letzten Aufrufs. Buchungen ohne einen Aufruf am Arbeitsort (z. B. von Hand von unterwegs
+    """Beendet offene Buchungen (außer bei Personen mit „Gehen von Hand“), deren letzte Eingabe
+    am Arbeitsort länger als die Ruhezeit zurückliegt – mit dem Zeitpunkt dieser letzten
+    Eingabe. Buchungen ohne einen Aufruf am Arbeitsort (z. B. von Hand von unterwegs
     gestempelt) bleiben offen. Läuft beim Seitenaufruf und alle fünf Minuten im Befehl
     ``benachrichtigungen_senden``. Liefert die Zahl der beendeten Buchungen."""
     jetzt = jetzt or timezone.now()
@@ -135,8 +137,7 @@ def ruhe_beenden(jetzt=None, benutzer=None) -> int:
     buchungen = Zeitbuchung.objects.filter(
         ende__isnull=True,
         zuletzt_aktiv__lt=jetzt - _ruhe(e),
-        benutzer__zeit_gehen="ruhe",
-    )
+    ).exclude(benutzer__zeit_gehen="hand")
     if benutzer is not None:
         buchungen = buchungen.filter(benutzer=benutzer)
     anzahl = 0
@@ -189,6 +190,23 @@ def vorbeikommen(request, jetzt=None) -> str | None:
     messages.info(request, f"Arbeitszeit: „Kommen“ um {timezone.localtime(b.beginn):%H:%M} "
                            "automatisch gestempelt.")  # fmt: skip
     return "kommen"
+
+
+def am_ort(request) -> bool:
+    """Für die Vorlage: ob dieses Konto hier am Arbeitsort stempelt – dann meldet
+    ``arbeitszeit_eingabe.js`` die Eingaben."""
+    if not arbeitszeit.darf_stempeln(request.user):
+        return False
+    return am_ort_adresse(request) or geraet_gemerkt(request)
+
+
+def eingabe(request, jetzt=None) -> str | None:
+    """Eine Eingabe auf einer offenen Seite (Taste, Maus, Tippen), gemeldet von
+    ``arbeitszeit_eingabe.js``: zählt wie ein Seitenaufruf – die Zeit läuft weiter, oder nach
+    einer Ruhezeit beginnt sie neu."""
+    jetzt = jetzt or timezone.now()
+    request.session[SITZUNG_NAECHSTER] = jetzt.timestamp() + ABSTAND_SEKUNDEN
+    return vorbeikommen(request, jetzt)
 
 
 class AutomatischMiddleware:
