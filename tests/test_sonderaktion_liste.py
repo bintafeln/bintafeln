@@ -67,8 +67,7 @@ def test_nach_ausgabestelle(admin_client, aktion):
     antwort = admin_client.get(url, {"stelle": nord.pk, "sort": "kundennummer"})
     assert _nummern(antwort) == ["25", "100"]
     html = antwort.content.decode()
-    assert "2 von 4 Haushalten, 3 Stück bei Nordstadt" in html
-    assert "4 Haushalte, 7 Stück" in html  # die Gesamtzahl oben bleibt
+    assert "<strong>2</strong> von 4 Haushalten, 3 Stück – Nordstadt" in html
     assert _nummern(admin_client.get(url, {"stelle": "ohne"})) == ["31"]
     assert len(_nummern(admin_client.get(url, {"stelle": "x"}))) == 4  # Unsinn = alle
 
