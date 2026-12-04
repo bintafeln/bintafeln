@@ -706,7 +706,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Temperatur nur über `schalten(…, "setzen", grad=…)`/`grad_lesen()` (5–30 °C, halbe Grade), Vorgaben
   `GebaeudeEinstellungen.heizung_vorgaben` über `vorgaben_lesen()`; Rückmeldung (wartet/unterwegs/
   bestätigt) über `ablauf.rueckmeldung()`. `input_boolean` ist schaltbar wie ein Schalter.
-  Seite „Monitore und Schalter“ (ADR 0230): `ablauf.schalter(benutzer)` – Schalter mit
+  Seite „Kundenmonitore“ (ADR 0230): `ablauf.schalter(benutzer)` – Schalter mit
   `schalterseite="schalter"`, Kippschalter-Baustein `gebaeude/_kippschalter.html`; der Monitor daneben
   über `Geraet.bildschirm` (Kennung eines `apps.core.module.Bildschirm` aus dem Haken
   `Modul.bildschirme`, nur mit dessen Recht als Bild). Der Aufruf bietet dafür `aufruf:vorschau` an

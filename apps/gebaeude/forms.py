@@ -29,7 +29,7 @@ class GeraetForm(forms.ModelForm):
         if (daten.get("bildschirm")
                 and daten.get("schalterseite") != Geraet.Schalterseite.SCHALTER):  # fmt: skip
             self.add_error("bildschirm", "Eine Vorschau gibt es nur bei Schaltern auf der Seite "
-                           "„Monitore und Schalter“.")  # fmt: skip
+                           "„Kundenmonitore“.")  # fmt: skip
         if daten.get("schalterseite") and daten.get("art") != Geraet.Art.LICHT:
             self.add_error("schalterseite", "Auf eine weitere Seite kommen nur Schalter (Art "
                            "„Licht oder Schalter“).")  # fmt: skip

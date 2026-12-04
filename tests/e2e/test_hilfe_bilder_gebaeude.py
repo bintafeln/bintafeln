@@ -201,7 +201,7 @@ def test_hilfe_bild_gebaeude_heizung(angemeldet, admin, muster):
 
 
 def test_hilfe_bild_gebaeude_schalter(angemeldet, admin, muster):
-    """Monitore und Schalter (ADR 0230): der kleine Monitor zeigt den echten Kundenmonitor, bleibt
+    """Kundenmonitore (ADR 0230): der kleine Monitor zeigt den echten Kundenmonitor, bleibt
     beim Erneuern der Seite stehen, und der Schalter schaltet mit Rückmeldung."""
     from apps.aufruf.models import AufrufEinstellungen
     from apps.ausgabe.models import Ausgabestelle

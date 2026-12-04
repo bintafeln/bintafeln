@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block titel %}Monitore und Schalter{% endblock %}
+{% block titel %}Kundenmonitore{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
   <div class="titel-zeile">
-    <h1>Monitore und Schalter</h1>
+    <h1>Kundenmonitore</h1>
     {% if darf.einrichten %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'gebaeude:anordnen' 'schalter' %}">Anordnen</a>{% endif %}
   </div>
   {# erneuert sich von selbst; die kleinen Monitore bleiben dabei stehen (hx-preserve) #}
