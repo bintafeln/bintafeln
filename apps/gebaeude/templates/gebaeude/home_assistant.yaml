@@ -46,6 +46,10 @@ automation:
         - binary_sensor.fenster_lager
         - light.flur
         - sensor.stromverbrauch_gesamt
+        # Stromzähler (Seite „Energie“; in bintafeln je Wert den Sensor zuordnen):
+        # - sensor.stromzaehler_energie
+        # - sensor.stromzaehler_leistung
+        # - sensor.stromzaehler_energie_l1   (ebenso l2, l3 und die Leistung je Phase)
         # Batterien (eigene Seite „Batterien“):
         # - sensor.thermostat_buero_batterie
         # Taste, z. B. Schranke oder Tor (in bintafeln „Drücken“):

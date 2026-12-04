@@ -386,6 +386,8 @@ def _tuerfreigabe_zuordnen():
     for feld in e.TUER_NOETIG:
         bereich = e.TUER_FELDER[feld]
         setattr(e, feld, Geraet.objects.create(kennung=f"{bereich}.muster_{feld}", name=feld))
+    # ebenso „Gebäude → Energie“ erst mit einem Stromzähler (ADR 0232)
+    e.energie_gesamt = Geraet.objects.create(kennung="sensor.muster_energie", name="Zähler")
     e.save()
 
 

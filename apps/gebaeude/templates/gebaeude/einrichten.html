@@ -90,6 +90,17 @@
     </div>
     <button type="submit" class="knopf">Speichern</button>
   </form>
+  <h2 id="energie">Energie (Stromzähler)</h2>
+  <p class="hinweis">Welcher gemeldete Sensor welcher Wert des Stromzählers ist. Zur Wahl stehen Sensoren mit der Einheit kWh oder Wh (Energie, also der Zählerstand) bzw. W oder kW (Leistung). Sobald „Energie gesamt“ oder „Leistung gesamt“ zugeordnet ist, gibt es die Seite „Gebäude → Energie“. Die Phasen L1 bis L3 sind freiwillig. Den Verbrauch je Tag rechnet bintafeln ab dann selbst aus den Zählerständen; frühere Tage kennt es nicht. Die Sensoren müssen in Home Assistant in der Liste <code>geraete</code> stehen.</p>
+  <form method="post" data-autosave>
+    {% csrf_token %}
+    <input type="hidden" name="energie" value="1">
+    {{ strom.non_field_errors }}
+    <div class="formular-raster">
+    {% for feld in strom %}{% include "includes/feld.html" with feld=feld %}{% endfor %}
+    </div>
+    <button type="submit" class="knopf">Speichern</button>
+  </form>
   <h2 id="tuerfreigabe">Türfreigabe per Anruf</h2>
   <p class="hinweis">Nur wenn Home Assistant eine Türfreigabe hat, die bei einem Anruf von einer gespeicherten Rufnummer öffnet: Hier wird zugeordnet, welches gemeldete Gerät welche Aufgabe hat. Sind die ersten fünf zugeordnet, gibt es die Seite „Gebäude → Einstellungen → Rufnummern der Türfreigabe“. Die Geräte müssen in Home Assistant in der Liste <code>geraete</code> stehen; „Zeigen“ und „Schaltbar“ brauchen sie nicht.</p>
   <form method="post" data-autosave>

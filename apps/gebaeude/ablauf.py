@@ -160,6 +160,9 @@ def melden(zeilen: list) -> list[dict]:
         letzter_kontakt=jetzt
     )
     batterien_pruefen()
+    from apps.gebaeude import energie
+
+    energie.erfassen(jetzt)  # Stromzähler: Leistung und Verbrauch festhalten (ADR 0232)
     with transaction.atomic():
         offen = list(Auftrag.objects.select_for_update().filter(
             Q(geraet__schaltbar=True) | Q(tuer=True, geraet_id__in=tuer_geraete()),
@@ -792,5 +795,8 @@ def tuer_entfernen(option: str, wer: str) -> list[Auftrag]:
 def fristen() -> None:
     """Schaltaufträge sind nach 90 Tagen nur noch im Änderungsprotokoll; abgelaufene Ruhe nach
     einer Batteriewarnung braucht niemand mehr."""
+    from apps.gebaeude import energie
+
     BatterieRuhe.objects.filter(bis__lt=timezone.now()).delete()
+    energie.fristen_anwenden()
     Auftrag.objects.filter(angelegt_am__lt=timezone.now() - dt.timedelta(days=90)).delete()

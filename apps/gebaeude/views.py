@@ -15,6 +15,7 @@ from apps.core import listen, papierkorb
 from apps.gebaeude import ablauf
 from apps.gebaeude.forms import (
     BatterieWarnungForm,
+    EnergieForm,
     GeraetFormSet,
     HeizungVorgabenForm,
     TuerfreigabeForm,
@@ -306,6 +307,8 @@ def einrichten(request):
     vorgaben_post = request.method == "POST" and "heizungvorgaben" in request.POST
     vorgaben = HeizungVorgabenForm(request.POST if vorgaben_post else None, instance=e,
                                    prefix="heizung")  # fmt: skip
+    energie_post = request.method == "POST" and "energie" in request.POST
+    strom = EnergieForm(request.POST if energie_post else None, instance=e, prefix="energie")
     tuer_post = request.method == "POST" and "tuerfreigabe" in request.POST
     tuer = TuerfreigabeForm(request.POST if tuer_post else None, instance=e, prefix="tuer")
     if warnung_post:
@@ -321,6 +324,12 @@ def einrichten(request):
             messages.success(request, "Gespeichert.")
             return redirect(reverse("gebaeude:einrichten") + "#heizung")
         formset = GeraetFormSet(queryset=Geraet.objects.all())
+    elif energie_post:
+        if strom.is_valid():
+            strom.save()
+            messages.success(request, "Gespeichert.")
+            return redirect(reverse("gebaeude:einrichten") + "#energie")
+        formset = GeraetFormSet(queryset=Geraet.objects.all())
     elif tuer_post:
         if tuer.is_valid():
             tuer.save()
@@ -335,7 +344,7 @@ def einrichten(request):
             return redirect("gebaeude:einrichten")
     return render(request, "gebaeude/einrichten.html", {
         "formset": formset, "e": e, "verbunden": ablauf.verbunden(),
-        "tuer": tuer, "warnung": warnung, "vorgaben": vorgaben,
+        "tuer": tuer, "warnung": warnung, "vorgaben": vorgaben, "strom": strom,
         "tuer_eingerichtet": ablauf.tuer_eingerichtet(),
         "neuer_schluessel": request.session.pop(SITZUNG, ""),
         "adresse": request.build_absolute_uri(reverse("gebaeude:melden")),

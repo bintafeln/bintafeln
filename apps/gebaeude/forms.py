@@ -76,6 +76,41 @@ class TuerfreigabeForm(forms.ModelForm):
         return daten
 
 
+class EnergieForm(forms.ModelForm):
+    """Welcher gemeldete Sensor welcher Wert des Stromzählers ist (Seite „Energie“, ADR 0232).
+    Zur Wahl stehen nur Sensoren mit passender Einheit."""
+
+    ENERGIE = ("Wh", "kWh", "MWh")
+    LEISTUNG = ("W", "kW", "MW")
+
+    class Meta:
+        model = GebaeudeEinstellungen
+        fields = [*GebaeudeEinstellungen.ENERGIE_FELDER, *GebaeudeEinstellungen.LEISTUNG_FELDER]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        sensoren = list(Geraet.objects.filter(kennung__startswith="sensor.").order_by("name"))
+        for feld in self.fields:
+            einheiten = self.ENERGIE if feld.startswith("energie") else self.LEISTUNG
+            passend = [g.pk for g in sensoren
+                       if str((g.werte or {}).get("einheit") or "") in einheiten]  # fmt: skip
+            gewaehlt = getattr(self.instance, f"{feld}_id")  # bleibt wählbar, auch ohne Einheit
+            self.fields[feld].queryset = Geraet.objects.filter(
+                pk__in=[*passend, *([gewaehlt] if gewaehlt else [])]
+            ).order_by("name")
+            self.fields[feld].label_from_instance = lambda g: (
+                f"{g.name} ({g.kennung}, {g.zustand} {(g.werte or {}).get('einheit', '')})"
+            )
+            self.fields[feld].empty_label = "– nicht zugeordnet –"
+
+    def clean(self):
+        daten = super().clean()
+        gewaehlt = [g for g in daten.values() if g]
+        if len(gewaehlt) != len(set(gewaehlt)):
+            raise forms.ValidationError("Jeder Sensor kann nur einen Wert haben.")
+        return daten
+
+
 class BatterieWarnungForm(forms.ModelForm):
     """Grenze und Erinnerung der Batteriewarnung (ADR 0219)."""
 
