@@ -302,7 +302,7 @@ def menue(request) -> list[dict]:
             ("einstellungen.listen",
              _eintrag("Beitragsfreie Zeiträume", *_liste("beitragsfrei"))),
             ("einstellungen.listen", _eintrag("Zusätzliche Ausgaben", *_liste("sonderausgaben"))),
-            ("einstellungen.listen", _eintrag("Schließzeiten", *_liste("schliesszeiten"))),
+            ("einstellungen.schliesszeiten", _eintrag("Schließzeiten", *_liste("schliesszeiten"))),
         ],
         # Alles rund um Bildschirme an einem Ort: Aufruf-Monitor, Nummern-Anzeige, Kiosk,
         # Aushang-Monitore. Die Einträge (samt den Links zu den Anzeigen) bringen die Module mit.
