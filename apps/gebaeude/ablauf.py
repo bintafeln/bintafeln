@@ -35,7 +35,7 @@ HOECHSTENS = 300  # so viele Geräte nimmt eine Meldung höchstens
 BATTERIE_MITTEL, BATTERIE_GUT = Decimal(30), Decimal(70)  # ab hier orange bzw. grün
 FENSTER_KLASSEN = {"window", "door", "opening", "garage_door"}
 AKTIONEN = {
-    Geraet.Art.HEIZUNG: ("waermer", "kaelter", "an", "aus"),
+    Geraet.Art.HEIZUNG: ("waermer", "kaelter", "setzen", "an", "aus"),
     Geraet.Art.LICHT: ("an", "aus"),
     Geraet.Art.TASTE: ("druecken",),
 }
@@ -49,6 +49,7 @@ DIENSTE = {
     "climate": (*_AN_AUS, "climate.turn_on", "climate.turn_off", "climate.set_temperature"),
     "light": (*_AN_AUS, "light.turn_on", "light.turn_off"),
     "switch": (*_AN_AUS, "switch.turn_on", "switch.turn_off"),
+    "input_boolean": _AN_AUS,  # Schalter, die nur in Home Assistant leben, z. B. Komfortschaltung
     "button": ("button.press",),  # Tasten (Schranke, Tor) und die Tasten der Türfreigabe
     "text": ("text.set_value",),  # Türfreigabe: Rufnummer und Name eintragen
     "select": ("select.select_option",),  # Türfreigabe: Eintrag zum Entfernen wählen
@@ -119,7 +120,7 @@ def art_raten(kennung: str, klasse: str, einheit: str) -> str:
         return Geraet.Art.HEIZUNG
     if bereich == "binary_sensor" and klasse in FENSTER_KLASSEN:
         return Geraet.Art.FENSTER
-    if bereich in ("light", "switch"):
+    if bereich in ("light", "switch", "input_boolean"):
         return Geraet.Art.LICHT
     if bereich == "button":
         return Geraet.Art.TASTE
@@ -172,9 +173,26 @@ def melden(zeilen: list) -> list[dict]:
 # --- Schalten (bintafeln → Home Assistant, beim nächsten Melden) ------------------------------
 
 
-def schalten(geraet: Geraet, aktion: str, wer: str) -> Auftrag:
+def grad_lesen(eingabe) -> Decimal:
+    """Eine gewünschte Temperatur: 5 bis 30 °C in halben Graden, Komma oder Punkt."""
+    try:
+        grad = Decimal(str(eingabe).strip().replace(",", "."))
+    except (InvalidOperation, ValueError):
+        raise GebaeudeFehler("Bitte eine Temperatur als Zahl eingeben, z. B. 20,5.") from None
+    if not grad.is_finite() or not GRAD_VON <= grad <= GRAD_BIS:
+        raise GebaeudeFehler(f"Erlaubt sind {GRAD_VON} bis {GRAD_BIS} °C.")
+    if grad % SCHRITT:
+        raise GebaeudeFehler("Bitte in halben Graden, z. B. 20 oder 20,5.")
+    return grad
+
+
+def _grad_text(grad: Decimal) -> str:
+    return f"{grad:.1f}".replace(".", ",")
+
+
+def schalten(geraet: Geraet, aktion: str, wer: str, grad=None) -> Auftrag:
     """Legt einen Schaltauftrag an. Erlaubt ist nur, was die Tafel freigegeben hat und was zur
-    Art des Geräts passt – nie ein frei gewählter Dienst."""
+    Art des Geräts passt – nie ein frei gewählter Dienst. ``grad`` nur bei „setzen“."""
     if not (geraet.anzeigen and geraet.schaltbar):
         raise GebaeudeFehler("Dieses Gerät ist nicht zum Schalten freigegeben.")
     if aktion not in AKTIONEN.get(geraet.art, ()):
@@ -195,7 +213,11 @@ def schalten(geraet: Geraet, aktion: str, wer: str) -> Auftrag:
         neu = Decimal(str(soll)) + (SCHRITT if aktion == "waermer" else -SCHRITT)
         neu = min(max(neu, GRAD_VON), GRAD_BIS)
         dienst, daten = "climate.set_temperature", {"temperature": float(neu)}
-        text = f"{geraet.name} auf {neu:.1f} °C".replace(".", ",")
+        text = f"{geraet.name} auf {_grad_text(neu)} °C"
+    elif aktion == "setzen":
+        neu = grad_lesen(grad)
+        dienst, daten = "climate.set_temperature", {"temperature": float(neu)}
+        text = f"{geraet.name} auf {_grad_text(neu)} °C"
     else:
         bereich = "climate" if geraet.art == Geraet.Art.HEIZUNG else "homeassistant"
         dienst = f"{bereich}.turn_{'on' if aktion == 'an' else 'off'}"
@@ -273,6 +295,92 @@ def fenster() -> list[Block]:
     return aufbau(Abschnitt.Seite.FENSTER, geraete)
 
 
+# --- Heizung (ADR 0229) -----------------------------------------------------------------------
+
+
+@dataclass
+class Vorgabe:
+    name: str
+    grad: Decimal
+
+    @property
+    def text(self) -> str:
+        return _grad_text(self.grad)
+
+    @property
+    def wert(self) -> str:
+        return f"{self.grad:.1f}"
+
+
+def vorgaben_lesen(text: str) -> list[Vorgabe]:
+    """„Nacht 16; Normal 20,5“ → Vorgaben. Wirft ``GebaeudeFehler`` mit dem fehlerhaften Teil."""
+    ergebnis = []
+    for teil in (t.strip() for t in str(text or "").split(";")):
+        if not teil:
+            continue
+        name, _, zahl = teil.rpartition(" ")
+        try:
+            grad = grad_lesen(zahl)
+        except GebaeudeFehler as fehler:
+            raise GebaeudeFehler(f"„{teil}“: {fehler}") from None
+        ergebnis.append(Vorgabe(name.strip()[:30] or f"{_grad_text(grad)} °C", grad))
+    if len(ergebnis) > 8:
+        raise GebaeudeFehler("Höchstens acht Vorgaben.")
+    return ergebnis
+
+
+def vorgaben() -> list[Vorgabe]:
+    try:
+        return vorgaben_lesen(GebaeudeEinstellungen.laden().heizung_vorgaben)
+    except GebaeudeFehler:
+        return []
+
+
+def rueckmeldung(geraete) -> None:
+    """Setzt je Gerät ``g.auftrag`` (der jüngste Auftrag der letzten Minuten) und
+    ``g.rueckmeldung``: „wartet“ – Home Assistant hat ihn noch nicht abgeholt; „unterwegs“ –
+    abgeholt, aber noch kein neuer Stand gemeldet (die Meldung beim Abholen zeigt noch den
+    alten); sonst leer = bestätigt."""
+    juengste = {}
+    for a in Auftrag.objects.filter(geraet__in=geraete, tuer=False,
+                                    angelegt_am__gte=timezone.now() - AUFTRAG_GILT
+                                    ).order_by("angelegt_am", "pk"):  # fmt: skip
+        juengste[a.geraet_id] = a
+    for g in geraete:
+        a = g.auftrag = juengste.get(g.pk)
+        if a is None:
+            g.rueckmeldung = ""
+        elif a.abgeholt_am is None:
+            g.rueckmeldung = "wartet"
+        elif g.gemeldet_am is None or g.gemeldet_am <= a.abgeholt_am:
+            g.rueckmeldung = "unterwegs"
+        else:
+            g.rueckmeldung = ""
+
+
+def heizung() -> list[Block]:
+    """Heizkörper und zugehörige Schalter (z. B. Komfortschaltung) für die Seite „Heizung“,
+    angeordnet wie eingerichtet, mit der Rückmeldung zum letzten Schalten."""
+    geraete = seiten_geraete(Abschnitt.Seite.HEIZUNG)
+    rueckmeldung(geraete)
+    for g in geraete:
+        g.ist_prozent = _auf_skala(g.werte.get("ist"))
+        g.soll_prozent = _auf_skala(g.werte.get("soll"))
+    return aufbau(Abschnitt.Seite.HEIZUNG, geraete)
+
+
+def _auf_skala(wert) -> int | None:
+    """Stelle einer Temperatur auf der Skala von GRAD_VON bis GRAD_BIS in Prozent."""
+    try:
+        grad = Decimal(str(wert))
+    except (InvalidOperation, ValueError):
+        return None
+    if not grad.is_finite():
+        return None
+    anteil = (min(max(grad, GRAD_VON), GRAD_BIS) - GRAD_VON) / (GRAD_BIS - GRAD_VON)
+    return int((anteil * 100).to_integral_value(ROUND_HALF_UP))
+
+
 # --- Seiten anordnen: Überschriften und Gruppen (ADR 0220) ----------------------------------
 # Jede Seite des Moduls zeigt ihre Kacheln in Abschnitten: Überschriften (über die ganze Breite)
 # und Gruppen (schmal, halb, ganz) mit Kacheln. Solange die Tafel nichts eingerichtet hat,
@@ -299,8 +407,12 @@ def seiten_geraete(seite: str) -> list[Geraet]:
     arten = {
         Abschnitt.Seite.BATTERIEN: [Geraet.Art.BATTERIE],
         Abschnitt.Seite.FENSTER: [Geraet.Art.FENSTER],
+        Abschnitt.Seite.HEIZUNG: [Geraet.Art.HEIZUNG],
     }[seite]
-    return list(sichtbare().filter(art__in=arten))
+    bedingung = Q(art__in=arten)
+    if seite == Abschnitt.Seite.HEIZUNG:  # dazu Schalter wie die Komfortschaltung
+        bedingung |= Q(art=Geraet.Art.LICHT, schalterseite=Geraet.Schalterseite.HEIZUNG)
+    return list(sichtbare().filter(bedingung))
 
 
 def _sortiert(geraete) -> list[Geraet]:

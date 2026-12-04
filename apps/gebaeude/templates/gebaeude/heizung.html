@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titel %}Heizung{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <div class="titel-zeile">
+    <h1>Heizung</h1>
+    {% if darf.einrichten %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'gebaeude:anordnen' 'heizung' %}">Anordnen</a>{% endif %}
+  </div>
+  {# erneuert sich von selbst – aber nicht, während jemand gerade eine Temperatur eintippt #}
+  <div id="gebaeude-heizung" hx-get="{% url 'gebaeude:heizung' %}" hx-trigger="every 30s [!this.contains(document.activeElement)]" hx-swap="innerHTML">
+    {% include "gebaeude/_heizung.html" %}
+  </div>
+</section>
+{% endblock %}

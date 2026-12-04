@@ -2781,6 +2781,52 @@ body.karte-gross-offen { overflow: hidden; }
 }
 @keyframes fenster-wackeln { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.8); } }
 @media (max-width: 40rem) { .fenster-bilder { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Heizung (ADR 0229): je Heizkörper eine Karte mit Temperatur, Skala und Stellen; Schalter als Kippschalter */
+.heiz-karten { list-style: none; margin: 0 0 .8rem; padding: 0; display: grid; gap: .7rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); }
+.heizkoerper, .schalter-karte { --heiz: #84868a; border: 1px solid var(--rand); border-top: 4px solid var(--heiz);
+  border-radius: var(--radius); background: var(--flaeche); padding: .65rem .75rem .6rem; display: flex;
+  flex-direction: column; gap: .45rem; }
+.heizkoerper--an { --heiz: #d9541e; }
+.heizkoerper--aus { --heiz: #4a7fb5; }
+.heiz-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.heiz-name { font-weight: 600; overflow-wrap: anywhere; }
+.heiz-marke { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--heiz); font-weight: 700; }
+.heiz-werte { display: flex; justify-content: space-between; align-items: flex-end; }
+.heiz-ist { font-size: 2.1rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.heiz-ist small { font-size: 1rem; font-weight: 600; color: var(--leise); }
+.heiz-soll { text-align: right; font-size: .8rem; color: var(--leise); line-height: 1.25; }
+.heiz-soll strong { font-size: 1.05rem; color: var(--heiz); }
+.heiz-skala { position: relative; height: .45rem; border-radius: .3rem;
+  background: linear-gradient(90deg, #cfe0f2, #f6e3c8 55%, #f3c3b0); }
+.heiz-skala-ist { position: absolute; left: 0; top: 0; bottom: 0; border-radius: .3rem; background: color-mix(in srgb, var(--heiz) 55%, transparent); }
+.heiz-skala-soll { position: absolute; top: -.3rem; width: .3rem; height: 1.05rem; margin-left: -.15rem; border-radius: .15rem;
+  background: var(--heiz); box-shadow: 0 0 0 2px var(--flaeche); }
+.heiz-skala-text { display: flex; justify-content: space-between; font-size: .7rem; color: var(--leise); margin-top: -.25rem; }
+.heiz-stellen { display: grid; grid-template-columns: 2.4rem minmax(4.2rem, 1fr) 2.4rem auto; gap: .3rem;
+  align-items: stretch; }
+.heiz-pfeil { font-size: 1.3rem; padding: 0; min-height: 2.4rem; }
+.heiz-grad { width: 100%; min-width: 0; text-align: center; font-size: 1.05rem; padding-inline: .2rem; }
+.heiz-setzen { padding-inline: .7rem; }
+.heiz-vorgaben { display: flex; flex-wrap: wrap; gap: .3rem; }
+.heiz-vorgaben form { display: contents; }
+.heiz-vorgaben .knopf small { opacity: .75; }
+.heiz-vorgaben .knopf.gewaehlt { background: var(--akzent); color: #fff; border-color: var(--akzent); }
+.heiz-anaus { display: flex; justify-content: flex-end; }
+.schalter-karte { --heiz: #84868a; align-items: flex-start; }
+.schalter-karte--an { --heiz: #2f8f4e; }
+.schalter-stand { color: var(--heiz); text-transform: uppercase; font-size: .85rem; letter-spacing: .05em; }
+.kippschalter { position: relative; display: inline-block; width: 4.4rem; height: 2.3rem; border-radius: 1.2rem; border: 0;
+  padding: 0; cursor: pointer; background: #c3c6ca; transition: background .2s; }
+.kippschalter-knopf { position: absolute; top: .2rem; left: .2rem; width: 1.9rem; height: 1.9rem; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s; }
+.schalter-karte--an .kippschalter { background: #2f8f4e; }
+.schalter-karte--an .kippschalter-knopf { left: 2.3rem; }
+.kippschalter:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+.rueckmeldung { margin: 0; font-size: .8rem; }
+.rueckmeldung--warten { color: #9a5b00; }
+.rueckmeldung--ok { color: #2f8f4e; }
 /* Seiten des Moduls Gebäude in Abschnitten (ADR 0220): Überschriften über die ganze Breite,
    Gruppen schmal (ein Drittel), halb oder ganz; am Handy alles untereinander */
 .abschnitte { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .2rem 1rem;
@@ -2853,6 +2899,13 @@ body.karte-gross-offen { overflow: hidden; }
 :root[data-nacht] .batterie--mittel { --stufe: #eba23a; }
 :root[data-nacht] .batterie--gut { --stufe: #55b877; }
 :root[data-nacht] .fenster-kachel { --stand: #99a39c; --stand-hell: #23272a; }
+:root[data-nacht] .heizkoerper--an { --heiz: #f0804d; }
+:root[data-nacht] .heizkoerper--aus { --heiz: #7fb0e3; }
+:root[data-nacht] .schalter-karte--an { --heiz: #55b877; }
+:root[data-nacht] .heiz-skala { background: linear-gradient(90deg, #2c4660, #4d4330 55%, #5c3324); }
+:root[data-nacht] .kippschalter { background: #4b5056; }
+:root[data-nacht] .rueckmeldung--warten { color: #eba23a; }
+:root[data-nacht] .rueckmeldung--ok { color: #55b877; }
 :root[data-nacht] .fenster-kachel--zu { --stand: #55b877; --stand-hell: #16281d; }
 :root[data-nacht] .fenster-kachel--offen { --stand: #ef6b62; --stand-hell: #3a1414; }
 :root[data-nacht] .fenster-bild .fb-rahmen { fill: #1b1e20; }

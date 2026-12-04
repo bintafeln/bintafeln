@@ -156,3 +156,45 @@ def test_hilfe_bild_gebaeude_fenster(angemeldet, admin, muster):
         Marke(seite.locator(".fenster-kachel--zu").first, nummer=2, von="unten", laenge=40),
         Marke(seite.locator(".fenster-kachel--offen").first, nummer=3, von="unten", laenge=40),
     )  # fmt: skip
+
+
+def test_hilfe_bild_gebaeude_heizung(angemeldet, admin, muster):
+    from apps.gebaeude.models import Auftrag
+
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude"]
+    t.save()
+    GebaeudeEinstellungen.objects.update_or_create(
+        pk=GebaeudeEinstellungen.EINZIGE_ID, defaults={"letzter_kontakt": timezone.now()}
+    )
+    for nr, (name, zustand, ist, soll) in enumerate([
+        ("Heizkörper Fenster", "heat", "20.5", "21.0"), ("Heizkörper Tür", "heat", "19.0", "20.0"),
+        ("Heizkörper Lager", "off", "14.5", "16.0"),
+    ]):  # fmt: skip
+        Geraet.objects.create(kennung=f"climate.muster_{nr}", name=name, raum="Büro",
+                              art=Geraet.Art.HEIZUNG, anzeigen=True, schaltbar=True,
+                              zustand=zustand, werte={"ist": ist, "soll": soll},
+                              reihenfolge=nr)  # fmt: skip
+    komfort = Geraet.objects.create(kennung="input_boolean.muster_komfort", name="Komfortschaltung",
+                                    raum="Büro", art=Geraet.Art.LICHT, anzeigen=True,
+                                    schaltbar=True, schalterseite="heizung", zustand="off",
+                                    reihenfolge=9)  # fmt: skip
+    seite = oeffnen(angemeldet, admin, reverse("gebaeude:heizung"))
+    seite.get_by_role("button", name="Menü einfahren").click()
+    expect(seite.locator(".heizkoerper")).to_have_count(3)
+    # Temperatur eintippen und stellen
+    seite.get_by_label("Temperatur für Heizkörper Tür").fill("21.5")
+    seite.get_by_role("button", name="Heizkörper Tür auf diese Temperatur stellen").click()
+    expect(seite.locator(".meldungen")).to_contain_text("Heizkörper Tür auf 21,5 °C")
+    # Komfortschaltung umlegen: Rückmeldung „wartet“
+    seite.get_by_role("switch", name="Komfortschaltung").click()
+    expect(seite.locator(".schalter-karte")).to_contain_text("wartet auf Home Assistant")
+    assert Auftrag.objects.filter(geraet=komfort, dienst="homeassistant.turn_on").exists()
+    seite.goto(reverse("gebaeude:heizung"))
+    seite.evaluate("document.querySelectorAll('.meldungen').forEach(e => e.remove())")
+    aufnehmen(
+        seite, "gebaeude-heizung", seite.locator("section.karte"),
+        Marke(seite.locator(".heiz-ist").first, nummer=1, von="links"),
+        Marke(seite.locator(".heiz-stellen").first, nummer=2, von="links"),
+        Marke(seite.locator(".schalter-karte .kippschalter"), nummer=3, von="rechts"),
+    )  # fmt: skip

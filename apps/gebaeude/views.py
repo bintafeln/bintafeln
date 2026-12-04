@@ -13,7 +13,12 @@ from django.views.decorators.http import require_POST
 
 from apps.core import listen, papierkorb
 from apps.gebaeude import ablauf
-from apps.gebaeude.forms import BatterieWarnungForm, GeraetFormSet, TuerfreigabeForm
+from apps.gebaeude.forms import (
+    BatterieWarnungForm,
+    GeraetFormSet,
+    HeizungVorgabenForm,
+    TuerfreigabeForm,
+)
 from apps.gebaeude.models import Abschnitt, GebaeudeEinstellungen, Geraet
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
@@ -86,9 +91,31 @@ def fenster(request):
     return render(request, vorlage or "gebaeude/fenster.html", kontext)
 
 
+@never_cache
+@rollen.recht_erforderlich("gebaeude.sehen")
+def heizung(request):
+    """Heizkörper zum Stellen (Temperatur, Vorgaben, wärmer/kälter) und zugehörige Schalter wie
+    die Komfortschaltung (ADR 0229); erneuert sich alle 30 Sekunden."""
+    darf = _rechte(request.user)
+    bloecke = ablauf.heizung()
+    for g in (g for b in bloecke for g in b.geraete):
+        g.darf_schalten = g.schaltbar and darf["schalten"]
+    kontext = {
+        "bloecke": bloecke,
+        "vorgaben": ablauf.vorgaben(),
+        "verbunden": ablauf.verbunden(),
+        "kontakt": GebaeudeEinstellungen.laden().letzter_kontakt,
+        "darf": darf,
+        "von": ablauf.GRAD_VON, "bis": ablauf.GRAD_BIS,
+    }  # fmt: skip
+    vorlage = "gebaeude/_heizung.html" if request.headers.get("HX-Request") else None
+    return render(request, vorlage or "gebaeude/heizung.html", kontext)
+
+
 TITEL = {
     Abschnitt.Seite.BATTERIEN: ("Batterien", "gebaeude:batterien"),
     Abschnitt.Seite.FENSTER: ("Fenster und Türen", "gebaeude:fenster"),
+    Abschnitt.Seite.HEIZUNG: ("Heizung", "gebaeude:heizung"),
 }
 
 
@@ -220,13 +247,16 @@ def schalten(request, pk):
         raise PermissionDenied
     wer = request.user.get_full_name() or request.user.get_username()
     try:
-        auftrag = ablauf.schalten(geraet, request.POST.get("aktion", ""), wer)
+        auftrag = ablauf.schalten(geraet, request.POST.get("aktion", ""), wer,
+                                  grad=request.POST.get("grad"))  # fmt: skip
     except ablauf.GebaeudeFehler as fehler:
         messages.error(request, str(fehler))
     else:
         messages.success(request, f"{auftrag.text} – wird geschaltet, sobald Home Assistant "
                          "sich meldet (meist in unter einer Minute).")  # fmt: skip
-    return redirect("gebaeude:uebersicht")
+    # zurück auf die Seite, von der geschaltet wurde (nur diese beiden)
+    return redirect("gebaeude:heizung" if request.POST.get("seite") == "heizung"
+                    else "gebaeude:uebersicht")  # fmt: skip
 
 
 @never_cache
@@ -240,6 +270,9 @@ def einrichten(request):
     warnung_post = request.method == "POST" and "batteriewarnung" in request.POST
     warnung = BatterieWarnungForm(request.POST if warnung_post else None, instance=e,
                                   prefix="warnung")  # fmt: skip
+    vorgaben_post = request.method == "POST" and "heizungvorgaben" in request.POST
+    vorgaben = HeizungVorgabenForm(request.POST if vorgaben_post else None, instance=e,
+                                   prefix="heizung")  # fmt: skip
     tuer_post = request.method == "POST" and "tuerfreigabe" in request.POST
     tuer = TuerfreigabeForm(request.POST if tuer_post else None, instance=e, prefix="tuer")
     if warnung_post:
@@ -248,6 +281,12 @@ def einrichten(request):
             ablauf.batterien_pruefen()
             messages.success(request, "Gespeichert.")
             return redirect(reverse("gebaeude:einrichten") + "#batteriewarnung")
+        formset = GeraetFormSet(queryset=Geraet.objects.all())
+    elif vorgaben_post:
+        if vorgaben.is_valid():
+            vorgaben.save()
+            messages.success(request, "Gespeichert.")
+            return redirect(reverse("gebaeude:einrichten") + "#heizung")
         formset = GeraetFormSet(queryset=Geraet.objects.all())
     elif tuer_post:
         if tuer.is_valid():
@@ -263,7 +302,8 @@ def einrichten(request):
             return redirect("gebaeude:einrichten")
     return render(request, "gebaeude/einrichten.html", {
         "formset": formset, "e": e, "verbunden": ablauf.verbunden(),
-        "tuer": tuer, "warnung": warnung, "tuer_eingerichtet": ablauf.tuer_eingerichtet(),
+        "tuer": tuer, "warnung": warnung, "vorgaben": vorgaben,
+        "tuer_eingerichtet": ablauf.tuer_eingerichtet(),
         "neuer_schluessel": request.session.pop(SITZUNG, ""),
         "adresse": request.build_absolute_uri(reverse("gebaeude:melden")),
         "kopf": SCHLUESSEL_KOPF,

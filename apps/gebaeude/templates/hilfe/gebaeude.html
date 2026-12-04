@@ -12,7 +12,29 @@
   <li><strong>Licht und Schalter:</strong> an oder aus.</li>
   <li><strong>Stromverbrauch</strong> und weitere Werte: die Zahl, wie Home Assistant sie meldet.</li>
 </ul>
-{% load handbuch %}<h3>Fenster und Türen</h3>
+{% load handbuch %}{% if "gebaeude.sehen" in rechte %}<h3>Heizung</h3>
+<p>Unter <strong>Gebäude → Heizung</strong> hat jeder Heizkörper eine eigene Karte: groß die Temperatur im Raum,
+  rechts daneben die gewünschte Temperatur, darunter eine Skala von 5 bis 30 °C mit beiden Werten. Ein oranger
+  Streifen oben heißt „an“, ein blauer „aus“. Die Seite erneuert sich alle 30 Sekunden – nur nicht, solange man gerade
+  eine Temperatur eintippt.</p>
+{% if "gebaeude.schalten" in rechte %}<ul>
+  <li><strong>Temperatur eingeben:</strong> ins Feld tippen (halbe Grade, z. B. 20,5) und „Stellen“ drücken.</li>
+  <li><strong>− und +:</strong> je Klick ein halbes Grad kälter oder wärmer.</li>
+  <li><strong>Vorgaben:</strong> Knöpfe wie „Nacht 16°“ oder „Normal 20°“ stellen mit einem Tipp. Welche es gibt,
+    legt der Admin unter <strong>Gebäude → Einstellungen → Home Assistant und Geräte</strong> im Abschnitt
+    „Heizung“ fest (je Vorgabe Name und Temperatur, getrennt mit Semikolon, höchstens acht).</li>
+  <li><strong>Ein- und Ausschalten</strong> unten rechts auf der Karte.</li>
+</ul>{% endif %}
+<p><strong>Schalter wie die Komfortschaltung</strong> stehen als Kippschalter mit auf der Seite: grün und rechts = an,
+  grau und links = aus. Darunter steht nach dem Umlegen, was gerade passiert: „wartet auf Home Assistant“, „wird
+  gerade geschaltet“ und schließlich „bestätigt“ – erst dann hat Home Assistant den neuen Stand gemeldet. Das gilt
+  genauso für die Heizkörper.</p>
+{% hilfe_bild "gebaeude-heizung" "① Temperatur im Raum und gewünscht, ② eingeben, Vorgaben oder − / +, ③ Komfortschaltung mit Rückmeldung." %}
+{% if "gebaeude.einrichten" in rechte %}<p>Auf die Seite kommen alle Heizungen, die „Auf der Seite zeigen“ haben. Einen
+  Schalter holen Sie dazu, indem Sie in der Geräteliste in der Spalte <strong>„Auch auf Seite“</strong> „Heizung“
+  wählen (nur bei der Art „Licht oder Schalter“). „Anordnen“ funktioniert wie bei den Batterien.</p>{% endif %}
+{% endif %}
+<h3>Fenster und Türen</h3>
 <p>Unter <strong>Gebäude → Fenster und Türen</strong> steht jedes Fenster und jede Tür als kleines Bild:</p>
 <ul>
   <li><strong>Grün, geschlossen:</strong> zu.</li>
@@ -135,6 +157,10 @@
   <li><strong>Home Assistant prüft selbst:</strong> Es führt nur Aufträge für Geräte aus, die in der Liste
     <code>geraete</code> stehen, und nur An, Aus, die Solltemperatur und das Drücken einer Taste (bei der Türfreigabe zusätzlich: ein Textfeld
     füllen, einen Eintrag wählen) – auch wenn bintafeln etwas anderes schicken würde. Ein Gerät, das nicht in der Liste steht, kann von bintafeln aus also nie geschaltet werden.</li>
+  <li><strong>Schalter, die nur in Home Assistant leben</strong> (Helfer „Schalter“, Kennung
+    <code>input_boolean.…</code>, z. B. eine Komfortschaltung): bekommen beim ersten Melden die Art „Licht oder
+    Schalter“. Damit bintafeln sie schalten darf, braucht Home Assistant die Konfiguration ab dieser Fassung – bitte
+    einmal neu herunterladen und die eigene Liste <code>geraete</code> übernehmen.</li>
   <li><strong>Tasten:</strong> Eine Taste aus Home Assistant (Kennung <code>button.…</code>) bekommt beim ersten
     Melden die Art „Taste (z. B. Schranke)“. Mit „Auf der Seite zeigen“ und „schaltbar“ lässt sie sich drücken.</li>
   <li><strong>Konfiguration von früher:</strong> Wer Home Assistant vor dieser Fassung verbunden hat, lädt die

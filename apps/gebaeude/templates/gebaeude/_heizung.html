@@ -1,0 +1,69 @@
+{% if verbunden is None %}
+<p class="meldung warnung">Home Assistant hat sich noch nie gemeldet.{% if darf.einrichten %} Die Verbindung richten Sie unter <a href="{% url 'gebaeude:einrichten' %}">Gebäude → Einstellungen → Home Assistant und Geräte</a> ein.{% endif %}</p>
+{% elif not verbunden %}
+<p class="meldung warnung"><strong>Keine Verbindung zu Home Assistant</strong> seit {{ kontakt|date:"d.m.Y, H:i" }} Uhr. Die Werte unten sind der letzte bekannte Stand; geschaltet wird erst wieder, wenn Home Assistant sich meldet.</p>
+{% else %}
+<p class="hinweis">Stand von {{ kontakt|date:"H:i" }} Uhr. Was Sie stellen, schaltet Home Assistant meist in unter einer Minute; die Karte zeigt, wann es bestätigt ist.</p>
+{% endif %}
+<div class="abschnitte">
+{% for b in bloecke %}
+{% if b.ueberschrift %}<h2 class="abschnitt-ueberschrift">{{ b.titel }}</h2>
+{% else %}<section class="abschnitt-gruppe breite--{{ b.breite }}">
+<h3>{{ b.titel }}</h3>
+<ul class="heiz-karten">{% for g in b.geraete %}
+{% if g.art == "heizung" %}
+  <li class="heizkoerper heizkoerper--{% if g.unbekannt %}unbekannt{% elif g.zustand == 'off' %}aus{% else %}an{% endif %}" data-pk="{{ g.pk }}">
+    <div class="heiz-kopf">
+      <span class="heiz-name">{{ g.name }}</span>
+      <span class="heiz-marke">{% if g.unbekannt %}nicht erreichbar{% elif g.zustand == 'off' %}aus{% else %}an{% endif %}</span>
+    </div>
+    <div class="heiz-werte">
+      <span class="heiz-ist" title="Temperatur im Raum">{% if g.werte.ist %}{{ g.werte.ist|floatformat:1 }}<small> °C</small>{% else %}–{% endif %}</span>
+      <span class="heiz-soll">gewünscht<br><strong>{% if g.werte.soll %}{{ g.werte.soll|floatformat:1 }} °C{% else %}–{% endif %}</strong></span>
+    </div>
+    <div class="heiz-skala" role="img" aria-label="{% if g.werte.ist %}im Raum {{ g.werte.ist|floatformat:1 }} °C{% endif %}{% if g.werte.soll %}, gewünscht {{ g.werte.soll|floatformat:1 }} °C{% endif %}">
+      {% if g.ist_prozent is not None %}<span class="heiz-skala-ist" style="width: {{ g.ist_prozent }}%"></span>{% endif %}
+      {% if g.soll_prozent is not None %}<span class="heiz-skala-soll" style="left: {{ g.soll_prozent }}%"></span>{% endif %}
+    </div>
+    <div class="heiz-skala-text"><span>{{ von }} °C</span><span>{{ bis }} °C</span></div>
+    {% if g.darf_schalten %}
+    <form method="post" action="{% url 'gebaeude:schalten' g.pk %}" class="heiz-stellen">{% csrf_token %}
+      <input type="hidden" name="seite" value="heizung">
+      <button type="submit" name="aktion" value="kaelter" class="knopf knopf-zweitrangig heiz-pfeil" aria-label="{{ g.name }} kälter" title="0,5 °C kälter">−</button>
+      <label class="unsichtbar" for="grad-{{ g.pk }}">Temperatur für {{ g.name }}</label>
+      <input type="number" id="grad-{{ g.pk }}" name="grad" min="{{ von }}" max="{{ bis }}" step="0.5" inputmode="decimal" value="{% if g.werte.soll %}{{ g.werte.soll }}{% endif %}" class="heiz-grad">
+      <button type="submit" name="aktion" value="waermer" class="knopf knopf-zweitrangig heiz-pfeil" aria-label="{{ g.name }} wärmer" title="0,5 °C wärmer">+</button>
+      <button type="submit" name="aktion" value="setzen" class="knopf heiz-setzen" aria-label="{{ g.name }} auf diese Temperatur stellen">Stellen</button>
+    </form>
+    {% if vorgaben %}<div class="heiz-vorgaben">{% for v in vorgaben %}
+      <form method="post" action="{% url 'gebaeude:schalten' g.pk %}" class="inline">{% csrf_token %}
+        <input type="hidden" name="seite" value="heizung"><input type="hidden" name="aktion" value="setzen"><input type="hidden" name="grad" value="{{ v.wert }}">
+        <button type="submit" class="knopf knopf-klein knopf-zweitrangig{% if g.werte.soll and g.werte.soll == v.wert %} gewaehlt{% endif %}" aria-label="{{ g.name }}: {{ v.name }} ({{ v.text }} °C)">{{ v.name }} <small>{{ v.text }}°</small></button>
+      </form>{% endfor %}</div>{% endif %}
+    <form method="post" action="{% url 'gebaeude:schalten' g.pk %}" class="heiz-anaus">{% csrf_token %}
+      <input type="hidden" name="seite" value="heizung">
+      {% if g.zustand == "off" %}<button type="submit" name="aktion" value="an" class="knopf knopf-klein knopf-zweitrangig" aria-label="{{ g.name }} einschalten">Einschalten</button>
+      {% else %}<button type="submit" name="aktion" value="aus" class="knopf knopf-klein knopf-zweitrangig" aria-label="{{ g.name }} ausschalten">Ausschalten</button>{% endif %}
+    </form>
+    {% endif %}
+    {% include "gebaeude/_rueckmeldung.html" %}
+  </li>
+{% else %}
+  <li class="schalter-karte schalter-karte--{% if g.unbekannt %}unbekannt{% elif g.an %}an{% else %}aus{% endif %}" data-pk="{{ g.pk }}">
+    <span class="heiz-name">{{ g.name }}</span>
+    {% if g.darf_schalten %}
+    <form method="post" action="{% url 'gebaeude:schalten' g.pk %}">{% csrf_token %}
+      <input type="hidden" name="seite" value="heizung">
+      <button type="submit" name="aktion" value="{% if g.an %}aus{% else %}an{% endif %}" class="kippschalter" role="switch" aria-checked="{% if g.an %}true{% else %}false{% endif %}" aria-label="{{ g.name }}"><span class="kippschalter-knopf"></span></button>
+    </form>
+    {% else %}<span class="kippschalter" aria-hidden="true"><span class="kippschalter-knopf"></span></span>{% endif %}
+    <strong class="schalter-stand">{% if g.unbekannt %}nicht erreichbar{% elif g.an %}an{% else %}aus{% endif %}</strong>
+    {% include "gebaeude/_rueckmeldung.html" %}
+  </li>
+{% endif %}
+{% empty %}<li class="leise">leer</li>{% endfor %}</ul>
+</section>{% endif %}
+{% empty %}
+<p>Noch keine Heizung zu sehen.{% if darf.einrichten %} Unter <a href="{% url 'gebaeude:einrichten' %}">Gebäude → Einstellungen → Home Assistant und Geräte</a> bei den Heizungen „Zeigen“ anhaken – und „Schaltbar“, wenn man sie hier stellen soll.{% endif %}</p>
+{% endfor %}
+</div>
