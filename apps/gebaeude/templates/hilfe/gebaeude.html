@@ -66,6 +66,9 @@
 <p>Ob ein Kontakt als Tür oder als Fenster gezeichnet wird, sagt Home Assistant (Geräteklasse „Tür“ oder
   „Garagentor“). Die Seite erneuert sich alle 30 Sekunden. Die Meldung über offene Fenster auf der Startseite führt
   mit „Ansehen“ hierher.</p>
+{% if "gebaeude.fenster_zeit" in rechte %}<p>Mit dem Recht „Fenster und Türen: Zeit der letzten Änderung sehen“ steht unter
+  jedem Bild, seit wann das Fenster oder die Tür offen oder zu ist (z. B. „seit 04.12.2026, 18:42 Uhr“). Gezählt wird ab
+  dem ersten Wechsel, den Home Assistant nach dem Update meldet. Zunächst hat das Recht nur der Admin.</p>{% endif %}
 {% hilfe_bild "gebaeude-fenster" "① oben, was offen steht, ② grün: zu, ③ rot: offen." %}
 {% if "gebaeude.einrichten" in rechte %}<p>Mit dem Knopf <strong>„Anordnen“</strong> richten Sie Überschriften (z. B.
   „Erdgeschoss“) und Gruppen ein und ziehen die Bilder dorthin – genauso wie bei den Batterien (siehe unten).</p>{% endif %}
@@ -164,8 +167,8 @@
   in den letzten 24 Stunden geschaltet wurde und von wem.</p>
 {% endif %}
 <h3>Wer was darf</h3>
-<p>Es gibt fünf Rechte (Verein → Einstellungen → Rollen und Rechte): „Offene Fenster und Türen sehen“ – etwa für alle,
-  die abends als Letzte gehen –, „Heizung, Licht und Stromverbrauch sehen“, „Heizung und Licht schalten“,
+<p>Es gibt sechs Rechte (Verein → Einstellungen → Rollen und Rechte): „Offene Fenster und Türen sehen“ – etwa für alle,
+  die abends als Letzte gehen –, „Fenster und Türen: Zeit der letzten Änderung sehen“, „Heizung, Licht und Stromverbrauch sehen“, „Heizung und Licht schalten“,
   „Batteriewarnungen bekommen“ und „Home
   Assistant verbinden und Geräte einrichten“. Zunächst hat sie nur der Admin.</p>
 <ul>

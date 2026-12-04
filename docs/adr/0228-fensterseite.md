@@ -18,6 +18,10 @@ wie das Gebäude aufgebaut ist (Stockwerke, Räume), nicht nach den Räumen aus 
   Gruppen in drei Breiten.
 - Sehen darf, wer `gebaeude.fenster` oder `gebaeude.sehen` hat; die Meldung „offen“ auf der
   Startseite führt hierher. Die Übersicht „Heizung, Fenster, Licht“ bleibt unverändert.
+- Ergänzung: `ablauf.melden()` setzt `Geraet.geaendert_am`, wenn sich der gemeldete Zustand ändert
+  (nicht im Protokoll, wie der Zustand selbst). Unter jedem Bild steht „seit …“ nur mit dem eigenen
+  Recht `gebaeude.fenster_zeit` – keine Vorgabe für mitgelieferte Rollen, zunächst also nur der Admin;
+  die Tafel kann es weiteren Rollen geben.
 
 ## Begründung
 

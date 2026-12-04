@@ -1,5 +1,6 @@
 """Bilder für das Handbuch: Modul Gebäude (Werkzeug und Anleitung in ``hilfe_bilder.py``)."""
 
+import datetime
 import re
 
 from django.urls import reverse
@@ -145,7 +146,9 @@ def test_hilfe_bild_gebaeude_fenster(angemeldet, admin, muster):
     ]):  # fmt: skip
         Geraet.objects.create(kennung=f"binary_sensor.muster_{nr}", name=name, zustand=zustand,
                               art=Geraet.Art.FENSTER, anzeigen=True, abschnitt=gruppe,
-                              werte={"klasse": klasse}, reihenfolge=nr)  # fmt: skip
+                              werte={"klasse": klasse}, reihenfolge=nr,
+                              geaendert_am=timezone.make_aware(
+                                  datetime.datetime(2026, 12, 4, 7, 5 + 9 * nr)))  # fmt: skip
     seite = oeffnen(angemeldet, admin, reverse("gebaeude:fenster"))
     seite.get_by_role("button", name="Menü einfahren").click()
     expect(seite.locator("nav.seitenmenue")).to_be_hidden()
