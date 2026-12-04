@@ -152,9 +152,11 @@ def melden(zeilen: list) -> list[dict]:
             "name": str(z.get("name") or kennung)[:100],
             "art": art_raten(kennung, klasse, einheit),
         })  # fmt: skip
-        Geraet.objects.filter(pk=geraet.pk).update(  # ohne Protokoll: ändert sich laufend
-            zustand=str(z.get("zustand") or "")[:100], werte=werte, gemeldet_am=jetzt
-        )
+        zustand = str(z.get("zustand") or "")[:100]
+        felder = {"zustand": zustand, "werte": werte, "gemeldet_am": jetzt}
+        if zustand != geraet.zustand:  # z. B. Fenster auf oder zu: Zeit der letzten Änderung
+            felder["geaendert_am"] = jetzt
+        Geraet.objects.filter(pk=geraet.pk).update(**felder)  # ohne Protokoll: ändert sich laufend
     GebaeudeEinstellungen.objects.filter(pk=GebaeudeEinstellungen.EINZIGE_ID).update(
         letzter_kontakt=jetzt
     )
