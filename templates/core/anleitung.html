@@ -22,6 +22,16 @@
 
   <h2 id="notizen">Teil C: Übergabe-Notizen der Tafel</h2>
   <p class="hinweis">Was nur die Tafel selbst wissen kann: bei welchem Hoster der Server liegt, wer welchen Zugang hat, wo der Sicherungsschlüssel aufbewahrt wird, wer bei der Bank Ansprechperson ist. Die Texte werden verschlüsselt gespeichert. <strong>Keine Passwörter eintragen</strong> – nur, wo sie liegen.</p>
+  {% if darf_pflegen and notizen|length > 1 %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle kompakt">
+    <thead><tr><th class="reihenfolge-spalte">Reihenfolge</th><th>Übergabe-Notiz</th></tr></thead>
+    <tbody data-reihenfolge data-reihenfolge-adresse="{% url 'core:reihenfolge' 'core.uebergabe' %}">
+    {% for n in notizen %}<tr data-pk="{{ n.pk }}"><td class="reihenfolge-spalte reihenfolge-platz" data-titel="Reihenfolge"></td><td data-titel="Übergabe-Notiz">{{ n.titel }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
   {% for n in notizen %}
   <div class="notiz">
     <p><strong>{{ n.titel }}</strong> <span class="leise">Stand {{ n.geaendert_am|date:"d.m.Y" }}{% if n.geaendert_von %}, {{ n.geaendert_von }}{% endif %}</span></p>

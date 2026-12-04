@@ -4,15 +4,15 @@
 <section class="karte breit">
   <p><a class="zurueck-knopf" href="{% url 'wochenuebersicht:uebersicht' %}">← Wochenübersicht</a></p>
   <h1>Reihenfolge der Ausgabestellen</h1>
-  <p class="hinweis">Kleinere Zahlen stehen in der Wochenübersicht weiter oben; gleiche Zahlen nach Name. Kundengruppen ohne Ausgabestelle stehen am Ende.</p>
+  <p class="hinweis">So stehen die Ausgabestellen in der Wochenübersicht: mit ↑/↓ verschieben oder am Griff ⠿ ziehen. Kundengruppen ohne Ausgabestelle stehen am Ende.</p>
   <form method="post" data-autosave>
     {% csrf_token %}
     <table class="tabelle kompakt">
-      <thead><tr><th>Ausgabestelle</th><th>Reihenfolge</th></tr></thead>
-      <tbody>
+      <thead><tr><th>Ausgabestelle</th><th class="reihenfolge-spalte">Reihenfolge</th></tr></thead>
+      <tbody data-reihenfolge>
         {% for wert, stelle in zeilen %}
-        <tr><td><label for="r_{{ stelle.pk }}">{{ stelle.name }}</label>{% if not stelle.aktiv %} <span class="hinweis">(inaktiv)</span>{% endif %}</td>
-          <td><input type="number" min="0" max="9999" id="r_{{ stelle.pk }}" name="r_{{ stelle.pk }}" value="{{ wert }}" class="zahl-eingabe"></td></tr>
+        <tr><td data-titel="Ausgabestelle"><label for="r_{{ stelle.pk }}">{{ stelle.name }}</label>{% if not stelle.aktiv %} <span class="hinweis">(inaktiv)</span>{% endif %}</td>
+          <td data-titel="Reihenfolge" class="reihenfolge-spalte"><input type="number" min="0" max="9999" id="r_{{ stelle.pk }}" name="r_{{ stelle.pk }}_reihenfolge" value="{{ wert }}" class="zahl-eingabe"></td></tr>
         {% empty %}
         <tr><td colspan="2" class="hinweis">Noch keine Ausgabestellen.</td></tr>
         {% endfor %}

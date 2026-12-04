@@ -201,8 +201,8 @@ def test_selbstabholer_pflegen(modul_an, admin_client):
 
 def test_reihenfolge_pflegen(modul_an, admin_client, daten):
     zentrale, nord = daten
-    admin_client.post(reverse("wochenuebersicht:reihenfolge"),
-                      {f"r_{zentrale.pk}": "5", f"r_{nord.pk}": "x"})  # fmt: skip
+    felder = {f"r_{zentrale.pk}_reihenfolge": "5", f"r_{nord.pk}_reihenfolge": "x"}
+    admin_client.post(reverse("wochenuebersicht:reihenfolge"), felder)
     assert StellenReihenfolge.objects.get(ausgabestelle=zentrale).reihenfolge == 5
     assert not StellenReihenfolge.objects.filter(ausgabestelle=nord).exists()
     seite = admin_client.get(reverse("wochenuebersicht:reihenfolge")).content.decode()

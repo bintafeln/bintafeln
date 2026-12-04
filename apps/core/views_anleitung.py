@@ -24,12 +24,12 @@ class NotizForm(forms.ModelForm):
 
     class Meta:
         model = UebergabeNotiz
-        fields = ["titel", "reihenfolge"]
+        fields = ["titel"]  # Reihenfolge per ↑/↓ in der Liste (ADR 0224)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["text"].initial = self.instance.text
-        self.order_fields(["titel", "text", "reihenfolge"])
+        self.order_fields(["titel", "text"])
 
 
 @never_cache

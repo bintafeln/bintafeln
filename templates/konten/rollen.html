@@ -12,10 +12,10 @@
     „Team → Mitarbeitende“.</p>
   <div class="tabelle-rahmen">
   <table class="tabelle">
-    <thead><tr><th>Rolle</th><th>Rechte</th><th>Konten</th><th>Pflichten</th><th>Beschreibung</th></tr></thead>
-    <tbody>
+    <thead><tr><th class="reihenfolge-spalte">Reihenfolge</th><th>Rolle</th><th>Rechte</th><th>Konten</th><th>Pflichten</th><th>Beschreibung</th></tr></thead>
+    <tbody data-reihenfolge data-reihenfolge-adresse="{% url 'core:reihenfolge' 'konten.rollen' %}">
     {% for r in eintraege %}
-      <tr>
+      <tr data-pk="{{ r.pk }}"><td class="reihenfolge-spalte reihenfolge-platz" data-titel="Reihenfolge"></td>
         <td data-titel="Rolle">{% if not r.ist_admin or "Admin" in rollen %}<a href="{% url 'konten:rolle' r.pk %}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>
         <td data-titel="Rechte">{% if r.ist_admin %}alle{% else %}{{ r.rechte|length }} von {{ anzahl }}{% endif %}</td>
         <td data-titel="Konten">{{ r.mitglieder }}</td>
