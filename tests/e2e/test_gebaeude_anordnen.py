@@ -82,7 +82,17 @@ def test_batterien_anordnen(angemeldet, admin):
     for _ in range(2):
         gespeichert(lambda: kopf.get_by_role("button", name="„Neue Überschrift“ nach oben").click())
     assert [a.titel for a in Abschnitt.objects.all()] == ["Neue Überschrift", "Leer", "Lager"]
+    # freier Platz: nur Breite, kein Titel, keine Kacheln
+    seite.get_by_role("button", name="+ Freier Platz").click()
+    frei = seite.locator(".abschnitt-frei-bearbeiten")
+    expect(frei).to_have_count(1)
+    expect(frei.locator(".abschnitt-titel, .anordnen-liste")).to_have_count(0)
+    gespeichert(lambda: frei.locator(".abschnitt-breite").select_option("schmal"))
+    expect(frei).to_have_class(re.compile("breite--schmal"))
+    gespeichert(lambda: frei.get_by_role("button", name="„Freier Platz“ nach oben").click())
+    assert [a.art for a in Abschnitt.objects.all()][-2:] == ["frei", "gruppe"]
     seite.reload()
     assert _namen(_gruppe(seite, "Lager")) == ["Carla", "Anna", "Berta"]
     seite.get_by_role("link", name="← Batterien").click()
     expect(seite.locator(".abschnitt-gruppe.breite--halb h3")).to_have_text("Lager")
+    expect(seite.locator(".abschnitt-frei.breite--schmal")).to_have_count(1)

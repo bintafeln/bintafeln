@@ -16,6 +16,7 @@
 <div class="abschnitte">
 {% for b in bloecke %}
 {% if b.ueberschrift %}<h2 class="abschnitt-ueberschrift">{{ b.titel }}</h2>
+{% elif b.frei %}<div class="abschnitt-frei breite--{{ b.breite }}" aria-hidden="true"></div>
 {% else %}<section class="abschnitt-gruppe breite--{{ b.breite }}">
 <h3>{{ b.titel }}</h3>
 <ul class="batterien">{% for g in b.geraete %}
