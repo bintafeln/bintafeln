@@ -47,7 +47,9 @@ def _bereiche(benutzer):
 def test_menue_post_fuer_verwaltung_und_ausgabestelle(lage, admin):
     c, *_ = lage
     # Die Verwaltung liest die Post an die Ausgabestellen nur einmal (ADR 0226)
-    verwaltung = ["Post an uns", "Post von uns", "Nachricht an die Verwaltung"]
+    verwaltung = ["Post an uns", "Post von uns", "Nachricht an die Verwaltung",
+                  # darunter „Einstellungen“ mit allem zu Mails
+                  "E-Mail", "Mail-Empfänger", "Gesendete Mails"]  # fmt: skip
     assert _bereiche(admin)["Post"] == verwaltung
     anton = c.get("/").wsgi_request.user
     assert _bereiche(anton)["Post"] == ["Post der Verwaltung", "Nachricht an die Verwaltung"]
