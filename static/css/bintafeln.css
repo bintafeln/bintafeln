@@ -2008,6 +2008,9 @@ form:has(select[name="dauer"] option[value="bis"]:checked) .aushang-felder .aush
 .ticket-status { display: inline-block; padding: .05rem .5rem; border-radius: 999px; font-size: .85rem; font-weight: 600; }
 .ticket-offen { background: #fdecea; color: var(--fehler); }
 .ticket-in_arbeit { background: #fff4d6; color: #7a5200; }
+.tickets-start { list-style: none; margin: 0 0 .5rem; padding: 0; }
+.tickets-start li { padding: .4rem 0; border-bottom: 1px solid var(--rand); display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .6rem; }
+.tickets-start-info { flex-basis: 100%; font-size: .85rem; color: var(--leise); }
 .ticket-erledigt { background: #e6f4ea; color: #1e6b34; }
 .ticket-text { margin: .5rem 0; }
 .ticket-anhaenge { padding-left: 1.2rem; }

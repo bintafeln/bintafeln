@@ -1,0 +1,15 @@
+{# Beitrag zur Startseite (Modul.startseite): offene Tickets, um die sich diese Person kümmern kann #}
+<section class="karte" id="tickets-offen">
+  <h2>Tickets <span class="marke-warnung">{{ anzahl }} offen</span></h2>
+  <ul class="tickets-start">
+    {% for t in tickets %}
+    <li>
+      <a href="{% url 'tickets:ticket' t.pk %}">{{ t.titel }}</a>
+      {% include "tickets/_status.html" %}
+      {% if t.zustaendig_id == request.user.pk %}<span class="marke-ok">bei Ihnen</span>{% endif %}
+      <span class="tickets-start-info">{{ t.kategorie }} · {{ t.erstellt_am|date:"d.m.Y" }}{% if t.erstellt_von %} · {{ t.erstellt_von.get_full_name|default:t.erstellt_von }}{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  <p><a href="{% url 'tickets:liste' %}?status=offen">{% if mehr %}Alle {{ anzahl }} offenen Tickets{% else %}Zur Ticketliste{% endif %}</a></p>
+</section>
