@@ -14,7 +14,7 @@ from apps.kunden.models import Ausgabestelle, StellenNachricht
 pytestmark = pytest.mark.django_db
 EINGANG = reverse("kunden:post_eingang")
 POSTFACH = reverse("kunden:postfach")
-SCHREIBEN = reverse("kunden:post_schreiben")
+SCHREIBEN = POSTFACH  # „Post von uns“ (ADR 0226)
 
 
 @pytest.fixture
@@ -46,10 +46,11 @@ def _bereiche(benutzer):
 
 def test_menue_post_fuer_verwaltung_und_ausgabestelle(lage, admin):
     c, *_ = lage
-    stelle = ["Post der Verwaltung", "Nachricht an die Verwaltung"]
-    assert _bereiche(admin)["Post"] == ["Posteingang", "Post an Ausgabestellen", *stelle]
+    # Die Verwaltung liest die Post an die Ausgabestellen nur einmal (ADR 0226)
+    verwaltung = ["Post an uns", "Post von uns", "Nachricht an die Verwaltung"]
+    assert _bereiche(admin)["Post"] == verwaltung
     anton = c.get("/").wsgi_request.user
-    assert _bereiche(anton)["Post"] == stelle
+    assert _bereiche(anton)["Post"] == ["Post der Verwaltung", "Nachricht an die Verwaltung"]
 
 
 def test_ausgabestelle_antwortet_auf_post(lage, admin, admin_client,
@@ -92,7 +93,8 @@ def test_ausgabestelle_antwortet_auf_post(lage, admin, admin_client,
         "Verstanden, wir sagen es an." in eingang and "Antwort auf Ihre Post „Kühlware“" in eingang
     )
     gesendet_seite = admin_client.get(SCHREIBEN).content.decode()
-    assert "Antwort von Mitte" in gesendet_seite and "Im Posteingang beantworten" in gesendet_seite
+    assert "Antwort von Mitte" in gesendet_seite
+    assert "Unter „Post an uns“ beantworten" in gesendet_seite
     # die Verwaltung antwortet zurück: steht bei der Ausgabestelle unter der Post und auf der
     # Startseite; im Posteingang bleibt alles zum Nachlesen unter „Erledigt“
     admin_client.post(EINGANG, {"stellen_nachricht": n.pk, "antwort": "Danke!"})

@@ -98,7 +98,7 @@ Nach der Installation öffnet man die genannte Adresse im Browser. Die Einrichtu
 5. **Sicherung**: auf dem Server `./betrieb schluessel` ausführen (siehe „Sichern und Wiederherstellen“). Ohne diesen Schritt wird nicht gesichert.
 6. **Zweites Admin-Konto** für eine weitere Person anlegen.
 
-Solange noch Testdaten im Programm sind, lässt sich alles gefahrlos ausprobieren. Vor dem echten Start räumt Einstellungen → Systemsteuerung → Produktivstart (Testdaten löschen) auf.
+Ein Werkzeug, das Testdaten auf einen Schlag löscht oder Musterdaten einspielt, gibt es nicht. Zum Ausprobieren dient eine eigene Installation (zum Beispiel die Demo), nie die echte.
 
 # Menschen, Rollen und Rechte
 

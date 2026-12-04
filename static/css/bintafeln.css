@@ -1137,6 +1137,16 @@ input[type="checkbox"], input[type="radio"] { flex-shrink: 0; }
 .kachel-titel { color: var(--leise); font-size: .8rem; }
 .kachel-wert { font-size: 1.15rem; font-weight: 700; line-height: 1.25; }
 .kachel-unter { color: var(--leise); font-size: .75rem; line-height: 1.25; }
+/* Kacheln und Abschnitte je Person anordnen (ADR 0225, static/js/anordnen.js) */
+.anordnen-griff { display: none; border: 0; background: none; color: var(--leise); cursor: grab; padding: 0 .2rem;
+  font-size: 1rem; line-height: 1; touch-action: none; }
+.anordnen-an .anordnen-griff { display: inline-block; }
+.anordnen-griff:hover, .anordnen-griff:focus-visible { color: var(--text); }
+.kachel[data-anordnen-id] { position: relative; }
+.titel-zeile { display: flex; align-items: center; gap: .2rem; min-width: 0; }
+.kachel .anordnen-griff { position: absolute; top: .15rem; right: .15rem; font-size: .85rem; }
+.anordnen-zieht { opacity: .55; outline: 2px dashed var(--akzent); }
+.anordnen-hinweis { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: baseline; margin: .25rem 0 .5rem; }
 .statistik-filter input[type=date] { width: auto; }
 /* Statistik: Sprungleiste, Abschnitte im Raster, Diagramme nicht größer als gezeichnet */
 .statistik-kopf { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0 1.5rem; }
@@ -2381,6 +2391,12 @@ h1 .eule, h2 .eule { width: 2.2rem; height: 2.2rem; margin-right: .25rem; }
 .kopf .batterie-eule-brief a.knopf-zweitrangig { color: var(--akzent-dunkel); }
 :root[data-nacht] .kopf .batterie-eule-brief a.knopf-zweitrangig { color: var(--text); }
 .batterie-eule-liste { margin: 0 0 .6rem; padding-left: 1.1rem; }
+/* Am Handy sitzt die Eule mitten in der Kopfzeile: der Brief am rechten Rand der Eule ragte links aus
+   dem Bild. Dort steht er deshalb als Karte mittig auf dem Bildschirm. */
+@media (max-width: 40rem) {
+  .batterie-eule-brief { position: fixed; left: .75rem; right: .75rem; width: auto; top: 50%;
+    transform: translateY(-50%); max-height: 85vh; overflow-y: auto; }
+}
 .batterie-warnung ul { margin: .3rem 0 0; padding-left: 1.1rem; }
 @media (prefers-reduced-motion: reduce) {
   .eulen-landeplatz .eule, .eulen-landeplatz.eule-gelandet .eule { animation: none; }

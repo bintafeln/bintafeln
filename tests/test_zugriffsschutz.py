@@ -93,6 +93,7 @@ ALLE_ANGEMELDETEN = {
     "core:meine_einsaetze",  # zeigt je Modul nur, was dessen Recht erlaubt
     "core:suche",
     "core:menue_zahlen",
+    "core:anordnung",  # Anordnung der Abschnitte, nur fürs eigene Konto (ADR 0225)
     "wetter:kopf",
     # Papierkorb: jedes Konto sieht nur Einträge mit seinen Rechten (ADR 0073)
     "core:papierkorb",

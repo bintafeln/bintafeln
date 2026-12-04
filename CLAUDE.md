@@ -224,9 +224,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Post der Verwaltung an Ausgabestellen (`Rundschreiben`/`PostEmpfang`, Eule in der Kopfzeile über
   `templates/kunden/_eulenpost.html` und `static/js/eulenpost.js`) in `apps/kunden/eulenpost.py` (ADR 0142).
   Alles zur Post steht im Hauptbereich „Post“ (ADR 0216): Ausgabestellen antworten an der Post
-  (`eulenpost.antworten()` → `StellenNachricht.rundschreiben`), die Verwaltung liest alles im
-  Posteingang (`views_post.eingang`, `an_verwaltung.eingang()`); „Kunden → Nachrichten der
-  Ausgabestellen“ zeigt nur Nachrichten zu Kunden.
+  (`eulenpost.antworten()` → `StellenNachricht.rundschreiben`), die Verwaltung liest alles unter
+  „Post an uns“ (`views_post.eingang`, `an_verwaltung.eingang()`); „Kunden → Nachrichten der
+  Ausgabestellen“ zeigt nur Nachrichten zu Kunden. Die Post an die Ausgabestellen hat eine Seite
+  (`views_post.postfach`, ADR 0226): mit `kunden.nachrichten` „Post von uns“ (schreiben, alles
+  Gesendete), sonst „Post der Verwaltung“ der eigenen Stelle; Filter und Sortierung nur über
+  `eulenpost.Filter` (`gesendet()`, `postfach()`).
 - Statische Dateien laufen im Betrieb über `ManifestStaticFilesStorage` (Dateinamen mit
   Prüfsumme), weil Caddy sie einen Tag zwischenspeichern lässt. Tests nutzen die einfache
   Ablage.
@@ -295,6 +298,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `.reihenfolge-platz`; speichert sofort. Die Reihenfolge gehört dann nicht ins Formular – neue
   Einträge kommen von selbst ans Ende. Listen mit `annotate(Count…)` brauchen ein ausdrückliches
   `order_by`, die Sortierung des Modells gilt dort nicht.
+- Kacheln und Abschnitte einer Seite je Person anordnen (Statistik, Spendenentwicklung, Statistik
+  der Touren; ADR 0225): `apps/core/anordnung.py` (Seite in `AppConfig.ready` mit `seite()` anmelden,
+  in der Ansicht `ordnen()`), Behälter `data-anordnen="{% url 'core:anordnung' seite %}"`, Einträge
+  mit `data-anordnen-id` und Griff `.anordnen-griff` (`static/js/anordnen.js`), Hinweis mit
+  „Anordnung zurücksetzen“ über `includes/anordnen_hinweis.html`; gespeichert in
+  `Benutzer.listen_spalten_aus` unter `anordnung:<seite>`.
 - Spaltenbreite in Listen per Ziehen: `static/js/spaltenbreite.js` (alle Tabellen in
   `.tabelle-rahmen`, Breiten je Liste im localStorage `bintafeln-breite-…`, Knopf zum Zurücksetzen).
 - Lange Mehrfachauswahlen als aufklappbares Menü: Widget `Mehrfachauswahl` (`apps/core/forms.py`,

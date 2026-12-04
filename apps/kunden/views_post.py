@@ -1,5 +1,6 @@
 """Post der Verwaltung an die Ausgabestellen (ADR 0142): schreiben, Postfach, Eule in der
-Kopfzeile; Antworten der Ausgabestellen und Posteingang der Verwaltung (ADR 0216)."""
+Kopfzeile; Antworten der Ausgabestellen und Posteingang der Verwaltung (ADR 0216); „Post von
+uns“ und „Post an uns“ (ADR 0226)."""
 
 from urllib.parse import urlsplit
 
@@ -41,9 +42,40 @@ class PostForm(forms.Form):
         self.fields["stellen"].queryset = eulenpost.waehlbare_stellen()
 
 
-@never_cache
 @rollen.recht_erforderlich("kunden.nachrichten")
 def schreiben(request):
+    """Frühere Adresse „Post an Ausgabestellen“: alles steht jetzt auf „Post von uns“."""
+    return redirect("kunden:postfach")
+
+
+@require_POST
+@rollen.recht_erforderlich("kunden.nachrichten")
+def loeschen(request, pk):
+    rundschreiben = get_object_or_404(Rundschreiben, pk=pk)
+    eulenpost.loeschen(rundschreiben, request.user)
+    messages.success(request, f"„{rundschreiben.betreff}“ gelöscht – bei allen Ausgabestellen. "
+                     "Im Papierkorb lässt sie sich wiederherstellen.")  # fmt: skip
+    return redirect("kunden:postfach")
+
+
+def _filter_kontext(f, stellen=None) -> dict:
+    return {"filter": f, "staende": eulenpost.STAENDE, "sortierungen": eulenpost.SORTIERUNGEN,
+            "stellen": stellen or []}  # fmt: skip
+
+
+@never_cache
+@rollen.recht_erforderlich("einlass.nutzen", "kunden.nachrichten")
+def postfach(request):
+    """Eine Seite für die Post der Verwaltung (ADR 0226): Die Verwaltung schreibt hier und sieht
+    alles, was sie geschrieben hat, mit Lesestand und Antworten („Post von uns“); eine
+    Ausgabestelle sieht die Post an sie („Post der Verwaltung“). Beides mit Filter und
+    Sortierung."""
+    stelle = _stelle(request) if rollen.hat_recht(request.user, "einlass.nutzen") else None
+    f = eulenpost.Filter.aus(request.GET)
+    kontext = {"stelle": stelle, "antworten_auf": request.GET.get("antworten", "")}
+    if not rollen.hat_recht(request.user, "kunden.nachrichten"):
+        kontext.update(_filter_kontext(f), post=eulenpost.postfach(stelle, f))
+        return render(request, "kunden/postfach.html", kontext)
     form = PostForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         stellen = list(form.cleaned_data["stellen"]) or list(eulenpost.waehlbare_stellen())
@@ -55,29 +87,10 @@ def schreiben(request):
                                 daten["wichtig"])  # fmt: skip
             namen = ", ".join(s.name for s in stellen)
             messages.success(request, f"Die Eule ist unterwegs zu: {namen}.")
-            return redirect("kunden:post_schreiben")
-    return render(request, "kunden/post_schreiben.html",
-                  {"form": form, "gesendet": eulenpost.gesendet()})  # fmt: skip
-
-
-@require_POST
-@rollen.recht_erforderlich("kunden.nachrichten")
-def loeschen(request, pk):
-    rundschreiben = get_object_or_404(Rundschreiben, pk=pk)
-    eulenpost.loeschen(rundschreiben, request.user)
-    messages.success(request, f"„{rundschreiben.betreff}“ gelöscht – bei allen Ausgabestellen. "
-                     "Im Papierkorb lässt sie sich wiederherstellen.")  # fmt: skip
-    return redirect("kunden:post_schreiben")
-
-
-@never_cache
-@rollen.recht_erforderlich("einlass.nutzen")
-def postfach(request):
-    stelle = _stelle(request)
-    return render(request, "kunden/postfach.html", {
-        "stelle": stelle, "post": eulenpost.postfach(stelle),
-        "antworten_auf": request.GET.get("antworten", ""),  # aus dem Hinweis der Eule
-    })  # fmt: skip
+            return redirect("kunden:postfach")
+    kontext.update(_filter_kontext(f, eulenpost.waehlbare_stellen()), form=form,
+                   gesendet=eulenpost.gesendet(f, stelle=stelle))  # fmt: skip
+    return render(request, "kunden/post_von_uns.html", kontext)
 
 
 @require_POST
@@ -99,8 +112,9 @@ def antworten(request, pk):
 @never_cache
 @rollen.recht_erforderlich("kunden.nachrichten")
 def eingang(request):
-    """Posteingang der Verwaltung: alles, was Ausgabestellen ohne Kunden schreiben, und ihre
-    Antworten auf Post der Verwaltung – offene oben, erledigte zum Nachlesen darunter."""
+    """„Post an uns“ (früher Posteingang) der Verwaltung: alles, was Ausgabestellen ohne Kunden
+    schreiben, und ihre Antworten auf Post der Verwaltung – offene oben, erledigte zum Nachlesen
+    darunter."""
     if request.method == "POST":
         pk = request.POST.get("stellen_nachricht", "")
         n = get_object_or_404(StellenNachricht, pk=int(pk) if pk.isdigit() else 0)

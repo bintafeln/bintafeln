@@ -3,12 +3,12 @@ from django.urls import path
 from apps.core import (
     views,
     views_anleitung,
+    views_anordnung,
     views_app,
     views_datensicherung,
     views_druck,
     views_mails,
     views_papierkorb,
-    views_produktivstart,
     views_push,
     views_reihenfolge,
     views_sicherung,
@@ -21,6 +21,7 @@ app_name = "core"
 
 urlpatterns = [
     path("", views.start, name="start"),
+    path("anordnung/<str:seite>/", views_anordnung.speichern, name="anordnung"),
     path("einrichtung/", views.einrichtung, name="einrichtung"),
     path("einstellungen/", views.einstellungen, name="einstellungen"),
     path("einstellungen/rechtstexte/", views.rechtstexte, name="rechtstexte"),
@@ -58,12 +59,6 @@ urlpatterns = [
     path("datensicherung/vorschau/", views_datensicherung.vorschau, name="daten_vorschau"),
     path("datensicherung/uebernehmen/", views_datensicherung.uebernehmen, name="daten_uebernehmen"),
     path("datensicherung/verwerfen/", views_datensicherung.verwerfen, name="daten_verwerfen"),
-    path("produktivstart/", views_produktivstart.seite, name="produktivstart"),
-    path(
-        "produktivstart/ausfuehren/",
-        views_produktivstart.ausfuehren,
-        name="produktivstart_ausfuehren",
-    ),
     path("healthz/", views.healthz, name="healthz"),
     path("app/symbol-<int:groesse>.png", views_app.symbol, name="app_symbol"),
     path("app/manifest.webmanifest", views_app.manifest, name="manifest"),

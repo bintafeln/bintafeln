@@ -6,8 +6,9 @@ from django.contrib import messages
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.utils.text import slugify
 
-from apps.core import listenexport
+from apps.core import anordnung, listenexport
 from apps.core.pdf import pdf_antwort
 from apps.konten import rollen
 from apps.kunden import zugang
@@ -457,6 +458,11 @@ def kennzahlen_kacheln(z: aw.Zeitraum, stellen, heute, benutzer) -> list[tuple[s
     return kacheln
 
 
+def kachel_id(kachel) -> str:
+    """Kennung einer Kennzahl-Kachel zum Anordnen (ADR 0225): aus dem Titel."""
+    return slugify(kachel[0])
+
+
 def _abfrage_ohne(get, *weglassen) -> str:
     p = get.copy()
     for schluessel in weglassen:
@@ -480,7 +486,9 @@ def uebersicht(request):
                 {"a": teil, "abfrage": _abfrage_ohne(request.GET, "nur", "csv")},
             )
         return HttpResponse(status=204)  # Abschnitt gibt es nicht (mehr): nichts austauschen
-    teile = abschnitte(z, stellen, heute, request.user, get=request.GET)
+    teile = anordnung.ordnen(
+        request.user, "statistik", abschnitte(z, stellen, heute, request.user, get=request.GET)
+    )
     csv_teil = request.GET.get("csv")
     if csv_teil:
         teil = next((t for t in teile if t["id"] == csv_teil), None)
@@ -494,7 +502,9 @@ def uebersicht(request):
             schreiber.writerow(teil["kopf"])
             schreiber.writerows(teil["zeilen"])
             return antwort
-    kacheln = kennzahlen_kacheln(z, stellen, heute, request.user)
+    kacheln = anordnung.ordnen(request.user, "statistik.kacheln",
+                               kennzahlen_kacheln(z, stellen, heute, request.user),
+                               id_von=kachel_id)  # fmt: skip
     return render(
         request,
         "statistik/uebersicht.html",
@@ -505,8 +515,10 @@ def uebersicht(request):
             "auswahl": auswahl,
             "gewaehlt": gewaehlt,
             "eingeschraenkt": zugang.stellen(request.user) is not None,
-            "kacheln": kacheln,
+            "kacheln": [(kachel_id(k), *k) for k in kacheln],
             "abschnitte": teile,
+            "eigene_anordnung": anordnung.eigene(request.user, "statistik")
+            or anordnung.eigene(request.user, "statistik.kacheln"),
             "abfrage": request.GET.urlencode(),
             "jahre": list(range(heute.year, heute.year - 6, -1)),
         },

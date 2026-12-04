@@ -23,6 +23,12 @@ class TourenConfig(AppConfig):
         post_save.connect(ausgabestellen.nach_speichern, sender=Ausgabestelle,
                           dispatch_uid="touren-ausgabestelle-nach")  # fmt: skip
 
+        # Abschnitte der Statistik je Person anordnen (ADR 0225)
+        from apps.core import anordnung
+
+        anordnung.seite("touren.statistik")
+        anordnung.seite("touren.kacheln")
+
         # Reihenfolge der Fahrzeuge per Ziehen in der Liste (ADR 0224)
         from apps.core import reihenfolge
         from apps.touren.models import Fahrzeug

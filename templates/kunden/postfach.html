@@ -8,6 +8,8 @@
     an dieser Ausgabestelle. Mit „✉ Antwort an die Verwaltung“ antworten Sie direkt auf eine Post.</p>
   <p class="aktionen"><button type="button" class="knopf knopf-zweitrangig" data-eulenton>🔔 Ton auf diesem Gerät</button>
     <a class="knopf knopf-zweitrangig" href="{% url 'kunden:an_verwaltung' %}">✉ Nachricht an die Verwaltung</a></p>
+  {% include "kunden/_post_filter.html" %}
+  <div id="ergebnis">
   <ul class="nachrichten">
   {% for e in post %}{% with r=e.rundschreiben %}
     <li id="post-{{ e.pk }}" class="nachricht{% if e.gelesen_am %} erledigt{% else %} ungelesen{% endif %}">
@@ -23,24 +25,13 @@
         <p class="nachricht-text">{{ n.antwort|linebreaksbr }}</p>{% endif %}
       </div>
       {% endfor %}
-      <div class="nachricht-knoepfe">
-        {% if not e.gelesen_am %}<form method="post" action="{% url 'kunden:post_gelesen' e.pk %}" class="inline">{% csrf_token %}
-          <button type="submit" class="knopf">✓ Gelesen</button></form>{% endif %}
-        <details class="nachricht-antwort"{% if antworten_auf == e.pk|stringformat:"s" %} open{% endif %}>
-          <summary class="knopf knopf-zweitrangig">✉ Antwort an die Verwaltung</summary>
-          <form method="post" action="{% url 'kunden:post_antworten' e.pk %}">{% csrf_token %}
-            <label for="post-antwort-{{ e.pk }}">Antwort an die Verwaltung zu „{{ r.betreff }}“</label>
-            <textarea name="text" id="post-antwort-{{ e.pk }}" rows="3" maxlength="2000" required></textarea>
-            <button type="submit" class="knopf">Antwort senden</button>
-            <small class="hilfe">Absender: {{ user.get_full_name|default:user.username }}, {{ stelle.name }}. Die Post gilt damit als gelesen.</small>
-          </form>
-        </details>
-      </div>
+      {% include "kunden/_post_eigener.html" %}
     </li>
   {% endwith %}{% empty %}
-    <li class="hinweis">Noch keine Post.</li>
+    <li class="hinweis">{% if filter.aktiv %}Keine Post zu diesem Filter.{% else %}Noch keine Post.{% endif %}</li>
   {% endfor %}
   </ul>
+  </div>
   {% else %}
   <p class="sicherung">Bitte zuerst oben im Menü die Ausgabestelle wählen.</p>
   {% endif %}

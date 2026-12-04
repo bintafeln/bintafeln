@@ -804,11 +804,12 @@ Dokumente, Historie.
   der Startseite und auf der Haushaltsseite; erledigte werden nach 90 Tagen gelöscht. Am Einlass
   geht das Fenster auch bei eigenen Kunden; jede Nachricht hat ein **Anliegen** (Liste in
   `apps/core/auswahl.py`), die Startseite zählt die offenen je Anliegen.
-- **Post** (ADR 0142, 0216): eigener Hauptbereich im Menü. Die Verwaltung schreibt unter „Post →
-  Post an Ausgabestellen“ (bei der Ausgabestelle bringt eine Eule die Post in die Kopfzeile); die
-  Ausgabestelle antwortet direkt an der Post oder schreibt unter „Post → Nachricht an die
-  Verwaltung“. Alles, was die Ausgabestellen schreiben, kommt per E-Mail und bleibt unter „Post →
-  Posteingang“ zum Nachlesen stehen.
+- **Post** (ADR 0142, 0216, 0226): eigener Hauptbereich im Menü. Die Verwaltung schreibt unter
+  „Post → Post von uns“ und sieht dort alles Geschriebene mit Lesestand und Antworten, filter- und
+  sortierbar (bei der Ausgabestelle bringt eine Eule die Post in die Kopfzeile, dort steht sie unter
+  „Post der Verwaltung“); die Ausgabestelle antwortet direkt an der Post oder schreibt unter
+  „Post → Nachricht an die Verwaltung“. Alles, was die Ausgabestellen schreiben, kommt per E-Mail
+  und bleibt unter „Post → Post an uns“ zum Nachlesen stehen.
 - **Ausweise zusammen verlängern** (ADR 0068): Meldet eine Ausgabestelle „Bescheid geprüft –
   Ausweis verlängern“ (Nachrichten-Fenster oder ein Notiz-Knopf mit „Meldet der Verwaltung“ unter
   „Kunden → Einstellungen → Notiz-Vorlagen“), steht der Haushalt unter „Kunden → Ausweise verlängern“ (Recht „Haushalte
@@ -2093,23 +2094,6 @@ Der „Notfallkoffer“ für einen späteren Totalausfall ist damit: die **`.env
 Sicherungsschlüssel** und eine **Kopie von `sicherungen/`** außerhalb des Servers. Mit diesen drei
 Dingen lässt sich bintafeln auf einem frischen Debian jederzeit über die Schritte 3–6 neu
 aufsetzen.
-
-### Musterdaten für eine Test-Installation
-
-Zum Ausprobieren füllt ein Befehl die Installation mit **erfundenen** Daten:
-
-```bash
-./betrieb sichern                                   # vorher sichern!
-docker compose exec app python manage.py musterdaten --ja --passwort 'Ein-Test-Passwort'
-```
-
-Er **ersetzt vollständig** Kundenstamm (150 Haushalte mit Personen, Abholungen, Kontobuchungen,
-Notizen, Anmerkungen, Sperren), Anträge, Adressen, Spenden und Mitglieder und legt
-Muster-Mitarbeitende `muster-…` in allen Rollen und Kombinationen an (auch einer Ausgabestelle
-zugeordnet, auch gesperrt), mit Stammdaten, Verträgen, Arbeitszeiten und Urlaub. Unverändert
-bleiben Tafel-Einstellungen (Name, Logo, Anschrift), Ausgabestellen, Kundengruppen, das
-Antragsformular mit seinen Texten und alle Konten, die nicht mit `muster-` beginnen. Erneut
-ausgeführt, ersetzt er die Musterdaten wieder. Nie auf einer Installation mit echten Daten!
 
 ### Aktualisieren
 

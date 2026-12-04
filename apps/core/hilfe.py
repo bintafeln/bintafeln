@@ -97,8 +97,6 @@ KAPITEL = [
     Kapitel("update", "Update: neue Version einspielen", VERWALTUNG, ("system.update",)),
     Kapitel("anleitung", "Betriebsanleitung und Übergabe an eine Nachfolge", VERWALTUNG,
             ("system.anleitung",)),
-    Kapitel("produktivstart", "Produktivstart: Testdaten löschen und mit Echtdaten starten",
-            VERWALTUNG, ("system.produktivstart",)),
     Kapitel("betrieb", "Betrieb auf dem Server", VERWALTUNG, ("system.status",)),
 ]  # fmt: skip
 
@@ -156,7 +154,6 @@ _SEITE = {
     "kunden:nachrichten": "notizen",
     "kunden:an_verwaltung": "einlass",
     "kunden:postfach": "einlass",
-    "kunden:post_schreiben": "kunden-bearbeiten",
     "kunden:post_eingang": "kunden-bearbeiten",
     "kunden:haushalt_neu": "kunden-bearbeiten",
     "kunden:bearbeiten": "kunden-bearbeiten",
@@ -206,7 +203,6 @@ _SEITE = {
     "core:datensicherung": "datensicherung",
     "core:update": "update",
     "core:anleitung": "anleitung",
-    "core:produktivstart": "produktivstart",
     "core:verzeichnis": "betrieb",
 }
 _APP = {
