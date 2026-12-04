@@ -280,7 +280,8 @@ class BuchungForm(forms.Form):
             }  # fmt: skip
         else:
             vorgabe = konto.standard_kategorie_id if konto else None
-            kwargs["initial"] = {"datum": timezone.localdate(), "richtung": "ein",
+            # Ausgaben sind in der Barkasse der Regelfall
+            kwargs["initial"] = {"datum": timezone.localdate(), "richtung": "aus",
                                  "kategorie": vorgabe}  # fmt: skip
         super().__init__(*args, **kwargs)
         if namen_adresse:
