@@ -22,3 +22,9 @@ class TourenConfig(AppConfig):
                               dispatch_uid=f"touren-abgleich-nach-{modell.__name__}")  # fmt: skip
         post_save.connect(ausgabestellen.nach_speichern, sender=Ausgabestelle,
                           dispatch_uid="touren-ausgabestelle-nach")  # fmt: skip
+
+        # Abschnitte der Statistik je Person anordnen (ADR 0225)
+        from apps.core import anordnung
+
+        anordnung.seite("touren.statistik")
+        anordnung.seite("touren.kacheln")

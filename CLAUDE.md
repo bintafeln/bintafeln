@@ -289,6 +289,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
 - Reihenfolge in Zeilentabellen ohne Zahlenfeld (ADR 0223): `<tbody data-reihenfolge>`, das Feld
   `…reihenfolge` je Zeile ersetzt `static/js/reihenfolge.js` durch Griff ⠿ und ↑/↓ und nummeriert
   nach jedem Verschieben neu (Spalte mit `class="reihenfolge-spalte"`). Neue Listen so anschließen.
+- Kacheln und Abschnitte einer Seite je Person anordnen (Statistik, Spendenentwicklung, Statistik
+  der Touren; ADR 0225): `apps/core/anordnung.py` (Seite in `AppConfig.ready` mit `seite()` anmelden,
+  in der Ansicht `ordnen()`), Behälter `data-anordnen="{% url 'core:anordnung' seite %}"`, Einträge
+  mit `data-anordnen-id` und Griff `.anordnen-griff` (`static/js/anordnen.js`), Hinweis mit
+  „Anordnung zurücksetzen“ über `includes/anordnen_hinweis.html`; gespeichert in
+  `Benutzer.listen_spalten_aus` unter `anordnung:<seite>`.
 - Spaltenbreite in Listen per Ziehen: `static/js/spaltenbreite.js` (alle Tabellen in
   `.tabelle-rahmen`, Breiten je Liste im localStorage `bintafeln-breite-…`, Knopf zum Zurücksetzen).
 - Lange Mehrfachauswahlen als aufklappbares Menü: Widget `Mehrfachauswahl` (`apps/core/forms.py`,

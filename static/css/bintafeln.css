@@ -1137,6 +1137,16 @@ input[type="checkbox"], input[type="radio"] { flex-shrink: 0; }
 .kachel-titel { color: var(--leise); font-size: .8rem; }
 .kachel-wert { font-size: 1.15rem; font-weight: 700; line-height: 1.25; }
 .kachel-unter { color: var(--leise); font-size: .75rem; line-height: 1.25; }
+/* Kacheln und Abschnitte je Person anordnen (ADR 0225, static/js/anordnen.js) */
+.anordnen-griff { display: none; border: 0; background: none; color: var(--leise); cursor: grab; padding: 0 .2rem;
+  font-size: 1rem; line-height: 1; touch-action: none; }
+.anordnen-an .anordnen-griff { display: inline-block; }
+.anordnen-griff:hover, .anordnen-griff:focus-visible { color: var(--text); }
+.kachel[data-anordnen-id] { position: relative; }
+.titel-zeile { display: flex; align-items: center; gap: .2rem; min-width: 0; }
+.kachel .anordnen-griff { position: absolute; top: .15rem; right: .15rem; font-size: .85rem; }
+.anordnen-zieht { opacity: .55; outline: 2px dashed var(--akzent); }
+.anordnen-hinweis { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: baseline; margin: .25rem 0 .5rem; }
 .statistik-filter input[type=date] { width: auto; }
 /* Statistik: Sprungleiste, Abschnitte im Raster, Diagramme nicht größer als gezeichnet */
 .statistik-kopf { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0 1.5rem; }

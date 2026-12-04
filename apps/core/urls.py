@@ -3,6 +3,7 @@ from django.urls import path
 from apps.core import (
     views,
     views_anleitung,
+    views_anordnung,
     views_app,
     views_datensicherung,
     views_druck,
@@ -20,6 +21,7 @@ app_name = "core"
 
 urlpatterns = [
     path("", views.start, name="start"),
+    path("anordnung/<str:seite>/", views_anordnung.speichern, name="anordnung"),
     path("einrichtung/", views.einrichtung, name="einrichtung"),
     path("einstellungen/", views.einstellungen, name="einstellungen"),
     path("einstellungen/rechtstexte/", views.rechtstexte, name="rechtstexte"),
