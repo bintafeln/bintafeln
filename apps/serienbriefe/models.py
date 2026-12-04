@@ -71,6 +71,14 @@ class Vorlage(models.Model):
 
 
 class Versand(models.Model):
+    """Ein Serienbrief-Versand. Hält die Vorlage fest, wie sie verschickt wurde (daraus jederzeit
+    ein Beispiel mit erfundenem Empfänger); bei Briefen zusätzlich alle Briefe als PDF,
+    verschlüsselt und nur so lange wie gesendete Mails (``MailEinstellungen.archiv_tage``)."""
+
+    ORDNER = "serienbriefe"
+    PRIVATDATEI = (ORDNER, "datei")
+    DATEIEN_BEREICH = "Serienbriefe (verschickte Briefe)"
+
     class Art(models.TextChoices):
         BRIEF = "brief", "Briefe (PDF)"
         EMAIL = "email", "E-Mail"
@@ -86,6 +94,12 @@ class Versand(models.Model):
         "Empfänger-Schlüssel", default=list,
         help_text="a:<Adresse> bzw. k:<Kundennummer>; für die Auskunft, wer was bekommen hat.",
     )  # fmt: skip
+    # Die Vorlage, wie sie verschickt wurde (ältere Versände: leer)
+    text = models.TextField("Text", blank=True)
+    fusszeile = models.TextField("Fußzeile", blank=True)
+    briefkopf = models.BooleanField("Briefkopf", default=True)
+    freie_grafiken = models.JSONField("Frei gesetzte Grafiken", default=list, blank=True)
+    datei = models.CharField(max_length=100, blank=True, editable=False)
 
     class Meta:
         verbose_name = "Serienbrief-Versand"

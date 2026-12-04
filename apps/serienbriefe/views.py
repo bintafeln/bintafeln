@@ -2,8 +2,9 @@
 
 import io
 
+from auditlog.models import LogEntry
 from django.contrib import messages
-from django.http import FileResponse, HttpResponse, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -16,7 +17,7 @@ from apps.core.pdf import im_fenster, pdf_antwort
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
 from apps.serienbriefe import empfaenger as emp
-from apps.serienbriefe import frei, gestaltung, grafiken
+from apps.serienbriefe import frei, gestaltung, grafiken, versand
 from apps.serienbriefe.brief import briefe_pdf
 from apps.serienbriefe.forms import AuswahlForm, VorlageForm
 from apps.serienbriefe.models import Grafik, Versand, Vorlage
@@ -130,6 +131,30 @@ def grafik_loeschen(request, pk):
     papierkorb.loeschen(request.user, "Grafik für Serienbriefe", g.name, g,
                         recht="serienbriefe.erstellen")  # fmt: skip
     return JsonResponse({"geloescht": pk})
+
+
+@never_cache
+@rollen.recht_erforderlich("serienbriefe.erstellen")
+def versand_beispiel(request, pk):
+    """Der verschickte Brief mit einem erfundenen Empfänger."""
+    vs = get_object_or_404(Versand, pk=pk)
+    if not versand.hat_beispiel(vs):
+        raise Http404
+    return pdf_antwort(versand.beispiel_pdf(vs), f"beispiel-{vs.am:%Y-%m-%d}.pdf")
+
+
+@never_cache
+@rollen.recht_erforderlich("serienbriefe.erstellen")
+def versand_briefe(request, pk):
+    """Alle verschickten Briefe, solange sie aufbewahrt werden."""
+    vs = get_object_or_404(Versand, pk=pk)
+    inhalt = versand.briefe(vs)
+    if inhalt is None:
+        raise Http404
+    # Die Briefe enthalten Personendaten: Der Abruf steht im Änderungsprotokoll
+    LogEntry.objects.log_create(vs, force_log=True, action=LogEntry.Action.ACCESS,
+                                actor=request.user, changes={})  # fmt: skip
+    return pdf_antwort(inhalt, f"serienbrief-{vs.am:%Y-%m-%d}.pdf")
 
 
 @require_POST
