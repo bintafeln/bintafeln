@@ -1,0 +1,5 @@
+{# Beitrag zur Startseite (Modul.startseite): Buchung in ein Konto ohne Bank, z. B. die Barkasse #}
+<section class="karte" id="start-bar-buchen">
+  <h2>Barkasse</h2>
+  <p class="knopf-reihe">{% for k in konten %}<a class="knopf" href="{% url 'bank:kasse_buchung' k.pk %}">💶 Bar buchen{% if konten|length > 1 %}: {{ k }}{% endif %}</a> {% endfor %}</p>
+</section>
