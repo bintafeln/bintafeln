@@ -1,29 +1,89 @@
 {% extends "base.html" %}
 {% block titel %}{% if umsatz %}Buchung ändern{% else %}Buchung eintragen{% endif %}{% endblock %}
 {% block inhalt %}
-<section class="karte">
+<section class="karte buchung">
   <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}?stand=alle&amp;konto={{ konto.pk }}">← Kontoumsätze</a></p>
-  <h1>{% if umsatz %}Buchung ändern{% else %}Buchung eintragen{% endif %}</h1>
-  <p><strong>{{ konto.bezeichnung }}</strong> · Konto ohne Bank{% if stand is not None %} · Stand heute {{ stand|floatformat:2 }} €{% endif %}</p>
+  <header class="buchung-kopf">
+    <div>
+      <h1>{% if umsatz %}Buchung ändern{% else %}Buchung eintragen{% endif %}</h1>
+      <p class="buchung-konto"><strong>{{ konto.bezeichnung }}</strong> · Konto ohne Bank{% if stand is not None %} · Stand heute {{ stand|floatformat:2 }} €{% endif %}</p>
+    </div>
+    {% if umsatz %}
+    <div class="buchung-betrag{% if umsatz.betrag < 0 %} betrag-minus{% endif %}">
+      <span class="buchung-betrag-zahl">{{ umsatz.betrag|floatformat:2 }} €</span>
+      <span class="leise">{{ umsatz.datum|date:"d.m.Y" }} · {% if umsatz.umbuchung %}Umbuchung{% elif umsatz.betrag < 0 %}Ausgabe{% else %}Einnahme{% endif %}</span>
+    </div>
+    {% endif %}
+  </header>
   {% if umsatz %}<p class="hinweis">Eingetragen von {{ umsatz.eingetragen_von|default:"–" }}{% if umsatz.spende_id %}. An dieser Buchung hängt eine Spende: Datum und Betrag bleiben, wie sie sind{% endif %}.</p>{% endif %}
-  <form method="post" enctype="multipart/form-data">
+
+  <form method="post" enctype="multipart/form-data" class="buchung-raster">
     {% csrf_token %}
-    {% include "includes/formular.html" %}
-    <datalist id="kasse-namen"></datalist>
-    <button type="submit" class="knopf">{% if umsatz %}Speichern{% else %}Eintragen{% endif %}</button>
-    {% if not umsatz %}<button type="submit" name="weitere" value="1" class="knopf knopf-zweitrangig">Eintragen und weitere Buchung</button>{% endif %}
+    {% if form.non_field_errors %}
+    <div class="fehler buchung-breit" role="alert">{% for fehler in form.non_field_errors %}<p>{{ fehler }}</p>{% endfor %}</div>
+    {% endif %}
+    <div class="buchung-haupt">
+      <fieldset class="buchung-block">
+        <legend>Betrag</legend>
+        <div class="feld{% if form.richtung.errors %} hat-fehler{% endif %}">
+          <span class="feld-titel" id="art-titel">Art *</span>
+          <div class="art-wahl" role="radiogroup" aria-labelledby="art-titel">
+            {% for r in form.richtung %}<label class="art-knopf art-{{ r.data.value }}">{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}
+          </div>
+          {% for fehler in form.richtung.errors %}<small class="fehler">{{ fehler }}</small>{% endfor %}
+        </div>
+        <div class="buchung-zeile">
+          <div class="feld{% if form.betrag.errors %} hat-fehler{% endif %}">
+            <label for="{{ form.betrag.id_for_label }}">Betrag in Euro *</label>
+            <div class="mit-einheit">{{ form.betrag }}<span aria-hidden="true">€</span></div>
+            {% for fehler in form.betrag.errors %}<small class="fehler">{{ fehler }}</small>{% endfor %}
+          </div>
+          {% include "includes/feld.html" with feld=form.datum %}
+        </div>
+      </fieldset>
+
+      <fieldset class="buchung-block">
+        <legend>Wer und wofür</legend>
+        {% include "includes/feld.html" with feld=form.name %}
+        <datalist id="kasse-namen"></datalist>
+        {% include "includes/feld.html" with feld=form.zweck %}
+        {% include "includes/feld.html" with feld=form.kategorie %}
+        {% include "includes/feld.html" with feld=form.umbuchung %}
+      </fieldset>
+
+      <div class="aktionsleiste">
+        <button type="submit" class="knopf">{% if umsatz %}Speichern{% else %}Eintragen{% endif %}</button>
+        {% if not umsatz %}<button type="submit" name="weitere" value="1" class="knopf knopf-zweitrangig">Eintragen und weitere Buchung</button>{% endif %}
+        <a class="knopf knopf-zweitrangig" href="{% url 'bank:umsaetze' %}?stand=alle&amp;konto={{ konto.pk }}">Abbrechen</a>
+      </div>
+    </div>
+
+    <aside class="buchung-block buchung-belege" id="belege">
+      <h2>Belege</h2>
+      {% if belege %}
+      <ul class="beleg-liste">{% for b in belege %}
+        <li>
+          <a href="{% url 'bank:beleg' b.pk %}" target="_blank">📄 Beleg {{ forloop.counter }} ansehen</a>
+          <span class="leise">{{ b.hochgeladen_am|date:"d.m.Y" }}{% if b.hochgeladen_von_name %}, {{ b.hochgeladen_von_name }}{% endif %}</span>
+          <button type="submit" form="beleg-weg-{{ b.pk }}" class="link leise" onclick="return confirm('Diesen Beleg in den Papierkorb legen?')">entfernen</button>
+        </li>
+      {% endfor %}</ul>
+      {% elif umsatz %}<p class="leise">Noch kein Beleg.</p>{% endif %}
+      <div class="feld{% if form.beleg.errors %} hat-fehler{% endif %}">
+        <label for="{{ form.beleg.id_for_label }}">{% if belege %}Weiteren Beleg hinzufügen{% else %}Beleg hinzufügen{% endif %}</label>
+        {{ form.beleg }}
+        <small class="hilfe" id="{{ form.beleg.auto_id }}_helptext">{{ form.beleg.help_text }} Wird mit „{% if umsatz %}Speichern{% else %}Eintragen{% endif %}“ abgelegt.</small>
+        {% for fehler in form.beleg.errors %}<small class="fehler">{{ fehler }}</small>{% endfor %}
+      </div>
+    </aside>
   </form>
-  {% if umsatz %}
-  <h2 id="belege">Belege</h2>
-  {% if belege %}
-  <ul>{% for b in belege %}
-    <li><a href="{% url 'bank:beleg' b.pk %}" target="_blank">Beleg {{ forloop.counter }} ansehen</a>
-      <span class="leise">{{ b.hochgeladen_am|date:"d.m.Y" }}{% if b.hochgeladen_von_name %}, {{ b.hochgeladen_von_name }}{% endif %}</span>
-      <form method="post" action="{% url 'bank:beleg_weg' b.pk %}" class="inline" onsubmit="return confirm('Diesen Beleg in den Papierkorb legen?')">{% csrf_token %}<button type="submit" class="link leise">entfernen</button></form></li>
-  {% endfor %}</ul>
-  {% else %}<p class="leise">Noch kein Beleg. Oben unter „Beleg“ ein Foto oder PDF wählen und speichern.</p>{% endif %}
-  {% if doch_offen %}{% include "bank/_doch_offen.html" with u=umsatz %}{% endif %}
-  {% if loeschbar %}{% include "bank/_loeschen.html" with u=umsatz %}{% endif %}
+  {% for b in belege %}<form id="beleg-weg-{{ b.pk }}" method="post" action="{% url 'bank:beleg_weg' b.pk %}" hidden>{% csrf_token %}</form>{% endfor %}
+
+  {% if doch_offen or loeschbar %}
+  <div class="buchung-weiteres">
+    {% if doch_offen %}{% include "bank/_doch_offen.html" with u=umsatz %}{% endif %}
+    {% if loeschbar %}{% include "bank/_loeschen.html" with u=umsatz %}{% endif %}
+  </div>
   {% endif %}
 </section>
 {% endblock %}
