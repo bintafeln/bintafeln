@@ -54,7 +54,8 @@ def _saeule(x, y, b, h, klasse, tooltip) -> str:
     return f'<path class="{klasse}" d="{pfad}"><title>{escape(tooltip)}</title></path>'
 
 
-def _achse_y(obergrenze, linien, nachkomma) -> list[str]:
+def _achse_y(obergrenze, linien, nachkomma, ab: float = 0) -> list[str]:
+    """Hilfslinien; ``ab`` verschiebt die Beschriftung (Achse beginnt nicht bei 0)."""
     teile = []
     innen = HOEHE - OBEN - UNTEN
     for wert in linien:
@@ -64,9 +65,10 @@ def _achse_y(obergrenze, linien, nachkomma) -> list[str]:
             f'<line class="{klasse}" x1="{LINKS}" x2="{BREITE - RECHTS}" '
             f'y1="{y:.1f}" y2="{y:.1f}"/>'
         )
+        zahl = wert + ab
         teile.append(
             f'<text class="skala" x="{LINKS - 6}" y="{y + 4:.1f}" text-anchor="end">'
-            f"{_zahl(wert, nachkomma if wert % 1 else 0)}</text>"
+            f"{_zahl(zahl, nachkomma if zahl % 1 else 0)}</text>"
         )
     return teile
 
@@ -258,22 +260,22 @@ def linien(beschriftungen: list[str], serien, titel: str, einheit: str = "") -> 
 
 
 def verlauf(zeiten: list[str], serien, titel: str, einheit: str = "", nachkomma: int = 1,
-            jede: int = 1) -> str:  # fmt: skip
+            jede: int = 1, ab: float = 0) -> str:  # fmt: skip
     """Dichter Verlauf über einen Tag (z. B. Leistung alle 5 Minuten). Eine Reihe mit der Farbe
     ``"gesamt"`` steht als ruhige graue Fläche dahinter, die übrigen als Linien in ihrer Farbe.
     Werte ``None`` sind Lücken – die Linie setzt dort aus. Beim Überfahren zeigt je Zeitpunkt
     ein unsichtbarer Streifen alle Werte dieses Zeitpunkts; beschriftet wird nur jede ``jede``-te
-    Zeit."""
+    Zeit. ``ab`` ist der Wert am Fuß der Achse (z. B. Temperaturen ab 12 °C statt ab 0)."""
     werte = [w for s in serien for w in s.werte if w is not None]
     if not zeiten or not werte:
         return ""
-    obergrenze, gitter = _skala(max(werte))
+    obergrenze, gitter = _skala(max(werte) - ab)
     innen_b, innen_h = BREITE - LINKS - RECHTS, HOEHE - OBEN - UNTEN
     schritt = innen_b / max(1, len(zeiten) - 1)
-    teile = _achse_y(obergrenze, gitter, nachkomma)
+    teile = _achse_y(obergrenze, gitter, nachkomma, ab)
 
     def punkt(i, w):
-        return LINKS + schritt * i, OBEN + innen_h - innen_h * max(w, 0) / obergrenze
+        return LINKS + schritt * i, OBEN + innen_h - innen_h * max(w - ab, 0) / obergrenze
 
     def stuecke(s):  # zusammenhängende Abschnitte ohne Lücke
         stueck = []
