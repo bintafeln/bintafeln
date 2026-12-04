@@ -716,9 +716,10 @@ def test_nachweis_import_stapel(antrag):
     # Erneut → Dublette, nichts doppelt
     bericht = nachweis_import.uebernehmen(io.BytesIO(daten))
     assert bericht["zaehler"]["dublette"] == 2 and antrag.anhaenge.count() == 2
-    # Das Bild liegt verschlüsselt (kein Klartext im Dateiinhalt)
     bild = antrag.anhaenge.get(name="Ausweis")
-    assert b"PNG" not in privatdateien.pfad(ANHANG_ORDNER, bild.datei).read_bytes()
+    # Das Bild liegt verschlüsselt: keine PNG-Kennung im Dateiinhalt. Nur „PNG“ zu suchen, schlug
+    # zufällig fehl – der verschlüsselte Text (Base64) enthält die drei Buchstaben manchmal auch.
+    assert b"\x89PNG" not in privatdateien.pfad(ANHANG_ORDNER, bild.datei).read_bytes()
 
 
 def _mrz_ukr():

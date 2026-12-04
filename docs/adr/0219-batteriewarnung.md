@@ -9,7 +9,7 @@ verstummt, und so lange, bis sie gewechselt ist.
 
 ## Entscheidung
 
-- Grenze und Ruhe stehen in `GebaeudeEinstellungen` (`warnen_unter`, Vorgabe 10 %, 0 = aus;
+- Grenze und Ruhe stehen in `GebaeudeEinstellungen` (`warnen_unter`, Vorgabe 20 %, weil Home Assistant meist nur 10er-Schritte meldet, 0 = aus;
   `erinnern_nach`, Vorgabe 3 Tage), einstellbar auf der Seite „Home Assistant und Geräte“.
 - Nach jeder Meldung merkt sich `ablauf.batterien_pruefen()` je Batterie, seit wann sie unter der
   Grenze liegt (`Geraet.batterie_tief_seit`). Liefert sie danach keine Zahl mehr, bleibt das

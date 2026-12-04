@@ -48,7 +48,7 @@ def arten(benutzer):
 def test_unter_der_grenze_kommt_die_eule(client, admin, admin_client):
     batterie("Thermostat")
     batterie("Fenster")
-    melden(client, Thermostat="9.4", Fenster="10")
+    melden(client, Thermostat="9.4", Fenster="20")
     assert arten(admin) == [("Thermostat", "tief")]
     seite = admin_client.get(EULE).content.decode()
     assert "Thermostat" in seite and "nur noch 9 %" in seite and "(Lager)" in seite
@@ -95,7 +95,7 @@ def test_verstummt_nach_tief_kommt_sofort_eine_eigene_eule(client, admin, admin_
     melden(client, Thermostat="unavailable")
     assert arten(admin) == [("Thermostat", "stumm")]
     seite = admin_client.get(EULE).content.decode()
-    assert "war unter 10 % und liefert jetzt keinen Wert mehr" in seite
+    assert "war unter 20 % und liefert jetzt keinen Wert mehr" in seite
     admin_client.post(GELESEN, {"warnung": f"{g.pk}-stumm"})
     assert arten(admin) == []
     assert BatterieRuhe.objects.filter(art="stumm").exists()
@@ -144,7 +144,7 @@ def test_falsche_einstellung_wird_abgelehnt(admin_client):
         {"batteriewarnung": "1", "warnung-warnen_unter": "120", "warnung-erinnern_nach": "0"},
     )
     assert antwort.status_code == 200
-    assert GebaeudeEinstellungen.laden().warnen_unter == 10
+    assert GebaeudeEinstellungen.laden().warnen_unter == 20
 
 
 def test_unbekannte_oder_alte_warnung_wird_nicht_bestaetigt(client, admin, admin_client):
@@ -168,7 +168,7 @@ def test_seite_zeigt_hinweis_und_kritische_kachel(client, admin_client):
     seite = admin_client.get(reverse("gebaeude:batterien")).content.decode()
     assert "batterie-warnung" in seite and "nur noch 7 %" in seite
     assert seite.count("batterie--kritisch") == 1 and "batterie--niedrig" in seite
-    assert "Dunkelrot mit Rahmen: unter 10 %" in seite
+    assert "Dunkelrot mit Rahmen: unter 20 %" in seite
 
 
 def test_kopfzeile_nur_mit_recht(client, admin_client, benutzer_mit_rolle, anmelden):

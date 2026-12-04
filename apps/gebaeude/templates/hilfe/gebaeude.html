@@ -21,7 +21,7 @@
   Liste, ganz oben die, die keinen Wert mehr melden, dann die schwächste. Die Wahl merkt sich bintafeln für Ihr
   Konto.</p>
 <ul>
-  <li><strong>Dunkelrot mit Rahmen:</strong> unter der Warngrenze (Vorgabe 10 %) – jetzt wechseln. Diese Batterien
+  <li><strong>Dunkelrot mit Rahmen:</strong> unter der Warngrenze (Vorgabe 20 %; Home Assistant meldet meist nur 10er-Schritte, die Eule kommt also ab 10 %) – jetzt wechseln. Diese Batterien
     stehen zusätzlich in einem roten Hinweis oben auf der Seite.</li>
   <li><strong>Rot:</strong> unter 30 % – bald wechseln.</li>
   <li><strong>Orange:</strong> 30 bis 69 %.</li>
@@ -48,7 +48,7 @@
 {% endif %}
 {% if "gebaeude.batterie_warnung" in rechte or "gebaeude.einrichten" in rechte %}
 <h3>Batteriewarnung</h3>
-<p>Fällt eine Batterie auf der Seite „Batterien“ unter die Warngrenze (Vorgabe 10 %), bekommt jeder mit dem Recht
+<p>Fällt eine Batterie auf der Seite „Batterien“ unter die Warngrenze (Vorgabe 20 %), bekommt jeder mit dem Recht
   „Batteriewarnungen bekommen“ eine <strong>Eule oben in der Kopfzeile</strong> – auf jeder Seite, mit der Zahl der
   Warnungen. Ein Klick auf die Eule zeigt, welche Batterie in welchem Raum wie viel Prozent hat.</p>
 {% hilfe_bild "gebaeude-batteriewarnung" "① Die Eule in der Kopfzeile mit der Zahl der Warnungen, ② welche Batterie, in welchem Raum, wie viel Prozent, ③ „Gelesen“ bestätigt." %}
@@ -57,7 +57,7 @@
     Ruhe. Liegt die Batterie dann immer noch unter der Grenze, kommt die Eule wieder – und so weiter, bis die Batterie
     gewechselt ist.</li>
   <li><strong>Kein Wert mehr:</strong> War eine Batterie unter der Grenze und liefert jetzt gar keinen Wert mehr,
-    kommt sofort eine eigene Eule: „war unter 10 % und liefert jetzt keinen Wert mehr – bitte kontrollieren“ – auch
+    kommt sofort eine eigene Eule: „war unter 20 % und liefert jetzt keinen Wert mehr – bitte kontrollieren“ – auch
     während der drei Tage Ruhe. Auch sie bleibt bis „Gelesen“ und erinnert danach wieder nach drei Tagen.</li>
   <li><strong>Gewechselt:</strong> Liegt die Batterie wieder über der Grenze, verschwinden Eule und Hinweis von
     selbst. Fällt sie später wieder darunter, geht es von vorn los.</li>
