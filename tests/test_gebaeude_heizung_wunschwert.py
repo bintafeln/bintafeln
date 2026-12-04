@@ -35,8 +35,8 @@ def _karte(g):
     return g.soll, g.soll_stand
 
 
-def test_ohne_auftrag_gilt_der_gemeldete_wert(heiz):
-    assert _karte(heiz) == ("16.0", "")
+def test_ohne_auftrag_gilt_der_gemeldete_wert_gruen(heiz):
+    assert _karte(heiz) == ("16.0", "bestaetigt")
 
 
 def test_wartet_zeigt_den_neuen_wert_rot(admin_client, heiz):
@@ -79,7 +79,7 @@ def test_waermer_zeigt_den_neuen_wert(heiz):
 
 def test_ein_ausschalten_aendert_den_wunschwert_nicht(heiz):
     ablauf.schalten(heiz, "aus", "Test")
-    assert _karte(heiz) == ("16.0", "")
+    assert _karte(heiz) == ("16.0", "bestaetigt")
 
 
 def test_vorgabe_ist_sofort_gewaehlt(admin_client, heiz):
@@ -97,3 +97,19 @@ def test_ohne_gemeldeten_wert(heiz):
     heiz.werte = {"soll": "kaputt"}
     heiz.save()
     assert _karte(heiz) == (None, "")
+
+
+def test_heizung_stellen_ohne_zeile_oben(admin_client, heiz):
+    """Die Kachel zeigt den Auftrag; eine Meldung oben würde die Seite verschieben."""
+    from apps.gebaeude.models import Auftrag
+
+    url = reverse("gebaeude:schalten", args=[heiz.pk])
+    antwort = admin_client.post(url, {"seite": "heizung", "aktion": "setzen", "grad": "15,5"},
+                          follow=True)  # fmt: skip
+    assert Auftrag.objects.filter(geraet=heiz).exists()
+    assert not list(antwort.context["messages"])
+    assert "wartet auf Home Assistant" in antwort.content.decode()
+    # falsche Eingabe: der Fehler bleibt sichtbar
+    antwort = admin_client.post(url, {"seite": "heizung", "aktion": "setzen", "grad": "99"},
+                          follow=True)  # fmt: skip
+    assert [str(m) for m in antwort.context["messages"]] == ["Erlaubt sind 5 bis 30 °C."]

@@ -278,16 +278,19 @@ def schalten(request, pk):
     if not darf[_recht_zum_schalten(geraet)]:
         raise PermissionDenied
     wer = request.user.get_full_name() or request.user.get_username()
+    # zurück auf die Seite, von der geschaltet wurde (nur diese)
+    seite = request.POST.get("seite")
     try:
         auftrag = ablauf.schalten(geraet, request.POST.get("aktion", ""), wer,
                                   grad=request.POST.get("grad"))  # fmt: skip
     except ablauf.GebaeudeFehler as fehler:
         messages.error(request, str(fehler))
     else:
-        messages.success(request, f"{auftrag.text} – wird geschaltet, sobald Home Assistant "
-                         "sich meldet (meist in unter einer Minute).")  # fmt: skip
-    # zurück auf die Seite, von der geschaltet wurde (nur diese)
-    seite = request.POST.get("seite")
+        # Auf der Heizungsseite zeigt die Kachel selbst, was gerade geschaltet wird; eine Zeile
+        # oben schöbe die ganze Seite nach unten.
+        if seite != "heizung":
+            messages.success(request, f"{auftrag.text} – wird geschaltet, sobald Home Assistant "
+                             "sich meldet (meist in unter einer Minute).")  # fmt: skip
     return redirect(f"gebaeude:{seite}" if seite in ("heizung", "schalter")
                     else "gebaeude:uebersicht")  # fmt: skip
 

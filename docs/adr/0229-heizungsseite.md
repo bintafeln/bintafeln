@@ -41,3 +41,10 @@ Wert des jüngsten Temperatur-Auftrags, solange er wartet oder unterwegs ist, in
 bestätigt, gilt wieder der gemeldete Wert, in Grün. Ohne frischen Auftrag bleibt die Anzeige wie
 bisher. Dafür braucht es keine neuen Felder – die Rückmeldung leitet sich wie zuvor aus den
 Zeitpunkten ab.
+
+## Nachtrag: grün, sobald bestätigt; keine Zeile oben
+
+Auch ohne frischen Auftrag steht die gemeldete Wunschtemperatur jetzt grün: Grün heißt „von Home
+Assistant bestätigt“, Rot „noch nicht angekommen“. Nach dem Stellen erscheint auf der Heizungsseite
+keine Erfolgsmeldung mehr oben – sie schob die ganze Seite nach unten, und die Karte zeigt die
+Rückmeldung ohnehin. Fehler (z. B. ein Wert außerhalb 5–30 °C) werden weiter oben gemeldet.
