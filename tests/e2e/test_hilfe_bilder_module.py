@@ -1213,6 +1213,26 @@ def test_hilfe_bild_touren_fahrt(angemeldet, admin, muster):
         Marke(seite.get_by_role("link", name="Berichtigen").first, art="rahmen", nummer=3),
         rand=8,
     )
+    # „Mein Fahrzeug“: die letzte eigene Fahrt war mit dem Kühlwagen (ADR 0221)
+    from apps.touren.models import Fahrzeugmeldung
+
+    Fahrt.objects.filter(datum=timezone.localdate() - dt.timedelta(days=1)).update(
+        begonnen_von=admin)  # fmt: skip
+    Fahrzeugmeldung.objects.create(
+        fahrzeug=wagen, fahrzeug_name=str(wagen), tour_name="Nordtour", art="mangel",
+        text="Abblendlicht links defekt", gemeldet_von_name="Ina Kurz")  # fmt: skip
+    seite.set_viewport_size({"width": 400, "height": 900})
+    seite = oeffnen(angemeldet, admin, reverse("touren:mein_fahrzeug"))
+    aufnehmen(
+        seite,
+        "touren-mein-fahrzeug",
+        [seite.locator("main")],
+        Marke(seite.locator("h1"), art="rahmen", nummer=1),
+        Marke(seite.locator("#meldungen ul"), art="rahmen", nummer=2),
+        Marke(seite.locator("#fahrten h2"), art="rahmen", nummer=3),
+        rand=8,
+    )
+    seite.set_viewport_size({"width": 1280, "height": 900})
 
 
 def test_hilfe_bild_touren_kurzfristig(angemeldet, admin, muster):

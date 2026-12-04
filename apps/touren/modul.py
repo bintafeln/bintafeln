@@ -21,6 +21,7 @@ def menue(eintrag):
     return [
         ("Touren", [
             ("touren.fahren", eintrag("Touren heute", "touren:heute", genau=True)),
+            ("touren.fahren", eintrag("Mein Fahrzeug", "touren:mein_fahrzeug")),
             ("touren.planen", eintrag("Touren planen", "touren:touren")),
             ("touren.stationen", eintrag("Stationen", "touren:stationen")),
             ("touren.lieferscheine", eintrag("Lieferscheine", "touren:lieferscheine")),

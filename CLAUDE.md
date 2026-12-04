@@ -570,7 +570,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Fahrten (ADR 0151): `Fahrt` je Tour und Tag mit `Fahrzeug` und Kilometerstand bei Abfahrt und
   Ankunft, Regeln nur in `apps/touren/fahrten.py` (`beginnen()`, `beenden()`, `berichtigen()`; wer
   darf, entscheidet `start.darf()`; kein Ort wird geprüft), Fahrtenbuch in `views_fahrten.py`
-  (Recht `touren.fahrten`); Namen von Tour und Fahrzeug stehen als Text in der Fahrt.
+  (Recht `touren.fahrten`, nach Fahrzeug gruppiert); Namen von Tour und Fahrzeug stehen als Text in der Fahrt.
+  „Mein Fahrzeug“ für Fahrer (ADR 0221): welches Fahrzeug, sagt nur `apps/touren/mein_fahrzeug.py`
+  (`fahrzeug_von()` – heutige Fahrt auf der eigenen Tour, sonst die letzte selbst begonnene/beendete);
+  dort nur dieses eine Fahrzeug, nur lesen; offene Meldungen stehen auch über dem Meldefeld der Tour.
   Ganzen Tourtag zurücksetzen (ADR 0162): nur über `apps/touren/tourtag.py` (`inhalt()`,
   `zuruecksetzen()` – Fahrt, Lieferscheine, Anfahrten, Zusatzstopps, Meldungen, Tourstart als ein
   Papierkorb-Eintrag; Rechte `touren.fahrten` und `touren.lieferscheine`); neue Daten je Tour und

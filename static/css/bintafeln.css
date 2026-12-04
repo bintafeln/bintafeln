@@ -2598,6 +2598,13 @@ body.karte-gross-offen { overflow: hidden; }
 .tour-vorzeitig { margin: 1rem 0; max-width: 52rem; }
 .tour-vorzeitig > summary { cursor: pointer; color: var(--akzent-dunkel); text-decoration: underline; }
 .tour-vorzeitig[open] { padding: .75rem 1rem 1rem; border: 1px solid var(--rand); border-radius: var(--radius); background: var(--flaeche); }
+/* Fahrtenbuch: je Fahrzeug eine Überschrift über den Zeilen; offene Meldungen zum Fahrzeug */
+.tabelle tr.fahrzeug-kopf th { text-align: left; background: var(--flaeche-2); padding-top: .7rem; font-size: 1rem; }
+.tabelle tbody.fahrzeug-gruppe + tbody.fahrzeug-gruppe tr.fahrzeug-kopf th { border-top: 2px solid var(--rand); }
+@media (max-width: 40rem) {
+  .tabelle tr.fahrzeug-kopf, .tabelle tr.fahrzeug-kopf th { display: block; width: auto; }
+}
+.meldungen-offen { margin: .3rem 0 .6rem; padding-left: 1.2rem; }
 .ls-art { border: 0; padding: 0; margin: 0 0 .75rem; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
 .ls-art legend { font-weight: 600; padding: 0; margin-bottom: .3rem; }
 .ls-art label { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.4rem; }

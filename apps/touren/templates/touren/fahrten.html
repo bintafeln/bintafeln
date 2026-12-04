@@ -4,7 +4,7 @@
 {% block inhalt %}
 <section class="karte breit">
   <h1>Fahrtenbuch</h1>
-  <p class="hinweis">Alle Fahrten der Touren mit Fahrzeug und Kilometerstand, neueste zuerst. <a href="{% url 'core:hilfe' %}#touren">So funktioniert es</a></p>
+  <p class="hinweis">Alle Fahrten der Touren mit Kilometerstand, nach Fahrzeug geordnet, je Fahrzeug die neuesten zuerst. <a href="{% url 'core:hilfe' %}#touren">So funktioniert es</a></p>
   <form class="filter-kompakt" method="get">
     <div class="filter-feld"><label for="fahrzeug">Fahrzeug</label>
       <select name="fahrzeug" id="fahrzeug" onchange="this.form.submit()"><option value="">alle</option>{% for fz in fahrzeuge %}<option value="{{ fz.pk }}"{% if filter.fahrzeug == fz.pk|stringformat:"s" %} selected{% endif %}>{{ fz }}</option>{% endfor %}</select></div>
@@ -24,8 +24,11 @@
   <div class="tabelle-rahmen">
   <table class="tabelle" id="fahrten-tabelle">
     <thead><tr><th>Datum</th><th>Tour</th><th>Fahrzeug</th><th>Besetzung</th><th class="zahl">km Abfahrt</th><th class="zahl">km Ankunft</th><th class="zahl">gefahren</th><th>Zeit</th><th></th></tr></thead>
-    <tbody>
-    {% for x in zeilen %}
+    {% regroup zeilen by fahrzeug_name as gruppen %}
+    {% for g in gruppen %}
+    <tbody class="fahrzeug-gruppe">
+      <tr class="fahrzeug-kopf"><th colspan="9" scope="rowgroup">{{ g.grouper|default:"ohne Fahrzeug" }} <small class="leise">· {{ g.list.0.gruppe.fahrten }} Fahrt{{ g.list.0.gruppe.fahrten|pluralize:"en" }} · {{ g.list.0.gruppe.km }} km</small></th></tr>
+    {% for x in g.list %}
       <tr>
         <td data-titel="Datum" class="ohne-umbruch">{{ x.datum|date:"D d.m.Y" }}</td>
         <td data-titel="Tour">{{ x.tour_name }}</td>
@@ -49,10 +52,11 @@
         <td data-titel="Zeit"><small class="leise">ohne Eintrag im Fahrtenbuch</small></td>
         <td data-titel="Aktionen"></td>
       </tr>{% endif %}
-    {% empty %}
-      <tr><td colspan="9">Keine Fahrten gefunden.</td></tr>
     {% endfor %}
     </tbody>
+    {% empty %}
+    <tbody><tr><td colspan="9">Keine Fahrten gefunden.</td></tr></tbody>
+    {% endfor %}
   </table>
   </div>
   {% blaettern seite zusatz="Fahrten" %}

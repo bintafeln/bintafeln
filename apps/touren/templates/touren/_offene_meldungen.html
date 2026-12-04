@@ -1,0 +1,5 @@
+{% if liste %}
+<ul class="meldungen-offen">
+  {% for m in liste %}<li><strong>{{ m.get_art_display }}:</strong> {{ m.text }} <small class="leise">– {{ m.gemeldet_am|date:"d.m.Y" }}{% if m.gemeldet_von_name %}, {{ m.gemeldet_von_name }}{% endif %}</small></li>{% endfor %}
+</ul>
+{% else %}<p class="leise">Keine offenen Meldungen.</p>{% endif %}
