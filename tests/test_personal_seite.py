@@ -35,7 +35,8 @@ def test_fest_angestellt_mit_vertragsabschnitt_und_knopf(admin_client, benutzer_
     assert "<h2>Arbeitsvertrag</h2>" in seite
     assert f'class="knopf" href="{reverse("personal:zeiten", args=[kim.pk])}"' in seite
     assert 'id="arbeitszeiten"' not in seite
-    assert seite.index("Auskunft (PDF)") > seite.index("<h2>Arbeitsvertrag</h2>")  # unten, nicht beim Knopf
+    # unten, nicht beim Knopf
+    assert seite.index("Auskunft (PDF)") > seite.index("<h2>Arbeitsvertrag</h2>")
 
 
 def test_fest_ohne_vertrag_zeigt_hinweis(admin_client, benutzer_mit_rolle):
