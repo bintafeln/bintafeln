@@ -6,6 +6,7 @@ jede Seite sagt das, und der Prüfbericht des Imports warnt. Jede Änderung steh
 """
 
 import datetime as dt
+from functools import wraps
 
 from django.contrib import messages
 from django.db import transaction
@@ -413,7 +414,27 @@ def _liste(art):
     return LISTEN[art]
 
 
-@rollen.recht_erforderlich("einstellungen.listen")
+# Listen mit eigenem Recht statt „einstellungen.listen“ (ADR 0238)
+RECHTE = {"schliesszeiten": "einstellungen.schliesszeiten"}
+
+
+def recht_der_liste(art) -> str:
+    return RECHTE.get(art, "einstellungen.listen")
+
+
+def _recht_der_liste(ansicht):
+    """Prüft das Recht der Liste ``art`` vor allem anderen (auch vor der Suche nach dem Eintrag)."""
+
+    @wraps(ansicht)
+    def pruefen(request, art, *args, **kwargs):
+        return rollen.recht_erforderlich(recht_der_liste(art))(ansicht)(
+            request, art, *args, **kwargs
+        )
+
+    return pruefen
+
+
+@_recht_der_liste
 def liste(request, art):
     if art == "ausgabestellen":
         return redirect("kunden:ausgabestellen")
@@ -438,7 +459,7 @@ def liste(request, art):
     })  # fmt: skip
 
 
-@rollen.recht_erforderlich("einstellungen.listen")
+@_recht_der_liste
 def listeneintrag(request, art, pk=None):
     if art == "ausgabestellen":  # eigene Seiten mit Zeiten und Ansprechpartnern (ADR 0048)
         if pk:
@@ -484,7 +505,7 @@ def _zusatz(request, art, eintrag) -> list:
 
 
 @require_POST
-@rollen.recht_erforderlich("einstellungen.listen")
+@_recht_der_liste
 def listeneintrag_loeschen(request, art, pk):
     modell, _, _, einzeln = _liste(art)
     eintrag = get_object_or_404(modell, pk=pk)
@@ -493,7 +514,7 @@ def listeneintrag_loeschen(request, art, pk):
         return redirect("kunden:liste", art=art)
     try:
         papierkorb.loeschen(request.user, einzeln, str(eintrag), eintrag,
-                            recht="einstellungen.listen")  # fmt: skip
+                            recht=recht_der_liste(art))  # fmt: skip
     except ProtectedError:
         messages.error(
             request,
