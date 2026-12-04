@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 from apps.ausgabe.ampel import WOCHENTAGE, wochentage
 from apps.core import papierkorb
 from apps.core.pdf import pdf_antwort
-from apps.fahrdienst import plan
+from apps.fahrdienst import plan, streichung
 from apps.fahrdienst.forms import (
     AusfallForm,
     EinstellungenForm,
@@ -178,6 +178,47 @@ def platz(request, datum, tour, nr):
         "p": plan.platz(tag, t, nr), "springer": springer, "weitere": weitere,
         "zurueck": zurueck, "wochentag": WOCHENTAGE[tag.weekday()], "monat": f"{tag:%Y-%m}",
         "ausfall_form": AusfallForm(planen=True),
+    })  # fmt: skip
+
+
+@never_cache
+@planen
+def streichen(request, datum, tour):
+    """Eine ganze Tour an einem Tag streichen oder die Streichung aufheben (ADR 0234). Die
+    Mannschaft hat dann frei – sie fällt nicht aus, und niemand sucht Ersatz."""
+    from apps.core.auswahl import TOUR_STREICHGRUENDE
+
+    try:
+        tag = dt.date.fromisoformat(datum)
+    except ValueError as fehler:
+        raise Http404 from fehler
+    t = get_object_or_404(Tour, pk=tour)
+    if not t.faehrt_am(tag):
+        raise Http404
+    zurueck = f"{reverse('fahrdienst:plan')}?monat={tag:%Y-%m}"
+    s = streichung.am(t, tag)
+    if request.method == "POST":
+        if request.POST.get("aktion") == "aufheben" and s is not None:
+            streichung.aufheben(s)
+            papierkorb.loeschen(request.user, "Gestrichene Tour", str(s), s,
+                                recht="fahrdienst.planen")  # fmt: skip
+            messages.success(request, f"{t} fährt am {tag:%d.%m.%Y} wieder.")
+            return redirect(zurueck)
+        grund = request.POST.get("grund", "")
+        if s is None and grund in TOUR_STREICHGRUENDE:
+            anmerkung = request.POST.get("anmerkung", "").strip()
+            text = f"{grund}: {anmerkung}" if anmerkung else grund
+            streichung.streichen(t, tag, text, request.user.get_username())
+            messages.success(request, f"{t} am {tag:%d.%m.%Y} gestrichen. Die Mannschaft bekommt "
+                             f"bis zu {streichung.VORLAUF_TAGE} Tage vorher eine Nachricht aufs "
+                             "Handy und am Vortag eine Erinnerung.")  # fmt: skip
+            return redirect(zurueck)
+        messages.error(request, "Bitte einen Grund wählen.")
+        return redirect(request.path)
+    plaetze = next((ps for x, ps in plan.tage([tag])[0][1] if x.pk == t.pk), [])
+    return render(request, "fahrdienst/streichen.html", {
+        "tour": t, "tag": tag, "s": s, "plaetze": plaetze, "zurueck": zurueck,
+        "gruende": TOUR_STREICHGRUENDE, "wochentag": WOCHENTAGE[tag.weekday()],
     })  # fmt: skip
 
 

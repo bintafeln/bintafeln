@@ -424,6 +424,24 @@
   <li>Hatten Sie eine Ausgabestelle schon von Hand als Station angelegt (Art „Ausgabestelle“, gleicher Name), wird
     diese übernommen statt doppelt angelegt.</li>
 </ul>
+<h3>Schließzeit einer Ausgabestelle</h3>
+<p>Hat eine Ausgabestelle geschlossen (Ausgabestelle → Einstellungen → Schließzeiten), steht unter der Schließzeit der
+  Abschnitt <strong>„Touren in dieser Zeit“</strong>: alle Touren, die in dieser Zeit an der Ausgabestelle halten, mit
+  den betroffenen Fahrtagen. Je Tour wählen Sie, was passiert – vorgeschlagen ist „Tour fällt aus“:</p>
+{% hilfe_bild "touren-schliessung" "① Je Tour wählen, was passiert. ② Hier fährt die Tour, nur der Halt an der Ausgabestelle entfällt. ③ Übernehmen – die Mannschaft bekommt rechtzeitig Bescheid." %}
+<ul>
+  <li><strong>Tour fällt aus:</strong> Eine Tour aus dem Fahrerplan steht dort an jedem betroffenen Tag als
+    „Tour gestrichen“; bei „Touren heute“ und in der Tour steht <em>„Tour heute gestrichen“</em> mit dem Grund, die
+    Frage „Seid ihr …?“ und „Fahrt beginnen“ entfallen.</li>
+  <li><strong>Nur dieser Halt entfällt:</strong> Die Tour fährt, die Ausgabestelle fehlt an diesen Tagen in der
+    Stationsfolge.</li>
+  <li><strong>Fährt normal:</strong> Es ändert sich nichts.</li>
+</ul>
+<p>Mit <strong>„Für die Touren übernehmen“</strong> gilt die Wahl (ändern dürfen es alle mit „Touren planen“). Steht bei
+  einer Tour „noch nicht übernommen“, ist für sie noch nichts entschieden – sie fährt dann wie immer. Die Mannschaft
+  bekommt bis zu zwei Wochen vorher eine Nachricht aufs Handy und am Vortag eine Erinnerung. Wird die Schließzeit später
+  kürzer oder länger, passen sich die gestrichenen Tage von selbst an. Eine von Hand im Fahrerplan gestrichene Tour
+  bleibt gestrichen.</p>
 <h3>Stationen importieren</h3>
 <p>Unter „Daten importieren → Stationen der Touren“ oder „Importieren“ in der Liste. Die Datei <code>stationen.csv</code>
   ist UTF-8 mit Semikolon und einer Kopfzeile. Pflicht sind <code>kennung</code>, <code>art</code>, <code>name</code>,

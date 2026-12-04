@@ -107,6 +107,14 @@ class Modul:
     # Fristen und Automatik (z. B. Status nach Tagen, Löschfristen); läuft wie die Fristen der
     # übrigen Apps beim Aufruf der Startseite, nur bei eingeschaltetem Modul. Aufruf ohne Argumente.
     fristen: Callable | None = None
+    # Läuft alle fünf Minuten im Befehl ``benachrichtigungen_senden`` (nur bei eingeschaltetem
+    # Modul), z. B. Nachrichten, die zu einer bestimmten Zeit fällig werden. Ohne Argumente,
+    # Ergebnis: Zahl der verschickten Nachrichten (oder None).
+    regelmaessig: Callable | None = None
+    # Abschnitt unter einem Eintrag der Pflege-Listen (Kunden → Einstellungen, z. B. eine
+    # Schließzeit): eintrag_seite(request, art, eintrag) -> HTML oder "" (``art`` wie in
+    # ``kunden.views_bearbeiten.LISTEN``; Rechte prüft das Modul)
+    eintrag_seite: Callable | None = None
     # Vorlage, die angemeldeten Personen rechts in der Kopfzeile erscheint (z. B. Wetter).
     # Sie sollte ihren Inhalt nachladen (hx-trigger="load"), damit die Seite nicht wartet.
     kopfzeile: str = ""

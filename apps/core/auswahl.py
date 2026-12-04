@@ -188,6 +188,9 @@ ABWESENHEIT_GRUENDE = KRANK_GRUENDE + [
     ("urlaub", "Urlaub"), ("verhindert", "verhindert"), ("sonstiges", "Sonstiges"),
 ]  # fmt: skip
 FAHRDIENST_AUSFALLGRUENDE = [("krank", "krank"), ("urlaub", "Urlaub"), ("sonstiges", "Sonstiges")]
+# Warum eine ganze Tour an einem Tag gestrichen wird (ADR 0234); dazu eine freie Anmerkung
+TOUR_STREICHGRUENDE = ["Ausgabestelle geschlossen", "Feiertag", "Fahrzeug fällt aus",
+                       "Zu wenig Leute", "Wetter", "Sonstiges"]  # fmt: skip
 # Wie lange ein Ausfall am Aushang-Monitor gilt (apps/core/ausfall.py); „Wochen“ zählt ab dem
 # gewählten Tag, also z. B. dieser und der nächste Mittwoch bei „2 Wochen“
 AUSFALL_DAUER = [("tag", "nur an diesem Tag"), ("w1", "1 Woche"), ("w2", "2 Wochen"),

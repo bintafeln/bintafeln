@@ -1,0 +1,2 @@
+{# Eine an diesem Tag gestrichene Tour (ADR 0234): statt der Namen ein Hinweis #}
+{% if planen %}<a class="fd-platz fd-gestrichen" href="{% url 'fahrdienst:streichen' s.datum|date:'Y-m-d' s.tour_id %}" title="{{ s.grund|default:'Tour gestrichen' }}">Tour gestrichen</a>{% else %}<span class="fd-platz fd-gestrichen" title="{{ s.grund|default:'Tour gestrichen' }}">Tour gestrichen{% if s.grund and not aushang %} <small>({{ s.grund }})</small>{% endif %}</span>{% endif %}

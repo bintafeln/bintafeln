@@ -23,6 +23,13 @@ class TourenConfig(AppConfig):
         post_save.connect(ausgabestellen.nach_speichern, sender=Ausgabestelle,
                           dispatch_uid="touren-ausgabestelle-nach")  # fmt: skip
 
+        # Geänderte Schließzeit: gestrichene Touren im Fahrerplan nachziehen (ADR 0234)
+        from apps.ausgabe.models import Schliesszeit
+        from apps.touren import schliessung
+
+        post_save.connect(schliessung.nach_speichern, sender=Schliesszeit,
+                          dispatch_uid="touren-schliesszeit-nach")  # fmt: skip
+
         # Abschnitte der Statistik je Person anordnen (ADR 0225)
         from apps.core import anordnung
 

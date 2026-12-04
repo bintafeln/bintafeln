@@ -39,7 +39,11 @@ def test_batterien_anordnen(angemeldet, admin):
     seite.goto(reverse("gebaeude:batterien"))
     seite.get_by_role("link", name="Anordnen").click()
     buero, lager = _gruppe(seite, "Büro"), _gruppe(seite, "Lager")
-    assert _namen(buero) == ["Anna", "Berta"] and _namen(lager) == ["Carla"]
+    # erst weiter, wenn das Skript der Seite läuft: es füllt zuletzt „In Gruppe …“ – vorher
+    # hätte Ziehen keine Wirkung (auf einem langsamen Rechner wie in der CI)
+    expect(buero.locator(".anordnen-gruppe").first.locator("option")).to_have_count(2)
+    expect(buero.locator(".anordnen-name")).to_have_text(["Anna", "Berta"])
+    expect(lager.locator(".anordnen-name")).to_have_text(["Carla"])
     bereich = seite.locator("#anordnen")
 
     def gespeichert(aktion):

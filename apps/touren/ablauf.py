@@ -90,7 +90,11 @@ def halte(tour: Tour, datum: dt.date | None = None) -> list[Halt]:
     if datum is None:
         return _durchzaehlen(alle)
     tag = kuerzel(datum)
-    liste = [h for h in alle if h.station.aktiv
+    # Halte an einer geschlossenen Ausgabestelle entfallen an dem Tag (ADR 0234)
+    from apps.touren import schliessung
+
+    zu = schliessung.entfallend(tour, datum)
+    liste = [h for h in alle if h.station.aktiv and h.station_id not in zu
              and (not wochentage(h.wochentage) or tag in wochentage(h.wochentage))]  # fmt: skip
     for h in liste:
         h.zusatz = None
