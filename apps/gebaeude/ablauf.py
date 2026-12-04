@@ -26,7 +26,6 @@ from apps.gebaeude.models import (
 
 STILL_NACH = dt.timedelta(minutes=5)  # so lange ohne Meldung gilt die Verbindung als gestört
 AUFTRAG_GILT = dt.timedelta(minutes=10)  # danach wird ein nicht abgeholter Auftrag verworfen
-AUFTRAEGE_ZEIGEN = dt.timedelta(hours=24)
 SCHRITT = Decimal("0.5")  # so viel Grad je Klick
 GRAD_VON, GRAD_BIS = Decimal("5"), Decimal("30")
 OPTIONEN_HOECHSTENS, OPTION_LAENGE = 200, 100  # Einträge einer gemeldeten Auswahl
@@ -467,8 +466,10 @@ def seiten_geraete(seite: str) -> list[Geraet]:
         Abschnitt.Seite.SCHALTER: [],
     }[seite]
     bedingung = Q(art__in=arten)
-    if seite == Abschnitt.Seite.HEIZUNG:  # dazu Schalter wie die Komfortschaltung
-        bedingung |= Q(art=Geraet.Art.LICHT, schalterseite=Geraet.Schalterseite.HEIZUNG)
+    if seite == Abschnitt.Seite.HEIZUNG:  # dazu Schalter wie die Komfortschaltung und Tasten
+        bedingung |= Q(
+            art__in=[Geraet.Art.LICHT, Geraet.Art.TASTE], schalterseite=Geraet.Schalterseite.HEIZUNG
+        )
     if seite == Abschnitt.Seite.SCHALTER:  # nur Schalter, die die Tafel dorthin gelegt hat
         bedingung |= Q(art=Geraet.Art.LICHT, schalterseite=Geraet.Schalterseite.SCHALTER)
     return list(sichtbare().filter(bedingung))
@@ -676,12 +677,6 @@ def wartende() -> dict[int, Auftrag]:
     offen = Auftrag.objects.filter(abgeholt_am__isnull=True,
                                    angelegt_am__gte=timezone.now() - AUFTRAG_GILT)  # fmt: skip
     return {a.geraet_id: a for a in offen.order_by("angelegt_am")}
-
-
-def letzte_auftraege():
-    return Auftrag.objects.filter(
-        angelegt_am__gte=timezone.now() - AUFTRAEGE_ZEIGEN, tuer=False
-    ).select_related("geraet")[:20]
 
 
 # --- Türfreigabe per Anruf (ADR 0214) -------------------------------------------------------

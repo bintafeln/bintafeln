@@ -704,7 +704,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   (ADR 0129): `Zugang` je Konto, nie fremde anzeigen oder benutzen; eigenes Recht
   `vereinsportal.abruf`; den 2FA-Code gibt nur ein, wer gestartet hat; jeder Abruf steht als
   `Abruf` in der Historie (`abruf.historie()`).
-  `gebaeude` (ADR 0212, Geräte aus Home Assistant auf einer Seite: Fenster, Heizung, Licht, Strom):
+  `gebaeude` (ADR 0212, Geräte aus Home Assistant auf eigenen Seiten: Fenster, Heizung, Schalter, Batterien, Energie):
   Home Assistant meldet sich selbst (`gebaeude:melden`, nur mit dem Schlüssel, von dem bintafeln nur
   den Prüfwert kennt) und holt dabei die Schaltaufträge ab – bintafeln ruft Home Assistant nie auf,
   im Heimnetz wird nichts geöffnet. Regeln nur in `apps/gebaeude/ablauf.py` (`melden()`,
@@ -712,7 +712,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   gewählter Dienst); gemeldete Zustände ändern sich laufend und stehen deshalb nicht im Protokoll.
   Seite „Batterien“ (Art `BATTERIE`, aus der Geräteklasse `battery`): `ablauf.batterien()` –
   angeordnet oder „schwächste zuerst“, Farbe nur über `ablauf.batterie_stand()` (unter 30 / bis 69 /
-  ab 70 %, sonst „unbekannt“); auf der Übersicht stehen Batterien nicht.
+  ab 70 %, sonst „unbekannt“);
   Seite „Fenster und Türen“ (ADR 0228): Bilder über `ablauf.fenster()`/`fenster_stand()`, Tür oder
   Fenster aus `Geraet.werte["klasse"]` (von `melden()` abgelegt); Recht `gebaeude.fenster` oder `sehen`. Zeit der letzten Änderung (`Geraet.geaendert_am`, setzt nur `melden()`
   beim Wechsel des Zustands) nur mit `gebaeude.fenster_zeit`.
@@ -747,7 +747,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   über `ablauf.batterie_gelesen()` (`BatterieRuhe` je Person, Batterie und Art); Eule in der
   Kopfzeile über `Modul.kopfzeile` (`gebaeude/_batterie_eule.html`, Recht `gebaeude.batterie_warnung`),
   dazu Push über `ablauf.batterie_push()` (je Person und Warnung einmal, `BatteriePush`), keine Mail.
-  Tasten (Art `TASTE`, Kennung `button.…`, ADR 0214): nur „Drücken“ mit Rückfrage; dafür genügt
+  Tasten (Art `TASTE`, Kennung `button.…`, ADR 0214): auf der Seite „Heizung“ über `schalterseite` (die frühere Übersicht
+  „Heizung, Fenster, Licht“ ist entfallen, `/gebaeude/` führt zu den Fenstern); nur „Drücken“ mit Rückfrage; dafür genügt
   `gebaeude.sehen` (`views._recht_zum_schalten()`), „schaltbar“ bleibt nötig.
   Rufnummern der Türfreigabe (ADR 0214): keine festen Kennungen – die Tafel ordnet die Aufgaben zu
   (`GebaeudeEinstellungen.tuer_*`, `TuerfreigabeForm`); Seite und Menüeintrag nur, wenn

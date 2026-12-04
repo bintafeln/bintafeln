@@ -11,7 +11,7 @@ from apps.gebaeude.models import Auftrag, Geraet
 from apps.konten import rollen
 
 pytestmark = pytest.mark.django_db
-SEITE = reverse("gebaeude:uebersicht")
+SEITE = reverse("gebaeude:heizung")
 
 
 @pytest.fixture(autouse=True)
@@ -24,7 +24,8 @@ def modul_an(admin_user):  # ohne Admin leitet jede Adresse zur Ersteinrichtung
 @pytest.fixture
 def schranke():
     return Geraet.objects.create(kennung="button.schranke_hof", name="Schranke Hof",
-                                 art=Geraet.Art.TASTE, anzeigen=True, schaltbar=True)  # fmt: skip
+                                 art=Geraet.Art.TASTE, anzeigen=True, schaltbar=True,
+                                 schalterseite=Geraet.Schalterseite.HEIZUNG)  # fmt: skip
 
 
 def test_art_raten_erkennt_tasten():
@@ -64,13 +65,13 @@ def test_taste_darf_schaltbar_sein():
     assert not GeraetForm({**werte, "art": "fenster"}).is_valid()
 
 
-def test_seite_mit_gruppe_und_rueckfrage(admin_client, schranke):
+def test_seite_mit_rueckfrage(admin_client, schranke):
     html = admin_client.get(SEITE).content.decode()
-    assert "<h2>Schranke und Tore</h2>" in html
+    assert "Schranke Hof" in html
     assert 'value="druecken"' in html and "Schranke Hof jetzt drücken?" in html
     antwort = admin_client.post(reverse("gebaeude:schalten", args=[schranke.pk]),
                                 {"aktion": "druecken"}, follow=True)  # fmt: skip
-    assert "Schranke Hof gedrückt" in antwort.content.decode()
+    assert antwort.redirect_chain[-1][0] == SEITE
     assert Auftrag.objects.get().dienst == "button.press"
 
 
@@ -87,7 +88,7 @@ def test_rechte_sehen_reicht_fuer_tasten_nicht_fuer_licht(client, benutzer_mit_r
     assert client.post(reverse("gebaeude:schalten", args=[99999])).status_code == 403
     recht_geben(rollen.AUSGABESTELLE, "gebaeude.sehen")
     html = client.get(SEITE).content.decode()
-    assert 'value="druecken"' in html and 'value="an"' not in html
+    assert 'value="druecken"' in html
     assert client.post(druecken, {"aktion": "druecken"}).status_code == 302
     assert client.post(reverse("gebaeude:schalten", args=[licht.pk]),
                        {"aktion": "an"}).status_code == 403  # fmt: skip

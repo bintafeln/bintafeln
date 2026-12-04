@@ -50,6 +50,19 @@
     {% endif %}
     {% include "gebaeude/_rueckmeldung.html" %}
   </li>
+{% elif g.art == "taste" %}
+  {# Taste wie die Schranke oder ein Tor (ADR 0214): nur „Drücken“ mit Rückfrage #}
+  <li class="schalter-karte taste-karte{% if g.unbekannt %} schalter-karte--unbekannt{% endif %}" data-pk="{{ g.pk }}">
+    <span class="heiz-name">{{ g.name }}</span>
+    {% if g.darf_schalten %}
+    <form method="post" action="{% url 'gebaeude:schalten' g.pk %}">{% csrf_token %}
+      <input type="hidden" name="seite" value="heizung">
+      <button type="submit" name="aktion" value="druecken" class="knopf" aria-label="{{ g.name }} drücken" onclick="return confirm('{{ g.name|escapejs }} jetzt drücken?')">Drücken</button>
+    </form>
+    {% else %}<span class="leise">nicht zum Drücken freigegeben</span>{% endif %}
+    {% if g.unbekannt %}<strong class="schalter-stand">nicht erreichbar</strong>{% endif %}
+    {% include "gebaeude/_rueckmeldung.html" %}
+  </li>
 {% else %}
   <li class="schalter-karte schalter-karte--{% if g.unbekannt %}unbekannt{% elif g.an %}an{% else %}aus{% endif %}" data-pk="{{ g.pk }}">
     {% include "gebaeude/_kippschalter.html" with seite="heizung" %}

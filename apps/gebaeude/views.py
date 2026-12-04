@@ -99,8 +99,8 @@ def heizung(request):
     die Komfortschaltung (ADR 0229); erneuert sich alle 30 Sekunden."""
     darf = _rechte(request.user)
     bloecke = ablauf.heizung()
-    for g in (g for b in bloecke for g in b.geraete):
-        g.darf_schalten = g.schaltbar and darf["schalten"]
+    for g in (g for b in bloecke for g in b.geraete):  # Tasten wie die Schranke: Recht „sehen“
+        g.darf_schalten = g.schaltbar and darf[_recht_zum_schalten(g)]
     kontext = {
         "bloecke": bloecke,
         "vorgaben": ablauf.vorgaben(),
@@ -232,35 +232,14 @@ def _rechte(benutzer) -> dict:
             for r in ("fenster", "fenster_zeit", "sehen", "schalten", "einrichten")}  # fmt: skip
 
 
-@never_cache
 @login_required
-def uebersicht(request):
-    """Die eine Seite: offene Fenster und Türen, Heizungen, Licht, Stromverbrauch. Wer nur das
-    Recht auf die Fenster hat, sieht nur diese."""
+def start(request):
+    """Frühere Adresse der Seite „Heizung, Fenster, Licht“ (gibt es nicht mehr): weiter zu
+    „Fenster und Türen“, damit Lesezeichen und Apps auf dem Home-Bildschirm weiter gehen."""
     darf = _rechte(request.user)
     if not (darf["fenster"] or darf["sehen"]):
         raise PermissionDenied
-    geraete = list(ablauf.sichtbare(nur_fenster=not darf["sehen"]))
-    wartend = ablauf.wartende()
-    for g in geraete:
-        g.wartet = wartend.get(g.pk)
-        g.darf_schalten = g.schaltbar and darf[_recht_zum_schalten(g)]
-    gruppen = [(titel, [g for g in geraete if g.art == art]) for art, titel in (
-        (Geraet.Art.FENSTER, "Fenster und Türen"), (Geraet.Art.TASTE, "Schranke und Tore"),
-        (Geraet.Art.HEIZUNG, "Heizung"),
-        (Geraet.Art.LICHT, "Licht und Schalter"), (Geraet.Art.STROM, "Stromverbrauch"),
-        (Geraet.Art.SONSTIGES, "Weitere Werte"),
-    )]  # fmt: skip
-    kontext = {
-        "gruppen": [(t, liste) for t, liste in gruppen if liste],
-        "offen": [g for g in geraete if g.offen],
-        "verbunden": ablauf.verbunden(),
-        "kontakt": GebaeudeEinstellungen.laden().letzter_kontakt,
-        "darf": darf,
-        "auftraege": ablauf.letzte_auftraege() if darf["schalten"] else [],
-    }
-    vorlage = "gebaeude/_stand.html" if request.headers.get("HX-Request") else None
-    return render(request, vorlage or "gebaeude/uebersicht.html", kontext)
+    return redirect("gebaeude:fenster")
 
 
 def _recht_zum_schalten(geraet) -> str:
@@ -292,8 +271,7 @@ def schalten(request, pk):
         if seite != "heizung":
             messages.success(request, f"{auftrag.text} – wird geschaltet, sobald Home Assistant "
                              "sich meldet (meist in unter einer Minute).")  # fmt: skip
-    return redirect(f"gebaeude:{seite}" if seite in ("heizung", "schalter")
-                    else "gebaeude:uebersicht")  # fmt: skip
+    return redirect("gebaeude:schalter" if seite == "schalter" else "gebaeude:heizung")
 
 
 def _geraete_liste():

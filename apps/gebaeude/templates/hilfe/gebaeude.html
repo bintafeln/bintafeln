@@ -1,17 +1,8 @@
-<p>Das Modul <strong>Gebäude</strong> bringt ausgewählte Geräte aus <strong>Home Assistant</strong> auf eine Seite in
-  bintafeln: welche Fenster und Türen offen stehen, was die Heizung macht, wo Licht brennt und wie hoch der
-  Stromverbrauch ist. Wer darf, dreht dort die Heizung wärmer oder kälter und schaltet Licht.</p>
-
-<h3>Die Seite</h3>
-<p>Unter <strong>Gebäude → Heizung, Fenster, Licht</strong> stehen die freigegebenen Geräte nach Art geordnet. Die Seite
-  erneuert sich alle 30 Sekunden.</p>
-<ul>
-  <li><strong>Fenster und Türen:</strong> „offen“ oder „zu“. Was offen steht, steht zusätzlich oben in einem gelben
-    Kasten – und auf der Startseite, damit es abends niemand übersieht.</li>
-  <li><strong>Heizung:</strong> an oder aus, die Temperatur im Raum und die gewünschte Temperatur.</li>
-  <li><strong>Licht und Schalter:</strong> an oder aus.</li>
-  <li><strong>Stromverbrauch</strong> und weitere Werte: die Zahl, wie Home Assistant sie meldet.</li>
-</ul>
+<p>Das Modul <strong>Gebäude</strong> bringt ausgewählte Geräte aus <strong>Home Assistant</strong> nach bintafeln:
+  welche Fenster und Türen offen stehen, was die Heizung macht und wie hoch der Stromverbrauch ist. Jede Art hat ihre
+  eigene Seite unter <strong>Gebäude</strong>: Heizung, Fenster und Türen, Kundenmonitore, Batterien und Energie. Wer
+  darf, stellt dort die Heizung und schaltet. Offene Fenster und Türen stehen zusätzlich auf der Startseite, damit es
+  abends niemand übersieht.</p>
 {% load handbuch %}{% if "gebaeude.sehen" in rechte %}<h3>Heizung</h3>
 <p>Unter <strong>Gebäude → Heizung</strong> hat jeder Heizkörper eine eigene Karte: oben neben dem Namen die
   Temperatur im Raum, darunter eine Skala von 5 bis 30 °C mit Raum- und Wunschtemperatur und das Feld mit der
@@ -95,7 +86,6 @@
     erreichbar ist.</li>
 </ul>
 {% hilfe_bild "gebaeude-batterien" "① Je Batterie eine Kachel mit Name, Ladestand und Balken, ② rot: unter 30 %, ③ grau: kein Wert gemeldet." %}
-<p>Auf der Seite „Heizung, Fenster, Licht“ stehen die Batterien nicht.</p>
 {% if "gebaeude.einrichten" in rechte %}<p><strong>Anordnen:</strong> Mit dem Knopf „Anordnen“ oben auf der Seite
   öffnet sich eine eigene Seite. Beim ersten Mal wird jeder Raum zu einer Gruppe; danach richten Sie die Seite frei ein:</p>
 <ul>
@@ -161,18 +151,18 @@
 {% endif %}
 {% if "gebaeude.sehen" in rechte %}
 <h3>Schranke und Tore</h3>
-<p>Tasten aus Home Assistant – etwa die Schranke am Hof oder ein Tor – stehen auf der Seite „Heizung, Fenster, Licht“
-  in der Gruppe <strong>Schranke und Tore</strong>. Der Knopf „Drücken“ fragt erst nach („… jetzt drücken?“) und
+<p>Tasten aus Home Assistant – etwa die Schranke am Hof oder ein Tor – stehen auf der Seite <strong>Gebäude →
+  Heizung</strong>, wenn beim Gerät unter Gebäude → Einstellungen → Home Assistant und Geräte „Auch auf Seite: Heizung“
+  gewählt ist (Tasten, die schon angezeigt wurden, stehen nach dem Update von selbst dort). Der Knopf „Drücken“ fragt erst nach („… jetzt drücken?“) und
   löst die Taste aus, sobald Home Assistant sich das nächste Mal meldet – meist in unter einer Minute. Drücken darf,
   wer die Seite ganz sehen darf; die Taste muss dafür als „schaltbar“ freigegeben sein. Wer gedrückt hat, steht im
   Änderungsprotokoll.</p>
 {% endif %}
 {% if "gebaeude.schalten" in rechte %}
 <h3>Schalten</h3>
-<p>Bei schaltbaren Geräten stehen Knöpfe: bei der Heizung „+ wärmer“ und „− kälter“ (je Klick ein halbes Grad) sowie
-  „An“ und „Aus“, bei Licht und Schaltern „An“ und „Aus“. Der Auftrag wartet, bis Home Assistant sich das nächste Mal
-  meldet – meist unter einer Minute. So lange steht „wartet auf Home Assistant“ beim Gerät. Unter der Liste steht, was
-  in den letzten 24 Stunden geschaltet wurde und von wem.</p>
+<p>Bei schaltbaren Geräten stehen Knöpfe: bei der Heizung „+“ und „−“ (je Klick ein halbes Grad) sowie
+  „An“ und „Aus“, bei Schaltern „An“ und „Aus“. Der Auftrag wartet, bis Home Assistant sich das nächste Mal
+  meldet – meist unter einer Minute. Wer geschaltet hat, steht im Änderungsprotokoll.</p>
 {% endif %}
 <h3>Wer was darf</h3>
 <p>Es gibt sechs Rechte (Verein → Einstellungen → Rollen und Rechte): „Offene Fenster und Türen sehen“ – etwa für alle,

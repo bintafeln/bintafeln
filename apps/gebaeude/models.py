@@ -161,8 +161,8 @@ class Geraet(models.Model):
 
     schalterseite = models.CharField(
         "Auch auf Seite", max_length=10, blank=True, choices=Schalterseite.choices,
-        help_text="Nur für Schalter: zusätzlich auf dieser Seite, z. B. eine Komfortschaltung "
-        "auf „Heizung“. Heizungen stehen dort ohnehin.",
+        help_text="Nur für Schalter und Tasten: zusätzlich auf dieser Seite, z. B. eine "
+        "Komfortschaltung oder die Schranke auf „Heizung“. Heizungen stehen dort ohnehin.",
     )  # fmt: skip
     # Monitor, der neben dem Schalter als kleine Vorschau erscheint (ADR 0230): Kennung eines
     # ``Bildschirm`` aus einem Modul, z. B. "aufruf:3"

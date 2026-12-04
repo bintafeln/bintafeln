@@ -67,8 +67,8 @@ def test_temperatur_stellen_und_vorgaben(admin_client, geraete):
     for falsch in ("31", "abc", "20,3", "nan", ""):
         admin_client.post(url, {"aktion": "setzen", "grad": falsch, "seite": "heizung"})
     assert Auftrag.objects.count() == 1
-    # ohne „seite“ wie bisher zurück zur Übersicht
-    assert admin_client.post(url, {"aktion": "aus"}).url == reverse("gebaeude:uebersicht")
+    # ohne „seite“ zur Heizung
+    assert admin_client.post(url, {"aktion": "aus"}).url == SEITE
 
 
 def test_grad_lesen():

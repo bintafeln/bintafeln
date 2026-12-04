@@ -17,7 +17,7 @@ wie das Gebäude aufgebaut ist (Stockwerke, Räume), nicht nach den Räumen aus 
 - Anordnen wie bei den Batterien (ADR 0220): neue Seite `Abschnitt.Seite.FENSTER`, Überschriften und
   Gruppen in drei Breiten.
 - Sehen darf, wer `gebaeude.fenster` oder `gebaeude.sehen` hat; die Meldung „offen“ auf der
-  Startseite führt hierher. Die Übersicht „Heizung, Fenster, Licht“ bleibt unverändert.
+  Startseite führt hierher. Die Übersicht „Heizung, Fenster, Licht“ ist inzwischen entfallen (ADR 0212, Nachtrag).
 - Ergänzung: `ablauf.melden()` setzt `Geraet.geaendert_am`, wenn sich der gemeldete Zustand ändert
   (nicht im Protokoll, wie der Zustand selbst). Unter jedem Bild steht „seit …“ nur mit dem eigenen
   Recht `gebaeude.fenster_zeit` – keine Vorgabe für mitgelieferte Rollen, zunächst also nur der Admin;

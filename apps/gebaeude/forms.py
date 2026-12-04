@@ -30,9 +30,13 @@ class GeraetForm(forms.ModelForm):
                 and daten.get("schalterseite") != Geraet.Schalterseite.SCHALTER):  # fmt: skip
             self.add_error("bildschirm", "Eine Vorschau gibt es nur bei Schaltern auf der Seite "
                            "„Kundenmonitore“.")  # fmt: skip
-        if daten.get("schalterseite") and daten.get("art") != Geraet.Art.LICHT:
+        seite, art = daten.get("schalterseite"), daten.get("art")
+        if seite and art == Geraet.Art.TASTE and seite != Geraet.Schalterseite.HEIZUNG:
+            self.add_error("schalterseite", "Tasten wie die Schranke stehen auf der Seite "
+                           "„Heizung“.")  # fmt: skip
+        elif seite and art not in (Geraet.Art.LICHT, Geraet.Art.TASTE):
             self.add_error("schalterseite", "Auf eine weitere Seite kommen nur Schalter (Art "
-                           "„Licht oder Schalter“).")  # fmt: skip
+                           "„Licht oder Schalter“) und Tasten.")  # fmt: skip
         return daten
 
 

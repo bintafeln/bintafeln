@@ -5,7 +5,7 @@ from apps.gebaeude import views, views_energie, views_temperatur
 app_name = "gebaeude"
 
 urlpatterns = [
-    path("", views.uebersicht, name="uebersicht"),
+    path("", views.start, name="start"),
     path("fenster/", views.fenster, name="fenster"),
     path("heizung/", views.heizung, name="heizung"),
     path("heizung/<int:pk>/verlauf/", views_temperatur.verlauf, name="heizung_verlauf"),
