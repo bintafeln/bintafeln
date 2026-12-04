@@ -2391,6 +2391,12 @@ h1 .eule, h2 .eule { width: 2.2rem; height: 2.2rem; margin-right: .25rem; }
 .kopf .batterie-eule-brief a.knopf-zweitrangig { color: var(--akzent-dunkel); }
 :root[data-nacht] .kopf .batterie-eule-brief a.knopf-zweitrangig { color: var(--text); }
 .batterie-eule-liste { margin: 0 0 .6rem; padding-left: 1.1rem; }
+/* Am Handy sitzt die Eule mitten in der Kopfzeile: der Brief am rechten Rand der Eule ragte links aus
+   dem Bild. Dort steht er deshalb als Karte mittig auf dem Bildschirm. */
+@media (max-width: 40rem) {
+  .batterie-eule-brief { position: fixed; left: .75rem; right: .75rem; width: auto; top: 50%;
+    transform: translateY(-50%); max-height: 85vh; overflow-y: auto; }
+}
 .batterie-warnung ul { margin: .3rem 0 0; padding-left: 1.1rem; }
 @media (prefers-reduced-motion: reduce) {
   .eulen-landeplatz .eule, .eulen-landeplatz.eule-gelandet .eule { animation: none; }
