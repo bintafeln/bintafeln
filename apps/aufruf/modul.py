@@ -69,7 +69,7 @@ MODUL = Modul(
          "Sieht nur Kundennummern, keine Namen."),
         ("einstellungen.aufruf", "Aufruf einstellen: Monitor, Infos, Anzeige-Links", ""),
         ("aufruf.vorschau", "Kundenmonitore als kleine Vorschau sehen",
-         "Z. B. neben dem Schalter des Monitors unter „Gebäude → Monitore und Schalter“; "
+         "Z. B. neben dem Schalter des Monitors unter „Gebäude → Kundenmonitore“; "
          "zeigt nur Kundennummern, ohne den Schlüssel des Monitors."),
     ),
     vorgaben={"Büro": ("aufruf.steuern", "aufruf.vorschau"), "Ausgabestelle": ("aufruf.steuern",)},

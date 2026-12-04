@@ -134,7 +134,7 @@ TITEL = {
     Abschnitt.Seite.BATTERIEN: ("Batterien", "gebaeude:batterien"),
     Abschnitt.Seite.FENSTER: ("Fenster und Türen", "gebaeude:fenster"),
     Abschnitt.Seite.HEIZUNG: ("Heizung", "gebaeude:heizung"),
-    Abschnitt.Seite.SCHALTER: ("Monitore und Schalter", "gebaeude:schalter"),
+    Abschnitt.Seite.SCHALTER: ("Kundenmonitore", "gebaeude:schalter"),
 }
 
 

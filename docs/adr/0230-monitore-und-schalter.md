@@ -37,3 +37,8 @@ früher oder später davon abweichen. Über die eigene Vorschau-Adresse bleibt d
 Geräte geheim, und wer das Bild sieht, entscheidet ein Recht, nicht die Gebäudeseite. Über den
 Haken bleiben die Module voneinander unabhängig: Ein späteres Modul kann eigene Monitore anbieten,
 ohne dass das Gebäude-Modul geändert wird.
+
+## Nachtrag
+
+Die Seite heißt in der Oberfläche „Kundenmonitore“ (im Code weiter `schalter`, damit Adressen und
+gespeicherte Anordnungen bleiben).

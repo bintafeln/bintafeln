@@ -34,6 +34,6 @@
 {% empty %}<li class="leise">leer</li>{% endfor %}</ul>
 </section>{% endif %}
 {% empty %}
-<p>Noch kein Schalter auf dieser Seite.{% if darf.einrichten %} Unter <a href="{% url 'gebaeude:einrichten' %}">Gebäude → Einstellungen → Home Assistant und Geräte</a> bei einem Schalter „Auch auf Seite: Monitore und Schalter“ wählen, „schaltbar“ anhaken und unter „Vorschau“ den passenden Monitor.{% endif %}</p>
+<p>Noch kein Schalter auf dieser Seite.{% if darf.einrichten %} Unter <a href="{% url 'gebaeude:einrichten' %}">Gebäude → Einstellungen → Home Assistant und Geräte</a> bei einem Schalter „Auch auf Seite: Kundenmonitore“ wählen, „schaltbar“ anhaken und unter „Vorschau“ den passenden Monitor.{% endif %}</p>
 {% endfor %}
 </div>

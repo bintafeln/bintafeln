@@ -1,4 +1,4 @@
-"""Modul Gebäude: Seite „Monitore und Schalter“ mit kleiner Vorschau des Kundenmonitors (ADR 0230).
+"""Modul Gebäude: Seite „Kundenmonitore“ mit kleiner Vorschau des Kundenmonitors (ADR 0230).
 Alle Daten sind erfunden."""
 
 import pytest
