@@ -691,6 +691,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Seite „Batterien“ (Art `BATTERIE`, aus der Geräteklasse `battery`): `ablauf.batterien()` –
   angeordnet oder „schwächste zuerst“, Farbe nur über `ablauf.batterie_stand()` (unter 30 / bis 69 /
   ab 70 %, sonst „unbekannt“); auf der Übersicht stehen Batterien nicht.
+  Seite „Fenster und Türen“ (ADR 0228): Bilder über `ablauf.fenster()`/`fenster_stand()`, Tür oder
+  Fenster aus `Geraet.werte["klasse"]` (von `melden()` abgelegt); Recht `gebaeude.fenster` oder `sehen`.
   Seiten anordnen (ADR 0220): `Abschnitt` (Überschrift/Gruppe, Breite) je Seite, `Geraet.abschnitt`;
   nur über `ablauf.aufbau()`/`anordnen_beginnen()`/`anordnung_speichern()`, ohne Abschnitte je Raum
   eine Gruppe; Seite „… anordnen“ mit `static/js/gebaeude_anordnen.js`. Neue Seiten des Moduls

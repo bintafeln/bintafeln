@@ -77,6 +77,7 @@ class Abschnitt(models.Model):
 
     class Seite(models.TextChoices):
         BATTERIEN = "batterien", "Batterien"
+        FENSTER = "fenster", "Fenster und Türen"
 
     class Art(models.TextChoices):
         UEBERSCHRIFT = "ueberschrift", "Überschrift"

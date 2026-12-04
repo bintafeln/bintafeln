@@ -218,7 +218,7 @@ Der automatische Abruf bedient die Seiten wie ein Mensch und kann scheitern, wen
 
 # Home Assistant
 
-Mit dem Modul „Gebäude“ zeigt bintafeln ausgewählte Geräte aus Home Assistant: offene Fenster und Türen, Heizung, Licht, Stromverbrauch. Wer darf, stellt die Heizung und schaltet Licht. Dazu kommen der Ladestand von Batterien, Tasten wie die Schranke am Hof und – wo es das gibt – die Rufnummern einer Türfreigabe per Anruf. Fällt eine Batterie unter die Warngrenze (Vorgabe 20 %, also ab 10 %), meldet das eine Eule in der Kopfzeile – bei allen mit dem Recht „Batteriewarnungen bekommen“, bis sie gewechselt ist.
+Mit dem Modul „Gebäude“ zeigt bintafeln ausgewählte Geräte aus Home Assistant: offene Fenster und Türen, Heizung, Licht, Stromverbrauch. Wer darf, stellt die Heizung und schaltet Licht. Fenster und Türen stehen zusätzlich als Bilder auf einer eigenen Seite (grün zu, rot offen). Dazu kommen der Ladestand von Batterien, Tasten wie die Schranke am Hof und – wo es das gibt – die Rufnummern einer Türfreigabe per Anruf. Fällt eine Batterie unter die Warngrenze (Vorgabe 20 %, also ab 10 %), meldet das eine Eule in der Kopfzeile – bei allen mit dem Recht „Batteriewarnungen bekommen“, bis sie gewechselt ist.
 
 Die Verbindung geht immer von Home Assistant aus: Es meldet sich alle 30 Sekunden bei bintafeln und holt dabei ab, was zu schalten ist. In dem Netz, in dem Home Assistant steht, muss dafür nichts nach außen geöffnet werden.
 

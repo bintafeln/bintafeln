@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titel %}Fenster und Türen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <div class="titel-zeile">
+    <h1>Fenster und Türen</h1>
+    {% if darf.einrichten %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'gebaeude:anordnen' 'fenster' %}">Anordnen</a>{% endif %}
+  </div>
+  {# erneuert sich von selbst #}
+  <div id="gebaeude-fenster" hx-get="{% url 'gebaeude:fenster' %}" hx-trigger="every 30s" hx-swap="innerHTML">
+    {% include "gebaeude/_fenster.html" %}
+  </div>
+</section>
+{% endblock %}

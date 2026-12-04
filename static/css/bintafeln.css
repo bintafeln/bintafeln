@@ -2738,6 +2738,33 @@ body.karte-gross-offen { overflow: hidden; }
   background: color-mix(in srgb, var(--stufe) 25%, var(--flaeche)); }
 .batterie-balken > span { display: block; height: 100%; background: var(--stufe); border-radius: .25rem; }
 @media (max-width: 40rem) { .batterien { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Fenster und Türen als Bilder (ADR 0228): zu grün, offen rot, unbekannt grau */
+.fenster-bilder { list-style: none; margin: 0 0 .7rem; padding: 0; display: grid; gap: .5rem;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
+.fenster-kachel { --stand: #84868a; --stand-hell: #f1f2f3; display: flex; flex-direction: column; align-items: center;
+  gap: .15rem; padding: .5rem .35rem .45rem; border-radius: var(--radius); background: var(--stand-hell);
+  border: 1px solid color-mix(in srgb, var(--stand) 35%, transparent); text-align: center; }
+.fenster-kachel--zu { --stand: #2f8f4e; --stand-hell: #e9f5ed; }
+.fenster-kachel--offen { --stand: #c62f2f; --stand-hell: #fdeaea; border: 2px solid var(--stand); }
+.fenster-bild { width: 4.2rem; height: auto; overflow: visible; }
+.fenster-bild .fb-rahmen { fill: #fff; stroke: var(--stand); stroke-width: 3; }
+.fenster-bild .fb-glas { fill: color-mix(in srgb, var(--stand) 18%, #fff); stroke: var(--stand); stroke-width: 2; }
+.fenster-bild .fb-fluegel { fill: color-mix(in srgb, var(--stand) 22%, #fff); stroke: var(--stand); stroke-width: 2;
+  stroke-linejoin: round; }
+.fenster-bild .fb-feld { fill: none; stroke: var(--stand); stroke-width: 1.5; opacity: .7; }
+.fenster-bild .fb-oeffnung { fill: color-mix(in srgb, var(--stand) 70%, #222); }
+.fenster-bild .fb-griff { fill: var(--stand); }
+.fenster-bild .fb-spiegel { stroke: #fff; stroke-width: 2; stroke-linecap: round; opacity: .9; }
+.fenster-bild .fb-frage { fill: var(--stand); font-size: 26px; font-weight: 700; }
+.fenster-name { overflow-wrap: anywhere; font-size: .9rem; line-height: 1.2; }
+.fenster-zustand { color: var(--stand); font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; }
+@media (prefers-reduced-motion: no-preference) {
+  .fenster-kachel--offen .fb-fluegel { animation: fenster-wackeln 2.4s ease-in-out infinite; transform-box: fill-box;
+    transform-origin: left center; }
+}
+@keyframes fenster-wackeln { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.8); } }
+@media (max-width: 40rem) { .fenster-bilder { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* Seiten des Moduls Gebäude in Abschnitten (ADR 0220): Überschriften über die ganze Breite,
    Gruppen schmal (ein Drittel), halb oder ganz; am Handy alles untereinander */
 .abschnitte { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .2rem 1rem;
@@ -2809,6 +2836,11 @@ body.karte-gross-offen { overflow: hidden; }
 :root[data-nacht] .batterie--kritisch { --stufe: #ff8a80; background: #3a1414; }
 :root[data-nacht] .batterie--mittel { --stufe: #eba23a; }
 :root[data-nacht] .batterie--gut { --stufe: #55b877; }
+:root[data-nacht] .fenster-kachel { --stand: #99a39c; --stand-hell: #23272a; }
+:root[data-nacht] .fenster-kachel--zu { --stand: #55b877; --stand-hell: #16281d; }
+:root[data-nacht] .fenster-kachel--offen { --stand: #ef6b62; --stand-hell: #3a1414; }
+:root[data-nacht] .fenster-bild .fb-rahmen { fill: #1b1e20; }
+:root[data-nacht] .fenster-bild .fb-glas, :root[data-nacht] .fenster-bild .fb-fluegel { fill: color-mix(in srgb, var(--stand) 25%, #1b1e20); }
 :root[data-nacht] .marke-warnung { background: color-mix(in srgb, #df2020 22%, var(--flaeche)); }
 :root[data-nacht] .marke-art9 { background: color-mix(in srgb, #7020df 22%, var(--flaeche)); }
 :root[data-nacht] .zeile-aktiv td { background: color-mix(in srgb, #df2020 22%, var(--flaeche)); }

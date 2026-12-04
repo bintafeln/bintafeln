@@ -1,5 +1,5 @@
 <section class="karte" id="gebaeude-startseite">
   <p class="meldung warnung"><strong>{{ offen|length }} Fenster oder Tür{{ offen|length|pluralize:"en" }} offen:</strong>
     {% for g in offen %}{{ g.name }}{% if g.raum %} ({{ g.raum }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}.
-    <a href="{% url 'gebaeude:uebersicht' %}">Ansehen</a></p>
+    <a href="{% url 'gebaeude:fenster' %}">Ansehen</a></p>
 </section>

@@ -16,6 +16,8 @@ def menue(eintrag):
             # ein Eintrag für beide Rechte (dieselbe Adresse erscheint im Menü nur einmal)
             ("gebaeude.sehen", eintrag("Heizung, Fenster, Licht", "gebaeude:uebersicht")),
             ("gebaeude.fenster", eintrag("Heizung, Fenster, Licht", "gebaeude:uebersicht")),
+            ("gebaeude.sehen", eintrag("Fenster und Türen", "gebaeude:fenster")),
+            ("gebaeude.fenster", eintrag("Fenster und Türen", "gebaeude:fenster")),
             ("gebaeude.sehen", eintrag("Batterien", "gebaeude:batterien")),
         ]),
         ("Einstellungen/Gebäude", [
