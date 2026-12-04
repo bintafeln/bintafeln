@@ -1,5 +1,7 @@
 # 0095 – Produktivstart: Testdaten löschen beim Umstieg auf Echtdaten
 
+**Ersetzt durch ADR 0227:** Den Produktivstart gibt es nicht mehr.
+
 ## Problem
 
 Während eine Tafel bintafeln einrichtet und ausprobiert, entstehen Test- und Phantasiedaten:

@@ -335,8 +335,6 @@ def menue(request) -> list[dict]:
             ("system.anleitung",
              _eintrag("Betriebsanleitung und Übergabe", "core:anleitung")),
             ("system.mails", _eintrag("Gesendete Mails", "core:mails")),
-            ("system.produktivstart",
-             _eintrag("Produktivstart (Testdaten löschen)", "core:produktivstart")),
             *([(None, _eintrag("Daten importieren (CSV, Excel)", "datenimport:start"))]
               if darf & {z.recht for z in ZIELE.values()}
               else []),
