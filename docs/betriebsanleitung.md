@@ -104,8 +104,8 @@ Solange noch Testdaten im Programm sind, lässt sich alles gefahrlos ausprobiere
 
 Was eine Person im Programm sieht und darf, hängt allein an ihren **Rollen**. Eine Rolle ist eine Sammlung von Rechten.
 
-- **Rollen pflegen**: Verein → Team → Rollen und Rechte. bintafeln bringt einige Rollen mit; die Tafel kann eigene anlegen (zum Beispiel „Vorstand“) und jeder Rolle einzeln Rechte geben. Die Rolle „Admin“ hat immer alle Rechte.
-- **Wer darf was?**: Verein → Team → Wer darf was? zeigt umgekehrt je Recht, welche Rollen und Personen es haben. Gut zum Nachprüfen.
+- **Rollen pflegen**: Verein → Einstellungen → Rollen und Rechte. bintafeln bringt einige Rollen mit; die Tafel kann eigene anlegen (zum Beispiel „Vorstand“) und jeder Rolle einzeln Rechte geben. Die Rolle „Admin“ hat immer alle Rechte.
+- **Wer darf was?**: Verein → Einstellungen → Wer darf was? zeigt umgekehrt je Recht, welche Rollen und Personen es haben. Gut zum Nachprüfen.
 - **Konten anlegen**: Verein → Team → Ehrenamtliche und Verein → Team → Angestellte. Die Person bekommt eine Einladung per Mail und setzt ihr Passwort selbst.
 - **Ausscheiden**: Konten werden nie gelöscht, nur gesperrt. Die Person bleibt als Adresse und in der Historie erhalten.
 - **Konten der Ausgabestellen**: Ausgabestelle → Einstellungen → Ausgabestellen-Konten. Das sind gemeinsame Konten für die Tablets einer Ausgabestelle, nicht für einzelne Personen.
@@ -251,7 +251,7 @@ Die Verbindung geht immer von Home Assistant aus: Es meldet sich alle 30 Sekunde
 
 bintafeln verarbeitet besonders schützenswerte Daten. Die Betreuung der Installation umfasst deshalb auch:
 
-- **Löschfristen** je Datenart einstellen und gelegentlich prüfen. Sie stehen bei den Einstellungen des jeweiligen Bereichs, zum Beispiel Verein → Team → Fristen und Dokumente; welche es gibt, nennt das Handbuch im Kapitel zu den Einstellungen. bintafeln löscht oder anonymisiert dann von selbst.
+- **Löschfristen** je Datenart einstellen und gelegentlich prüfen. Sie stehen bei den Einstellungen des jeweiligen Bereichs, zum Beispiel Verein → Einstellungen → Fristen und Dokumente; welche es gibt, nennt das Handbuch im Kapitel zu den Einstellungen. bintafeln löscht oder anonymisiert dann von selbst.
 - **Auskunft**: Zu jedem Haushalt, jeder Adresse und jedem Konto lässt sich auf der jeweiligen Seite ein PDF mit allen gespeicherten Daten erzeugen.
 - **Protokolle**: Einstellungen → Protokolle → Änderungsprotokoll zeigt, wer wann was geändert hat; Einstellungen → Protokolle → Anmeldeprotokoll die Anmeldungen.
 - **Gesendete Mails**: Einstellungen → Systemsteuerung → Gesendete Mails.

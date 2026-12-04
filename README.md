@@ -349,7 +349,7 @@ alle Server-Prozesse und übersteht ein Update.
 
 - **Einrichten:** „Mein Konto“ → „Jetzt einrichten“, QR-Code scannen, Code eingeben. Danach
   erscheinen einmalig **10 Notfallcodes**. Jeder funktioniert einmal anstelle der App.
-- **Pflicht je Rolle:** in der Rolle („Verein → Team → Rollen und Rechte“) per Häkchen.
+- **Pflicht je Rolle:** in der Rolle („Verein → Einstellungen → Rollen und Rechte“) per Häkchen.
   Voreingestellt: Admin, Büro und Personal.
   Wer eine Pflicht-Rolle hat, wird nach der Anmeldung direkt zur Einrichtung geleitet und kann
   bis dahin nichts anderes öffnen. Auch der erste Admin richtet sie direkt nach der
@@ -384,7 +384,7 @@ Einrichten und Entfernen stehen im Änderungsprotokoll, Schlüssel und Codes nie
 
 ## Rollen und Rechte
 
-„Verein → Team → Rollen und Rechte“ (Admin; andere nur mit dem Recht „Rollen und Rechte“):
+„Verein → Einstellungen → Rollen und Rechte“ (Admin; andere nur mit dem Recht „Rollen und Rechte“):
 
 - **Liste** aller Rollen mit Zahl der Rechte, Zahl der Konten und Pflichten.
 - **Neue Rolle** oder eine Rolle öffnen: Name, Beschreibung, Pflichten (Zwei-Faktor-Anmeldung,
@@ -488,7 +488,7 @@ bearbeitet nur ein Admin. Rollen, die man nicht vergeben darf, bleiben beim Bear
   - Belehrung nach § 43 IfSG und Schulungen mit Ablaufdatum
 - **Fällig:** Die Liste zeigt oben, wann ein Führerschein wieder angesehen werden muss, wann
   eine IfSG-Folgebelehrung fällig ist und welche Schulungen ablaufen. Die Startseite weist
-  darauf hin. Unter „Verein → Team → Fristen und Dokumente“ heißt 0 Monate beim
+  darauf hin. Unter „Verein → Einstellungen → Fristen und Dokumente“ heißt 0 Monate beim
   Führerschein bzw. bei der Belehrung: keine Wiedervorlage dazu (Vorgabe für neue Installationen).
 - **Führerschein-Kopie** nur, wenn unter „Fristen einstellen“ erlaubt (Vorgabe: aus). Sie wird
   verschlüsselt gespeichert, und jeder Abruf wird protokolliert.
@@ -716,7 +716,7 @@ Dokumente, Historie.
 - **Suche** nach Kundennummer oder Name; Status und Kundengruppe lassen sich filtern. Eine
   vollständige Kundennummer mit Enter (z. B. vom Scanner) öffnet den Haushalt direkt.
 - Die **Detailseite** zeigt je nach Rechten unterschiedlich viel. Vorgaben der mitgelieferten
-  Rollen (änderbar unter „Verein → Team → Rollen und Rechte“):
+  Rollen (änderbar unter „Verein → Einstellungen → Rollen und Rechte“):
 
   | Rolle | sieht |
   |---|---|

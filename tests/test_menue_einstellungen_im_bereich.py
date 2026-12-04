@@ -48,11 +48,12 @@ def test_jeder_bereich_hat_seine_einstellungen_zuletzt(admin):
     ]
 
 
-def test_team_einstellungen_stehen_beim_team(admin):
+def test_team_einstellungen_stehen_in_den_einstellungen_des_vereins(admin):
     verein = _teile(_menue(admin)["Verein"])
-    assert verein["Team"][-4:] == ["Rollen und Rechte", "Wer darf was?", "Fristen und Dokumente",
-                                   "Arbeitszeiterfassung"]  # fmt: skip
-    assert verein["Einstellungen"] == ["Adresskategorien", "Mitglieder"]
+    assert "Rollen und Rechte" not in verein["Team"]
+    assert verein["Einstellungen"] == ["Adresskategorien", "Mitglieder", "Rollen und Rechte",
+                                       "Wer darf was?", "Fristen und Dokumente",
+                                       "Arbeitszeiterfassung"]  # fmt: skip
 
 
 def test_sonderaktionen_und_korrekturwuensche_direkt_unter_ausgabestelle(admin):

@@ -14,6 +14,8 @@ und dort die passende Gruppe suchen. Mit jedem Modul wurde die Liste länger.
   Finanzen, Auswertungen und die Bereiche der Module (Touren, Gebäude).
 - Was das Team betrifft (Rollen und Rechte, „Wer darf was?“, Fristen und Dokumente,
   Arbeitszeiterfassung), steht unter **„Verein → Team“**.
+  *Später geändert:* Diese vier stehen jetzt wie die übrigen Einstellungen des Vereins unter
+  **„Verein → Einstellungen“**; unter „Team“ bleiben nur die Listen der Personen.
 - Sonderaktionen und Korrekturwünsche sind laufende Arbeit und stehen direkt unter
   „Ausgabestelle“.
 - Unter dem Hauptbereich „Einstellungen“ bleibt, was kein Gegenstück im Menü hat: Tafel, Monitore,

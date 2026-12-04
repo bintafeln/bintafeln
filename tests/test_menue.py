@@ -41,8 +41,8 @@ def test_vertraege_und_zeiten_als_unterpunkt_von_angestellte(admin):
     # „Verträge & Zeiten“ ist kein eigener Team-Eintrag, sondern Unterpunkt von „Angestellte“.
     # „Geburtstage“ steht daneben (eigenes Recht, Admin hat es).
     titel = [e["titel"] for e in team["eintraege"]]
-    assert titel == ["Ehrenamtliche", "Angestellte", "Geburtstage", "Rollen und Rechte",
-                     "Wer darf was?", "Fristen und Dokumente", "Arbeitszeiterfassung"]  # fmt: skip
+    # Rollen, Rechte, Fristen und Arbeitszeit stehen unter „Verein → Einstellungen“
+    assert titel == ["Ehrenamtliche", "Angestellte", "Geburtstage"]
     angestellte = next(e for e in team["eintraege"] if e["titel"] == "Angestellte")
     assert [k["titel"] for k in angestellte.get("kinder", [])] == ["Verträge & Zeiten"]
 
@@ -51,7 +51,7 @@ def test_vertraege_und_zeiten_eigenstaendig_ohne_verwaltung(benutzer_mit_rolle):
     # Rolle Angestellte darf „Verträge & Zeiten“, aber nicht Mitarbeitende verwalten: eigener
     # Eintrag, damit sie überhaupt hinkommt.
     team = _team(benutzer_mit_rolle("hr", rollen.PERSONAL))
-    assert [e["titel"] for e in team["eintraege"]] == ["Verträge & Zeiten", "Arbeitszeiterfassung"]
+    assert [e["titel"] for e in team["eintraege"]] == ["Verträge & Zeiten"]
 
 
 def test_admin_sieht_alle_untermenues(admin):
@@ -455,5 +455,7 @@ def test_finanzen_ist_ein_eigener_hauptbereich(admin):
         "Spenden und Zuwendungsbestätigungen", "WISO MeinVerein", "Kontoumsätze",
         "Kategorien der Kontoumsätze", "Konten ohne Bank",
     ]  # fmt: skip
-    assert verein["Einstellungen"] == ["Adresskategorien", "Mitglieder"]
+    assert verein["Einstellungen"] == ["Adresskategorien", "Mitglieder", "Rollen und Rechte",
+                                       "Wer darf was?", "Fristen und Dokumente",
+                                       "Arbeitszeiterfassung"]  # fmt: skip
     assert list(b).index("Finanzen") == list(b).index("Verein") + 1

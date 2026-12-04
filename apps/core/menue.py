@@ -357,8 +357,9 @@ def menue(request) -> list[dict]:
     gruppen_einstellungen.setdefault(BEREICH_DER_GRUPPE["Anträge"], []).insert(
         0, ("einstellungen.antraege", _eintrag("Anträge", "antraege:einstellungen"))
     )
-    # Rollen, Rechte und Fristen des Teams stehen beim Team („Verein → Team → Rollen und Rechte“)
-    dazu("Verein/Team", gruppen_einstellungen.pop("Team"))
+    # Rollen, Rechte und Fristen des Teams stehen in den Einstellungen des Vereins
+    # („Verein → Einstellungen → Rollen und Rechte“)
+    gruppen_einstellungen.setdefault("Verein", []).extend(gruppen_einstellungen.pop("Team"))
     for gruppe in list(gruppen_einstellungen):
         bereich = BEREICH_DER_GRUPPE.get(gruppe, gruppe)
         if bereich in inhalt and bereich != EINSTELLUNGEN:
