@@ -4,7 +4,7 @@
 <section class="karte">
   <p><a class="zurueck-knopf" href="{% url 'personal:liste' %}">← Verträge &amp; Zeiten</a></p>
   <h1>{{ p }}</h1>
-  <p><a href="{% url 'personal:zeiten' p.pk %}">Arbeitszeiten</a> · <a href="{% url 'konten:auskunft' p.pk %}">Auskunft (PDF)</a></p>
+  {% if not zeiten_hier %}<p class="aktionsleiste"><a class="knopf" href="{% url 'personal:zeiten' p.pk %}">Arbeitszeiten</a></p>{% endif %}
   <nav class="blaettern" aria-label="Jahr wechseln">
     <a class="zurueck-knopf" href="?jahr={{ jahr|add:'-1' }}">← {{ jahr|add:"-1" }}</a>
     <strong>{{ jahr }}</strong>
@@ -12,6 +12,18 @@
   </nav>
 </section>
 
+{% if zeiten_hier %}
+<section class="karte" id="arbeitszeiten">
+  <h2>Arbeitszeiten</h2>
+  {% for b in vergessen %}
+    <p class="sicherung sicherung-veraltet">Fehlendes „Gehen“: <a href="{% url 'personal:zeit' p.pk b.pk %}">{{ b }}</a></p>
+  {% endfor %}
+  <p><a class="knopf knopf-zweitrangig" href="{% url 'personal:zeit_neu' p.pk %}">Zeit nachtragen</a></p>
+  {% include "personal/_tage.html" with korrigieren=True blaettern_zusatz=blaettern_zusatz %}
+</section>
+{% endif %}
+
+{% if mit_vertrag %}
 <section class="karte">
   <h2>Arbeitsvertrag</h2>
   {% if aktuell %}
@@ -51,6 +63,7 @@
       neuen eintragen. So bleiben Urlaub und Stundenkonto der Vergangenheit richtig.</p>
   </details>
 </section>
+{% endif %}
 
 <section class="karte">
   <h2>Urlaub {{ jahr }}</h2>
@@ -192,4 +205,5 @@
 </section>
 {% include "konten/_dokumente.html" with ziel=p %}
 {% for abschnitt in modul_abschnitte %}{{ abschnitt }}{% endfor %}
+<p class="hinweis"><a href="{% url 'konten:auskunft' p.pk %}" target="_blank">Auskunft (PDF)</a> – alle gespeicherten Daten der Person</p>
 {% endblock %}
