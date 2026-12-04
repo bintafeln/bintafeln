@@ -402,6 +402,18 @@ def _stammdaten_formular(request, a: Adresse):
     )  # fmt: skip
 
 
+def _vertraege(request, a: Adresse) -> dict:
+    """Verträge der Person zum Konto dieser Adresse (nur mit ``personal.sehen``): bei Angestellten
+    oder wenn schon ein Vertrag eingetragen ist – mit Weg zu „Verträge & Zeiten“."""
+    if not (a.pk and a.konto_id and rollen.hat_recht(request.user, "personal.sehen")):
+        return {}
+    konto = a.konto
+    vertraege = list(konto.vertraege.order_by("-beginn"))
+    if not vertraege and konto.beschaeftigung != konto.Beschaeftigung.FEST:
+        return {}
+    return {"vertraege": vertraege, "personal_konto": konto, "heute": timezone.localdate()}
+
+
 def _zugang(a: Adresse, konto_waehlbar: bool) -> dict:
     """Stand und Aktionen zum Zugang des verknüpften Kontos (Passwort, Zwei-Faktor, Online-Zugang)
     für die Adress-Maske – derselbe Baustein wie auf der Seite des Kontos."""
@@ -458,6 +470,7 @@ def bearbeiten(request, pk=None):
         "schon_mitglied": m_form is not None and m_form.instance.pk is not None,
         "konto_waehlbar": konto_waehlbar,
         "konto_aktiv": bool(a.konto_id and a.konto.is_active),
+        **_vertraege(request, a),
     })  # fmt: skip
 
 

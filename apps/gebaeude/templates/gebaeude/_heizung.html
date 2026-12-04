@@ -15,7 +15,7 @@
 {% if g.art == "heizung" %}
   <li class="heizkoerper heizkoerper--{% if g.unbekannt %}unbekannt{% elif g.zustand == 'off' %}aus{% else %}an{% endif %}" data-pk="{{ g.pk }}">
     <div class="heiz-kopf">
-      <div><span class="heiz-name">{{ g.name }}</span>
+      <div><a class="heiz-name" href="{% url 'gebaeude:heizung_verlauf' g.pk %}" title="Temperaturverlauf ansehen">{{ g.name }}</a>
         <span class="heiz-marke">{% if g.unbekannt %}nicht erreichbar{% elif g.zustand == 'off' %}aus{% else %}an{% endif %}</span></div>
       <span class="heiz-ist" title="Temperatur im Raum">{% if g.werte.ist %}{{ g.werte.ist|floatformat:1 }}<small> °C</small>{% else %}–{% endif %}</span>
     </div>
