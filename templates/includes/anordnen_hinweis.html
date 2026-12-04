@@ -1,0 +1,16 @@
+{% comment %}Hinweis zum Anordnen (ADR 0225) mit „Anordnung zurücksetzen“, solange die Person etwas
+umgestellt hat. Erwartet seite (Kennung der Abschnitte) und eigene_anordnung; setzt auch die
+Kacheln zurück (kacheln = deren Kennung).{% endcomment %}
+<div class="anordnen-hinweis hinweis">
+  <span>Kacheln und Abschnitte lassen sich am Griff ⠿ an eine andere Stelle ziehen (oder mit den Pfeiltasten verschieben);
+    die Anordnung gilt nur für Sie.</span>
+  {% if eigene_anordnung %}
+  <form method="post" action="{% url 'core:anordnung' seite %}" class="inline">
+    {% csrf_token %}
+    <input type="hidden" name="zuruecksetzen" value="1">
+    {% if kacheln %}<input type="hidden" name="auch" value="{{ kacheln }}">{% endif %}
+    <input type="hidden" name="weiter" value="{{ request.get_full_path }}">
+    <button type="submit" class="link link-klein">Anordnung zurücksetzen</button>
+  </form>
+  {% endif %}
+</div>

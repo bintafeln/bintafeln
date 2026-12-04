@@ -1,8 +1,8 @@
 {% comment %}Ein Statistik-Abschnitt. Wird sowohl auf der Seite als auch beim Legenden-Klick
 einzeln (htmx) gerendert, damit nur dieser Abschnitt neu berechnet wird.{% endcomment %}
-<section class="karte statistik-abschnitt" id="{{ a.id }}">
+<section class="karte statistik-abschnitt" id="{{ a.id }}" data-anordnen-id="{{ a.id }}">
   <div class="liste-kopf">
-    <h2>{{ a.titel }}</h2>
+    <div class="titel-zeile"><button type="button" class="anordnen-griff" title="Zum Verschieben ziehen" aria-label="{{ a.titel }} verschieben">⠿</button><h2>{{ a.titel }}</h2></div>
     <span>{% if a.svg %}<button type="button" class="link link-klein" data-gross="{{ a.id }}" title="Grafik bildschirmfüllend anzeigen">⤢ Groß</button> {% endif %}<a class="link-klein" href="?{% if abfrage %}{{ abfrage }}&amp;{% endif %}csv={{ a.id }}">CSV</a></span>
   </div>
   {% if a.text %}<p class="hinweis">{{ a.text }}</p>{% endif %}

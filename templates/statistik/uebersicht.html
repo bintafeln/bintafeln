@@ -33,9 +33,9 @@
   <p class="hinweis titel-text">{{ z.titel|default:"" }} · {{ z.von|date:"d.m.Y" }} bis {{ z.bis|date:"d.m.Y" }} · nur Summen
     ohne Personenbezug; je Abschnitt auch als Tabelle und CSV.</p>
   <div class="statistik-ueberblick">
-  <div class="kacheln">
-    {% for titel, wert, unter in kacheln %}
-    <div class="kachel"><span class="kachel-titel">{{ titel }}</span><span class="kachel-wert">{{ wert }}</span><span class="kachel-unter">{{ unter }}</span></div>
+  <div class="kacheln" data-anordnen="{% url 'core:anordnung' 'statistik.kacheln' %}">
+    {% for kennung, titel, wert, unter in kacheln %}
+    <div class="kachel" data-anordnen-id="{{ kennung }}"><button type="button" class="anordnen-griff" title="Zum Verschieben ziehen" aria-label="{{ titel }} verschieben">⠿</button><span class="kachel-titel">{{ titel }}</span><span class="kachel-wert">{{ wert }}</span><span class="kachel-unter">{{ unter }}</span></div>
     {% endfor %}
   </div>
   {% if abschnitte %}
@@ -53,7 +53,8 @@
 </section>
 
 {# Abschnitte nebeneinander, Diagramme höchstens in ihrer eigentlichen Größe (640 Pixel) #}
-<div class="statistik-raster">
+{% with seite="statistik" kacheln="statistik.kacheln" %}{% include "includes/anordnen_hinweis.html" %}{% endwith %}
+<div class="statistik-raster" data-anordnen="{% url 'core:anordnung' 'statistik' %}">
 {% for a in abschnitte %}{% include "statistik/_abschnitt.html" %}{% endfor %}
 </div>
 {# Grafik groß (static/js/diagramm_gross.js); „Zurück“ schließt, die Seite bleibt an ihrer Stelle #}

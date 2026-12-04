@@ -295,6 +295,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `.reihenfolge-platz`; speichert sofort. Die Reihenfolge gehört dann nicht ins Formular – neue
   Einträge kommen von selbst ans Ende. Listen mit `annotate(Count…)` brauchen ein ausdrückliches
   `order_by`, die Sortierung des Modells gilt dort nicht.
+- Kacheln und Abschnitte einer Seite je Person anordnen (Statistik, Spendenentwicklung, Statistik
+  der Touren; ADR 0225): `apps/core/anordnung.py` (Seite in `AppConfig.ready` mit `seite()` anmelden,
+  in der Ansicht `ordnen()`), Behälter `data-anordnen="{% url 'core:anordnung' seite %}"`, Einträge
+  mit `data-anordnen-id` und Griff `.anordnen-griff` (`static/js/anordnen.js`), Hinweis mit
+  „Anordnung zurücksetzen“ über `includes/anordnen_hinweis.html`; gespeichert in
+  `Benutzer.listen_spalten_aus` unter `anordnung:<seite>`.
 - Spaltenbreite in Listen per Ziehen: `static/js/spaltenbreite.js` (alle Tabellen in
   `.tabelle-rahmen`, Breiten je Liste im localStorage `bintafeln-breite-…`, Knopf zum Zurücksetzen).
 - Lange Mehrfachauswahlen als aufklappbares Menü: Widget `Mehrfachauswahl` (`apps/core/forms.py`,

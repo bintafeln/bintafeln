@@ -20,6 +20,7 @@ from django.views.decorators.http import require_POST
 from apps.adressen.forms import ImportForm
 from apps.adressen.models import Adresse, AdressKategorie, nach_kategorie
 from apps.core import (
+    anordnung,
     geheimnis,
     listen,
     listenauswahl,
@@ -169,6 +170,10 @@ def liste(request):
     })  # fmt: skip
 
 
+# Kennzahl-Kacheln der Spendenentwicklung zum Anordnen (ADR 0225), Reihenfolge wie üblich
+KACHELN = ["summe", "anzahl", "spender", "schnitt"]
+
+
 @never_cache
 @rollen.recht_erforderlich("spenden.sehen")
 def entwicklung(request):
@@ -176,7 +181,7 @@ def entwicklung(request):
     from apps.spenden import entwicklung as ew
 
     jahr, heute = _jahr(request), timezone.localdate()
-    teile = ew.abschnitte(jahr, heute)
+    teile = anordnung.ordnen(request.user, "spenden.entwicklung", ew.abschnitte(jahr, heute))
     teil = next((t for t in teile if t["id"] == request.GET.get("csv")), None)
     if teil is not None:
         antwort = HttpResponse(content_type="text/csv; charset=utf-8")
@@ -190,7 +195,10 @@ def entwicklung(request):
         return antwort
     return render(request, "spenden/entwicklung.html", {
         "jahr": jahr, "jahre": _jahre(), "abschnitte": teile, "abfrage": f"jahr={jahr}",
-        "k": ew.kennzahlen(jahr, heute),
+        "k": ew.kennzahlen(jahr, heute), "seite": "spenden.entwicklung",
+        "kachel_folge": anordnung.ordnen(request.user, "spenden.kacheln", KACHELN, id_von=str),
+        "eigene_anordnung": anordnung.eigene(request.user, "spenden.entwicklung")
+        or anordnung.eigene(request.user, "spenden.kacheln"),
     })  # fmt: skip
 
 
