@@ -1,0 +1,25 @@
+{# Filter und Sortierung der Post (ADR 0226); „Ausgabestelle“ nur bei der Verwaltung #}
+{% load liste %}
+<form class="filter-kompakt" method="get">
+  {% if stellen|length > 1 %}
+  <div class="filter-feld"><label for="post-stelle">Ausgabestelle</label>
+    <select name="stelle" id="post-stelle" onchange="this.form.submit()">
+      <option value="">alle</option>
+      {% for s in stellen %}<option value="{{ s.pk }}"{% if filter.stelle == s.pk|stringformat:"s" %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select></div>
+  {% endif %}
+  <div class="filter-feld"><label for="post-stand">Stand</label>
+    <select name="stand" id="post-stand" onchange="this.form.submit()">
+      {% for wert, text in staende %}<option value="{{ wert }}"{% if filter.stand == wert %} selected{% endif %}>{{ text }}</option>{% endfor %}
+    </select></div>
+  <div class="filter-feld"><label for="post-sort">Sortierung</label>
+    <select name="sort" id="post-sort" onchange="this.form.submit()">
+      {% for wert, text in sortierungen %}<option value="{{ wert }}"{% if filter.sort == wert %} selected{% endif %}>{{ text }}</option>{% endfor %}
+    </select></div>
+  <div class="filter-feld"><label for="post-wichtig">Nur wichtige</label>
+    <input type="checkbox" name="wichtig" id="post-wichtig" value="1"{% if filter.wichtig %} checked{% endif %} onchange="this.form.submit()"></div>
+  <div class="filter-feld filter-suche"><label for="post-q">Suche</label>
+    <input type="search" name="q" id="post-q" value="{{ filter.q }}" placeholder="Betreff, Text, Absender, Antwort" {% live_suche %}></div>
+  <button type="submit" class="knopf">Suchen</button>
+  {% filter_zuruecksetzen %}
+</form>

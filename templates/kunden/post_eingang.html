@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% block titel %}Posteingang{% endblock %}
+{% block titel %}Post an uns{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <h1>{% include "kunden/_eule.html" %} Posteingang</h1>
+  <h1>{% include "kunden/_eule.html" %} Post an uns</h1>
   <p class="hinweis">Alles, was die Ausgabestellen der Verwaltung schreiben: Antworten auf Ihre Post und eigene Nachrichten
     ohne Kunden. Jede kommt zusätzlich per E-Mail; hier bleibt sie zum Nachlesen stehen. Erledigte werden nach {{ tage }} Tagen
     gelöscht. Nachrichten zu einem Kunden stehen unter
     <a href="{% url 'kunden:nachrichten' %}">„Kunden → Nachrichten der Ausgabestellen“</a>.</p>
-  <p class="aktionen"><a class="knopf" href="{% url 'kunden:post_schreiben' %}">✉ Post an Ausgabestellen schreiben</a></p>
+  <p class="aktionen"><a class="knopf" href="{% url 'kunden:postfach' %}">✉ Post von uns – neue Post schreiben</a></p>
   <h2>Offen ({{ offen|length }})</h2>
   {% include "kunden/_stellen_nachrichten.html" with liste=offen %}
   <h2>Erledigt ({{ erledigt|length }})</h2>

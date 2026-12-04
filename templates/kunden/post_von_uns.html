@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titel %}Post von uns{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <h1>{% include "kunden/_eule.html" %} Post von uns</h1>
+  <p class="hinweis">Alles, was wir an die Ausgabestellen schreiben – mit Lesestand je Ausgabestelle und ihren Antworten.
+    Bei der Ausgabestelle fliegt eine Eule mit dem Brief oben rechts in die Kopfzeile und bleibt dort, bis jemand
+    die Post gelesen hat – auch am Einlass, ohne dass die Seite neu geladen werden muss. Antworten der Ausgabestellen
+    stehen hier unter der Post und unter <a href="{% url 'kunden:post_eingang' %}">„Post → Post an uns“</a>,
+    dort antworten Sie auch zurück.</p>
+  {% if stelle %}<p class="aktionen"><button type="button" class="knopf knopf-zweitrangig" data-eulenton>🔔 Ton auf diesem Gerät</button></p>{% endif %}
+  <details class="post-schreiben"{% if form.errors or not gesendet and not filter.aktiv %} open{% endif %}>
+    <summary class="knopf">✉ Neue Post schreiben</summary>
+    <form method="post">{% csrf_token %}
+      {% include "includes/formular.html" %}
+      <button type="submit" class="knopf">Eule losschicken</button>
+    </form>
+  </details>
+</section>
+<section class="karte">
+  <h2>Gesendet</h2>
+  {% include "kunden/_post_filter.html" %}
+  <div id="ergebnis">
+  <ul class="nachrichten">
+  {% for r in gesendet %}
+    <li class="nachricht" id="{% if r.eigener %}post-{{ r.eigener.pk }}{% else %}rs-{{ r.pk }}{% endif %}">
+      <div class="nachricht-kopf"><strong>{{ r.betreff }}</strong>{% if r.wichtig %}<span class="nachricht-anliegen">wichtig</span>{% endif %}</div>
+      <div class="hinweis">{{ r.erstellt_am|date:"d.m.Y H:i" }} · {{ r.von }}</div>
+      <p class="nachricht-text">{{ r.text|linebreaksbr }}</p>
+      <ul class="post-lesestand">{% for e in r.empfaenge.all %}
+        <li>{{ e.stelle.name }}: {% if e.gelesen_am %}✓ gelesen {{ e.gelesen_am|date:"d.m. H:i" }}{% if e.gelesen_von %} von {{ e.gelesen_von }}{% endif %}{% else %}<strong>noch nicht gelesen</strong>{% endif %}</li>
+      {% endfor %}</ul>
+      {% for n in r.antworten.all %}
+      <div class="post-antwort">
+        <div class="hinweis">Antwort von {{ n.stelle.name|default:"einer Ausgabestelle" }} · {{ n.erstellt_am|date:"d.m.Y H:i" }} · {{ n.von }}</div>
+        <p class="nachricht-text">{{ n.text|linebreaksbr }}</p>
+        {% if n.antwort %}<div class="hinweis">Ihre Antwort {{ n.beantwortet_am|date:"d.m.Y H:i" }} von {{ n.antwort_von }}:</div>
+        <p class="nachricht-text">{{ n.antwort|linebreaksbr }}</p>
+        {% elif not n.erledigt_am %}<p class="hinweis"><a href="{% url 'kunden:post_eingang' %}">Unter „Post an uns“ beantworten oder erledigen</a></p>{% endif %}
+      </div>
+      {% endfor %}
+      {% if r.eigener %}{% include "kunden/_post_eigener.html" with e=r.eigener fuer_stelle=True %}{% endif %}
+      <form method="post" action="{% url 'kunden:post_loeschen' r.pk %}"
+            onsubmit="return confirm('Diese Post bei allen Ausgabestellen löschen?')">{% csrf_token %}
+        <button type="submit" class="knopf knopf-zweitrangig knopf-klein">Löschen</button>
+      </form>
+    </li>
+  {% empty %}
+    <li class="hinweis">{% if filter.aktiv %}Keine Post zu diesem Filter.{% else %}Noch keine Post geschrieben.{% endif %}</li>
+  {% endfor %}
+  </ul>
+  </div>
+</section>
+{% endblock %}

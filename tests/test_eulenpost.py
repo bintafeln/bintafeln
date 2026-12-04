@@ -13,7 +13,7 @@ from apps.kunden import eulenpost
 from apps.kunden.models import Ausgabestelle, PostEmpfang, Rundschreiben, alte_nachrichten_loeschen
 
 pytestmark = pytest.mark.django_db
-SCHREIBEN = reverse("kunden:post_schreiben")
+SCHREIBEN = reverse("kunden:postfach")  # „Post von uns“: schreiben und Gesendetes (ADR 0226)
 POSTFACH = reverse("kunden:postfach")
 
 
@@ -76,7 +76,10 @@ def test_schreiben_eule_lesen(stellen, admin_client):
     gesendet = admin_client.get(SCHREIBEN).content.decode()
     assert "Mitte: ✓ gelesen" in gesendet and "noch nicht gelesen" in gesendet
     # die Ausgabestelle darf nicht schreiben
-    assert c.get(SCHREIBEN).status_code == 403
+    assert c.get(reverse("kunden:post_schreiben")).status_code == 403
+    assert "Eule losschicken" not in c.get(SCHREIBEN).content.decode()
+    assert c.post(SCHREIBEN, {"betreff": "x", "text": "y"}).status_code == 200
+    assert Rundschreiben.objects.count() == 2
 
 
 def test_ohne_aktive_stellen_und_frist(admin, admin_client):
@@ -94,7 +97,7 @@ def test_ohne_aktive_stellen_und_frist(admin, admin_client):
     assert not Rundschreiben.objects.filter(pk=alt.pk).exists()
     assert eulenpost.stand(None) == {"zahl": 0, "wichtig": None, "schluessel": ""}
     assert not eulenpost.postfach(None)
-    assert "Post der Verwaltung an Mitte" in admin_client.get(POSTFACH).content.decode()
+    assert "Post von uns" in admin_client.get(POSTFACH).content.decode()
 
 
 def test_post_ganz_loeschen(stellen, admin_client):
@@ -123,7 +126,7 @@ def test_post_im_menue_im_bereich_post(admin):
     anfrage = RequestFactory().get("/")
     anfrage.user = admin
     bereiche = {b["titel"]: str(b) for b in menue(anfrage)}
-    ziel = reverse("kunden:post_schreiben")
+    ziel = reverse("kunden:postfach")
     # Alles zur Post steht im eigenen Hauptbereich „Post“ (ADR 0216), nirgends sonst
     assert ziel in bereiche["Post"]
     assert ziel not in bereiche["Einstellungen"] and ziel not in bereiche["Ausgabestelle"]
