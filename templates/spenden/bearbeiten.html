@@ -1,84 +1,88 @@
 {% extends "base.html" %}
 {% block titel %}{% if gesperrt %}Spende ansehen{% elif s.pk %}Spende bearbeiten{% else %}Spende erfassen{% endif %}{% endblock %}
 {% block inhalt %}
-<section class="karte breit">
+<section class="karte breit spende-seite">
   <p><a class="zurueck-knopf" href="{% url 'spenden:liste' %}">← Spenden</a></p>
   <h1>{% if gesperrt %}Spende ansehen{% elif s.pk %}Spende bearbeiten{% else %}Spende erfassen{% endif %}</h1>
-  {% if gesperrt %}
-  <p class="meldung warnung" id="spende-bestaetigt">Diese Spende ist mit <strong>Zuwendungsbestätigung Nr. {{ s.bestaetigung.nummer }}</strong> bestätigt. Was auf der Bestätigung steht, lässt sich deshalb nicht mehr ändern – dazu die Bestätigung zuerst stornieren (Finanzen → Spenden → Zuwendungsbestätigungen). Die Anmerkung unten können Sie weiter ändern.</p>
-  <fieldset disabled class="ohne-rahmen">
-    {% include "includes/formular_abschnitte.html" %}
-  </fieldset>
-  <h2 id="anmerkung">Anmerkung</h2>
-  <form method="post" action="{% url 'spenden:anmerkung' s.pk %}">
-    {% csrf_token %}
-    <div class="feld"><label for="spende-anmerkung">Anmerkung</label>
-      <textarea name="anmerkung" id="spende-anmerkung" rows="3" maxlength="2000">{{ s.anmerkung }}</textarea>
-      <small class="hilfe">Interne Notiz zu dieser Spende. Steht auf keiner Bestätigung.</small></div>
-    <div class="aktionsleiste">
-      <button type="submit" class="knopf">Anmerkung speichern</button>
-      <a class="knopf knopf-abbrechen" href="{% url 'spenden:liste' %}">Zurück</a>
+
+  {% if s.pk %}
+  {# Auf einen Blick: Betrag, Datum, Spender, Stand der Bescheinigung #}
+  <div class="spende-kopf" id="versand">
+    <div class="spende-kopf-betrag">
+      <span class="spende-kopf-zahl">{% if s.betrag is not None %}{{ s.betrag|floatformat:"2g" }} €{% else %}ohne Wert{% endif %}</span>
+      <span class="marke-neutral">{{ s.get_art_display }}{% if s.mitgliedsbeitrag %} · Mitgliedsbeitrag{% endif %}</span>
     </div>
-  </form>
-  {% else %}
-  <p class="hinweis">Geldspende: Betrag und Zahlungsweg. Sachspende: was genau (mit Zustand), Menge und, falls eine
-    Zuwendungsbestätigung gewünscht ist, der Wert und die Herkunft.</p>
-  <form method="post"{% if s.pk %} data-autosave{% endif %}>
-    {% csrf_token %}
-    {% include "includes/formular_abschnitte.html" %}
-    <div class="aktionsleiste">
-      <button type="submit" class="knopf">{% if s.pk %}Speichern{% else %}Anlegen{% endif %}</button>
-      {% if not s.pk %}<button type="submit" name="weiter" value="1" class="knopf knopf-zweitrangig">Speichern und nächste Spende</button>{% endif %}
-      <a class="knopf knopf-abbrechen" href="{% url 'spenden:liste' %}">{% if s.pk %}Zurück{% else %}Abbrechen{% endif %}</a>
-    </div>
-  </form>
-  {% endif %}
-  {% if spender %}
-  <section id="spender" class="spende-spender">
-    <h2>Spender: {{ spender.name }}</h2>
-    {% if spender_form %}
-    <p class="hinweis">Diese Angaben stehen auf der Zuwendungsbestätigung. Änderungen gelten im Adressbuch für alle
-      Spenden von {{ spender.name }}. <a href="{% url 'adressen:adresse' spender.pk %}">Im Adressbuch öffnen</a></p>
-    <form method="post" action="{% url 'spenden:spender_adresse' s.pk %}" data-autosave>
+    <dl class="spende-kopf-angaben">
+      <div><dt>Datum</dt><dd>{{ s.datum|date:"d.m.Y" }}</dd></div>
+      <div><dt>Spender</dt><dd>{% if spender %}<a href="{% url 'adressen:adresse' s.adresse_id %}">{{ s.adresse.name }}</a>{% else %}{{ s.adresse.name }}{% endif %}</dd></div>
+      <div><dt>Bescheinigung</dt><dd><span class="{{ bescheinigung.marke }}" title="{{ bescheinigung.erklaerung }}">{{ bescheinigung.text }}</span></dd></div>
+    </dl>
+    {% if bescheinigung.knoepfe %}
+    <form method="post" action="{% url 'spenden:versand_vermerk' s.pk %}" class="spende-kopf-knoepfe">
       {% csrf_token %}
-      {% include "includes/formular.html" with form=spender_form %}
-      <button type="submit" class="knopf knopf-zweitrangig">Spender speichern</button>
+      {% for wert, text, erklaerung in bescheinigung.knoepfe %}<button type="submit" name="vermerk" value="{{ wert }}" class="knopf knopf-zweitrangig knopf-klein" title="{{ erklaerung }}">{{ text }}</button>{% endfor %}
     </form>
-    {% else %}
-    <p>{% for zeile in spender.anschrift_zeilen %}{{ zeile }}<br>{% endfor %}{% if spender.email %}{{ spender.email }}{% endif %}</p>
-    <p><a href="{% url 'adressen:adresse' spender.pk %}">Im Adressbuch öffnen</a></p>
+    {% elif bescheinigung.link %}
+    <p class="spende-kopf-knoepfe"><a class="knopf knopf-zweitrangig knopf-klein" href="{{ bescheinigung.link }}">Zu den Zuwendungsbestätigungen</a></p>
     {% endif %}
-  </section>
-  {% endif %}
-  {% for abschnitt in modul_abschnitte %}{{ abschnitt }}{% endfor %}
-  {% if s.pk and not gesperrt and not s.fremdbeleg and s.art == "geld" %}
-  <div class="notiz" id="versand">
-    <p class="notiz-text"><strong>Bescheinigung:</strong>
-      {% if s.verschickt_von_hand %}<span class="marke-warnung">von Hand vermerkt</span> schon verschickt – bintafeln stellt keine Bestätigung aus und schreibt keinen Dankesbrief.
-      {% else %}noch nicht verschickt – bintafeln stellt die Bestätigung aus. Hat der Spender die Bescheinigung schon auf anderem Weg bekommen (z. B. von Hand ausgestellt), vermerken Sie das hier.{% endif %}</p>
-    <form method="post" action="{% url 'spenden:versand_vermerk' s.pk %}" class="aktionsleiste">
-      {% csrf_token %}
-      {% if s.verschickt_von_hand %}<button type="submit" name="vermerk" value="offen" class="knopf knopf-zweitrangig">Doch noch nicht verschickt</button>
-      {% else %}<button type="submit" name="vermerk" value="versendet" class="knopf knopf-zweitrangig">Bescheinigung ist schon verschickt</button>{% endif %}
-    </form>
   </div>
   {% endif %}
-  {% if s.pk and s.fremdbeleg and not gesperrt %}
-  <div class="notiz" id="versand">
-    <p class="notiz-text"><strong>Bescheinigung aus WISO MeinVerein:</strong>
-      {% if s.fremdbeleg == "versendet" %}dort schon verschickt – bintafeln stellt keine eigene Bestätigung aus.{% else %}dort noch nicht verschickt – bintafeln stellt die Bestätigung aus.{% endif %}
-      {% if s.fremdbeleg_von_hand %}<span class="marke-warnung">von Hand gesetzt</span> Das Einlesen ändert diesen Vermerk nicht mehr.{% else %}<span class="leise">So steht es im zuletzt eingelesenen Finanzexport.</span>{% endif %}</p>
-    <form method="post" action="{% url 'spenden:versand_vermerk' s.pk %}" class="aktionsleiste">
-      {% csrf_token %}
-      {% if s.fremdbeleg == "versendet" %}<button type="submit" name="vermerk" value="offen" class="knopf knopf-zweitrangig">Stimmt nicht: noch nicht verschickt</button>
-      {% else %}<button type="submit" name="vermerk" value="versendet" class="knopf knopf-zweitrangig">Doch schon verschickt</button>{% endif %}
-      {% if s.fremdbeleg_von_hand %}<button type="submit" name="vermerk" value="auto" class="knopf knopf-zweitrangig">Wieder nach dem Einlesen richten</button>{% endif %}
-    </form>
-  </div>
+
+  {% if gesperrt %}
+  <p class="meldung warnung" id="spende-bestaetigt">Diese Spende ist mit <strong>Zuwendungsbestätigung Nr. {{ s.bestaetigung.nummer }}</strong> bestätigt. Was auf der Bestätigung steht, lässt sich deshalb nicht mehr ändern – dazu die Bestätigung zuerst stornieren (Finanzen → Spenden → Zuwendungsbestätigungen). Die Anmerkung können Sie weiter ändern.</p>
   {% endif %}
+
+  <div class="spende-raster{% if s.pk %} mit-leiste{% endif %}">
+    <div class="spende-haupt">
+      {% if gesperrt %}
+      <form class="nur-lesen" onsubmit="return false">
+        <fieldset disabled class="ohne-rahmen">{% include "spenden/_spende_felder.html" %}</fieldset>
+      </form>
+      <form method="post" action="{% url 'spenden:anmerkung' s.pk %}" id="anmerkung" class="spende-anmerkung">
+        {% csrf_token %}
+        <div class="feld"><label for="spende-anmerkung">Anmerkung <span class="feld-tipp" title="Interne Notiz zu dieser Spende. Steht auf keiner Bestätigung." aria-hidden="true">?</span></label>
+          <textarea name="anmerkung" id="spende-anmerkung" rows="3" maxlength="2000">{{ s.anmerkung }}</textarea></div>
+        <div class="aktionsleiste"><button type="submit" class="knopf">Anmerkung speichern</button></div>
+      </form>
+      {% else %}
+      <form method="post"{% if s.pk %} data-autosave{% endif %}>
+        {% csrf_token %}
+        {% include "spenden/_spende_felder.html" %}
+        <div class="aktionsleiste">
+          <button type="submit" class="knopf">{% if s.pk %}Speichern{% else %}Anlegen{% endif %}</button>
+          {% if not s.pk %}<button type="submit" name="weiter" value="1" class="knopf knopf-zweitrangig">Speichern und nächste Spende</button>{% endif %}
+          <a class="knopf knopf-abbrechen" href="{% url 'spenden:liste' %}">{% if s.pk %}Zurück{% else %}Abbrechen{% endif %}</a>
+        </div>
+      </form>
+      {% endif %}
+    </div>
+
+    {% if s.pk %}
+    <aside class="spende-leiste">
+      {% for abschnitt in modul_abschnitte %}<div class="spende-karte">{{ abschnitt }}</div>{% endfor %}
+      {% if spender %}
+      <section id="spender" class="spende-karte spende-spender">
+        <h2>Anschrift <span class="feld-tipp" title="Diese Angaben stehen auf der Zuwendungsbestätigung. Änderungen gelten im Adressbuch für alle Spenden von {{ spender.name }}." aria-hidden="true">?</span></h2>
+        {% if spender_form %}
+        <form method="post" action="{% url 'spenden:spender_adresse' s.pk %}" data-autosave>
+          {% csrf_token %}
+          {% if spender_form.non_field_errors %}<div class="fehler" role="alert">{% for fehler in spender_form.non_field_errors %}<p>{{ fehler }}</p>{% endfor %}</div>{% endif %}
+          {% for feld in spender_form %}{% include "spenden/_feld.html" %}{% endfor %}
+          <button type="submit" class="knopf knopf-zweitrangig knopf-klein">Spender speichern</button>
+        </form>
+        {% else %}
+        <p>{% for zeile in spender.anschrift_zeilen %}{{ zeile }}<br>{% endfor %}{% if spender.email %}{{ spender.email }}{% endif %}</p>
+        {% endif %}
+        <p class="leise"><a href="{% url 'adressen:adresse' spender.pk %}">Im Adressbuch öffnen</a></p>
+      </section>
+      {% endif %}
+    </aside>
+    {% endif %}
+  </div>
+
   {% if s.pk and not gesperrt %}
-  <form method="post" action="{% url 'spenden:loeschen' s.pk %}" class="abseits" onsubmit="return confirm('Diese Spende löschen?')">
-    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Spende löschen</button>
+  <form method="post" action="{% url 'spenden:loeschen' s.pk %}" class="spende-loeschen" onsubmit="return confirm('Diese Spende löschen?')">
+    {% csrf_token %}<button type="submit" class="link-knopf gefahr">Spende löschen</button>
   </form>
   {% endif %}
 </section>

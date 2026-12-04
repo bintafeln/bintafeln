@@ -35,7 +35,7 @@ def _vermerk(client, s, wahl):
 
 def test_vermerk_setzen_und_zuruecknehmen(admin_client, spende):
     seite = admin_client.get(reverse("spenden:bearbeiten", args=[spende.pk])).content.decode()
-    assert "Bescheinigung ist schon verschickt" in seite
+    assert 'value="versendet"' in seite
 
     antwort = _vermerk(admin_client, spende, "versendet")
     assert antwort.url.endswith("#versand")
@@ -77,7 +77,7 @@ def test_vermerk_nur_bei_geldspenden_und_gueltiger_wahl(admin_client, spende):
     sach.refresh_from_db()
     assert not sach.verschickt_von_hand
     assert (
-        "Bescheinigung ist schon verschickt"
+        'value="versendet"'
         not in admin_client.get(reverse("spenden:bearbeiten", args=[sach.pk])).content.decode()
     )
 
