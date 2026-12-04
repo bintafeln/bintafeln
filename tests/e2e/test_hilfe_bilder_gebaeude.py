@@ -226,16 +226,16 @@ def test_hilfe_bild_gebaeude_schalter(angemeldet, admin, muster):
                           bildschirm=f"aufruf:{monitor.pk}", reihenfolge=2)  # fmt: skip
     seite = oeffnen(angemeldet, admin, reverse("gebaeude:schalter"))
     seite.get_by_role("button", name="Menü einfahren").click()
-    expect(seite.locator(".mini-monitor")).to_have_count(2)
-    rahmen = seite.frame_locator(f"#mini-monitor-{an.pk}")
+    expect(seite.locator(".kleinbild")).to_have_count(2)
+    rahmen = seite.frame_locator(f"#kleinbild-{an.pk}")
     expect(rahmen.locator("body")).to_be_visible()
-    expect(seite.locator(".mini-monitor--aus .mini-monitor-dunkel")).to_be_visible()
+    expect(seite.locator(".kleinbild--aus .kleinbild-dunkel")).to_be_visible()
     # Erneuern wie alle 30 Sekunden: der kleine Monitor wird nicht neu geladen
-    seite.evaluate(f"document.getElementById('mini-monitor-{an.pk}').dataset.alt = '1'")
+    seite.evaluate(f"document.getElementById('kleinbild-{an.pk}').dataset.alt = '1'")
     seite.evaluate("htmx.ajax('GET', location.pathname, {target: '#gebaeude-schalter', "
                    "headers: {'HX-Request': 'true'}})")  # fmt: skip
     seite.wait_for_load_state("networkidle")
-    expect(seite.locator(f"#mini-monitor-{an.pk}")).to_have_attribute("data-alt", "1")
+    expect(seite.locator(f"#kleinbild-{an.pk}")).to_have_attribute("data-alt", "1")
     # Schalter umlegen: Rückmeldung „wartet“
     seite.get_by_role("switch", name="Kundenmonitor Eingang").click()
     expect(seite.locator(".schalter-karte").first).to_contain_text("wartet auf Home Assistant")
@@ -243,10 +243,10 @@ def test_hilfe_bild_gebaeude_schalter(angemeldet, admin, muster):
     Auftrag.objects.all().delete()
     seite.goto(reverse("gebaeude:schalter"))
     seite.evaluate("document.querySelectorAll('.meldungen').forEach(e => e.remove())")
-    expect(seite.frame_locator(f"#mini-monitor-{an.pk}").locator("body")).to_be_visible()
+    expect(seite.frame_locator(f"#kleinbild-{an.pk}").locator("body")).to_be_visible()
     seite.wait_for_timeout(500)
     aufnehmen(
         seite, "gebaeude-schalter", seite.locator("section.karte"),
         Marke(seite.locator(".kippschalter").first, nummer=1, von="links"),
-        Marke(seite.locator(".mini-monitor-gehaeuse").first, nummer=2, von="oben"),
+        Marke(seite.locator(".kleinbild-gehaeuse").first, nummer=2, von="oben"),
     )  # fmt: skip

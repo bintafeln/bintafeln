@@ -49,7 +49,7 @@ def test_seite_zeigt_schalter_und_kleinen_monitor(admin_client, schalter, monito
     assert 'role="switch" aria-checked="true"' in html and 'aria-checked="false"' in html
     vorschau = reverse("aufruf:vorschau", args=[monitor.pk])
     assert f'src="{vorschau}"' in html and "Kundenmonitor Waldweg" in html
-    assert 'hx-preserve="true"' in html and "mini-monitor--an" in html
+    assert 'hx-preserve="true"' in html and "kleinbild--an" in html
     # der Schlüssel des Monitors steht nie auf der Seite
     assert monitor.schluessel not in html
     # beim Erneuern (htmx) nur der Inhalt
@@ -76,11 +76,11 @@ def test_vorschau_nur_mit_recht(client, benutzer_mit_rolle, anmelden, recht_gebe
     anmelden(client, wer)
     recht_geben(rollen.AUSGABESTELLE, "gebaeude.sehen")
     html = client.get(SEITE).content.decode()
-    assert "Monitor Eingang" in html and "mini-monitor-bild" not in html
+    assert "Monitor Eingang" in html and "kleinbild-bild" not in html
     assert "Kundenmonitore als kleine Vorschau sehen" in html
     assert client.get(reverse("aufruf:vorschau", args=[monitor.pk])).status_code == 403
     recht_geben(rollen.AUSGABESTELLE, "aufruf.vorschau")
-    assert "mini-monitor-bild" in client.get(SEITE).content.decode()
+    assert "kleinbild-bild" in client.get(SEITE).content.decode()
 
 
 def test_vorschau_ohne_schluessel_stumm_und_einbettbar(admin_client, monitor):
