@@ -2472,12 +2472,12 @@ tr.reihenfolge-zieht .reihenfolge-griff { cursor: grabbing; }
 .tour-tage .knopf { width: auto; flex: 1 1 auto; }
 .tour-karte { border: 1px solid var(--rand); border-radius: 10px; padding: .75rem; margin-bottom: .75rem; }
 .tour-karte h2 { margin: 0 0 .25rem; }
-/* Beim Überfahren einer Tourkarte: die Stationen der Reihe nach (nur mit Maus, nicht beim Tippen) */
+/* Beim Überfahren einer Tourkarte: die ganze Tour der Reihe nach, ohne Scrollen im Feld (nur mit Maus) */
 .tour-popup { display: none; }
 @media (hover: hover) {
   .tour-liste .tour-karte { position: relative; }
   .tour-liste .tour-karte:hover > .tour-popup { display: block; position: absolute; z-index: 20; left: .5rem;
-    right: .5rem; top: calc(100% - .5rem); max-height: 22rem; overflow-y: auto; padding: .5rem .75rem;
+    right: .5rem; top: calc(100% - .5rem); padding: .5rem .75rem;
     background: var(--flaeche); color: var(--text); border: 1px solid var(--rand); border-radius: 8px;
     box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
   .tour-popup ol { margin: .3rem 0 0; padding-left: 1.4rem; }

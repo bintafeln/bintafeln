@@ -85,7 +85,7 @@ class Abschnitt(models.Model):
         BATTERIEN = "batterien", "Batterien"
         FENSTER = "fenster", "Fenster und Türen"
         HEIZUNG = "heizung", "Heizung"
-        SCHALTER = "schalter", "Monitore und Schalter"
+        SCHALTER = "schalter", "Kundenmonitore"
 
     class Art(models.TextChoices):
         UEBERSCHRIFT = "ueberschrift", "Überschrift"
@@ -141,7 +141,7 @@ class Geraet(models.Model):
 
     class Schalterseite(models.TextChoices):
         HEIZUNG = "heizung", "Heizung"
-        SCHALTER = "schalter", "Monitore und Schalter"
+        SCHALTER = "schalter", "Kundenmonitore"
 
     schalterseite = models.CharField(
         "Auch auf Seite", max_length=10, blank=True, choices=Schalterseite.choices,
@@ -152,7 +152,7 @@ class Geraet(models.Model):
     # ``Bildschirm`` aus einem Modul, z. B. "aufruf:3"
     bildschirm = models.CharField(
         "Vorschau", max_length=40, blank=True,
-        help_text="Nur auf „Monitore und Schalter“: Welcher Monitor neben dem Schalter als kleines "
+        help_text="Nur auf „Kundenmonitore“: Welcher Monitor neben dem Schalter als kleines "
         "Bild erscheint.",
     )  # fmt: skip
     # Gruppe auf der Seite (ADR 0220); ohne steht das Gerät unter „Weitere“

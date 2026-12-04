@@ -29,3 +29,22 @@ def test_stationen_beim_ueberfahren(angemeldet, admin, muster):
     expect(popup).to_contain_text("Birkenstraße 2")
     seite.mouse.move(0, 0)
     expect(popup).to_be_hidden()
+
+
+def test_ganze_tour_ohne_scrollen(angemeldet, admin, muster):
+    """Auch eine lange Tour steht vollständig im Feld – kein Scrollbalken darin."""
+    from apps.touren import ablauf
+    from apps.touren.models import Station, Tour
+
+    _module("touren")
+    t = Tour.objects.create(name="Langtour", fahrtage="Mo, Di, Mi, Do, Fr, Sa, So")
+    for nr in range(1, 21):
+        s = Station.objects.create(kennung=f"L-{nr}", name=f"Laden {nr}", strasse="Lindenweg",
+                                   hausnummer=str(nr), plz="12345", ort="Musterstadt")  # fmt: skip
+        ablauf.halt_anhaengen(t, s)
+    seite = oeffnen(angemeldet, admin, reverse("touren:heute"))
+    karte = seite.locator(".tour-karte", has_text="Langtour")
+    karte.locator("h2").hover()
+    popup = karte.locator(".tour-popup")
+    expect(popup).to_contain_text("Laden 20")
+    assert popup.evaluate("e => e.scrollHeight <= e.clientHeight + 1")

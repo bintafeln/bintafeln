@@ -394,7 +394,7 @@ def sollwert(g) -> None:
 
 
 def schalter(benutzer) -> list[Block]:
-    """Schalter für die Seite „Monitore und Schalter“ (ADR 0230) mit Rückmeldung. Hat ein Schalter
+    """Schalter für die Seite „Kundenmonitore“ (ADR 0230) mit Rückmeldung. Hat ein Schalter
     einen Monitor (``Geraet.bildschirm``), steht er als ``g.bildschirm_vorschau`` daran – oder als
     ``g.bildschirm_gesperrt``, wenn ``benutzer`` das Recht für die Vorschau nicht hat."""
     from apps.core import module

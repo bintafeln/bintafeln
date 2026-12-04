@@ -123,6 +123,6 @@ def test_rechte_und_menue(client, benutzer_mit_rolle, anmelden, recht_geben):
     recht_geben(rollen.AUSGABESTELLE, "gebaeude.sehen")
     assert client.get(SEITE).status_code == 200
     assert eintraege() == [
-        "Heizung, Fenster, Licht", "Heizung", "Fenster und Türen", "Monitore und Schalter",
+        "Heizung, Fenster, Licht", "Heizung", "Fenster und Türen", "Kundenmonitore",
         "Batterien",
     ]  # fmt: skip

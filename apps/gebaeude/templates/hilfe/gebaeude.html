@@ -37,8 +37,8 @@
 {% if "gebaeude.einrichten" in rechte %}<p>Auf die Seite kommen alle Heizungen, die „Auf der Seite zeigen“ haben. Einen
   Schalter holen Sie dazu, indem Sie in der Geräteliste in der Spalte <strong>„Auch auf Seite“</strong> „Heizung“
   wählen (nur bei der Art „Licht oder Schalter“). „Anordnen“ funktioniert wie bei den Batterien.</p>{% endif %}
-<h3>Monitore und Schalter</h3>
-<p>Unter <strong>Gebäude → Monitore und Schalter</strong> stehen Schalter wie die der Kundenmonitore als große
+<h3>Kundenmonitore</h3>
+<p>Unter <strong>Gebäude → Kundenmonitore</strong> stehen Schalter wie die der Kundenmonitore als große
   Kippschalter – mit derselben Rückmeldung wie auf der Seite „Heizung“. Neben einem Schalter kann der Monitor selbst als
   kleines Bild stehen: Er zeigt, was in diesem Moment auf dem echten Kundenmonitor zu sehen ist, und erneuert sich
   von selbst. Ist der Schalter aus, ist der kleine Monitor dunkel. „groß ansehen“ öffnet das Bild in einem eigenen
@@ -167,6 +167,10 @@
   <li><strong>Batterien:</strong> Sensoren, die Home Assistant mit der Geräteklasse „Batterie“ meldet, bekommen
     beim ersten Melden die Art „Batterie“. Bei Geräten, die schon in der Liste stehen, die Art einmal von Hand auf
     „Batterie“ stellen. Mit „Auf der Seite zeigen“ erscheinen sie unter Gebäude → Batterien.</li>
+  <li><strong>Gerät entfernen:</strong> Ein Gerät, das bintafeln nicht mehr braucht, zuerst in Home Assistant aus
+    der Liste <code>geraete</code> streichen, dann in der Geräteliste auf <strong>„Entfernen“</strong> klicken. Es
+    landet im Papierkorb, samt seinen Schaltaufträgen und Batteriewarnungen. Meldet Home Assistant es weiter,
+    erscheint es beim nächsten Melden wieder in der Liste.</li>
 </ol>
 <ul>
   <li><strong>Sicherheit:</strong> Geschaltet wird nur, was als schaltbar angehakt ist, und nur An, Aus, die
