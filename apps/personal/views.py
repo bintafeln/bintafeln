@@ -71,6 +71,20 @@ def person(request, pk):
     heute, jahr = timezone.localdate(), _jahr(request)
     vertraege = list(p.vertraege.all())
     abweichend = p.urlaubsjahre.filter(jahr=jahr).first()
+    erfasst = arbeitszeit.erfasst(p)
+    # Vertrag nur bei Festangestellten (oder wenn schon einer eingetragen ist); wer ohne Vertrag
+    # stempelt, sieht die Arbeitszeiten gleich hier statt auf einer eigenen Seite
+    mit_vertrag = bool(vertraege) or p.beschaeftigung == p.Beschaeftigung.FEST
+    zeiten = {}
+    if erfasst and not vertraege:
+        from apps.personal import views_arbeitszeit
+
+        zeiten = {
+            "zeiten_hier": True,
+            "vergessen": arbeitszeit.vergessen(p),
+            "blaettern_zusatz": f"&jahr={jahr}#arbeitszeiten",
+            **views_arbeitszeit._monatsdaten(p, views_arbeitszeit._monat(request)),
+        }
     return render(
         request,
         "personal/person.html",
@@ -82,7 +96,9 @@ def person(request, pk):
             "aktuell": berechnung.vertrag_am(vertraege, heute),
             "urlaub": berechnung.urlaub(p, jahr, heute),
             "konto": berechnung.stundenkonto(p, jahr, heute),
-            "erfasst": arbeitszeit.erfasst(p),
+            "erfasst": erfasst,
+            "mit_vertrag": mit_vertrag,
+            **zeiten,
             "zeiterfassung_wahl": p.Zeiterfassung.choices,
             "zeit_gehen_wahl": p.ZeitGehen.choices,
             "abwesenheiten": [
