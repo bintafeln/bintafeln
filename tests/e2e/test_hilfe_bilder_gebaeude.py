@@ -184,17 +184,26 @@ def test_hilfe_bild_gebaeude_heizung(angemeldet, admin, muster):
     seite = oeffnen(angemeldet, admin, reverse("gebaeude:heizung"))
     seite.get_by_role("button", name="Menü einfahren").click()
     expect(seite.locator(".heizkoerper")).to_have_count(3)
-    # Temperatur eintippen und stellen
-    seite.get_by_label("Temperatur für Heizkörper Tür").fill("21.5")
-    seite.get_by_role("button", name="Heizkörper Tür auf diese Temperatur stellen").click()
+    # Kein Knopf „Stellen“: die getippte Temperatur gilt nach dem Verlassen des Feldes
+    expect(seite.get_by_role("button", name=re.compile("stellen"))).to_have_count(0)
+    feld = seite.get_by_label("Gewünschte Temperatur für Heizkörper Tür")
+    feld.fill("21.5")
+    with seite.expect_navigation():
+        feld.blur()
     expect(seite.locator(".heizkoerper").nth(1)).to_contain_text("Heizkörper Tür auf 21,5 °C")
     expect(seite.locator(".meldungen")).to_have_count(0)  # keine Zeile oben, nichts springt
     # der neue Wert steht gleich da – rot, bis Home Assistant ihn bestätigt
-    expect(seite.get_by_label("Temperatur für Heizkörper Tür")).to_have_value("21.5")
-    expect(seite.get_by_label("Temperatur für Heizkörper Tür")).to_have_class(
-        re.compile("heiz-grad--offen")
-    )
-    expect(seite.locator(".heiz-soll--offen")).to_contain_text("21,5 °C")
+    feld = seite.get_by_label("Gewünschte Temperatur für Heizkörper Tür")
+    expect(feld).to_have_value("21.5")
+    expect(feld).to_have_class(re.compile("heiz-grad--offen"))
+    # Enter im Feld stellt ebenfalls (nicht „−“, der erste sichtbare Knopf)
+    feld.fill("22")
+    with seite.expect_navigation():
+        feld.press("Enter")
+    expect(seite.get_by_label("Gewünschte Temperatur für Heizkörper Tür")).to_have_value("22.0")
+    # „Ausschalten“ steht in derselben Zeile wie die Vorgaben
+    vorgaben = seite.locator(".heizkoerper").nth(1).locator(".heiz-vorgaben")
+    expect(vorgaben.get_by_role("button", name="Heizkörper Tür ausschalten")).to_be_visible()
     # Komfortschaltung umlegen: Rückmeldung „wartet“
     seite.get_by_role("switch", name="Komfortschaltung").click()
     expect(seite.locator(".schalter-karte")).to_contain_text("wartet auf Home Assistant")

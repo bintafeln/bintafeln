@@ -143,11 +143,11 @@ def test_rechte(benutzer_mit_rolle, anmelden, recht_geben, geraete):
     assert c.get(SEITE).status_code == 403
     recht_geben(rollen.BUERO, "gebaeude.sehen")
     html = c.get(SEITE).content.decode()
-    assert "Heizkörper Raum A" in html and "Stellen</button>" not in html
+    assert "Heizkörper Raum A" in html and "heiz-stellen" not in html
     assert c.post(reverse("gebaeude:schalten", args=[heiz.pk]),
                   {"aktion": "setzen", "grad": "20"}).status_code == 403  # fmt: skip
     recht_geben(rollen.BUERO, "gebaeude.schalten")
-    assert "Stellen</button>" in c.get(SEITE).content.decode()
+    assert "heiz-stellen" in c.get(SEITE).content.decode()
 
 
 def test_anordnen_und_htmx(admin_client, geraete):

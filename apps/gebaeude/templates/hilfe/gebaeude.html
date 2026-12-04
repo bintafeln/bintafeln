@@ -13,17 +13,19 @@
   <li><strong>Stromverbrauch</strong> und weitere Werte: die Zahl, wie Home Assistant sie meldet.</li>
 </ul>
 {% load handbuch %}{% if "gebaeude.sehen" in rechte %}<h3>Heizung</h3>
-<p>Unter <strong>Gebäude → Heizung</strong> hat jeder Heizkörper eine eigene Karte: groß die Temperatur im Raum,
-  rechts daneben die gewünschte Temperatur, darunter eine Skala von 5 bis 30 °C mit beiden Werten. Ein oranger
+<p>Unter <strong>Gebäude → Heizung</strong> hat jeder Heizkörper eine eigene Karte: oben neben dem Namen die
+  Temperatur im Raum, darunter eine Skala von 5 bis 30 °C mit Raum- und Wunschtemperatur und das Feld mit der
+  gewünschten Temperatur (rot, bis Home Assistant sie bestätigt hat, dann grün). Ein oranger
   Streifen oben heißt „an“, ein blauer „aus“. Die Seite erneuert sich alle 30 Sekunden – nur nicht, solange man gerade
   eine Temperatur eintippt.</p>
 {% if "gebaeude.schalten" in rechte %}<ul>
-  <li><strong>Temperatur eingeben:</strong> ins Feld tippen (halbe Grade, z. B. 20,5) und „Stellen“ drücken.</li>
+  <li><strong>Temperatur eingeben:</strong> ins Feld tippen (halbe Grade, z. B. 20,5) – sie gilt, sobald man das
+    Feld verlässt oder Enter drückt. Einen eigenen Knopf dafür gibt es nicht.</li>
   <li><strong>− und +:</strong> je Klick ein halbes Grad kälter oder wärmer.</li>
   <li><strong>Vorgaben:</strong> Knöpfe wie „Nacht 16°“ oder „Normal 20°“ stellen mit einem Tipp. Welche es gibt,
     legt der Admin unter <strong>Gebäude → Einstellungen → Home Assistant und Geräte</strong> im Abschnitt
     „Heizung“ fest (je Vorgabe Name und Temperatur, getrennt mit Semikolon, höchstens acht).</li>
-  <li><strong>Ein- und Ausschalten</strong> unten rechts auf der Karte.</li>
+  <li><strong>Ein- und Ausschalten</strong> direkt neben den Vorgaben.</li>
 </ul>{% endif %}
 <p><strong>Schalter wie die Komfortschaltung</strong> stehen als Kippschalter mit auf der Seite: grün und rechts = an,
   grau und links = aus. Darunter steht nach dem Umlegen, was gerade passiert: „wartet auf Home Assistant“, „wird
