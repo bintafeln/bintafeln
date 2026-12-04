@@ -12,17 +12,17 @@
 </section>
 <section class="karte" id="warengruppen">
   <h2>Warengruppen</h2>
-  <p class="hinweis">Die Zeilen des Lieferscheins, in dieser Reihenfolge (kleinste Zahl zuerst). „kg je Kiste“ ist für die Statistik (leer = der allgemeine Wert oben). Nicht mehr gebrauchte Warengruppen ausschalten; in schon ausgefüllten Lieferscheinen bleiben sie stehen.</p>
+  <p class="hinweis">Die Zeilen des Lieferscheins, in dieser Reihenfolge (mit ↑/↓ oder am Griff ⠿ verschieben). „kg je Kiste“ ist für die Statistik (leer = der allgemeine Wert oben). Nicht mehr gebrauchte Warengruppen ausschalten; in schon ausgefüllten Lieferscheinen bleiben sie stehen.</p>
   <form method="post" action="#warengruppen">
     {% csrf_token %}<input type="hidden" name="warengruppen" value="1">
     {{ gruppen.management_form }}
     {% if gruppen.non_form_errors %}<p class="fehler">{{ gruppen.non_form_errors|join:" " }}</p>{% endif %}
     <div class="tabelle-rahmen"><table class="tabelle" id="warengruppen-tabelle">
-      <thead><tr><th>Name</th><th>Reihenfolge</th><th>kg je Kiste</th><th>Aktiv</th></tr></thead>
-      <tbody>{% for f in gruppen %}
+      <thead><tr><th>Name</th><th class="reihenfolge-spalte">Reihenfolge</th><th>kg je Kiste</th><th>Aktiv</th></tr></thead>
+      <tbody data-reihenfolge>{% for f in gruppen %}
         <tr>{{ f.id }}
           <td data-titel="Name">{{ f.name }}{% if f.name.errors %}<small class="fehler">{{ f.name.errors|join:" " }}</small>{% endif %}</td>
-          <td data-titel="Reihenfolge">{{ f.reihenfolge }}</td>
+          <td data-titel="Reihenfolge" class="reihenfolge-spalte">{{ f.reihenfolge }}</td>
           <td data-titel="kg je Kiste">{{ f.kiste_kg }}{% if f.kiste_kg.errors %}<small class="fehler">{{ f.kiste_kg.errors|join:" " }}</small>{% endif %}</td>
           <td data-titel="Aktiv">{{ f.aktiv }}</td></tr>
       {% endfor %}</tbody>
@@ -33,17 +33,17 @@
 </section>
 <section class="karte" id="umstaende">
   <h2>Station ohne Lieferschein: Was war?</h2>
-  <p class="hinweis">Hakt die Mannschaft eine Station ohne Lieferschein ab, wählt sie aus dieser Liste, was dort war (kleinste Zahl zuerst). Bei „Anmerkung nötig“ muss sie kurz dazuschreiben, was war. Nicht mehr gebrauchte Einträge ausschalten; schon Eingetragenes bleibt stehen. Sind alle ausgeschaltet, wird ohne Auswahl abgehakt.</p>
+  <p class="hinweis">Hakt die Mannschaft eine Station ohne Lieferschein ab, wählt sie aus dieser Liste, was dort war (Reihenfolge mit ↑/↓ oder am Griff ⠿). Bei „Anmerkung nötig“ muss sie kurz dazuschreiben, was war. Nicht mehr gebrauchte Einträge ausschalten; schon Eingetragenes bleibt stehen. Sind alle ausgeschaltet, wird ohne Auswahl abgehakt.</p>
   <form method="post" action="#umstaende">
     {% csrf_token %}<input type="hidden" name="umstaende" value="1">
     {{ umstaende.management_form }}
     {% if umstaende.non_form_errors %}<p class="fehler">{{ umstaende.non_form_errors|join:" " }}</p>{% endif %}
     <div class="tabelle-rahmen"><table class="tabelle" id="umstaende-tabelle">
-      <thead><tr><th>Name</th><th>Reihenfolge</th><th>Anmerkung nötig</th><th>Aktiv</th></tr></thead>
-      <tbody>{% for f in umstaende %}
+      <thead><tr><th>Name</th><th class="reihenfolge-spalte">Reihenfolge</th><th>Anmerkung nötig</th><th>Aktiv</th></tr></thead>
+      <tbody data-reihenfolge>{% for f in umstaende %}
         <tr>{{ f.id }}
           <td data-titel="Name">{{ f.name }}{% if f.name.errors %}<small class="fehler">{{ f.name.errors|join:" " }}</small>{% endif %}</td>
-          <td data-titel="Reihenfolge">{{ f.reihenfolge }}</td>
+          <td data-titel="Reihenfolge" class="reihenfolge-spalte">{{ f.reihenfolge }}</td>
           <td data-titel="Anmerkung nötig">{{ f.anmerkung_pflicht }}</td>
           <td data-titel="Aktiv">{{ f.aktiv }}</td></tr>
       {% endfor %}</tbody>
@@ -75,17 +75,17 @@
 </section>
 <section class="karte" id="kurztexte">
   <h2>Nachrichten an die Mannschaft: fertige Texte</h2>
-  <p class="hinweis">Unter „Touren heute“ schicken Sie der Mannschaft einer Tour eine Nachricht. Diese Texte stehen dort zum Antippen bereit (kleinste Zahl zuerst), z. B. „Bitte im Büro anrufen“. Nicht mehr gebrauchte ausschalten.</p>
+  <p class="hinweis">Unter „Touren heute“ schicken Sie der Mannschaft einer Tour eine Nachricht. Diese Texte stehen dort zum Antippen bereit (Reihenfolge mit ↑/↓ oder am Griff ⠿), z. B. „Bitte im Büro anrufen“. Nicht mehr gebrauchte ausschalten.</p>
   <form method="post" action="#kurztexte">
     {% csrf_token %}<input type="hidden" name="kurztexte" value="1">
     {{ kurztexte.management_form }}
     {% if kurztexte.non_form_errors %}<p class="fehler">{{ kurztexte.non_form_errors|join:" " }}</p>{% endif %}
     <div class="tabelle-rahmen"><table class="tabelle" id="kurztexte-tabelle">
-      <thead><tr><th>Text</th><th>Reihenfolge</th><th>Aktiv</th></tr></thead>
-      <tbody>{% for f in kurztexte %}
+      <thead><tr><th>Text</th><th class="reihenfolge-spalte">Reihenfolge</th><th>Aktiv</th></tr></thead>
+      <tbody data-reihenfolge>{% for f in kurztexte %}
         <tr>{{ f.id }}
           <td data-titel="Text">{{ f.text }}{% if f.text.errors %}<small class="fehler">{{ f.text.errors|join:" " }}</small>{% endif %}</td>
-          <td data-titel="Reihenfolge">{{ f.reihenfolge }}</td>
+          <td data-titel="Reihenfolge" class="reihenfolge-spalte">{{ f.reihenfolge }}</td>
           <td data-titel="Aktiv">{{ f.aktiv }}</td></tr>
       {% endfor %}</tbody>
     </table></div>
