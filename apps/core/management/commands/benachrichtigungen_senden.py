@@ -20,6 +20,10 @@ class Command(BaseCommand):
         gruesse = geburtstagsmail.faellige_senden()
         if gruesse:
             self.stdout.write(f"{gruesse} vorgemerkte Glückwunsch-Mail(s) verschickt.")
+        # Arbeitszeit: nach der Ruhezeit automatisch „Gehen“ stempeln (ADR 0231)
+        from apps.personal import automatisch
+
+        automatisch.ruhe_beenden()
         anzahl = benachrichtigung.senden()
         if anzahl:
             self.stdout.write(f"{anzahl} Mail(s) mit gesammelten Benachrichtigungen verschickt.")

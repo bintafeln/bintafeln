@@ -204,3 +204,38 @@ class ArbeitszeitEinstellungenForm(forms.ModelForm):
                 b.zeiterfassung = neu
                 b.save(update_fields=["zeiterfassung"])  # einzeln: steht im Änderungsprotokoll
         return einstellungen
+
+
+class ArbeitsorteForm(forms.ModelForm):
+    """Adressen der Arbeitsorte für das automatische „Kommen“ und die Ruhezeit (ADR 0231).
+    Nur mit dem Recht ``einstellungen.arbeitsorte``."""
+
+    class Meta:
+        model = ArbeitszeitEinstellungen
+        fields = ["arbeitsort_1", "arbeitsort_2", "arbeitsort_3", "ruhe_minuten"]
+        help_texts = {
+            "arbeitsort_1": "Internet-Adresse (IP), unter der die Tafel nach außen erscheint, "
+            "z. B. 203.0.113.7 – oder ein ganzes Netz wie 198.51.100.0/24. Leer = nicht genutzt.",
+        }
+
+    def _ort(self, feld):
+        from apps.personal.automatisch import netz
+
+        wert = self.cleaned_data.get(feld, "").strip()
+        if not wert:
+            return ""
+        try:
+            return str(netz(wert)).removesuffix("/32").removesuffix("/128")
+        except ValueError:
+            raise ValidationError(
+                "Keine gültige Adresse. Beispiele: 203.0.113.7, 198.51.100.0/24 oder 2001:db8::/48."
+            ) from None
+
+    def clean_arbeitsort_1(self):
+        return self._ort("arbeitsort_1")
+
+    def clean_arbeitsort_2(self):
+        return self._ort("arbeitsort_2")
+
+    def clean_arbeitsort_3(self):
+        return self._ort("arbeitsort_3")

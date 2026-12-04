@@ -183,6 +183,11 @@ class Zeitbuchung(models.Model):
     )
     bemerkung = models.CharField("Anmerkung", max_length=200, blank=True)
     korrigiert_von = models.CharField("Korrigiert von", max_length=150, blank=True)
+    # Automatische Erfassung (ADR 0231): beim ersten Seitenaufruf am Arbeitsort begonnen bzw.
+    # nach der Ruhezeit zur Zeit der letzten Aktivität beendet. Die Adresse wird nie gespeichert.
+    automatisch = models.BooleanField("Kommen automatisch", default=False)
+    ende_automatisch = models.BooleanField("Gehen automatisch", default=False)
+    zuletzt_aktiv = models.DateTimeField("Zuletzt aktiv am Arbeitsort", null=True, blank=True)
 
     class Meta:
         verbose_name = "Zeitbuchung"
@@ -239,6 +244,18 @@ class ArbeitszeitEinstellungen(models.Model):
         default=14,
         validators=[MinValueValidator(1), MaxValueValidator(24)],
     )
+    # Automatisches Kommen am Arbeitsort (ADR 0231): Adressen oder Netze, von denen aus ein
+    # Seitenaufruf als „bei der Arbeit“ gilt. Ändern nur mit dem Recht einstellungen.arbeitsorte.
+    arbeitsort_1 = models.CharField("Adresse des Arbeitsorts 1", max_length=49, blank=True)
+    arbeitsort_2 = models.CharField("Adresse des Arbeitsorts 2", max_length=49, blank=True)
+    arbeitsort_3 = models.CharField("Adresse des Arbeitsorts 3", max_length=49, blank=True)
+    ruhe_minuten = models.PositiveSmallIntegerField(
+        "Ruhezeit in Minuten",
+        default=60,
+        validators=[MinValueValidator(5), MaxValueValidator(600)],
+        help_text="Für Personen mit „Gehen nach Ruhezeit“: Wer so lange keine Seite mehr am "
+        "Arbeitsort aufgerufen hat, wird zur Zeit des letzten Aufrufs ausgestempelt.",
+    )
 
     class Meta:
         verbose_name = "Einstellungen Arbeitszeit"
@@ -255,6 +272,10 @@ class ArbeitszeitEinstellungen(models.Model):
     def laden(cls) -> "ArbeitszeitEinstellungen":
         einstellungen, _ = cls.objects.get_or_create(pk=cls.EINZIGE_ID)
         return einstellungen
+
+    @property
+    def arbeitsorte(self) -> list[str]:
+        return [a for a in (self.arbeitsort_1, self.arbeitsort_2, self.arbeitsort_3) if a]
 
 
 auditlog.register(Zeitbuchung)

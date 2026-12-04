@@ -117,6 +117,15 @@
     <noscript><button type="submit" class="knopf knopf-zweitrangig">Speichern</button></noscript>
     <span class="hinweis">Derzeit: {% if erfasst %}<strong>stempelt</strong>{% else %}<strong>stempelt nicht</strong>{% endif %}.</span>
   </form>
+  {% if erfasst %}
+  <form method="post" action="{% url 'personal:zeit_gehen' p.pk %}" class="filter-kompakt" data-sofort>
+    {% csrf_token %}
+    <div class="feld"><label for="zeit-gehen">Am Arbeitsort automatisch eingestempelt – und dann</label>
+      <select name="zeit_gehen" id="zeit-gehen">{% for wert, text in zeit_gehen_wahl %}<option value="{{ wert }}"{% if wert == p.zeit_gehen %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+    <noscript><button type="submit" class="knopf knopf-zweitrangig">Speichern</button></noscript>
+    <span class="hinweis">Ruhezeit und Arbeitsorte unter „Verein → Einstellungen → Arbeitszeiterfassung“.</span>
+  </form>
+  {% endif %}
   {% if konto.ohne_erfassung %}<p class="hinweis">Für diese Person wird <strong>kein Stundenkonto geführt</strong>, weil ihre
     Arbeitszeit nicht erfasst wird – ohne gestempelte Zeiten liefe das Konto nur ins Minus.</p>
   {% elif not konto.gefuehrt %}<p class="hinweis">Für diese Person wird <strong>kein Stundenkonto geführt</strong>. Einschalten

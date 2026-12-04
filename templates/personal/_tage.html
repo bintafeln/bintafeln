@@ -11,7 +11,7 @@
     <tr>
       <td data-titel="Tag">{{ t.datum|date:"D d.m." }}</td>
       <td data-titel="Kommen – Gehen">{% for b in t.buchungen %}
-        {% if korrigieren %}<a href="{% url 'personal:zeit' p.pk b.pk %}">{% endif %}{{ b.beginn|time:"H:i" }} – {% if b.ende %}{{ b.ende|time:"H:i" }}{% else %}<span class="marke-warnung">offen</span>{% endif %}{% if korrigieren %}</a>{% endif %}{% if b.korrigiert_von %} <small class="hilfe" title="{{ b.bemerkung }}">korrigiert von {{ b.korrigiert_von }}</small>{% endif %}{% if not forloop.last %}<br>{% endif %}
+        {% if korrigieren %}<a href="{% url 'personal:zeit' p.pk b.pk %}">{% endif %}{{ b.beginn|time:"H:i" }} – {% if b.ende %}{{ b.ende|time:"H:i" }}{% else %}<span class="marke-warnung">offen</span>{% endif %}{% if korrigieren %}</a>{% endif %}{% if b.automatisch or b.ende_automatisch %} <small class="hilfe" title="{% if b.automatisch %}Kommen automatisch am Arbeitsort{% endif %}{% if b.automatisch and b.ende_automatisch %}, {% endif %}{% if b.ende_automatisch %}Gehen automatisch nach der Ruhezeit{% endif %}">automatisch</small>{% endif %}{% if b.korrigiert_von %} <small class="hilfe" title="{{ b.bemerkung }}">korrigiert von {{ b.korrigiert_von }}</small>{% endif %}{% if not forloop.last %}<br>{% endif %}
       {% endfor %}</td>
       <td data-titel="Anwesend">{{ t.gearbeitet|floatformat:2 }} h</td>
       <td data-titel="Pause">{{ t.pause_gestempelt|floatformat:2 }} h{% if t.pause_abzug %} + {{ t.pause_abzug|floatformat:2 }} h abgezogen{% endif %}</td>
