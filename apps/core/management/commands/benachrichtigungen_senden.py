@@ -24,6 +24,13 @@ class Command(BaseCommand):
         from apps.personal import automatisch
 
         automatisch.ruhe_beenden()
+        # Was die eingeschalteten Module regelmäßig erledigen (z. B. gestrichene Touren melden)
+        from apps.core import module
+
+        an = module.eingeschaltet()
+        for m in module.alle():
+            if m.regelmaessig and m.kennung in an:
+                m.regelmaessig()
         anzahl = benachrichtigung.senden()
         if anzahl:
             self.stdout.write(f"{anzahl} Mail(s) mit gesammelten Benachrichtigungen verschickt.")

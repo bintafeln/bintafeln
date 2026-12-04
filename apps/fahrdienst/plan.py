@@ -22,6 +22,7 @@ from apps.fahrdienst.models import (
     Ersatz,
     FahrdienstEinstellungen,
     Springer,
+    Streichung,
     Tour,
     platz_name,
 )
@@ -29,6 +30,8 @@ from apps.konten import rollen
 
 # LEER: freier Gästeplatz über der Mindestbesetzung; UNBESETZT: Pflichtplatz ohne Person
 OK, ERSETZT, OFFEN, LEER, UNBESETZT = "ok", "ersetzt", "offen", "leer", "unbesetzt"
+# GESTRICHEN: die ganze Tour fährt an dem Tag nicht (ADR 0234) – niemand fehlt, keiner sucht Ersatz
+GESTRICHEN = "gestrichen"
 
 
 @dataclass
@@ -39,6 +42,7 @@ class Platz:
     stamm: Adresse | None = None  # Person der festen Besetzung
     ersatz: Ersatz | None = None
     ausfall: Ausfall | None = None  # der Person, die den Platz an dem Tag hat
+    streichung: Streichung | None = None  # die ganze Tour fährt an dem Tag nicht
 
     @property
     def wer(self) -> Adresse | None:
@@ -51,6 +55,8 @@ class Platz:
 
     @property
     def status(self) -> str:
+        if self.streichung:
+            return GESTRICHEN
         if self.gast:
             return ERSETZT
         if self.wer is None:
@@ -118,6 +124,8 @@ def tage(tage_liste: list[dt.date]) -> list[tuple[dt.date, list[tuple[Tour, list
     eingetragen = Ersatz.objects.filter(datum__range=(von, bis)).select_related("person")
     ersatz = {(x.datum, x.tour_id, x.platz): x for x in eingetragen}
     ausfaelle = list(Ausfall.objects.filter(von__lte=bis, bis__gte=von))
+    gestrichen = {(s.tour_id, s.datum): s
+                  for s in Streichung.objects.filter(datum__range=(von, bis))}  # fmt: skip
     ergebnis = []
     for datum in tage_liste:
         zeile = []
@@ -125,7 +133,8 @@ def tage(tage_liste: list[dt.date]) -> list[tuple[dt.date, list[tuple[Tour, list
             plaetze = []
             for nr in range(1, (tour.plaetze if tour.faehrt_am(datum) else 0) + 1):
                 p = Platz(datum, tour, nr, stamm=besetzung.get((tour.pk, kuerzel(datum), nr)),
-                          ersatz=ersatz.get((datum, tour.pk, nr)))  # fmt: skip
+                          ersatz=ersatz.get((datum, tour.pk, nr)),
+                          streichung=gestrichen.get((tour.pk, datum)))  # fmt: skip
                 if p.wer is not None:
                     p.ausfall = _ausfall(ausfaelle, p.wer.pk, datum, p.ersatz)
                 plaetze.append(p)
@@ -143,9 +152,9 @@ def platz(datum: dt.date, tour: Tour, nr: int) -> Platz:
 
 def eingesetzt(datum: dt.date) -> set[int]:
     """Benutzer, die an dem Tag schon einen Platz haben (fest oder als Ersatz; nicht, wer
-    ausfällt)."""
+    ausfällt, und nicht auf einer gestrichenen Tour – die haben frei)."""
     return {p.wer.pk for _, zeile in tage([datum]) for _, plaetze in zeile for p in plaetze
-            if p.wer is not None and not p.ausfall}  # fmt: skip
+            if p.wer is not None and not p.ausfall and not p.streichung}  # fmt: skip
 
 
 def verfuegbar(datum: dt.date, nur_fahrer: bool = False) -> tuple[list, list]:
@@ -356,10 +365,11 @@ def _gesund_benachrichtigen(a: Ausfall, adresse: str) -> None:
 
 
 def fristen_anwenden(heute: dt.date | None = None) -> int:
-    """Alte Ausfälle und Ersatz-Einträge löschen (Datensparsamkeit)."""
+    """Alte Ausfälle, Ersatz-Einträge und gestrichene Touren löschen (Datensparsamkeit)."""
     heute = heute or timezone.localdate()
     monate = FahrdienstEinstellungen.laden().aufbewahren_monate
     jahr, monat = divmod(heute.year * 12 + heute.month - 1 - monate, 12)
     grenze = dt.date(jahr, monat + 1, 1)
     weg = Ausfall.objects.filter(bis__lt=grenze).delete()[0]
+    weg += Streichung.objects.filter(datum__lt=grenze).delete()[0]
     return weg + Ersatz.objects.filter(datum__lt=grenze).delete()[0]

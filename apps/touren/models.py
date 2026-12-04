@@ -612,6 +612,36 @@ class Halt(models.Model):
         return f"{self.tour}: {self.station}"
 
 
+class SchliessTour(models.Model):
+    """Was eine Schließzeit einer Ausgabestelle für eine Tour bedeutet, die dort hält (ADR 0234):
+    die ganze Tour fällt aus, nur der Halt an der Ausgabestelle entfällt, oder sie fährt bewusst
+    normal. Ohne Eintrag ist noch nichts entschieden – die Tour fährt wie immer.
+    Regeln nur in ``apps/touren/schliessung.py``."""
+
+    class Art(models.TextChoices):
+        GANZ = "ganz", "Tour fällt aus"
+        HALT = "halt", "Nur der Halt an der Ausgabestelle entfällt"
+        FAEHRT = "faehrt", "Fährt normal"
+
+    schliesszeit = models.ForeignKey("ausgabe.Schliesszeit", on_delete=models.CASCADE,
+                                     related_name="touren")  # fmt: skip
+    tour = models.ForeignKey("Tour", on_delete=models.CASCADE, related_name="schliessungen")
+    art = models.CharField("Was passiert", max_length=6, choices=Art.choices, default=Art.GANZ)
+    # Push an die Mannschaft (nur, was nicht schon der Fahrerplan meldet)
+    gemeldet_am = models.DateTimeField(null=True, blank=True)
+    erinnert_bis = models.DateField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Tour bei Schließzeit"
+        verbose_name_plural = "Touren bei Schließzeiten"
+        constraints = [
+            models.UniqueConstraint(fields=["schliesszeit", "tour"], name="schliesstour_eindeutig")
+        ]
+
+    def __str__(self):
+        return f"{self.tour}: {self.get_art_display()} ({self.schliesszeit})"
+
+
 # Text der Lieferschein-Mail an die Station, wie ihn die Märkte kennen (ADR 0149, Nachtrag)
 MAIL_TEXT = (
     "Guten Tag!\n\nHiermit erhalten Sie den Digitalen Lieferschein der {tafel} für folgenden "
@@ -845,6 +875,7 @@ class Position(models.Model):
 
 
 auditlog.register(Tour, m2m_fields={"personen"})
+auditlog.register(SchliessTour, exclude_fields=["gemeldet_am", "erinnert_bis"])
 auditlog.register(Halt)
 auditlog.register(TourenEinstellungen, exclude_fields=["karten_schluessel_verschluesselt"])
 auditlog.register(Warengruppe)
