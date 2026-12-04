@@ -18,12 +18,16 @@
   {% if versaende %}
   <div class="tabelle-rahmen">
   <table class="tabelle">
-    <thead><tr><th>Am</th><th>Art</th><th>Betreff</th><th>Empfänger</th><th class="zahl">Anzahl</th><th>Von</th></tr></thead>
+    <thead><tr><th>Am</th><th>Art</th><th>Betreff</th><th>Empfänger</th><th class="zahl">Anzahl</th><th>Von</th><th>Ansehen</th></tr></thead>
     <tbody>
     {% for v in versaende %}
       <tr><td data-titel="Am">{{ v.am|date:"d.m.Y H:i" }}</td><td data-titel="Art">{{ v.get_art_display }}</td>
         <td data-titel="Betreff">{{ v.betreff }}</td><td data-titel="Empfänger">{{ v.auswahl }}</td>
-        <td data-titel="Anzahl" class="zahl">{{ v.anzahl }}</td><td data-titel="Von">{{ v.von }}</td></tr>
+        <td data-titel="Anzahl" class="zahl">{{ v.anzahl }}</td><td data-titel="Von">{{ v.von }}</td>
+        <td data-titel="Ansehen">{% if v.text %}<a href="{% url 'serienbriefe:versand_beispiel' v.pk %}" target="_blank" title="Der verschickte Brief mit einem erfundenen Empfänger">Beispiel</a>{% endif %}
+          {% if v.datei %} · <a href="{% url 'serienbriefe:versand_briefe' v.pk %}" target="_blank" title="Alle Briefe, wie sie gedruckt wurden">alle Briefe</a>{% endif %}
+          {% if v.art == "email" and v.text and "system.mails" in rechte %} · <a href="{% url 'core:mails' %}?art=serienbrief" title="Die einzelnen Mails im Archiv „Gesendete Mails“">alle Mails</a>{% endif %}
+          {% if not v.text %}–{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>

@@ -54,6 +54,9 @@ def start(request):
     module.fristen_anwenden()
     papierkorb.fristen_anwenden()
     mail.fristen_anwenden()
+    from apps.serienbriefe import versand as serienbrief_versand
+
+    serienbrief_versand.fristen_anwenden()
     from apps.konten import anmeldeprotokoll
 
     anmeldeprotokoll.fristen_anwenden()
