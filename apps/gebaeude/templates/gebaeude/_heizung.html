@@ -18,7 +18,7 @@
         <span class="heiz-marke">{% if g.unbekannt %}nicht erreichbar{% elif g.zustand == 'off' %}aus{% else %}an{% endif %}</span></div>
       <span class="heiz-ist" title="Temperatur im Raum">{% if g.werte.ist %}{{ g.werte.ist|floatformat:1 }}<small> °C</small>{% else %}–{% endif %}</span>
     </div>
-    {% if not g.darf_schalten %}<p class="heiz-soll{% if g.soll_stand %} heiz-soll--{{ g.soll_stand }}{% endif %}"{% if g.soll_stand == "offen" %} title="Noch nicht von Home Assistant bestätigt"{% elif g.soll_stand %} title="Von Home Assistant bestätigt"{% endif %}>gewünscht <strong>{% if g.soll %}{{ g.soll|floatformat:1 }} °C{% else %}–{% endif %}</strong></p>{% endif %}
+    <p class="heiz-soll{% if g.soll_stand %} heiz-soll--{{ g.soll_stand }}{% endif %}"{% if g.soll_stand == "offen" %} title="Noch nicht von Home Assistant bestätigt"{% elif g.soll_stand %} title="Von Home Assistant bestätigt"{% endif %}>gewünscht <strong>{% if g.soll %}{{ g.soll|floatformat:1 }} °C{% else %}–{% endif %}</strong></p>
     <div class="heiz-skala" role="img" aria-label="{% if g.werte.ist %}im Raum {{ g.werte.ist|floatformat:1 }} °C{% endif %}{% if g.soll %}, gewünscht {{ g.soll|floatformat:1 }} °C{% if g.soll_stand == "offen" %} (noch nicht bestätigt){% endif %}{% endif %}">
       {% if g.ist_prozent is not None %}<span class="heiz-skala-ist" style="width: {{ g.ist_prozent }}%"></span>{% endif %}
       {% if g.soll_prozent is not None %}<span class="heiz-skala-soll" style="left: {{ g.soll_prozent }}%"></span>{% endif %}
