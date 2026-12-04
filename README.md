@@ -478,7 +478,7 @@ bearbeitet nur ein Admin. Rollen, die man nicht vergeben darf, bleiben beim Bear
   Sicherheitsupdate, Tickets) sofort, stündlich/täglich/wöchentlich gesammelt oder nie, dazu
   Uhrzeit und Wochentag. Vor dem Versand fällt Erledigtes weg; der App-Container verschickt
   gesammelte Mails alle fünf Minuten (`benachrichtigungen_senden` in `docker/entrypoint.sh`).
-- **Wer bekommt welche Mail** (ADR 0125): „Einstellungen → Systemsteuerung → Mail-Empfänger“ zeigt jede
+- **Wer bekommt welche Mail** (ADR 0125): „Post → Einstellungen → Mail-Empfänger“ zeigt jede
   Mail des Programms mit Anlass und Empfängern. Bei Mails an eine Gruppe (Korrekturwunsch,
   Sicherheitsupdate, neuer Antrag, Ausfall im Fahrdienst) wählt die Tafel dort die Personen aus;
   ohne Auswahl gilt die Vorgabe (alle mit dem passenden Recht, beim neuen Antrag niemand).
@@ -570,7 +570,7 @@ nimmt Meldungen mit `BINTAFELN_VERZEICHNIS_EMPFANG=true` an und zeigt sie unter
 
 ## E-Mail
 
-Unter „Einstellungen → Systemsteuerung → E-Mail“ trägt ein Admin den Mailserver der Tafel ein: Server, Port,
+Unter „Post → Einstellungen → E-Mail“ trägt ein Admin den Mailserver der Tafel ein: Server, Port,
 Verschlüsselung, Benutzer, Passwort und Absender. Die Angaben gibt es beim Mail-Anbieter unter
 dem Stichwort „SMTP“ – gemeint ist der Server zum **Senden** (z. B. `smtp.strato.de`, nicht
 `imap.…`). Nach dem Speichern im Bereich **„Testen“**:

@@ -34,8 +34,8 @@ HAEUFIGKEITEN = [
 
 @dataclass(frozen=True)
 class Empfaengerwahl:
-    """Mail an eine Gruppe: Wer sie bekommt, stellt die Tafel zentral unter „Einstellungen →
-    Systemsteuerung → Mail-Empfänger“ ein (ADR 0125). ``berechtigte()`` liefert die Konten, die
+    """Mail an eine Gruppe: Wer sie bekommt, stellt die Tafel zentral unter „Post →
+    Einstellungen → Mail-Empfänger“ ein (ADR 0125). ``berechtigte()`` liefert die Konten, die
     zur Wahl stehen; ``leer`` sagt, wer die Mail ohne Auswahl bekommt. Ohne ``lesen``/``speichern``
     liegt die Auswahl in ``MailEmpfaenger``; bestehende Felder (Anträge, Fahrdienst) geben beide
     an."""

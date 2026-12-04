@@ -94,7 +94,7 @@ Nach der Installation öffnet man die genannte Adresse im Browser. Die Einrichtu
 1. **Name der Tafel und erstes Admin-Konto** eintragen.
 2. **Zwei-Faktor-Anmeldung** einrichten: bintafeln zeigt einen QR-Code, den man mit einer Authenticator-App auf dem Handy einliest. Die Notfallcodes ausdrucken und sicher aufbewahren – sie helfen, wenn das Handy verloren geht.
 3. **Tafel und Module**: Einstellungen → Systemsteuerung → Tafel und Module. Anschrift, Logo, Farbe und welche zusätzlichen Module die Tafel nutzt.
-4. **E-Mail**: Einstellungen → Systemsteuerung → E-Mail. Den Mailserver der Tafel eintragen (Server zum Senden, „SMTP“), dann „Verbindung prüfen“ und eine Testmail senden. Ohne Mailserver gibt es keine Einladungen per Mail und kein „Passwort vergessen?“.
+4. **E-Mail**: Post → Einstellungen → E-Mail. Den Mailserver der Tafel eintragen (Server zum Senden, „SMTP“), dann „Verbindung prüfen“ und eine Testmail senden. Ohne Mailserver gibt es keine Einladungen per Mail und kein „Passwort vergessen?“.
 5. **Sicherung**: auf dem Server `./betrieb schluessel` ausführen (siehe „Sichern und Wiederherstellen“). Ohne diesen Schritt wird nicht gesichert.
 6. **Zweites Admin-Konto** für eine weitere Person anlegen.
 
@@ -258,7 +258,7 @@ bintafeln verarbeitet besonders schützenswerte Daten. Die Betreuung der Install
 - **Löschfristen** je Datenart einstellen und gelegentlich prüfen. Sie stehen bei den Einstellungen des jeweiligen Bereichs, zum Beispiel Verein → Einstellungen → Fristen und Dokumente; welche es gibt, nennt das Handbuch im Kapitel zu den Einstellungen. bintafeln löscht oder anonymisiert dann von selbst.
 - **Auskunft**: Zu jedem Haushalt, jeder Adresse und jedem Konto lässt sich auf der jeweiligen Seite ein PDF mit allen gespeicherten Daten erzeugen.
 - **Protokolle**: Einstellungen → Protokolle → Änderungsprotokoll zeigt, wer wann was geändert hat; Einstellungen → Protokolle → Anmeldeprotokoll die Anmeldungen.
-- **Gesendete Mails**: Einstellungen → Systemsteuerung → Gesendete Mails.
+- **Gesendete Mails**: Post → Einstellungen → Gesendete Mails.
 - **Papierkorb**: Gelöschtes liegt eine Zeit lang im Papierkorb (Menü links) und lässt sich wiederherstellen.
 - **Rechte sparsam vergeben**: Wer etwas nicht braucht, bekommt es nicht.
 
@@ -280,7 +280,7 @@ Wer als Admin ausscheidet, wird gesperrt; vorher sollte eine zweite Person Admin
 
 Damit anmelden, die Zwei-Faktor-Anmeldung einrichten und unter Verein → Team dem eigentlichen Konto wieder helfen (Passwort-Link senden, Zwei-Faktor zurücksetzen).
 
-**Mails kommen nicht an.** Einstellungen → Systemsteuerung → E-Mail, „Verbindung prüfen“. Meist hat sich das Passwort des Postfachs geändert.
+**Mails kommen nicht an.** Post → Einstellungen → E-Mail, „Verbindung prüfen“. Meist hat sich das Passwort des Postfachs geändert.
 
 **Die Sicherung ist rot.** Einstellungen → Systemsteuerung → Sicherungen zeigt den Fehler je Auftrag. Häufig: Ziel nicht erreichbar (Platte abgezogen) oder Platte voll. Auf dem Server hilft `docker compose logs backup`.
 

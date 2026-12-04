@@ -344,7 +344,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   werden sie dessen letzter, zugeklappter Abschnitt „Einstellungen“ (`menue.BEREICH_DER_GRUPPE` für
   abweichende Namen); die des Teams (Rollen und Rechte,
   Fristen, Arbeitszeit) unter „Verein → Einstellungen“; unter dem Hauptbereich
-  „Einstellungen“ bleibt nur Tafel, Monitore, Protokolle, Systemsteuerung. Jede Adresse
+  „Einstellungen“ bleibt nur Tafel, Monitore, Protokolle, Systemsteuerung; alles zu Mails
+  (E-Mail, Mail-Empfänger, Gesendete Mails) unter „Post → Einstellungen“. Jede Adresse
   nur einmal (`tests/test_menue.py`). Klick-Folgen in Texten immer vollständig, wie man sie
   klickt: „Verein → Einstellungen → Adresskategorien“, nie „Einstellungen → Adresskategorien“
   (derselbe Test prüft Vorlagen, Handbuch und Meldungen gegen das Menü); das laufende Verwalten der Ausgabe (Sonderaktionen,

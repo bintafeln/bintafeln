@@ -10,7 +10,7 @@
   {% elif vorgemerkt %}<p class="hinweis"><strong>Achtung:</strong> Dieser Glückwunsch war vorgemerkt{% if vorgemerkt.fehler %}, konnte aber noch nicht gesendet werden: {{ vorgemerkt.fehler }}{% else %} für {{ vorgemerkt.uhrzeit|time:"H:i" }} Uhr{% endif %}. „Senden“ schickt ihn jetzt gleich.</p>{% endif %}
   {% if gesendet %}<p class="hinweis" role="status"><strong>Achtung:</strong> Ein Glückwunsch wurde schon gesendet: am {{ gesendet.am|date:"d.m.Y H:i" }} Uhr von {{ gesendet.von }}. „Senden“ schickt noch einen.</p>{% endif %}
   {% if not a.email %}<p class="fehler" role="alert">Für diese Person ist keine E-Mail-Adresse hinterlegt. Tragen Sie sie im Adressbuch ein.</p>
-  {% elif not mail_bereit %}<p class="fehler" role="alert">Der Mailversand ist noch nicht eingerichtet (Einstellungen → Systemsteuerung → E-Mail).</p>{% endif %}
+  {% elif not mail_bereit %}<p class="fehler" role="alert">Der Mailversand ist noch nicht eingerichtet (Post → Einstellungen → E-Mail).</p>{% endif %}
   {% if fehler %}<p class="fehler" role="alert">{{ fehler }}</p>{% endif %}
   <form method="post">
     {% csrf_token %}

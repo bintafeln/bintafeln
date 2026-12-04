@@ -89,5 +89,5 @@ def test_jede_adresse_nur_einmal(admin):
 
 def test_abschnitt_auf_der_seite_zugeklappt(admin_client):
     seite = admin_client.get(reverse("core:start")).content.decode()
-    assert seite.count("<summary>Einstellungen</summary>") == 6
+    assert seite.count("<summary>Einstellungen</summary>") == 7
     assert '<details class="menue-gruppe" name="menue-gruppe" open>' not in seite
