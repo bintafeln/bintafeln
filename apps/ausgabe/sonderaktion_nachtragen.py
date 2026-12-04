@@ -20,6 +20,16 @@ ABGEHOLT = "abgeholt"
 ALLE = "alle"
 WER = ((ABGEHOLT, "am Tag abgeholt"), (ALLE, "alle Haushalte"))
 
+# Vorgabe: nur, wer fehlt – nicht eingetragen (auch nicht an einem früheren Tag der Aktion) und
+# hätte teilnehmen dürfen. Genau die wurden am Einlass vergessen.
+FEHLT = "fehlt"
+ZEIGEN = ((FEHLT, "nur wer fehlt"), (ALLE, "alle mit Hinweis"))
+
+
+def nur_fehlende(zeilen: list) -> list:
+    """Nur die Zeilen, die sich eintragen lassen (``Zeile.waehlbar``)."""
+    return [z for z in zeilen if z.waehlbar]
+
 
 @dataclass
 class Zeile:

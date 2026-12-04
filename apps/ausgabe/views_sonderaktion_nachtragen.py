@@ -38,13 +38,22 @@ def seite(request, pk):
     tag, wer, stelle, gruppe, stellen, gruppen = _auswahl(request, aktion, request.GET)
     zeilen = (nachtragen.liste(request.user, aktion, tag, wer=wer, stelle=stelle, gruppe=gruppe)
               if tag else [])  # fmt: skip
+    zeigen = (
+        request.GET.get("zeigen")
+        if request.GET.get("zeigen") in dict(nachtragen.ZEIGEN)
+        else nachtragen.FEHLT
+    )
+    alle_zeilen = zeilen
+    if zeigen == nachtragen.FEHLT:
+        zeilen = nachtragen.nur_fehlende(zeilen)
     return render(request, "ausgabe/sonderaktion_nachtragen.html", {
         "aktion": aktion, "tag": tag, "grenzen": nachtragen.tage(aktion), "wer": wer,
         "wer_wahl": nachtragen.WER, "stelle": stelle, "gruppe": gruppe, "stellen": stellen,
         "gruppen": gruppen, "zeilen": zeilen, "optionen": list(aktion.auswahl.all()),
-        "offen": sum(1 for z in zeilen if z.waehlbar),
-        "schon": sum(1 for z in zeilen if z.schon),
-        "gesperrt": sum(1 for z in zeilen if z.grund),
+        "zeigen": zeigen, "zeigen_wahl": nachtragen.ZEIGEN, "gesamt": len(alle_zeilen),
+        "offen": sum(1 for z in alle_zeilen if z.waehlbar),
+        "schon": sum(1 for z in alle_zeilen if z.schon),
+        "gesperrt": sum(1 for z in alle_zeilen if z.grund),
     })  # fmt: skip
 
 
@@ -52,6 +61,8 @@ def _speichern(request, aktion):
     tag, wer, stelle, gruppe, _, _ = _auswahl(request, aktion, request.POST)
     angaben = {"wer": wer, "stelle": stelle.pk if stelle else "",
                "gruppe": gruppe.pk if gruppe else ""}  # fmt: skip
+    if request.POST.get("zeigen") in dict(nachtragen.ZEIGEN):
+        angaben["zeigen"] = request.POST["zeigen"]
     if tag:
         angaben["datum"] = f"{tag:%Y-%m-%d}"
     zurueck = f"{reverse('ausgabe:sonderaktion_nachtragen', args=[aktion.pk])}?{urlencode(angaben)}"
