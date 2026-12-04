@@ -1,0 +1,40 @@
+{# Unter einer Schließzeit (Modul.eintrag_seite): Touren, die an der Ausgabestelle halten (ADR 0234) #}
+<section class="abseits" id="touren-schliessung">
+  <h2>Touren in dieser Zeit</h2>
+  {% if not station %}
+  <p class="leise">Die Ausgabestelle ist keine Station der Touren – keine Tour hält dort.</p>
+  {% elif not zeilen %}
+  <p class="leise">Keine Tour hält in dieser Zeit an {{ station }}.</p>
+  {% else %}
+  <p>Diese Touren halten in der Schließzeit an {{ station }}. Legen Sie fest, was passiert. Wer auf der Tour eingeplant ist,
+    bekommt bis zu zwei Wochen vorher eine Nachricht aufs Handy und am Vortag eine Erinnerung. Ausgefallene Touren stehen im
+    Fahrerplan als „Tour gestrichen“ – die Mannschaft hat frei, niemand muss Ersatz suchen.</p>
+  {% if darf %}<form method="post" action="{% url 'touren:schliessung' s.pk %}">{% csrf_token %}{% endif %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle">
+    <thead><tr><th>Tour</th><th>Betroffene Fahrtage</th><th>Was passiert?</th></tr></thead>
+    <tbody>
+    {% for z in zeilen %}
+      <tr>
+        <td><strong>{{ z.tour }}</strong>{% if z.fahrerplan %}<br><small class="leise">aus dem Fahrerplan</small>{% endif %}</td>
+        <td>{% for d in z.tage %}{% if forloop.counter <= 8 %}{{ d|date:"D d.m." }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}{% if z.tage|length > 8 %} … ({{ z.tage|length }} Tage){% endif %}</td>
+        <td>
+          {% if darf %}
+          <fieldset class="ohne-rahmen schliessung-wahl">
+            <legend class="unsichtbar">{{ z.tour }}</legend>
+            <label><input type="radio" name="tour-{{ z.tour.pk }}" value="ganz"{% if z.wahl == "ganz" %} checked{% endif %}> Tour fällt aus</label>
+            <label><input type="radio" name="tour-{{ z.tour.pk }}" value="halt"{% if z.wahl == "halt" %} checked{% endif %}> Nur dieser Halt entfällt</label>
+            <label><input type="radio" name="tour-{{ z.tour.pk }}" value="faehrt"{% if z.wahl == "faehrt" %} checked{% endif %}> Fährt normal</label>
+          </fieldset>
+          {% else %}{% if z.gespeichert %}{{ z.gespeichert.get_art_display }}{% else %}noch offen{% endif %}{% endif %}
+          {% if not z.gespeichert %}<br><small class="marke-warnung">noch nicht übernommen</small>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if darf %}<button type="submit" class="knopf">Für die Touren übernehmen</button></form>
+  {% else %}<p class="leise">Ändern kann, wer die Touren plant.</p>{% endif %}
+  {% endif %}
+</section>

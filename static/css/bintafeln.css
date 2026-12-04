@@ -1579,8 +1579,13 @@ a.fd-ich { font-weight: 600; text-decoration: underline dotted; }
 .fd-leer { color: var(--leise, #888); font-size: .85em; }
 .fd-offen strong, .fd-offen-text { color: #8b1a1a; }
 .fd-ersetzt { color: #1b6e34; font-weight: 700; }
+.fd-gestrichen { background: var(--flaeche-2); color: var(--text); border: 1px dashed var(--rand); font-style: italic; }
 .fd-ersetzt .fd-weg { color: #7a5c00; background: #fff3a6; font-weight: 400; }
 .fd-trenner { color: var(--leise, #888); }
+/* Gestrichene Tour und Schließzeit (ADR 0234) */
+.tour-gestrichen { margin: .4rem 0; padding: .4rem .6rem; border: 1px dashed var(--rand); border-radius: 6px; background: var(--flaeche-2); }
+.tour-ist-gestrichen { opacity: .8; }
+.schliessung-wahl label { display: block; white-space: nowrap; }
 .fd-einsaetze { padding-left: 1.2rem; }
 
 /* Krankmeldung eines Kunden (ADR 0075) */

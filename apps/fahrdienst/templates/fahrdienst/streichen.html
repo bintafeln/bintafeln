@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titel %}Tour streichen{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a class="zurueck-knopf" href="{{ zurueck }}">← Fahrerplan</a></p>
+  <h1>{{ wochentag }} {{ tag|date:"d.m.Y" }} · {{ tour }}</h1>
+  {% if s %}
+  <p class="meldung warnung" id="fd-gestrichen"><strong>Tour gestrichen</strong>{% if s.grund %}: {{ s.grund }}{% endif %}<br>
+    <small>eingetragen {% if s.eingetragen_von %}von {{ s.eingetragen_von }} {% endif %}am {{ s.eingetragen_am|date:"d.m.Y" }}{% if s.gemeldet_am %} · Mannschaft benachrichtigt am {{ s.gemeldet_am|date:"d.m.Y" }}{% endif %}</small></p>
+  {% if s.schliesszeit_id %}
+  <p>Gestrichen wegen der Schließzeit „{{ s.schliesszeit }}“. Ändern Sie das bei der Schließzeit{% if "einstellungen.listen" in rechte %} (<a href="{% url 'kunden:listeneintrag' 'schliesszeiten' s.schliesszeit_id %}">Schließzeit öffnen</a>){% endif %}.</p>
+  {% else %}
+  <form method="post" onsubmit="return confirm('Die Tour fährt an diesem Tag doch? Die Mannschaft bekommt Bescheid, wenn sie schon benachrichtigt war.')">
+    {% csrf_token %}<input type="hidden" name="aktion" value="aufheben">
+    <button type="submit" class="knopf knopf-zweitrangig">Streichung aufheben – Tour fährt doch</button>
+  </form>
+  {% endif %}
+  {% else %}
+  <p>Fällt die ganze Tour an diesem Tag aus (z. B. Feiertag, Fahrzeug in der Werkstatt), streichen Sie sie hier. Die Mannschaft
+    gilt dann nicht als ausgefallen, sondern hat frei; niemand muss Ersatz suchen.</p>
+  {% if plaetze %}<p>Eingeplant: {% for p in plaetze %}{% if p.wer or p.gast %}{% if not forloop.first %}, {% endif %}{% if p.gast %}{{ p.gast }} (Gast){% else %}{{ p.wer.name }}{% endif %}{% endif %}{% endfor %}</p>{% endif %}
+  <form method="post" id="fd-streichen">
+    {% csrf_token %}
+    <div class="feld">
+      <label for="streich-grund">Grund</label>
+      <select name="grund" id="streich-grund" required>{% for g in gruende %}<option value="{{ g }}">{{ g }}</option>{% endfor %}</select>
+    </div>
+    <div class="feld">
+      <label for="streich-anmerkung">Anmerkung (kann leer bleiben)</label>
+      <input type="text" name="anmerkung" id="streich-anmerkung" maxlength="150">
+    </div>
+    <p class="hinweis">Die Eingeplanten bekommen eine Nachricht aufs Handy, sobald der Tag höchstens zwei Wochen entfernt ist, und am Vortag eine Erinnerung.</p>
+    <button type="submit" class="knopf">Tour an diesem Tag streichen</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

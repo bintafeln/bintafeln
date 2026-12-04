@@ -4,6 +4,7 @@ from apps.touren import (
     views,
     views_fahrten,
     views_lieferscheine,
+    views_schliessung,
     views_statistik,
     views_touren,
 )
@@ -14,6 +15,7 @@ urlpatterns = [
     path("", views_touren.heute, name="heute"),
     path("eco/", views_touren.eco, name="eco"),
     path("tour/<int:pk>/", views_touren.fahren, name="fahren"),
+    path("schliesszeit/<int:pk>/", views_schliessung.uebernehmen, name="schliessung"),
     path("tour/<int:pk>/start/", views_touren.start, name="start"),
     path(
         "tour/<int:pk>/zuruecksetzen/",

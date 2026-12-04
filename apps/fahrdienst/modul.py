@@ -46,6 +46,12 @@ def fristen():
     fristen_anwenden()
 
 
+def regelmaessig():
+    from apps.fahrdienst import streichung
+
+    return streichung.benachrichtigen()
+
+
 def auskunft_mitarbeiter(benutzer, pdf):
     from apps.adressen.models import Adresse
     from apps.core import ausfall as ausfallregeln
@@ -160,6 +166,7 @@ MODUL = Modul(
     meine_einsaetze=meine_einsaetze,
     einsaetze_recht="fahrdienst.sehen",
     fristen=fristen,
+    regelmaessig=regelmaessig,
     auskunft_mitarbeiter=auskunft_mitarbeiter,
     sicherung_bereich="mitarbeitende",
     aushang=aushang,

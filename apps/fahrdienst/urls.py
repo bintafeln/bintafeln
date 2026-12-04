@@ -10,6 +10,7 @@ urlpatterns = [
     path("telegram/", views.telegram_pruefen, name="telegram"),
     path("beispiel/", views.beispiel, name="beispiel"),
     path("platz/<str:datum>/<int:tour>/<int:nr>/", views.platz, name="platz"),
+    path("streichen/<str:datum>/<int:tour>/", views.streichen, name="streichen"),
     path("meine/", views.meine, name="meine"),
     path("ausfall/", views.ausfall, name="ausfall"),
     path("ausfall/<int:pk>/loeschen/", views.ausfall_loeschen, name="ausfall_loeschen"),

@@ -210,6 +210,38 @@ class Ersatz(models.Model):
         return f"{self.datum:%d.%m.%Y} {self.tour} {platz_name(self.platz)}: {wer}"
 
 
+class Streichung(models.Model):
+    """Eine Tour fährt an einem Tag nicht (ADR 0234) – z. B. weil die Ausgabestelle geschlossen
+    hat. Die Mannschaft fällt nicht aus, sie hat an dem Tag frei: im Plan steht „Tour gestrichen“
+    statt der Namen, und niemand muss Ersatz suchen. Regeln nur in
+    ``apps/fahrdienst/streichung.py``."""
+
+    tour = models.ForeignKey(Tour, on_delete=models.CASCADE, related_name="streichungen")
+    datum = models.DateField("Datum")
+    grund = models.CharField("Grund", max_length=200, blank=True)
+    # aus einer Schließzeit (Modul Touren); fällt mit ihr weg
+    schliesszeit = models.ForeignKey(
+        "ausgabe.Schliesszeit", null=True, blank=True, on_delete=models.CASCADE,
+        related_name="fahrdienst_streichungen",
+    )  # fmt: skip
+    eingetragen_von = models.CharField("Eingetragen von", max_length=150, blank=True)
+    eingetragen_am = models.DateTimeField("Eingetragen am", auto_now_add=True)
+    # Push an die Mannschaft: angekündigt (bis 14 Tage vorher) und am Vortag erinnert
+    gemeldet_am = models.DateTimeField(null=True, blank=True)
+    erinnert_am = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Gestrichene Tour"
+        verbose_name_plural = "Gestrichene Touren"
+        ordering = ["datum", "tour__reihenfolge"]
+        constraints = [
+            models.UniqueConstraint(fields=["tour", "datum"], name="streichung_eindeutig")
+        ]
+
+    def __str__(self):
+        return f"{self.tour} am {self.datum:%d.%m.%Y} gestrichen"
+
+
 auditlog.register(
     FahrdienstEinstellungen,
     m2m_fields={"benachrichtigen"},
@@ -220,3 +252,4 @@ auditlog.register(Besetzung)
 auditlog.register(Springer)
 auditlog.register(Ausfall)
 auditlog.register(Ersatz)
+auditlog.register(Streichung, exclude_fields=["gemeldet_am", "erinnert_am"])
