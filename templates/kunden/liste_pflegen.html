@@ -12,13 +12,20 @@
   {% if art == "adresskategorien" %}<p class="hinweis">Zwei Kategorien meinen dasselbe? <a href="{% url 'adressen:kategorien_zusammenfuehren' %}">Kategorien zusammenführen</a></p>{% endif %}
   {% if art == "kundengruppen" %}<p class="hinweis">Ein Import mit kundengruppen.csv überschreibt Kundengruppen mit gleichem Kürzel.</p>{% endif %}
   <div class="tabelle-rahmen">
+  {% if reihenfolge_liste %}
+  <p class="hinweis">In dieser Reihenfolge erscheinen die Einträge in der Auswahl. Ändern mit ↑/↓ oder am Griff ⠿ ziehen; gespeichert wird sofort.</p>
+  <table class="tabelle liste-pflegen" id="liste-pflegen">
+    <thead><tr><th class="reihenfolge-spalte">Reihenfolge</th>{% for k in kopf %}<th>{{ k }}</th>{% endfor %}<th>Stand</th></tr></thead>
+    <tbody data-reihenfolge data-reihenfolge-adresse="{% url 'core:reihenfolge' reihenfolge_liste %}">
+  {% else %}
   <table class="tabelle liste-pflegen" data-sortierbar id="liste-pflegen">
     <thead><tr>{% for k in kopf %}<th aria-sort="none"><button type="button" class="sortieren" data-sort="text">{{ k }}</button></th>{% endfor %}<th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Stand</button></th></tr></thead>
     <tbody>
+  {% endif %}
     {% for pk, werte, aktiv in zeilen %}
-      <tr>{% for titel, w, s in werte %}<td data-titel="{{ titel }}" data-wert="{{ s }}"{% if not aktiv %} class="aus"{% endif %}>{% if forloop.first %}<a href="{% url 'kunden:listeneintrag' art pk %}">{{ w }}</a>{% else %}{{ w }}{% endif %}</td>{% endfor %}<td data-titel="Stand">{% if aktiv %}aktiv{% else %}<span class="marke-warnung">inaktiv</span>{% endif %}</td></tr>
+      <tr{% if reihenfolge_liste %} data-pk="{{ pk }}"{% endif %}>{% if reihenfolge_liste %}<td data-titel="Reihenfolge" class="reihenfolge-spalte reihenfolge-platz"></td>{% endif %}{% for titel, w, s in werte %}<td data-titel="{{ titel }}" data-wert="{{ s }}"{% if not aktiv %} class="aus"{% endif %}>{% if forloop.first %}<a href="{% url 'kunden:listeneintrag' art pk %}">{{ w }}</a>{% else %}{{ w }}{% endif %}</td>{% endfor %}<td data-titel="Stand">{% if aktiv %}aktiv{% else %}<span class="marke-warnung">inaktiv</span>{% endif %}</td></tr>
     {% empty %}
-      <tr><td colspan="{{ kopf|length|add:1 }}">Noch keine.</td></tr>
+      <tr><td colspan="{{ kopf|length|add:2 }}">Noch keine.</td></tr>
     {% endfor %}
     </tbody>
   </table>

@@ -289,6 +289,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
 - Reihenfolge in Zeilentabellen ohne Zahlenfeld (ADR 0223): `<tbody data-reihenfolge>`, das Feld
   `…reihenfolge` je Zeile ersetzt `static/js/reihenfolge.js` durch Griff ⠿ und ↑/↓ und nummeriert
   nach jedem Verschieben neu (Spalte mit `class="reihenfolge-spalte"`). Neue Listen so anschließen.
+  Listen, deren Einträge auf eigenen Seiten bearbeitet werden (ADR 0224): Liste in `AppConfig.ready`
+  mit `apps.core.reihenfolge.registrieren(kennung, modell, recht)` anmelden, `<tbody data-reihenfolge
+  data-reihenfolge-adresse="{% url 'core:reihenfolge' kennung %}">`, Zeilen mit `data-pk` und Zelle
+  `.reihenfolge-platz`; speichert sofort. Die Reihenfolge gehört dann nicht ins Formular – neue
+  Einträge kommen von selbst ans Ende. Listen mit `annotate(Count…)` brauchen ein ausdrückliches
+  `order_by`, die Sortierung des Modells gilt dort nicht.
 - Spaltenbreite in Listen per Ziehen: `static/js/spaltenbreite.js` (alle Tabellen in
   `.tabelle-rahmen`, Breiten je Liste im localStorage `bintafeln-breite-…`, Knopf zum Zurücksetzen).
 - Lange Mehrfachauswahlen als aufklappbares Menü: Widget `Mehrfachauswahl` (`apps/core/forms.py`,

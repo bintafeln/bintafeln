@@ -5,11 +5,58 @@
 // der Seite (10, 20, 30 …) – gespeichert wird wie bisher mit dem Formular, auf Seiten mit
 // data-autosave also sofort. Leere Zeilen für neue Einträge stehen am Ende und bekommen erst eine
 // Zahl, wenn etwas hineingeschrieben wird. Ohne JavaScript bleibt das Zahlenfeld.
+//
+// Listen ohne Formular (ADR 0224): <tbody data-reihenfolge data-reihenfolge-adresse="…">, jede
+// Zeile mit data-pk und einer Zelle .reihenfolge-platz. Nach jedem Verschieben gehen die
+// Kennungen in der neuen Reihenfolge an die Adresse (apps/core/reihenfolge.py).
 (function () {
   "use strict";
 
+  // Wo der Griff hinkommt: das Zahlenfeld oder der Platz in einer Liste ohne Formular
   function feld(zeile) {
-    return zeile.querySelector('input[name$="reihenfolge"]');
+    return zeile.querySelector('input[name$="reihenfolge"]') ||
+      (zeile.dataset.pk ? zeile.querySelector(".reihenfolge-platz") : null);
+  }
+
+  function csrf() {
+    var t = document.querySelector("input[name=csrfmiddlewaretoken]");
+    if (t) return t.value;
+    var m = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+
+  function melden(koerper, text, fehler) {
+    var tabelle = koerper.closest("table");
+    var rahmen = tabelle.closest(".tabelle-rahmen") || tabelle;
+    var hinweis = rahmen.parentNode.querySelector(".reihenfolge-stand");
+    if (!hinweis) {
+      hinweis = document.createElement("p");
+      hinweis.className = "reihenfolge-stand hinweis";
+      hinweis.setAttribute("role", "status");
+      rahmen.parentNode.insertBefore(hinweis, rahmen.nextSibling);
+    }
+    hinweis.textContent = text;
+    hinweis.classList.toggle("fehler", !!fehler);
+  }
+
+  // Liste ohne Formular: Reihenfolge gleich an den Server
+  function senden(koerper) {
+    var pks = zeilen(koerper).map(function (z) { return z.dataset.pk; });
+    var stand = pks.join(",");
+    if (koerper.dataset.reihenfolgeStand === stand) return;
+    koerper.dataset.reihenfolgeStand = stand;
+    var daten = new FormData();
+    pks.forEach(function (pk) { daten.append("pk", pk); });
+    fetch(koerper.dataset.reihenfolgeAdresse, {
+      method: "POST", body: daten, credentials: "same-origin",
+      headers: { "X-CSRFToken": csrf(), "X-Requested-With": "XMLHttpRequest" },
+    }).then(function (antwort) {
+      if (!antwort.ok) throw new Error(antwort.status);
+      melden(koerper, "Reihenfolge gespeichert.", false);
+    }).catch(function () {
+      koerper.dataset.reihenfolgeStand = "";
+      melden(koerper, "Die Reihenfolge konnte nicht gespeichert werden. Bitte die Seite neu laden.", true);
+    });
   }
 
   // Neue, noch leere Zeile eines Formsets: keine Kennung und kein Text eingetragen
@@ -26,6 +73,7 @@
   }
 
   function nummerieren(koerper) {
+    if (koerper.dataset.reihenfolgeAdresse) { senden(koerper); return; }
     var nr = 0;
     var geaendert = null;
     zeilen(koerper).forEach(function (z) {
@@ -64,7 +112,9 @@
 
   function name(zeile) {
     var t = zeile.querySelector('input[type="text"], input:not([type])');
-    return (t && t.value.trim()) || "Zeile";
+    if (t && t.value.trim()) return t.value.trim();
+    var zelle = zeile.cells[0];
+    return (zelle && zelle.textContent.trim()) || "Zeile";
   }
 
   function ziehen(koerper, zeile, ereignis) {
@@ -106,7 +156,7 @@
     koerper.dataset.reihenfolgeBereit = "1";
     zeilen(koerper).forEach(function (zeile) {
       var f = feld(zeile);
-      f.hidden = true;
+      if (f.tagName === "INPUT") f.hidden = true;
       var leiste = document.createElement("span");
       leiste.className = "reihenfolge-leiste";
       var griff = knopf("⠿", "Zum Verschieben ziehen", "reihenfolge-griff");
@@ -128,7 +178,8 @@
       leiste.appendChild(griff);
       leiste.appendChild(hoch);
       leiste.appendChild(runter);
-      f.parentNode.insertBefore(leiste, f);
+      if (f.tagName === "INPUT") f.parentNode.insertBefore(leiste, f);
+      else f.appendChild(leiste);
       // Neue Zeile: sobald etwas hineingeschrieben wird, kommt sie ans Ende der Liste
       if (leer(zeile)) {
         zeile.addEventListener("input", function (e) {
@@ -137,6 +188,9 @@
       }
     });
     // Die Zahlen bleiben, bis jemand verschiebt – beim Laden wird nichts gespeichert
+    if (koerper.dataset.reihenfolgeAdresse) {
+      koerper.dataset.reihenfolgeStand = zeilen(koerper).map(function (z) { return z.dataset.pk; }).join(",");
+    }
   }
 
   function alle(wurzel) {
