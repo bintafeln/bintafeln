@@ -1,5 +1,7 @@
 """Bilder für das Handbuch: Modul Gebäude (Werkzeug und Anleitung in ``hilfe_bilder.py``)."""
 
+import re
+
 from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import expect
@@ -186,6 +188,12 @@ def test_hilfe_bild_gebaeude_heizung(angemeldet, admin, muster):
     seite.get_by_label("Temperatur für Heizkörper Tür").fill("21.5")
     seite.get_by_role("button", name="Heizkörper Tür auf diese Temperatur stellen").click()
     expect(seite.locator(".meldungen")).to_contain_text("Heizkörper Tür auf 21,5 °C")
+    # der neue Wert steht gleich da – rot, bis Home Assistant ihn bestätigt
+    expect(seite.get_by_label("Temperatur für Heizkörper Tür")).to_have_value("21.5")
+    expect(seite.get_by_label("Temperatur für Heizkörper Tür")).to_have_class(
+        re.compile("heiz-grad--offen")
+    )
+    expect(seite.locator(".heiz-soll--offen")).to_contain_text("21,5 °C")
     # Komfortschaltung umlegen: Rückmeldung „wartet“
     seite.get_by_role("switch", name="Komfortschaltung").click()
     expect(seite.locator(".schalter-karte")).to_contain_text("wartet auf Home Assistant")
