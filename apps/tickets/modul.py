@@ -37,6 +37,24 @@ def _zustaendig(benutzer):
         rollen__in=benutzer.groups.all()).exists()  # fmt: skip
 
 
+ZEIGEN = 8  # so viele Tickets stehen auf der Startseite, der Rest über den Link zur Liste
+
+
+def startseite(request):
+    """Offene Tickets für alle, die sich darum kümmern: Anzahl und die jüngsten (ADR 0087)."""
+    from django.template.loader import render_to_string
+
+    from apps.tickets.ablauf import offene_fuer
+
+    tickets = offene_fuer(request.user)
+    anzahl = tickets.count()
+    if not anzahl:
+        return ""
+    return render_to_string("tickets/_startseite.html", {
+        "tickets": tickets[:ZEIGEN], "anzahl": anzahl, "mehr": anzahl > ZEIGEN,
+    }, request=request)  # fmt: skip
+
+
 def auskunft_mitarbeiter(benutzer, pdf):
     from apps.tickets.models import Ticket
 
@@ -80,6 +98,7 @@ MODUL = Modul(
     kapitel=(("tickets", "Tickets: etwas melden", ()),),
     menue=menue,
     fristen=fristen,
+    startseite=startseite,
     auskunft_mitarbeiter=auskunft_mitarbeiter,
     sicherung_bereich="mitarbeitende",
     benachrichtigungen=(
