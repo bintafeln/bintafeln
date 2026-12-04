@@ -40,6 +40,12 @@ class GebaeudeEinstellungen(models.Model):
     tuer_ziel = _aufgabe("Feld mit der Zielrufnummer", "Textfeld (text); " + _NUR_ANZEIGE)
     tuer_status = _aufgabe("Status der Türfreigabe", "Sensor (sensor); " + _NUR_ANZEIGE)
     # Batteriewarnung (ADR 0219)
+    # Heizungsseite (ADR 0229): feste Temperaturen zum Antippen, z. B. „Nacht 16; Normal 20“
+    heizung_vorgaben = models.CharField(
+        "Vorgaben für die Heizkörper", max_length=200, default="Nacht 16; Normal 20; Warm 22",
+        help_text="Je Vorgabe ein Name und eine Temperatur, getrennt mit Semikolon, z. B. "
+        "„Nacht 16; Normal 20; Warm 22“. Erlaubt sind 5 bis 30 °C in halben Graden.",
+    )  # fmt: skip
     warnen_unter = models.PositiveSmallIntegerField(
         "Warnen unter … %", default=20, validators=[MaxValueValidator(100)],
         help_text="Liegt eine Batterie darunter, kommt die Eule. Home Assistant meldet meist nur "
@@ -78,6 +84,7 @@ class Abschnitt(models.Model):
     class Seite(models.TextChoices):
         BATTERIEN = "batterien", "Batterien"
         FENSTER = "fenster", "Fenster und Türen"
+        HEIZUNG = "heizung", "Heizung"
 
     class Art(models.TextChoices):
         UEBERSCHRIFT = "ueberschrift", "Überschrift"
@@ -130,6 +137,11 @@ class Geraet(models.Model):
         "Tasten (drücken).",
     )  # fmt: skip
     reihenfolge = models.PositiveSmallIntegerField("Reihenfolge", default=0)
+    zur_heizung = models.BooleanField(
+        "Auf der Seite „Heizung“", default=False,
+        help_text="Für Schalter, die zur Heizung gehören – z. B. eine Komfortschaltung. "
+        "Heizungen stehen dort ohnehin.",
+    )  # fmt: skip
     # Gruppe auf der Seite (ADR 0220); ohne steht das Gerät unter „Weitere“
     abschnitt = models.ForeignKey(Abschnitt, null=True, blank=True, on_delete=models.SET_NULL,
                                   related_name="geraete", editable=False)  # fmt: skip

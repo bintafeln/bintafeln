@@ -1,0 +1,4 @@
+{# Rückmeldung zum letzten Schalten (ADR 0229) #}
+{% if g.rueckmeldung == "wartet" %}<p class="rueckmeldung rueckmeldung--warten" role="status">⏳ {{ g.auftrag.text }} – wartet auf Home Assistant</p>
+{% elif g.rueckmeldung == "unterwegs" %}<p class="rueckmeldung rueckmeldung--warten" role="status">⏳ {{ g.auftrag.text }} – wird gerade geschaltet</p>
+{% elif g.auftrag %}<p class="rueckmeldung rueckmeldung--ok" role="status">✓ {{ g.auftrag.text }} – bestätigt</p>{% endif %}

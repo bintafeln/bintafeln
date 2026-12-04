@@ -13,7 +13,7 @@ pytestmark = pytest.mark.django_db
 # Bereiche der Kennung (der Teil vor dem Punkt), die ein Gerät dieser Art haben kann
 BEREICHE = {
     Geraet.Art.HEIZUNG: ("climate",),
-    Geraet.Art.LICHT: ("light", "switch"),
+    Geraet.Art.LICHT: ("light", "switch", "input_boolean"),
     Geraet.Art.TASTE: ("button",),
 }
 
@@ -60,12 +60,12 @@ def test_jeder_erzeugte_dienst_ist_erlaubt():
                 schaltbar=True, werte={"soll": 20},
             )  # fmt: skip
             for aktion in aktionen:
-                auftrag = ablauf.schalten(geraet, aktion, "Erika Muster")
+                auftrag = ablauf.schalten(geraet, aktion, "Erika Muster", grad="20")
                 assert auftrag.dienst in ablauf.DIENSTE[bereich], (art, bereich, aktion)
 
 
 def test_nur_die_bekannten_bereiche_und_dienste():
-    schalten = {"climate", "light", "switch"}
+    schalten = {"climate", "light", "switch", "input_boolean"}
     assert set(ablauf.DIENSTE) == schalten | {"button", "text", "select"}
     for bereich in schalten:
         for dienst in ablauf.DIENSTE[bereich]:
