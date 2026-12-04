@@ -33,6 +33,9 @@ SALZ = "bintafeln.arbeitsplatz"
 RECHT_GERAET = "arbeitszeit.geraet"
 # Sitzung: bis wann der nächste Blick nicht nötig ist (Zeitstempel) – höchstens einmal je Minute
 SITZUNG_NAECHSTER = "arbeitszeit_auto_bis"
+# Ob die Sitzung gerade am Arbeitsort ist – von der Middleware je Minute neu bestimmt, damit
+# die Vorlage dafür keine Abfrage braucht
+SITZUNG_AM_ORT = "arbeitszeit_am_ort"
 ABSTAND_SEKUNDEN = 60
 
 
@@ -41,9 +44,17 @@ def netz(text: str):
     return ipaddress.ip_network(text.strip(), strict=False)
 
 
+def _einstellungen(request) -> ArbeitszeitEinstellungen:
+    # Je Seitenaufruf nur einmal laden (Middleware und Vorlage fragen beide)
+    e = getattr(request, "_arbeitszeit_einstellungen", None)
+    if e is None:
+        e = request._arbeitszeit_einstellungen = ArbeitszeitEinstellungen.laden()
+    return e
+
+
 def am_ort_adresse(request, einstellungen=None) -> bool:
     """Ob der Seitenaufruf von einer der Adressen der Arbeitsorte kommt."""
-    orte = (einstellungen or ArbeitszeitEinstellungen.laden()).arbeitsorte
+    orte = (einstellungen or _einstellungen(request)).arbeitsorte
     if not orte:
         return False
     try:
@@ -173,7 +184,7 @@ def vorbeikommen(request, jetzt=None) -> str | None:
     if not arbeitszeit.darf_stempeln(benutzer):
         return None
     ruhe_beenden(jetzt, benutzer)
-    e = ArbeitszeitEinstellungen.laden()
+    e = _einstellungen(request)
     if not (am_ort_adresse(request, e) or geraet_gemerkt(request)):
         return None
     offen = arbeitszeit.laufend(benutzer, jetzt)
@@ -195,9 +206,15 @@ def vorbeikommen(request, jetzt=None) -> str | None:
 def am_ort(request) -> bool:
     """Für die Vorlage: ob dieses Konto hier am Arbeitsort stempelt – dann meldet
     ``arbeitszeit_eingabe.js`` die Eingaben."""
-    if not arbeitszeit.darf_stempeln(request.user):
+    # Erst der Ort (ohne Arbeitsorte und Gerät meist ohne Abfrage), dann das Konto
+    if not (geraet_gemerkt(request) or am_ort_adresse(request)):
         return False
-    return am_ort_adresse(request) or geraet_gemerkt(request)
+    return arbeitszeit.darf_stempeln(request.user)
+
+
+def am_ort_laut_sitzung(request) -> bool:
+    """Für die Vorlage, ohne Abfrage: was die Middleware zuletzt über ``am_ort()`` vermerkt hat."""
+    return bool(request.session.get(SITZUNG_AM_ORT))
 
 
 def eingabe(request, jetzt=None) -> str | None:
@@ -223,4 +240,5 @@ class AutomatischMiddleware:
             if request.session.get(SITZUNG_NAECHSTER, 0) <= jetzt.timestamp():
                 request.session[SITZUNG_NAECHSTER] = jetzt.timestamp() + ABSTAND_SEKUNDEN
                 vorbeikommen(request, jetzt)
+                request.session[SITZUNG_AM_ORT] = am_ort(request)
         return self.get_response(request)

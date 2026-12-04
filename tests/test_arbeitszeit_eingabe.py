@@ -122,6 +122,11 @@ def test_skript_nur_am_arbeitsort(client, anmelden, fest, ort):
     anmelden(client, fest)
     seite = reverse("personal:meine_arbeitszeit")
     assert "arbeitszeit_eingabe.js" in client.get(seite, REMOTE_ADDR=TAFEL).content.decode()
+    # innerhalb der Minute gilt der vermerkte Stand, ohne Abfrage
+    assert "arbeitszeit_eingabe.js" in client.get(seite, REMOTE_ADDR=ANDERS).content.decode()
+    sitzung = client.session
+    sitzung[automatisch.SITZUNG_NAECHSTER] = 0  # eine Minute später
+    sitzung.save()
     assert "arbeitszeit_eingabe.js" not in client.get(seite, REMOTE_ADDR=ANDERS).content.decode()
 
 

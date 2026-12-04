@@ -190,6 +190,8 @@ def arbeitsplatz(request):
     antwort = redirect(reverse("konten:mein_konto") + "#arbeitsplatz")
     if aktion == "merken":
         automatisch.geraet_merken(request, antwort)
+        # gleich auf der nächsten Seite Eingaben melden, nicht erst nach einer Minute
+        request.session[automatisch.SITZUNG_AM_ORT] = arbeitszeit.darf_stempeln(request.user)
         messages.success(request, "Dieses Gerät gilt jetzt als Arbeitsplatz: Wer hier angemeldet "
                          "eine Seite aufruft, wird automatisch eingestempelt.")  # fmt: skip
     elif aktion == "alle":

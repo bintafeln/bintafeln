@@ -19,9 +19,9 @@ def _darf_stempeln(benutzer) -> bool:
 
 def _eingabe_melden(request) -> bool:
     # Am Arbeitsort meldet arbeitszeit_eingabe.js Tasten und Maus (ADR 0239)
-    from apps.personal.automatisch import am_ort
+    from apps.personal.automatisch import am_ort_laut_sitzung
 
-    return am_ort(request)
+    return am_ort_laut_sitzung(request)
 
 
 def _ausgabestelle(request) -> dict:
