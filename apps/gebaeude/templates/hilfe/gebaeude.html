@@ -196,6 +196,8 @@
     Phase) in die Liste <code>geraete</code> aufnehmen. Unter Gebäude → Einstellungen → Home Assistant und Geräte im
     Abschnitt „Energie (Stromzähler)“ je Wert den passenden Sensor wählen; zur Wahl stehen nur Sensoren mit passender
     Einheit. „Auf der Seite zeigen“ brauchen sie dafür nicht.</li>
+  <li><strong>Reihenfolge:</strong> In der Geräteliste verschieben Sie ein Gerät mit <strong>↑</strong> und
+    <strong>↓</strong> oder am Griff <strong>⠿</strong>; gespeichert wird sofort.</li>
   <li><strong>Gerät entfernen:</strong> Ein Gerät, das bintafeln nicht mehr braucht, zuerst in Home Assistant aus
     der Liste <code>geraete</code> streichen, dann in der Geräteliste auf <strong>„Entfernen“</strong> klicken. Es
     landet im Papierkorb, samt seinen Schaltaufträgen und Batteriewarnungen. Meldet Home Assistant es weiter,
@@ -203,7 +205,8 @@
 </ol>
 <ul>
   <li><strong>Sicherheit:</strong> Geschaltet wird nur, was als schaltbar angehakt ist, und nur An, Aus, die
-    Solltemperatur zwischen 5 und 30 °C und bei Tasten das Drücken. Mit „Schlüssel sperren“ ist die Verbindung sofort getrennt.</li>
+    Solltemperatur zwischen 5 und 30 °C und bei Tasten das Drücken. „Neuen Schlüssel erzeugen“ und „Schlüssel sperren“ stehen
+    eingeklappt unter „Schlüssel ersetzen oder sperren“ und fragen vorher nach. Mit „Schlüssel sperren“ ist die Verbindung sofort getrennt.</li>
   <li><strong>Home Assistant prüft selbst:</strong> Es führt nur Aufträge für Geräte aus, die in der Liste
     <code>geraete</code> stehen, und nur An, Aus, die Solltemperatur und das Drücken einer Taste (bei der Türfreigabe zusätzlich: ein Textfeld
     füllen, einen Eintrag wählen) – auch wenn bintafeln etwas anderes schicken würde. Ein Gerät, das nicht in der Liste steht, kann von bintafeln aus also nie geschaltet werden.</li>

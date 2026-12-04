@@ -86,8 +86,12 @@
         geaendert = f;
       }
     });
-    // Ein Ereignis genügt: data-autosave schickt ohnehin das ganze Formular
-    if (geaendert) geaendert.dispatchEvent(new Event("change", { bubbles: true }));
+    // Ein Feld genügt: data-autosave schickt ohnehin das ganze Formular. Erst „input“, dann
+    // „change“ – autosave.js speichert ein Zahlenfeld nur nach einer Eingabe darin.
+    if (geaendert) {
+      geaendert.dispatchEvent(new Event("input", { bubbles: true }));
+      geaendert.dispatchEvent(new Event("change", { bubbles: true }));
+    }
   }
 
   function schieben(zeile, richtung) {

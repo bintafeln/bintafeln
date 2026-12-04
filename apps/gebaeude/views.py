@@ -296,6 +296,11 @@ def schalten(request, pk):
                     else "gebaeude:uebersicht")  # fmt: skip
 
 
+def _geraete_liste():
+    """Geräte in der gespeicherten Reihenfolge – so, wie ↑/↓ sie in der Liste ordnen."""
+    return Geraet.objects.order_by("reihenfolge", "raum", "name", "pk")
+
+
 @never_cache
 @rollen.recht_erforderlich("gebaeude.einrichten")
 def einrichten(request):
@@ -320,27 +325,27 @@ def einrichten(request):
             ablauf.batterien_pruefen()
             messages.success(request, "Gespeichert.")
             return redirect(reverse("gebaeude:einrichten") + "#batteriewarnung")
-        formset = GeraetFormSet(queryset=Geraet.objects.all())
+        formset = GeraetFormSet(queryset=_geraete_liste())
     elif vorgaben_post:
         if vorgaben.is_valid():
             vorgaben.save()
             messages.success(request, "Gespeichert.")
             return redirect(reverse("gebaeude:einrichten") + "#heizung")
-        formset = GeraetFormSet(queryset=Geraet.objects.all())
+        formset = GeraetFormSet(queryset=_geraete_liste())
     elif energie_post:
         if strom.is_valid():
             strom.save()
             messages.success(request, "Gespeichert.")
             return redirect(reverse("gebaeude:einrichten") + "#energie")
-        formset = GeraetFormSet(queryset=Geraet.objects.all())
+        formset = GeraetFormSet(queryset=_geraete_liste())
     elif tuer_post:
         if tuer.is_valid():
             tuer.save()
             messages.success(request, "Gespeichert.")
             return redirect(reverse("gebaeude:einrichten") + "#tuerfreigabe")
-        formset = GeraetFormSet(queryset=Geraet.objects.all())
+        formset = GeraetFormSet(queryset=_geraete_liste())
     else:
-        formset = GeraetFormSet(request.POST or None, queryset=Geraet.objects.all())
+        formset = GeraetFormSet(request.POST or None, queryset=_geraete_liste())
         if request.method == "POST" and formset.is_valid():
             formset.save()
             messages.success(request, "Gespeichert.")
