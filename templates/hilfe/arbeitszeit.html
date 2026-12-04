@@ -14,8 +14,11 @@
     „Gehen“ später einfach wieder so scannen; es entsteht keine neue Browserseite.</li>
   <li><strong>Automatisch eingestempelt</strong>: Hat die Tafel Arbeitsorte eingetragen, stempelt der erste
     Seitenaufruf dort von selbst „Kommen“ – oben erscheint dann „„Kommen“ … automatisch gestempelt“. In der
-    Monatsübersicht steht dahinter „automatisch“. „Gehen“ stempeln Sie wie gewohnt; ist bei Ihnen „Gehen nach der
-    Ruhezeit“ eingestellt, endet die Zeit von selbst zur Zeit Ihres letzten Seitenaufrufs am Arbeitsort. Nach „Pause“
+    Monatsübersicht steht dahinter „automatisch“. „Gehen“ kommt von selbst: Geben Sie am Arbeitsort eine Weile
+    (Vorgabe 15 Minuten) nichts ein – keine Taste, keine Maus, kein Tippen auf dem Bildschirm –, endet die Zeit zur
+    Zeit Ihrer letzten Eingabe. Abmelden ist dafür nicht nötig. Geht es danach weiter, stempelt die nächste Eingabe
+    oder der nächste Seitenaufruf wieder „Kommen“. Wer „Gehen“ lieber selbst stempelt, lässt das bei sich auf
+    „„Gehen“ von Hand stempeln“ umstellen. Nach „Pause“
     oder nach selbst gestempeltem „Gehen“ wird an diesem Tag nicht automatisch wieder eingestempelt.</li>
   {% if "arbeitszeit.geraet" in rechte %}<li><strong>Eigenes Gerät als Arbeitsplatz</strong>: Unter „Mein Konto“ (eigener
     Name oben rechts) bei „Dieses Gerät als Arbeitsplatz“ auf <strong>Als Arbeitsplatz merken</strong> tippen. Ab dann
@@ -72,10 +75,12 @@
     automatisch eingestempelt. Ändern kann die Adressen nur, wer das Recht „Arbeitszeit: Adressen der Arbeitsorte“
     hat (Vorgabe: nur Admin); alle anderen sehen sie nur. Hat der Anschluss eine wechselnde Adresse, passt das nicht
     – dann die Geräte als Arbeitsplatz merken lassen.</li>
-  <li><strong>Ruhezeit in Minuten</strong> (Vorgabe 60): für Personen mit „Gehen automatisch nach der Ruhezeit“. Wer
-    so lange keine Seite am Arbeitsort aufgerufen hat, wird zur Zeit des letzten Aufrufs ausgestempelt.</li>
+  <li><strong>Ruhezeit in Minuten</strong> (Vorgabe 15): Wer am Arbeitsort so lange nichts eingegeben hat (keine Taste,
+    keine Maus, kein Tippen, keine neue Seite), wird zur Zeit der letzten Eingabe ausgestempelt – ohne Abmelden.
+    Geprüft wird alle fünf Minuten.</li>
   <li><strong>Je Person</strong> unter „Verein → Team → Angestellte → Verträge &amp; Zeiten“, Abschnitt „Stundenkonto“:
-    <em>„Gehen“ von Hand stempeln</em> oder <em>„Gehen“ automatisch nach der Ruhezeit</em>.</li>
+    <em>„Gehen“ automatisch, wenn eine Weile keine Eingabe kommt</em> (Vorgabe) oder
+    <em>„Gehen“ von Hand stempeln</em>.</li>
   <li><strong>Gerät als Arbeitsplatz</strong>: Wer das Recht „Eigenes Gerät als Arbeitsplatz merken“ hat (Vorgabe: nur
     Admin), kann unter „Mein Konto“ sein Gerät merken lassen – dann zählt es auch von zu Hause.</li>
   <li>Die Adresse wird nie gespeichert; die Zeit bekommt nur das Kennzeichen „automatisch“.</li>

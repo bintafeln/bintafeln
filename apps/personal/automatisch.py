@@ -7,9 +7,11 @@ aufruft, wird automatisch eingestempelt. Arbeitsort ist
 - ein Gerät, das die Person unter „Mein Konto“ als Arbeitsplatz gemerkt hat (signiertes Cookie,
   an das Konto gebunden; nur mit dem Recht ``arbeitszeit.geraet``).
 
-„Gehen“ stempelt die Person von Hand – oder, wenn bei ihr „Gehen nach Ruhezeit“ eingestellt ist,
-endet die laufende Zeit von selbst zur Zeit des letzten Seitenaufrufs am Arbeitsort, sobald die
-Ruhezeit verstrichen ist. Die Adresse des Besuchers wird nie gespeichert;
+„Gehen“ kommt von selbst (ADR 0239): Kommt am Arbeitsort die Ruhezeit lang (Vorgabe 15 Minuten)
+keine Eingabe – keine Taste, keine Maus, kein Tippen auf dem Bildschirm, kein Seitenaufruf –,
+endet die laufende Zeit zur Zeit der letzten Eingabe. Die Eingaben meldet ``static/js/
+arbeitszeit_eingabe.js`` höchstens einmal je Minute an ``eingabe()``. Wer bei sich „Gehen von
+Hand“ eingestellt hat, stempelt selbst. Die Adresse des Besuchers wird nie gespeichert;
 die Buchung trägt nur das Kennzeichen „automatisch“.
 """
 
@@ -31,6 +33,9 @@ SALZ = "bintafeln.arbeitsplatz"
 RECHT_GERAET = "arbeitszeit.geraet"
 # Sitzung: bis wann der nächste Blick nicht nötig ist (Zeitstempel) – höchstens einmal je Minute
 SITZUNG_NAECHSTER = "arbeitszeit_auto_bis"
+# Ob die Sitzung gerade am Arbeitsort ist – von der Middleware je Minute neu bestimmt, damit
+# die Vorlage dafür keine Abfrage braucht
+SITZUNG_AM_ORT = "arbeitszeit_am_ort"
 ABSTAND_SEKUNDEN = 60
 
 
@@ -39,9 +44,17 @@ def netz(text: str):
     return ipaddress.ip_network(text.strip(), strict=False)
 
 
+def _einstellungen(request) -> ArbeitszeitEinstellungen:
+    # Je Seitenaufruf nur einmal laden (Middleware und Vorlage fragen beide)
+    e = getattr(request, "_arbeitszeit_einstellungen", None)
+    if e is None:
+        e = request._arbeitszeit_einstellungen = ArbeitszeitEinstellungen.laden()
+    return e
+
+
 def am_ort_adresse(request, einstellungen=None) -> bool:
     """Ob der Seitenaufruf von einer der Adressen der Arbeitsorte kommt."""
-    orte = (einstellungen or ArbeitszeitEinstellungen.laden()).arbeitsorte
+    orte = (einstellungen or _einstellungen(request)).arbeitsorte
     if not orte:
         return False
     try:
@@ -125,9 +138,9 @@ def _beenden(buchung: Zeitbuchung) -> None:
 
 
 def ruhe_beenden(jetzt=None, benutzer=None) -> int:
-    """Beendet offene Buchungen von Personen mit „Gehen nach Ruhezeit“, deren letzter
-    Seitenaufruf am Arbeitsort länger als die Ruhezeit zurückliegt – mit dem Zeitpunkt dieses
-    letzten Aufrufs. Buchungen ohne einen Aufruf am Arbeitsort (z. B. von Hand von unterwegs
+    """Beendet offene Buchungen (außer bei Personen mit „Gehen von Hand“), deren letzte Eingabe
+    am Arbeitsort länger als die Ruhezeit zurückliegt – mit dem Zeitpunkt dieser letzten
+    Eingabe. Buchungen ohne einen Aufruf am Arbeitsort (z. B. von Hand von unterwegs
     gestempelt) bleiben offen. Läuft beim Seitenaufruf und alle fünf Minuten im Befehl
     ``benachrichtigungen_senden``. Liefert die Zahl der beendeten Buchungen."""
     jetzt = jetzt or timezone.now()
@@ -135,8 +148,7 @@ def ruhe_beenden(jetzt=None, benutzer=None) -> int:
     buchungen = Zeitbuchung.objects.filter(
         ende__isnull=True,
         zuletzt_aktiv__lt=jetzt - _ruhe(e),
-        benutzer__zeit_gehen="ruhe",
-    )
+    ).exclude(benutzer__zeit_gehen="hand")
     if benutzer is not None:
         buchungen = buchungen.filter(benutzer=benutzer)
     anzahl = 0
@@ -172,7 +184,7 @@ def vorbeikommen(request, jetzt=None) -> str | None:
     if not arbeitszeit.darf_stempeln(benutzer):
         return None
     ruhe_beenden(jetzt, benutzer)
-    e = ArbeitszeitEinstellungen.laden()
+    e = _einstellungen(request)
     if not (am_ort_adresse(request, e) or geraet_gemerkt(request)):
         return None
     offen = arbeitszeit.laufend(benutzer, jetzt)
@@ -191,6 +203,29 @@ def vorbeikommen(request, jetzt=None) -> str | None:
     return "kommen"
 
 
+def am_ort(request) -> bool:
+    """Für die Vorlage: ob dieses Konto hier am Arbeitsort stempelt – dann meldet
+    ``arbeitszeit_eingabe.js`` die Eingaben."""
+    # Erst der Ort (ohne Arbeitsorte und Gerät meist ohne Abfrage), dann das Konto
+    if not (geraet_gemerkt(request) or am_ort_adresse(request)):
+        return False
+    return arbeitszeit.darf_stempeln(request.user)
+
+
+def am_ort_laut_sitzung(request) -> bool:
+    """Für die Vorlage, ohne Abfrage: was die Middleware zuletzt über ``am_ort()`` vermerkt hat."""
+    return bool(request.session.get(SITZUNG_AM_ORT))
+
+
+def eingabe(request, jetzt=None) -> str | None:
+    """Eine Eingabe auf einer offenen Seite (Taste, Maus, Tippen), gemeldet von
+    ``arbeitszeit_eingabe.js``: zählt wie ein Seitenaufruf – die Zeit läuft weiter, oder nach
+    einer Ruhezeit beginnt sie neu."""
+    jetzt = jetzt or timezone.now()
+    request.session[SITZUNG_NAECHSTER] = jetzt.timestamp() + ABSTAND_SEKUNDEN
+    return vorbeikommen(request, jetzt)
+
+
 class AutomatischMiddleware:
     """Ruft ``vorbeikommen()`` für angemeldete Personen auf – höchstens einmal je Minute und
     Sitzung, nur bei echten Seitenaufrufen. Steht nach der Zwei-Faktor-Prüfung."""
@@ -205,4 +240,5 @@ class AutomatischMiddleware:
             if request.session.get(SITZUNG_NAECHSTER, 0) <= jetzt.timestamp():
                 request.session[SITZUNG_NAECHSTER] = jetzt.timestamp() + ABSTAND_SEKUNDEN
                 vorbeikommen(request, jetzt)
+                request.session[SITZUNG_AM_ORT] = am_ort(request)
         return self.get_response(request)

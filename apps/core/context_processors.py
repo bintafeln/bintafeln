@@ -17,6 +17,13 @@ def _darf_stempeln(benutzer) -> bool:
     return darf_stempeln(benutzer)
 
 
+def _eingabe_melden(request) -> bool:
+    # Am Arbeitsort meldet arbeitszeit_eingabe.js Tasten und Maus (ADR 0239)
+    from apps.personal.automatisch import am_ort_laut_sitzung
+
+    return am_ort_laut_sitzung(request)
+
+
 def _ausgabestelle(request) -> dict:
     # Spät eingebunden: Die App ausgabe baut auf core auf, nicht umgekehrt.
     from apps.ausgabe.stelle import kontext
@@ -72,6 +79,7 @@ def tafel(request):
         "darf_mitarbeitende": angemeldet and darf_mitarbeitende_verwalten(benutzer),
         "passwort_offen": angemeldet and benutzer.passwort_aendern,
         "darf_stempeln": angemeldet and _darf_stempeln(benutzer),
+        "arbeitszeit_eingabe": angemeldet and not offen and _eingabe_melden(request),
         "hilfe_kennung": _hilfe_kennung(request) if angemeldet and not offen else "",
         "demo": settings.DEMO,
         "heimnetz_https": settings.HEIMNETZ_ADRESSE,

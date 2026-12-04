@@ -251,10 +251,10 @@ class ArbeitszeitEinstellungen(models.Model):
     arbeitsort_3 = models.CharField("Adresse des Arbeitsorts 3", max_length=49, blank=True)
     ruhe_minuten = models.PositiveSmallIntegerField(
         "Ruhezeit in Minuten",
-        default=60,
+        default=15,
         validators=[MinValueValidator(5), MaxValueValidator(600)],
-        help_text="Für Personen mit „Gehen nach Ruhezeit“: Wer so lange keine Seite mehr am "
-        "Arbeitsort aufgerufen hat, wird zur Zeit des letzten Aufrufs ausgestempelt.",
+        help_text="Wer am Arbeitsort so lange nichts eingegeben hat (keine Taste, keine Maus, "
+        "kein Tippen), wird zur Zeit der letzten Eingabe ausgestempelt – ohne Abmelden.",
     )
 
     class Meta:
