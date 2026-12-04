@@ -122,3 +122,37 @@ def test_hilfe_bild_gebaeude_batteriewarnung(angemeldet, admin, muster):
         Marke(seite.locator(".batterie-eule-liste"), "rahmen", nummer=2),
         Marke(brief.get_by_role("button", name="✓ Gelesen"), nummer=3, von="links"),
     )  # fmt: skip
+
+
+def test_hilfe_bild_gebaeude_fenster(angemeldet, admin, muster):
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude"]
+    t.save()
+    GebaeudeEinstellungen.objects.update_or_create(
+        pk=GebaeudeEinstellungen.EINZIGE_ID, defaults={"letzter_kontakt": timezone.now()}
+    )
+    kopf = Abschnitt.objects.create(seite="fenster", art="ueberschrift", titel="Erdgeschoss",
+                                    reihenfolge=10)  # fmt: skip
+    buero = Abschnitt.objects.create(seite="fenster", titel="Büro", breite="halb", reihenfolge=20)
+    lager = Abschnitt.objects.create(seite="fenster", titel="Lager", breite="halb", reihenfolge=30)
+    assert kopf.pk
+    for nr, (name, gruppe, zustand, klasse) in enumerate([
+        ("Fenster links", buero, "off", "window"), ("Fenster rechts", buero, "off", "window"),
+        ("Tür Flur", buero, "off", "door"), ("Fenster Lager", lager, "on", "window"),
+        ("Tür Hof", lager, "on", "door"), ("Rolltor", lager, "unavailable", "garage_door"),
+    ]):  # fmt: skip
+        Geraet.objects.create(kennung=f"binary_sensor.muster_{nr}", name=name, zustand=zustand,
+                              art=Geraet.Art.FENSTER, anzeigen=True, abschnitt=gruppe,
+                              werte={"klasse": klasse}, reihenfolge=nr)  # fmt: skip
+    seite = oeffnen(angemeldet, admin, reverse("gebaeude:fenster"))
+    seite.get_by_role("button", name="Menü einfahren").click()
+    expect(seite.locator("nav.seitenmenue")).to_be_hidden()
+    expect(seite.locator(".fenster-kachel")).to_have_count(6)
+    expect(seite.locator(".fenster-stand")).to_contain_text("2 offen")
+    seite.emulate_media(reduced_motion="reduce")
+    aufnehmen(
+        seite, "gebaeude-fenster", seite.locator("section.karte"),
+        Marke(seite.locator(".fenster-stand"), nummer=1, von="rechts"),
+        Marke(seite.locator(".fenster-kachel--zu").first, nummer=2, von="unten", laenge=40),
+        Marke(seite.locator(".fenster-kachel--offen").first, nummer=3, von="unten", laenge=40),
+    )  # fmt: skip

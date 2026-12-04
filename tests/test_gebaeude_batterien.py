@@ -119,7 +119,7 @@ def test_rechte_und_menue(client, benutzer_mit_rolle, anmelden, recht_geben):
         return [e["titel"] for b in menue(anfrage) if b["titel"] == "Gebäude"
                 for e in b["eintraege"]]  # fmt: skip
 
-    assert eintraege() == ["Heizung, Fenster, Licht"]
+    assert eintraege() == ["Heizung, Fenster, Licht", "Fenster und Türen"]
     recht_geben(rollen.AUSGABESTELLE, "gebaeude.sehen")
     assert client.get(SEITE).status_code == 200
-    assert eintraege() == ["Heizung, Fenster, Licht", "Batterien"]
+    assert eintraege() == ["Heizung, Fenster, Licht", "Fenster und Türen", "Batterien"]

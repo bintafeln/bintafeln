@@ -1,0 +1,31 @@
+{# Bild eines Fensters oder einer Tür (ADR 0228): zu = geschlossen, offen = Flügel steht auf #}
+<svg class="fenster-bild" viewBox="0 0 80 72" width="80" height="72" role="img" aria-label="{{ g.name }}: {% if g.stand == 'unbekannt' %}Stand unbekannt{% else %}{{ g.stand }}{% endif %}">
+{% if g.tuer %}
+  <rect class="fb-rahmen" x="20" y="3" width="36" height="66" rx="2"/>
+  {% if g.stand == "offen" %}
+  <rect class="fb-oeffnung" x="23" y="6" width="30" height="63"/>
+  <polygon class="fb-fluegel" points="53,6 72,11 72,64 53,69"/>
+  <circle class="fb-griff" cx="68" cy="38" r="1.8"/>
+  {% else %}
+  <rect class="fb-fluegel" x="23" y="6" width="30" height="63" rx="1"/>
+  <rect class="fb-feld" x="27" y="11" width="22" height="22" rx="1"/>
+  <rect class="fb-feld" x="27" y="39" width="22" height="25" rx="1"/>
+  <circle class="fb-griff" cx="49" cy="37" r="2"/>
+  {% endif %}
+{% else %}
+  <rect class="fb-rahmen" x="8" y="3" width="56" height="66" rx="3"/>
+  <rect class="fb-glas" x="13" y="8" width="21" height="56" rx="1"/>
+  <line class="fb-spiegel" x1="17" y1="20" x2="25" y2="12"/>
+  <rect class="fb-griff" x="30" y="32" width="2.4" height="8" rx="1"/>
+  {% if g.stand == "offen" %}
+  <rect class="fb-oeffnung" x="38" y="8" width="21" height="56" rx="1"/>
+  <polygon class="fb-fluegel fb-glas" points="59,8 76,3 76,69 59,64"/>
+  <rect class="fb-griff" x="70" y="30" width="8" height="2.4" rx="1"/>
+  {% else %}
+  <rect class="fb-glas" x="38" y="8" width="21" height="56" rx="1"/>
+  <line class="fb-spiegel" x1="42" y1="20" x2="50" y2="12"/>
+  <rect class="fb-griff" x="39.6" y="32" width="2.4" height="8" rx="1"/>
+  {% endif %}
+{% endif %}
+{% if g.stand == "unbekannt" %}<text class="fb-frage" x="38" y="44" text-anchor="middle">?</text>{% endif %}
+</svg>

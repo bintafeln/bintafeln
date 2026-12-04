@@ -1,0 +1,29 @@
+{% if verbunden is None %}
+<p class="meldung warnung">Home Assistant hat sich noch nie gemeldet.{% if darf.einrichten %} Die Verbindung richten Sie unter <a href="{% url 'gebaeude:einrichten' %}">Gebäude → Einstellungen → Home Assistant und Geräte</a> ein.{% endif %}</p>
+{% elif not verbunden %}
+<p class="meldung warnung"><strong>Keine Verbindung zu Home Assistant</strong> seit {{ kontakt|date:"d.m.Y, H:i" }} Uhr. Die Bilder unten zeigen den letzten bekannten Stand.</p>
+{% endif %}
+{% if offen %}
+<p class="meldung error fenster-stand" role="alert"><strong>{{ offen|length }} offen:</strong>
+  {% for g in offen %}{{ g.name }}{% if g.raum %} ({{ g.raum }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+{% elif anzahl %}
+<p class="meldung fenster-stand">✓ Alle Fenster und Türen sind zu{% if unbekannt %} – bei {{ unbekannt }} ist der Stand unbekannt{% endif %}.</p>
+{% endif %}
+{% if verbunden %}<p class="hinweis">Stand von {{ kontakt|date:"H:i" }} Uhr. Grün: zu, rot: offen, grau: Stand unbekannt.</p>{% endif %}
+<div class="abschnitte">
+{% for b in bloecke %}
+{% if b.ueberschrift %}<h2 class="abschnitt-ueberschrift">{{ b.titel }}</h2>
+{% else %}<section class="abschnitt-gruppe breite--{{ b.breite }}">
+<h3>{{ b.titel }}</h3>
+<ul class="fenster-bilder">{% for g in b.geraete %}
+  <li class="fenster-kachel fenster-kachel--{{ g.stand }}" data-pk="{{ g.pk }}">
+    {% include "gebaeude/_fenster_bild.html" %}
+    <span class="fenster-name">{{ g.name }}</span>
+    <strong class="fenster-zustand">{% if g.stand == "zu" %}zu{% elif g.stand == "offen" %}offen{% else %}unbekannt{% endif %}</strong>
+  </li>
+{% empty %}<li class="leise">leer</li>{% endfor %}</ul>
+</section>{% endif %}
+{% empty %}
+<p>Noch kein Fenster und keine Tür zu sehen.{% if darf.einrichten %} Unter <a href="{% url 'gebaeude:einrichten' %}">Gebäude → Einstellungen → Home Assistant und Geräte</a> bei den Kontakten die Art „Fenster oder Tür“ wählen und „Zeigen“ anhaken.{% endif %}</p>
+{% endfor %}
+</div>

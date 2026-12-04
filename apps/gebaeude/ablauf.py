@@ -143,6 +143,8 @@ def melden(zeilen: list) -> list[dict]:
             continue
         klasse, einheit = str(z.get("klasse") or ""), str(z.get("einheit") or "")[:20]
         werte = {"ist": _zahl(z.get("ist")), "soll": _zahl(z.get("soll")), "einheit": einheit}
+        if klasse in FENSTER_KLASSEN:  # Fenster oder Tür – für das Bild auf der Fensterseite
+            werte["klasse"] = klasse
         optionen = _optionen(z.get("optionen"))
         if optionen is not None:
             werte["optionen"] = optionen
@@ -253,6 +255,24 @@ def batterien(schwaechste_zuerst: bool = False) -> list[Block]:
     return aufbau(Abschnitt.Seite.BATTERIEN, geraete)
 
 
+# --- Fenster und Türen als Bilder (ADR 0228) ---------------------------------------------------
+
+TUER_KLASSEN = {"door", "garage_door"}
+
+
+def fenster_stand(g: Geraet) -> Geraet:
+    """Setzt ``g.stand`` („offen“, „zu“, „unbekannt“) und ``g.tuer`` für das Bild."""
+    g.stand = "unbekannt" if g.unbekannt else "offen" if g.offen else "zu"
+    g.tuer = (g.werte or {}).get("klasse") in TUER_KLASSEN
+    return g
+
+
+def fenster() -> list[Block]:
+    """Alle Fenster und Türen für die Fensterseite, angeordnet wie eingerichtet."""
+    geraete = [fenster_stand(g) for g in seiten_geraete(Abschnitt.Seite.FENSTER)]
+    return aufbau(Abschnitt.Seite.FENSTER, geraete)
+
+
 # --- Seiten anordnen: Überschriften und Gruppen (ADR 0220) ----------------------------------
 # Jede Seite des Moduls zeigt ihre Kacheln in Abschnitten: Überschriften (über die ganze Breite)
 # und Gruppen (schmal, halb, ganz) mit Kacheln. Solange die Tafel nichts eingerichtet hat,
@@ -276,7 +296,10 @@ class Block:
 
 def seiten_geraete(seite: str) -> list[Geraet]:
     """Die Geräte, die auf ``seite`` stehen."""
-    arten = {Abschnitt.Seite.BATTERIEN: [Geraet.Art.BATTERIE]}[seite]
+    arten = {
+        Abschnitt.Seite.BATTERIEN: [Geraet.Art.BATTERIE],
+        Abschnitt.Seite.FENSTER: [Geraet.Art.FENSTER],
+    }[seite]
     return list(sichtbare().filter(art__in=arten))
 
 

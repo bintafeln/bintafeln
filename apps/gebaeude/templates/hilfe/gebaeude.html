@@ -12,6 +12,20 @@
   <li><strong>Licht und Schalter:</strong> an oder aus.</li>
   <li><strong>Stromverbrauch</strong> und weitere Werte: die Zahl, wie Home Assistant sie meldet.</li>
 </ul>
+{% load handbuch %}<h3>Fenster und Türen</h3>
+<p>Unter <strong>Gebäude → Fenster und Türen</strong> steht jedes Fenster und jede Tür als kleines Bild:</p>
+<ul>
+  <li><strong>Grün, geschlossen:</strong> zu.</li>
+  <li><strong>Rot, Flügel steht auf:</strong> offen. Alles Offene steht zusätzlich oben in einem roten Satz –
+    stimmt alles, steht dort „Alle Fenster und Türen sind zu“.</li>
+  <li><strong>Grau mit „?“:</strong> Home Assistant meldet gerade keinen Wert.</li>
+</ul>
+<p>Ob ein Kontakt als Tür oder als Fenster gezeichnet wird, sagt Home Assistant (Geräteklasse „Tür“ oder
+  „Garagentor“). Die Seite erneuert sich alle 30 Sekunden. Die Meldung über offene Fenster auf der Startseite führt
+  mit „Ansehen“ hierher.</p>
+{% hilfe_bild "gebaeude-fenster" "① oben, was offen steht, ② grün: zu, ③ rot: offen." %}
+{% if "gebaeude.einrichten" in rechte %}<p>Mit dem Knopf <strong>„Anordnen“</strong> richten Sie Überschriften (z. B.
+  „Erdgeschoss“) und Gruppen ein und ziehen die Bilder dorthin – genauso wie bei den Batterien (siehe unten).</p>{% endif %}
 {% if "gebaeude.sehen" in rechte %}
 <h3>Batterien</h3>
 <p>Unter <strong>Gebäude → Batterien</strong> steht der Ladestand der Batterien, die Home Assistant meldet – etwa
@@ -29,7 +43,7 @@
   <li><strong>Grau, „unbekannt“:</strong> Home Assistant meldet gerade keinen Wert, z. B. weil das Gerät nicht
     erreichbar ist.</li>
 </ul>
-{% load handbuch %}{% hilfe_bild "gebaeude-batterien" "① Je Batterie eine Kachel mit Name, Ladestand und Balken, ② rot: unter 30 %, ③ grau: kein Wert gemeldet." %}
+{% hilfe_bild "gebaeude-batterien" "① Je Batterie eine Kachel mit Name, Ladestand und Balken, ② rot: unter 30 %, ③ grau: kein Wert gemeldet." %}
 <p>Auf der Seite „Heizung, Fenster, Licht“ stehen die Batterien nicht.</p>
 {% if "gebaeude.einrichten" in rechte %}<p><strong>Anordnen:</strong> Mit dem Knopf „Anordnen“ oben auf der Seite
   öffnet sich eine eigene Seite. Beim ersten Mal wird jeder Raum zu einer Gruppe; danach richten Sie die Seite frei ein:</p>

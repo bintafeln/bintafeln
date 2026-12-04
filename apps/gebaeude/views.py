@@ -66,7 +66,30 @@ def batterie_gelesen(request):
                     else "core:start")  # fmt: skip
 
 
-TITEL = {Abschnitt.Seite.BATTERIEN: ("Batterien", "gebaeude:batterien")}
+@never_cache
+@rollen.recht_erforderlich("gebaeude.fenster", "gebaeude.sehen")
+def fenster(request):
+    """Alle Fenster und Türen als Bilder: zu grün, offen rot (ADR 0228); angeordnet wie
+    eingerichtet, erneuert sich alle 30 Sekunden."""
+    bloecke = ablauf.fenster()
+    alle = [g for b in bloecke for g in b.geraete]
+    kontext = {
+        "bloecke": bloecke,
+        "offen": [g for g in alle if g.stand == "offen"],
+        "unbekannt": sum(g.stand == "unbekannt" for g in alle),
+        "anzahl": len(alle),
+        "verbunden": ablauf.verbunden(),
+        "kontakt": GebaeudeEinstellungen.laden().letzter_kontakt,
+        "darf": _rechte(request.user),
+    }
+    vorlage = "gebaeude/_fenster.html" if request.headers.get("HX-Request") else None
+    return render(request, vorlage or "gebaeude/fenster.html", kontext)
+
+
+TITEL = {
+    Abschnitt.Seite.BATTERIEN: ("Batterien", "gebaeude:batterien"),
+    Abschnitt.Seite.FENSTER: ("Fenster und Türen", "gebaeude:fenster"),
+}
 
 
 def _seite(seite: str) -> str:
