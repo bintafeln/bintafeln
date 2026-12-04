@@ -44,6 +44,32 @@
     </form>
   </section>
   {% endif %}
+  {% if personal_konto %}
+  <section class="adresse-vertraege" id="vertraege">
+    <h2>Verträge &amp; Zeiten</h2>
+    {% if vertraege %}
+    <div class="tabelle-rahmen">
+    <table class="tabelle kompakt">
+      <thead><tr><th>Zeitraum</th><th>Tätigkeit</th><th class="zahl">Wochenstunden</th><th class="zahl">Urlaubstage</th></tr></thead>
+      <tbody>
+      {% for v in vertraege %}
+        <tr><td data-titel="Zeitraum"><a href="{% url 'personal:vertrag' personal_konto.pk v.pk %}">{{ v.beginn|date:"d.m.Y" }} – {% if v.ende %}{{ v.ende|date:"d.m.Y" }}{% else %}offen{% endif %}</a>{% if v.beginn <= heute and not v.ende or v.beginn <= heute and v.ende >= heute %} <span class="marke-ok">läuft</span>{% endif %}</td>
+          <td data-titel="Tätigkeit">{{ v.taetigkeit|default:"–" }}</td>
+          <td data-titel="Wochenstunden" class="zahl">{{ v.wochenstunden|default_if_none:"–" }}</td>
+          <td data-titel="Urlaubstage" class="zahl">{{ v.urlaubstage|default_if_none:"–" }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="hinweis">Für {{ a.name }} ist noch kein Arbeitsvertrag eingetragen.</p>
+    {% endif %}
+    <div class="aktionsleiste">
+      <a class="knopf" href="{% url 'personal:person' personal_konto.pk %}">Verträge, Urlaub und Stunden öffnen</a>
+      <a class="knopf knopf-zweitrangig" href="{% url 'personal:vertrag_neu' personal_konto.pk %}">Vertrag anlegen</a>
+    </div>
+  </section>
+  {% endif %}
   {% if ziel %}
   <section class="adresse-zugang" id="zugang">
     <h2>Zugang</h2>
