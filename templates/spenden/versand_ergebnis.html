@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titel %}Zuwendungsbestätigung verschicken{% endblock %}
+{% block inhalt %}
+<section class="karte breit versand-seite">
+  {% include "spenden/_versand_kopf.html" %}
+
+  {% if stand == "email" %}
+  <p class="meldung versand-ergebnis" role="status">✓ Verschickt: Zuwendungsbestätigung Nr. {{ b.nummer }} ist per E-Mail an <strong>{{ b.versandt_an }}</strong> gegangen.</p>
+  {% elif stand == "brief" %}
+  <p class="meldung versand-ergebnis" role="status">✓ Zuwendungsbestätigung Nr. {{ b.nummer }} ist ausgestellt und als „per Brief“ vermerkt. Jetzt ausdrucken und an {{ s.adresse.name }} schicken.</p>
+  <p><a class="knopf" href="{% url 'spenden:versand_brief' b.nummer %}?vorlage={{ vorlage_wert }}" target="_blank" rel="noopener">PDF zum Drucken öffnen</a></p>
+  {% elif stand == "fehler" %}
+  <p class="meldung error" role="alert">Die E-Mail ist nicht verschickt: {{ fehler }}</p>
+  {% if b %}<p>Die Zuwendungsbestätigung Nr. {{ b.nummer }} ist aber schon ausgestellt. Sie können es noch einmal versuchen oder sie ausdrucken.</p>
+  <div class="aktionsleiste">
+    {% for weg, aktion, text in wiederholen %}
+    <form method="post" action="{% url 'spenden:versand_vorschau' s.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="vorlage" value="{{ vorlage_wert }}">
+      <input type="hidden" name="weg" value="{{ weg }}">
+      <button type="submit" name="aktion" value="{{ aktion }}" class="knopf{% if not forloop.first %} knopf-zweitrangig{% endif %}">{{ text }}</button>
+    </form>
+    {% endfor %}
+  </div>{% endif %}
+  {% else %}
+  <p class="meldung warnung" role="status">Abgebrochen: Es wurde nichts ausgestellt und nichts verschickt.</p>
+  {% endif %}
+
+  <div class="aktionsleiste">
+    <a class="knopf knopf-zweitrangig" href="{% url 'spenden:bearbeiten' s.pk %}">Zurück zur Spende</a>
+    <a class="knopf knopf-zweitrangig" href="{% url 'spenden:liste' %}">Zu den Spenden</a>
+  </div>
+</section>
+{% endblock %}

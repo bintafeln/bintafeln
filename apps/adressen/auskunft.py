@@ -102,6 +102,13 @@ def adresse_pdf(a) -> bytes:
             if s.anmerkung:
                 doc.absatz(f"Anmerkung zur Spende vom {s.datum:%d.%m.%Y}: {s.anmerkung}",
                            klein=True)  # fmt: skip
+        verschickt = {s.bestaetigung for s in spenden
+                      if s.bestaetigt and s.bestaetigung.versandt_am}  # fmt: skip
+        for b in sorted(verschickt, key=lambda b: b.nummer):
+            an = f" an {b.versandt_an}" if b.versandt_an else ""
+            doc.absatz(f"Zuwendungsbestätigung Nr. {b.nummer} verschickt am "
+                       f"{timezone.localtime(b.versandt_am):%d.%m.%Y} "
+                       f"({b.get_versandt_weg_display()}{an}).", klein=True)  # fmt: skip
     belege = list(a.spendenbelege.order_by("hochgeladen_am"))
     if belege:
         doc.ueberschrift("Hochgeladene Spendenbelege")

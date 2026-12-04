@@ -942,6 +942,11 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `apps/statistik/diagramme.py`, Abschnitte wie in der Statistik (`statistik/_abschnitt.html`).
   Jahresvergleich (Anzahl je Monat, Höhe, Spender): `entwicklung.vergleichsjahre()` (höchstens fünf, kommen von
   selbst dazu), im laufenden Jahr immer derselbe Zeitraum; gruppierte Balken `diagramme.balken_gruppen()`.
+  Zuwendungsbestätigung zu einer Spende verschicken (ADR 0236): ein Vorgang von der Seite der Spende
+  (Zusammenstellen → Vorschau → Ergebnis), Regeln nur in `apps/spenden/versand.py` (`planen()`,
+  `vorschau()` – stellt nur zum Schein aus und rollt zurück, `senden()`, `drucken()`), Ansichten in
+  `views_versand.py`; Dankesbrief aus der Vorlage mit `Vorlage.verwendung = SPENDENDANK`; Versand
+  vermerkt an der Bestätigung (`versandt_*`).
   Import in `apps/spenden/importieren.py` (ADR 0055, `belegnummer` gegen Dubletten),
   Dankesbriefe und hochgeladene Belege in `apps/spenden/dank.py` (ADR 0056; PDFs zusammenfügen
   mit `pypdf`, Mail-Anhänge über `mail.senden(..., anhaenge=…)`).

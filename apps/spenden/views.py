@@ -395,6 +395,24 @@ def _spender(request, s: Spende) -> dict:
         "spender": s.adresse if rollen.hat_recht(request.user, "adressen.sehen") else None,
         "spender_form": SpenderAdresseForm(instance=s.adresse) if darf else None,
         "modul_abschnitte": module.spende_seite(request, s),
+        "verschicken": _verschicken(request, s),
+    }
+
+
+def _verschicken(request, s: Spende) -> dict | None:
+    """Der Knopf in den Vorgang „Zuwendungsbestätigung verschicken“ (ADR 0236) und wann sie
+    zuletzt verschickt wurde – nur mit dem Recht und wenn eine Bestätigung möglich ist."""
+    from apps.spenden import versand
+
+    if not rollen.hat_recht(request.user, "spenden.bestaetigen"):
+        return None
+    plan = versand.planen(s)
+    if plan.hindernis and plan.bestaetigung is None:
+        return None
+    b = plan.bestaetigung
+    return {
+        "text": "Erneut verschicken" if b else "Zuwendungsbestätigung erstellen und verschicken",
+        "b": b,
     }
 
 

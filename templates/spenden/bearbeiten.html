@@ -17,6 +17,13 @@
       <div><dt>Spender</dt><dd>{% if spender %}<a href="{% url 'adressen:adresse' s.adresse_id %}">{{ s.adresse.name }}</a>{% else %}{{ s.adresse.name }}{% endif %}</dd></div>
       <div><dt>Bescheinigung</dt><dd><span class="{{ bescheinigung.marke }}" title="{{ bescheinigung.erklaerung }}">{{ bescheinigung.text }}</span></dd></div>
     </dl>
+    {% if verschicken %}
+    <p class="spende-kopf-knoepfe spende-verschicken">
+      <a class="knopf" href="{% url 'spenden:versenden' s.pk %}">{{ verschicken.text }}</a>
+      {% if verschicken.b.versandt_am %}<span class="leise">Verschickt am {{ verschicken.b.versandt_am|date:"d.m.Y" }}, {{ verschicken.b.get_versandt_weg_display }}{% if verschicken.b.versandt_an %} an {{ verschicken.b.versandt_an }}{% endif %}</span>
+      {% elif verschicken.b %}<span class="leise">Noch nicht über bintafeln verschickt</span>{% endif %}
+    </p>
+    {% endif %}
     {% if bescheinigung.knoepfe %}
     <form method="post" action="{% url 'spenden:versand_vermerk' s.pk %}" class="spende-kopf-knoepfe">
       {% csrf_token %}

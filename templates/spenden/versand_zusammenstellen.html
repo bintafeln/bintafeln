@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block titel %}Zuwendungsbestätigung verschicken{% endblock %}
+{% block inhalt %}
+<section class="karte breit versand-seite">
+  {% include "spenden/_versand_kopf.html" %}
+
+  {% if plan.hindernis and not plan.bestaetigung %}
+  <p class="meldung error" role="alert">{{ plan.hindernis }}</p>
+  <div class="aktionsleiste"><a class="knopf knopf-abbrechen" href="{% url 'spenden:bearbeiten' s.pk %}">Zurück zur Spende</a></div>
+  {% else %}
+
+  <h2>Was bestätigt wird</h2>
+  {% if plan.bestaetigung %}
+  <p>Die Spende ist schon mit <strong>Zuwendungsbestätigung Nr. {{ plan.bestaetigung.nummer }}</strong> bestätigt.
+    Sie wird noch einmal verschickt, so wie sie ausgestellt ist.
+    {% if plan.bestaetigung.versandt_am %}Zuletzt verschickt am {{ plan.bestaetigung.versandt_am|date:"d.m.Y" }} ({{ plan.bestaetigung.get_versandt_weg_display }}{% if plan.bestaetigung.versandt_an %} an {{ plan.bestaetigung.versandt_an }}{% endif %}).{% endif %}</p>
+  {% elif plan.sammel %}
+  <p>{{ s.adresse.name }} hat {{ plan.jahr }} noch weitere Spenden ohne Bestätigung. Deshalb wird eine
+    <strong>Sammelbestätigung</strong> über alle {{ plan.spenden|length }} Spenden ausgestellt:</p>
+  {% else %}
+  <p>Es wird eine Zuwendungsbestätigung über diese Spende ausgestellt:</p>
+  {% endif %}
+  <div class="tabelle-rahmen"><table class="tabelle">
+    <thead><tr><th>Datum</th><th>Art</th><th class="zahl">Betrag</th></tr></thead>
+    <tbody>{% for sp in plan.spenden %}<tr{% if sp.pk == s.pk %} class="markiert"{% endif %}><td>{{ sp.datum|date:"d.m.Y" }}</td><td>{{ sp.get_art_display }}</td><td class="zahl">{{ sp.betrag|floatformat:"2g" }} €</td></tr>{% endfor %}</tbody>
+    {% if plan.sammel %}<tfoot><tr><th colspan="2">Summe</th><th class="zahl">{{ plan.summe|floatformat:"2g" }} €</th></tr></tfoot>{% endif %}
+  </table></div>
+
+  <form method="get" action="{% url 'spenden:versand_vorschau' s.pk %}" class="versand-wahl">
+    <fieldset>
+      <legend>Wie verschicken?</legend>
+      <label class="auswahl-zeile"><input type="radio" name="weg" value="email"{% if weg == "email" %} checked{% endif %}{% if not mail_moeglich %} disabled{% endif %}>
+        Per E-Mail{% if s.adresse.email %} an {{ s.adresse.email }}{% endif %}</label>
+      {% if not s.adresse.email %}<p class="leise">Beim Spender ist keine E-Mail-Adresse hinterlegt – nachtragen lässt sie sich auf der Seite der Spende unter „Anschrift“.</p>
+      {% elif not mail_eingerichtet %}<p class="leise">Der Mailversand ist noch nicht eingerichtet.</p>
+      {% elif not s.adresse.einwilligung_email %}<p class="leise">Hinweis: Eine Einwilligung in Post per E-Mail ist beim Spender nicht vermerkt (Sammel-Dankesbriefe gehen deshalb per Brief).</p>{% endif %}
+      <label class="auswahl-zeile"><input type="radio" name="weg" value="brief"{% if weg == "brief" %} checked{% endif %}>
+        Ausdrucken und per Post schicken</label>
+    </fieldset>
+    <div class="feld">
+      <label for="versand-vorlage">Dankesbrief</label>
+      <select name="vorlage" id="versand-vorlage">
+        {% for v in vorlagen %}<option value="{{ v.pk }}"{% if vorlage_wert == v.pk|stringformat:"s" %} selected{% endif %}>{{ v.name }}{% if standard and v.pk == standard.pk %} (Vorgabe){% endif %}</option>{% endfor %}
+        <option value="0"{% if vorlage_wert == "0" %} selected{% endif %}>Ohne Dankesbrief – nur die Bestätigung</option>
+      </select>
+      <p class="leise">Per E-Mail wird der Dankesbrief zum Text der Mail, die Bestätigung hängt als PDF an. Zum Ausdrucken kommen Brief und Bestätigung in ein PDF.
+        {% if not standard %}Eine Vorlage mit der Verwendung „Dank für eine Spende“ wird hier von selbst vorgewählt (Verein → Serienbriefe → Vorlagen und Versände).{% endif %}</p>
+    </div>
+    <div class="aktionsleiste">
+      <button type="submit" class="knopf">Weiter zur Vorschau</button>
+      <a class="knopf knopf-abbrechen" href="{% url 'spenden:bearbeiten' s.pk %}">Abbrechen</a>
+    </div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

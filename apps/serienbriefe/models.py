@@ -4,9 +4,11 @@ from auditlog.registry import auditlog
 from django.db import models
 
 GEBURTSTAG, GEBURTSTAG_NACH = "geburtstag", "geburtstag_nach"
+SPENDENDANK = "spendendank"
 VERWENDUNGEN = [
     (GEBURTSTAG, "Glückwunsch zum Geburtstag (E-Mail an Mitarbeitende)"),
     (GEBURTSTAG_NACH, "Glückwunsch nachträglich (E-Mail an Mitarbeitende)"),
+    (SPENDENDANK, "Dank für eine Spende (beim Verschicken der Zuwendungsbestätigung)"),
 ]
 
 

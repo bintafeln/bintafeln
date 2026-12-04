@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titel %}Vorschau: Zuwendungsbestätigung verschicken{% endblock %}
+{% block inhalt %}
+<section class="karte breit versand-seite">
+  {% include "spenden/_versand_kopf.html" %}
+
+  <p>So sieht genau das aus, was {{ s.adresse.name }} bekommt{% if weg == "email" %} – per E-Mail an <strong>{{ s.adresse.email }}</strong>{% else %} – ausgedruckt per Post{% endif %}.
+    {% if plan.bestaetigung %}Die Bestätigung Nr. {{ plan.bestaetigung.nummer }} ist schon ausgestellt und wird unverändert verschickt.
+    {% else %}Die Bestätigung bekommt beim Verschicken die Nummer <strong>{{ inhalt.nummer }}</strong>{% if unterschrift %} und Ihre hinterlegte Unterschrift{% endif %}. Bis dahin ist nichts ausgestellt.{% endif %}
+    Ein Klick auf ein Bild vergrößert es.</p>
+
+  {% if inhalt.mail %}
+  <section class="versand-teil">
+    <h2>E-Mail</h2>
+    <dl class="versand-mail-kopf">
+      <div><dt>An</dt><dd>{{ inhalt.mail.an }}</dd></div>
+      <div><dt>Betreff</dt><dd>{{ inhalt.mail.betreff }}</dd></div>
+      <div><dt>Anhang</dt><dd>{{ inhalt.mail.anhang }}</dd></div>
+    </dl>
+    <iframe class="versand-mail" title="Text der E-Mail" sandbox srcdoc="{{ inhalt.mail.html }}"></iframe>
+  </section>
+  {% endif %}
+
+  <section class="versand-teil">
+    <h2>{% if weg == "email" %}Anhang der E-Mail{% else %}Im Umschlag{% endif %}</h2>
+    <div class="versand-bilder">
+      {% for titel, seiten in inhalt.teile %}{% for bild in seiten %}
+      <figure class="versand-seite-bild">
+        <figcaption>{{ titel }}{% if seiten|length > 1 %}, Seite {{ forloop.counter }} von {{ seiten|length }}{% endif %}</figcaption>
+        <label class="versand-bild">
+          <input type="checkbox" class="versand-gross" aria-label="{{ titel }}, Seite {{ forloop.counter }} vergrößern">
+          <img src="{{ bild }}" alt="{{ titel }}, Seite {{ forloop.counter }}">
+        </label>
+      </figure>
+      {% endfor %}{% endfor %}
+    </div>
+  </section>
+
+  <form method="post" action="{% url 'spenden:versand_vorschau' s.pk %}" class="aktionsleiste versand-aktionen">
+    {% csrf_token %}
+    <input type="hidden" name="weg" value="{{ weg }}">
+    <input type="hidden" name="vorlage" value="{{ vorlage_wert }}">
+    {% if weg == "email" %}
+    <button type="submit" name="aktion" value="senden" class="knopf">Jetzt per E-Mail senden</button>
+    {% else %}
+    <button type="submit" name="aktion" value="drucken" class="knopf">{% if plan.bestaetigung %}Zum Drucken öffnen{% else %}Ausstellen und zum Drucken öffnen{% endif %}</button>
+    {% endif %}
+    <a class="knopf knopf-zweitrangig" href="{% url 'spenden:versenden' s.pk %}?weg={{ weg }}&amp;vorlage={{ vorlage_wert }}">← Zurück</a>
+    <button type="submit" name="aktion" value="abbrechen" class="knopf knopf-abbrechen" formnovalidate>Abbrechen, nichts verschicken</button>
+  </form>
+</section>
+{% endblock %}
