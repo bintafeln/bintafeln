@@ -155,11 +155,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `data-kamera`, Bibliothek fest unter `static/vendor/barcode-detector`, kein CDN, ADR 0029;
   Schließzeiten je Ausgabestelle (`Schliesszeit`, ADR 0144; Touren dazu über
   `apps/touren/schliessung.py` – Tour fällt aus, nur der Halt entfällt oder fährt normal, ADR 0234): zählen im Vorauszahlungs-Vorschlag nicht mit
-  (`konto.vorschlaege()`), Hinweis am Einlass über `stelle.kontext`; kommende als PDF zum Ausdrucken
+  (`konto.vorschlaege()`), Hinweis am Einlass über `stelle.kontext`; eigenes Recht `einstellungen.schliesszeiten` über
+  `views_bearbeiten.RECHTE`, ADR 0238; kommende als PDF zum Ausdrucken
   mit Link auf der Startseite: `apps/ausgabe/schliesszeiten.py` (`kommende()`, `pdf()`);
   Sonderaktionen: Regeln in `apps/ausgabe/sonderaktionen.py`, `Teilnahme` an der Kundennummer,
   ADR 0032; nur mit gültigem Ausweis und ohne rote Ampel (`sonderaktionen.ausgeschlossen()`, in
-  `fuer_haushalt()` und `eintragen()`; Ampel über `ampel.bewerten(…, vor_abholung=True)`, ADR 0235); aktuelle Ausgabestelle nur über `apps/ausgabe/stelle.py` (`aktuelle()`, Auswahl oben
+  `fuer_haushalt()` und `eintragen()`; Ampel über `ampel.bewerten(…, vor_abholung=True)`, ADR 0235); Seite der Aktion: Zahlen folgen den angehakten Ausgabestellen, ADR 0240); aktuelle Ausgabestelle nur über `apps/ausgabe/stelle.py` (`aktuelle()`, Auswahl oben
   im Menü, `Benutzer.gewaehlte_stelle`, Fortschritt in der Kopfzeile, ADR 0067); wer an einem
   Tag dran ist (auch Sonderausgaben) nur über `apps/ausgabe/ausgabetag.py` (ADR 0072).
   Merkmale (Ja/Nein-Zusatzfelder am Einlass und auf dem Ausweis) in `apps/kunden/merkmale.py`,
