@@ -3213,3 +3213,25 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
 :root[data-nacht] .diagramm .flaeche-gesamt { fill: #c3c8c4; fill-opacity: .14; }
 :root[data-nacht] .diagramm .linie-gesamt { stroke: #aeb4b0; }
 :root[data-nacht] .diagramm .zeige:hover { fill: rgba(255, 255, 255, .08); }
+/* Zuwendungsbestätigung verschicken (ADR 0236): Schritte, Vorschaubilder, Mail */
+.versand-schritte { margin-bottom: 1rem; }
+.versand-seite .tabelle tr.markiert td { font-weight: 600; }
+.versand-wahl fieldset { border: 1px solid var(--rand); border-radius: var(--radius); padding: .6rem 1rem; margin: 1rem 0; }
+.versand-wahl .auswahl-zeile { display: flex; align-items: center; gap: .5rem; margin: .35rem 0; }
+.versand-teil { margin: 1.25rem 0; }
+.versand-bilder { display: flex; flex-wrap: wrap; gap: 1rem; }
+.versand-seite-bild { margin: 0; width: min(100%, 26rem); }
+.versand-seite-bild figcaption { font-weight: 600; margin-bottom: .3rem; }
+.versand-bild { display: block; cursor: zoom-in; }
+.versand-bild img { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--rand); border-radius: 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.versand-gross { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.versand-gross:focus-visible + img { outline: 3px solid var(--akzent); outline-offset: 2px; }
+.versand-bild:has(.versand-gross:checked) { position: fixed; inset: 0; z-index: 80; width: auto; padding: 1rem; overflow: auto; background: rgba(0, 0, 0, .7); cursor: zoom-out; }
+.versand-bild:has(.versand-gross:checked) img { width: min(100%, 60rem); margin: 0 auto; }
+.versand-mail-kopf { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: 0 0 .5rem; }
+.versand-mail-kopf > div { display: contents; }
+.versand-mail-kopf dt { color: var(--leise); }
+.versand-mail-kopf dd { margin: 0; overflow-wrap: anywhere; }
+.versand-mail { display: block; width: min(100%, 44rem); height: 26rem; background: #fff; border: 1px solid var(--rand); border-radius: var(--radius); }
+.versand-ergebnis { font-size: 1.1rem; }
+.spende-verschicken { align-items: center; }

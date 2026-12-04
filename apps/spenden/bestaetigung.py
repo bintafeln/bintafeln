@@ -137,8 +137,11 @@ def neu_unterschreiben(b: Zuwendungsbestaetigung, benutzer) -> Ausfertigung:
 
 
 @transaction.atomic
-def geld_ausstellen(adresse, jahr: int, von: str, unterzeichner=None) -> Zuwendungsbestaetigung:
-    """Eine Spende: Einzelbestätigung; mehrere: Sammelbestätigung für das Jahr."""
+def geld_ausstellen(
+    adresse, jahr: int, von: str, unterzeichner=None, ausfertigen=True
+) -> Zuwendungsbestaetigung:
+    """Eine Spende: Einzelbestätigung; mehrere: Sammelbestätigung für das Jahr. Ohne
+    ``ausfertigen`` wird nichts unterschrieben gespeichert (Vorschau, ADR 0236)."""
     _bereit(SpendenEinstellungen.laden())
     spenden = list(offene_geldspenden(adresse, jahr).select_for_update(of=("self",)))
     if not spenden:
@@ -150,12 +153,15 @@ def geld_ausstellen(adresse, jahr: int, von: str, unterzeichner=None) -> Zuwendu
         betrag=sum(s.betrag for s in spenden), ausgestellt_von=von,
     )  # fmt: skip
     Spende.objects.filter(pk__in=[s.pk for s in spenden]).update(bestaetigung=b)
-    unterschreiben(b, unterzeichner)
+    if ausfertigen:
+        unterschreiben(b, unterzeichner)
     return b
 
 
 @transaction.atomic
-def sach_ausstellen(spende: Spende, von: str, unterzeichner=None) -> Zuwendungsbestaetigung:
+def sach_ausstellen(
+    spende: Spende, von: str, unterzeichner=None, ausfertigen=True
+) -> Zuwendungsbestaetigung:
     _bereit(SpendenEinstellungen.laden())
     spende = Spende.objects.select_for_update().get(pk=spende.pk)
     if spende.art != Spende.Art.SACH:
@@ -170,7 +176,8 @@ def sach_ausstellen(spende: Spende, von: str, unterzeichner=None) -> Zuwendungsb
     )  # fmt: skip
     spende.bestaetigung = b
     spende.save(update_fields=["bestaetigung"])
-    unterschreiben(b, unterzeichner)
+    if ausfertigen:
+        unterschreiben(b, unterzeichner)
     return b
 
 
@@ -283,6 +290,16 @@ def _seite(v: Vordruck, b: Zuwendungsbestaetigung, e, tafel, unterschrift=None) 
     if sammel:
         vordruck.anlage(v, spenden, b.betrag)
         v.seite_fertig()
+
+
+def entwurf(b: Zuwendungsbestaetigung, benutzer) -> bytes:
+    """Das PDF so, wie es mit der eigenen Unterschrift von ``benutzer`` aussähe – ohne etwas zu
+    speichern (Vorschau vor dem Verschicken, ADR 0236)."""
+    if (fertig := ausfertigung(b)) is not None:
+        return fertig
+    u = eigene_unterschrift(benutzer)
+    bild = privatdateien.lesen(Unterschrift.ORDNER, u.bild) if u else None
+    return _erzeugen([b], unterschrift=(bild, u.name_funktion) if bild else None)
 
 
 def _erzeugen(bestaetigungen, unterschrift=None) -> bytes:

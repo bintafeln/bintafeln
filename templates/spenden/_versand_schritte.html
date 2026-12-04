@@ -1,0 +1,5 @@
+<ol class="schritte versand-schritte" aria-label="Schritte">
+  <li class="{% if schritt == 1 %}aktuell{% else %}erledigt{% endif %}">Zusammenstellen</li>
+  <li class="{% if schritt == 2 %}aktuell{% elif schritt > 2 %}erledigt{% endif %}">Vorschau</li>
+  <li class="{% if schritt == 3 %}aktuell{% endif %}">Verschickt</li>
+</ol>

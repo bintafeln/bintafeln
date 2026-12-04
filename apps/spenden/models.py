@@ -102,6 +102,14 @@ class Zuwendungsbestaetigung(models.Model):
     ausgestellt_von = models.CharField("Ausgestellt von", max_length=150, blank=True)
     storniert_am = models.DateTimeField("Storniert am", null=True, blank=True)
     storniert_von = models.CharField("Storniert von", max_length=150, blank=True)
+    # Verschickt über den Vorgang auf der Seite der Spende (ADR 0236)
+    versandt_am = models.DateTimeField("Verschickt am", null=True, blank=True)
+    versandt_weg = models.CharField(
+        "Verschickt", max_length=10, blank=True,
+        choices=[("email", "per E-Mail"), ("brief", "per Brief (ausgedruckt)")],
+    )  # fmt: skip
+    versandt_an = models.CharField("Verschickt an", max_length=254, blank=True)
+    versandt_von = models.CharField("Verschickt von", max_length=150, blank=True)
 
     class Meta:
         verbose_name = "Zuwendungsbestätigung"
