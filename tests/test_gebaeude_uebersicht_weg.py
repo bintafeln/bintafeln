@@ -68,7 +68,7 @@ def test_datenmigration_bringt_angezeigte_tasten_auf_die_heizung():
     andere = _taste(kennung="button.tor2", schalterseite=Geraet.Schalterseite.HEIZUNG)
     licht = Geraet.objects.create(kennung="light.flur", name="Flur", art=Geraet.Art.LICHT,
                                   anzeigen=True)  # fmt: skip
-    migration = importlib.import_module("apps.gebaeude.migrations.0012_tasten_auf_heizung")
+    migration = importlib.import_module("apps.gebaeude.migrations.0013_tasten_auf_heizung")
     migration.tasten_auf_heizung(django_apps, None)
     seiten = {g.pk: g.schalterseite for g in Geraet.objects.all()}
     assert seiten == {angezeigt.pk: "heizung", versteckt.pk: "", andere.pk: "heizung",

@@ -68,7 +68,7 @@ eigene, anordenbare Seite (Heizung, Fenster und Türen, Kundenmonitore, Batterie
 
 - Tasten (Schranke, Tore) standen nur dort. Sie kommen über „Auch auf Seite: Heizung“
   (`Geraet.schalterseite`) auf die Seite „Heizung“; eine andere Seite ist für Tasten nicht wählbar.
-  Die Migration `0012_tasten_auf_heizung` stellt angezeigte Tasten ohne Seite dorthin.
+  Die Migration `0013_tasten_auf_heizung` stellt angezeigte Tasten ohne Seite dorthin.
 - Was nur auf der Übersicht stand, entfällt: Schalter ohne „Auch auf Seite“, die Zahlen von
   „Stromverbrauch“ und „Weitere Werte“ (der Strom steht auf „Energie“) und die Liste der Schaltungen
   der letzten 24 Stunden (wer geschaltet hat, steht weiter im Änderungsprotokoll).
