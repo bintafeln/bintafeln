@@ -158,6 +158,9 @@ KATALOG = [
     Recht("einstellungen.kundenstamm", EINSTELLUNGEN, "Kundenstamm und Zusatzfelder"),
     Recht("einstellungen.listen", EINSTELLUNGEN, "Kundengruppen, Ausgabestellen, Einkommensarten, "
           "Notiz-Vorlagen, Dokumentarten, beitragsfreie Zeiträume, zusätzliche Ausgaben"),
+    Recht("einstellungen.schliesszeiten", EINSTELLUNGEN, "Schließzeiten der Ausgabestellen",
+          "Zeiträume, in denen eine Ausgabestelle geschlossen hat, anlegen, ändern und löschen "
+          "(ADR 0238)."),
     Recht("einstellungen.ausweis", EINSTELLUNGEN, "Kundenausweis gestalten"),
     Recht("einstellungen.ausgabe", EINSTELLUNGEN, "Ausgabe, Ampel und Beiträge"),
     Recht("einstellungen.statistik", EINSTELLUNGEN, "Statistik: Diagramme wählen"),
