@@ -25,6 +25,13 @@ def _eintrag(titel, name, *args, extern=False, genau=False):
             "auch": []}  # fmt: skip
 
 
+def _belege_hochladen():
+    """Ob die Tafel Belege aus anderen Programmen hochlädt (abschaltbar unter Finanzen)."""
+    from apps.spenden.models import SpendenEinstellungen
+
+    return SpendenEinstellungen.laden().belege_hochladen
+
+
 def _liste(art):
     return ("kunden:liste", art)
 
@@ -211,15 +218,16 @@ def menue(request) -> list[dict]:
         ("mitglieder.sehen", mitglieder),
         ("mitglieder.bearbeiten", _eintrag("Neues Mitglied", "mitglieder:neu")),
     ])  # fmt: skip
+    # Spenden vorn, Einträge der Module (z. B. „Aus WISO MeinVerein einlesen“) danach
     dazu("Finanzen/Spenden", [
         ("spenden.sehen", _eintrag("Spendenliste", "spenden:liste", genau=True)),
         ("spenden.sehen", _eintrag("Spendenentwicklung", "spenden:entwicklung")),
         ("spenden.erfassen", _eintrag("Spende erfassen", "spenden:neu")),
-        ("spenden.erfassen", _eintrag("Spenden importieren", "spenden:importieren")),
         ("spenden.bestaetigen", _eintrag("Zuwendungsbestätigungen", "spenden:bestaetigungen")),
         ("spenden.bestaetigen", _eintrag("Dankesbriefe", "spenden:dank")),
-        ("spenden.bestaetigen", _eintrag("Belege hochladen", "spenden:belege")),
-    ])  # fmt: skip
+        ("spenden.erfassen", _eintrag("Spenden importieren", "spenden:importieren")),
+    ] + ([("spenden.bestaetigen", _eintrag("Belege hochladen", "spenden:belege"))]
+         if _belege_hochladen() else []), vorn=True)  # fmt: skip
     adressbuch = _eintrag("Adressbuch", "adressen:liste", genau=True)
     adressbuch["auch"] = [reverse("adressen:liste")]  # auch die Seite einer Adresse
     dazu("Verein/Adressen", [

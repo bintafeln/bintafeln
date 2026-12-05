@@ -70,7 +70,7 @@ class SpendenEinstellungenForm(forms.ModelForm):
         model = SpendenEinstellungen
         fields = ["koerperschaft", "anschrift", "zwecke", "grundlage", "finanzamt", "steuernummer",
                   "bescheid_vom", "veranlagungszeitraum", "mitgliedsbeitraege_abziehbar",
-                  "ort", "naechste_nummer", "maschinell_angezeigt"]  # fmt: skip
+                  "ort", "naechste_nummer", "maschinell_angezeigt", "belege_hochladen"]  # fmt: skip
         widgets = {"bescheid_vom": DatumEingabe(), "zwecke": forms.Textarea(attrs={"rows": 3})}
 
 
@@ -122,6 +122,10 @@ class DankForm(forms.Form):
         self.fields["vorlage"].queryset = Vorlage.objects.all()
         self.fields["jahr"].choices = [(j, j) for j in jahre]
         self.fields["art"].choices = ARTEN
+        from apps.spenden.models import SpendenEinstellungen
+
+        if not SpendenEinstellungen.laden().belege_hochladen:
+            del self.fields["mit_belegen"]
 
 
 class UnterschriftForm(forms.Form):

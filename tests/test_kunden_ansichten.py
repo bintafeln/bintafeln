@@ -541,7 +541,8 @@ def test_kundenliste_liest_die_spaltenwahl_nicht_je_spalte(
     Haushalt.objects.bulk_create([Haushalt(kundennummer=f"8{i:03d}") for i in range(30)])
     url = reverse("kunden:uebersicht")
     admin_client.get(url, {"tag": ""})  # erster Aufruf: Fristen, Regeln
-    with django_assert_max_num_queries(80):
+    # feste Zahl je Seite; das Menü fragt einmal, ob „Belege hochladen“ eingeschaltet ist
+    with django_assert_max_num_queries(81):
         admin_client.get(url, {"tag": ""})
 
 

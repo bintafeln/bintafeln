@@ -59,6 +59,13 @@ class SpendenEinstellungen(models.Model):
                            help_text="Leer = Ort der Tafel.")  # fmt: skip
     naechste_nummer = models.PositiveIntegerField("Nächste Bestätigungsnummer", default=1)
     stempel = models.CharField("Stempel", max_length=100, blank=True, editable=False)
+    belege_hochladen = models.BooleanField(
+        "Belege aus anderen Programmen hochladen", default=True,
+        help_text="Für PDFs aus einem anderen Programm (z. B. WISO MeinVerein), die dem "
+        "Dankesbrief beiliegen sollen. Ausschalten, wenn Zuwendungsbestätigungen und Dankesbriefe "
+        "nur noch aus bintafeln kommen: Dann verschwinden Menüpunkt und Auswahl beim Dankesbrief; "
+        "schon hochgeladene Belege bleiben, bis sie gelöscht werden.",
+    )  # fmt: skip
     maschinell_angezeigt = models.BooleanField(
         "Maschinelle Erstellung dem Finanzamt angezeigt", default=False,
         help_text="Nur ankreuzen, wenn die Tafel dem Finanzamt angezeigt hat, dass sie "

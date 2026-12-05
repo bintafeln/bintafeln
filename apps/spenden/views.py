@@ -821,7 +821,8 @@ def _allgemein(jahr):
 def dank(request):
     daten = request.POST or None
     form = DankForm(daten, jahre=_jahre(), initial={"jahr": _jahr(request)})
-    kontext = {"form": form, "mail_bereit": mail.eingerichtet()}
+    kontext = {"form": form, "mail_bereit": mail.eingerichtet(),
+               "belege_hochladen": "mit_belegen" in form.fields}  # fmt: skip
     if not (request.method == "POST" and form.is_valid()):
         return render(request, "spenden/dank.html", kontext)
     d = form.cleaned_data
@@ -857,10 +858,10 @@ def dank(request):
             return render(request, "spenden/dank.html", kontext | {"danke": danke})
     if schritt == "pdf" and per_brief:
         inhalt, warnungen = danken.briefe(per_brief, d["vorlage"], d["jahr"],
-                                          d["mit_bestaetigungen"], d["mit_belegen"],
+                                          d["mit_bestaetigungen"], d.get("mit_belegen", False),
                                           _allgemein(d["jahr"]),
                                           beidseitig=d.get("beidseitig", False))  # fmt: skip
-        danken.vermerken(per_brief, d["mit_belegen"])
+        danken.vermerken(per_brief, d.get("mit_belegen", False))
         from apps.serienbriefe.models import Versand
 
         _versand_vermerken(request, form, len(per_brief), Versand.Art.BRIEF, per_brief)
@@ -884,7 +885,7 @@ def _dank_senden(request, form, per_mail):
         e = danken.werte(x, d["jahr"])
         anhaenge = [
             (n, inhalt, "application/pdf")
-            for n, inhalt in danken.anlagen(x, d["mit_bestaetigungen"], d["mit_belegen"])
+            for n, inhalt in danken.anlagen(x, d["mit_bestaetigungen"], d.get("mit_belegen", False))
         ]
         try:
             betreff, text, html, bilder = gestaltung.mail(d["vorlage"], e, allgemein)
@@ -897,7 +898,7 @@ def _dank_senden(request, form, per_mail):
         else:
             gesendet.append(x)
     if gesendet:
-        danken.vermerken(gesendet, d["mit_belegen"])
+        danken.vermerken(gesendet, d.get("mit_belegen", False))
         _versand_vermerken(request, form, len(gesendet), Versand.Art.EMAIL, gesendet)
         n = len(gesendet)
         messages.success(request, f"{n} Dankesbrief{'e' if n != 1 else ''} per E-Mail gesendet. "
@@ -942,11 +943,20 @@ def belege(request):
             papierkorb.loeschen(request.user, "Spendenbeleg", b.dateiname, b,
                                 recht="spenden.bestaetigen")  # fmt: skip
             messages.success(request, f"„{b.dateiname}“ in den Papierkorb gelegt.")
+        elif aktion == "angehakte_loeschen":
+            ids = [pk for pk in request.POST.getlist("id") if pk.isdigit()]
+            gewaehlt = list(SpendenBeleg.objects.filter(pk__in=ids))
+            for b in gewaehlt:
+                papierkorb.loeschen(request.user, "Spendenbeleg", b.dateiname, b,
+                                    recht="spenden.bestaetigen")  # fmt: skip
+            if gewaehlt:
+                messages.success(request, f"{len(gewaehlt)} Beleg(e) in den Papierkorb gelegt.")
         return redirect(f"{reverse('spenden:belege')}?jahr={jahr}")
     spender = Adresse.objects.filter(spenden__datum__year=jahr).distinct().order_by(
         "organisation", "nachname")  # fmt: skip
     return render(request, "spenden/belege.html", {
         "jahr": jahr, "jahre": _jahre(), "spender": spender,
+        "hochladen": SpendenEinstellungen.laden().belege_hochladen,
         "offen": SpendenBeleg.objects.filter(adresse__isnull=True),
         "zugeordnet": SpendenBeleg.objects.filter(adresse__isnull=False, jahr=jahr)
         .select_related("adresse", "spende"),
