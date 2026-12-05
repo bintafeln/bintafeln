@@ -22,6 +22,26 @@ def waehlbar(dazu: Kategorie | None = None) -> list[Kategorie]:
     return liste
 
 
+def _abc(text: str) -> str:
+    """Schlüssel fürs Alphabet: Groß/klein egal, „Müll“ wie „Mull“."""
+    import unicodedata
+
+    zerlegt = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(z for z in zerlegt if not unicodedata.combining(z)).replace("ß", "ss")
+
+
+def alphabetisch_ordnen() -> int:
+    """Setzt die Reihenfolge aller Kategorien nach dem Alphabet; Unterkategorien stehen, ebenfalls
+    alphabetisch, direkt nach ihrer übergeordneten Kategorie. Liefert die Zahl der Kategorien."""
+    liste = list(Kategorie.objects.select_related("ober"))
+    liste.sort(key=lambda k: (_abc(k.ober.name), 1, _abc(k.name)) if k.ober_id
+               else (_abc(k.name), 0, ""))  # fmt: skip
+    for i, k in enumerate(liste, start=1):
+        k.reihenfolge = i
+    Kategorie.objects.bulk_update(liste, ["reihenfolge"])
+    return len(liste)
+
+
 def _richtung(umsatz: Umsatz) -> Q:
     return Q(betrag__gt=0) if umsatz.betrag > 0 else Q(betrag__lt=0)
 
