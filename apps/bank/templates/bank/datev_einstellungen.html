@@ -9,12 +9,17 @@
     nur die Regeln, nach denen es sie zuordnet. Am einfachsten: diese Seite gemeinsam mit dem Steuerbüro ausfüllen.
     Der Export selbst steht unter „Finanzen → Konten → DATEV-Export“; wie eine einzelne Buchung hinausgeht, zeigt
     ihre Ändern-Seite unten unter „So geht die Buchung an DATEV“.</p>
+  <p class="hinweis" id="datev-kontenliste-hinweis">{% if form.fields.konto_spenden.widget.input_type == "select" %}Die Konten stehen zur Wahl aus
+    der Kontenliste unter „Finanzen → Einstellungen → DATEV-Konten“; dort schlägt bintafeln auch die Zuordnung vor.{% else %}Tipp: Die
+    Liste der Konten vom Steuerbüro unter „Finanzen → Einstellungen → DATEV-Konten“ einlesen – dann wählt man hier Nummer und
+    Namen aus, und bintafeln schlägt die Zuordnung vor.{% endif %}</p>
 
   <details id="datev-reihenfolge">
     <summary>Nach welcher Regel bekommt eine Buchung ihr Gegenkonto?</summary>
     <ol>
       <li>Umbuchung zwischen eigenen Konten → <em>Geldtransit</em></li>
-      <li>Als Spende übernommen → <em>Gegenkonto für Geldspenden</em> (Mitgliedsbeitrag → <em>Gegenkonto für Mitgliedsbeiträge</em>)</li>
+      <li>Als Spende übernommen → <em>Gegenkonto für Geldspenden</em> (Mitgliedsbeitrag → <em>Gegenkonto für Mitgliedsbeiträge</em>,
+        Sammellastschrift der Spenden-Abos → <em>Gegenkonto für Dauerspenden</em>)</li>
       <li>Sonst das DATEV-Konto ihrer Kategorie (bei einer Unterkategorie ohne eigenes: das der übergeordneten)</li>
       <li>Sonst <em>Gegenkonto, wenn nichts passt</em> – ist das leer, fehlt das Konto und die Vorschau zeigt es an.</li>
     </ol>

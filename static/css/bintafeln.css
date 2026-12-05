@@ -3269,3 +3269,7 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
 /* Fehlerhafte Zuwendungsbestätigung löschen */
 .link-knopf.gefahr, .spende-bestaetigung-loeschen .gefahr { color: var(--fehler); }
 .spende-bestaetigung-loeschen { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin: -.5rem 0 1rem; font-size: .9rem; }
+
+/* DATEV-Konten (ADR 0243): Abstand zwischen den Formularen und den Überschriften */
+.datev-konten form { margin-bottom: 1rem; }
+.datev-konten .tabelle-rahmen + .aktionsleiste { margin-top: .75rem; }

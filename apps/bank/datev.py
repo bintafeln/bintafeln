@@ -57,6 +57,10 @@ class Zeile:
     fehlt: list[str] = field(default_factory=list)
     grund: str = ""  # warum dieses Gegenkonto – für die Anzeige an der Buchung
     sphaere: str = ""
+    # woher das Gegenkonto kommt – daran setzt das Lernen an (``datev_lernen``): „e:<Feld>“ der
+    # Einstellungen, „k:<pk>“ Kategorie, „a:<Art>“ Ausgabe der Abrechnungen, „u:<pk>“ nur dieser
+    # Umsatz (Sammelkonto oder kein Konto)
+    quelle: str = ""
 
     @property
     def sphaere_name(self) -> str:
@@ -100,12 +104,20 @@ def wj_beginn(tag: dt.date, monat: int) -> dt.date:
     return dt.date(jahr, monat, 1)
 
 
+def vorschlaege(e: DatevEinstellungen) -> dict[str, str]:
+    """Die Vorschläge des Kontenrahmens in der Länge der Sachkonten: bei fünf Stellen wird aus
+    1000 die 10000 (die abgesetzte letzte Ziffer gehört zur Nummer)."""
+    return {k: wert.ljust(max(e.sachkontenlaenge, len(wert)), "0")
+            for k, wert in VORSCHLAEGE.get(e.kontenrahmen, {}).items()}  # fmt: skip
+
+
 def vorschlaege_eintragen(e: DatevEinstellungen | None = None) -> int:
     """Trägt in leere Felder die sicheren Vorschläge des gewählten Kontenrahmens ein: das erste
     Konto ohne Bank als Kasse (weitere fortlaufend), Bankkonten ab dem Bankkonto in Zehnerschritten,
     Geldtransit und das Sammelkonto. Vorhandenes bleibt. Gibt zurück, wie viele es waren."""
     e = e or DatevEinstellungen.laden()
-    v = VORSCHLAEGE.get(e.kontenrahmen, {})
+    v = vorschlaege(e)
+    faktor = 10 ** max(e.sachkontenlaenge - 4, 0)
     belegt = {k.datev_konto for k in Bankkonto.objects.exclude(datev_konto="")}
     anzahl = 0
 
@@ -119,7 +131,7 @@ def vorschlaege_eintragen(e: DatevEinstellungen | None = None) -> int:
         start = v.get("kasse" if konto.ohne_bank else "bank")
         if not start:
             continue
-        konto.datev_konto = frei(start, 1 if konto.ohne_bank else 10)
+        konto.datev_konto = frei(start, (1 if konto.ohne_bank else 10) * faktor)
         belegt.add(konto.datev_konto)
         konto.save(update_fields=["datev_konto"])
         anzahl += 1
@@ -146,33 +158,41 @@ def _kategorie_angaben(k: Kategorie | None) -> tuple[str, str]:
     return konto, sphaere
 
 
-def _gegenkonto(u: Umsatz, e: DatevEinstellungen) -> tuple[str, str, list[str], str]:
-    """Gegenkonto, Sphäre, was fehlt und warum – in dieser Reihenfolge: Umbuchung, Spende,
-    Kategorie, Sammelkonto."""
+def _gegenkonto(u: Umsatz, e: DatevEinstellungen) -> tuple[str, str, list[str], str, str]:
+    """Gegenkonto, Sphäre, was fehlt, warum und woher (``Zeile.quelle``) – in dieser Reihenfolge:
+    Umbuchung, Spende, Kategorie, Sammelkonto."""
     if u.umbuchung or u.ausgleich:
         return (e.konto_geldtransit, "", [] if e.konto_geldtransit else ["Geldtransit"],
-                "Umbuchung zwischen eigenen Konten → Geldtransit")  # fmt: skip
+                "Umbuchung zwischen eigenen Konten → Geldtransit",
+                "e:konto_geldtransit")  # fmt: skip
     if u.spende_id or u.stand == Umsatz.Stand.SPENDE or u.teile.all():
         if u.spende_id and u.spende.mitgliedsbeitrag:
             konto = e.konto_beitraege or e.konto_spenden
             grund = "Als Mitgliedsbeitrag übernommen → Gegenkonto für Mitgliedsbeiträge"
-            return konto, "ideell", [] if konto else ["Gegenkonto für Mitgliedsbeiträge"], grund
+            return (konto, "ideell", [] if konto else ["Gegenkonto für Mitgliedsbeiträge"], grund,
+                    "e:konto_beitraege" if e.konto_beitraege else "e:konto_spenden")  # fmt: skip
+        if u.teile.all() and e.konto_dauerspenden:
+            return (e.konto_dauerspenden, "ideell", [],
+                    "Sammellastschrift der Spenden-Abos → Gegenkonto für Dauerspenden",
+                    "e:konto_dauerspenden")  # fmt: skip
         return (e.konto_spenden, "ideell",
                 [] if e.konto_spenden else ["Gegenkonto für Geldspenden"],
-                "Als Spende übernommen → Gegenkonto für Geldspenden")  # fmt: skip
+                "Als Spende übernommen → Gegenkonto für Geldspenden",
+                "e:konto_spenden")  # fmt: skip
     konto, sphaere = _kategorie_angaben(u.kategorie)
     if konto:
         geerbt = u.kategorie.ober_id and not u.kategorie.datev_konto
         grund = f"Kategorie „{u.kategorie}“" + (
             f" (Konto von „{u.kategorie.ober.name}“)" if geerbt else "")  # fmt: skip
-        return konto, sphaere, [], grund
+        quelle = f"k:{u.kategorie.ober_id if geerbt else u.kategorie.pk}"
+        return konto, sphaere, [], grund, quelle
     if e.konto_ungeklaert:
         grund = (f"Kategorie „{u.kategorie}“ hat kein DATEV-Konto" if u.kategorie
                  else "Ohne Kategorie") + " → Gegenkonto, wenn nichts passt"  # fmt: skip
-        return e.konto_ungeklaert, sphaere, [], grund
+        return e.konto_ungeklaert, sphaere, [], grund, f"u:{u.pk}"
     fehlt = (f"DATEV-Konto der Kategorie „{u.kategorie}“" if u.kategorie
              else "Kategorie (oder ein Gegenkonto für Ungeklärtes)")  # fmt: skip
-    return "", sphaere, [fehlt], ""
+    return "", sphaere, [fehlt], "", f"u:{u.pk}"
 
 
 def _text(*teile) -> str:
@@ -211,6 +231,7 @@ def _abrechnung(u: Umsatz, e: DatevEinstellungen, konto: str) -> list[Zeile] | N
                 "Abrechnung, Einnahmen", u,
                 [] if e.konto_abrechnung_ein else ["Einnahmen der Ausgabestellen"],
                 f"Abrechnung: {name} → Einnahmen der Ausgabestellen", e.sphaere_abrechnung,
+                "e:konto_abrechnung_ein",
             ))  # fmt: skip
     elif teile[2] == "aus":
         for p in abr.posten.order_by("datum", "pk"):
@@ -222,7 +243,7 @@ def _abrechnung(u: Umsatz, e: DatevEinstellungen, konto: str) -> list[Zeile] | N
                 f"Abrechnung: Ausgabe „{p.art}“ → " + (
                     "Konto dieser Art" if e.art_konten.get(p.art)
                     else "Ausgaben der Ausgabestellen"),
-                e.sphaere_abrechnung,
+                e.sphaere_abrechnung, f"a:{p.art}",
             ))  # fmt: skip
     if sum((z.betrag for z in zeilen), NULL) != u.betrag:
         return None
@@ -239,10 +260,10 @@ def _zeilen(u: Umsatz, e: DatevEinstellungen) -> list[Zeile]:
         fehlt_konto = [f"DATEV-Konto „{konto}“ ist länger als die Sachkonten"]
     zeilen = _abrechnung(u, e, konto) if u.schluessel.startswith("abrechnung-") else None
     if zeilen is None:
-        gegen, sphaere, fehlt, grund = _gegenkonto(u, e)
+        gegen, sphaere, fehlt, grund, quelle = _gegenkonto(u, e)
         zeilen = [Zeile(
             u.datum, u.betrag, konto, gegen, f"U{u.pk}", _text(u.name, u.zweck),
-            e.kostenstelle(sphaere), "Kontoumsatz", u, fehlt, grund, sphaere,
+            e.kostenstelle(sphaere), "Kontoumsatz", u, fehlt, grund, sphaere, quelle,
         )]  # fmt: skip
     for z in zeilen:
         z.fehlt = fehlt_konto + z.fehlt

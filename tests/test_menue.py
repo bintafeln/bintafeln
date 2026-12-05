@@ -457,6 +457,7 @@ def test_finanzen_ist_ein_eigener_hauptbereich(admin):
     assert finanzen["Einstellungen"] == [
         "Spenden und Zuwendungsbestätigungen", "WISO MeinVerein", "Kontoumsätze",
         "Kategorien der Kontoumsätze", "Konten ohne Bank", "DATEV-Export",
+        "DATEV-Konten",
     ]  # fmt: skip
     assert verein["Einstellungen"] == ["Adresskategorien", "Mitglieder", "Rollen und Rechte",
                                        "Wer darf was?", "Fristen und Dokumente",

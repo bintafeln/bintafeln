@@ -18,6 +18,7 @@ def menue(eintrag):
             ("bank.umsaetze", eintrag("Kategorien der Kontoumsätze", "bank:kategorien")),
             ("bank.kasse", eintrag("Konten ohne Bank", "bank:kassen")),
             ("bank.datev", eintrag("DATEV-Export", "bank:datev_einstellungen")),
+            ("bank.datev", eintrag("DATEV-Konten", "bank:datev_konten")),
         ]),
     ]  # fmt: skip
 
