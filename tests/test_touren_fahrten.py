@@ -580,3 +580,33 @@ def test_naechster_tuev_am_fahrzeug_und_in_der_liste(admin_client):
     assert liste.count("bald fällig") == 1 and liste.count(">abgelaufen<") == 1
     seite = admin_client.get(reverse("touren:fahrzeug", args=[wagen.pk])).content.decode()
     assert 'name="tuev_bis"' in seite and f"{spaeter:%d.%m.%Y}" in seite
+
+
+def test_fahrzeug_und_fahrt_speichern_sofort(admin_client, lage):
+    """ADR 0145: Angaben zum Fahrzeug und das Berichtigen einer Fahrt ohne Speichern-Knopf; ein
+    Fehler steht am Formular, damit das sofortige Speichern ihn zeigt."""
+    wagen = lage["wagen"]
+    seite = admin_client.get(reverse("touren:fahrzeug", args=[wagen.pk])).content.decode()
+    assert '<form method="post" data-autosave>' in seite
+    assert 'name="kilometerstand"' in seite and "data-autosave-spaet" in seite
+    assert "data-sofort" in seite and "sie wird gleich hinterlegt" in seite
+    neu = admin_client.get(reverse("touren:fahrzeug_neu")).content.decode()
+    assert "data-autosave>" not in neu and "Anlegen" in neu
+    fahrt = fahrten.beginnen(lage["tour"], lage["fritz"], "100", wagen.pk)
+    adresse = reverse("touren:fahrt", args=[fahrt.pk])
+    assert "data-autosave" in admin_client.get(adresse).content.decode()
+    antwort = admin_client.post(adresse, {"km_start": "100", "km_ende": "90", "fahrzeug": wagen.pk})
+    assert antwort.status_code == 200
+    assert '<p class="fehler" role="alert">' in antwort.content.decode()
+    antwort = admin_client.post(adresse, {"km_start": "100", "km_ende": "130",
+                                          "fahrzeug": wagen.pk})  # fmt: skip
+    assert antwort.url == adresse
+    fahrt.refresh_from_db()
+    assert fahrt.km_ende == 130
+
+
+def test_touren_einrichten_listen_speichern_sofort(admin_client):
+    seite = admin_client.get(reverse("touren:einrichten")).content.decode()
+    for name in ("warengruppen", "umstaende", "meldestaende", "kurztexte"):
+        assert f'action="#{name}" data-autosave' in seite
+        assert f'id="{name}-zeilen" data-reihenfolge data-autosave-zeilen' in seite

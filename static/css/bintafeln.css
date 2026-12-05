@@ -2654,6 +2654,7 @@ body.karte-gross-offen { overflow: hidden; }
 .meldung-fahrzeug > div { flex: 1 1 16rem; }
 .meldung-erledigt { background: var(--grund); color: var(--leise); }
 .meldung-aktion { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.meldung-aktion .autosave-hinweis { display: none; } /* einmal über der Liste statt in jeder Meldung */
 .meldung-aktion input[type="text"] { min-width: 12rem; flex: 1 1 12rem; padding: .4rem .55rem; font-size: 1rem;
   border: 1px solid var(--rand); border-radius: 6px; background: var(--flaeche); }
 .tour-stand { height: .55rem; background: var(--rand); border-radius: 999px; overflow: hidden; margin: .5rem 0 .2rem; }

@@ -23,9 +23,14 @@ def _anlegen():
         Warengruppe.objects.create(name=name, reihenfolge=nr)
 
 
-def _speichern(seite):
-    with seite.expect_navigation():
-        seite.get_by_role("button", name="Warengruppen speichern").click()
+def _gespeichert(seite, erwartet, alle=False):
+    """Die Liste speichert sofort (ADR 0145): warten, bis der Stand in der Datenbank ist."""
+    for _ in range(40):
+        stand = _gruppen() if alle else _gruppen()[:3]
+        if stand == erwartet:
+            return
+        seite.wait_for_timeout(250)
+    assert stand == erwartet
 
 
 def test_pfeile_verschieben_und_speichern(angemeldet, admin, muster):
@@ -35,13 +40,12 @@ def test_pfeile_verschieben_und_speichern(angemeldet, admin, muster):
     tabelle = seite.locator("#warengruppen-tabelle")
     # Das Zahlenfeld ist verschwunden, an seiner Stelle stehen die Pfeile
     expect(tabelle.locator('input[name$="reihenfolge"]').first).to_be_hidden()
+    expect(seite.get_by_role("button", name="Warengruppen speichern")).to_be_hidden()
     tabelle.locator("tbody tr").nth(2).locator(".reihenfolge-hoch").click()
-    _speichern(seite)
-    assert _gruppen()[:3] == ["Obst", "Milch", "Brot"]
+    _gespeichert(seite, ["Obst", "Milch", "Brot"])
 
     seite.locator("#warengruppen-tabelle tbody tr").first.locator(".reihenfolge-runter").click()
-    _speichern(seite)
-    assert _gruppen()[:3] == ["Milch", "Obst", "Brot"]
+    _gespeichert(seite, ["Milch", "Obst", "Brot"])
 
 
 def test_ziehen_am_griff(angemeldet, admin, muster):
@@ -56,8 +60,7 @@ def test_ziehen_am_griff(angemeldet, admin, muster):
     seite.mouse.down()
     seite.mouse.move(griff["x"] + 5, ziel["y"] + 2, steps=8)
     seite.mouse.up()
-    _speichern(seite)
-    assert _gruppen()[:3] == ["Milch", "Obst", "Brot"]
+    _gespeichert(seite, ["Milch", "Obst", "Brot"])
 
 
 def test_neue_zeile_kommt_ans_ende(angemeldet, admin, muster):
@@ -67,8 +70,12 @@ def test_neue_zeile_kommt_ans_ende(angemeldet, admin, muster):
     zeilen = seite.locator("#warengruppen-tabelle tbody tr")
     zeilen.nth(3).locator('input[name$="-name"]').fill("Gemüse")
     zeilen.nth(0).locator(".reihenfolge-runter").click()
-    _speichern(seite)
-    assert _gruppen() == ["Brot", "Obst", "Milch", "Gemüse"]
+    _gespeichert(seite, ["Brot", "Obst", "Milch", "Gemüse"], alle=True)
+    # Nach dem Speichern kommen neue leere Zeilen dazu – auch sie mit Griff und Pfeilen
+    seite.wait_for_function(
+        "() => { const z = document.querySelectorAll('#warengruppen-zeilen tr');"
+        " return z.length > 4 && [...z].every(t => t.querySelector('.reihenfolge-leiste')); }"
+    )
 
 
 def _fahrzeuge():

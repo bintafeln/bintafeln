@@ -345,6 +345,8 @@ class FahrzeugForm(forms.ModelForm):
             "tuev_bis": DatumEingabe(),
             "verkauft_am": DatumEingabe(),
             "typ": forms.TextInput(attrs={"list": "fz-arten", "autocomplete": "off"}),
+            # halb getippt wäre ein falscher Stand (sofortiges Speichern erst beim Verlassen)
+            "kilometerstand": forms.NumberInput(attrs={"data-autosave-spaet": ""}),
         }
         help_texts = {"aktiv": "Ausschalten, wenn das Fahrzeug nicht mehr gefahren wird; im "
                                "Fahrtenbuch bleibt es stehen."}  # fmt: skip

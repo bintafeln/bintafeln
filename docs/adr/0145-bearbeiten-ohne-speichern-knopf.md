@@ -64,3 +64,21 @@ Eingabe in dieselbe Adresse. Fehlende Angaben davor sind kein Fehler, sondern ei
 Folge: Wer eine Adresse nur beginnt, hat sie angelegt und löscht sie gegebenenfalls wieder (Papierkorb).
 „Neues Mitglied“ (dieselbe Seite mit Mitgliedschaft) und andere Seiten zum Neuanlegen behalten
 ihren Knopf.
+
+## Nachtrag: weitere Seiten ohne Knopf
+
+Auch diese Seiten speichern jetzt sofort: Fahrzeug (Angaben; Papiere werden gleich nach der
+Dateiauswahl hinterlegt), Fahrt berichtigen, Buchung der Barkasse ändern (Belege gleich nach der
+Auswahl), Kontostand und Kassensturz, Ausgabe der Monatsabrechnung, Tour im Fahrdienst, Übergabe-
+Notiz, Teamleitung im Dienstplan, Kategorie eines Bankumsatzes, Anmerkungen an Antrag und Spende,
+Stand einer Fahrzeugmeldung und die Listen unter „Touren einrichten“. Kilometerstände und Beträge
+tragen `data-autosave-spaet`. Ansichten, die Fehler bisher nur als Meldung oben zeigten, setzen sie
+jetzt ans Formular und bleiben nach dem Speichern auf der Seite, damit das Skript sie erkennt.
+Ersetzt das Skript Zeilen einer Tabelle, meldet es `autosave:zeilen`; `reihenfolge.js` setzt dann
+Griff und Pfeile in die neuen Zeilen.
+
+Weiter mit Knopf: das bintafeln-Verzeichnis (Speichern meldet die Tafel beim Herausgeber, das soll
+ein bewusster Klick sein), Zugangsdaten zu Bank und WISO MeinVerein (Speichern verbindet gleich),
+Passwörter, Unterschrift und Stempel (Bild wird freigestellt und geprüft), Update, Zuordnen von
+Personen zu Sammelzahlungen (die Summe muss aufgehen), Sammeländerungen im Adressbuch, Verlegen von
+Ausgabestellen und alles, was etwas neu anlegt oder versendet.

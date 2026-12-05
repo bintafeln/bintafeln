@@ -4,11 +4,12 @@
 <section class="karte">
   <p><a class="zurueck-knopf" href="{% url 'fahrdienst:einstellungen' %}">← Fahrdienst einstellen</a></p>
   <h1>{% if tour %}Tour {{ tour }}{% else %}Neue Tour{% endif %}</h1>
-  <form method="post">
+  <form method="post"{% if tour %} data-autosave{% endif %}>
     {% csrf_token %}
     {% include "includes/formular.html" %}
-    <button type="submit" class="knopf">Speichern und Besetzung festlegen</button>
+    <button type="submit" class="knopf">{% if tour %}Speichern{% else %}Anlegen und Besetzung festlegen{% endif %}</button>
   </form>
+  {% if tour %}<p><a class="knopf knopf-zweitrangig" href="{% url 'fahrdienst:besetzung' tour.pk %}">Besetzung festlegen</a></p>{% endif %}
   {% if tour %}
   <form method="post" action="{% url 'fahrdienst:tour_loeschen' tour.pk %}" class="abseits" onsubmit="return confirm('Tour „{{ tour.name|escapejs }}“ wirklich löschen? Sie kommt mit ihrer festen Besetzung in den Papierkorb.')">
     {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Tour löschen</button>

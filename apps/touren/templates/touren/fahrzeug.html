@@ -7,7 +7,7 @@
   {% if fahrzeug.verkauft_am %}<p class="hinweis"><span class="marke-warnung">Verkauft am {{ fahrzeug.verkauft_am|date:"d.m.Y" }}</span> Das Fahrzeug steht im Archiv und nicht mehr zur Wahl. Fahrten, Meldungen und Papiere bleiben erhalten. Datum leeren und „Aktiv“ anhaken holt es zurück.</p>{% endif %}
   {% if fahrzeug %}<p class="aktionen"><a class="knopf knopf-zweitrangig" href="#papiere">📄 Papiere{% if papiere %} ({{ papiere|length }}){% endif %}</a></p>{% endif %}
   {% if darf_aendern %}
-  <form method="post">{% csrf_token %}<input type="hidden" name="angaben" value="1">
+  <form method="post"{% if fahrzeug %} data-autosave{% endif %}>{% csrf_token %}<input type="hidden" name="angaben" value="1">
     {% if form.non_field_errors %}<p class="fehler">{{ form.non_field_errors|join:" " }}</p>{% endif %}
     <div class="formular-raster">
     {% for feld in form %}<div class="feld">{{ feld.label_tag }}{{ feld }}{% if feld.help_text %}<small class="hilfe">{{ feld.help_text }}</small>{% endif %}{% if feld.errors %}<small class="fehler">{{ feld.errors|join:" " }}</small>{% endif %}</div>{% endfor %}
@@ -42,10 +42,11 @@
   {% else %}<p class="hinweis">Noch nichts hinterlegt.</p>{% endif %}
   {% if darf_aendern %}
   <h3>Papier hinterlegen</h3>
-  <form method="post" enctype="multipart/form-data" action="#papiere">
+  <form method="post" enctype="multipart/form-data" action="#papiere" data-sofort>
     {% csrf_token %}
-    {% for feld in papier_form %}<div class="feld">{{ feld.label_tag }}{{ feld }}{% if feld.help_text %}<small class="hilfe">{{ feld.help_text }}</small>{% endif %}{% if feld.errors %}<small class="fehler">{{ feld.errors|join:" " }}</small>{% endif %}</div>{% endfor %}
-    <button type="submit" class="knopf">Hinterlegen</button>
+    {% for feld in papier_form %}<div class="feld"{% if feld.name != "datei" %} data-nicht-sofort{% endif %}>{{ feld.label_tag }}{{ feld }}{% if feld.help_text %}<small class="hilfe">{{ feld.help_text }}</small>{% endif %}{% if feld.errors %}<small class="fehler">{{ feld.errors|join:" " }}</small>{% endif %}</div>{% endfor %}
+    <p class="hinweis">Art wählen, dann die Datei – sie wird gleich hinterlegt.</p>
+    <noscript><button type="submit" class="knopf">Hinterlegen</button></noscript>
   </form>
   {% endif %}
 </section>

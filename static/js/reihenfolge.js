@@ -157,9 +157,9 @@
   }
 
   function einrichten(koerper) {
-    if (koerper.dataset.reihenfolgeBereit) return;
-    koerper.dataset.reihenfolgeBereit = "1";
     zeilen(koerper).forEach(function (zeile) {
+      // je Zeile nur einmal; Zeilen, die das sofortige Speichern frisch eingesetzt hat, neu
+      if (zeile.querySelector(".reihenfolge-leiste")) return;
       var f = feld(zeile);
       if (f.tagName === "INPUT") f.hidden = true;
       var leiste = document.createElement("span");
@@ -205,4 +205,8 @@
 
   document.addEventListener("DOMContentLoaded", function () { alle(); });
   document.addEventListener("htmx:afterSwap", function (e) { alle(e.target); });
+  // autosave.js hat Zeilen einer Tabelle mit dem gespeicherten Stand ersetzt
+  document.addEventListener("autosave:zeilen", function (e) {
+    if (e.target.matches("[data-reihenfolge]")) einrichten(e.target);
+  });
 }());
