@@ -1533,6 +1533,27 @@ def test_nach_oben_knopf(angemeldet, admin):
     expect(knopf).to_be_hidden()
 
 
+def test_nach_oben_knopf_verdeckt_die_fusszeile_nicht(angemeldet, admin):
+    """Ganz unten liegt der Knopf neben der Fußzeile, nicht über der Version am rechten Rand."""
+    seite = angemeldet(admin)
+    for breite in (1024, 390):
+        seite.set_viewport_size({"width": breite, "height": 500})
+        seite.goto(reverse("core:hilfe"))
+        seite.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+        knopf = seite.locator("#nach-oben")
+        expect(knopf).to_be_visible()
+        k = knopf.bounding_box()
+        for teil in seite.locator("footer.fuss > *").all():
+            f = teil.bounding_box()
+            ueber = (
+                f["x"] < k["x"] + k["width"]
+                and k["x"] < f["x"] + f["width"]
+                and f["y"] < k["y"] + k["height"]
+                and k["y"] < f["y"] + f["height"]
+            )
+            assert not ueber, f"Knopf liegt über „{teil.inner_text()}“ ({breite} px)"
+
+
 def test_abwesend_melden_bis_springt_mit_und_heute_morgen(angemeldet, admin):
     """Abwesend melden: Stellt man „Von“ auf einen späteren Tag, springt „Bis“ mit (nie „von
     morgen bis heute“); unter beiden Feldern setzen „Heute“ und „Morgen“ das Datum."""
