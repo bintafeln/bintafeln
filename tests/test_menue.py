@@ -447,7 +447,8 @@ def test_finanzen_ist_ein_eigener_hauptbereich(admin):
     b = alle_bereiche(admin, ["bank", "vereinsportal"])
     finanzen = titel(next(x for x in _bereiche(admin) if x["titel"] == "Finanzen"))
     assert list(finanzen) == ["Konten", "Spenden", "Einstellungen"]
-    assert finanzen["Konten"] == ["Kontoumsätze", "Personalkosten", "Lastschriften"]
+    assert finanzen["Konten"] == ["Kontoumsätze", "Personalkosten", "Lastschriften",
+                                  "DATEV-Export"]  # fmt: skip
     assert "Spendenliste" in finanzen["Spenden"]
     assert "Aus WISO MeinVerein einlesen" in finanzen["Spenden"]
     verein = titel(next(x for x in _bereiche(admin) if x["titel"] == "Verein"))
@@ -455,7 +456,7 @@ def test_finanzen_ist_ein_eigener_hauptbereich(admin):
     assert "Finanzen" not in titel(einstellungen(admin))
     assert finanzen["Einstellungen"] == [
         "Spenden und Zuwendungsbestätigungen", "WISO MeinVerein", "Kontoumsätze",
-        "Kategorien der Kontoumsätze", "Konten ohne Bank",
+        "Kategorien der Kontoumsätze", "Konten ohne Bank", "DATEV-Export",
     ]  # fmt: skip
     assert verein["Einstellungen"] == ["Adresskategorien", "Mitglieder", "Rollen und Rechte",
                                        "Wer darf was?", "Fristen und Dokumente",

@@ -1,3 +1,4 @@
+{% load handbuch %}
 <p>Mit diesem Modul holt bintafeln die <strong>Umsätze der Konten der Tafel</strong> direkt bei der Bank ab – auf
   Knopfdruck oder jede Nacht. So sehen Sie eingegangene Spenden, ohne Kontoauszüge abzutippen oder ein anderes
   Programm dazwischenzuschalten. Das Modul wird unter Einstellungen → Systemsteuerung → Tafel und Module eingeschaltet.</p>
@@ -472,6 +473,34 @@
 <p>Ein Entwurf oder ein fehlgeschlagener Lauf lässt sich mit „Entwurf verwerfen“ löschen (er kommt in den Papierkorb); ein eingereichter
   Lauf bleibt mit allen Posten stehen. Den Zahlern wird keine eigene Mail geschickt – die Vorabinformation steht im
   Mandat („Einzug monatlich zum 1.“). Rücklastschriften bearbeitet bintafeln nicht.</p>
+
+<h3>DATEV-Export für das Steuerbüro</h3>
+{% hilfe_bild "datev-export" "① Zeitraum wählen und „Vorschau“ ② fehlt ein Konto, steht hier wie viele – die Datei gibt es erst, wenn alles zugeordnet ist ③ die Buchung ohne Konto steht oben, mit dem, was fehlt" %}
+<p>Unter „Finanzen → Konten → DATEV-Export“ entsteht eine Datei, die das Steuerbüro in DATEV einliest
+  (Buchungsstapel). Darin steht jede Buchung eines Zeitraums: die Umsätze aller Konten, auch der Barkasse und anderer
+  Konten ohne Bank, und die Abrechnungen der Ausgabestellen. Der Verein gilt als nicht umsatzsteuerpflichtig: Die Datei
+  enthält keine Steuer. Dafür braucht es das Recht „DATEV-Export erstellen“ – zunächst nur der Admin.</p>
+<ul>
+  <li><strong>Einmal einrichten:</strong> Unter „Finanzen → Einstellungen → DATEV-Export“ tragen Sie Beraternummer,
+    Mandantennummer und Kontenrahmen (SKR 03, SKR 04, SKR 49 oder dessen Nachfolger SKR 42) ein – alles nennt das
+    Steuerbüro. Der Knopf „Vorschläge für leere Felder eintragen“ setzt die üblichen Nummern für Kasse, Bank,
+    Geldtransit und das Sammelkonto; alle anderen Nummern gibt das Steuerbüro vor.</li>
+  <li><strong>Welches Konto?</strong> Jedes Konto der Tafel bekommt sein DATEV-Konto (z. B. Kasse, Bank). Das
+    Gegenkonto richtet sich nach dem Umsatz: Umbuchungen zwischen eigenen Konten gehen auf Geldtransit, übernommene
+    Spenden auf das Konto für Geldspenden (Mitgliedsbeiträge auf ihr eigenes), alles andere auf das Konto seiner
+    Kategorie. Was keins hat, geht auf das Sammelkonto für Ungeklärtes – oder, wenn dort nichts steht, verhindert
+    es die Datei, bis es ergänzt ist.</li>
+  <li><strong>Sphären:</strong> Je Kategorie wählen Sie die Sphäre (ideeller Bereich, Vermögensverwaltung,
+    Zweckbetrieb, wirtschaftlicher Geschäftsbetrieb); Spenden gehören immer zum ideellen Bereich. Tragen Sie je
+    Sphäre die Kostenstelle ein, die das Steuerbüro dafür nutzt – sie steht dann bei jeder Buchung (KOST1). Ohne
+    Kostenstelle geht keine Sphäre mit.</li>
+  <li><strong>Abrechnungen der Ausgabestellen:</strong> Was in ein Konto ohne Bank gebucht ist, steht in der Datei
+    nicht als Summe, sondern einzeln: die Einnahmen nach Art und jede Ausgabe für sich, mit eigenem Gegenkonto je
+    Art der Ausgabe. Noch nicht gebuchte Abrechnungen nennt die Vorschau.</li>
+  <li><strong>Export:</strong> Zeitraum wählen (höchstens ein Geschäftsjahr), „Vorschau“ zeigt jede Buchung mit
+    Konto, Gegenkonto und was noch fehlt; danach „Datei herunterladen“. Lassen Sie die erste Datei vom Steuerbüro zur
+    Probe einlesen. Belege gehen bisher nicht mit.</li>
+</ul>
 
 <h3>Wenn etwas nicht klappt</h3>
 <ul>
