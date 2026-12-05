@@ -85,5 +85,6 @@
     {% if loeschbar %}{% include "bank/_loeschen.html" with u=umsatz %}{% endif %}
   </div>
   {% endif %}
+  {% if datev is not None %}{% include "bank/_datev_umsatz.html" %}{% endif %}
 </section>
 {% endblock %}

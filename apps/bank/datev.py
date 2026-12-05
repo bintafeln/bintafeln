@@ -21,6 +21,7 @@ from django.db.models import Prefetch
 from django.utils import timezone
 
 from apps.bank.models import Bankkonto, DatevEinstellungen, Kategorie, Umsatz
+from apps.core.auswahl import SPHAEREN
 
 NULL = Decimal("0.00")
 SPALTEN = 125
@@ -54,6 +55,16 @@ class Zeile:
     herkunft: str = "Kontoumsatz"
     umsatz: Umsatz | None = None
     fehlt: list[str] = field(default_factory=list)
+    grund: str = ""  # warum dieses Gegenkonto – für die Anzeige an der Buchung
+    sphaere: str = ""
+
+    @property
+    def sphaere_name(self) -> str:
+        return dict(SPHAEREN).get(self.sphaere, "") if self.sphaere else ""
+
+    @property
+    def soll_haben(self) -> str:
+        return "S" if self.betrag > 0 else "H"
 
 
 @dataclass
@@ -135,24 +146,33 @@ def _kategorie_angaben(k: Kategorie | None) -> tuple[str, str]:
     return konto, sphaere
 
 
-def _gegenkonto(u: Umsatz, e: DatevEinstellungen) -> tuple[str, str, list[str]]:
-    """Gegenkonto, Sphäre und was fehlt – in dieser Reihenfolge: Umbuchung, Spende, Kategorie,
-    Sammelkonto."""
+def _gegenkonto(u: Umsatz, e: DatevEinstellungen) -> tuple[str, str, list[str], str]:
+    """Gegenkonto, Sphäre, was fehlt und warum – in dieser Reihenfolge: Umbuchung, Spende,
+    Kategorie, Sammelkonto."""
     if u.umbuchung or u.ausgleich:
-        return e.konto_geldtransit, "", [] if e.konto_geldtransit else ["Geldtransit"]
-    if u.spende_id or u.stand == Umsatz.Stand.SPENDE:
+        return (e.konto_geldtransit, "", [] if e.konto_geldtransit else ["Geldtransit"],
+                "Umbuchung zwischen eigenen Konten → Geldtransit")  # fmt: skip
+    if u.spende_id or u.stand == Umsatz.Stand.SPENDE or u.teile.all():
         if u.spende_id and u.spende.mitgliedsbeitrag:
             konto = e.konto_beitraege or e.konto_spenden
-            return konto, "ideell", [] if konto else ["Gegenkonto für Mitgliedsbeiträge"]
-        return e.konto_spenden, "ideell", [] if e.konto_spenden else ["Gegenkonto für Geldspenden"]
+            grund = "Als Mitgliedsbeitrag übernommen → Gegenkonto für Mitgliedsbeiträge"
+            return konto, "ideell", [] if konto else ["Gegenkonto für Mitgliedsbeiträge"], grund
+        return (e.konto_spenden, "ideell",
+                [] if e.konto_spenden else ["Gegenkonto für Geldspenden"],
+                "Als Spende übernommen → Gegenkonto für Geldspenden")  # fmt: skip
     konto, sphaere = _kategorie_angaben(u.kategorie)
     if konto:
-        return konto, sphaere, []
+        geerbt = u.kategorie.ober_id and not u.kategorie.datev_konto
+        grund = f"Kategorie „{u.kategorie}“" + (
+            f" (Konto von „{u.kategorie.ober.name}“)" if geerbt else "")  # fmt: skip
+        return konto, sphaere, [], grund
     if e.konto_ungeklaert:
-        return e.konto_ungeklaert, sphaere, []
-    grund = (f"DATEV-Konto der Kategorie „{u.kategorie}“" if u.kategorie
+        grund = (f"Kategorie „{u.kategorie}“ hat kein DATEV-Konto" if u.kategorie
+                 else "Ohne Kategorie") + " → Gegenkonto, wenn nichts passt"  # fmt: skip
+        return e.konto_ungeklaert, sphaere, [], grund
+    fehlt = (f"DATEV-Konto der Kategorie „{u.kategorie}“" if u.kategorie
              else "Kategorie (oder ein Gegenkonto für Ungeklärtes)")  # fmt: skip
-    return "", sphaere, [grund]
+    return "", sphaere, [fehlt], ""
 
 
 def _text(*teile) -> str:
@@ -190,6 +210,7 @@ def _abrechnung(u: Umsatz, e: DatevEinstellungen, konto: str) -> list[Zeile] | N
                 f"A{abr.pk}", _text(abr.stelle.name, zeitraum, name), kost,
                 "Abrechnung, Einnahmen", u,
                 [] if e.konto_abrechnung_ein else ["Einnahmen der Ausgabestellen"],
+                f"Abrechnung: {name} → Einnahmen der Ausgabestellen", e.sphaere_abrechnung,
             ))  # fmt: skip
     elif teile[2] == "aus":
         for p in abr.posten.order_by("datum", "pk"):
@@ -198,10 +219,41 @@ def _abrechnung(u: Umsatz, e: DatevEinstellungen, konto: str) -> list[Zeile] | N
                 u.datum, -p.betrag, konto, gegen, f"A{abr.pk}-{p.pk}",
                 _text(abr.stelle.name, f"{p.datum:%d.%m.}", p.art, p.empfaenger), kost,
                 "Abrechnung, Ausgabe", u, [] if gegen else ["Ausgaben der Ausgabestellen"],
+                f"Abrechnung: Ausgabe „{p.art}“ → " + (
+                    "Konto dieser Art" if e.art_konten.get(p.art)
+                    else "Ausgaben der Ausgabestellen"),
+                e.sphaere_abrechnung,
             ))  # fmt: skip
     if sum((z.betrag for z in zeilen), NULL) != u.betrag:
         return None
     return zeilen
+
+
+def _zeilen(u: Umsatz, e: DatevEinstellungen) -> list[Zeile]:
+    """Die Buchung(en), die aus einem Umsatz in der Datei werden."""
+    if not u.betrag:
+        return []
+    konto = u.konto.datev_konto if u.konto else ""
+    fehlt_konto = [] if konto else [f"DATEV-Konto für „{u.konto or u.konto_name}“"]
+    if konto and not konto_gueltig(konto, e.sachkontenlaenge):
+        fehlt_konto = [f"DATEV-Konto „{konto}“ ist länger als die Sachkonten"]
+    zeilen = _abrechnung(u, e, konto) if u.schluessel.startswith("abrechnung-") else None
+    if zeilen is None:
+        gegen, sphaere, fehlt, grund = _gegenkonto(u, e)
+        zeilen = [Zeile(
+            u.datum, u.betrag, konto, gegen, f"U{u.pk}", _text(u.name, u.zweck),
+            e.kostenstelle(sphaere), "Kontoumsatz", u, fehlt, grund, sphaere,
+        )]  # fmt: skip
+    for z in zeilen:
+        z.fehlt = fehlt_konto + z.fehlt
+        if z.gegenkonto and not konto_gueltig(z.gegenkonto, e.sachkontenlaenge):
+            z.fehlt.append(f"Gegenkonto „{z.gegenkonto}“ ist länger als die Sachkonten")
+    return zeilen
+
+
+def fuer_umsatz(u: Umsatz) -> list[Zeile]:
+    """Wie ein einzelner Umsatz im DATEV-Export erscheint – für die Seite der Buchung."""
+    return _zeilen(u, DatevEinstellungen.laden())
 
 
 def zusammenstellen(von: dt.date, bis: dt.date) -> Ergebnis:
@@ -219,31 +271,9 @@ def zusammenstellen(von: dt.date, bis: dt.date) -> Ergebnis:
     zeilen, hinweise = [], []
     offen = 0
     for u in umsaetze:
-        if not u.betrag:
-            continue
-        konto = u.konto.datev_konto if u.konto else ""
-        fehlt_konto = [] if konto else [f"DATEV-Konto für „{u.konto or u.konto_name}“"]
-        if konto and not konto_gueltig(konto, e.sachkontenlaenge):
-            fehlt_konto = [f"DATEV-Konto „{konto}“ ist länger als die Sachkonten"]
-        if u.schluessel.startswith("abrechnung-"):
-            teile = _abrechnung(u, e, konto)
-            if teile is not None:
-                for z in teile:
-                    z.fehlt = fehlt_konto + z.fehlt
-                zeilen.extend(teile)
-                continue
-        if u.teile.all():
-            u.stand = Umsatz.Stand.SPENDE  # Sammellastschrift: jeder Teil ist eine Spende
-        gegen, sphaere, fehlt = _gegenkonto(u, e)
-        if u.stand == Umsatz.Stand.OFFEN and not u.umbuchung:
+        zeilen.extend(_zeilen(u, e))
+        if u.betrag and u.stand == Umsatz.Stand.OFFEN and not u.umbuchung:
             offen += 1
-        zeilen.append(Zeile(
-            u.datum, u.betrag, konto, gegen, f"U{u.pk}", _text(u.name, u.zweck),
-            e.kostenstelle(sphaere), "Kontoumsatz", u, fehlt_konto + fehlt,
-        ))  # fmt: skip
-    for z in zeilen:
-        if z.gegenkonto and not konto_gueltig(z.gegenkonto, e.sachkontenlaenge):
-            z.fehlt.append(f"Gegenkonto „{z.gegenkonto}“ ist länger als die Sachkonten")
     if offen:
         hinweise.append(f"{offen} Umsätze sind noch offen (vielleicht Spenden). Sie gehen auf das "
                         "Sammelkonto oder das Konto ihrer Kategorie.")  # fmt: skip

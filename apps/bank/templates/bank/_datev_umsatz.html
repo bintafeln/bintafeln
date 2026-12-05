@@ -1,0 +1,21 @@
+<h2 id="datev">So geht die Buchung an DATEV</h2>
+<p class="hinweis">Konto = das Geldkonto der Tafel, Gegenkonto = wofür das Geld war. S (Soll) heißt: Geld kam herein,
+  H (Haben): Geld ging hinaus. Ändern lässt sich das über die Kategorie oben oder unter „Finanzen → Einstellungen → DATEV-Export“.</p>
+{% if datev %}
+<div class="tabelle-rahmen">
+<table class="tabelle" id="datev-buchung">
+  <thead><tr><th class="zahl">Betrag</th><th>S/H</th><th>Konto</th><th>Gegenkonto</th><th>Sphäre</th><th>Kostenstelle</th><th>Warum</th></tr></thead>
+  <tbody>{% for z in datev %}
+    <tr>
+      <td data-titel="Betrag" class="zahl ohne-umbruch">{{ z.betrag|floatformat:2 }} €</td>
+      <td data-titel="S/H">{{ z.soll_haben }}</td>
+      <td data-titel="Konto">{{ z.konto|default:"–" }}</td>
+      <td data-titel="Gegenkonto">{{ z.gegenkonto|default:"–" }}</td>
+      <td data-titel="Sphäre">{{ z.sphaere_name|default:"–" }}</td>
+      <td data-titel="Kostenstelle">{{ z.kost1|default:"–" }}</td>
+      <td data-titel="Warum">{{ z.grund }}{% for f in z.fehlt %}<br><small class="fehler">Fehlt: {{ f }}</small>{% endfor %}</td>
+    </tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+{% else %}<p class="leise">Ein Umsatz über 0 € geht nicht in den Export.</p>{% endif %}

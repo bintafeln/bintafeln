@@ -4,7 +4,7 @@
   <td data-titel="S/H">{% if z.betrag > 0 %}S{% else %}H{% endif %}</td>
   <td data-titel="Konto">{{ z.konto|default:"–" }}</td>
   <td data-titel="Gegenkonto">{{ z.gegenkonto|default:"–" }}</td>
-  <td data-titel="Beleg">{% if z.umsatz %}<a href="{% url 'bank:umsatz' z.umsatz.pk %}">{{ z.beleg }}</a>{% else %}{{ z.beleg }}{% endif %}</td>
+  <td data-titel="Beleg">{% if z.umsatz %}<a href="{% if z.umsatz.von_hand and z.umsatz.konto.ohne_bank %}{% url 'bank:kasse_buchung_aendern' z.umsatz.pk %}{% else %}{% url 'bank:umsatz_aendern' z.umsatz.pk %}{% endif %}#datev">{{ z.beleg }}</a>{% else %}{{ z.beleg }}{% endif %}</td>
   <td data-titel="Buchungstext">{{ z.text }}{% for f in z.fehlt %}<br><small class="fehler">Fehlt: {{ f }}</small>{% endfor %}</td>
   <td data-titel="Kostenstelle">{{ z.kost1 }}</td>
   <td data-titel="Herkunft" class="leise">{{ z.herkunft }}</td>

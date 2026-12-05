@@ -28,6 +28,76 @@ class DatevEinstellungenForm(forms.ModelForm):
                   "kost_zweck", "kost_wirtschaft"]  # fmt: skip
         widgets = {"berater": forms.TextInput(attrs={"inputmode": "numeric"}),
                    "mandant": forms.TextInput(attrs={"inputmode": "numeric"})}  # fmt: skip
+        help_texts = {
+            "berater": "Die Nummer Ihres Steuerbüros bei DATEV, 4 bis 7 Ziffern. Steht oft auf "
+            "Schreiben des Steuerbüros; sonst dort nachfragen.",
+            "mandant": "Die Nummer, unter der das Steuerbüro den Verein führt, 1 bis 5 Ziffern.",
+            "kontenrahmen": "Die Liste der Kontonummern, mit der das Steuerbüro bucht. Viele "
+            "Vereine haben SKR 03 oder SKR 04; Vereins-Kontenrahmen sind SKR 49 (bis 2024) und "
+            "SKR 42 (ab 2025). Nach dem Kontenrahmen richten sich die Vorschläge unten.",
+            "sachkontenlaenge": "Wie viele Stellen eine Kontonummer hat, meist 4 (z. B. 1000). "
+            "Nur ändern, wenn das Steuerbüro es sagt.",
+            "wj_beginn": "Bei den meisten Vereinen Januar. Eine Exportdatei reicht höchstens über "
+            "ein Geschäftsjahr.",
+            "konto_spenden": "Hierhin gehen alle Umsätze, die unter „Kontoumsätze“ als Spende "
+            "übernommen sind – unabhängig von einer Kategorie. Sphäre: immer ideeller Bereich.",
+            "konto_beitraege": "Für Zahlungen, die als Mitgliedsbeitrag übernommen sind. Leer = "
+            "sie gehen auf das Konto für Geldspenden.",
+            "konto_geldtransit": "Für Geld zwischen eigenen Konten, z. B. Bargeld aus der Kasse "
+            "zur Bank: Abgang aus der Kasse und Zugang auf der Bank laufen über dieses Konto und "
+            "heben sich dort auf.",
+            "konto_ungeklaert": "Für alles, was sonst kein Gegenkonto hat (keine Kategorie oder "
+            "Kategorie ohne DATEV-Konto). Das Steuerbüro bucht es dann selbst um. Leer = solche "
+            "Buchungen halten den Export an, bis sie zugeordnet sind.",
+            "konto_abrechnung_ein": "Die Bareinnahmen der Ausgabestellen (Beiträge der Kunden, "
+            "Einzahlungen auf Kundenkonten) aus den Abrechnungen, die in eine Kasse gebucht sind.",
+            "konto_abrechnung_aus": "Für die Ausgaben aus den Abrechnungen, wenn unten für die "
+            "Art der Ausgabe kein eigenes Konto eingetragen ist.",
+            "sphaere_abrechnung": "Zu welchem Bereich die Abrechnungen der Ausgabestellen zählen "
+            "– das entscheidet der Verein mit dem Steuerbüro (oft Zweckbetrieb).",
+            "kost_ideell": "Nummer der Kostenstelle, die das Steuerbüro für diese Sphäre nutzt. "
+            "Leer = diese Sphäre geht nicht mit.",
+            "kost_vermoegen": "Wie oben, für die Vermögensverwaltung (z. B. Zinsen, Miete).",
+            "kost_zweck": "Wie oben, für den Zweckbetrieb.",
+            "kost_wirtschaft": "Wie oben, für den wirtschaftlichen Geschäftsbetrieb (z. B. "
+            "Verkauf, Werbung).",
+        }  # fmt: skip
+
+    ABSCHNITTE = [
+        (
+            "Vom Steuerbüro",
+            "Diese fünf Angaben nennt Ihnen das Steuerbüro. Ohne Berater- und "
+            "Mandantennummer entsteht keine Datei.",
+            ["berater", "mandant", "kontenrahmen", "sachkontenlaenge", "wj_beginn"],
+        ),
+        (
+            "Feste Gegenkonten",
+            "Jede Buchung hat zwei Seiten: das Konto, auf dem das Geld liegt "
+            "(Kasse, Bank – das steht weiter unten je Konto), und das Gegenkonto, das sagt, "
+            "wofür es war. Für diese Fälle gilt das Gegenkonto immer, egal welche Kategorie "
+            "der Umsatz hat.",
+            ["konto_spenden", "konto_beitraege", "konto_geldtransit", "konto_ungeklaert"],
+        ),
+        (
+            "Abrechnungen der Ausgabestellen",
+            "Sie gehen nicht als Summe an DATEV, sondern einzeln: "
+            "die Einnahmen und jede Ausgabe für sich.",
+            ["konto_abrechnung_ein", "konto_abrechnung_aus", "sphaere_abrechnung"],
+        ),
+        (
+            "Sphären und Kostenstellen",
+            "Ein gemeinnütziger Verein trennt seine Buchungen in vier "
+            "Bereiche (Sphären). Welche Sphäre eine Buchung hat, steht unten an jeder Kategorie. "
+            "An DATEV geht sie als Kostenstelle – dafür hier die Nummern eintragen, die das "
+            "Steuerbüro verwendet. Bucht das Steuerbüro die Sphären über eigene Konten, bleiben "
+            "diese Felder leer.",
+            ["kost_ideell", "kost_vermoegen", "kost_zweck", "kost_wirtschaft"],
+        ),
+    ]
+
+    @property
+    def abschnitte(self):
+        return [(titel, text, [self[f] for f in felder]) for titel, text, felder in self.ABSCHNITTE]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
