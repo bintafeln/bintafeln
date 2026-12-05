@@ -27,6 +27,7 @@ from apps.bank import (
     konten,
     personalkosten,
     sammel,
+    umbuchungen,
 )
 from apps.bank import spenden as bankspenden
 from apps.bank.dienst import BankFehler
@@ -263,7 +264,9 @@ def _gefiltert(params):
         Umsatz.objects.select_related("spende__adresse", "kategorie__ober", "gebuehr_zu")
     )
     if f["kategorie"] == "ohne":
-        liste = liste.filter(kategorie__isnull=True)
+        liste = liste.filter(kategorie__isnull=True, umbuchung=False)
+    elif f["kategorie"] == umbuchungen.WAHL:
+        liste = liste.filter(umbuchung=True)
     elif f["kategorie"].isdigit():
         # eine übergeordnete Kategorie zeigt auch ihre Unterkategorien
         liste = liste.filter(Q(kategorie_id=f["kategorie"]) | Q(kategorie__ober_id=f["kategorie"]))
@@ -833,10 +836,22 @@ def kategorie_setzen(request, pk):
                          "eingeordnet.")  # fmt: skip
         return redirect(_zurueck(request))
     wert = request.POST.get("kategorie", "")
+    if wert == umbuchungen.WAHL:
+        if eintrag.stand == Umsatz.Stand.SPENDE:
+            messages.error(request, "Ein als Spende übernommener Umsatz ist keine Umbuchung.")
+            return redirect(_zurueck(request))
+        anderer = umbuchungen.setzen(eintrag, _wer(request))
+        if anderer is not None:
+            messages.success(request, "Als Umbuchung gekennzeichnet – die Gegenbuchung im Konto "
+                             f"„{anderer.konto.bezeichnung}“ vom {anderer.datum:%d.%m.%Y} "
+                             "ebenso.")  # fmt: skip
+        return redirect(_zurueck(request))
     kategorie = Kategorie.objects.filter(pk=wert).first() if wert.isdigit() else None
     if wert and kategorie is None:
         messages.error(request, "Diese Kategorie gibt es nicht mehr.")
         return redirect(_zurueck(request))
+    if eintrag.umbuchung:
+        umbuchungen.aufheben(eintrag, _wer(request))  # doch keine Umbuchung
     kategorien.setzen(eintrag, kategorie, _wer(request))
     if kategorie is not None:
         # gilt gleich für alle weiteren mit demselben Empfänger ohne Kategorie (änderbar)

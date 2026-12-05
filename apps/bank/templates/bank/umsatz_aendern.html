@@ -23,11 +23,14 @@
     <select name="kategorie" id="u-kategorie" aria-label="Kategorie">
       <option value="">– keine –</option>
       {% for k in kategorien %}<option value="{{ k.pk }}"{% if k.pk == u.kategorie_id %} selected{% endif %}>{{ k.voll }}</option>{% endfor %}
+      {% if u.stand != "spende" %}<option value="umbuchung"{% if u.umbuchung and not u.kategorie_id %} selected{% endif %}>Umbuchung zwischen eigenen Konten</option>{% endif %}
       {% if u.kategorie and not u.kategorie.aktiv %}<option value="{{ u.kategorie_id }}" selected>{{ u.kategorie.voll }}</option>{% endif %}
     </select>
     <button type="submit" class="knopf">Kategorie speichern</button>
   </form>
-  <p class="hinweis">Die Kategorie gilt gleich für alle weiteren Umsätze mit demselben Namen, die noch keine haben; künftige bekommen sie beim Abruf von selbst.{% if u.eingang %} Ein Eingang mit Kategorie gilt als „keine Spende“.{% endif %}</p>
+  <p class="hinweis">Die Kategorie gilt gleich für alle weiteren Umsätze mit demselben Namen, die noch keine haben; künftige bekommen sie beim Abruf von selbst.{% if u.eingang %} Ein Eingang mit Kategorie gilt als „keine Spende“.{% endif %}
+    „Umbuchung zwischen eigenen Konten“ zählt weder als Einnahme noch als Ausgabe; die Gegenbuchung im anderen Konto
+    (gleicher Betrag, wenige Tage auseinander) wird gleich mit gekennzeichnet.</p>
   {% elif u.stand == "spende" %}
   {% if darf_loesen %}{% include "bank/_zuordnung.html" %}{% else %}<p>Dieser Eingang ist als Spende übernommen.</p>{% endif %}
   {% endif %}
