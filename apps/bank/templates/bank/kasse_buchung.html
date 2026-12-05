@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titel %}{% if umsatz %}Buchung ändern{% else %}Buchung eintragen{% endif %}{% endblock %}
 {% block inhalt %}
 <section class="karte buchung">
@@ -48,10 +49,6 @@
         <datalist id="kasse-namen"></datalist>
         {% include "includes/feld.html" with feld=form.zweck %}
         {% include "includes/feld.html" with feld=form.kategorie %}
-        {% if umsatz %}{% if teile %}<p>Aufgeteilt: {% for t in teile %}{{ t.kategorie.voll|default:"ohne Kategorie" }} {{ t.betrag|floatformat:2 }} €{% if not forloop.last %} · {% endif %}{% endfor %}
-          <a class="knopf knopf-klein knopf-zweitrangig" href="{% url 'bank:kategorien_aufteilen' umsatz.pk %}?zurueck={{ request.path|urlencode }}">Aufteilung ändern</a></p>
-        <p class="hinweis">Eine andere Kategorie oder ein anderer Betrag hebt die Aufteilung auf.</p>
-        {% elif aufteilbar %}<p><a class="knopf knopf-klein knopf-zweitrangig" href="{% url 'bank:kategorien_aufteilen' umsatz.pk %}?zurueck={{ request.path|urlencode }}">Auf mehrere Kategorien aufteilen</a></p>{% endif %}{% endif %}
         {% include "includes/feld.html" with feld=form.umbuchung %}
       </fieldset>
 
@@ -83,6 +80,15 @@
       </div>
     </aside>
   </form>
+  {% if umsatz %}<div class="buchung-breit">
+  {% if aufteilbar or teile %}
+  <details class="aufklapp" id="aufteilen"{% if teile %} open{% endif %}>
+    <summary>{% if teile %}Aufgeteilt auf {{ teile|length }} Kategorien{% else %}Auf mehrere Kategorien aufteilen{% endif %}</summary>
+    {% include "bank/_kategorien_aufteilen.html" with u=umsatz %}
+  </details>
+  <p class="hinweis">Eine andere Kategorie oder ein anderer Betrag hebt die Aufteilung auf.</p>
+  {% endif %}
+  </div>{% endif %}
   <div id="beleg-weg-formulare" data-autosave-aktualisieren>{% for b in belege %}<form id="beleg-weg-{{ b.pk }}" method="post" action="{% url 'bank:beleg_weg' b.pk %}" hidden>{% csrf_token %}</form>{% endfor %}</div>
 
   {% if doch_offen or loeschbar %}
@@ -93,4 +99,5 @@
   {% endif %}
   {% if datev is not None %}{% include "bank/_datev_umsatz.html" %}{% endif %}
 </section>
+{% if umsatz %}<script src="{% static 'js/aufteilen_rechner.js' %}" defer></script>{% endif %}
 {% endblock %}

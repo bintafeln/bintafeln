@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titel %}Umsatz ändern{% endblock %}
 {% block inhalt %}
 <section class="karte">
@@ -28,13 +29,15 @@
     </select>
     <button type="submit" class="knopf">Kategorie speichern</button>
   </form>
-  {% if teile %}<p>Aufgeteilt: {% for t in teile %}{{ t.kategorie.voll|default:"ohne Kategorie" }} {{ t.betrag|floatformat:2 }} €{% if not forloop.last %} · {% endif %}{% endfor %}
-    <a class="knopf knopf-klein knopf-zweitrangig" href="{% url 'bank:kategorien_aufteilen' u.pk %}?zurueck={{ zurueck|urlencode }}">Aufteilung ändern</a></p>
-  <p class="hinweis">Wählen Sie oben eine einzige Kategorie, ist die Aufteilung aufgehoben.</p>
-  {% elif aufteilbar %}<p><a class="knopf knopf-klein knopf-zweitrangig" href="{% url 'bank:kategorien_aufteilen' u.pk %}?zurueck={{ zurueck|urlencode }}">Auf mehrere Kategorien aufteilen</a></p>{% endif %}
   <p class="hinweis">Die Kategorie gilt gleich für alle weiteren Umsätze mit demselben Namen, die noch keine haben; künftige bekommen sie beim Abruf von selbst.{% if u.eingang %} Ein Eingang mit Kategorie gilt als „keine Spende“.{% endif %}
     „Umbuchung zwischen eigenen Konten“ zählt weder als Einnahme noch als Ausgabe; die Gegenbuchung im anderen Konto
     (gleicher Betrag, wenige Tage auseinander) wird gleich mit gekennzeichnet.</p>
+  {% if aufteilbar or teile %}
+  <details class="aufklapp" id="aufteilen"{% if teile %} open{% endif %}>
+    <summary>{% if teile %}Aufgeteilt auf {{ teile|length }} Kategorien{% else %}Auf mehrere Kategorien aufteilen{% endif %}</summary>
+    {% include "bank/_kategorien_aufteilen.html" %}
+  </details>
+  {% endif %}
   {% elif u.stand == "spende" %}
   {% if darf_loesen %}{% include "bank/_zuordnung.html" %}{% else %}<p>Dieser Eingang ist als Spende übernommen.</p>{% endif %}
   {% endif %}
@@ -50,4 +53,5 @@
   {% if loeschbar %}{% include "bank/_loeschen.html" %}{% endif %}
   {% if datev is not None %}{% include "bank/_datev_umsatz.html" %}{% endif %}
 </section>
+<script src="{% static 'js/aufteilen_rechner.js' %}" defer></script>
 {% endblock %}

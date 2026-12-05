@@ -629,7 +629,8 @@ def kasse_buchung_aendern(request, pk):
         "loeschbar": ablauf.loeschbar(eintrag), "datev": _datev(request, eintrag),
         "datev_wahl": _datev_wahl(request, eintrag), "datev_umsatz": eintrag,
         "datev_zurueck": request.path,
-        "teile": aufteilen.teile(eintrag), "aufteilbar": aufteilen.aufteilbar(eintrag),
+        "teile": (teile := aufteilen.teile(eintrag)), "aufteilbar": aufteilen.aufteilbar(eintrag),
+        "a": _aufteilen_maske(eintrag, teile, request.path),
     })  # fmt: skip
 
 
@@ -849,7 +850,9 @@ def kategorien_aufteilen(request, pk):
     vorhanden = aufteilen.teile(umsatz)
     zurueck = request.GET.get("zurueck") or request.POST.get("zurueck", "")
     buchung = reverse("bank:kasse_buchung_aendern", args=[umsatz.pk])
-    if zurueck != buchung:  # nur in die Liste oder zur Buchung, nie anderswohin
+    aendern = reverse("bank:umsatz_aendern", args=[umsatz.pk])
+    # nur zurück in die Liste oder auf die Seite „ändern“ dieses Umsatzes, nie anderswohin
+    if zurueck != buchung and zurueck != aendern and not zurueck.startswith(aendern + "?"):
         zurueck = _zurueck_zur_liste(zurueck)
     if request.method == "POST":
         zeilen: list = []
@@ -867,22 +870,29 @@ def kategorien_aufteilen(request, pk):
                              f"„{umsatz.kategorie}“.")  # fmt: skip
             return redirect(zurueck)
         wahl = list(zeilen)
-    elif vorhanden:
-        wahl = [(t.kategorie_id, abs(t.betrag)) for t in vorhanden]
     else:
-        # die bisherige Kategorie mit dem ganzen Betrag; der Rest kommt beim Tippen dazu
-        wahl = [(umsatz.kategorie_id, abs(umsatz.betrag))]
+        wahl = None  # die gespeicherten Teile oder die bisherige Kategorie mit dem ganzen Betrag
+    return render(request, "bank/kategorien_aufteilen.html", {
+        "u": umsatz, "zurueck": zurueck, "aufteilbar": aufteilen.aufteilbar(umsatz),
+        "a": _aufteilen_maske(umsatz, vorhanden, zurueck, wahl, auto=request.method != "POST"),
+    })  # fmt: skip
+
+
+def _aufteilen_maske(umsatz, vorhanden, zurueck, wahl=None, auto=True) -> dict:
+    """Was das Formular „Auf Kategorien aufteilen“ braucht – auf der eigenen Seite und auf den
+    Seiten „ändern“. Ohne ``wahl``: die gespeicherten Teile, sonst die bisherige Kategorie mit dem
+    ganzen Betrag."""
+    if wahl is None:
+        wahl = ([(t.kategorie_id, abs(t.betrag)) for t in vorhanden] if vorhanden
+                else [(umsatz.kategorie_id, abs(umsatz.betrag))])  # fmt: skip
     leer = max(3, len(wahl) + 2)
     zeilen = [*wahl, *[(None, None)] * (min(leer, aufteilen.ZEILEN_MAX) - len(wahl))]
     dazu = [t.kategorie for t in vorhanden if t.kategorie]
     waehlbar_liste = kategorien.waehlbar()
     waehlbar_liste += [k for k in dazu if k not in waehlbar_liste]
-    return render(request, "bank/kategorien_aufteilen.html", {
-        "u": umsatz, "zeilen": zeilen, "vorhanden": vorhanden, "kategorien": waehlbar_liste,
-        # nur der vorbelegte ganze Betrag rechnet mit; Gespeichertes bleibt, wie es ist
-        "auto": request.method != "POST" and not vorhanden,
-        "aufteilbar": aufteilen.aufteilbar(umsatz), "zurueck": zurueck,
-    })  # fmt: skip
+    # nur der vorbelegte ganze Betrag rechnet mit; Gespeichertes bleibt, wie es ist
+    return {"zeilen": zeilen, "vorhanden": vorhanden, "kategorien": waehlbar_liste,
+            "auto": auto and not vorhanden, "zurueck": zurueck}  # fmt: skip
 
 
 @mit_umsaetzen
@@ -1011,7 +1021,8 @@ def umsatz_aendern(request, pk):
         # wie in der Liste: eine übernommene Spende hat keine Kategorie
         "kategorie_waehlbar": not (eintrag.stand == Umsatz.Stand.SPENDE
                                    and not eintrag.kategorie_id),
-        "teile": aufteilen.teile(eintrag), "aufteilbar": aufteilen.aufteilbar(eintrag),
+        "teile": (teile := aufteilen.teile(eintrag)), "aufteilbar": aufteilen.aufteilbar(eintrag),
+        "a": _aufteilen_maske(eintrag, teile, f"{request.path}?{urlencode({'zurueck': zurueck})}"),
         "datev": _datev(request, eintrag), "datev_wahl": _datev_wahl(request, eintrag),
         "datev_umsatz": eintrag,
         # nur die geprüfte Rückkehr-Adresse weiterreichen, nie die Abfrage aus dem Aufruf
