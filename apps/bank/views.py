@@ -793,10 +793,14 @@ def personen_zuordnen(request, pk):
     else:
         vorschlag, herkunft = personalkosten.vorschlag(umsatz)
         wahl = [(p.pk, b) for p, b in vorschlag]
+        if not wahl:
+            wahl = [(None, abs(umsatz.betrag))]  # die erste Zeile mit dem ganzen Betrag
     leer = max(3, len(wahl) + 2)
     zeilen = [*wahl, *[(None, None)] * (min(leer, PERSONEN_ZEILEN_MAX) - len(wahl))]
     return render(request, "bank/personen_zuordnen.html", {
         "u": umsatz, "zeilen": zeilen, "herkunft": herkunft, "vorhanden": vorhanden,
+        # nur ein vorgeschlagener ganzer Betrag rechnet mit; Gespeichertes bleibt, wie es ist
+        "auto": request.method != "POST" and not vorhanden and len(wahl) == 1,
         "personen": personalkosten.personen(*[p.person_id for p in vorhanden]),
         "zuordenbar": personalkosten.zuordenbar(umsatz),
         "zurueck": request.GET.get("zurueck") or request.POST.get("zurueck", ""),

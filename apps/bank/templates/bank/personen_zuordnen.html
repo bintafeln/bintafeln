@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titel %}Personen zuordnen{% endblock %}
 {% block inhalt %}
 <section class="karte">
@@ -23,7 +24,7 @@
     gespeichert wird erst, wenn die Beträge zusammen genau {{ u.betrag|floatformat:2 }} € ergeben (ohne Vorzeichen).
     Zur Wahl stehen Personen mit Arbeitsvertrag.</p>
   {% if herkunft %}<p class="meldung info">Vorschlag – {{ herkunft }}. Bitte prüfen und speichern.</p>{% endif %}
-  <form method="post" id="personen-form">
+  <form method="post" id="personen-form" data-personen-rechner data-gesamt="{{ u.betrag|stringformat:'.2f' }}">
     {% csrf_token %}
     <input type="hidden" name="zurueck" value="{{ zurueck }}">
     <div class="tabelle-rahmen">
@@ -34,11 +35,13 @@
             <option value="">– niemand –</option>
             {% for p in personen %}<option value="{{ p.pk }}"{% if p.pk == person %} selected{% endif %}>{{ p.get_full_name|default:p.get_username }}{% if not p.is_active %} (gesperrt){% endif %}</option>{% endfor %}
           </select></td>
-          <td data-titel="Betrag" class="zahl"><input type="text" inputmode="decimal" name="betrag_{{ forloop.counter0 }}" value="{% if betrag is not None %}{{ betrag|floatformat:2 }}{% endif %}" size="10" aria-label="Betrag {{ forloop.counter }}"></td></tr>
+          <td data-titel="Betrag" class="zahl"><input type="text" inputmode="decimal" name="betrag_{{ forloop.counter0 }}" value="{% if betrag is not None %}{{ betrag|floatformat:2 }}{% endif %}" size="10" aria-label="Betrag {{ forloop.counter }}"{% if auto and forloop.first %} data-auto{% endif %}></td></tr>
       {% endfor %}</tbody>
     </table>
     </div>
-    <p class="hinweis">Reichen die Zeilen nicht, tragen Sie die ersten Personen ein und drücken „Speichern“: Solange die
+    <p class="personen-rechner hinweis" aria-live="polite" hidden></p>
+    <p class="hinweis">Beim Tippen rechnet die Seite mit: Was noch fehlt, steht in der letzten Zeile mit gewählter Person,
+      solange Sie dort keinen eigenen Betrag eintragen. Reichen die Zeilen nicht, tragen Sie die ersten Personen ein und drücken „Speichern“: Solange die
       Summe noch nicht stimmt, kommt die Seite mit zwei leeren Zeilen mehr zurück.</p>
     <button type="submit" class="knopf">Speichern</button>
     {% if vorhanden %}<button type="submit" name="aufheben" value="1" class="knopf knopf-zweitrangig" formnovalidate
@@ -46,4 +49,5 @@
   </form>
   {% endif %}
 </section>
+<script src="{% static 'js/personen_rechner.js' %}" defer></script>
 {% endblock %}
