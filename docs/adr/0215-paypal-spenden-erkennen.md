@@ -7,9 +7,9 @@ im Verwendungszweck. Bei PayPal gibt es keine IBAN, und im Text steht selten „
 dort fast jeder Eingang eine ist. PayPal-Eingänge wurden deshalb gar nicht erst geprüft und mussten
 alle einzeln übernommen werden.
 
-Dazu kommt Lärm: Zahlt die Tafel etwas mit PayPal und hat dort kein Guthaben, holt PayPal den
-Betrag vom Bankkonto. In den Buchungen steht dann neben der Zahlung ein Eingang in derselben Höhe
-mit fast demselben Text. Er stand als offener Eingang da, als käme eine Spende in Frage.
+Dazu kommt Lärm: Zu vielen Zahlungen der Tafel mit PayPal steht neben der Zahlung ein Eingang in
+derselben Höhe – auch wenn Guthaben da ist –, mit fast demselben Text oder ganz ohne Namen und
+Text (nur die PayPal-Nummer). Er stand als offener Eingang da, als käme eine Spende in Frage.
 
 ## Entscheidung
 
@@ -26,6 +26,8 @@ schon gespendet. Neu ist nur, dass offene PayPal-Eingänge überhaupt geprüft w
 **Gegenbuchungen** – `apps/bank/ausgleich.py` nimmt nach jedem Abruf offene PayPal-Eingänge aus
 den offenen, zu denen es eine Zahlung mit gleichem Betrag (umgekehrtes Vorzeichen), höchstens drei
 Tagen Abstand und gleich beginnendem Verwendungszweck gibt (die PayPal-Nummer am Ende zählt nicht).
+Ein Eingang ganz ohne Namen und Text (nur „PayPal <Nummer>“) braucht keinen gleichen Text – eine
+Zahlung von außen hat immer einen Namen.
 Sie werden Umbuchung (`umbuchung`, `ausgleich`) mit dem Stand „keine Spende“: nie Spende, in
 keiner Summe, für den Kontostand weiter da. Nie bei „Spende“ im Text, nie nach einer Entscheidung
 von Hand; jede Zahlung gleicht höchstens ein Eingang aus. Über die Ändern-Seite lässt es sich
