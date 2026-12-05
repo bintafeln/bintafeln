@@ -237,6 +237,8 @@ a.blaettern-knopf:hover { border-color: var(--akzent); }
 .fuss {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem;
   padding: 1rem; color: var(--leise); font-size: .875rem;
+  /* rechts Platz für den schwebenden „Nach oben“-Knopf, sonst liegt er über der Version */
+  padding-right: 4.5rem;
 }
 
 /* Tabellen auf schmalen Bildschirmen als Karten */
