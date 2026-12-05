@@ -309,3 +309,28 @@ def test_hilfe_bild_gebaeude_heizung_verlauf(angemeldet, admin, muster):
         Marke(seite.locator(".energie-tag").last, nummer=1, von="rechts", laenge=60),
         Marke(seite.locator("svg.diagramm"), nummer=2, von="rechts", laenge=60),
     )  # fmt: skip
+
+
+def test_hilfe_bild_gebaeude_schranke(angemeldet, admin, muster):
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude"]
+    t.save()
+    GebaeudeEinstellungen.objects.update_or_create(
+        pk=GebaeudeEinstellungen.EINZIGE_ID, defaults={"letzter_kontakt": timezone.now()}
+    )
+    Geraet.objects.create(kennung="button.muster_schranke", name="Schranke Hof",
+                          zustand="unknown", art=Geraet.Art.TASTE, anzeigen=True,
+                          schaltbar=True, schalterseite=Geraet.Schalterseite.SCHRANKE)  # fmt: skip
+    seite = oeffnen(angemeldet, admin, reverse("gebaeude:schranke"))
+    seite.get_by_role("button", name="Menü einfahren").click()
+    expect(seite.locator("nav.seitenmenue")).to_be_hidden()
+    seite.on("dialog", lambda d: d.accept())  # Rückfrage „Schranke jetzt öffnen?“
+    seite.get_by_role("button", name="Schranke öffnen").click()
+    expect(seite.locator(".schranke--oeffnet")).to_be_visible()
+    seite.wait_for_timeout(3200)  # der Baum hebt sich
+    aufnehmen(
+        seite, "gebaeude-schranke", seite.locator("section.karte"),
+        Marke(seite.locator(".schranke-bild"), nummer=1, von="rechts"),
+        Marke(seite.locator(".schranke-stand"), nummer=2, von="rechts"),
+        Marke(seite.get_by_role("button", name="Schranke öffnen"), nummer=3, von="rechts"),
+    )  # fmt: skip

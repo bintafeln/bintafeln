@@ -388,6 +388,9 @@ def _tuerfreigabe_zuordnen():
         setattr(e, feld, Geraet.objects.create(kennung=f"{bereich}.muster_{feld}", name=feld))
     # ebenso „Gebäude → Energie“ erst mit einem Stromzähler (ADR 0232)
     e.energie_gesamt = Geraet.objects.create(kennung="sensor.muster_energie", name="Zähler")
+    # und „Gebäude → Schranke“ erst mit einer Taste auf dieser Seite (ADR 0244)
+    Geraet.objects.create(kennung="button.muster_schranke", name="Schranke", art="taste",
+                          anzeigen=True, schalterseite="schranke")  # fmt: skip
     e.save()
 
 

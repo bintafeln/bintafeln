@@ -10,6 +10,7 @@ urlpatterns = [
     path("heizung/", views.heizung, name="heizung"),
     path("heizung/<int:pk>/verlauf/", views_temperatur.verlauf, name="heizung_verlauf"),
     path("schalter/", views.schalter, name="schalter"),
+    path("schranke/", views.schranke, name="schranke"),
     path("energie/", views_energie.energie_seite, name="energie"),
     path("batterien/", views.batterien, name="batterien"),
     path("batterien/warnung/", views.batterie_eule, name="batterie_eule"),

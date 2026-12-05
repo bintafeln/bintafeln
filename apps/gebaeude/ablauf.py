@@ -25,6 +25,7 @@ from apps.gebaeude.models import (
 )
 
 STILL_NACH = dt.timedelta(minutes=5)  # so lange ohne Meldung gilt die Verbindung als gestört
+SCHRANKE_OFFEN = dt.timedelta(minutes=1)  # so lange zeigt die Seite „Schranke“ sie offen
 AUFTRAG_GILT = dt.timedelta(minutes=10)  # danach wird ein nicht abgeholter Auftrag verworfen
 SCHRITT = Decimal("0.5")  # so viel Grad je Klick
 GRAD_VON, GRAD_BIS = Decimal("5"), Decimal("30")
@@ -419,6 +420,34 @@ def schalter(benutzer) -> list[Block]:
     return aufbau(Abschnitt.Seite.SCHALTER, geraete)
 
 
+def schranke_eingerichtet() -> bool:
+    """Die Seite „Schranke“ gibt es, sobald eine angezeigte Taste dorthin gelegt ist."""
+    return sichtbare().filter(art=Geraet.Art.TASTE,
+                              schalterseite=Geraet.Schalterseite.SCHRANKE).exists()  # fmt: skip
+
+
+def schranke() -> list[Block]:
+    """Tasten für die Seite „Schranke“ (ADR 0244) mit der Rückmeldung zum letzten Öffnen:
+    ``g.schranke`` ist „zu“, „oeffnet“ (Auftrag wartet auf Home Assistant) oder „offen“
+    (Home Assistant hat den Auftrag vor höchstens ``SCHRANKE_OFFEN`` abgeholt und gedrückt).
+    Ob die Schranke wirklich offen steht, meldet die Taste nicht – das Bild zeigt nur, was
+    bintafeln ausgelöst hat."""
+    geraete = seiten_geraete(Abschnitt.Seite.SCHRANKE)
+    rueckmeldung(geraete)
+    jetzt = timezone.now()
+    for g in geraete:
+        a = g.auftrag
+        if a is None:
+            g.schranke = "zu"
+        elif a.abgeholt_am is None:
+            g.schranke = "oeffnet"
+        elif jetzt - a.abgeholt_am <= SCHRANKE_OFFEN:
+            g.schranke = "offen"
+        else:
+            g.schranke = "zu"
+    return aufbau(Abschnitt.Seite.SCHRANKE, geraete)
+
+
 def _auf_skala(wert) -> int | None:
     """Stelle einer Temperatur auf der Skala von GRAD_VON bis GRAD_BIS in Prozent."""
     try:
@@ -464,6 +493,7 @@ def seiten_geraete(seite: str) -> list[Geraet]:
         Abschnitt.Seite.FENSTER: [Geraet.Art.FENSTER],
         Abschnitt.Seite.HEIZUNG: [Geraet.Art.HEIZUNG],
         Abschnitt.Seite.SCHALTER: [],
+        Abschnitt.Seite.SCHRANKE: [],
     }[seite]
     bedingung = Q(art__in=arten)
     if seite == Abschnitt.Seite.HEIZUNG:  # dazu Schalter wie die Komfortschaltung und Tasten
@@ -472,6 +502,8 @@ def seiten_geraete(seite: str) -> list[Geraet]:
         )
     if seite == Abschnitt.Seite.SCHALTER:  # nur Schalter, die die Tafel dorthin gelegt hat
         bedingung |= Q(art=Geraet.Art.LICHT, schalterseite=Geraet.Schalterseite.SCHALTER)
+    if seite == Abschnitt.Seite.SCHRANKE:  # Tasten wie der Schrankenöffner (ADR 0244)
+        bedingung |= Q(art=Geraet.Art.TASTE, schalterseite=Geraet.Schalterseite.SCHRANKE)
     return list(sichtbare().filter(bedingung))
 
 

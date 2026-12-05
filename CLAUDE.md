@@ -754,6 +754,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Tasten (Art `TASTE`, Kennung `button.…`, ADR 0214): auf der Seite „Heizung“ über `schalterseite` (die frühere Übersicht
   „Heizung, Fenster, Licht“ ist entfallen, `/gebaeude/` führt zu den Fenstern); nur „Drücken“ mit Rückfrage; dafür genügt
   `gebaeude.sehen` (`views._recht_zum_schalten()`), „schaltbar“ bleibt nötig.
+  Seite „Schranke“ (ADR 0244): Tasten mit `schalterseite="schranke"` (nur Tasten, `GeraetForm.clean`), Bild und
+  Knopf „Schranke öffnen“ über `ablauf.schranke()` – Stand zu/öffnet/offen nur aus dem eigenen Auftrag
+  (`SCHRANKE_OFFEN` nach dem Abholen), die Schranke selbst meldet nichts; Menü nur mit `ablauf.schranke_eingerichtet()`.
   Rufnummern der Türfreigabe (ADR 0214): keine festen Kennungen – die Tafel ordnet die Aufgaben zu
   (`GebaeudeEinstellungen.tuer_*`, `TuerfreigabeForm`); Seite und Menüeintrag nur, wenn
   `ablauf.tuer_eingerichtet()`; nur mit `gebaeude.einrichten`. Die Liste führt Home Assistant

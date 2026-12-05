@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titel %}Schranke{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <div class="titel-zeile">
+    <h1>Schranke</h1>
+    {% if darf.einrichten %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'gebaeude:anordnen' 'schranke' %}">Anordnen</a>{% endif %}
+  </div>
+  {# erneuert sich von selbst, damit man sieht, wann Home Assistant das Öffnen bestätigt #}
+  <div id="gebaeude-schranke" hx-get="{% url 'gebaeude:schranke' %}" hx-trigger="every 5s" hx-swap="innerHTML">
+    {% include "gebaeude/_schranke.html" %}
+  </div>
+</section>
+{% endblock %}

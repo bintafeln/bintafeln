@@ -1,0 +1,51 @@
+{% if verbunden is None %}
+<p class="meldung warnung">Home Assistant hat sich noch nie gemeldet.{% if darf.einrichten %} Die Verbindung richten Sie unter <a href="{% url 'gebaeude:einrichten' %}">Gebäude → Einstellungen → Home Assistant und Geräte</a> ein.{% endif %}</p>
+{% elif not verbunden %}
+<p class="meldung warnung"><strong>Keine Verbindung zu Home Assistant</strong> seit {{ kontakt|date:"d.m.Y, H:i" }} Uhr. Geöffnet wird erst wieder, wenn Home Assistant sich meldet.</p>
+{% else %}
+<p class="hinweis">Home Assistant öffnet die Schranke meist in unter einer Minute nach dem Klick. Das Bild zeigt, was bintafeln ausgelöst hat – ob die Schranke wirklich oben ist, meldet sie nicht.</p>
+{% endif %}
+<div class="abschnitte">
+{% for b in bloecke %}
+{% if b.ueberschrift %}<h2 class="abschnitt-ueberschrift">{{ b.titel }}</h2>
+{% elif b.frei %}<div class="abschnitt-frei breite--{{ b.breite }}" aria-hidden="true"></div>
+{% else %}<section class="abschnitt-gruppe breite--{{ b.breite }}">
+{% if b.titel %}<h3>{{ b.titel }}</h3>{% endif %}
+<ul class="schranke-karten">{% for g in b.geraete %}
+  <li class="schranke-karte schranke--{{ g.schranke }}{% if g.zustand == "unavailable" %} schranke--unbekannt{% endif %}" data-pk="{{ g.pk }}">
+    <h3 class="schranke-name">{{ g.name }}</h3>
+    <svg class="schranke-bild" viewBox="0 -100 300 290" role="img" aria-label="{{ g.name }}: {% if g.schranke == 'offen' %}geöffnet{% elif g.schranke == 'oeffnet' %}öffnet{% else %}geschlossen{% endif %}">
+      <rect class="sb-boden" x="0" y="168" width="300" height="22" rx="3"/>
+      <line class="sb-markierung" x1="95" y1="179" x2="295" y2="179"/>
+      <rect class="sb-stuetze" x="246" y="118" width="10" height="50" rx="2"/>
+      <path class="sb-stuetze" d="M240 118 h22 v-6 h-6 v-4 h-10 v4 h-6 z"/>
+      <rect class="sb-saeule" x="30" y="70" width="52" height="98" rx="6"/>
+      <rect class="sb-deckel" x="26" y="64" width="60" height="10" rx="3"/>
+      <circle class="sb-lampe" cx="56" cy="100" r="9"/>
+      <rect class="sb-schild" x="40" y="122" width="32" height="20" rx="3"/>
+      <g class="sb-baum">
+        <rect class="sb-arm" x="56" y="80" width="200" height="14" rx="7"/>
+        <line class="sb-streifen" x1="80" y1="87" x2="252" y2="87"/>
+        <circle class="sb-gelenk" cx="62" cy="87" r="8"/>
+      </g>
+    </svg>
+    <p class="schranke-stand" role="status">
+      {# eine Taste, die nie gedrückt wurde, meldet „unknown“ – nur „unavailable“ heißt nicht erreichbar #}
+      {% if g.zustand == "unavailable" %}<strong>nicht erreichbar</strong>
+      {% elif g.schranke == "oeffnet" %}Öffnet – wartet auf Home Assistant …
+      {% elif g.schranke == "offen" %}Geöffnet um {{ g.auftrag.abgeholt_am|time:"H:i" }} Uhr{% if g.auftrag.von %} ({{ g.auftrag.von }}){% endif %}
+      {% else %}Geschlossen{% endif %}
+    </p>
+    {% if g.darf_schalten %}
+    <form method="post" action="{% url 'gebaeude:schalten' g.pk %}">{% csrf_token %}
+      <input type="hidden" name="seite" value="schranke">
+      <button type="submit" name="aktion" value="druecken" class="knopf schranke-knopf"{% if g.schranke == "oeffnet" %} disabled{% endif %} onclick="return confirm('{{ g.name|escapejs }}: Schranke jetzt öffnen?')">Schranke öffnen</button>
+    </form>
+    {% else %}<p class="leise">Nicht zum Öffnen freigegeben{% if darf.einrichten %} – unter Gebäude → Einstellungen → Home Assistant und Geräte „Schaltbar“ anhaken{% endif %}.</p>{% endif %}
+  </li>
+{% empty %}<li class="leise">leer</li>{% endfor %}</ul>
+</section>{% endif %}
+{% empty %}
+<p>Noch keine Schranke zu sehen.{% if darf.einrichten %} Unter <a href="{% url 'gebaeude:einrichten' %}">Gebäude → Einstellungen → Home Assistant und Geräte</a> beim Schrankenöffner (Art „Taste“) „Zeigen“ und „Schaltbar“ anhaken und „Auch auf Seite: Schranke“ wählen.{% endif %}</p>
+{% endfor %}
+</div>

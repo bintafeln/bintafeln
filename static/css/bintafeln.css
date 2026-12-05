@@ -2805,6 +2805,39 @@ body.karte-gross-offen { overflow: hidden; }
 .fenster-bild .fb-griff { fill: var(--stand); }
 .fenster-bild .fb-spiegel { stroke: #fff; stroke-width: 2; stroke-linecap: round; opacity: .9; }
 .fenster-bild .fb-frage { fill: var(--stand); font-size: 26px; font-weight: 700; }
+
+/* Schranke (ADR 0244): Bild der Schranke, Baum dreht sich um das Gelenk */
+.schranke-karten { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+.schranke-karte { --stand: #c62828; display: flex; flex-direction: column; gap: .6rem;
+  padding: 1rem; border: 1px solid var(--rand); border-radius: 8px; background: var(--flaeche); }
+.schranke--oeffnet { --stand: #f9a825; }
+.schranke--offen { --stand: #2e7d32; }
+.schranke--unbekannt { --stand: #777; }
+.schranke-name { margin: 0; }
+.schranke-bild { width: 100%; height: auto; overflow: visible; }
+.schranke-bild .sb-boden { fill: #9e9e9e; }
+.schranke-bild .sb-markierung { stroke: #fff; stroke-width: 3; stroke-dasharray: 18 14; }
+.schranke-bild .sb-saeule { fill: #eceff1; stroke: #546e7a; stroke-width: 2; }
+.schranke-bild .sb-deckel { fill: #546e7a; }
+.schranke-bild .sb-schild { fill: #1565c0; }
+.schranke-bild .sb-stuetze { fill: #78909c; }
+.schranke-bild .sb-lampe { fill: var(--stand); stroke: #37474f; stroke-width: 2; }
+.schranke--oeffnet .sb-lampe { animation: schranke-blinken .8s steps(2, jump-none) infinite; }
+.schranke-bild .sb-arm { fill: #fff; stroke: #b71c1c; stroke-width: 2; }
+.schranke-bild .sb-streifen { stroke: #d32f2f; stroke-width: 12; stroke-dasharray: 22 22; }
+.schranke-bild .sb-gelenk { fill: #37474f; }
+.schranke-bild .sb-baum { transform-box: view-box; transform-origin: 62px 87px;
+  transition: transform 3s ease-in-out; transform: rotate(0deg); }
+.schranke--oeffnet .sb-baum { transform: rotate(-40deg); }
+.schranke--offen .sb-baum { transform: rotate(-80deg); }
+.schranke-stand { margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--stand); }
+.schranke-knopf { width: 100%; font-size: 1.25rem; padding: .9rem 1rem; }
+@keyframes schranke-blinken { 0% { opacity: 1; } 100% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) {
+  .schranke-bild .sb-baum { transition: none; }
+  .schranke--oeffnet .sb-lampe { animation: none; }
+}
 .fenster-name { overflow-wrap: anywhere; font-size: .9rem; line-height: 1.2; }
 .fenster-zustand { color: var(--stand); font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; }
 .fenster-zeit { color: var(--leise); font-size: .75rem; }
@@ -3270,6 +3303,9 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
 .link-knopf.gefahr, .spende-bestaetigung-loeschen .gefahr { color: var(--fehler); }
 .spende-bestaetigung-loeschen { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin: -.5rem 0 1rem; font-size: .9rem; }
 
+:root[data-nacht] .schranke-bild .sb-saeule { fill: #37474f; stroke: #90a4ae; }
+:root[data-nacht] .schranke-bild .sb-boden { fill: #424242; }
+:root[data-nacht] .schranke-bild .sb-arm { fill: #e0e0e0; }
 /* DATEV-Konten (ADR 0243): Abstand zwischen den Formularen und den Überschriften */
 .datev-konten form { margin-bottom: 1rem; }
 .datev-konten .tabelle-rahmen + .aktionsleiste { margin-top: .75rem; }
