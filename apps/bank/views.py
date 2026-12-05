@@ -1095,9 +1095,14 @@ def sammellastschrift(request, pk):
     liste = sammel.abos()
     vorschlag = sammel.vorschlagen(eintrag, liste)
     gewaehlt = vorschlag.gewaehlt
+    rhythmen = sammel.gewaehlte_rhythmen(liste, gewaehlt)
     if request.method == "POST":
         gewaehlt = {int(w) for w in request.POST.getlist("abo") if w.isdigit()}
-        if request.POST.get("aktion") == "aufteilen":
+        rhythmen = set(request.POST.getlist("rhythmus")) & set(sammel.RHYTHMEN)
+        if rhythmen != set(request.POST.getlist("rhythmus_vorher")) - {""}:
+            # anderer Rhythmus gewählt: genau dessen Abos anhaken
+            gewaehlt = sammel.nach_rhythmus(liste, rhythmen)
+        elif request.POST.get("aktion") == "aufteilen":
             try:
                 neu, zugeordnet = sammel.aufteilen(eintrag, gewaehlt, _wer(request))
                 text = f"Aufgeteilt: {neu} Spenden angelegt"
@@ -1110,6 +1115,7 @@ def sammellastschrift(request, pk):
     gesamt = sammel.summe(liste, gewaehlt)
     return render(request, "bank/sammellastschrift.html", {
         "u": eintrag, "abos": liste, "gewaehlt": gewaehlt, "summe": gesamt,
+        "rhythmen": sammel.rhythmen(liste), "rhythmen_gewaehlt": rhythmen,
         "differenz": eintrag.betrag - gesamt, "anzahl": sammel.anzahl(eintrag),
         "vorschlag": vorschlag if request.method != "POST" else None,
     })  # fmt: skip

@@ -36,16 +36,26 @@
   {% if not abos %}
   <p class="meldung warnung">Im Adressbuch ist bei niemandem ein Spenden-Abo mit Betrag eingetragen. Das steht auf der Seite der Adresse im Abschnitt „Bankverbindung und Spenden-Abo“.</p>
   {% else %}
-  <form method="post" id="sammel-form">
+  <form method="post" id="sammel-form" data-sofort>
     {% csrf_token %}
-    <div class="tabelle-rahmen">
-    <table class="tabelle" id="sammel-abos">
-      <thead><tr><th>Enthalten</th><th>Spender</th><th>Spenden-Abo</th><th class="zahl">Betrag</th></tr></thead>
+    <fieldset class="filter-kompakt" id="sammel-rhythmus">
+      <legend>Enthalten sind die Abos</legend>
+      {% for r, name in rhythmen %}
+      <label><input type="checkbox" name="rhythmus" value="{{ r }}"{% if r in rhythmen_gewaehlt %} checked{% endif %}> {{ name }}</label>
+      <input type="hidden" name="rhythmus_vorher" value="{% if r in rhythmen_gewaehlt %}{{ r }}{% endif %}">
+      {% endfor %}
+    </fieldset>
+    <div class="tabelle-rahmen" data-nicht-sofort>
+    <table class="tabelle" id="sammel-abos" data-sortierbar>
+      <thead><tr><th aria-sort="none"><button type="button" class="sortieren" data-sort="zahl">Enthalten</button></th>
+        <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Spender</button></th>
+        <th aria-sort="none"><button type="button" class="sortieren" data-sort="zahl">Spenden-Abo</button></th>
+        <th aria-sort="none" class="zahl"><button type="button" class="sortieren" data-sort="zahl">Betrag</button></th></tr></thead>
       <tbody>{% for b in abos %}
-        <tr><td><input type="checkbox" name="abo" value="{{ b.pk }}" aria-label="{{ b.adresse.name }} ist enthalten"{% if b.pk in gewaehlt %} checked{% endif %}></td>
+        <tr><td data-titel="Enthalten"><input type="checkbox" name="abo" value="{{ b.pk }}" aria-label="{{ b.adresse.name }} ist enthalten"{% if b.pk in gewaehlt %} checked{% endif %}></td>
           <td data-titel="Spender"><a href="{% url 'adressen:adresse' b.adresse_id %}">{{ b.adresse.name }}</a></td>
-          <td data-titel="Spenden-Abo">{{ b.abo_anzeige }}</td>
-          <td data-titel="Betrag" class="zahl">{{ b.abo_betrag|floatformat:2 }} €</td></tr>
+          <td data-titel="Spenden-Abo" data-wert="{{ b.rhythmus_folge }}">{{ b.abo_anzeige }}</td>
+          <td data-titel="Betrag" class="zahl" data-wert="{{ b.abo_betrag|stringformat:'.2f' }}">{{ b.abo_betrag|floatformat:2 }} €</td></tr>
       {% endfor %}</tbody>
     </table>
     </div>

@@ -960,7 +960,8 @@ def test_sammellastschrift_aufteilen_und_zuruecknehmen(admin, anmelden, abos, ka
     assert "Auf Spenden-Abos aufteilen" in chefin.get(reverse("bank:umsaetze")).content.decode()
     html = chefin.get(seite).content.decode()
     assert "ergeben genau diesen Betrag" in html and "stimmt genau" in html
-    assert html.count("checked") == 3
+    # 4 Abos, angehakt die 3 monatlichen und der Rhythmus „monatlich“
+    assert html.count('name="abo" value') == 4 and html.count("checked") == 4
     # Cora hatte die Spende schon (aus einem anderen Programm): zuordnen, nicht doppelt anlegen
     cora = abos["Conrad"].adresse
     vorhanden = Spende.objects.create(art="geld", adresse=cora, datum=u.datum,
@@ -990,6 +991,35 @@ def test_sammellastschrift_aufteilen_und_zuruecknehmen(admin, anmelden, abos, ka
     assert u.stand == "offen" and not u.teile.exists()
     assert list(Spende.objects.all()) == [vorhanden]
     assert PapierkorbEintrag.objects.filter(art="Spenden").exists()
+
+
+def test_sammellastschrift_nach_rhythmus_waehlen(admin, anmelden, abos):
+    from django.test import Client
+
+    chefin = anmelden(Client(), admin)
+    u = _lastschrift("170.00", "ANZAHL 4")
+    seite = reverse("bank:sammellastschrift", args=[u.pk])
+    html = chefin.get(seite).content.decode()
+    # nur die Rhythmen, die es gibt; der Vorschlag hakt beide an
+    assert 'value="monat" checked' in html and 'value="jahr" checked' in html
+    assert 'value="quartal"' not in html and "data-sortierbar" in html
+    # nur „jährlich“: genau die jährlichen Abos sind angehakt, gleich welche Haken vorher standen
+    alle = [b.pk for b in abos.values() if b.abo]
+    antwort = chefin.post(seite, {"aktion": "pruefen", "abo": alle, "rhythmus": ["jahr"],
+                                  "rhythmus_vorher": ["monat", "jahr"]})  # fmt: skip
+    assert antwort.context["gewaehlt"] == {abos["Dreher"].pk}
+    assert antwort.context["rhythmen_gewaehlt"] == {"jahr"}
+    # Rhythmus unverändert: es gelten die einzelnen Haken
+    # (die Seite schickt für jeden nicht gewählten Rhythmus ein leeres „vorher“ mit)
+    antwort = chefin.post(seite, {"aktion": "pruefen", "abo": [abos["Abel"].pk],
+                                  "rhythmus": ["jahr"],
+                                  "rhythmus_vorher": ["", "jahr"]})  # fmt: skip
+    assert antwort.context["gewaehlt"] == {abos["Abel"].pk}
+    # unbekannte Rhythmen zählen nicht
+    antwort = chefin.post(seite, {"rhythmus": ["monat", "woche"], "rhythmus_vorher": ["jahr"]})
+    assert antwort.context["gewaehlt"] == {abos[n].pk for n in ("Abel", "Bauer", "Conrad")}
+    # Sortieren nach Rhythmus: monatlich vor jährlich
+    assert [b.rhythmus_folge for b in antwort.context["abos"]] == [0, 0, 0, 3]
 
 
 def test_aufteilung_mit_bestaetigter_spende_bleibt(admin, abos):
