@@ -7,6 +7,7 @@ from decimal import Decimal as D
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.adressen.models import Adresse
 from apps.bank import ablauf, ausgleich
@@ -154,7 +155,8 @@ def test_gegenbuchung_wird_aussortiert(paypal):
     ("157.09", f"{RECHNUNG} · PayPal ERFUNDEN0002", 0),  # anderer Betrag
     ("157.08", f"{RECHNUNG} · PayPal ERFUNDEN0002", 9),  # zu weit auseinander
     ("157.08", "Ganz anderer Text · PayPal ERFUNDEN0002", 0),  # anderer Zweck
-    ("157.08", "PayPal ERFUNDEN0002", 0),  # gar kein Text außer der Nummer
+    ("157.09", "PayPal ERFUNDEN0002", 0),  # ohne Text, aber anderer Betrag
+    ("157.08", "PayPal ERFUNDEN0002", 4),  # ohne Text, aber zu weit auseinander
     ("157.08", f"Spende zu {RECHNUNG} · PayPal ERFUNDEN0002", 0),  # „Spende“: nie automatisch
 ])  # fmt: skip
 def test_was_keine_gegenbuchung_ist(paypal, betrag, zweck, tage):
@@ -163,6 +165,26 @@ def test_was_keine_gegenbuchung_ist(paypal, betrag, zweck, tage):
     assert ausgleich.zuordnen(paypal) == 0
     eingang.refresh_from_db()
     assert eingang.stand == "offen" and not eingang.ausgleich
+
+
+@pytest.mark.parametrize("name", ["", "–"])
+def test_gegenbuchung_ohne_namen_und_text(paypal, name):
+    """So schreibt PayPal die Gegenbuchung oft – auch bei Zahlungen aus dem Guthaben: kein Name,
+    als Text nur die PayPal-Nummer. Auch wenn sie schon von Hand auf „keine Spende“ steht."""
+    zahlung = umsatz(paypal, 1, "-393.60", "Musterladen GmbH",
+                     "Bestellnummer 4711 · PayPal ERFUNDEN0001")  # fmt: skip
+    gegen = umsatz(paypal, 2, "393.60", name, "PayPal ERFUNDEN0002")
+    Umsatz.objects.filter(pk=gegen.pk).update(stand="uebergangen", bearbeitet_von="Karla Kasse",
+                                              bearbeitet_am=timezone.now())  # fmt: skip
+    # mit Namen ist es eine Zahlung von außen, auch ohne Text
+    fremd = umsatz(paypal, 3, "393.60", "Erika Beispiel", "PayPal ERFUNDEN0003")
+    assert ausgleich.zuordnen(paypal) == 1
+    gegen.refresh_from_db()
+    assert (gegen.stand, gegen.umbuchung, gegen.ausgleich) == ("uebergangen", True, True)
+    assert gegen.bearbeitet_von == "Karla Kasse"  # die Entscheidung von Hand bleibt stehen
+    for u in (zahlung, fremd):
+        u.refresh_from_db()
+        assert not u.ausgleich and not u.umbuchung
 
 
 def test_jede_zahlung_gleicht_nur_ein_eingang_aus(paypal):

@@ -1,7 +1,7 @@
-"""Gegenbuchungen bei PayPal (ADR 0215): Zahlt die Tafel etwas mit PayPal und hat dort kein
-Guthaben, holt PayPal den Betrag vom Bankkonto. In den Buchungen stehen dann zwei Zeilen: die
-Zahlung (Ausgang) und ein Eingang in derselben Höhe mit fast demselben Text. Der Eingang ist keine
-Einnahme und schon gar keine Spende – er gleicht nur die Zahlung aus.
+"""Gegenbuchungen bei PayPal (ADR 0215): Zu vielen Zahlungen der Tafel mit PayPal stehen zwei
+Zeilen in den Buchungen – auch wenn Guthaben da ist: die Zahlung (Ausgang) und ein Eingang in
+derselben Höhe, mit fast demselben Text oder ganz ohne Namen und Text (nur „PayPal <Nummer>“). Der
+Eingang ist keine Einnahme und schon gar keine Spende – er gleicht nur die Zahlung aus.
 
 bintafeln nimmt solche Eingänge von selbst aus den offenen: als Umbuchung (zählt in keiner Summe)
 mit dem Stand „keine Spende“. Für den Kontostand bleiben beide Buchungen stehen.
@@ -29,11 +29,19 @@ def kern(zweck: str) -> str:
     return " ".join(_NUMMER.sub("", zweck or "").lower().split())
 
 
+def ohne_angaben(eingang: Umsatz) -> bool:
+    """Ein Eingang ohne Namen und ohne eigenen Text – nur die PayPal-Nummer. So schreibt PayPal
+    die Gegenbuchung oft; eine Zahlung von außen hat immer einen Namen."""
+    return (eingang.name or "").strip() in ("", "-", "–") and not kern(eingang.zweck)
+
+
 def passt(eingang: Umsatz, zahlung: Umsatz) -> bool:
     """Gleicher Betrag mit umgekehrtem Vorzeichen, wenige Tage auseinander und ein
-    Verwendungszweck, der gleich anfängt."""
+    Verwendungszweck, der gleich anfängt – oder ein Eingang ganz ohne Namen und Text."""
     if eingang.betrag != -zahlung.betrag or abs((eingang.datum - zahlung.datum).days) > TAGE:
         return False
+    if ohne_angaben(eingang):
+        return True
     a, b = kern(eingang.zweck), kern(zahlung.zweck)
     kurz, lang = sorted((a, b), key=len)
     if len(kurz) < MIN:
