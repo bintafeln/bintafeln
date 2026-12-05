@@ -3,29 +3,70 @@
 {% block inhalt %}
 <section class="karte breit">
   <h1>DATEV-Export – Einstellungen</h1>
-  <p class="hinweis">Diese Angaben braucht die Datei für das Steuerbüro. Berater- und Mandantennummer, Kontenrahmen und
-    die Kontonummern nennt das Steuerbüro. Der Export selbst steht unter „Finanzen → Konten → DATEV-Export“.</p>
+  <p class="hinweis">Damit das Steuerbüro die Buchungen aus bintafeln in DATEV einlesen kann, braucht jede Buchung zwei
+    Kontonummern: das <strong>Konto</strong>, auf dem das Geld liegt (Kasse, Bank), und das <strong>Gegenkonto</strong>, das
+    sagt, wofür es war (Spende, Miete, Einkauf …). Welche Nummern das sind, legt das Steuerbüro fest – bintafeln kennt
+    nur die Regeln, nach denen es sie zuordnet. Am einfachsten: diese Seite gemeinsam mit dem Steuerbüro ausfüllen.
+    Der Export selbst steht unter „Finanzen → Konten → DATEV-Export“; wie eine einzelne Buchung hinausgeht, zeigt
+    ihre Ändern-Seite unten unter „So geht die Buchung an DATEV“.</p>
+
+  <details id="datev-reihenfolge">
+    <summary>Nach welcher Regel bekommt eine Buchung ihr Gegenkonto?</summary>
+    <ol>
+      <li>Umbuchung zwischen eigenen Konten → <em>Geldtransit</em></li>
+      <li>Als Spende übernommen → <em>Gegenkonto für Geldspenden</em> (Mitgliedsbeitrag → <em>Gegenkonto für Mitgliedsbeiträge</em>)</li>
+      <li>Sonst das DATEV-Konto ihrer Kategorie (bei einer Unterkategorie ohne eigenes: das der übergeordneten)</li>
+      <li>Sonst <em>Gegenkonto, wenn nichts passt</em> – ist das leer, fehlt das Konto und die Vorschau zeigt es an.</li>
+    </ol>
+    <p>Abrechnungen der Ausgabestellen, die in eine Kasse gebucht sind, gehen einzeln hinaus: Einnahmen auf
+      <em>Einnahmen der Ausgabestellen</em>, jede Ausgabe auf das Konto ihrer Art (oder <em>Ausgaben der Ausgabestellen</em>).</p>
+  </details>
+
   <h2>Grundangaben</h2>
   <form method="post" data-autosave id="datev-grund">
     {% csrf_token %}
     <input type="hidden" name="teil" value="grund">
-    {% include "includes/formular.html" %}
+    {% if form.non_field_errors %}<div class="fehler" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% for titel, text, felder in form.abschnitte %}
+    <fieldset class="abschnitt">
+      <legend>{{ titel }}</legend>
+      <p class="hinweis">{{ text }}</p>
+      <div class="formular-raster">{% for feld in felder %}{% include "includes/feld.html" %}{% endfor %}</div>
+    </fieldset>
+    {% endfor %}
     <button type="submit" class="knopf">Speichern</button>
   </form>
+
+  <h3 id="datev-vorschlaege">Gibt es Standardkonten?</h3>
   {% if vorschlaege %}
+  <p class="hinweis">Für den gewählten Kontenrahmen ({{ kontenrahmen }}) stehen nur diese Nummern fest; bintafeln trägt sie
+    auf Knopfdruck in leere Felder ein (Eingetragenes bleibt):</p>
+  <ul id="datev-vorschlag-liste">
+    {% if vorschlaege.kasse %}<li>Konten ohne Bank (Barkasse): {{ vorschlaege.kasse }}, weitere fortlaufend</li>{% endif %}
+    {% if vorschlaege.bank %}<li>Bankkonten: {{ vorschlaege.bank }}, weitere in Zehnerschritten</li>{% endif %}
+    {% if vorschlaege.geldtransit %}<li>Geldtransit: {{ vorschlaege.geldtransit }}</li>{% endif %}
+    {% if vorschlaege.ungeklaert %}<li>Gegenkonto, wenn nichts passt: {{ vorschlaege.ungeklaert }}</li>{% endif %}
+  </ul>
   <form method="post" class="aktionsleiste">
     {% csrf_token %}
     <button type="submit" name="teil" value="vorschlaege" class="knopf knopf-zweitrangig">Vorschläge für leere Felder eintragen</button>
-    <small class="hinweis">Nur sichere Nummern dieses Kontenrahmens: Kasse, Bank, Geldtransit, Sammelkonto. Eingetragenes bleibt.</small>
   </form>
+  {% else %}
+  <p class="hinweis">Für diesen Kontenrahmen schlägt bintafeln keine Nummern vor.</p>
   {% endif %}
+  <p class="hinweis">Für Spenden, Mitgliedsbeiträge, Ausgaben und die Kategorien gibt es keine Nummern, die überall
+    gelten: Jedes Steuerbüro richtet sie für den Verein ein. Bitte dort erfragen – am besten mit dieser Seite und der
+    Liste der Kategorien darunter.</p>
 
   <h2>Zuordnung der Konten</h2>
   <form method="post" data-autosave id="datev-zuordnung">
     {% csrf_token %}
     <input type="hidden" name="teil" value="zuordnung">
     {% if zuordnung.non_field_errors %}<div class="fehler" role="alert">{{ zuordnung.non_field_errors }}</div>{% endif %}
+    <p class="hinweis">Hier bekommt jedes Konto der Tafel seine DATEV-Nummer und jede Kategorie ihr Gegenkonto und ihre
+      Sphäre. Leere Felder sind kein Fehler, solange das „Gegenkonto, wenn nichts passt“ eingetragen ist.</p>
     <h3>Konten der Tafel</h3>
+    <p class="hinweis">Das Geldkonto: Auf ihm liegt das Geld. Jedes Konto braucht eine eigene Nummer.</p>
     {% if zuordnung.konten %}
     <div class="tabelle-rahmen"><table class="tabelle" id="datev-konten">
       <thead><tr><th>Konto</th><th>DATEV-Konto</th></tr></thead>

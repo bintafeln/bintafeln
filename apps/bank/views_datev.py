@@ -34,6 +34,7 @@ def einstellungen(request):
         return redirect("bank:datev_einstellungen")
     return render(request, "bank/datev_einstellungen.html", {
         "form": form, "zuordnung": zuordnung, "vorschlaege": datev.VORSCHLAEGE.get(e.kontenrahmen),
+        "kontenrahmen": e.get_kontenrahmen_display(),
     })  # fmt: skip
 
 

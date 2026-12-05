@@ -610,8 +610,17 @@ def kasse_buchung_aendern(request, pk):
     return render(request, "bank/kasse_buchung.html", {
         "konto": eintrag.konto, "form": form, "umsatz": eintrag, "belege": eintrag.belege.all(),
         "doch_offen": _doch_offen(eintrag), "zurueck": _zur_kasse(eintrag.konto),
-        "loeschbar": ablauf.loeschbar(eintrag),
+        "loeschbar": ablauf.loeschbar(eintrag), "datev": _datev(request, eintrag),
     })  # fmt: skip
+
+
+def _datev(request, eintrag):
+    """Wie die Buchung im DATEV-Export erscheint (ADR 0242) – nur mit dem Recht dafür."""
+    if not rollen.hat_recht(request.user, "bank.datev"):
+        return None
+    from apps.bank import datev
+
+    return datev.fuer_umsatz(eintrag)
 
 
 @never_cache
@@ -884,6 +893,7 @@ def umsatz_aendern(request, pk):
         # wie in der Liste: eine übernommene Spende hat keine Kategorie
         "kategorie_waehlbar": not (eintrag.stand == Umsatz.Stand.SPENDE
                                    and not eintrag.kategorie_id),
+        "datev": _datev(request, eintrag),
     })  # fmt: skip
 
 

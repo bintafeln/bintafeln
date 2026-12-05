@@ -41,5 +41,6 @@
   </form>
   {% elif doch_offen %}{% include "bank/_doch_offen.html" %}{% endif %}
   {% if loeschbar %}{% include "bank/_loeschen.html" %}{% endif %}
+  {% if datev is not None %}{% include "bank/_datev_umsatz.html" %}{% endif %}
 </section>
 {% endblock %}
