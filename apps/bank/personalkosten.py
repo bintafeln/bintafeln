@@ -80,7 +80,9 @@ def _woerter(text: str) -> set[str]:
 def vorschlag(umsatz: Umsatz) -> tuple[list[tuple[object, Decimal]], str]:
     """Vorschlag für einen noch nicht zugeordneten Umsatz und woher er kommt:
     1. derselbe Empfänger (Name laut Bank) mit demselben Betrag wurde schon zugeordnet → wie damals;
-    2. der Name laut Bank ist der Name genau einer Person → diese Person mit dem ganzen Betrag."""
+    2. derselbe Empfänger mit anderem Betrag → dieselben Personen (eine allein mit dem ganzen
+       Betrag, mehrere ohne Beträge);
+    3. der Name laut Bank ist der Name genau einer Person → diese Person mit dem ganzen Betrag."""
     if umsatz.name.strip():
         frueher = (Umsatz.objects.filter(name__iexact=umsatz.name.strip(), betrag=umsatz.betrag,
                                          personalposten__isnull=False)
@@ -89,6 +91,20 @@ def vorschlag(umsatz: Umsatz) -> tuple[list[tuple[object, Decimal]], str]:
             zeilen = [(p.person, abs(p.betrag)) for p in frueher.personalposten.select_related(
                 "person")]  # fmt: skip
             return zeilen, f"wie am {frueher.datum:%d.%m.%Y} (gleicher Empfänger, gleicher Betrag)"
+        # derselbe Empfänger, anderer Betrag (z. B. Krankenkasse): dieselben Personen, die Beträge
+        # trägt man selbst ein – eine einzelne Person bekommt gleich den ganzen Betrag
+        frueher = (Umsatz.objects.filter(name__iexact=umsatz.name.strip(),
+                                         personalposten__isnull=False)
+                   .exclude(pk=umsatz.pk).order_by("-datum", "-pk").first())  # fmt: skip
+        if frueher:
+            personen_vorher = [p.person for p in frueher.personalposten.select_related("person")
+                               .order_by("pk")]  # fmt: skip
+            if len(personen_vorher) == 1:
+                return ([(personen_vorher[0], abs(umsatz.betrag))],
+                        f"Person wie am {frueher.datum:%d.%m.%Y} (gleicher Empfänger)")  # fmt: skip
+            return ([(p, None) for p in personen_vorher],
+                    f"Personen wie am {frueher.datum:%d.%m.%Y} (gleicher Empfänger) – die Beträge "
+                    "bitte eintragen")  # fmt: skip
     woerter = _woerter(umsatz.name)
     treffer = [p for p in personen() if p.first_name and p.last_name
                and _woerter(f"{p.first_name} {p.last_name}") <= woerter]  # fmt: skip

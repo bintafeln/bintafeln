@@ -2177,6 +2177,49 @@ def test_personalkosten_zuordnen_vorschlagen_und_auswerten(kasse, recht_geben, p
     assert Personalposten.objects.filter(person=jan).count() == 0
 
 
+def test_personen_zuordnen_ganzer_betrag_und_gleicher_empfaenger(kasse, recht_geben):
+    """Ohne Vorschlag steht der ganze Betrag in der ersten Zeile; ging an denselben Empfänger schon
+    einmal ein anderer Betrag, sind die Personen von damals vorgewählt – eine allein mit dem ganzen
+    Betrag, mehrere ohne Beträge."""
+    from apps.bank import personalkosten
+
+    recht_geben(rollen.BUERO, "personal.sehen")
+    ute, jan = _mitarbeitende()
+    kk = _kategorie("Krankenversicherung")
+
+    def umsatz(schluessel, tag, betrag, name="Kasse Erfunden"):
+        return Umsatz.objects.create(schluessel=schluessel, datum=dt.date(2026, 3, tag),
+                                     betrag=Decimal(betrag), name=name, kategorie=kk)  # fmt: skip
+
+    erster = umsatz("e1", 1, "-250")
+    antwort = kasse.get(reverse("bank:personen_zuordnen", args=[erster.pk]))
+    html = antwort.content.decode()
+    assert antwort.context["zeilen"][0] == (None, Decimal("250"))
+    assert "data-auto" in html and "data-aufteilen" in html
+    assert "aufteilen_rechner.js" in html
+    kasse.post(reverse("bank:personen_zuordnen", args=[erster.pk]),
+               {"person_0": ute.pk, "betrag_0": "250,00"})  # fmt: skip
+    # gleicher Empfänger, anderer Betrag: dieselbe Person mit dem ganzen Betrag
+    zweiter = umsatz("e2", 15, "-260")
+    vorschlag, herkunft = personalkosten.vorschlag(zweiter)
+    assert vorschlag == [(ute, Decimal("260"))] and "01.03.2026" in herkunft
+    antwort = kasse.get(reverse("bank:personen_zuordnen", args=[zweiter.pk]))
+    assert antwort.context["zeilen"][0] == (ute.pk, Decimal("260"))
+    # zwei Personen beim letzten Mal: beide vorgewählt, Beträge offen, nichts rechnet vor
+    personalkosten.zuordnen(zweiter, [(ute.pk, Decimal("200")), (jan.pk, Decimal("60"))], "Test")
+    dritter = umsatz("e3", 28, "-300")
+    vorschlag, herkunft = personalkosten.vorschlag(dritter)
+    assert vorschlag == [(ute, None), (jan, None)] and "Beträge bitte eintragen" in herkunft
+    antwort = kasse.get(reverse("bank:personen_zuordnen", args=[dritter.pk]))
+    assert antwort.context["zeilen"][:2] == [(ute.pk, None), (jan.pk, None)]
+    assert not antwort.context["auto"]
+    # anderer Empfänger: kein Vorschlag aus diesen Zuordnungen
+    assert personalkosten.vorschlag(umsatz("e4", 29, "-300", name="Andere Kasse"))[0] == []
+    # schon zugeordnet: die gespeicherte Zuordnung, nichts wird vorgerechnet
+    antwort = kasse.get(reverse("bank:personen_zuordnen", args=[zweiter.pk]))
+    assert not antwort.context["auto"]
+
+
 CLIENT_ID = "AbCdEf-erfundene_Client-ID-0123456789"
 SECRET = "EfGh_erfundenes-Secret-0123456789"
 
