@@ -48,10 +48,15 @@ def passt(eingang: Umsatz, zahlung: Umsatz) -> bool:
 def zuordnen(konto: Bankkonto | None = None) -> int:
     """Nimmt offene Eingänge, die nur eine eigene Zahlung ausgleichen, aus den offenen; liefert,
     wie viele es waren. Nie einen Eingang mit „Spende“ im Verwendungszweck und nie einen, den
-    schon jemand von Hand bearbeitet hat. Jede Zahlung gleicht höchstens ein Eingang aus."""
+    schon jemand von Hand anders entschieden hat – „keine Spende“ ohne Kategorie passt dazu und
+    wird mit erkannt (die Gegenbuchung bei PayPal hat oft nur „–“ als Namen). Jede Zahlung
+    gleicht höchstens ein Eingang aus."""
     offen = Umsatz.objects.filter(
-        konto__zugang__art=Bankzugang.Art.PAYPAL, stand=Umsatz.Stand.OFFEN, betrag__gt=0,
-        bearbeitet_am__isnull=True, gebuehr_zu__isnull=True, ausgleich__isnull=True,
+        Q(stand=Umsatz.Stand.OFFEN, bearbeitet_am__isnull=True)
+        # von Hand auf „keine Spende“ gesetzt, sonst nichts: passt zur Gegenbuchung
+        | Q(stand=Umsatz.Stand.UEBERGANGEN, kategorie__isnull=True, umbuchung=False),
+        konto__zugang__art=Bankzugang.Art.PAYPAL, betrag__gt=0,
+        gebuehr_zu__isnull=True, ausgleich__isnull=True,
     ).exclude(zweck__icontains="spende")  # fmt: skip
     if konto is not None:
         offen = offen.filter(konto=konto)
@@ -67,8 +72,9 @@ def zuordnen(konto: Bankkonto | None = None) -> int:
             continue
         vergeben.add(zahlung.pk)
         eingang.ausgleich = eingang.umbuchung = True
+        if eingang.stand == Umsatz.Stand.OFFEN:
+            eingang.bearbeitet_von, eingang.bearbeitet_am = WER, timezone.now()
         eingang.stand = Umsatz.Stand.UEBERGANGEN
-        eingang.bearbeitet_von, eingang.bearbeitet_am = WER, timezone.now()
         eingang.save(update_fields=["ausgleich", "umbuchung", "stand", "bearbeitet_von",
                                     "bearbeitet_am"])  # fmt: skip
         anzahl += 1

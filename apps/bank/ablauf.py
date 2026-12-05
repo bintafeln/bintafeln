@@ -360,6 +360,9 @@ def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> t
     for konto in zugang.konten.all() if zugang.paypal else ():
         ausgleich.zuordnen(konto)
     ausgleich.bankseite()  # nach jedem Abruf: Bankkonto und PayPal kommen zu verschiedenen Zeiten
+    from apps.bank import umbuchungen
+
+    umbuchungen.erkennen()  # Geld von einem eigenen Konto: Umbuchung, samt Gegenbuchung
     return neu, doppelt
 
 
