@@ -127,6 +127,8 @@ def test_summen_filter_und_export(buero, konto, kat):
     assert [u.pk for u in antwort.context["seite"]] == [geteilt.pk]
     html = antwort.content.decode()
     assert "aufgeteilt" in html and "Seife (Test)" in html
+    # in der Liste kein Link zum Aufteilen – das geht über „ändern“
+    assert reverse("bank:kategorien_aufteilen", args=[geteilt.pk]) not in html
     antwort = buero.get(reverse("bank:umsaetze"), {"kategorie": essen.pk, "stand": "alle"})
     assert len(antwort.context["seite"]) == 2
     # Export: alle Teile in der Spalte Kategorie
@@ -158,7 +160,7 @@ def test_maske(buero, konto, kat):
     antwort = buero.get(adresse, {"zurueck": liste})
     html = antwort.content.decode()
     # die bisherige Kategorie mit dem ganzen Betrag, der Rechner rechnet mit
-    assert antwort.context["zeilen"][0] == (essen.pk, D("393.60"))
+    assert antwort.context["a"]["zeilen"][0] == (essen.pk, D("393.60"))
     assert "data-aufteilen" in html and "data-auto" in html and "aufteilen_rechner.js" in html
     # Summe stimmt nicht: Meldung, die Eingaben bleiben
     antwort = buero.post(adresse, {"zurueck": liste, "kategorie_0": essen.pk, "betrag_0": "300",
@@ -170,11 +172,21 @@ def test_maske(buero, konto, kat):
     assert u.kategorieteile.count() == 2
     # gespeichert: die Teile stehen da, nichts rechnet vor
     antwort = buero.get(adresse)
-    assert not antwort.context["auto"]
-    assert antwort.context["zeilen"][:2] == [(essen.pk, D("300")), (putzen.pk, D("93.60"))]
-    # die Seite des Umsatzes zeigt die Aufteilung
-    html = buero.get(reverse("bank:umsatz_aendern", args=[u.pk])).content.decode()
-    assert "Aufgeteilt:" in html and "Aufteilung ändern" in html
+    assert not antwort.context["a"]["auto"]
+    assert antwort.context["a"]["zeilen"][:2] == [(essen.pk, D("300")), (putzen.pk, D("93.60"))]
+    # die Seite „ändern“ enthält das Formular mit den gespeicherten Teilen
+    aendern = reverse("bank:umsatz_aendern", args=[u.pk])
+    antwort = buero.get(aendern, {"zurueck": liste})
+    html = antwort.content.decode()
+    assert "Aufgeteilt auf 2 Kategorien" in html and "data-aufteilen" in html
+    assert antwort.context["a"]["zeilen"][:2] == [(essen.pk, D("300")), (putzen.pk, D("93.60"))]
+    assert "aufteilen_rechner.js" in html
+    # Speichern von dort führt dorthin zurück
+    zurueck = antwort.context["a"]["zurueck"]
+    assert zurueck.startswith(aendern + "?")
+    antwort = buero.post(adresse, {"zurueck": zurueck, "kategorie_0": essen.pk, "betrag_0": "200",
+                                   "kategorie_1": putzen.pk, "betrag_1": "193,60"})  # fmt: skip
+    assert antwort.status_code == 302 and antwort.url == zurueck
     # Rücksprung nur in die Liste, nie anderswohin
     antwort = buero.post(adresse, {"zurueck": "https://example.org/", "aufheben": "1"})
     assert antwort.url == reverse("bank:umsaetze") and not u.kategorieteile.exists()
@@ -191,3 +203,22 @@ def test_barkasse_betrag_aendern_hebt_auf(konto, kat):
     assert u.kategorieteile.count() == 2  # nur der Name: bleibt aufgeteilt
     kasse.aendern(u, TAG, D("-400"), "Neuer Name", u.zweck, "Karla", kategorie=u.kategorie)
     assert not u.kategorieteile.exists()
+
+
+def test_barkasse_aendern_enthaelt_das_formular(admin, anmelden, kat):
+    from django.test import Client
+
+    essen, putzen, _ = kat
+    konto = Bankkonto.objects.create(bezeichnung="Kasse (Test)", datev_konto="1000")
+    u = _umsatz(konto, von_hand=True, kategorie=essen)
+    chefin = anmelden(Client(), admin)
+    seite = reverse("bank:kasse_buchung_aendern", args=[u.pk])
+    antwort = chefin.get(seite)
+    html = antwort.content.decode()
+    assert "Auf mehrere Kategorien aufteilen" in html and "aufteilen_rechner.js" in html
+    assert antwort.context["a"]["auto"] and antwort.context["a"]["zurueck"] == seite
+    antwort = chefin.post(reverse("bank:kategorien_aufteilen", args=[u.pk]), {
+        "zurueck": seite, "kategorie_0": essen.pk, "betrag_0": "300",
+        "kategorie_1": putzen.pk, "betrag_1": "93,60"})  # fmt: skip
+    assert antwort.url == seite and u.kategorieteile.count() == 2
+    assert "Aufgeteilt auf 2 Kategorien" in chefin.get(seite).content.decode()

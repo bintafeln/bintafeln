@@ -24,7 +24,9 @@ def test_kategorien_aufteilen(angemeldet, admin):
                               betrag=Decimal("-393.60"), name="Musterladen GmbH",
                               kategorie=essen)  # fmt: skip
     seite = angemeldet(admin)
-    seite.goto(reverse("bank:kategorien_aufteilen", args=[u.pk]))
+    # über „ändern“: das Formular steht zum Aufklappen auf der Seite
+    seite.goto(reverse("bank:umsatz_aendern", args=[u.pk]))
+    seite.get_by_text("Auf mehrere Kategorien aufteilen").click()
     betrag = [seite.get_by_label(f"Betrag {i}") for i in (1, 2)]
     kategorie = [seite.get_by_label(f"Kategorie {i}") for i in (1, 2)]
     anzeige = seite.locator(".aufteilen-rechner")
@@ -36,5 +38,6 @@ def test_kategorien_aufteilen(angemeldet, admin):
     seite.get_by_role("button", name="Speichern").click()
     expect(seite.locator(".meldungen")).to_contain_text("Aufteilung gespeichert.")
     assert sorted(t.betrag for t in u.kategorieteile.all()) == [Decimal("-300"), Decimal("-93.60")]
-    # die Liste zeigt die Teile
-    expect(seite.get_by_text("aufgeteilt").first).to_be_visible()
+    # zurück auf „ändern“, die Aufteilung steht aufgeklappt da
+    expect(seite.get_by_text("Aufgeteilt auf 2 Kategorien")).to_be_visible()
+    expect(seite.get_by_label("Betrag 2")).to_have_value("93,60")
