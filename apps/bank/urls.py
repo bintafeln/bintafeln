@@ -23,6 +23,7 @@ urlpatterns = [
     path("umsatz/<int:pk>/anschrift/", views.anschrift_eintragen, name="anschrift_eintragen"),
     path("umsatz/<int:pk>/zuordnung/", views.loesen, name="loesen"),
     path("umsatz/<int:pk>/personen/", views.personen_zuordnen, name="personen_zuordnen"),
+    path("umsatz/<int:pk>/kategorien/", views.kategorien_aufteilen, name="kategorien_aufteilen"),
     path("personalkosten/", views.personalkosten_liste, name="personalkosten"),
     path(
         "umsatz/<int:pk>/sammellastschrift/", views.sammellastschrift, name="sammellastschrift"

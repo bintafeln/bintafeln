@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titel %}Auf Kategorien aufteilen{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a class="zurueck-knopf" href="{{ zurueck|default:'' }}{% if not zurueck %}{% url 'bank:umsaetze' %}{% endif %}">← Kontoumsätze</a></p>
+  <h1>Auf Kategorien aufteilen</h1>
+  <table class="tabelle kompakt">
+    <tbody>
+      <tr><th>Datum</th><td>{{ u.datum|date:"d.m.Y" }}</td></tr>
+      <tr><th>Betrag</th><td><strong{% if u.betrag < 0 %} class="betrag-minus"{% endif %}>{{ u.betrag|floatformat:2 }} €</strong></td></tr>
+      <tr><th>{% if u.betrag < 0 %}Empfänger{% else %}Auftraggeber{% endif %}</th><td>{{ u.name|default:"–" }}</td></tr>
+      <tr><th>Verwendungszweck</th><td>{{ u.zweck|default:"–" }}</td></tr>
+    </tbody>
+  </table>
+  {% for m in messages %}<p class="meldung {{ m.tags }}">{{ m }}</p>{% endfor %}
+  {% if not aufteilbar %}
+  <p class="meldung warnung">Diesen Umsatz können Sie nicht nach Kategorien aufteilen: Er ist als Spende übernommen,
+    als Umbuchung zwischen eigenen Konten gekennzeichnet oder eine Gebühr von PayPal.</p>
+  {% else %}
+  <p class="hinweis">Gehört ein Umsatz zu mehreren Kategorien, z. B. eine Rechnung über Lebensmittel und
+    Reinigungsmittel, verteilen Sie den Betrag hier. Jeder Teil zählt in den Summen je Kategorie und im DATEV-Export
+    bei seiner Kategorie. Gespeichert wird erst, wenn mindestens zwei Kategorien gewählt sind und die Beträge zusammen
+    genau {{ u.betrag|floatformat:2 }} € ergeben (ohne Vorzeichen).</p>
+  <form method="post" id="kategorien-form" data-aufteilen data-gesamt="{{ u.betrag|stringformat:'.2f' }}">
+    {% csrf_token %}
+    <input type="hidden" name="zurueck" value="{{ zurueck }}">
+    <div class="tabelle-rahmen">
+    <table class="tabelle" id="kategorien-zeilen">
+      <thead><tr><th>Kategorie</th><th class="zahl">Betrag (€)</th></tr></thead>
+      <tbody>{% for kategorie, betrag in zeilen %}
+        <tr><td data-titel="Kategorie"><select name="kategorie_{{ forloop.counter0 }}" data-aufteilen-wer aria-label="Kategorie {{ forloop.counter }}">
+            <option value="">– keine –</option>
+            {% for k in kategorien %}<option value="{{ k.pk }}"{% if k.pk == kategorie %} selected{% endif %}>{{ k.voll }}{% if not k.aktiv %} (abgeschaltet){% endif %}</option>{% endfor %}
+          </select></td>
+          <td data-titel="Betrag" class="zahl"><input type="text" inputmode="decimal" name="betrag_{{ forloop.counter0 }}" data-aufteilen-betrag value="{% if betrag is not None %}{{ betrag|floatformat:2 }}{% endif %}" size="10" aria-label="Betrag {{ forloop.counter }}"{% if auto and forloop.first %} data-auto{% endif %}></td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    <p class="aufteilen-rechner hinweis" aria-live="polite" hidden></p>
+    <p class="hinweis">Beim Tippen rechnet die Seite mit: Was noch fehlt, steht in der letzten Zeile mit gewählter Kategorie,
+      solange Sie dort keinen eigenen Betrag eintragen. Reichen die Zeilen nicht, tragen Sie die ersten Kategorien ein und
+      drücken „Speichern“: Solange die Summe noch nicht stimmt, kommt die Seite mit zwei leeren Zeilen mehr zurück.</p>
+    <button type="submit" class="knopf">Speichern</button>
+    {% if vorhanden %}<button type="submit" name="aufheben" value="1" class="knopf knopf-zweitrangig" formnovalidate
+      onclick="return confirm('Die Aufteilung aufheben? Der Umsatz steht dann nur noch in „{{ u.kategorie }}“.')">Aufteilung aufheben</button>{% endif %}
+  </form>
+  {% endif %}
+</section>
+<script src="{% static 'js/aufteilen_rechner.js' %}" defer></script>
+{% endblock %}

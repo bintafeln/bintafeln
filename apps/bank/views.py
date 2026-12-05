@@ -18,6 +18,7 @@ from django.views.decorators.http import require_POST
 from apps.adressen.models import Adresse
 from apps.bank import (
     ablauf,
+    aufteilen,
     auswahl,
     dienst,
     doppelte,
@@ -51,6 +52,7 @@ from apps.bank.models import (
     Bankzugang,
     Beleg,
     Kategorie,
+    Kategorieteil,
     Sammelteil,
     Umsatz,
 )
@@ -269,7 +271,10 @@ def _gefiltert(params):
         liste = liste.filter(umbuchung=True)
     elif f["kategorie"].isdigit():
         # eine übergeordnete Kategorie zeigt auch ihre Unterkategorien
-        liste = liste.filter(Q(kategorie_id=f["kategorie"]) | Q(kategorie__ober_id=f["kategorie"]))
+        # … und aufgeteilte Umsätze, von denen ein Teil dort steht (ADR 0247)
+        k = int(f["kategorie"])
+        liste = liste.filter(Q(kategorie_id=k) | Q(kategorie__ober_id=k)
+                             | Q(pk__in=aufteilen.mit_kategorie(k)))  # fmt: skip
     if f["konto"]:
         liste = liste.filter(konto_id=f["konto"])
     elif f["bank"] == OHNE:
@@ -309,10 +314,11 @@ def _als_csv(liste) -> HttpResponse:
     w.writerow(["Datum", "Konto", "Auftraggeber / Empfänger", "IBAN", "Verwendungszweck",
                 "Betrag", "Kategorie", "Stand", "Spender", "Bearbeitet von",
                 "Bearbeitet am"])  # fmt: skip
-    for u in liste.iterator(chunk_size=2000):
+    for u in liste.prefetch_related("kategorieteile__kategorie__ober").iterator(chunk_size=2000):
         w.writerow([
             f"{u.datum:%d.%m.%Y}", u.konto_name, u.name, u.iban, " ".join(u.zweck.split()),
-            f"{u.betrag:.2f}".replace(".", ","), u.kategorie.voll if u.kategorie_id else "",
+            f"{u.betrag:.2f}".replace(".", ","),
+            aufteilen.text(u) or (u.kategorie.voll if u.kategorie_id else ""),
             u.get_stand_display(),
             u.spende.adresse.name if u.spende_id else "", u.bearbeitet_von,
             f"{timezone.localtime(u.bearbeitet_am):%d.%m.%Y}" if u.bearbeitet_am else "",
@@ -403,6 +409,10 @@ def umsaetze(request):
         for p in Personalposten.objects.filter(umsatz__in=[u.pk for u in seite]).select_related(
                 "person"):  # fmt: skip
             posten.setdefault(p.umsatz_id, []).append(p)
+    kat_teile: dict[int, list] = {}
+    for t in Kategorieteil.objects.filter(umsatz__in=[u.pk for u in seite]).select_related(
+            "kategorie__ober"):  # fmt: skip
+        kat_teile.setdefault(t.umsatz_id, []).append(t)
     belege: dict[int, list] = {}
     for b in Beleg.objects.filter(umsatz__in=[u.pk for u in seite]):
         belege.setdefault(b.umsatz_id, []).append(b)
@@ -417,6 +427,7 @@ def umsaetze(request):
         u.angekommen = u.betrag + sum(g.betrag for g in u.gebuehren_liste)
         u.beleg_liste = belege.get(u.pk, [])
         u.personen = posten.get(u.pk, [])
+        u.kategorie_teile = kat_teile.get(u.pk, [])
         u.teile_anzahl = teile.get(u.pk, 0)
         u.sammel = darf_sammel and (u.teile_anzahl or sammel.anzahl(u))
         # bei vermutlichen Spenden: eindeutig – oder warum nicht
@@ -618,6 +629,7 @@ def kasse_buchung_aendern(request, pk):
         "loeschbar": ablauf.loeschbar(eintrag), "datev": _datev(request, eintrag),
         "datev_wahl": _datev_wahl(request, eintrag), "datev_umsatz": eintrag,
         "datev_zurueck": request.path,
+        "teile": aufteilen.teile(eintrag), "aufteilbar": aufteilen.aufteilbar(eintrag),
     })  # fmt: skip
 
 
@@ -633,6 +645,8 @@ def _datev_wahl(request, eintrag):
         return None
     from apps.bank import datev, datev_konten, datev_lernen
 
+    if eintrag.kategorieteile.exists():  # aufgeteilt: die Konten kommen aus den Kategorien
+        return None
     if not any(datev_lernen.waehlbar(z) for z in datev.fuer_umsatz(eintrag)):
         return None
     return datev_konten.auswahl()
@@ -811,6 +825,66 @@ def personen_zuordnen(request, pk):
     })  # fmt: skip
 
 
+def _kategorie_zeilen(post) -> list[tuple[int, object]]:
+    from apps.kunden import werte
+
+    zeilen = []
+    for i in range(aufteilen.ZEILEN_MAX):
+        kategorie, text = post.get(f"kategorie_{i}", ""), post.get(f"betrag_{i}", "").strip()
+        if not kategorie and not text:
+            continue
+        try:
+            betrag = werte.betrag(text)
+        except werte.UngueltigerWert:
+            raise BankFehler(f"„{text}“ ist kein Betrag.") from None
+        zeilen.append((int(kategorie) if kategorie.isdigit() else 0, betrag))
+    return zeilen
+
+
+@never_cache
+@mit_umsaetzen
+def kategorien_aufteilen(request, pk):
+    """Einen Umsatz auf mehrere Kategorien aufteilen (ADR 0247)."""
+    umsatz = get_object_or_404(Umsatz.objects.select_related("kategorie__ober"), pk=pk)
+    vorhanden = aufteilen.teile(umsatz)
+    zurueck = request.GET.get("zurueck") or request.POST.get("zurueck", "")
+    buchung = reverse("bank:kasse_buchung_aendern", args=[umsatz.pk])
+    if zurueck != buchung:  # nur in die Liste oder zur Buchung, nie anderswohin
+        zurueck = _zurueck_zur_liste(zurueck)
+    if request.method == "POST":
+        zeilen: list = []
+        try:
+            if request.POST.get("aufheben"):
+                aufteilen.aufheben(umsatz)
+            else:
+                zeilen = _kategorie_zeilen(request.POST)
+                aufteilen.aufteilen(umsatz, zeilen, _wer(request))
+        except BankFehler as fehler:
+            messages.error(request, str(fehler))
+        else:
+            messages.success(request, "Aufteilung gespeichert." if zeilen else
+                             f"Aufteilung aufgehoben – der Umsatz steht jetzt nur in "
+                             f"„{umsatz.kategorie}“.")  # fmt: skip
+            return redirect(zurueck)
+        wahl = list(zeilen)
+    elif vorhanden:
+        wahl = [(t.kategorie_id, abs(t.betrag)) for t in vorhanden]
+    else:
+        # die bisherige Kategorie mit dem ganzen Betrag; der Rest kommt beim Tippen dazu
+        wahl = [(umsatz.kategorie_id, abs(umsatz.betrag))]
+    leer = max(3, len(wahl) + 2)
+    zeilen = [*wahl, *[(None, None)] * (min(leer, aufteilen.ZEILEN_MAX) - len(wahl))]
+    dazu = [t.kategorie for t in vorhanden if t.kategorie]
+    waehlbar_liste = kategorien.waehlbar()
+    waehlbar_liste += [k for k in dazu if k not in waehlbar_liste]
+    return render(request, "bank/kategorien_aufteilen.html", {
+        "u": umsatz, "zeilen": zeilen, "vorhanden": vorhanden, "kategorien": waehlbar_liste,
+        # nur der vorbelegte ganze Betrag rechnet mit; Gespeichertes bleibt, wie es ist
+        "auto": request.method != "POST" and not vorhanden,
+        "aufteilbar": aufteilen.aufteilbar(umsatz), "zurueck": zurueck,
+    })  # fmt: skip
+
+
 @mit_umsaetzen
 def personalkosten_liste(request):
     """Personalkosten je Person und Monat eines Jahres (ADR 0201)."""
@@ -933,6 +1007,7 @@ def umsatz_aendern(request, pk):
         # wie in der Liste: eine übernommene Spende hat keine Kategorie
         "kategorie_waehlbar": not (eintrag.stand == Umsatz.Stand.SPENDE
                                    and not eintrag.kategorie_id),
+        "teile": aufteilen.teile(eintrag), "aufteilbar": aufteilen.aufteilbar(eintrag),
         "datev": _datev(request, eintrag), "datev_wahl": _datev_wahl(request, eintrag),
         "datev_umsatz": eintrag,
         # nur die geprüfte Rückkehr-Adresse weiterreichen, nie die Abfrage aus dem Aufruf

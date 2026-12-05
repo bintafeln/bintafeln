@@ -69,6 +69,9 @@ def aendern(umsatz: Umsatz, datum: dt.date, betrag: Decimal, name: str, zweck: s
         raise BankFehler("An dieser Buchung hängt eine Spende oder eine Zuordnung: Datum "
                          "und Betrag lassen sich erst ändern, wenn sie zurückgenommen ist."
                          )  # fmt: skip
+    if betrag != umsatz.betrag or umbuchung or kategorie != umsatz.kategorie:
+        for teil in umsatz.kategorieteile.all():  # passt nicht mehr: Aufteilung aufheben
+            teil.delete()
     umsatz.datum, umsatz.betrag = datum, betrag
     umsatz.name, umsatz.zweck = name.strip()[:200], zweck.strip()
     umsatz.kategorie, umsatz.umbuchung = kategorie, umbuchung

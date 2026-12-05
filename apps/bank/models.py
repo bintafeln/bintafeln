@@ -519,6 +519,29 @@ class Personalposten(models.Model):
 auditlog.register(Personalposten)
 
 
+class Kategorieteil(models.Model):
+    """Teil eines Kontoumsatzes, der zu einer eigenen Kategorie gehört – eine Rechnung über
+    Lebensmittel und Reinigungsmittel, ein Einkauf für zwei Zwecke (ADR 0247). Der Betrag hat das
+    Vorzeichen des Umsatzes; alle Teile ergeben zusammen genau seinen Betrag. ``Umsatz.kategorie``
+    bleibt die Kategorie des größten Teils. Nur über ``apps/bank/aufteilen.py``."""
+
+    umsatz = models.ForeignKey(Umsatz, on_delete=models.CASCADE, related_name="kategorieteile")
+    kategorie = models.ForeignKey(Kategorie, null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name="teile", verbose_name="Kategorie")  # fmt: skip
+    betrag = models.DecimalField("Betrag", max_digits=12, decimal_places=2)
+
+    class Meta:
+        verbose_name = "Teil eines Umsatzes nach Kategorie"
+        verbose_name_plural = "Teile von Umsätzen nach Kategorie"
+        ordering = ["umsatz", "pk"]
+
+    def __str__(self):
+        return f"{self.kategorie or 'ohne Kategorie'} {self.betrag}"
+
+
+auditlog.register(Kategorieteil)
+
+
 class DatevEinstellungen(models.Model):
     """Angaben für den DATEV-Export an das Steuerbüro (ADR 0242, Singleton). Berater- und
     Mandantennummer trägt die Tafel selbst ein; sie stehen nirgends im Programm."""
