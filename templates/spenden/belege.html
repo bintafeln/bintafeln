@@ -1,5 +1,8 @@
 {% extends "base.html" %}
-{% block titel %}Belege hochladen{% endblock %}
+{% load liste static %}
+{% block titel %}Belege hochladen<script src="{% static 'js/auswahl.js' %}" defer></script>
+<script src="{% static 'js/liste_loeschen.js' %}" defer></script>
+{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
   <p><a class="zurueck-knopf" href="{% url 'spenden:dank' %}">← Dankesbriefe</a></p>
@@ -7,6 +10,10 @@
   <p>PDFs aus einem anderen Programm, z. B. Zuwendungsbestätigungen aus WISO MeinVerein. Sie liegen dem Dankesbrief
     des Spenders bei. Steht die <strong>Belegnummer</strong> der Spende im Dateinamen (z. B. „Spendenbeleg_000123.pdf“
     für Belegnummer 123), ordnet bintafeln den Beleg selbst zu; sonst wählen Sie unten den Spender.</p>
+  {% if not hochladen %}
+  <p class="hinweis">Das Hochladen ist ausgeschaltet (Finanzen → Einstellungen → Spenden und Zuwendungsbestätigungen). Schon hochgeladene
+    Belege stehen unten, bis sie gelöscht werden; dem Dankesbrief liegen sie nicht mehr bei.</p>
+  {% else %}
   <form method="post" enctype="multipart/form-data" class="aktionsleiste">
     {% csrf_token %}
     <input type="hidden" name="aktion" value="hochladen">
@@ -15,14 +22,27 @@
     <input type="file" id="dateien" name="dateien" accept="application/pdf" multiple required>
     <button type="submit" class="knopf">Hochladen</button>
   </form>
+  {% endif %}
+
+  {% auswahl_formular "" %}
+  <form id="belege-loeschen" method="post" data-liste-loeschen data-eins="Beleg" data-viele="Belege">{% csrf_token %}
+    <input type="hidden" name="aktion" value="angehakte_loeschen"><input type="hidden" name="jahr" value="{{ jahr }}">
+  </form>
+  {% if offen or zugeordnet %}
+  <div class="liste-aktionen">
+    <label><input type="checkbox" data-alle="id" form="auswahl"> Alle Belege auswählen</label>
+    <button type="submit" form="belege-loeschen" class="knopf knopf-zweitrangig knopf-klein">🗑 Angehakte löschen</button>
+  </div>
+  {% endif %}
 
   {% if offen %}
   <h2>Noch zuzuordnen</h2>
   <table class="tabelle kompakt" data-sortierbar>
-    <thead><tr><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Datei</button></th><th>Spender</th><th></th></tr></thead>
+    <thead><tr><th class="auswahl"></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Datei</button></th><th>Spender</th><th></th></tr></thead>
     <tbody>
       {% for b in offen %}
       <tr>
+        <td class="auswahl"><input type="checkbox" name="id" value="{{ b.pk }}" form="auswahl" aria-label="{{ b.dateiname }} auswählen"></td>
         <td><a href="{% url 'spenden:beleg' b.pk %}" target="_blank" rel="noopener">{{ b.dateiname }}</a></td>
         <td><form method="post" class="inline">{% csrf_token %}<input type="hidden" name="aktion" value="zuordnen"><input type="hidden" name="beleg" value="{{ b.pk }}">
           <select name="adresse" required aria-label="Spender für {{ b.dateiname }}"><option value="">– Spender wählen –</option>{% for a in spender %}<option value="{{ a.pk }}">{{ a.name }}{% if a.ort %}, {{ a.ort }}{% endif %}</option>{% endfor %}</select>
@@ -36,10 +56,11 @@
 
   <h2>Zugeordnete Belege {{ jahr }}</h2>
   <table class="tabelle kompakt" data-sortierbar>
-    <thead><tr><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Datei</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Spender</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Spende</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Beigelegt</button></th><th></th></tr></thead>
+    <thead><tr><th class="auswahl"></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Datei</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Spender</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Spende</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Beigelegt</button></th><th></th></tr></thead>
     <tbody>
       {% for b in zugeordnet %}
       <tr>
+        <td class="auswahl"><input type="checkbox" name="id" value="{{ b.pk }}" form="auswahl" aria-label="{{ b.dateiname }} auswählen"></td>
         <td><a href="{% url 'spenden:beleg' b.pk %}" target="_blank" rel="noopener">{{ b.dateiname }}</a></td>
         <td>{{ b.adresse.name }}</td>
         <td data-wert="{{ b.spende.datum|date:'Y-m-d' }}">{% if b.spende %}{{ b.spende.datum|date:"d.m.Y" }}{% if b.spende.belegnummer %} · {{ b.spende.belegnummer }}{% endif %}{% else %}–{% endif %}</td>
@@ -47,9 +68,11 @@
         <td><form method="post" class="inline" onsubmit="return confirm('Beleg löschen?');">{% csrf_token %}<input type="hidden" name="aktion" value="loeschen"><input type="hidden" name="beleg" value="{{ b.pk }}"><button type="submit" class="link">löschen</button></form></td>
       </tr>
       {% empty %}
-      <tr><td colspan="5" class="hinweis">Noch keine Belege für {{ jahr }}.</td></tr>
+      <tr><td colspan="6" class="hinweis">Noch keine Belege für {{ jahr }}.</td></tr>
       {% endfor %}
     </tbody>
   </table>
 </section>
+<script src="{% static 'js/auswahl.js' %}" defer></script>
+<script src="{% static 'js/liste_loeschen.js' %}" defer></script>
 {% endblock %}

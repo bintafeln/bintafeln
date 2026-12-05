@@ -109,6 +109,50 @@ def test_belege_zuordnen(admin_client, spender):
     assert "Belege hochladen" in admin_client.get(url).content.decode()
 
 
+def test_belege_angehakt_loeschen(admin_client, spender):
+    """Einzelne, mehrere oder alle Belege (beide Listen) auf einmal in den Papierkorb."""
+    from apps.core.models import PapierkorbEintrag
+
+    einmal, _ = spender
+    url = reverse("spenden:belege") + f"?jahr={JAHR}"
+    admin_client.post(url, {"aktion": "hochladen", "dateien": [
+        pdf_datei("Spendenbeleg_000123.pdf"), pdf_datei("Muster_a.pdf"), pdf_datei("Muster_b.pdf"),
+    ]})  # fmt: skip
+    seite = admin_client.get(url).content.decode()
+    assert "Alle Belege auswählen" in seite and "Angehakte löschen" in seite
+    a, b, c = SpendenBeleg.objects.order_by("dateiname")
+    admin_client.post(url, {"aktion": "angehakte_loeschen", "id": [a.pk]})
+    assert SpendenBeleg.objects.count() == 2
+    antwort = admin_client.post(url, {"aktion": "angehakte_loeschen", "id": [b.pk, c.pk, "x"]},
+                                follow=True)  # fmt: skip
+    assert not SpendenBeleg.objects.exists()
+    assert "2 Beleg(e) in den Papierkorb gelegt" in antwort.content.decode()
+    assert PapierkorbEintrag.objects.count() == 3
+    admin_client.post(url, {"aktion": "angehakte_loeschen"})  # nichts angehakt: nichts passiert
+
+
+def test_belege_hochladen_abschalten(admin_client, vorlage, spender):
+    """Kommt alles aus bintafeln, verschwinden Menüpunkt, Hinweis und Auswahl beim Dankesbrief."""
+
+    def menue():
+        return admin_client.get(reverse("spenden:liste")).content.decode()
+
+    assert f'href="{reverse("spenden:belege")}"' in menue()
+    assert "mit_belegen" in admin_client.get(reverse("spenden:dank")).content.decode()
+    e = SpendenEinstellungen.laden()
+    e.belege_hochladen = False
+    e.save()
+    assert f'href="{reverse("spenden:belege")}"' not in menue()
+    dank_seite = admin_client.get(reverse("spenden:dank")).content.decode()
+    assert "mit_belegen" not in dank_seite and "Belege hochladen" not in dank_seite
+    seite = admin_client.get(reverse("spenden:belege")).content.decode()
+    assert "Das Hochladen ist ausgeschaltet" in seite and 'name="dateien"' not in seite
+    daten = {"vorlage": vorlage.pk, "jahr": JAHR, "art": "alle", "schritt": "pdf",
+             "mit_belegen": "on"}  # fmt: skip
+    antwort = admin_client.post(reverse("spenden:dank"), daten)
+    assert antwort["Content-Type"] == "application/pdf"
+
+
 def test_dankesbriefe_als_pdf(admin_client, einstellungen, vorlage, spender, pdf_text):
     einmal, oft = spender
     admin_client.post(
