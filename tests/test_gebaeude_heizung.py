@@ -110,6 +110,12 @@ def test_schalterseite_nur_fuer_schalter():
     daten = {"name": "X", "art": "strom", "raum": "", "reihenfolge": 0, "schalterseite": "heizung"}
     form = GeraetForm(daten, instance=g)
     assert not form.is_valid() and "schalterseite" in form.errors
+    # eine Heizung auf „Heizung“ ist kein Fehler: Sie steht dort ohnehin
+    form = GeraetForm({**daten, "art": "heizung"}, instance=Geraet(kennung="climate.test"))
+    assert form.is_valid(), form.errors
+    form = GeraetForm({**daten, "art": "heizung", "schalterseite": "schalter"},
+                      instance=Geraet(kennung="climate.test2"))  # fmt: skip
+    assert not form.is_valid() and "schalterseite" in form.errors
     assert GeraetForm({**daten, "art": "licht"}, instance=g).is_valid()
 
 
