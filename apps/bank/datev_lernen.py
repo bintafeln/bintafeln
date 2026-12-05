@@ -170,7 +170,8 @@ def _unsere(gebucht: list[Gebucht]) -> dict[str, list[datev.Zeile]]:
     e = DatevEinstellungen.laden()
     zeilen: dict[str, list[datev.Zeile]] = defaultdict(list)
     umsaetze = Umsatz.objects.filter(pk__in=pks) | Umsatz.objects.filter(schluessel__in=schluessel)
-    for u in umsaetze.select_related("konto", "kategorie__ober", "spende"):
+    for u in umsaetze.select_related("konto", "kategorie__ober", "spende").prefetch_related(
+            "kategorieteile__kategorie__ober"):  # fmt: skip
         for z in datev._zeilen(u, e):
             if z.beleg in belege:
                 zeilen[z.beleg].append(z)

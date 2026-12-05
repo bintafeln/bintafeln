@@ -40,6 +40,8 @@ def gegenstueck(umsatz: Umsatz, gekennzeichnet: bool = False) -> Umsatz | None:
 
 
 def _kennzeichnen(umsatz: Umsatz, wer: str) -> None:
+    for teil in umsatz.kategorieteile.all():  # eine Umbuchung hat keine Kategorien
+        teil.delete()
     umsatz.umbuchung, umsatz.kategorie, umsatz.kategorie_gelernt = True, None, False
     if umsatz.stand == Umsatz.Stand.OFFEN:
         umsatz.stand = Umsatz.Stand.UEBERGANGEN

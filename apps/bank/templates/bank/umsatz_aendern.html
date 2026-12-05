@@ -28,6 +28,10 @@
     </select>
     <button type="submit" class="knopf">Kategorie speichern</button>
   </form>
+  {% if teile %}<p>Aufgeteilt: {% for t in teile %}{{ t.kategorie.voll|default:"ohne Kategorie" }} {{ t.betrag|floatformat:2 }} €{% if not forloop.last %} · {% endif %}{% endfor %}
+    <a class="knopf knopf-klein knopf-zweitrangig" href="{% url 'bank:kategorien_aufteilen' u.pk %}?zurueck={{ zurueck|urlencode }}">Aufteilung ändern</a></p>
+  <p class="hinweis">Wählen Sie oben eine einzige Kategorie, ist die Aufteilung aufgehoben.</p>
+  {% elif aufteilbar %}<p><a class="knopf knopf-klein knopf-zweitrangig" href="{% url 'bank:kategorien_aufteilen' u.pk %}?zurueck={{ zurueck|urlencode }}">Auf mehrere Kategorien aufteilen</a></p>{% endif %}
   <p class="hinweis">Die Kategorie gilt gleich für alle weiteren Umsätze mit demselben Namen, die noch keine haben; künftige bekommen sie beim Abruf von selbst.{% if u.eingang %} Ein Eingang mit Kategorie gilt als „keine Spende“.{% endif %}
     „Umbuchung zwischen eigenen Konten“ zählt weder als Einnahme noch als Ausgabe; die Gegenbuchung im anderen Konto
     (gleicher Betrag, wenige Tage auseinander) wird gleich mit gekennzeichnet.</p>

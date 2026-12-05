@@ -54,6 +54,8 @@ def gleiche(umsatz: Umsatz):
 def setzen(umsatz: Umsatz, kategorie: Kategorie | None, wer: str) -> None:
     """Setzt (oder löscht) die Kategorie von Hand. Ein offener Umsatz mit Kategorie ist keine
     Spende und verschwindet aus der Liste der offenen („übergangen“)."""
+    for teil in umsatz.kategorieteile.all():  # eine einzige Kategorie hebt die Aufteilung auf
+        teil.delete()
     felder = ["kategorie", "kategorie_gelernt", "bearbeitet_von", "bearbeitet_am"]
     umsatz.kategorie, umsatz.kategorie_gelernt = kategorie, False
     umsatz.bearbeitet_von, umsatz.bearbeitet_am = wer[:150], timezone.now()
@@ -112,10 +114,13 @@ def _voll(z: dict) -> str:
 
 def summen(umsaetze) -> list[dict]:
     """Eingänge, Ausgänge und Saldo je Kategorie (ohne Kategorie zuletzt), größte Bewegung oben.
-    Umbuchungen zwischen eigenen Konten zählen nicht mit."""
+    Umbuchungen zwischen eigenen Konten zählen nicht mit; aufgeteilte Umsätze zählen mit jedem
+    Teil bei dessen Kategorie (ADR 0247)."""
+    from apps.bank import aufteilen
+
+    umsaetze = umsaetze.order_by().filter(umbuchung=False)
     zeilen = (
-        umsaetze.order_by()
-        .filter(umbuchung=False)  # Geld zwischen eigenen Konten ist weder Einnahme noch Ausgabe
+        umsaetze.filter(kategorieteile__isnull=True)
         .values("kategorie", "kategorie__name", "kategorie__ober__name")
         .annotate(
             ein=Sum("betrag", filter=Q(betrag__gt=0)),
@@ -126,4 +131,17 @@ def summen(umsaetze) -> list[dict]:
     liste = [{"pk": z["kategorie"], "name": _voll(z),
               "ein": z["ein"] or 0, "aus": z["aus"] or 0, "summe": z["summe"] or 0}
              for z in zeilen]  # fmt: skip
+    teile = aufteilen.summen(umsaetze)
+    if teile:
+        je_pk = {z["pk"]: z for z in liste}
+        namen = {k.pk: k.voll for k in Kategorie.objects.filter(pk__in=[p for p in teile if p])
+                 .select_related("ober")}  # fmt: skip
+        for pk, werte in teile.items():
+            z = je_pk.get(pk)
+            if z is None:
+                z = je_pk[pk] = {"pk": pk, "name": namen.get(pk, "ohne Kategorie"),
+                                 "ein": 0, "aus": 0, "summe": 0}  # fmt: skip
+                liste.append(z)
+            for feld in ("ein", "aus", "summe"):
+                z[feld] += werte[feld]
     return sorted(liste, key=lambda z: (z["pk"] is None, -(z["ein"] - z["aus"])))

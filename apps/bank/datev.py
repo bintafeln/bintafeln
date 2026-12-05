@@ -179,20 +179,44 @@ def _gegenkonto(u: Umsatz, e: DatevEinstellungen) -> tuple[str, str, list[str], 
                 [] if e.konto_spenden else ["Gegenkonto für Geldspenden"],
                 "Als Spende übernommen → Gegenkonto für Geldspenden",
                 "e:konto_spenden")  # fmt: skip
-    konto, sphaere = _kategorie_angaben(u.kategorie)
+    return _nach_kategorie(u, u.kategorie, e)
+
+
+def _nach_kategorie(u: Umsatz, k: Kategorie | None,
+                    e: DatevEinstellungen) -> tuple[str, str, list[str], str, str]:  # fmt: skip
+    """Gegenkonto aus einer Kategorie – der des Umsatzes oder eines Teils (ADR 0247)."""
+    konto, sphaere = _kategorie_angaben(k)
     if konto:
-        geerbt = u.kategorie.ober_id and not u.kategorie.datev_konto
-        grund = f"Kategorie „{u.kategorie}“" + (
-            f" (Konto von „{u.kategorie.ober.name}“)" if geerbt else "")  # fmt: skip
-        quelle = f"k:{u.kategorie.ober_id if geerbt else u.kategorie.pk}"
+        geerbt = k.ober_id and not k.datev_konto
+        grund = f"Kategorie „{k}“" + (f" (Konto von „{k.ober.name}“)" if geerbt else "")
+        quelle = f"k:{k.ober_id if geerbt else k.pk}"
         return konto, sphaere, [], grund, quelle
     if e.konto_ungeklaert:
-        grund = (f"Kategorie „{u.kategorie}“ hat kein DATEV-Konto" if u.kategorie
+        grund = (f"Kategorie „{k}“ hat kein DATEV-Konto" if k
                  else "Ohne Kategorie") + " → Gegenkonto, wenn nichts passt"  # fmt: skip
         return e.konto_ungeklaert, sphaere, [], grund, f"u:{u.pk}"
-    fehlt = (f"DATEV-Konto der Kategorie „{u.kategorie}“" if u.kategorie
+    fehlt = (f"DATEV-Konto der Kategorie „{k}“" if k
              else "Kategorie (oder ein Gegenkonto für Ungeklärtes)")  # fmt: skip
     return "", sphaere, [fehlt], "", f"u:{u.pk}"
+
+
+def _kategorieteile(u: Umsatz, e: DatevEinstellungen, konto: str) -> list[Zeile] | None:
+    """Ein nach Kategorien aufgeteilter Umsatz (ADR 0247): eine Buchung je Teil, Belegfeld
+    ``U<pk>-<n>``. None, wenn er nicht aufgeteilt ist oder Umbuchung bzw. Spende vorgeht."""
+    teile = list(u.kategorieteile.all())
+    if not teile or u.umbuchung or u.ausgleich or u.spende_id or u.stand == Umsatz.Stand.SPENDE:
+        return None
+    zeilen = []
+    for i, t in enumerate(teile, 1):
+        gegen, sphaere, fehlt, grund, quelle = _nach_kategorie(u, t.kategorie, e)
+        zeilen.append(Zeile(
+            u.datum, t.betrag, konto, gegen, f"U{u.pk}-{i}", _text(u.name, u.zweck),
+            e.kostenstelle(sphaere), "Kontoumsatz, aufgeteilt", u, fehlt,
+            f"Aufgeteilt: {grund}" if grund else "", sphaere, quelle,
+        ))  # fmt: skip
+    if sum((z.betrag for z in zeilen), NULL) != u.betrag:
+        return None  # passt nicht mehr: dann wie ein gewöhnlicher Umsatz
+    return zeilen
 
 
 def _text(*teile) -> str:
@@ -260,6 +284,8 @@ def _zeilen(u: Umsatz, e: DatevEinstellungen) -> list[Zeile]:
         fehlt_konto = [f"DATEV-Konto „{konto}“ ist länger als die Sachkonten"]
     zeilen = _abrechnung(u, e, konto) if u.schluessel.startswith("abrechnung-") else None
     if zeilen is None:
+        zeilen = _kategorieteile(u, e, konto)
+    if zeilen is None:
         gegen, sphaere, fehlt, grund, quelle = _gegenkonto(u, e)
         zeilen = [Zeile(
             u.datum, u.betrag, konto, gegen, f"U{u.pk}", _text(u.name, u.zweck),
@@ -287,7 +313,7 @@ def zusammenstellen(von: dt.date, bis: dt.date) -> Ergebnis:
                           "teilen.")  # fmt: skip
     umsaetze = (Umsatz.objects.filter(datum__range=(von, bis))
                 .select_related("konto", "kategorie__ober", "spende")
-                .prefetch_related(Prefetch("teile"))
+                .prefetch_related(Prefetch("teile"), "kategorieteile__kategorie__ober")
                 .order_by("datum", "pk"))  # fmt: skip
     zeilen, hinweise = [], []
     offen = 0

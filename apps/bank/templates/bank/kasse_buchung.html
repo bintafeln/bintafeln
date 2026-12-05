@@ -48,6 +48,10 @@
         <datalist id="kasse-namen"></datalist>
         {% include "includes/feld.html" with feld=form.zweck %}
         {% include "includes/feld.html" with feld=form.kategorie %}
+        {% if umsatz %}{% if teile %}<p>Aufgeteilt: {% for t in teile %}{{ t.kategorie.voll|default:"ohne Kategorie" }} {{ t.betrag|floatformat:2 }} €{% if not forloop.last %} · {% endif %}{% endfor %}
+          <a class="knopf knopf-klein knopf-zweitrangig" href="{% url 'bank:kategorien_aufteilen' umsatz.pk %}?zurueck={{ request.path|urlencode }}">Aufteilung ändern</a></p>
+        <p class="hinweis">Eine andere Kategorie oder ein anderer Betrag hebt die Aufteilung auf.</p>
+        {% elif aufteilbar %}<p><a class="knopf knopf-klein knopf-zweitrangig" href="{% url 'bank:kategorien_aufteilen' umsatz.pk %}?zurueck={{ request.path|urlencode }}">Auf mehrere Kategorien aufteilen</a></p>{% endif %}{% endif %}
         {% include "includes/feld.html" with feld=form.umbuchung %}
       </fieldset>
 
