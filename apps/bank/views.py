@@ -1,6 +1,7 @@
 import datetime as dt
 import io
 from collections import Counter
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -611,7 +612,26 @@ def kasse_buchung_aendern(request, pk):
         "konto": eintrag.konto, "form": form, "umsatz": eintrag, "belege": eintrag.belege.all(),
         "doch_offen": _doch_offen(eintrag), "zurueck": _zur_kasse(eintrag.konto),
         "loeschbar": ablauf.loeschbar(eintrag), "datev": _datev(request, eintrag),
+        "datev_wahl": _datev_wahl(request, eintrag), "datev_umsatz": eintrag,
+        "datev_zurueck": request.path,
     })  # fmt: skip
+
+
+def _datev_wahl(request, eintrag):
+    """Konten zur Wahl an der Buchung (ADR 0243): nur, wenn das Gegenkonto aus einer Kategorie
+    oder vom Sammelkonto kommt und die Person die Umsätze bearbeiten darf; leere Liste = ohne
+    Kontenliste (Eingabefeld). None = keine Wahl."""
+    if not (
+        rollen.hat_recht(request.user, "bank.datev")
+        and rollen.hat_recht(request.user, "bank.umsaetze")
+        and (not eintrag.von_hand or rollen.hat_recht(request.user, "bank.kasse"))
+    ):
+        return None
+    from apps.bank import datev, datev_konten, datev_lernen
+
+    if not any(datev_lernen.waehlbar(z) for z in datev.fuer_umsatz(eintrag)):
+        return None
+    return datev_konten.auswahl()
 
 
 def _datev(request, eintrag):
@@ -893,7 +913,10 @@ def umsatz_aendern(request, pk):
         # wie in der Liste: eine übernommene Spende hat keine Kategorie
         "kategorie_waehlbar": not (eintrag.stand == Umsatz.Stand.SPENDE
                                    and not eintrag.kategorie_id),
-        "datev": _datev(request, eintrag),
+        "datev": _datev(request, eintrag), "datev_wahl": _datev_wahl(request, eintrag),
+        "datev_umsatz": eintrag,
+        # nur die geprüfte Rückkehr-Adresse weiterreichen, nie die Abfrage aus dem Aufruf
+        "datev_zurueck": f"{request.path}?{urlencode({'zurueck': zurueck})}",
     })  # fmt: skip
 
 

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titel %}DATEV-Konten{% endblock %}
+{% block inhalt %}
+<section class="karte breit datev-konten">
+  <h1>DATEV-Konten</h1>
+  <p class="hinweis">Die Liste der Konten, mit denen das Steuerbüro für den Verein bucht. Steht sie hier, wählt man unter
+    „Finanzen → Einstellungen → DATEV-Export“ jedes Konto mit Nummer und Namen aus, statt Ziffern zu tippen, und
+    bintafeln schlägt die Zuordnung über die Namen der Konten vor.</p>
+
+  <h2>Konten einlesen</h2>
+  <p class="hinweis">Eine CSV- oder Excel-Datei mit den Spalten „Konto“ und „Beschriftung“ – zum Beispiel die
+    „Kontenbeschriftungen“ aus DATEV, die das Steuerbüro schicken kann. Neue Konten kommen dazu, bei vorhandenen ändert sich
+    die Bezeichnung; gelöscht wird nichts. Haben die Nummern mehr Stellen als eingestellt (jetzt {{ laenge }}), passt
+    bintafeln die Länge der Sachkonten an.</p>
+  <form method="post" enctype="multipart/form-data" class="aktionsleiste" id="datev-konten-hochladen">
+    {% csrf_token %}
+    <input type="hidden" name="teil" value="hochladen">
+    <input type="file" name="datei" accept=".csv,.txt,.xlsx" aria-label="Datei mit den Konten" required>
+    <button type="submit" class="knopf">Einlesen</button>
+  </form>
+
+  <h3>Konto von Hand eintragen</h3>
+  <form method="post" class="aktionsleiste" id="datev-konto-neu">
+    {% csrf_token %}
+    <input type="hidden" name="teil" value="neu">
+    <input type="text" name="nummer" inputmode="numeric" maxlength="9" size="8" placeholder="Nummer" aria-label="Kontonummer" required>
+    <input type="text" name="bezeichnung" maxlength="120" placeholder="Bezeichnung" aria-label="Bezeichnung">
+    <button type="submit" class="knopf knopf-zweitrangig">Eintragen</button>
+  </form>
+
+  <h2 id="zuordnung">Zuordnung vorschlagen</h2>
+  {% if not konten %}
+  <p class="leise">Erst die Konten einlesen – dann vergleicht bintafeln ihre Namen mit den Kategorien, den Konten der Tafel
+    und den Arten der Ausgaben.</p>
+  {% elif vorschlaege %}
+  <p class="hinweis">Für alles, was noch kein DATEV-Konto hat, sucht bintafeln das Konto mit dem passendsten Namen. Bitte
+    prüfen: Übernommen wird nur, was angehakt ist; das Konto lässt sich in der Zeile noch ändern.</p>
+  {% include "bank/_datev_vorschlaege.html" with liste=vorschlaege teil="anwenden" tabelle_id="datev-vorschlaege" %}
+  {% else %}
+  <p class="leise">Keine Vorschläge – entweder ist alles zugeordnet, oder kein Name passt. Den Rest unter
+    „Finanzen → Einstellungen → DATEV-Export“ von Hand wählen.</p>
+  {% endif %}
+
+  <h2 id="lernen">Wie bintafeln dazulernt</h2>
+  <p class="hinweis">Landet eine Buchung auf dem „Gegenkonto, wenn nichts passt“ oder auf einem falschen Konto, wählt man auf
+    ihrer Seite (unter „Finanzen → Konten → Kontoumsätze“, Buchung öffnen) unten bei „So geht die Buchung an DATEV“ das
+    richtige Konto. bintafeln merkt es sich über die Kategorie: Gleiche Umsätze bekommen es sofort, künftige vom selben
+    Empfänger nach dem Abruf von selbst.</p>
+
+  <h2 id="steuerbuero">Buchungen vom Steuerbüro einlesen</h2>
+  <p class="hinweis">Freiwillig: Gibt das Steuerbüro den fertig gebuchten Buchungsstapel zurück (CSV aus DATEV), findet
+    bintafeln seine Buchungen über das Belegfeld wieder und schlägt vor, wo das Steuerbüro ein anderes Konto genommen
+    hat.</p>
+  <form method="post" enctype="multipart/form-data" class="aktionsleiste" id="datev-stapel">
+    {% csrf_token %}
+    <input type="hidden" name="teil" value="stapel">
+    <input type="file" name="datei" accept=".csv,.txt,.xlsx" aria-label="Buchungsstapel des Steuerbüros" required>
+    <button type="submit" class="knopf knopf-zweitrangig">Vergleichen</button>
+  </form>
+  {% if stapel %}
+  <p>{{ stapel.gefunden }} Buchungen wiedergefunden, davon {{ stapel.gleich }} unverändert.{% if stapel.unbekannt %}
+    {{ stapel.unbekannt }} stammen nicht aus bintafeln.{% endif %}</p>
+  {% if stapel.vorschlaege %}
+  {% include "bank/_datev_vorschlaege.html" with liste=stapel.vorschlaege teil="stapel_anwenden" tabelle_id="datev-stapel-vorschlaege" verwerfen=True %}
+  {% else %}<p class="leise">Das Steuerbüro hat alles so gebucht wie bintafeln.</p>{% endif %}
+  {% endif %}
+
+  <h2>Die Konten</h2>
+  {% if konten %}
+  <form method="post" id="datev-konten-liste">
+    {% csrf_token %}
+    <input type="hidden" name="teil" value="entfernen">
+    <div class="tabelle-rahmen"><table class="tabelle">
+      <thead><tr><th><input type="checkbox" data-alle="konto" aria-label="Alle an- oder abhaken"></th><th>Nummer</th><th>Bezeichnung</th></tr></thead>
+      <tbody>{% for k in konten %}
+        <tr><td data-titel="Auswahl"><input type="checkbox" name="konto" value="{{ k.pk }}" aria-label="{{ k }} auswählen"></td>
+          <td data-titel="Nummer">{{ k.nummer }}</td><td data-titel="Bezeichnung">{{ k.bezeichnung }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    <div class="aktionsleiste"><button type="submit" class="knopf knopf-gefahr">Angehakte löschen</button></div>
+  </form>
+  {% else %}<p class="leise">Noch keine Konten.</p>{% endif %}
+</section>
+<script src="{% static 'js/auswahl.js' %}" defer></script>
+{% endblock %}

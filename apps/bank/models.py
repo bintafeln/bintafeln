@@ -558,6 +558,10 @@ class DatevEinstellungen(models.Model):
         "Gegenkonto für Geldspenden", max_length=8, blank=True,
         help_text="Für Umsätze, die als Spende übernommen sind (Sphäre: ideeller Bereich).",
     )  # fmt: skip
+    konto_dauerspenden = models.CharField(
+        "Gegenkonto für Dauerspenden", max_length=8, blank=True,
+        help_text="Für Sammellastschriften der Spenden-Abos. Leer = wie Geldspenden.",
+    )  # fmt: skip
     konto_beitraege = models.CharField(
         "Gegenkonto für Mitgliedsbeiträge", max_length=8, blank=True,
         help_text="Für Spenden, die als Mitgliedsbeitrag gekennzeichnet sind. Leer = wie Spenden.",
@@ -613,3 +617,23 @@ class DatevEinstellungen(models.Model):
 
 
 auditlog.register(DatevEinstellungen)
+
+
+class DatevKonto(models.Model):
+    """Ein Sachkonto aus dem Kontenplan, mit dem das Steuerbüro für die Tafel bucht (ADR 0243).
+    Die Tafel liest die Liste ein oder trägt sie von Hand ein; danach stehen die Konten überall zur
+    Wahl, wo bintafeln ein DATEV-Konto braucht."""
+
+    nummer = models.CharField("Kontonummer", max_length=8, unique=True)
+    bezeichnung = models.CharField("Bezeichnung", max_length=120, blank=True)
+
+    class Meta:
+        verbose_name = "DATEV-Konto"
+        verbose_name_plural = "DATEV-Konten"
+        ordering = ["nummer"]
+
+    def __str__(self):
+        return f"{self.nummer} {self.bezeichnung}".strip()
+
+
+auditlog.register(DatevKonto)

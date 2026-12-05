@@ -1,6 +1,6 @@
 <h2 id="datev">So geht die Buchung an DATEV</h2>
 <p class="hinweis">Konto = das Geldkonto der Tafel, Gegenkonto = wofür das Geld war. S (Soll) heißt: Geld kam herein,
-  H (Haben): Geld ging hinaus. Ändern lässt sich das über die Kategorie oben oder unter „Finanzen → Einstellungen → DATEV-Export“.</p>
+  H (Haben): Geld ging hinaus. Ändern lässt sich das über die Kategorie oben{% if datev_wahl is not None %}, über das Konto darunter{% endif %} oder unter „Finanzen → Einstellungen → DATEV-Export“.</p>
 {% if datev %}
 <div class="tabelle-rahmen">
 <table class="tabelle" id="datev-buchung">
@@ -18,4 +18,23 @@
   {% endfor %}</tbody>
 </table>
 </div>
+{% if datev_wahl is not None %}
+<form method="post" action="{% url 'bank:datev_konto_setzen' datev_umsatz.pk %}" class="aktionsleiste" id="datev-konto-setzen">
+  {% csrf_token %}
+  <input type="hidden" name="zurueck" value="{{ datev_zurueck }}">
+  <label for="datev-konto-wahl">Richtiges DATEV-Konto für diese Buchung</label>
+  {% if datev_wahl %}
+  <select name="konto" id="datev-konto-wahl" required>
+    <option value="">– wählen –</option>
+    {% for nr, text in datev_wahl %}<option value="{{ nr }}">{{ text }}</option>{% endfor %}
+  </select>
+  {% else %}
+  <input type="text" name="konto" id="datev-konto-wahl" inputmode="numeric" size="8" required>
+  {% endif %}
+  <button type="submit" class="knopf knopf-zweitrangig">Übernehmen und merken</button>
+</form>
+<p class="hinweis">bintafeln merkt sich das Konto über die Kategorie: Gleiche Umsätze bekommen es sofort, künftige vom selben
+  Empfänger nach dem Abruf von selbst.{% if not datev_wahl %} Mit der Kontenliste unter „Finanzen → Einstellungen →
+  DATEV-Konten“ wählt man hier Nummer und Namen aus.{% endif %}</p>
+{% endif %}
 {% else %}<p class="leise">Ein Umsatz über 0 € geht nicht in den Export.</p>{% endif %}

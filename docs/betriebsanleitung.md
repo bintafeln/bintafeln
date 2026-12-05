@@ -204,7 +204,7 @@ Die PIN wird nur gespeichert, wenn die Person das anhakt, und dann verschlüssel
 
 **Arbeiten mit den Umsätzen**: Finanzen → Konten → Kontoumsätze. Alles Weitere steht im Handbuch im Kapitel „Kontoumsätze“.
 
-**DATEV-Export für das Steuerbüro**: Finanzen → Konten → DATEV-Export; Berater- und Mandantennummer, Kontenrahmen und Kontonummern unter Finanzen → Einstellungen → DATEV-Export.
+**DATEV-Export für das Steuerbüro**: Finanzen → Konten → DATEV-Export; Berater- und Mandantennummer, Kontenrahmen und Kontonummern unter Finanzen → Einstellungen → DATEV-Export; die Kontenliste des Steuerbüros und Vorschläge zur Zuordnung unter Finanzen → Einstellungen → DATEV-Konten.
 
 **Wenn der Abruf nicht geht**: Die Seite des Zugangs zeigt Schritt für Schritt, was passiert ist. Häufige Ursachen: Freigabe in der App nicht rechtzeitig gegeben, PIN geändert, Bank-Dienst nicht eingeschaltet. Bei „PayPal erlaubt dieser App den Abruf der Umsätze nicht“ fehlt „Transaction Search“ in der App.
 

@@ -900,6 +900,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Berater-/Mandantennummer nie im Code; Recht `bank.datev`. An jeder Buchung zeigt
   `bank/_datev_umsatz.html` über `datev.fuer_umsatz()` Konto, Gegenkonto, Sphäre und den Grund
   (`Zeile.grund`) – nur mit `bank.datev`.
+  Kontenliste (ADR 0243): `DatevKonto` über `apps/bank/datev_konten.py` (`lesen()`, `uebernehmen()`
+  – löscht nie, hebt die Sachkontenlänge; `auswahl()` für die Auswahlmenüs; `vorschlaege()` nach
+  Namen, nur übernommen, was abgehakt ist, `anwenden(kennung)` mit `Zeile.quelle`-Kennungen
+  `e:`/`b:`/`k:`/`a:`); Lernen in `apps/bank/datev_lernen.py`: `konto_setzen()` merkt das Konto über
+  die Kategorie (nie eine eigene Liste von Empfängern), `auswerten()` vergleicht den Buchungsstapel
+  des Steuerbüros über das Belegfeld. Seite `views_datev.konten`.
 - Datenimport aus CSV/Excel (ADR 0078): App `datenimport` – `lesen.py` (CSV/xlsx), `zuordnung.py`
   (Spaltenvorschlag, Vorlagen), `abgleich.py` (neu/Konflikt/Ergänzung/Dublette/fehlt, Wahl je
   Feld, für alle Ziele gleich), Ziele in `ziele.py` (Ausgabestellen, Kundengruppen, Mitarbeitende, Adressbuch,

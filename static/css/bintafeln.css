@@ -3306,3 +3306,6 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
 :root[data-nacht] .schranke-bild .sb-saeule { fill: #37474f; stroke: #90a4ae; }
 :root[data-nacht] .schranke-bild .sb-boden { fill: #424242; }
 :root[data-nacht] .schranke-bild .sb-arm { fill: #e0e0e0; }
+/* DATEV-Konten (ADR 0243): Abstand zwischen den Formularen und den Überschriften */
+.datev-konten form { margin-bottom: 1rem; }
+.datev-konten .tabelle-rahmen + .aktionsleiste { margin-top: .75rem; }
