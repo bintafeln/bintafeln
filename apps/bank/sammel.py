@@ -26,6 +26,7 @@ ANZAHL = re.compile(r"\bANZAHL\s*:?\s*(\d{1,4})\b", re.IGNORECASE)
 ZAHLUNGSWEG = "Lastschrift"
 ZWECK = "Spenden-Abo (Sammellastschrift)"
 SELTEN = ("quartal", "halbjahr", "jahr")  # nicht jeden Monat fällig
+RHYTHMEN = ("monat", *SELTEN)
 
 
 def anzahl(umsatz: Umsatz) -> int | None:
@@ -38,7 +39,10 @@ def anzahl(umsatz: Umsatz) -> int | None:
 def abos() -> list[Bankverbindung]:
     """Alle Spenden-Abos mit Betrag, nach Namen."""
     liste = Bankverbindung.objects.exclude(abo="").filter(abo_betrag__gt=0)
-    return sorted(liste.select_related("adresse"), key=lambda b: b.adresse.name.lower())
+    liste = sorted(liste.select_related("adresse"), key=lambda b: b.adresse.name.lower())
+    for b in liste:  # zum Sortieren nach Rhythmus: monatlich, Quartal, Halbjahr, Jahr
+        b.rhythmus_folge = RHYTHMEN.index(b.abo) if b.abo in RHYTHMEN else len(RHYTHMEN)
+    return liste
 
 
 @dataclass
@@ -66,6 +70,25 @@ def vorschlagen(umsatz: Umsatz, liste: list[Bankverbindung]) -> Vorschlag:
         "Die Abos ergeben nicht genau diesen Betrag. Bitte haken Sie an, wer in dieser "
         "Lastschrift enthalten war.",
     )  # fmt: skip
+
+
+def rhythmen(liste: list[Bankverbindung]) -> list[tuple[str, str]]:
+    """Die Rhythmen, die bei den Abos vorkommen, als (Schlüssel, Name) – zum Wählen, welche in der
+    Lastschrift enthalten sind."""
+    from apps.core.auswahl import SPENDEN_ABOS
+
+    namen = dict(SPENDEN_ABOS)
+    da = {b.abo for b in liste}
+    return [(r, namen[r]) for r in RHYTHMEN if r in da]
+
+
+def gewaehlte_rhythmen(liste: list[Bankverbindung], gewaehlt: set[int]) -> set[str]:
+    return {b.abo for b in liste if b.pk in gewaehlt}
+
+
+def nach_rhythmus(liste: list[Bankverbindung], rhythmen: set[str]) -> set[int]:
+    """Alle Abos der gewählten Rhythmen (z. B. monatlich und je Quartal)."""
+    return {b.pk for b in liste if b.abo in rhythmen}
 
 
 def summe(liste: list[Bankverbindung], gewaehlt: set[int]) -> Decimal:
