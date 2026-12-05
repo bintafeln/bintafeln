@@ -946,6 +946,10 @@ def kategorie_setzen(request, pk):
 @mit_umsaetzen
 def kategorien_pflegen(request):
     """Die Kategorien der Tafel: anlegen, umbenennen, Reihenfolge, abschalten."""
+    if request.method == "POST" and request.POST.get("aktion") == "alphabetisch":
+        kategorien.alphabetisch_ordnen()
+        messages.success(request, "Die Kategorien stehen jetzt alphabetisch.")
+        return redirect("bank:kategorien")
     form = KategorieForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         neu = form.save()

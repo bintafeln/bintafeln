@@ -8,6 +8,11 @@
     und so weiter –, damit sie sich leichter finden und zusammenzählen lassen. Die Liste ist ein Vorschlag; ändern,
     ergänzen oder abschalten Sie sie nach Bedarf. In dieser Reihenfolge stehen sie zur Wahl; ändern mit ↑/↓ oder am
     Griff ⠿, gespeichert wird sofort.</p>
+  <form method="post" class="aktionsleiste"
+        onsubmit="return confirm('Alle Kategorien alphabetisch ordnen? Die bisherige Reihenfolge geht verloren.')">
+    {% csrf_token %}
+    <button type="submit" name="aktion" value="alphabetisch" class="knopf knopf-zweitrangig">Alphabetisch ordnen</button>
+  </form>
   <div class="tabelle-rahmen">
   <table class="tabelle" id="bank-kategorien">
     <thead><tr><th class="reihenfolge-spalte">Reihenfolge</th><th>Name</th><th>Aktiv</th><th>Personalkosten</th><th class="zahl">Umsätze</th></tr></thead>

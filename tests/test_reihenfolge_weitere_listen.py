@@ -117,3 +117,21 @@ def test_bank_kategorien_in_ihrer_reihenfolge(client, admin, anmelden):
     assert client.post(adresse, {"pk": [b.pk, a.pk]}).status_code == 204
     seite = client.get(reverse("bank:kategorien")).content.decode()
     assert seite.index(f'data-pk="{b.pk}"') < seite.index(f'data-pk="{a.pk}"')
+
+
+def test_bank_kategorien_alphabetisch_ordnen(client, admin, anmelden):
+    from apps.bank.models import Kategorie
+
+    Kategorie.objects.all().delete()  # nur die erfundenen
+    zebra = Kategorie.objects.create(name="Zebra (Test)", reihenfolge=1)
+    oel = Kategorie.objects.create(name="Öl (Test)", reihenfolge=2)
+    unter = Kategorie.objects.create(name="Alpha (Test)", ober=zebra, reihenfolge=3)
+    apfel = Kategorie.objects.create(name="apfel (Test)", reihenfolge=4)
+    mull = Kategorie.objects.create(name="Müll (Test)", reihenfolge=5)
+    anmelden(client, admin)
+    antwort = client.post(reverse("bank:kategorien"), {"aktion": "alphabetisch"})
+    assert antwort.status_code == 302
+    # klein wie groß, Umlaute wie ohne; Unterkategorien direkt nach ihrer übergeordneten
+    assert list(Kategorie.objects.order_by("reihenfolge")) == [apfel, mull, oel, zebra, unter]
+    seite = client.get(reverse("bank:kategorien")).content.decode()
+    assert "Alphabetisch ordnen" in seite
