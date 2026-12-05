@@ -1,0 +1,17 @@
+{# Aufteilung auf Personen (Gehalt, Krankenkasse – ADR 0201) auf den Seiten „ändern“.
+   Braucht u, posten und personen_zurueck. #}
+<h2 id="personen">{% if posten %}Auf Personen aufgeteilt{% else %}Personen zuordnen{% endif %}</h2>
+{% if posten %}
+<div class="tabelle-rahmen">
+<table class="tabelle kompakt" id="personen-aufteilung">
+  <thead><tr><th>Person</th><th class="zahl">Betrag</th></tr></thead>
+  <tbody>{% for p in posten %}
+    <tr><td data-titel="Person">{{ p.person.get_full_name|default:p.person.get_username }}</td>
+      <td data-titel="Betrag" class="zahl">{{ p.betrag|floatformat:2 }} €</td></tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+{% else %}
+<p class="hinweis">Diese Kategorie wird Mitarbeitenden zugeordnet; dieser Umsatz ist es noch nicht.</p>
+{% endif %}
+<p><a class="knopf knopf-klein knopf-zweitrangig" href="{% url 'bank:personen_zuordnen' u.pk %}?zurueck={{ personen_zurueck|urlencode }}">{% if posten %}Zuordnung ändern{% else %}Personen zuordnen{% endif %}</a></p>

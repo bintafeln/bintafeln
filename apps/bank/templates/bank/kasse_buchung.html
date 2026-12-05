@@ -81,6 +81,7 @@
     </aside>
   </form>
   {% if umsatz %}<div class="buchung-breit">
+  {% if personen_zeigen %}{% include "bank/_personen_aufteilung.html" with u=umsatz %}{% endif %}
   {% if aufteilbar or teile %}
   <details class="aufklapp" id="aufteilen"{% if teile %} open{% endif %}>
     <summary>{% if teile %}Aufgeteilt auf {{ teile|length }} Kategorien{% else %}Auf mehrere Kategorien aufteilen{% endif %}</summary>

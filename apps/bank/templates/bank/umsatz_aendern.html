@@ -32,6 +32,7 @@
   <p class="hinweis">Die Kategorie gilt gleich für alle weiteren Umsätze mit demselben Namen, die noch keine haben; künftige bekommen sie beim Abruf von selbst.{% if u.eingang %} Ein Eingang mit Kategorie gilt als „keine Spende“.{% endif %}
     „Umbuchung zwischen eigenen Konten“ zählt weder als Einnahme noch als Ausgabe; die Gegenbuchung im anderen Konto
     (gleicher Betrag, wenige Tage auseinander) wird gleich mit gekennzeichnet.</p>
+  {% if personen_zeigen %}{% include "bank/_personen_aufteilung.html" %}{% endif %}
   {% if aufteilbar or teile %}
   <details class="aufklapp" id="aufteilen"{% if teile %} open{% endif %}>
     <summary>{% if teile %}Aufgeteilt auf {{ teile|length }} Kategorien{% else %}Auf mehrere Kategorien aufteilen{% endif %}</summary>

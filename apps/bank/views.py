@@ -631,6 +631,7 @@ def kasse_buchung_aendern(request, pk):
         "datev_zurueck": request.path,
         "teile": (teile := aufteilen.teile(eintrag)), "aufteilbar": aufteilen.aufteilbar(eintrag),
         "a": _aufteilen_maske(eintrag, teile, request.path),
+        **_personen_kontext(request, eintrag, request.path),
     })  # fmt: skip
 
 
@@ -764,6 +765,16 @@ def _zurueck_zur_liste(adresse: str) -> str:
     return adresse if adresse == liste or adresse.startswith(liste + "?") else liste
 
 
+def _zurueck_zum_umsatz(adresse: str, umsatz) -> str:
+    """Rücksprung nur in die Liste oder auf die Seite „ändern“ dieses Umsatzes (abgerufen oder
+    Barkasse), nie anderswohin."""
+    buchung = reverse("bank:kasse_buchung_aendern", args=[umsatz.pk])
+    aendern = reverse("bank:umsatz_aendern", args=[umsatz.pk])
+    if adresse in (buchung, aendern) or adresse.startswith(aendern + "?"):
+        return adresse
+    return _zurueck_zur_liste(adresse)
+
+
 def _zurueck(request) -> str:
     return _zurueck_zur_liste(request.POST.get("zurueck", ""))
 
@@ -805,7 +816,7 @@ def personen_zuordnen(request, pk):
         else:
             messages.success(request, "Zuordnung gespeichert." if zeilen
                              else "Zuordnung aufgehoben.")  # fmt: skip
-            return redirect(_zurueck(request))
+            return redirect(_zurueck_zum_umsatz(request.POST.get("zurueck", ""), umsatz))
         wahl = list(zeilen)
     elif vorhanden:
         wahl = [(p.person_id, abs(p.betrag)) for p in vorhanden]
@@ -848,12 +859,9 @@ def kategorien_aufteilen(request, pk):
     """Einen Umsatz auf mehrere Kategorien aufteilen (ADR 0247)."""
     umsatz = get_object_or_404(Umsatz.objects.select_related("kategorie__ober"), pk=pk)
     vorhanden = aufteilen.teile(umsatz)
-    zurueck = request.GET.get("zurueck") or request.POST.get("zurueck", "")
-    buchung = reverse("bank:kasse_buchung_aendern", args=[umsatz.pk])
-    aendern = reverse("bank:umsatz_aendern", args=[umsatz.pk])
-    # nur zurück in die Liste oder auf die Seite „ändern“ dieses Umsatzes, nie anderswohin
-    if zurueck != buchung and zurueck != aendern and not zurueck.startswith(aendern + "?"):
-        zurueck = _zurueck_zur_liste(zurueck)
+    zurueck = _zurueck_zum_umsatz(
+        request.GET.get("zurueck") or request.POST.get("zurueck", ""), umsatz
+    )
     if request.method == "POST":
         zeilen: list = []
         try:
@@ -876,6 +884,19 @@ def kategorien_aufteilen(request, pk):
         "u": umsatz, "zurueck": zurueck, "aufteilbar": aufteilen.aufteilbar(umsatz),
         "a": _aufteilen_maske(umsatz, vorhanden, zurueck, wahl, auto=request.method != "POST"),
     })  # fmt: skip
+
+
+def _personen_kontext(request, umsatz, zurueck: str) -> dict:
+    """Für die Seiten „ändern“: die Aufteilung auf Personen (Gehalt, Krankenkasse – ADR 0201),
+    nur bei einer Kategorie dafür und nur für die, die Personalkosten sehen dürfen."""
+    if not (umsatz.kategorie_id and umsatz.kategorie.personen
+            and personalkosten.darf(request.user)):  # fmt: skip
+        return {"personen_zeigen": False}
+    return {
+        "personen_zeigen": True,
+        "personen_zurueck": zurueck,
+        "posten": list(umsatz.personalposten.select_related("person")),
+    }
 
 
 def _aufteilen_maske(umsatz, vorhanden, zurueck, wahl=None, auto=True) -> dict:
@@ -1023,6 +1044,7 @@ def umsatz_aendern(request, pk):
                                    and not eintrag.kategorie_id),
         "teile": (teile := aufteilen.teile(eintrag)), "aufteilbar": aufteilen.aufteilbar(eintrag),
         "a": _aufteilen_maske(eintrag, teile, f"{request.path}?{urlencode({'zurueck': zurueck})}"),
+        **_personen_kontext(request, eintrag, f"{request.path}?{urlencode({'zurueck': zurueck})}"),
         "datev": _datev(request, eintrag), "datev_wahl": _datev_wahl(request, eintrag),
         "datev_umsatz": eintrag,
         # nur die geprüfte Rückkehr-Adresse weiterreichen, nie die Abfrage aus dem Aufruf

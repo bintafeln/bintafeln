@@ -23,7 +23,8 @@ ZEILEN_MAX = 20
 
 def aufteilbar(umsatz: Umsatz) -> bool:
     """Nur gewöhnliche Einnahmen und Ausgaben: keine Spende, keine Sammellastschrift, keine
-    Umbuchung, keine PayPal-Gebühr (die hat ihre Kategorie von selbst)."""
+    Umbuchung, keine PayPal-Gebühr (die hat ihre Kategorie von selbst) und nichts, was schon auf
+    Personen aufgeteilt ist (ADR 0201)."""
     return bool(
         umsatz.betrag
         and umsatz.stand != Umsatz.Stand.SPENDE
@@ -32,6 +33,8 @@ def aufteilbar(umsatz: Umsatz) -> bool:
         and not umsatz.ausgleich
         and not umsatz.gebuehr_zu_id
         and not umsatz.teile.exists()
+        # schon auf Personen aufgeteilt (Gehalt, Krankenkasse): dabei bleibt es
+        and not umsatz.personalposten.exists()
     )
 
 
