@@ -487,7 +487,8 @@
     Geldtransit und das Sammelkonto; alle anderen Nummern gibt das Steuerbüro vor.</li>
   <li><strong>Welches Konto?</strong> Jedes Konto der Tafel bekommt sein DATEV-Konto (z. B. Kasse, Bank). Das
     Gegenkonto richtet sich nach dem Umsatz: Umbuchungen zwischen eigenen Konten gehen auf Geldtransit, übernommene
-    Spenden auf das Konto für Geldspenden (Mitgliedsbeiträge auf ihr eigenes), alles andere auf das Konto seiner
+    Spenden auf das Konto für Geldspenden (Mitgliedsbeiträge und Sammellastschriften der Spenden-Abos auf ihr
+    eigenes, wenn eingetragen), alles andere auf das Konto seiner
     Kategorie. Was keins hat, geht auf das Sammelkonto für Ungeklärtes – oder, wenn dort nichts steht, verhindert
     es die Datei, bis es ergänzt ist.</li>
   <li><strong>Sphären:</strong> Je Kategorie wählen Sie die Sphäre (ideeller Bereich, Vermögensverwaltung,
@@ -504,10 +505,29 @@
   <li><strong>An der einzelnen Buchung:</strong> Auf der Ändern-Seite jedes Umsatzes (und jeder Buchung im Konto ohne
     Bank) steht unten „So geht die Buchung an DATEV“: Konto, Gegenkonto, Soll oder Haben, Sphäre, Kostenstelle und
     warum – oder was noch fehlt. In der Vorschau des Exports führt die Belegnummer dorthin.</li>
+  <li><strong>Kontenliste:</strong> Unter „Finanzen → Einstellungen → DATEV-Konten“ lesen Sie die Liste der Konten
+    ein, mit denen das Steuerbüro bucht (CSV oder Excel mit den Spalten „Konto“ und „Beschriftung“, z. B. die
+    „Kontenbeschriftungen“ aus DATEV), oder tragen einzelne Konten von Hand ein. Danach wählen Sie unter „Finanzen →
+    Einstellungen → DATEV-Export“ jedes Konto mit Nummer und Namen aus. Haben die Nummern mehr Stellen als eingestellt
+    (z. B. 40401), passt bintafeln die Länge der Sachkonten an. Entfernte Konten liegen im Papierkorb.</li>
+  <li><strong>Zuordnung vorschlagen:</strong> Auf derselben Seite vergleicht bintafeln die Namen der Konten mit den
+    festen Gegenkonten, den Konten der Tafel, den Kategorien und den Arten der Ausgaben und schlägt für alles, was
+    noch kein Konto hat, das passendste vor. Übernommen wird nur, was Sie abhaken; das Konto lässt sich in der Zeile
+    noch ändern. Sammellastschriften der Spenden-Abos können ein eigenes „Gegenkonto für Dauerspenden“ haben.</li>
+  <li><strong>bintafeln lernt dazu:</strong> Landet eine Buchung auf dem Sammelkonto oder auf einem falschen Konto,
+    wählen Sie auf ihrer Seite unten bei „So geht die Buchung an DATEV“ das richtige Konto und klicken „Übernehmen und
+    merken“. Hat ihre Kategorie noch kein Konto, bekommt die Kategorie es; sonst setzt bintafeln die Kategorie mit
+    diesem Konto (und legt sie an, wenn es keine gibt). Gleiche Umsätze bekommen sie sofort, künftige vom selben
+    Empfänger nach dem Abruf von selbst. Spenden und Umbuchungen haben feste Konten und sind davon ausgenommen.</li>
+  <li><strong>Buchungen vom Steuerbüro (freiwillig):</strong> Schickt das Steuerbüro den fertig gebuchten
+    Buchungsstapel zurück, lesen Sie ihn unter „Finanzen → Einstellungen → DATEV-Konten“ bei „Buchungen vom
+    Steuerbüro einlesen“ ein. bintafeln findet seine Buchungen über das Belegfeld wieder und schlägt vor, wo das
+    Steuerbüro ein anderes Konto genommen hat – ebenfalls zum Abhaken.</li>
   <li><strong>Export:</strong> Zeitraum wählen (höchstens ein Geschäftsjahr), „Vorschau“ zeigt jede Buchung mit
     Konto, Gegenkonto und was noch fehlt; danach „Datei herunterladen“. Lassen Sie die erste Datei vom Steuerbüro zur
     Probe einlesen. Belege gehen bisher nicht mit.</li>
 </ul>
+{% hilfe_bild "datev-konten" "① die Liste der Konten vom Steuerbüro einlesen ② Vorschläge prüfen, abhaken und übernehmen ③ freiwillig: den gebuchten Buchungsstapel des Steuerbüros vergleichen" %}
 
 <h3>Wenn etwas nicht klappt</h3>
 <ul>

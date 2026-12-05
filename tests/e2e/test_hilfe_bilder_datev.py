@@ -44,3 +44,28 @@ def test_hilfe_bild_datev_export(angemeldet, admin, muster):
         Marke(seite.locator("#datev-vorschau p.meldung.error"), "rahmen", 2),
         Marke(seite.locator("#datev-buchungen tbody tr").first, "rahmen", 3),
     )  # fmt: skip
+
+
+def test_hilfe_bild_datev_konten(angemeldet, admin, muster):
+    from apps.bank import datev_konten
+
+    t = TafelEinstellungen.laden()
+    t.module = ["bank"]
+    t.save()
+    Bankkonto.objects.create(bezeichnung="Barkasse", stand_von_hand=Decimal("0"),
+                             stand_von_hand_am=dt.date(2026, 2, 28))  # fmt: skip
+    Kategorie.objects.create(name="Versicherung Beispiel")
+    datev_konten.uebernehmen([
+        ("16000", "Kasse"), ("13720", "Geldtransit"), ("40401", "Geldspenden"),
+        ("40500", "Mitgliedsbeiträge"), ("61000", "Versicherungen"),
+    ])  # fmt: skip
+    seite = oeffnen(angemeldet, admin, reverse("bank:datev_konten"))
+    seite.get_by_role("button", name="Menü einfahren").click()
+    expect(seite.locator("nav.seitenmenue")).to_be_hidden()
+    expect(seite.locator("#datev-vorschlaege tbody tr").first).to_be_visible()
+    aufnehmen(
+        seite, "datev-konten", [seite.locator("section.karte h1"), seite.locator("#datev-stapel")],
+        Marke(seite.locator("#datev-konten-hochladen"), "rahmen", 1),
+        Marke(seite.locator("#datev-vorschlaege"), "rahmen", 2),
+        Marke(seite.locator("#datev-stapel"), "rahmen", 3),
+    )  # fmt: skip

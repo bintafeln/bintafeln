@@ -4,13 +4,13 @@ import datetime as dt
 
 from django import forms
 
-from apps.bank import datev
+from apps.bank import datev, datev_konten
 from apps.bank.models import Bankkonto, DatevEinstellungen, Kategorie
 from apps.core.auswahl import SPHAEREN
 from apps.konten.forms import DatumEingabe
 
-KONTEN_FELDER = ["konto_spenden", "konto_beitraege", "konto_geldtransit", "konto_ungeklaert",
-                 "konto_abrechnung_ein", "konto_abrechnung_aus"]  # fmt: skip
+KONTEN_FELDER = ["konto_spenden", "konto_dauerspenden", "konto_beitraege", "konto_geldtransit",
+                 "konto_ungeklaert", "konto_abrechnung_ein", "konto_abrechnung_aus"]  # fmt: skip
 
 
 def _konto_pruefen(wert: str, laenge: int) -> str:
@@ -41,6 +41,8 @@ class DatevEinstellungenForm(forms.ModelForm):
             "ein Geschäftsjahr.",
             "konto_spenden": "Hierhin gehen alle Umsätze, die unter „Kontoumsätze“ als Spende "
             "übernommen sind – unabhängig von einer Kategorie. Sphäre: immer ideeller Bereich.",
+            "konto_dauerspenden": "Für die Sammellastschriften der Spenden-Abos (Dauerspenden). "
+            "Leer = sie gehen auf das Konto für Geldspenden.",
             "konto_beitraege": "Für Zahlungen, die als Mitgliedsbeitrag übernommen sind. Leer = "
             "sie gehen auf das Konto für Geldspenden.",
             "konto_geldtransit": "Für Geld zwischen eigenen Konten, z. B. Bargeld aus der Kasse "
@@ -76,7 +78,13 @@ class DatevEinstellungenForm(forms.ModelForm):
             "(Kasse, Bank – das steht weiter unten je Konto), und das Gegenkonto, das sagt, "
             "wofür es war. Für diese Fälle gilt das Gegenkonto immer, egal welche Kategorie "
             "der Umsatz hat.",
-            ["konto_spenden", "konto_beitraege", "konto_geldtransit", "konto_ungeklaert"],
+            [
+                "konto_spenden",
+                "konto_dauerspenden",
+                "konto_beitraege",
+                "konto_geldtransit",
+                "konto_ungeklaert",
+            ],
         ),
         (
             "Abrechnungen der Ausgabestellen",
@@ -101,11 +109,12 @@ class DatevEinstellungenForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        v = datev.VORSCHLAEGE.get(self.instance.kontenrahmen, {})
+        v = datev.vorschlaege(self.instance)
         for feld, schluessel in (("konto_geldtransit", "geldtransit"),
                                  ("konto_ungeklaert", "ungeklaert")):  # fmt: skip
             if v.get(schluessel):
                 self.fields[feld].widget.attrs["placeholder"] = f"z. B. {v[schluessel]}"
+        konten_waehlen(self, KONTEN_FELDER, {f: getattr(self.instance, f) for f in KONTEN_FELDER})
 
     def clean_berater(self):
         wert = self.cleaned_data["berater"]
@@ -134,6 +143,19 @@ class DatevEinstellungenForm(forms.ModelForm):
             except forms.ValidationError as fehler:
                 self.add_error(feld, fehler)
         return daten
+
+
+def konten_waehlen(form: forms.Form, felder, werte: dict[str, str]) -> None:
+    """Steht die Kontenliste in bintafeln (ADR 0243), werden die Kontofelder zu Auswahlmenüs
+    („40401 Geldspenden“); sonst bleiben sie Eingabefelder."""
+    if not datev_konten.vorhanden():
+        return
+    liste = datev_konten.auswahl()
+    for feld in felder:
+        wert = werte.get(feld) or ""
+        wahl = liste if not wert or any(nr == wert for nr, _ in liste) \
+            else datev_konten.auswahl(wert)  # fmt: skip
+        form.fields[feld].widget = forms.Select(choices=[("", "– keins –"), *wahl])
 
 
 def ausgabe_arten() -> list[str]:
@@ -182,6 +204,8 @@ class DatevZuordnungForm(forms.Form):
         for feld in self.fields.values():
             if isinstance(feld, forms.CharField):
                 feld.widget.attrs.update({"inputmode": "numeric", "size": 8})
+        konten_waehlen(self, [n for n in self.fields if n.startswith(("konto_", "kat_", "art_"))],
+                       {n: f.initial for n, f in self.fields.items()})  # fmt: skip
 
     @property
     def konten_zeilen(self):

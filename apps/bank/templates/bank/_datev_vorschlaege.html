@@ -1,0 +1,23 @@
+{# Vorschläge zum Abhaken (ADR 0243): liste, teil, wahl #}
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="teil" value="{{ teil }}">
+  <div class="tabelle-rahmen"><table class="tabelle" id="{{ tabelle_id }}">
+    <thead><tr><th><input type="checkbox" data-alle="wahl" aria-label="Alle an- oder abhaken"></th><th>Bereich</th><th>Wofür</th><th>DATEV-Konto</th><th>Warum</th></tr></thead>
+    <tbody>{% for v in liste %}
+      <tr>
+        <td data-titel="Übernehmen"><input type="checkbox" name="wahl" value="{{ forloop.counter0 }}" aria-label="Vorschlag übernehmen"><input type="hidden" name="kennung_{{ forloop.counter0 }}" value="{{ v.kennung }}"></td>
+        <td data-titel="Bereich">{{ v.bereich }}</td>
+        <td data-titel="Wofür">{{ v.was }}</td>
+        <td data-titel="DATEV-Konto"><select name="konto_{{ forloop.counter0 }}" aria-label="DATEV-Konto für {{ v.was }}">
+          {% for nr, text in wahl %}<option value="{{ nr }}"{% if nr == v.konto %} selected{% endif %}>{{ text }}</option>{% endfor %}
+        </select></td>
+        <td data-titel="Warum">{{ v.grund }}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  <div class="aktionsleiste">
+    <button type="submit" class="knopf">Angehakte übernehmen</button>
+    {% if verwerfen %}<button type="submit" name="teil" value="stapel_verwerfen" class="knopf knopf-zweitrangig">Verwerfen</button>{% endif %}
+  </div>
+</form>
