@@ -1,8 +1,9 @@
-// Personen zuordnen (ADR 0201): rechnet beim Tippen mit. Unter der Tabelle steht, wie viel schon
-// zugeordnet ist und was noch fehlt; den fehlenden Betrag trägt das Skript in die letzte Zeile mit
-// gewählter Person ein, solange dort niemand selbst etwas getippt hat (Feld mit data-auto).
-// Formular: <form data-personen-rechner data-gesamt="-123.45">, Zeilen mit select[name^=person_]
-// und input[name^=betrag_].
+// Einen Betrag auf mehrere Zeilen aufteilen (z. B. Personen zuordnen, ADR 0201): rechnet beim
+// Tippen mit. Unter der Tabelle steht, wie viel schon zugeordnet ist und was noch fehlt; den
+// fehlenden Betrag trägt das Skript in die letzte Zeile ein, in der etwas gewählt ist, solange dort
+// niemand selbst etwas getippt hat (Feld mit data-auto). Jede Maske, die aufteilt, schließt sich so an:
+// <form data-aufteilen data-gesamt="-123.45">, je Zeile ein Auswahlfeld mit data-aufteilen-wer und
+// ein Betragsfeld mit data-aufteilen-betrag, die Anzeige als <p class="aufteilen-rechner" hidden>.
 (function () {
   "use strict";
 
@@ -21,27 +22,27 @@
 
   function zeilen(form) {
     return Array.prototype.map.call(form.querySelectorAll("tbody tr"), function (tr) {
-      return { person: tr.querySelector('select[name^="person_"]'),
-               betrag: tr.querySelector('input[name^="betrag_"]') };
-    }).filter(function (z) { return z.person && z.betrag; });
+      return { wer: tr.querySelector("[data-aufteilen-wer]"),
+               betrag: tr.querySelector("[data-aufteilen-betrag]") };
+    }).filter(function (z) { return z.wer && z.betrag; });
   }
 
   function rechnen(form) {
     var gesamt = Math.abs(Math.round(Number(form.dataset.gesamt) * 100));
     var alle = zeilen(form);
-    // die Zeile für den Rest: die letzte mit Person, deren Betrag leer oder vom Skript ist
+    // die Zeile für den Rest: die letzte mit Auswahl, deren Betrag leer oder vom Skript ist
     var rest = null;
     alle.forEach(function (z) {
-      if (z.person.value && (z.betrag.hasAttribute("data-auto") || !z.betrag.value.trim())) rest = z;
+      if (z.wer.value && (z.betrag.hasAttribute("data-auto") || !z.betrag.value.trim())) rest = z;
     });
-    if (!rest && alle.length && alle[0].betrag.hasAttribute("data-auto") && !alle[0].person.value) {
+    if (!rest && alle.length && alle[0].betrag.hasAttribute("data-auto") && !alle[0].wer.value) {
       rest = alle[0]; // noch niemand gewählt: der ganze Betrag bleibt oben stehen
     }
     var summe = 0, fehler = false;
     alle.forEach(function (z) {
       if (z === rest) return;
-      // ein vom Skript eingetragener Betrag ohne Person fällt weg; mit Person zählt er wie getippt
-      if (z.betrag.hasAttribute("data-auto") && !z.person.value) {
+      // ein vom Skript eingetragener Betrag ohne Auswahl fällt weg; mit Auswahl zählt er wie getippt
+      if (z.betrag.hasAttribute("data-auto") && !z.wer.value) {
         z.betrag.value = ""; z.betrag.removeAttribute("data-auto");
       }
       var c = lesen(z.betrag.value);
@@ -55,7 +56,7 @@
       if (offen > 0) rest.betrag.setAttribute("data-auto", ""); else rest.betrag.removeAttribute("data-auto");
       summe += Math.max(offen, 0);
     }
-    var anzeige = form.querySelector(".personen-rechner");
+    var anzeige = form.querySelector(".aufteilen-rechner");
     if (!anzeige) return;
     anzeige.hidden = false;
     var differenz = gesamt - summe;
@@ -69,7 +70,7 @@
   function einrichten(form) {
     form.addEventListener("input", function (e) {
       // wer selbst einen Betrag tippt, dem schreibt das Skript dort nichts mehr hinein
-      if (e.target.name && e.target.name.indexOf("betrag_") === 0) e.target.removeAttribute("data-auto");
+      if (e.target.hasAttribute("data-aufteilen-betrag")) e.target.removeAttribute("data-auto");
       rechnen(form);
     });
     form.addEventListener("change", function () { rechnen(form); });
@@ -77,6 +78,6 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    document.querySelectorAll("form[data-personen-rechner]").forEach(einrichten);
+    document.querySelectorAll("form[data-aufteilen]").forEach(einrichten);
   });
 }());

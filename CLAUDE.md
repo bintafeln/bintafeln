@@ -866,6 +866,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `Kategorie.personen`; Regeln nur in `apps/bank/personalkosten.py` (`zuordnen()` – Summe auf den
   Cent, `vorschlag()` – nie automatisch, `uebersicht()`), sehen nur mit `personalkosten.darf()`
   (`bank.umsaetze` und `personal.sehen`); Abschnitt auf der Personalseite über `Modul.personal_seite`.
+  Jede Maske, die einen Betrag auf mehrere Zeilen aufteilt, rechnet beim Tippen über
+  `static/js/aufteilen_rechner.js` mit (`<form data-aufteilen data-gesamt>`, je Zeile `data-aufteilen-wer`
+  und `data-aufteilen-betrag`): der offene Rest steht immer in der letzten Zeile mit Auswahl.
   PayPal (ADR 0207, ersetzt ADR 0200): `Bankzugang.art = paypal`, über die REST-API von PayPal im
   Dienst (`_paypal*` in `docker/bank/bank.py`, nur lesen) – die einzige Ausnahme von „Banking nur
   über AqBanking“, weil PayPal die alte Schnittstelle einstellt. Client-ID in `anmeldename`, Secret

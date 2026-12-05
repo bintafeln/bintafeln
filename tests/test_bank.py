@@ -2195,8 +2195,8 @@ def test_personen_zuordnen_ganzer_betrag_und_gleicher_empfaenger(kasse, recht_ge
     antwort = kasse.get(reverse("bank:personen_zuordnen", args=[erster.pk]))
     html = antwort.content.decode()
     assert antwort.context["zeilen"][0] == (None, Decimal("250"))
-    assert "data-auto" in html and "data-personen-rechner" in html
-    assert "personen_rechner.js" in html
+    assert "data-auto" in html and "data-aufteilen" in html
+    assert "aufteilen_rechner.js" in html
     kasse.post(reverse("bank:personen_zuordnen", args=[erster.pk]),
                {"person_0": ute.pk, "betrag_0": "250,00"})  # fmt: skip
     # gleicher Empfänger, anderer Betrag: dieselbe Person mit dem ganzen Betrag

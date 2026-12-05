@@ -35,7 +35,7 @@ def test_rechner_traegt_den_rest_ein(angemeldet, admin):
     seite.goto(reverse("bank:personen_zuordnen", args=[u.pk]))
     betrag = [seite.get_by_label(f"Betrag {i}") for i in (1, 2, 3)]
     person = [seite.get_by_label(f"Person {i}") for i in (1, 2, 3)]
-    anzeige = seite.locator(".personen-rechner")
+    anzeige = seite.locator(".aufteilen-rechner")
     expect(betrag[0]).to_have_value("700,00")
     expect(anzeige).to_contain_text("stimmt.")
     # aufteilen: oben 400, die zweite Person bekommt den Rest
