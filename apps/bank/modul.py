@@ -11,11 +11,13 @@ def menue(eintrag):
             ("bank.umsaetze", eintrag("Kontoumsätze", "bank:umsaetze")),
             ("personal.sehen", eintrag("Personalkosten", "bank:personalkosten")),
             ("bank.lastschriften", eintrag("Lastschriften", "bank:lastschriften")),
+            ("bank.datev", eintrag("DATEV-Export", "bank:datev")),
         ]),
         ("Einstellungen/Finanzen", [
             ("bank.umsaetze", eintrag("Kontoumsätze", "bank:einstellungen")),
             ("bank.umsaetze", eintrag("Kategorien der Kontoumsätze", "bank:kategorien")),
             ("bank.kasse", eintrag("Konten ohne Bank", "bank:kassen")),
+            ("bank.datev", eintrag("DATEV-Export", "bank:datev_einstellungen")),
         ]),
     ]  # fmt: skip
 
@@ -195,10 +197,14 @@ MODUL = Modul(
         ("bank.zugang", "Eigenen Bankzugang einrichten und abrufen",
          "Den eigenen Online-Banking-Zugang eintragen, Konten wählen und Umsätze abrufen. Jedes "
          "Konto sieht und nutzt nur seinen eigenen Zugang. Gedacht für Vorstand und Kasse."),
+        ("bank.datev", "DATEV-Export erstellen",
+         "Die Einstellungen für das Steuerbüro (Berater- und Mandantennummer, Konten, Sphären) "
+         "ändern und alle Buchungen eines Zeitraums als DATEV-Datei herunterladen. Die Datei "
+         "enthält Namen und Verwendungszwecke. Zunächst nur für den Admin."),
     ),
     hilfe_teil="Finanzen",
     kapitel=(("bank", "Kontoumsätze", ("bank.umsaetze", "bank.zugang", "bank.lastschriften",
-                                      "bank.kasse")),),  # fmt: skip
+                                      "bank.kasse", "bank.datev")),),  # fmt: skip
     menue=menue,
     auskunft_mitarbeiter=auskunft_mitarbeiter,
     personal_seite=personal_seite,

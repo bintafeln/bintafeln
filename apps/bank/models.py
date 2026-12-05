@@ -13,6 +13,8 @@ from auditlog.registry import auditlog
 from django.conf import settings
 from django.db import models
 
+from apps.core.auswahl import SPHAEREN
+
 
 def neue_kennung() -> str:
     return secrets.token_hex(16)
@@ -192,6 +194,8 @@ class Bankkonto(models.Model):
         help_text="Steht beim Eintragen einer Buchung schon da, z. B. „Fahrgeld“, wenn das die "
         "meisten Buchungen sind. Für jede Buchung lässt sich eine andere wählen.",
     )  # fmt: skip
+    # DATEV-Export (ADR 0242): Finanzkonto dieses Kontos im Kontenrahmen des Steuerbüros
+    datev_konto = models.CharField("DATEV-Konto", max_length=8, blank=True)
 
     class Meta:
         verbose_name = "Bankkonto"
@@ -240,6 +244,9 @@ class Kategorie(models.Model):
     )  # fmt: skip
     # Kategorien, die bintafeln selbst setzt (z. B. PayPal-Gebühren), auch nach dem Umbenennen
     kennung = models.CharField(max_length=20, blank=True, editable=False)
+    # DATEV-Export (ADR 0242): Gegenkonto und Sphäre; leer = wie die übergeordnete Kategorie
+    datev_konto = models.CharField("DATEV-Konto", max_length=8, blank=True)
+    sphaere = models.CharField("Sphäre", max_length=12, blank=True, choices=SPHAEREN)
 
     class Meta:
         verbose_name = "Kategorie der Kontoumsätze"
@@ -510,3 +517,99 @@ class Personalposten(models.Model):
 
 
 auditlog.register(Personalposten)
+
+
+class DatevEinstellungen(models.Model):
+    """Angaben für den DATEV-Export an das Steuerbüro (ADR 0242, Singleton). Berater- und
+    Mandantennummer trägt die Tafel selbst ein; sie stehen nirgends im Programm."""
+
+    EINZIGE_ID = 1
+
+    class Kontenrahmen(models.TextChoices):
+        SKR03 = "03", "SKR 03"
+        SKR04 = "04", "SKR 04"
+        SKR49 = "49", "SKR 49 (Vereine, bis 2024)"
+        SKR42 = "42", "SKR 42 (Vereine, ab 2025)"
+
+    kontenrahmen = models.CharField(
+        "Kontenrahmen", max_length=2, choices=Kontenrahmen.choices, default=Kontenrahmen.SKR03,
+        help_text="Den nennt das Steuerbüro.",
+    )  # fmt: skip
+    berater = models.PositiveIntegerField(
+        "Beraternummer", null=True, blank=True,
+        help_text="Vom Steuerbüro, 4 bis 7 Ziffern.",
+    )  # fmt: skip
+    mandant = models.PositiveIntegerField(
+        "Mandantennummer", null=True, blank=True,
+        help_text="Die Nummer des Vereins beim Steuerbüro, 1 bis 5 Ziffern.",
+    )  # fmt: skip
+    sachkontenlaenge = models.PositiveSmallIntegerField(
+        "Länge der Sachkonten", default=4,
+        help_text="Meist 4. Nur ändern, wenn das Steuerbüro es sagt (4 bis 8).",
+    )  # fmt: skip
+    wj_beginn = models.PositiveSmallIntegerField(
+        "Geschäftsjahr beginnt im Monat", default=1,
+        choices=[(m, n) for m, n in enumerate(
+            ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
+             "September", "Oktober", "November", "Dezember"], start=1)],
+        help_text="Eine Exportdatei umfasst höchstens ein Geschäftsjahr.",
+    )  # fmt: skip
+    konto_spenden = models.CharField(
+        "Gegenkonto für Geldspenden", max_length=8, blank=True,
+        help_text="Für Umsätze, die als Spende übernommen sind (Sphäre: ideeller Bereich).",
+    )  # fmt: skip
+    konto_beitraege = models.CharField(
+        "Gegenkonto für Mitgliedsbeiträge", max_length=8, blank=True,
+        help_text="Für Spenden, die als Mitgliedsbeitrag gekennzeichnet sind. Leer = wie Spenden.",
+    )  # fmt: skip
+    konto_geldtransit = models.CharField(
+        "Geldtransit", max_length=8, blank=True,
+        help_text="Für Umbuchungen zwischen eigenen Konten (z. B. Bargeld zur Bank).",
+    )  # fmt: skip
+    konto_ungeklaert = models.CharField(
+        "Gegenkonto, wenn nichts passt", max_length=8, blank=True,
+        help_text="Für Umsätze ohne Kategorie mit DATEV-Konto. Das Steuerbüro ordnet sie dann "
+        "selbst zu. Leer = solche Umsätze verhindern den Export.",
+    )  # fmt: skip
+    konto_abrechnung_ein = models.CharField(
+        "Einnahmen der Ausgabestellen", max_length=8, blank=True,
+        help_text="Gegenkonto für die Bareinnahmen aus den Abrechnungen der Ausgabestellen.",
+    )  # fmt: skip
+    konto_abrechnung_aus = models.CharField(
+        "Ausgaben der Ausgabestellen", max_length=8, blank=True,
+        help_text="Gegenkonto für Ausgaben aus den Abrechnungen, wenn für die Art der Ausgabe "
+        "kein eigenes eingetragen ist.",
+    )  # fmt: skip
+    sphaere_abrechnung = models.CharField(
+        "Sphäre der Abrechnungen", max_length=12, blank=True, choices=SPHAEREN,
+    )  # fmt: skip
+    # Art einer Ausgabe der Ausgabestellen (Text aus den Abrechnungs-Einstellungen) → Gegenkonto
+    art_konten = models.JSONField(default=dict, blank=True, editable=False)
+    kost_ideell = models.CharField("Kostenstelle ideeller Bereich", max_length=36, blank=True)
+    kost_vermoegen = models.CharField("Kostenstelle Vermögensverwaltung", max_length=36,
+                                      blank=True)  # fmt: skip
+    kost_zweck = models.CharField("Kostenstelle Zweckbetrieb", max_length=36, blank=True)
+    kost_wirtschaft = models.CharField("Kostenstelle wirtschaftlicher Geschäftsbetrieb",
+                                       max_length=36, blank=True)  # fmt: skip
+
+    class Meta:
+        verbose_name = "Einstellungen für den DATEV-Export"
+        verbose_name_plural = "Einstellungen für den DATEV-Export"
+
+    def __str__(self):
+        return "Einstellungen für den DATEV-Export"
+
+    def save(self, *args, **kwargs):
+        self.pk = self.EINZIGE_ID
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def laden(cls):
+        einstellungen, _ = cls.objects.get_or_create(pk=cls.EINZIGE_ID)
+        return einstellungen
+
+    def kostenstelle(self, sphaere: str) -> str:
+        return getattr(self, f"kost_{sphaere}", "") if sphaere else ""
+
+
+auditlog.register(DatevEinstellungen)

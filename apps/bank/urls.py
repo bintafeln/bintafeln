@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apps.bank import views
+from apps.bank import views, views_datev
 
 app_name = "bank"
 
@@ -37,6 +37,8 @@ urlpatterns = [
     path("beleg/<int:pk>/", views.beleg, name="beleg"),
     path("beleg/<int:pk>/entfernen/", views.beleg_weg, name="beleg_weg"),
     path("einstellungen/", views.einstellungen, name="einstellungen"),
+    path("datev/", views_datev.export, name="datev"),
+    path("datev/einstellungen/", views_datev.einstellungen, name="datev_einstellungen"),
     path("zugang/neu/", views.zugang_neu, name="zugang_neu"),
     path("zugang/<int:pk>/", views.zugang, name="zugang"),
     path("zugang/<int:pk>/stand/", views.zugang_stand, name="zugang_stand"),

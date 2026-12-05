@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titel %}DATEV-Export{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>DATEV-Export</h1>
+  <p class="hinweis">Eine Datei für das Steuerbüro mit allen Buchungen eines Zeitraums: die Umsätze aller Konten, auch der
+    Barkasse, und die Abrechnungen der Ausgabestellen mit jeder einzelnen Ausgabe. Höchstens ein Geschäftsjahr je Datei.
+    Konten und Sphären stellen Sie unter „Finanzen → Einstellungen → DATEV-Export“ ein.</p>
+  {% if fehlt %}
+  <p class="meldung warnung" role="status">Für die Datei fehlt noch: {{ fehlt|join:", " }}.
+    <a href="{% url 'bank:datev_einstellungen' %}">Jetzt eintragen</a></p>
+  {% endif %}
+  <form method="get" class="filter" id="datev-zeitraum">
+    {% include "includes/formular.html" %}
+    <button type="submit" class="knopf" data-ziel="datev-vorschau">Vorschau</button>
+  </form>
+  {% if fehler %}<p class="meldung error" role="alert">{{ fehler }}</p>{% endif %}
+  {% if ergebnis %}
+  <div id="datev-vorschau">
+    <h2>Vorschau {{ ergebnis.von|date:"d.m.Y" }} – {{ ergebnis.bis|date:"d.m.Y" }}</h2>
+    <p><strong>{{ ergebnis.zeilen|length }}</strong> Buchung{{ ergebnis.zeilen|length|pluralize:"en" }} · Eingänge {{ ergebnis.summe_ein|floatformat:2 }} € ·
+      Ausgänge {{ ergebnis.summe_aus|floatformat:2 }} €</p>
+    {% for h in ergebnis.hinweise %}<p class="meldung warnung" role="status">{{ h }}</p>{% endfor %}
+    {% if ergebnis.fehlerhafte %}
+    <p class="meldung error" role="alert">Bei {{ ergebnis.fehlerhafte|length }} Buchung{{ ergebnis.fehlerhafte|length|pluralize:"en" }} fehlt noch ein Konto. Sie stehen
+      unten zuerst. Bitte unter „Finanzen → Einstellungen → DATEV-Export“ ergänzen – oder dort ein Gegenkonto für
+      Ungeklärtes eintragen.</p>
+    {% elif not fehlt and ergebnis.zeilen %}
+    <form method="get" class="aktionsleiste">
+      <input type="hidden" name="von" value="{{ ergebnis.von|date:'Y-m-d' }}">
+      <input type="hidden" name="bis" value="{{ ergebnis.bis|date:'Y-m-d' }}">
+      <button type="submit" name="datei" value="1" class="knopf">⬇ Datei herunterladen</button>
+    </form>
+    {% endif %}
+    {% if zeilen %}
+    <div class="tabelle-rahmen">
+    <table class="tabelle" id="datev-buchungen">
+      <thead><tr><th>Datum</th><th class="zahl">Betrag</th><th>S/H</th><th>Konto</th><th>Gegenkonto</th><th>Beleg</th><th>Buchungstext</th><th>Kostenstelle</th><th>Herkunft</th></tr></thead>
+      <tbody>{% for z in ergebnis.fehlerhafte %}{% include "bank/_datev_zeile.html" %}{% endfor %}
+        {% for z in zeilen %}{% if not z.fehlt %}{% include "bank/_datev_zeile.html" %}{% endif %}{% endfor %}</tbody>
+    </table>
+    </div>
+    {% if ergebnis.zeilen|length > hoechstens %}<p class="leise">Die Vorschau zeigt die ersten {{ hoechstens }} Buchungen; die Datei enthält alle.</p>{% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

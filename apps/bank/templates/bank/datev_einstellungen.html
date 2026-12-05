@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block titel %}DATEV-Export – Einstellungen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>DATEV-Export – Einstellungen</h1>
+  <p class="hinweis">Diese Angaben braucht die Datei für das Steuerbüro. Berater- und Mandantennummer, Kontenrahmen und
+    die Kontonummern nennt das Steuerbüro. Der Export selbst steht unter „Finanzen → Konten → DATEV-Export“.</p>
+  <h2>Grundangaben</h2>
+  <form method="post" data-autosave id="datev-grund">
+    {% csrf_token %}
+    <input type="hidden" name="teil" value="grund">
+    {% include "includes/formular.html" %}
+    <button type="submit" class="knopf">Speichern</button>
+  </form>
+  {% if vorschlaege %}
+  <form method="post" class="aktionsleiste">
+    {% csrf_token %}
+    <button type="submit" name="teil" value="vorschlaege" class="knopf knopf-zweitrangig">Vorschläge für leere Felder eintragen</button>
+    <small class="hinweis">Nur sichere Nummern dieses Kontenrahmens: Kasse, Bank, Geldtransit, Sammelkonto. Eingetragenes bleibt.</small>
+  </form>
+  {% endif %}
+
+  <h2>Zuordnung der Konten</h2>
+  <form method="post" data-autosave id="datev-zuordnung">
+    {% csrf_token %}
+    <input type="hidden" name="teil" value="zuordnung">
+    {% if zuordnung.non_field_errors %}<div class="fehler" role="alert">{{ zuordnung.non_field_errors }}</div>{% endif %}
+    <h3>Konten der Tafel</h3>
+    {% if zuordnung.konten %}
+    <div class="tabelle-rahmen"><table class="tabelle" id="datev-konten">
+      <thead><tr><th>Konto</th><th>DATEV-Konto</th></tr></thead>
+      <tbody>{% for k, feld in zuordnung.konten_zeilen %}
+        <tr><td data-titel="Konto">{{ k }}{% if k.ohne_bank %} <span class="leise">(ohne Bank)</span>{% endif %}</td>
+          <td data-titel="DATEV-Konto"><div class="feld{% if feld.errors %} hat-fehler{% endif %}">{{ feld }}{% for f in feld.errors %}<small class="fehler">{{ f }}</small>{% endfor %}</div></td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="leise">Noch keine Konten.</p>{% endif %}
+    <h3>Kategorien der Kontoumsätze</h3>
+    <p class="hinweis">Gegenkonto und Sphäre je Kategorie. Leer bei einer Unterkategorie: wie die übergeordnete.
+      Spenden und Umbuchungen brauchen keine Kategorie – dafür gelten die Konten oben.</p>
+    {% if zuordnung.kategorien %}
+    <div class="tabelle-rahmen"><table class="tabelle" id="datev-kategorien">
+      <thead><tr><th>Kategorie</th><th>DATEV-Konto</th><th>Sphäre</th></tr></thead>
+      <tbody>{% for k, feld, wahl in zuordnung.kategorien_zeilen %}
+        <tr><td data-titel="Kategorie">{{ k.voll }}{% if not k.aktiv %} <span class="leise">(nicht aktiv)</span>{% endif %}</td>
+          <td data-titel="DATEV-Konto"><div class="feld{% if feld.errors %} hat-fehler{% endif %}">{{ feld }}{% for f in feld.errors %}<small class="fehler">{{ f }}</small>{% endfor %}</div></td>
+          <td data-titel="Sphäre"><div class="feld">{{ wahl }}</div></td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="leise">Noch keine Kategorien.</p>{% endif %}
+    {% if zuordnung.arten %}
+    <h3>Ausgaben der Ausgabestellen</h3>
+    <p class="hinweis">Gegenkonto je Art der Ausgabe in den Abrechnungen. Leer: das Konto „Ausgaben der Ausgabestellen“ oben.</p>
+    <div class="tabelle-rahmen"><table class="tabelle" id="datev-arten">
+      <thead><tr><th>Art</th><th>DATEV-Konto</th></tr></thead>
+      <tbody>{% for art, feld in zuordnung.arten_zeilen %}
+        <tr><td data-titel="Art">{{ art }}</td>
+          <td data-titel="DATEV-Konto"><div class="feld{% if feld.errors %} hat-fehler{% endif %}">{{ feld }}{% for f in feld.errors %}<small class="fehler">{{ f }}</small>{% endfor %}</div></td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+    <button type="submit" class="knopf">Speichern</button>
+  </form>
+</section>
+{% endblock %}

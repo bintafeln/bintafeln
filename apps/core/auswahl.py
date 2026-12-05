@@ -20,6 +20,14 @@ GRUPPENFARBEN = [
     ("braun", "Braun"),
     ("grau", "Grau"),
 ]
+# Sphären eines gemeinnützigen Vereins für den DATEV-Export (ADR 0242); gespeichert wird die Kennung
+SPHAEREN = [
+    ("", "– keine –"),
+    ("ideell", "Ideeller Bereich"),
+    ("vermoegen", "Vermögensverwaltung"),
+    ("zweck", "Zweckbetrieb"),
+    ("wirtschaft", "Wirtschaftlicher Geschäftsbetrieb"),
+]
 # Spenden (ADR 0045)
 # Spende, zu der nie Geld fließt (Verzicht auf Erstattung von Auslagen oder auf eine Rechnung):
 # die Kontoumsätze schlagen sie nie als doppelt oder zum Zuordnen vor (Spende.ohne_geld_q()).
