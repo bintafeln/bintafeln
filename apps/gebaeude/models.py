@@ -101,6 +101,7 @@ class Abschnitt(models.Model):
         FENSTER = "fenster", "Fenster und Türen"
         HEIZUNG = "heizung", "Heizung"
         SCHALTER = "schalter", "Kundenmonitore"
+        SCHRANKE = "schranke", "Schranke"
 
     class Art(models.TextChoices):
         UEBERSCHRIFT = "ueberschrift", "Überschrift"
@@ -158,11 +159,13 @@ class Geraet(models.Model):
     class Schalterseite(models.TextChoices):
         HEIZUNG = "heizung", "Heizung"
         SCHALTER = "schalter", "Kundenmonitore"
+        SCHRANKE = "schranke", "Schranke"
 
     schalterseite = models.CharField(
         "Auch auf Seite", max_length=10, blank=True, choices=Schalterseite.choices,
         help_text="Nur für Schalter und Tasten: zusätzlich auf dieser Seite, z. B. eine "
-        "Komfortschaltung oder die Schranke auf „Heizung“. Heizungen stehen dort ohnehin.",
+        "Komfortschaltung auf „Heizung“ oder den Schrankenöffner auf „Schranke“. Heizungen "
+        "stehen auf „Heizung“ ohnehin.",
     )  # fmt: skip
     # Monitor, der neben dem Schalter als kleine Vorschau erscheint (ADR 0230): Kennung eines
     # ``Bildschirm`` aus einem Modul, z. B. "aufruf:3"

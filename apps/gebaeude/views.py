@@ -131,11 +131,31 @@ def schalter(request):
     return render(request, vorlage or "gebaeude/schalter.html", kontext)
 
 
+@never_cache
+@rollen.recht_erforderlich("gebaeude.sehen")
+def schranke(request):
+    """Die Schranke als Bild mit dem Knopf zum Öffnen (ADR 0244); erneuert sich alle 5 Sekunden,
+    damit man sieht, wann Home Assistant das Öffnen bestätigt."""
+    darf = _rechte(request.user)
+    bloecke = ablauf.schranke()
+    for g in (g for b in bloecke for g in b.geraete):  # Tasten: Recht „sehen“ genügt
+        g.darf_schalten = g.schaltbar and darf[_recht_zum_schalten(g)]
+    kontext = {
+        "bloecke": bloecke,
+        "verbunden": ablauf.verbunden(),
+        "kontakt": GebaeudeEinstellungen.laden().letzter_kontakt,
+        "darf": darf,
+    }
+    vorlage = "gebaeude/_schranke.html" if request.headers.get("HX-Request") else None
+    return render(request, vorlage or "gebaeude/schranke.html", kontext)
+
+
 TITEL = {
     Abschnitt.Seite.BATTERIEN: ("Batterien", "gebaeude:batterien"),
     Abschnitt.Seite.FENSTER: ("Fenster und Türen", "gebaeude:fenster"),
     Abschnitt.Seite.HEIZUNG: ("Heizung", "gebaeude:heizung"),
     Abschnitt.Seite.SCHALTER: ("Kundenmonitore", "gebaeude:schalter"),
+    Abschnitt.Seite.SCHRANKE: ("Schranke", "gebaeude:schranke"),
 }
 
 
@@ -268,10 +288,11 @@ def schalten(request, pk):
     else:
         # Auf der Heizungsseite zeigt die Kachel selbst, was gerade geschaltet wird; eine Zeile
         # oben schöbe die ganze Seite nach unten.
-        if seite != "heizung":
+        if seite not in ("heizung", "schranke"):
             messages.success(request, f"{auftrag.text} – wird geschaltet, sobald Home Assistant "
                              "sich meldet (meist in unter einer Minute).")  # fmt: skip
-    return redirect("gebaeude:schalter" if seite == "schalter" else "gebaeude:heizung")
+    ziel = {"schalter": "gebaeude:schalter", "schranke": "gebaeude:schranke"}
+    return redirect(ziel.get(seite, "gebaeude:heizung"))
 
 
 def _geraete_liste():

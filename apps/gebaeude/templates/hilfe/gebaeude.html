@@ -1,6 +1,6 @@
 <p>Das Modul <strong>Gebäude</strong> bringt ausgewählte Geräte aus <strong>Home Assistant</strong> nach bintafeln:
   welche Fenster und Türen offen stehen, was die Heizung macht und wie hoch der Stromverbrauch ist. Jede Art hat ihre
-  eigene Seite unter <strong>Gebäude</strong>: Heizung, Fenster und Türen, Kundenmonitore, Batterien und Energie. Wer
+  eigene Seite unter <strong>Gebäude</strong>: Heizung, Fenster und Türen, Kundenmonitore, Schranke, Batterien und Energie. Wer
   darf, stellt dort die Heizung und schaltet. Offene Fenster und Türen stehen zusätzlich auf der Startseite, damit es
   abends niemand übersieht.</p>
 {% load handbuch %}{% if "gebaeude.sehen" in rechte %}<h3>Heizung</h3>
@@ -151,11 +151,17 @@
 {% endif %}
 {% if "gebaeude.sehen" in rechte %}
 <h3>Schranke und Tore</h3>
-<p>Tasten aus Home Assistant – etwa die Schranke am Hof oder ein Tor – stehen auf der Seite <strong>Gebäude →
-  Heizung</strong>, wenn beim Gerät unter Gebäude → Einstellungen → Home Assistant und Geräte „Auch auf Seite: Heizung“
-  gewählt ist (Tasten, die schon angezeigt wurden, stehen nach dem Update von selbst dort). Der Knopf „Drücken“ fragt erst nach („… jetzt drücken?“) und
-  löst die Taste aus, sobald Home Assistant sich das nächste Mal meldet – meist in unter einer Minute. Drücken darf,
-  wer die Seite ganz sehen darf; die Taste muss dafür als „schaltbar“ freigegeben sein. Wer gedrückt hat, steht im
+<p>Der Schrankenöffner hat eine eigene Seite <strong>Gebäude → Schranke</strong>. Sie steht im Menü, sobald beim
+  Schrankenöffner (Art „Taste“) unter Gebäude → Einstellungen → Home Assistant und Geräte „Auch auf Seite: Schranke“
+  gewählt ist. Die Seite zeigt die Schranke als Bild mit einem großen Knopf <strong>„Schranke öffnen“</strong>, der erst
+  nachfragt. Das Bild zeigt, was bintafeln ausgelöst hat: rote Lampe und Baum unten – geschlossen; gelbe Lampe, der
+  Baum hebt sich – der Auftrag wartet auf Home Assistant; grüne Lampe, Baum oben – Home Assistant hat geöffnet (eine
+  Minute lang). Ob die Schranke wirklich oben ist, meldet sie nicht. Die Seite erneuert sich alle fünf Sekunden.</p>
+{% load handbuch %}{% hilfe_bild "gebaeude-schranke" "① Bild der Schranke mit Lampe, ② Stand in Worten, ③ Knopf „Schranke öffnen“." %}
+<p>Andere Tasten – etwa ein Tor – stehen auf der Seite <strong>Gebäude → Heizung</strong>, wenn beim Gerät „Auch auf
+  Seite: Heizung“ gewählt ist. Der Knopf „Drücken“ fragt erst nach („… jetzt drücken?“) und löst die Taste aus, sobald
+  Home Assistant sich das nächste Mal meldet – meist in unter einer Minute. Öffnen und Drücken darf, wer die Seite ganz
+  sehen darf; die Taste muss dafür als „schaltbar“ freigegeben sein. Wer gedrückt hat, steht im
   Änderungsprotokoll.</p>
 {% endif %}
 {% if "gebaeude.schalten" in rechte %}

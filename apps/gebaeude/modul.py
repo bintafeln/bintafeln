@@ -14,12 +14,16 @@ def menue(eintrag):
     # Die Seite „Energie“ erst, wenn ein Stromzähler zugeordnet ist (ADR 0232)
     strom = ([("gebaeude.sehen", eintrag("Energie", "gebaeude:energie"))]
              if energie.eingerichtet() else [])  # fmt: skip
+    # Die Seite „Schranke“ erst, wenn eine Taste dorthin gelegt ist (ADR 0244)
+    schranke = ([("gebaeude.sehen", eintrag("Schranke", "gebaeude:schranke"))]
+                if ablauf.schranke_eingerichtet() else [])  # fmt: skip
     return [
         ("Gebäude", [
             ("gebaeude.sehen", eintrag("Heizung", "gebaeude:heizung")),
             ("gebaeude.sehen", eintrag("Fenster und Türen", "gebaeude:fenster")),
             ("gebaeude.fenster", eintrag("Fenster und Türen", "gebaeude:fenster")),
             ("gebaeude.sehen", eintrag("Kundenmonitore", "gebaeude:schalter")),
+            *schranke,
             ("gebaeude.sehen", eintrag("Batterien", "gebaeude:batterien")),
             *strom,
         ]),
