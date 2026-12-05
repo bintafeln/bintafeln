@@ -2,6 +2,7 @@
 
 import base64
 import datetime as dt
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -26,6 +27,7 @@ from apps.touren import (
     mein_fahrzeug,
     nachrichten,
     schliessung,
+    strecke,
     suche,
     tourtag,
     zusatz,
@@ -489,7 +491,32 @@ def stationen_suche(request):
 
 def _vorschau(stationen: list[Station]) -> dict:
     e = TourenEinstellungen.laden()
-    return ablauf.vorschau(stationen, e.start_ziel, e.karten_schluessel)
+    v = ablauf.vorschau(stationen, e.start_ziel, e.karten_schluessel)
+    # Länge der Strecke (ADR 0245): gemerkt sofort, sonst einmal nachladen und merken
+    folge = strecke.kette([s.ziel for s in stationen], e.start_ziel)
+    v["strecke"] = strecke.gemerkt(folge)
+    if v["strecke"] is None and len(folge) > 1 and e.strecken_schluessel:
+        v["strecke_rechnen"] = reverse("touren:strecke") + "?" + urlencode(
+            [("stationen", s.pk) for s in stationen])  # fmt: skip
+    return v
+
+
+@never_cache
+@planen
+def strecke_rechnen(request):
+    """Länge und Fahrzeit der Route für die Planung, einmal bei Google berechnet und gemerkt
+    (ADR 0245): die Stationen in ihrer Reihenfolge, auch mehrfach (``stationen``)."""
+    pks = [int(p) for p in request.GET.getlist("stationen") if p.isdigit()]
+    vorhanden = Station.objects.in_bulk(pks)
+    e = TourenEinstellungen.laden()
+    folge = strecke.kette([vorhanden[p].ziel for p in pks if p in vorhanden], e.start_ziel)
+    try:
+        ergebnis, fehler = strecke.berechnen(folge, e.strecken_schluessel), ""
+    except strecke.StreckeFehler as f:
+        ergebnis, fehler = None, str(f)
+    return render(request, "touren/_strecke.html", {
+        "ergebnis": ergebnis, "fehler": fehler, "nochmal": request.get_full_path(),
+    })  # fmt: skip
 
 
 @never_cache

@@ -3,6 +3,8 @@
   {% if not vorschau.links %}<p class="hinweis">Sobald Stationen gewählt sind, erscheint hier die Route{% if vorschau.zentrale %} – von der Zentrale über die Stationen zurück zur Zentrale{% endif %}.</p>
   {% else %}
   <p class="leise">{% if vorschau.zentrale %}Start und Ziel: {{ vorschau.zentrale }}{% else %}Von der ersten zur letzten Station (keine Zentrale eingetragen).{% endif %}</p>
+  {% if vorschau.strecke %}{% include "touren/_strecke.html" with ergebnis=vorschau.strecke %}
+  {% elif vorschau.strecke_rechnen %}<p class="tour-strecke leise" id="tour-strecke" hx-get="{{ vorschau.strecke_rechnen }}" hx-trigger="load" hx-swap="outerHTML">Strecke wird berechnet …</p>{% endif %}
   {% if vorschau.karten %}
   <div data-tourkarte-karten hidden role="region" aria-label="Karte der Route">
     <button type="button" class="knopf knopf-zweitrangig knopf-klein tour-karte-schliessen" data-tourkarte-klein>✕ Schließen</button>

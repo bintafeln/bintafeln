@@ -649,6 +649,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Schlüssel (`karten_schluessel`, verschlüsselt) und erst nach Klick (`static/js/tour_karte.js`,
   Baustein `touren/_karte.html`), sonst nur Link; nie bei den Fahrern. Deren Route endet über
   `ablauf.routen(…, zentrale)` ebenfalls an der Zentrale.
+  Länge der Strecke (ADR 0245): nur über `apps/touren/strecke.py` (`kette()`, `gemerkt()`, `berechnen()` –
+  Routes API von Google im Server, `TourenEinstellungen.strecken_schluessel`, sonst der Kartenschlüssel);
+  einmal berechnet und als `Strecke` unter dem Prüfwert der Adressfolge gemerkt (vorübergehend, nicht in der
+  Sicherung), nachgeladen über `touren:strecke` (htmx). In Tests `strecke._anfrage` ersetzen.
   Lieferscheine (ADR 0149): Regeln nur in `apps/touren/lieferscheine.py`; an jeder Station
   möglich, `Lieferschein.art` Abholung/Abgabe (Abgabe: Spender und Empfänger vertauscht, eigene
   Zahlen in der Statistik, ADR 0165); das PDF ist der

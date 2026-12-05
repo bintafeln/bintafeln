@@ -263,6 +263,16 @@ class EinstellungenForm(forms.ModelForm):
     karten_schluessel_loeschen = forms.BooleanField(
         label="Gespeicherten Google-Schlüssel löschen", required=False
     )
+    strecken_schluessel = forms.CharField(
+        label="Eigener Google-Schlüssel für die Entfernung", required=False,
+        widget=forms.PasswordInput,
+        help_text="Nur nötig, wenn der Schlüssel für die Karte auf die Adresse der Webseite "
+        "beschränkt ist: Die Entfernung (km) fragt der Server über die „Routes API“ ab. Leer = "
+        "der Schlüssel für die Karte wird dafür genommen. Wird verschlüsselt gespeichert.",
+    )  # fmt: skip
+    strecken_schluessel_loeschen = forms.BooleanField(
+        label="Gespeicherten Schlüssel für die Entfernung löschen", required=False
+    )
 
     class Meta:
         model = TourenEinstellungen
@@ -279,6 +289,12 @@ class EinstellungenForm(forms.ModelForm):
             )
         else:
             del self.fields["karten_schluessel_loeschen"]
+        if self.instance.strecken_schluessel_verschluesselt:
+            self.fields["strecken_schluessel"].help_text = (
+                "Ein Schlüssel ist gespeichert. " + self.fields["strecken_schluessel"].help_text
+            )
+        else:
+            del self.fields["strecken_schluessel_loeschen"]
 
     def save(self, commit=True):
         from apps.core import geheimnis
@@ -289,6 +305,12 @@ class EinstellungenForm(forms.ModelForm):
         elif self.cleaned_data.get("karten_schluessel"):
             e.karten_schluessel_verschluesselt = geheimnis.verschluesseln(
                 self.cleaned_data["karten_schluessel"].strip()
+            )
+        if self.cleaned_data.get("strecken_schluessel_loeschen"):
+            e.strecken_schluessel_verschluesselt = ""
+        elif self.cleaned_data.get("strecken_schluessel"):
+            e.strecken_schluessel_verschluesselt = geheimnis.verschluesseln(
+                self.cleaned_data["strecken_schluessel"].strip()
             )
         if commit:
             e.save()

@@ -1265,7 +1265,8 @@ def test_hilfe_bild_touren_karte(angemeldet, admin, muster):
     Skizze, damit das Bild ohne Netz entsteht."""
     from apps.core import demo_daten, geheimnis
     from apps.fahrdienst import beispiel
-    from apps.touren.models import Tour, TourenEinstellungen
+    from apps.touren import ablauf, strecke
+    from apps.touren.models import Strecke, Tour, TourenEinstellungen
 
     _module("touren", "fahrdienst")
     beispiel.anlegen(seed=1)
@@ -1285,6 +1286,10 @@ def test_hilfe_bild_touren_karte(angemeldet, admin, muster):
         "<text x='76' y='262' font-family='sans-serif' font-size='15'>Zentrale</text></svg>"
     )
     tour = Tour.objects.filter(fahrdienst_tour__isnull=False).order_by("pk").first()
+    # die Länge der Strecke als schon gemerkt – so fragt die Seite Google nicht (ADR 0245)
+    folge = strecke.kette([h.station.ziel for h in ablauf.halte(tour) if h.station.aktiv],
+                          e.start_ziel)  # fmt: skip
+    Strecke.objects.create(kennung=strecke.kennung(folge), meter=38400, sekunden=4380)
     seite = oeffnen(angemeldet, admin, reverse("touren:touren"))
     seite.route("https://www.google.com/**", lambda r: r.fulfill(
         status=200, content_type="text/html",
@@ -1300,6 +1305,7 @@ def test_hilfe_bild_touren_karte(angemeldet, admin, muster):
         Marke(seite.locator("#tour-halte"), art="rahmen", nummer=1),
         Marke(seite.locator(".tour-karte"), art="rahmen", nummer=2),
         Marke(seite.locator("#tour-karte p").last, art="rahmen", nummer=3),
+        Marke(seite.locator("#tour-strecke"), art="rahmen", nummer=4),
         rand=8,
     )
     seite.evaluate("window.localStorage.removeItem('bintafeln-tourkarte')")

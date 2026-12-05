@@ -1,0 +1,5 @@
+{# Länge und Fahrzeit der Route (ADR 0245) – gemerkt oder eben bei Google berechnet #}
+{% if ergebnis %}<p class="tour-strecke" id="tour-strecke">Strecke: <strong>{{ ergebnis.km }} km</strong> · Fahrzeit ohne Halte etwa {{ ergebnis.fahrzeit }}</p>
+{% elif fehler %}<p class="tour-strecke leise" id="tour-strecke">Die Strecke ließ sich nicht berechnen: {{ fehler }}
+  <button type="button" class="knopf knopf-zweitrangig knopf-klein" hx-get="{{ nochmal }}" hx-target="#tour-strecke" hx-swap="outerHTML">Erneut versuchen</button></p>
+{% endif %}

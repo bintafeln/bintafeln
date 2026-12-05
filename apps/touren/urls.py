@@ -49,6 +49,7 @@ urlpatterns = [
     path("planen/neu/", views_touren.tour_neu, name="tour_neu"),
     path("planen/stationen-suche/", views_touren.stationen_suche, name="stationen_suche"),
     path("planen/karte/", views_touren.karte, name="karte"),
+    path("planen/strecke/", views_touren.strecke_rechnen, name="strecke"),
     path("planen/importieren/", views_touren.touren_importieren, name="touren_importieren"),
     path("planen/<int:pk>/", views_touren.tour, name="tour"),
     path("planen/<int:pk>/loeschen/", views_touren.tour_loeschen, name="tour_loeschen"),
