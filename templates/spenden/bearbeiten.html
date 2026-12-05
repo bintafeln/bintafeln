@@ -52,7 +52,7 @@
       <form class="nur-lesen" onsubmit="return false">
         <fieldset disabled class="ohne-rahmen">{% include "spenden/_spende_felder.html" %}</fieldset>
       </form>
-      <form method="post" action="{% url 'spenden:anmerkung' s.pk %}" id="anmerkung" class="spende-anmerkung">
+      <form method="post" action="{% url 'spenden:anmerkung' s.pk %}" id="anmerkung" class="spende-anmerkung" data-autosave>
         {% csrf_token %}
         <div class="feld"><label for="spende-anmerkung">Anmerkung <span class="feld-tipp" title="Interne Notiz zu dieser Spende. Steht auf keiner Bestätigung." aria-hidden="true">?</span></label>
           <textarea name="anmerkung" id="spende-anmerkung" rows="3" maxlength="2000">{{ s.anmerkung }}</textarea></div>

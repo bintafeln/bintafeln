@@ -5,12 +5,12 @@
   <p><a class="zurueck-knopf" href="{% url 'core:anleitung' %}#notizen">← Betriebsanleitung und Übergabe</a></p>
   <h1>{% if notiz.pk %}Übergabe-Notiz ändern{% else %}Neue Übergabe-Notiz{% endif %}</h1>
   <p class="meldung warnung"><strong>Keine Passwörter, PINs oder Schlüssel eintragen.</strong> Schreiben Sie nur, wo sie liegen und wer sie hat – zum Beispiel „Sicherungsschlüssel: ausgedruckt im Tresor des Büros, zweites Exemplar bei der Kassenwartin“.</p>
-  <form method="post">
+  <form method="post"{% if notiz.pk %} data-autosave{% endif %}>
     {% csrf_token %}
     {% include "includes/formular.html" %}
     <div class="aktionsleiste">
       <button type="submit" class="knopf">{% if notiz.pk %}Speichern{% else %}Anlegen{% endif %}</button>
-      <a class="knopf knopf-abbrechen" href="{% url 'core:anleitung' %}#notizen">Abbrechen</a>
+      <a class="knopf knopf-abbrechen" href="{% url 'core:anleitung' %}#notizen">{% if notiz.pk %}Zurück{% else %}Abbrechen{% endif %}</a>
     </div>
   </form>
   {% if notiz.pk %}

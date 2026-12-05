@@ -17,7 +17,7 @@
 <section class="karte breit">
   <nav class="aktionsleiste" aria-label="Ausgabetag">{% for t in tage %}<a class="knopf{% if t != tag %} knopf-zweitrangig{% endif %}" href="?tag={{ t }}">{{ t }}</a>{% endfor %}</nav>
   <h2>{{ tagname }}</h2>
-  <form method="post" class="abseits">
+  <form method="post" class="abseits" data-autosave>
     {% csrf_token %}
     <input type="hidden" name="aktion" value="tag">
     {% with form=tag_form %}{% include "includes/formular.html" %}{% endwith %}

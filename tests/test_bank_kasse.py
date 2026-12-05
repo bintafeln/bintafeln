@@ -299,3 +299,18 @@ def test_nur_mit_recht(client, benutzer_mit_rolle, anmelden, recht_geben, barkas
     recht_geben(rollen.BUERO, "bank.kasse")
     for seite in seiten:
         assert client.get(seite).status_code == 200, seite
+
+
+def test_buchung_aendern_speichert_sofort(admin_client, barkasse):
+    """ADR 0145: Eine vorhandene Buchung ändert sich ohne Knopf; die Seite bleibt stehen."""
+    u = kasse.buchen(barkasse, GESTERN, Decimal("-10"), "Baumarkt", "Schrauben", "Test")
+    url = reverse("bank:kasse_buchung_aendern", args=[u.pk])
+    seite = admin_client.get(url).content.decode()
+    assert "data-autosave>" in seite and "data-autosave-spaet" in seite
+    assert "Zurück zu den Buchungen" in seite and 'id="beleg-liste"' in seite
+    antwort = admin_client.post(url, _buchung(richtung="aus", betrag="11", name="Baumarkt"))
+    assert antwort.url == url
+    neu = admin_client.get(reverse("bank:kasse_buchung", args=[barkasse.pk])).content.decode()
+    assert "data-autosave>" not in neu and "Eintragen" in neu
+    stand = admin_client.get(reverse("bank:konto_stand", args=[barkasse.pk])).content.decode()
+    assert '<form method="post" data-autosave>' in stand and 'id="kassensturz-stand"' in stand

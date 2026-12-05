@@ -88,7 +88,7 @@
       return summe < 40000;
     }
 
-    function speichern(feld) {
+    function speichern(feld, auftrag) {
       var daten = new FormData(formular);
       if (knopf && knopf.name) daten.append(knopf.name, knopf.value);
       var mitDatei = Array.prototype.some.call(formular.querySelectorAll('input[type="file"]'),
@@ -128,7 +128,7 @@
               if (ersatz) alt.innerHTML = ersatz.innerHTML;
             });
             if (feld.type === "file") feld.value = "";  // nicht beim nächsten Mal erneut hochladen
-            return zeilenAbgleichen(feld);
+            return zeilenAbgleichen(feld, auftrag);
           }
         });
       }).catch(function () {
@@ -141,7 +141,7 @@
     // nächste Speichern die Zeile noch einmal an. Deshalb die Seite frisch holen: Kennungen und
     // Zähler immer übernehmen, fehlende Zeilen anhängen; die ganze Tabelle nur ersetzen, wenn
     // niemand darin tippt oder eine Zeile entfernt wurde (dann verschieben sich die Nummern).
-    function zeilenAbgleichen(feld) {
+    function zeilenAbgleichen(feld, auftrag) {
       var tabellen = formular.querySelectorAll("[data-autosave-zeilen][id]");
       if (!tabellen.length) return null;
       return fetch(window.location.href, { credentials: "same-origin" }).then(function (antwort) {
@@ -150,20 +150,29 @@
         if (!html) return;
         var neu = new DOMParser().parseFromString(html, "text/html");
         var entfernt = feld.type === "checkbox" && /-DELETE$/.test(feld.name || "");
+        // Wartet schon das nächste Speichern (z. B. gleich noch einmal verschoben), die Zeilen
+        // nicht überschreiben – sonst ginge diese neue Änderung verloren
+        var spaeter = auftrag !== auftraege;
         neu.querySelectorAll('input[type="hidden"][name]').forEach(function (h) {
           if (!/-(TOTAL_FORMS|INITIAL_FORMS|id)$/.test(h.name)) return;
           var alt = formular.querySelector('input[type="hidden"][name="' + h.name + '"]');
-          if (alt) alt.value = h.value;
+          // Kennungen nur für neu angelegte Zeilen: Wurde inzwischen verschoben, passen die
+          // Nummern der Zeilen nicht mehr zu denen der Seite vom Server
+          if (alt && (!/-id$/.test(h.name) || !alt.value)) alt.value = h.value;
         });
         tabellen.forEach(function (alt) {
           var ersatz = neu.getElementById(alt.id);
           if (!ersatz) return;
-          if (entfernt || !alt.contains(document.activeElement)) {
+          if (spaeter) {
+            // nur fehlende Zeilen anhängen
+          } else if (entfernt || !alt.contains(document.activeElement) ||
+              !tippfeld(document.activeElement)) {
+            // auch nach ↑/↓ (Fokus auf dem Knopf): Zeilen stehen dann in neuer Reihenfolge
             alt.innerHTML = ersatz.innerHTML;
             return;
           }
           // Zeilen, in denen gerade niemand tippt, zeigen den gespeicherten Stand
-          for (var z = 0; z < alt.children.length && z < ersatz.children.length; z++) {
+          for (var z = 0; !spaeter && z < alt.children.length && z < ersatz.children.length; z++) {
             if (!alt.children[z].contains(document.activeElement)) {
               alt.children[z].innerHTML = ersatz.children[z].innerHTML;
             }
@@ -172,14 +181,19 @@
             alt.appendChild(document.importNode(ersatz.children[i], true));
           }
         });
+        // z. B. reihenfolge.js setzt Griff und Pfeile in die neuen Zeilen
+        tabellen.forEach(function (alt) {
+          alt.dispatchEvent(new CustomEvent("autosave:zeilen", { bubbles: true }));
+        });
       }).catch(function () { /* beim nächsten Speichern wieder */ });
     }
 
-    var zeit = null, offen = null;
+    var zeit = null, offen = null, auftraege = 0;
     function einreihen(feld) {
       clearTimeout(zeit);
       offen = null;
-      kette = kette.then(function () { return speichern(feld); });
+      var auftrag = ++auftraege;
+      kette = kette.then(function () { return speichern(feld, auftrag); });
     }
     function tippfeld(feld) {
       return feld.tagName === "TEXTAREA" ||

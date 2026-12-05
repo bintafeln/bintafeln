@@ -36,12 +36,15 @@ def test_buchung_aendern(angemeldet, admin):
     # Belege stehen rechts neben den Feldern
     felder, belege = _kaesten(seite)
     assert belege["x"] > felder["x"] + felder["width"] - 1
-    # Einnahme anklicken, Betrag ändern, speichern
+    # Einnahme anklicken, Betrag ändern – gespeichert wird sofort, der Betrag beim Verlassen
+    expect(seite.get_by_role("button", name="Speichern")).to_be_hidden()
     seite.locator(".art-knopf", has_text="Einnahme").click()
     expect(seite.get_by_label("Einnahme")).to_be_checked()
     seite.get_by_label("Betrag in Euro").fill("12,50")
-    seite.get_by_role("button", name="Speichern").click()
-    expect(seite.locator(".meldungen")).to_contain_text("Buchung geändert.")
+    seite.get_by_label("Betrag in Euro").press("Tab")
+    expect(seite.locator(".autosave-ok").first).to_be_visible()
+    seite.wait_for_function("() => !document.querySelector('.autosave-meldung.fehler')")
+    seite.wait_for_timeout(500)
     u.refresh_from_db()
     assert u.betrag == Decimal("12.50")
     # am Handy untereinander

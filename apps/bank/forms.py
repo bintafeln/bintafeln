@@ -284,6 +284,8 @@ class BuchungForm(forms.Form):
             kwargs["initial"] = {"datum": timezone.localdate(), "richtung": "aus",
                                  "kategorie": vorgabe}  # fmt: skip
         super().__init__(*args, **kwargs)
+        # halb getippt wäre ein falscher Betrag (sofortiges Speichern erst beim Verlassen)
+        self.fields["betrag"].widget.attrs["data-autosave-spaet"] = ""
         if namen_adresse:
             # ab drei Buchstaben Namen aus dem Adressbuch anbieten; frei tippen bleibt möglich
             self.fields["name"].widget.attrs.update({

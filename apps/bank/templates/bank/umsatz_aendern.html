@@ -17,7 +17,7 @@
   <p class="hinweis">Datum, Betrag und Text kommen von der Bank und lassen sich nicht ändern.</p>
   {% if kategorie_waehlbar %}
   <h2 id="kategorie">Kategorie</h2>
-  <form method="post" action="{% url 'bank:kategorie_setzen' u.pk %}" class="aktionsleiste">
+  <form method="post" action="{% url 'bank:kategorie_setzen' u.pk %}" class="aktionsleiste" data-autosave>
     {% csrf_token %}
     <input type="hidden" name="zurueck" value="{{ zurueck }}">
     <select name="kategorie" id="u-kategorie" aria-label="Kategorie">

@@ -607,7 +607,8 @@ def kasse_buchung_aendern(request, pk):
     if (request.method == "POST" and form.is_valid()
             and _buchung_speichern(request, form, eintrag.konto, eintrag)):  # fmt: skip
         messages.success(request, "Buchung geändert.")
-        return redirect(_zur_kasse(eintrag.konto))
+        # auf der Seite bleiben: sie speichert sofort (ADR 0145)
+        return redirect("bank:kasse_buchung_aendern", pk=eintrag.pk)
     return render(request, "bank/kasse_buchung.html", {
         "konto": eintrag.konto, "form": form, "umsatz": eintrag, "belege": eintrag.belege.all(),
         "doch_offen": _doch_offen(eintrag), "zurueck": _zur_kasse(eintrag.konto),

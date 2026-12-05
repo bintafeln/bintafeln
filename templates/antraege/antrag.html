@@ -63,7 +63,7 @@
     {% if "antraege.bearbeiten" in rechte %}
     <details class="anmerkung-aendern">
       <summary>Ändern</summary>
-      <form method="post" action="{% url 'antraege:anmerkung_bearbeiten' a.pk x.pk %}">
+      <form method="post" action="{% url 'antraege:anmerkung_bearbeiten' a.pk x.pk %}" data-autosave>
         {% csrf_token %}
         <div class="feld"><label for="anm-{{ x.pk }}" class="unsichtbar">Anmerkung ändern</label><textarea name="text" id="anm-{{ x.pk }}" rows="3" required>{{ x.text }}</textarea></div>
         <button type="submit" class="knopf knopf-zweitrangig">Änderung speichern</button>

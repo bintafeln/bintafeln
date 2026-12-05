@@ -17,7 +17,7 @@
   </header>
   {% if umsatz %}<p class="hinweis">Eingetragen von {{ umsatz.eingetragen_von|default:"–" }}{% if umsatz.spende_id %}. An dieser Buchung hängt eine Spende: Datum und Betrag bleiben, wie sie sind{% endif %}.</p>{% endif %}
 
-  <form method="post" enctype="multipart/form-data" class="buchung-raster">
+  <form method="post" enctype="multipart/form-data" class="buchung-raster"{% if umsatz %} data-autosave{% endif %}>
     {% csrf_token %}
     {% if form.non_field_errors %}
     <div class="fehler buchung-breit" role="alert">{% for fehler in form.non_field_errors %}<p>{{ fehler }}</p>{% endfor %}</div>
@@ -52,14 +52,15 @@
       </fieldset>
 
       <div class="aktionsleiste">
-        <button type="submit" class="knopf">{% if umsatz %}Speichern{% else %}Eintragen{% endif %}</button>
+        <button type="submit" class="knopf"{% if umsatz %} data-autosave-knopf{% endif %}>{% if umsatz %}Speichern{% else %}Eintragen{% endif %}</button>
         {% if not umsatz %}<button type="submit" name="weitere" value="1" class="knopf knopf-zweitrangig">Eintragen und weitere Buchung</button>{% endif %}
-        <a class="knopf knopf-zweitrangig" href="{% url 'bank:umsaetze' %}?stand=alle&amp;konto={{ konto.pk }}">Abbrechen</a>
+        <a class="knopf knopf-zweitrangig" href="{% url 'bank:umsaetze' %}?stand=alle&amp;konto={{ konto.pk }}">{% if umsatz %}Zurück zu den Buchungen{% else %}Abbrechen{% endif %}</a>
       </div>
     </div>
 
     <aside class="buchung-block buchung-belege" id="belege">
       <h2>Belege</h2>
+      <div id="beleg-liste" data-autosave-aktualisieren>
       {% if belege %}
       <ul class="beleg-liste">{% for b in belege %}
         <li>
@@ -69,15 +70,16 @@
         </li>
       {% endfor %}</ul>
       {% elif umsatz %}<p class="leise">Noch kein Beleg.</p>{% endif %}
+      </div>
       <div class="feld{% if form.beleg.errors %} hat-fehler{% endif %}">
         <label for="{{ form.beleg.id_for_label }}">{% if belege %}Weiteren Beleg hinzufügen{% else %}Beleg hinzufügen{% endif %}</label>
         {{ form.beleg }}
-        <small class="hilfe" id="{{ form.beleg.auto_id }}_helptext">{{ form.beleg.help_text }} Wird mit „{% if umsatz %}Speichern{% else %}Eintragen{% endif %}“ abgelegt.</small>
+        <small class="hilfe" id="{{ form.beleg.auto_id }}_helptext">{{ form.beleg.help_text }} {% if umsatz %}Wird gleich abgelegt.{% else %}Wird mit „Eintragen“ abgelegt.{% endif %}</small>
         {% for fehler in form.beleg.errors %}<small class="fehler">{{ fehler }}</small>{% endfor %}
       </div>
     </aside>
   </form>
-  {% for b in belege %}<form id="beleg-weg-{{ b.pk }}" method="post" action="{% url 'bank:beleg_weg' b.pk %}" hidden>{% csrf_token %}</form>{% endfor %}
+  <div id="beleg-weg-formulare" data-autosave-aktualisieren>{% for b in belege %}<form id="beleg-weg-{{ b.pk }}" method="post" action="{% url 'bank:beleg_weg' b.pk %}" hidden>{% csrf_token %}</form>{% endfor %}</div>
 
   {% if doch_offen or loeschbar %}
   <div class="buchung-weiteres">

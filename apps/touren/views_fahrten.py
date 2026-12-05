@@ -211,18 +211,21 @@ def liste(request):
 @buch
 def bearbeiten(request, pk):
     fahrt = get_object_or_404(Fahrt.objects.select_related("fahrzeug"), pk=pk)
+    fehler = ""
     if request.method == "POST":
         try:
             p = request.POST
             fahrten.berichtigen(fahrt, request.user, p.get("km_start"), p.get("km_ende"),
                                 p.get("fahrzeug"))  # fmt: skip
         except fahrten.FahrtFehler as grund:
-            messages.error(request, str(grund))
+            # im Formular, damit das sofortige Speichern den Fehler am Feld zeigt
+            fehler = str(grund)
+            fahrt.refresh_from_db()
         else:
             messages.success(request, "Fahrt berichtigt.")
-            return redirect("touren:fahrten")
+            return redirect("touren:fahrt", pk=fahrt.pk)
     return render(request, "touren/fahrt.html", {
-        "fahrt": fahrt,
+        "fahrt": fahrt, "fehler": fehler,
         "fahrzeuge": Fahrzeug.objects.filter(Q(aktiv=True) | Q(pk=fahrt.fahrzeug_id)),
     })  # fmt: skip
 

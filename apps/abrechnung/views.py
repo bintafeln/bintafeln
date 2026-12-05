@@ -175,13 +175,16 @@ def posten_bearbeiten(request, pk):
         try:
             ablauf.posten_aendern(posten, daten, form.quittung, request.user)
         except (ablauf.AbrechnungFehler, privatdateien.DateiFehler) as fehler:
-            messages.error(request, str(fehler))
             posten.refresh_from_db()
             if not posten.abrechnung.offen:
+                messages.error(request, str(fehler))
                 return _zur_abrechnung(abr)
+            # am Formular, damit das sofortige Speichern den Fehler zeigt
+            form.add_error(None, str(fehler))
         else:
             messages.success(request, "Ausgabe geändert.")
-            return _zur_abrechnung(abr)
+            # auf der Seite bleiben: sie speichert sofort (ADR 0145)
+            return redirect("abrechnung:posten_bearbeiten", pk=posten.pk)
     return render(request, "abrechnung/posten.html", {
         "form": form, "posten": posten, "abr": abr, "stelle": abr.stelle,
         "kurz": ablauf.zeitraum_kurz(abr),

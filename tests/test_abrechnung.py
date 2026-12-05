@@ -468,3 +468,19 @@ def test_eingereichte_sind_auffindbar(mitte_client, admin_client, admin, stellen
     ablauf.bestaetigen(abr, admin)
     assert not admin_client.get(url, {"status": "eingereicht"}).context["zeilen"]
     assert f"bestätigt am {heute}" in admin_client.get(url, {"monat": "0926"}).content.decode()
+
+
+def test_ausgabe_bearbeiten_speichert_sofort(mitte_client, stellen):
+    """ADR 0145: Ausgabe ohne Knopf ändern; die Seite bleibt stehen, Fehler stehen am Formular."""
+    mitte, _ = stellen
+    posten(mitte_client, mitte)
+    p = Posten.objects.get()
+    url = reverse("abrechnung:posten_bearbeiten", args=[p.pk])
+    maske = mitte_client.get(url).content.decode()
+    assert "data-autosave>" in maske and "Zurück</a>" in maske
+    antwort = mitte_client.post(url, {"datum": "11.09.2026", "betrag": "13,00", "art": "Müll"})
+    assert antwort.url == url
+    falsch = SimpleUploadedFile("q.txt", b"keine Quittung", content_type="text/plain")
+    antwort = mitte_client.post(url, {"datum": "11.09.2026", "betrag": "13,00", "art": "Müll",
+                                      "datei": falsch})  # fmt: skip
+    assert antwort.status_code == 200 and 'class="fehler"' in antwort.content.decode()
