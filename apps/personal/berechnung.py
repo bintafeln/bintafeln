@@ -67,6 +67,19 @@ def vertrag_am(vertraege, datum):
     return next((v for v in vertraege if v.gilt_am(datum)), None)
 
 
+def ehemalig(person, vertraege, heute) -> bool:
+    """Nicht mehr beschäftigt: das Konto ist gesperrt, oder alle Arbeitsverträge sind vor heute
+    zu Ende (keiner läuft noch oder beginnt erst). Wer nie einen Vertrag hatte, ist nicht ehemalig.
+    Solche Personen stehen unter „Verträge & Zeiten“ im Archiv."""
+    if not person.is_active:
+        return True
+    return bool(vertraege) and all(v.ende and v.ende < heute for v in vertraege)
+
+
+def letztes_ende(vertraege):
+    return max((v.ende for v in vertraege if v.ende), default=None)
+
+
 def _monatsende(jahr, monat) -> dt.date:
     return dt.date(jahr, monat, calendar.monthrange(jahr, monat)[1])
 

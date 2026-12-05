@@ -248,8 +248,36 @@ def test_liste(admin_client, kim, benutzer_mit_rolle):
     vertrag(kim, dt.date(2026, 1, 1), taetigkeit="Lager")
     inhalt = admin_client.get(LISTE).content.decode()
     assert "Kim Probe" in inhalt and "Lager" in inhalt and "unbefristet" in inhalt
-    assert "kein gültiger Vertrag" in inhalt  # alex
     assert "chefin" not in inhalt.split("<main", 1)[1]  # oben steht nur der eigene Name
+    # alex ist nicht mehr beschäftigt (Vertrag zu Ende): im Archiv „Ehemalige Angestellte“
+    assert "alex" not in inhalt.split("<main", 1)[1] and "Ehemalige Angestellte (1)" in inhalt
+    archiv = admin_client.get(LISTE, {"ehemalige": "1"}).content.decode()
+    assert "alex" in archiv and "31.12.2020" in archiv and "Kim Probe" not in archiv
+
+
+def test_ehemalige_angestellte(admin_client, kim, benutzer_mit_rolle):
+    """Ehemalig: gesperrt oder alle Verträge zu Ende. Ein Vertrag, der erst beginnt, oder ein
+    neuer nach dem alten holt die Person zurück; nie einen Vertrag gehabt heißt nicht ehemalig."""
+    heute = timezone.localdate()
+    gestern, morgen = heute - dt.timedelta(days=1), heute + dt.timedelta(days=1)
+    assert not berechnung.ehemalig(kim, [], heute)
+    alt = vertrag(kim, dt.date(2020, 1, 1), gestern)
+    assert berechnung.ehemalig(kim, [alt], heute)
+    bis_heute = Arbeitsvertrag(benutzer=kim, beginn=dt.date(2020, 1, 1), ende=heute)
+    assert not berechnung.ehemalig(kim, [bis_heute], heute)
+    neu = vertrag(kim, morgen)
+    assert not berechnung.ehemalig(kim, [alt, neu], heute)
+    assert berechnung.letztes_ende([alt, neu]) == gestern
+    neu.delete()
+    gesperrt = benutzer_mit_rolle("gesperrt", rollen.AUSGABESTELLE)
+    gesperrt.beschaeftigung, gesperrt.is_active = "fest", False
+    gesperrt.save()
+    assert berechnung.ehemalig(gesperrt, [], heute)
+    archiv = admin_client.get(LISTE, {"ehemalige": "1"})
+    namen = {z["p"].username for z in archiv.context["zeilen"]}
+    assert namen == {"kim", "gesperrt"} and archiv.context["archiv"]
+    assert "Beschäftigt bis" in archiv.content.decode()
+    assert not admin_client.get(LISTE).context["zeilen"]
 
 
 def test_person_mit_jahr(admin_client, kim):

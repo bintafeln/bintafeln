@@ -49,19 +49,32 @@ def liste(request):
         .prefetch_related("vertraege", "abwesenheiten", "urlaubsjahre", "stunden")
         .order_by("-is_active", "last_name", "first_name", "username")
     )
+    # Ehemalige (gesperrt oder alle Verträge zu Ende) stehen im Archiv: ?ehemalige=1
+    archiv = request.GET.get("ehemalige") == "1"
+    aktuelle, ehemalige = [], []
+    for p in personen:
+        vertraege = list(p.vertraege.all())
+        (ehemalige if berechnung.ehemalig(p, vertraege, heute) else aktuelle).append((p, vertraege))
     zeilen = [
         {
             "p": p,
-            "vertrag": berechnung.vertrag_am(list(p.vertraege.all()), heute),
+            "vertrag": berechnung.vertrag_am(vertraege, heute),
+            "bis": berechnung.letztes_ende(vertraege),
             "urlaub": berechnung.urlaub(p, heute.year, heute),
             "konto": berechnung.stundenkonto(p, heute.year, heute),
         }
-        for p in personen
+        for p, vertraege in (ehemalige if archiv else aktuelle)
     ]
     return render(
         request,
         "personal/liste.html",
-        {"zeilen": zeilen, "jahr": heute.year, "vergessen": arbeitszeit.vergessen()},
+        {
+            "zeilen": zeilen,
+            "jahr": heute.year,
+            "archiv": archiv,
+            "anzahl_ehemalige": len(ehemalige),
+            "vergessen": [] if archiv else arbeitszeit.vergessen(),
+        },
     )
 
 
