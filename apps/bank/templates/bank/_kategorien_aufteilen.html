@@ -1,5 +1,4 @@
-{# Formular „Auf Kategorien aufteilen“ (ADR 0247) – auf den Seiten „ändern“ und als eigene Seite.
-   Braucht u und a (zeilen, kategorien, auto, vorhanden, zurueck); Skript aufteilen_rechner.js. #}
+{# „Auf Kategorien aufteilen“ (ADR 0247) – braucht u und a; Skript aufteilen_rechner.js #}
 <form method="post" action="{% url 'bank:kategorien_aufteilen' u.pk %}" id="kategorien-form" data-aufteilen data-gesamt="{{ u.betrag|stringformat:'.2f' }}">
   {% csrf_token %}
   <input type="hidden" name="zurueck" value="{{ a.zurueck }}">
