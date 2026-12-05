@@ -109,6 +109,7 @@ def fristen():
         meldungen,
         nachrichten,
         start,
+        strecke,
         zusatz,
     )
 
@@ -120,6 +121,7 @@ def fristen():
     lieferscheine.fristen_anwenden()
     start.fristen_anwenden()
     nachrichten.fristen_anwenden()
+    strecke.fristen_anwenden()
     ausgabestellen.abgleichen()  # Ausgabestellen als Stationen aktuell halten (ADR 0171)
 
 
@@ -260,4 +262,5 @@ MODUL = Modul(
     eintrag_seite=eintrag_seite,
     auskunft_mitarbeiter=auskunft_mitarbeiter,
     sicherung_bereich="mitarbeitende",
+    sicherung_ausgenommen=("touren.strecke",),  # gemerkte Entfernungen, ADR 0245
 )  # fmt: skip

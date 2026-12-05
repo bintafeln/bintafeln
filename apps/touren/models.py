@@ -705,6 +705,7 @@ class TourenEinstellungen(models.Model):
         help_text="Dann rechnet die Route nur von Station zu Station.",
     )  # fmt: skip
     karten_schluessel_verschluesselt = models.TextField(blank=True, editable=False)
+    strecken_schluessel_verschluesselt = models.TextField(blank=True, editable=False)
     kategorie_maerkte = models.CharField(
         "Adresskategorie für Märkte, Bäckereien und Lieferanten", max_length=80, blank=True,
         default="Märkte und Lieferanten",
@@ -762,6 +763,15 @@ class TourenEinstellungen(models.Model):
         if not self.karten_schluessel_verschluesselt:
             return ""
         return geheimnis.entschluesseln(self.karten_schluessel_verschluesselt) or ""
+
+    @property
+    def strecken_schluessel(self) -> str:
+        """Schlüssel für die Entfernung (Routes API, ADR 0245) – sonst der für die Karte."""
+        from apps.core import geheimnis
+
+        if self.strecken_schluessel_verschluesselt:
+            return geheimnis.entschluesseln(self.strecken_schluessel_verschluesselt) or ""
+        return self.karten_schluessel
 
     @property
     def eco_link(self) -> str:
@@ -877,7 +887,30 @@ class Position(models.Model):
 auditlog.register(Tour, m2m_fields={"personen"})
 auditlog.register(SchliessTour, exclude_fields=["gemeldet_am", "erinnert_bis"])
 auditlog.register(Halt)
-auditlog.register(TourenEinstellungen, exclude_fields=["karten_schluessel_verschluesselt"])
+
+
+class Strecke(models.Model):
+    """Gemerkte Länge und Fahrzeit einer Adressfolge (ADR 0245) – damit Google nur einmal
+    rechnet. Vorübergehend: lange nicht gebrauchte vergisst ``strecke.fristen_anwenden()``."""
+
+    kennung = models.CharField(max_length=64, unique=True)  # Prüfwert der Adressfolge
+    meter = models.PositiveIntegerField()
+    sekunden = models.PositiveIntegerField()
+    berechnet_am = models.DateTimeField(auto_now_add=True)
+    benutzt_am = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "Strecke"
+        verbose_name_plural = "Strecken"
+
+    def __str__(self):
+        return f"{self.meter / 1000:.1f} km"
+
+
+auditlog.register(
+    TourenEinstellungen,
+    exclude_fields=["karten_schluessel_verschluesselt", "strecken_schluessel_verschluesselt"],
+)
 auditlog.register(Warengruppe)
 auditlog.register(Lieferschein)
 auditlog.register(Fahrzeug)

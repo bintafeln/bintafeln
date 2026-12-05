@@ -280,9 +280,14 @@
     an Google. Deshalb lädt sie erst nach dem Klick; danach merkt sich das Gerät die Wahl.</li>
   <li><strong>„⛶ Groß zeigen“</strong> legt die Karte über die ganze Seite; „✕ Schließen“ oder die Taste Esc
     bringt sie zurück. Die eingebettete Karte ist bei Google kostenlos, auch in groß.</li>
+  <li><strong>Strecke:</strong> Mit Google-Schlüssel steht unter „Start und Ziel“, wie lang die Tour ist (km) und wie
+    lange man ohne Halte etwa fährt – von der Zentrale über alle Stationen zurück zur Zentrale. Google rechnet das nur
+    einmal; bintafeln merkt sich das Ergebnis. Neu gerechnet wird erst, wenn sich etwas an der Route ändert: eine
+    Station dazu oder weg, eine andere Reihenfolge, eine geänderte Anschrift oder eine andere Zentrale. Klappt die
+    Berechnung nicht, steht dort der Grund und „Erneut versuchen“.</li>
   <li>Die Fahrer sehen diese Vorschau nicht. Ihre Route am Handy endet aber ebenfalls an der Zentrale.</li>
 </ul>
-{% hilfe_bild "touren-karte" "① Stationen in Fahrtreihenfolge, ② die Route von der Zentrale und zurück, ③ Karte in der Seite zeigen oder in einem eigenen Fenster öffnen." %}
+{% hilfe_bild "touren-karte" "① Stationen in Fahrtreihenfolge, ② die Route von der Zentrale und zurück, ③ Karte in der Seite zeigen oder in einem eigenen Fenster öffnen, ④ Länge der Strecke und Fahrzeit." %}
 <h3>Stationsfolgen importieren</h3>
 <p>„Importieren“ auf der Seite „Touren planen“ oder „Daten importieren → Stationsfolgen der Touren“. Die Datei
   <code>tourstationen.csv</code> hat je Zeile eine Station auf einer Tour:</p>
@@ -373,6 +378,13 @@
     Schlüssel am besten auf die Adresse Ihrer bintafeln-Installation („HTTP-Verweis-URLs“) und auf die Maps Embed API
     beschränken. Die Maps Embed API ist bei Google kostenlos. Den Schlüssel hier eintragen; er wird verschlüsselt
     gespeichert und nicht wieder angezeigt.</li>
+  <li><strong>Entfernung (km):</strong> Die Länge der Strecke fragt bintafeln selbst bei Google ab, über die
+    <em>Routes API</em>. Diese im selben Google-Projekt zusätzlich einschalten. Ist der Schlüssel für die Karte auf die
+    Adresse der Webseite beschränkt, nimmt Google ihn für diese Abfrage nicht an: dann einen zweiten Schlüssel nur für
+    die Routes API erstellen (beschränkt auf die IP-Adresse Ihres Servers) und unter „Eigener Google-Schlüssel für die
+    Entfernung“ eintragen. Jede Route wird nur einmal berechnet; die Routes API hat bei Google ein monatliches
+    Freikontingent, das dafür bei Weitem reicht. Gemerkte Strecken, die ein halbes Jahr niemand gebraucht hat, vergisst
+    bintafeln.</li>
   <li><strong>ECO-Plattform:</strong> Arbeitet Ihre Tafel (auch) mit der ECO-Plattform, haken Sie das an. Dann steht
     im Menü unter „Touren“ der Eintrag „ECO-Plattform ↗“; er öffnet sie in einem neuen Fenster. Touren, Stationen und Lieferscheine in bintafeln bleiben
     nutzbar.</li>
