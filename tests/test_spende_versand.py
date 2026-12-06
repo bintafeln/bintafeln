@@ -254,3 +254,17 @@ def test_serien_dankesbriefe_nehmen_dieselbe_vorlage(vorlage):
 
     Vorlage.objects.create(name="Anderer Brief", betreff="x", text="y")
     assert DankForm(jahre=[JAHR]).fields["vorlage"].initial == vorlage
+
+
+def test_dankesbrief_in_der_vorschau_waehlen(admin_client, einstellungen, mailserver, vorlage,
+                                             spende):  # fmt: skip
+    andere = Vorlage.objects.create(name="Kurzer Dank", betreff="Kurz danke", text="{anrede}")
+    url = reverse("spenden:versand_vorschau", args=[spende.pk])
+    seite = admin_client.get(url, {"weg": "email", "vorlage": ""}).content.decode()
+    wahl = seite.split('class="versand-vorlage-wahl"')[1].split("</form>")[0]
+    assert "data-sofort" in wahl and 'name="weg" value="email"' in wahl
+    assert f'<option value="{vorlage.pk}" selected>Dank für Spende (Vorgabe)' in wahl
+    assert f'<option value="{andere.pk}">Kurzer Dank' in wahl and 'value="0"' in wahl
+    seite = admin_client.get(url, {"weg": "email", "vorlage": andere.pk}).content.decode()
+    assert "Kurz danke" in seite and f'<option value="{andere.pk}" selected>' in seite
+    assert f'name="vorlage" value="{andere.pk}"' in seite  # Senden nimmt den gewählten Brief

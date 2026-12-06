@@ -11,6 +11,17 @@
     {% else %}Die Bestätigung bekommt beim Verschicken die Nummer <strong>{{ inhalt.nummer }}</strong>{% if unterschrift %} und Ihre hinterlegte Unterschrift{% endif %}. Bis dahin ist nichts ausgestellt.{% endif %}
     Ein Klick auf ein Bild vergrößert es.</p>
 
+  <form method="get" action="{% url 'spenden:versand_vorschau' s.pk %}" class="versand-vorlage-wahl" data-sofort>
+    <input type="hidden" name="weg" value="{{ weg }}">
+    <label for="versand-vorlage">Dankesbrief</label>
+    <select name="vorlage" id="versand-vorlage">
+      {% for v in vorlagen %}<option value="{{ v.pk }}"{% if vorlage_wert == v.pk|stringformat:"s" %} selected{% endif %}>{{ v.name }}{% if standard and v.pk == standard.pk %} (Vorgabe){% endif %}</option>{% endfor %}
+      <option value="0"{% if vorlage_wert == "0" %} selected{% endif %}>Ohne Dankesbrief – nur die Bestätigung</option>
+    </select>
+    <button type="submit" class="knopf knopf-zweitrangig">Anderen Brief zeigen</button>
+    <small class="hilfe">Ein anderer Brief ersetzt einen hier geänderten Text der E-Mail.</small>
+  </form>
+
   <form method="post" action="{% url 'spenden:versand_vorschau' s.pk %}" id="versand-form">
     {% csrf_token %}
     <input type="hidden" name="weg" value="{{ weg }}">

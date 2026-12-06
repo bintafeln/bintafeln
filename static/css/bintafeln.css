@@ -3307,6 +3307,11 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
 .versand-gross:focus-visible + img { outline: 3px solid var(--akzent); outline-offset: 2px; }
 .versand-bild:has(.versand-gross:checked) { position: fixed; inset: 0; z-index: 80; width: auto; padding: 1rem; overflow: auto; background: rgba(0, 0, 0, .7); cursor: zoom-out; }
 .versand-bild:has(.versand-gross:checked) img { width: min(100%, 60rem); margin: 0 auto; }
+.versand-vorlage-wahl { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 1rem 0; padding: .75rem 1rem;
+  border: 2px solid var(--akzent); border-radius: var(--radius); background: var(--flaeche-2); }
+.versand-vorlage-wahl label { font-weight: 600; }
+.versand-vorlage-wahl select { width: auto; min-width: 16rem; max-width: 100%; }
+.versand-vorlage-wahl .hilfe { flex-basis: 100%; margin: 0; }
 .versand-mail-kopf { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: 0 0 .5rem; }
 .versand-mail-kopf > div { display: contents; }
 .versand-mail-kopf dt { color: var(--leise); }
