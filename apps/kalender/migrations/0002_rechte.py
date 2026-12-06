@@ -24,6 +24,6 @@ def rechte_nehmen(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("kalender", "0001_initial"), ("konten", "0055_gehen_ohne_eingabe")]
+    dependencies = [("kalender", "0001_initial"), ("konten", "0019_konto_der_ausgabestelle")]
 
     operations = [migrations.RunPython(rechte_geben, rechte_nehmen)]
