@@ -77,8 +77,8 @@ def anleitung(request):
 MODUL = Modul(
     kennung="kalender",
     titel="Kalender",
-    beschreibung="Gemeinsame Kalender für Vorstand und Gruppen, auch mit GMX, Nextcloud und anderen "
-    "CalDAV-Kalendern; Schließzeiten und Termine der Warteliste; Export und Abo fürs Handy",
+    beschreibung="Gemeinsame Kalender für Vorstand und Gruppen, auch mit GMX, Nextcloud und "
+    "anderen CalDAV-Kalendern; Schließzeiten und Termine der Warteliste; Export und Abo fürs Handy",
     app_label="kalender",
     pfade=("/kalender/",),
     rechte=(
