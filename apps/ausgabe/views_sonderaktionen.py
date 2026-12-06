@@ -9,9 +9,11 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from apps.ausgabe import sonderaktionen
 from apps.ausgabe.forms import SonderaktionForm
 from apps.ausgabe.models import Ausgabestelle, Sonderaktion
 from apps.core import listen, listenexport, papierkorb
+from apps.core.pdf import pdf_antwort
 from apps.konten import rollen
 
 buero = rollen.recht_erforderlich("sonderaktionen.verwalten")
@@ -104,6 +106,7 @@ def ansehen(request, pk):
     abfrage.setlist("stelle", gewaehlt)
     abfrage["sort"] = sort
     abfrage["format"] = "csv"
+    stellen_zeilen, stellen_summe = sonderaktionen.nach_stellen(aktion)
     return render(
         request,
         "ausgabe/sonderaktion.html",
@@ -119,8 +122,30 @@ def ansehen(request, pk):
             "gewaehlt_namen": [namen[w] for w in gewaehlt if w in namen],
             "csv_adresse": "?" + abfrage.urlencode(),
             "sort": sort,
+            "stellen_zeilen": stellen_zeilen,
+            "stellen_summe": stellen_summe,
+            "ist_titel": sonderaktionen.ist_titel(aktion),
+            "vorlagen": _vorlagen(),
         },
     )
+
+
+def _vorlagen():
+    from apps.serienbriefe.models import Vorlage
+
+    return Vorlage.objects.order_by("name").only("pk", "name")
+
+
+@buero
+def pdf(request, pk):
+    """Die Übersicht nach Ausgabestellen als PDF zum Ausdrucken."""
+    from apps.serienbriefe.models import Vorlage
+
+    aktion = get_object_or_404(Sonderaktion, pk=pk)
+    wert = request.GET.get("vorlage", "")
+    vorlage = Vorlage.objects.filter(pk=wert).first() if wert.isdigit() else None
+    inhalt = sonderaktionen.uebersicht_pdf(aktion, vorlage=vorlage)
+    return pdf_antwort(inhalt, f"sonderaktion-{aktion.pk}.pdf")
 
 
 def _csv(aktion, teilnahmen):

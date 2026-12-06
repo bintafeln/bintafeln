@@ -197,10 +197,12 @@ def test_hilfe_bild_sonderaktion(angemeldet, admin, muster):
                                  eingetragen_von="Clara Beispiel")  # fmt: skip
     seite.goto(reverse("ausgabe:sonderaktion", args=[aktion.pk]))
     aufnehmen(seite, "sonderaktionen-ergebnis", seite.locator("section.karte").first,
-              Marke(seite.locator("table.kompakt"), "rahmen", 1),
+              Marke(seite.locator(".sonderaktion-uebersicht table.kompakt"), "rahmen", 1),
               Marke(seite.locator("#stelle"), "rahmen", 2),
               Marke(seite.locator("table.tabelle").last, "rahmen", 3),
-              Marke(seite.get_by_role("link", name="CSV-Export"), "rahmen", 4))  # fmt: skip
+              Marke(seite.get_by_role("link", name="CSV-Export"), "rahmen", 4),
+              Marke(seite.locator("table.sonderaktion-stellen"), "rahmen", 5),
+              Marke(seite.locator("form.sonderaktion-pdf"), "rahmen", 6))  # fmt: skip
 
 
 def test_hilfe_bild_sonderaktion_nachtragen(angemeldet, admin, muster):

@@ -43,6 +43,7 @@ urlpatterns = [
     path("sonderaktionen/", views_sonderaktionen.liste, name="sonderaktionen"),
     path("sonderaktionen/neu/", views_sonderaktionen.bearbeiten, name="sonderaktion_neu"),
     path("sonderaktionen/<int:pk>/", views_sonderaktionen.ansehen, name="sonderaktion"),
+    path("sonderaktionen/<int:pk>/pdf/", views_sonderaktionen.pdf, name="sonderaktion_pdf"),
     path(
         "sonderaktionen/<int:pk>/nachtragen/",
         views_sonderaktion_nachtragen.seite,

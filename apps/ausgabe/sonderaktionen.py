@@ -1,8 +1,10 @@
 """Sonderaktionen am Einlass (ADR 0032): wer darf teilnehmen, wie viel, eintragen, Fristen."""
 
 import datetime as dt
+from dataclasses import dataclass
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.ausgabe.models import Sonderaktion, Teilnahme, stelle_von
@@ -113,3 +115,112 @@ def fristen_anwenden(heute: dt.date | None = None) -> int:
     """Teilnahmen werden so lange aufbewahrt wie Abholungen."""
     grenze = timezone.make_aware(dt.datetime.combine(abholfrist_beginn(heute), dt.time()))
     return Teilnahme.objects.filter(zeitpunkt__lt=grenze).delete()[0]
+
+
+# --- Übersicht nach Ausgabestellen ------------------------------------------------------------
+
+
+@dataclass
+class StellenZeile:
+    """Eine Zeile der Übersicht: Ist-Haushalte der Ausgabestelle, wie viele davon teilgenommen
+    haben und wie viel ausgegeben wurde."""
+
+    name: str
+    ist: int | None = 0  # None = keine Ausgabestelle, also kein Bestand
+    haushalte: int = 0
+    stueck: int = 0
+
+    @property
+    def anteil(self) -> int | None:
+        """Wie viele der Ist-Haushalte teilgenommen haben, in Prozent."""
+        return round(100 * self.haushalte / self.ist) if self.ist else None
+
+
+def nach_stellen(aktion: Sonderaktion, heute: dt.date | None = None):
+    """Je Ausgabestelle untereinander: Ist-Haushalte (aktive Haushalte ihrer Kundengruppen, bei
+    „nur mit Kindern“ nur die mit Kindern), teilgenommene Haushalte und ausgegebene Stück
+    (z. B. Gutscheine). Gezeigt werden die Ausgabestellen der Aktion (ohne Auswahl alle aktiven)
+    und jede, an der jemand teilgenommen hat. Liefert (Zeilen, Summe)."""
+    from collections import Counter
+
+    from django.db.models import Count, Sum
+
+    from apps.kunden.models import Ausgabestelle, Haushalt, KundenEinstellungen
+
+    heute = heute or timezone.localdate()
+    aktive = Haushalt.objects.filter(status=Haushalt.Status.AKTIV,
+                                     kundengruppe__ausgabestelle__isnull=False)  # fmt: skip
+    if aktion.nur_mit_kindern:
+        kind_bis = KundenEinstellungen.laden().kind_bis_alter
+        ist = Counter(h.kundengruppe.ausgabestelle_id
+                      for h in aktive.select_related("kundengruppe").prefetch_related("personen")
+                      if h.groesse(kind_bis, heute)[1])  # fmt: skip
+    else:
+        je_stelle = aktive.order_by().values("kundengruppe__ausgabestelle").annotate(n=Count("pk"))
+        ist = Counter({r["kundengruppe__ausgabestelle"]: r["n"] for r in je_stelle})
+    teil = {r["ausgabestelle"]: (r["n"], r["m"] or 0)
+            for r in aktion.teilnahmen.order_by().values("ausgabestelle")
+            .annotate(n=Count("pk"), m=Sum("menge"))}  # fmt: skip
+    gewaehlt = set(aktion.ausgabestellen.values_list("pk", flat=True))
+    stellen = Ausgabestelle.objects.filter(
+        Q(pk__in=gewaehlt) if gewaehlt else Q(aktiv=True)
+    ) | Ausgabestelle.objects.filter(pk__in=[s for s in teil if s])
+    zeilen = []
+    for s in stellen.distinct().order_by("name"):
+        n, m = teil.get(s.pk, (0, 0))
+        zeilen.append(StellenZeile(s.name, ist.get(s.pk, 0), n, m))
+    if None in teil:
+        n, m = teil[None]
+        zeilen.append(StellenZeile("ohne Ausgabestelle", None, n, m))
+    summe = StellenZeile("Zusammen", sum(z.ist or 0 for z in zeilen),
+                         sum(z.haushalte for z in zeilen),
+                         sum(z.stueck for z in zeilen))  # fmt: skip
+    return zeilen, summe
+
+
+def uebersicht_pdf(aktion: Sonderaktion, heute: dt.date | None = None, vorlage=None) -> bytes:
+    """Die Übersicht der Aktion nach Ausgabestellen als PDF zum Ausdrucken. ``vorlage``: eine
+    Serienbrief-Vorlage, deren Text (z. B. ein Anschreiben) über der Übersicht steht."""
+    from apps.core.models import TafelEinstellungen
+    from apps.core.pdf import RAND, Pdf
+
+    heute = heute or timezone.localdate()
+    zeilen, summe = nach_stellen(aktion, heute)
+    tafel = TafelEinstellungen.laden().name
+    zeitraum = f"{aktion.von:%d.%m.%Y} – {aktion.bis:%d.%m.%Y}"
+    doc = Pdf(str(aktion), " · ".join(filter(None, [tafel, zeitraum, f"Stand {heute:%d.%m.%Y}"])))
+    angaben = [("Wie viel", aktion.get_menge_display()
+                + (", nur Haushalte mit Kindern" if aktion.nur_mit_kindern else ""))]  # fmt: skip
+    doc.angaben(angaben)
+    doc.abstand()
+    if vorlage is not None:
+        _brieftext(doc, vorlage, heute, doc.seitengroesse[0] - 2 * RAND)
+    doc.ueberschrift("Nach Ausgabestellen")
+    doc.tabelle(
+        ["Ausgabestelle", ist_titel(aktion), "Teilgenommen", "Anteil", "Ausgegeben"],
+        [[z.name, "–" if z.ist is None else z.ist, z.haushalte,
+          "–" if z.anteil is None else f"{z.anteil} %", z.stueck]
+         for z in [*zeilen, summe]],
+        breiten=[0.36, 0.17, 0.17, 0.13, 0.17], rechts=(1, 2, 3, 4), summe=True, gitter=True,
+    )  # fmt: skip
+    doc.absatz(f"{ist_titel(aktion)}: aktive Haushalte in den Kundengruppen der Ausgabestelle am "
+               f"{heute:%d.%m.%Y}. Ausgegeben: Stück laut Teilnahmen.", klein=True)  # fmt: skip
+    return doc.erzeugen()
+
+
+def _brieftext(doc, vorlage, heute: dt.date, breite: float) -> None:
+    """Betreff und Text einer Serienbrief-Vorlage – ohne Empfänger, mit neutraler Anrede; die
+    allgemeinen Platzhalter (Datum, Jahr, Tafel) sind eingesetzt."""
+    from apps.serienbriefe import empfaenger as emp
+    from apps.serienbriefe import gestaltung
+
+    betreff, html = gestaltung.brief(vorlage, emp.ohne_empfaenger()[0], emp.allgemein(heute.year))
+    if betreff:
+        doc.ueberschrift(betreff)
+    for teil in gestaltung.flowables(html, breite):
+        doc.element(teil)
+    doc.abstand()
+
+
+def ist_titel(aktion: Sonderaktion) -> str:
+    return "Ist-Haushalte mit Kindern" if aktion.nur_mit_kindern else "Ist-Haushalte"
