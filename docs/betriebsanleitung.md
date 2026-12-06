@@ -179,7 +179,7 @@ Das Betriebssystem des Servers aktualisiert sich nicht mit. Dafür sind die auto
 
 # Bank und PayPal
 
-Mit dem Modul „Kontoumsätze“ holt bintafeln die Umsätze der Tafelkonten ab, um Spenden daraus zu übernehmen und Ausgaben in Kategorien zu ordnen. bintafeln kann dabei nur lesen; einzige Ausnahme sind die Lastschriften, die ein eigenes Recht haben.
+Mit dem Modul „Kontoumsätze“ holt bintafeln die Umsätze der Tafelkonten ab, um Spenden daraus zu übernehmen und Ausgaben in Kategorien zu ordnen. bintafeln kann dabei nur lesen; einzige Ausnahme sind die Lastschriften, die ein eigenes Recht haben. Abgerufene Umsätze werden nie von selbst gelöscht (Aufbewahrung für Buchhaltung und Steuerbüro).
 
 **Einmalig einrichten:**
 
