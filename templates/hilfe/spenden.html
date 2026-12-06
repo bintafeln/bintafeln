@@ -29,8 +29,12 @@
   <li><strong>Sachspende</strong>: was genau (z. B. „12 Kisten Obst und Gemüse“), Menge und Einheit. Für eine
     Zuwendungsbestätigung zusätzlich den Wert und die Herkunft (Privat- oder Betriebsvermögen).</li>
   <li>„Speichern und nächste Spende“ beschleunigt das Erfassen mehrerer Spenden, z. B. vom Kontoauszug.</li>
+  {% if "spenden.bestaetigen" in rechte %}<li>„Speichern und Bestätigung drucken/verschicken“ speichert die Spende und führt gleich weiter zur
+    Zuwendungsbestätigung: Dankesbrief wählen, als Brief drucken oder per E-Mail verschicken (wie „Finanzen → Spenden“,
+    Spende öffnen, „Zuwendungsbestätigung erstellen und verschicken“). Ist keine Bestätigung möglich (z. B. fehlende Angaben der Tafel),
+    öffnet sich die Seite der Spende mit dem Grund.</li>{% endif %}
 </ol>
-{% hilfe_bild "spenden-erfassen" "① Spender eingeben oder vorschlagen lassen, ② Geldspende: Betrag und Zahlungsweg, ③ Art wählen – bei einer Sachspende erscheinen stattdessen Bezeichnung, Menge und Einheit, ④ „Speichern und nächste Spende“." %}
+{% hilfe_bild "spenden-erfassen" "① Spender eingeben oder vorschlagen lassen, ② Geldspende: Betrag und Zahlungsweg, ③ Art wählen – bei einer Sachspende erscheinen stattdessen Bezeichnung, Menge und Einheit, ④ „Speichern und nächste Spende“ oder gleich „Speichern und Bestätigung drucken/verschicken“." %}
 <p>Eine bestätigte Spende lässt sich nicht mehr ändern oder löschen. Ist ein Fehler passiert, zuerst die Bestätigung
   stornieren.</p>
 <h3>Die Seite einer Spende</h3>

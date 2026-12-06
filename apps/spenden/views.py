@@ -278,10 +278,26 @@ def bearbeiten(request, pk=None):
         messages.success(request, f"{s} von {s.adresse.name} gespeichert.")
         if request.POST.get("weiter"):
             return redirect(reverse("spenden:neu"))
+        if request.POST.get("bestaetigung") and rollen.hat_recht(
+            request.user, "spenden.bestaetigen"
+        ):
+            return _bestaetigung_anbieten(request, s)
         return redirect("adressen:adresse", pk=s.adresse_id)
     return render(
         request, "spenden/bearbeiten.html", {"form": form, "s": s, **_spender(request, s)}
     )
+
+
+def _bestaetigung_anbieten(request, s: Spende):
+    """Nach dem Erfassen gleich weiter zur Zuwendungsbestätigung: drucken oder per E-Mail
+    verschicken (Vorgang aus ADR 0236). Geht das nicht, die Seite der Spende mit dem Grund."""
+    from apps.spenden import versand
+
+    hindernis = versand.planen(s).hindernis
+    if hindernis:
+        messages.warning(request, f"Keine Zuwendungsbestätigung: {hindernis}")
+        return redirect("spenden:bearbeiten", pk=s.pk)
+    return redirect("spenden:versenden", pk=s.pk)
 
 
 @never_cache

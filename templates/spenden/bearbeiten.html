@@ -64,7 +64,8 @@
         {% include "spenden/_spende_felder.html" %}
         <div class="aktionsleiste">
           <button type="submit" class="knopf">{% if s.pk %}Speichern{% else %}Anlegen{% endif %}</button>
-          {% if not s.pk %}<button type="submit" name="weiter" value="1" class="knopf knopf-zweitrangig">Speichern und nächste Spende</button>{% endif %}
+          {% if not s.pk %}<button type="submit" name="weiter" value="1" class="knopf knopf-zweitrangig">Speichern und nächste Spende</button>
+          {% if "spenden.bestaetigen" in rechte %}<button type="submit" name="bestaetigung" value="1" class="knopf knopf-zweitrangig" title="Speichert die Spende und führt gleich weiter zur Zuwendungsbestätigung: als Brief drucken oder per E-Mail verschicken.">Speichern und Bestätigung drucken/verschicken</button>{% endif %}{% endif %}
           <a class="knopf knopf-abbrechen" href="{% url 'spenden:liste' %}">{% if s.pk %}Zurück{% else %}Abbrechen{% endif %}</a>
         </div>
       </form>
