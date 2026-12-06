@@ -191,3 +191,14 @@ def test_pdf_mit_text_aus_serienbrief(admin_client, bestand, pdf_text):
     assert "Sehr geehrte Damen und Herren" in text and "Nordstadt" in text
     ohne = pdf_text(admin_client.get(url, {"vorlage": ""}))
     assert "hier die Zahlen" not in ohne and "Nordstadt" in ohne
+
+
+def test_filter_nur_aktive_stellen(admin_client, aktion):
+    a, nord, *_ = aktion
+    Ausgabestelle.objects.create(name="Geschlossen", aktiv=False)
+    nord.aktiv = False
+    nord.save()  # inaktiv, hat aber Teilnahmen: bleibt wählbar
+    html = _seite(admin_client, a)
+    assert "Geschlossen" not in html and "Nordstadt" in html
+    zu = Ausgabestelle.objects.get(name="Geschlossen")
+    assert "Geschlossen" in _seite(admin_client, a, stelle=zu.pk)  # gewählt: bleibt sichtbar
