@@ -1878,6 +1878,9 @@ form:has(select[name="dauer"] option[value="bis"]:checked) .aushang-felder .aush
 .grafik-dialog h2 { margin-top: 0; }
 .grafik-groesse { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; border: 0; padding: 0; margin: 0 0 .5rem; }
 .grafik-groesse legend { font-weight: 600; padding: 0; margin-bottom: .25rem; }
+.grafik-breite { display: flex; align-items: center; gap: .5rem; flex-basis: 100%; }
+.grafik-breite input[type=range] { flex: 1; min-width: 8rem; }
+.grafik-breite output { min-width: 3.5rem; font-variant-numeric: tabular-nums; }
 .grafik-liste { list-style: none; margin: .5rem 0 .75rem; padding: 0; display: grid; gap: .5rem;
   grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); max-height: 50vh; overflow-y: auto; }
 .grafik-liste li { position: relative; margin: 0; }
