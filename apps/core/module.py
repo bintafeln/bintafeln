@@ -174,6 +174,10 @@ class Modul:
     mails: tuple = ()
     # Adresse für das Ausweis-Element „QR-Code Wartezeit“: ausweis_qr(haushalt) -> URL oder ""
     ausweis_qr: Callable | None = None
+    # Termine für das Modul Kalender (ADR 0250): kalender(benutzer, von, bis) -> [{"titel",
+    # "beginn", "ende", "ganztags", optional "ort", "beschreibung", "link", "uid"}] oder None, wenn
+    # die Person sie nicht sehen darf. Mit von=None nur diese Prüfung (Liste darf leer sein).
+    kalender: Callable | None = None
     # Rechte, die das Modul einem Konto wieder entzieht (z. B. je Ausgabestelle):
     # rechte_entzug(benutzer) -> set[str]. Greift in rollen.rechte_von, also auch für Menü und
     # Ansichten (recht_erforderlich).

@@ -50,6 +50,8 @@ services:
       BINTAFELN_DEMO_PASSWORT: ${BINTAFELN_DEMO_PASSWORT:-}
       BINTAFELN_VERZEICHNIS_URL: ${BINTAFELN_VERZEICHNIS_URL:-}
       BINTAFELN_VERZEICHNIS_EMPFANG: ${BINTAFELN_VERZEICHNIS_EMPFANG:-false}
+      # Kalender-Server im eigenen Netz (ADR 0250)
+      BINTAFELN_KALENDER_SERVER: ${BINTAFELN_KALENDER_SERVER:-}
       # Gemeinsamer Schlüssel mit dem Dienst abruf (Abruf aus dem Vereinsportal, ADR 0127)
       BINTAFELN_ABRUF_SCHLUESSEL: ${BINTAFELN_ABRUF_SCHLUESSEL:-}
       # Gemeinsamer Schlüssel mit dem Dienst bank (Kontoumsätze, ADR 0186)

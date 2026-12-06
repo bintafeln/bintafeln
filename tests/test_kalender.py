@@ -1,0 +1,656 @@
+"""Modul Kalender (ADR 0250): CalDAV lesen und schreiben (gegen einen nachgebauten Server),
+Serien, Sichtbarkeit je Rolle, Seiten, Export und Abo."""
+
+import datetime as dt
+import socket
+
+import pytest
+from django.contrib.auth.models import Group
+from django.test import Client
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.core import geheimnis
+from apps.core.models import TafelEinstellungen
+from apps.kalender import abgleich, caldav, ical, termine
+from apps.kalender.caldav import Antwort, CalDavFehler
+from apps.kalender.models import Kalender, KalenderAbo, Termin
+from apps.konten import rollen
+
+pytestmark = pytest.mark.django_db
+
+SERVER = "https://caldav.example.org"
+HEIM = "/kalender/erika/"
+KAL = f"{SERVER}{HEIM}vorstand/"
+
+
+def _ics(uid, beginn, ende, titel="Vorstandssitzung", extra=""):
+    return (f"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//DE\r\nBEGIN:VEVENT\r\nUID:{uid}\r\n"
+            f"DTSTAMP:20260101T000000Z\r\nDTSTART:{beginn}\r\nDTEND:{ende}\r\n"
+            f"SUMMARY:{titel}\r\n{extra}END:VEVENT\r\nEND:VCALENDAR\r\n")  # fmt: skip
+
+
+class Server:
+    """Nachgebauter CalDAV-Server: Einträge je Adresse mit Stand (ETag)."""
+
+    def __init__(self):
+        self.eintraege = {}
+        self.anfragen = []
+        self.nr = 0
+
+    def anlegen(self, name, daten):
+        self.nr += 1
+        self.eintraege[f"{KAL}{name}"] = (daten, f'"{self.nr}"')
+
+    def __call__(self, methode, adresse, benutzer, passwort, daten=None, kopf=None):
+        self.anfragen.append((methode, adresse, benutzer, passwort, kopf or {}))
+        if passwort != "geheim":
+            return Antwort(401, {}, "")
+        if methode == "PROPFIND":
+            if adresse == SERVER:
+                return Antwort(
+                    207,
+                    {},
+                    (
+                        '<d:multistatus xmlns:d="DAV:"><d:response><d:href>/</d:href><d:propstat>'
+                        "<d:prop><d:current-user-principal><d:href>/personen/erika/</d:href>"
+                        "</d:current-user-principal></d:prop></d:propstat></d:response>"
+                        "</d:multistatus>"
+                    ),
+                )
+            if adresse.endswith("/personen/erika/"):
+                return Antwort(
+                    207,
+                    {},
+                    (
+                        '<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">'
+                        f"<d:response><d:href>/personen/erika/</d:href><d:propstat><d:prop>"
+                        f"<c:calendar-home-set><d:href>{HEIM}</d:href></c:calendar-home-set>"
+                        "</d:prop></d:propstat></d:response></d:multistatus>"
+                    ),
+                )
+            return Antwort(
+                207,
+                {},
+                (
+                    '<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">'
+                    f"<d:response><d:href>{HEIM}</d:href><d:propstat><d:prop><d:resourcetype>"
+                    "<d:collection/></d:resourcetype></d:prop></d:propstat></d:response>"
+                    f"<d:response><d:href>{HEIM}vorstand/</d:href><d:propstat><d:prop>"
+                    "<d:resourcetype><d:collection/><c:calendar/></d:resourcetype>"
+                    "<d:displayname>Vorstand</d:displayname><c:supported-calendar-component-set>"
+                    '<c:comp name="VEVENT"/></c:supported-calendar-component-set></d:prop>'
+                    "</d:propstat></d:response>"
+                    f"<d:response><d:href>{HEIM}aufgaben/</d:href><d:propstat><d:prop>"
+                    "<d:resourcetype><d:collection/><c:calendar/></d:resourcetype>"
+                    "<d:displayname>Aufgaben</d:displayname><c:supported-calendar-component-set>"
+                    '<c:comp name="VTODO"/></c:supported-calendar-component-set></d:prop>'
+                    "</d:propstat></d:response></d:multistatus>"
+                ),
+            )
+        if methode == "REPORT":
+            teile = "".join(
+                f"<d:response><d:href>{a.removeprefix(SERVER)}</d:href><d:propstat><d:prop>"
+                f"<d:getetag>{e}</d:getetag><c:calendar-data>{d.replace('&', '&amp;')}"
+                "</c:calendar-data></d:prop></d:propstat></d:response>"
+                for a, (d, e) in self.eintraege.items()
+            )
+            return Antwort(
+                207,
+                {},
+                '<d:multistatus xmlns:d="DAV:" '
+                f'xmlns:c="urn:ietf:params:xml:ns:caldav">{teile}</d:multistatus>',
+            )
+        if methode == "PUT":
+            alt = self.eintraege.get(adresse)
+            if kopf.get("If-None-Match") == "*" and alt:
+                return Antwort(412, {}, "")
+            if "If-Match" in kopf and (not alt or alt[1] != kopf["If-Match"]):
+                return Antwort(412, {}, "")
+            self.nr += 1
+            self.eintraege[adresse] = (daten, f'"{self.nr}"')
+            return Antwort(201, {"etag": f'"{self.nr}"'}, "")
+        if methode == "DELETE":
+            alt = self.eintraege.get(adresse)
+            if not alt:
+                return Antwort(404, {}, "")
+            if "If-Match" in kopf and alt[1] != kopf["If-Match"]:
+                return Antwort(412, {}, "")
+            del self.eintraege[adresse]
+            return Antwort(204, {}, "")
+        return Antwort(405, {}, "")
+
+
+@pytest.fixture
+def server(monkeypatch):
+    s = Server()
+    monkeypatch.setattr(caldav, "_anfrage", s)
+    # Namensauflösung: example.org liegt im Internet (keine echte Anfrage im Test)
+    monkeypatch.setattr(
+        socket, "getaddrinfo", lambda host, port, *a, **k: [(0, 0, 0, "", ("93.184.216.34", port))]
+    )
+    return s
+
+
+@pytest.fixture
+def modul_an(admin):
+    t = TafelEinstellungen.laden()
+    t.module = ["kalender", "warteliste"]
+    t.save()
+
+
+def _caldav_kalender(schreiben=True) -> Kalender:
+    return Kalender.objects.create(
+        name="Vorstand",
+        caldav_adresse=KAL,
+        caldav_benutzer="erika@example.org",
+        caldav_passwort=geheimnis.verschluesseln("geheim"),
+        schreiben=schreiben,
+    )
+
+
+# --- CalDAV-Client --------------------------------------------------------------------------
+
+
+def test_pruefen_nur_https_und_internet(monkeypatch):
+    with pytest.raises(CalDavFehler, match="https"):
+        caldav.pruefen("http://caldav.example.org")
+    with pytest.raises(CalDavFehler, match="eigenen Felder"):
+        caldav.pruefen("https://erika:pw@caldav.example.org")
+    for ip in ("127.0.0.1", "10.0.0.5", "192.168.1.2", "169.254.169.254", "::1"):
+        monkeypatch.setattr(
+            socket, "getaddrinfo", lambda host, port, *a, ip=ip, **k: [(0, 0, 0, "", (ip, port))]
+        )
+        with pytest.raises(CalDavFehler, match="nicht im Internet"):
+            caldav.pruefen("https://intern.example.org/")
+    monkeypatch.setattr(
+        socket, "getaddrinfo", lambda host, port, *a, **k: [(0, 0, 0, "", ("93.184.216.34", port))]
+    )
+    assert caldav.pruefen(" https://caldav.example.org/ ") == "https://caldav.example.org/"
+
+
+def test_kalender_suchen_findet_nur_terminkalender(server):
+    gefunden = caldav.kalender_suchen(SERVER, "erika@example.org", "geheim")
+    assert [(g.adresse, g.name) for g in gefunden] == [(KAL, "Vorstand")]
+    with pytest.raises(CalDavFehler, match="Anmeldung abgelehnt"):
+        caldav.kalender_suchen(SERVER, "erika@example.org", "falsch")
+
+
+def test_abrufen_mit_serie_ausnahme_und_abweichung(server, admin):
+    server.anlegen(
+        "a.ics", _ics("a@test", "20261207T170000Z", "20261207T180000Z", extra="LOCATION:Büro\r\n")
+    )
+    serie = _ics(
+        "s@test",
+        "20261201T090000Z",
+        "20261201T100000Z",
+        "Frühstück",
+        extra="RRULE:FREQ=WEEKLY;COUNT=4\r\nEXDATE:20261208T090000Z\r\n",
+    )
+    abweichung = (
+        "BEGIN:VEVENT\r\nUID:s@test\r\nDTSTAMP:20260101T000000Z\r\n"
+        "RECURRENCE-ID:20261215T090000Z\r\nDTSTART:20261215T110000Z\r\n"
+        "DTEND:20261215T120000Z\r\nSUMMARY:Frühstück später\r\nEND:VEVENT\r\n"
+    )
+    server.anlegen("s.ics", serie.replace("END:VCALENDAR", abweichung + "END:VCALENDAR"))
+    k = _caldav_kalender()
+    assert abgleich.abrufen(k) == 3
+    assert k.termine.count() == 3 and not k.abruf_fehler and k.abgerufen_am
+    a = k.termine.get(uid="a@test")
+    assert a.ort == "Büro" and a.href == f"{KAL}a.ics" and a.etag
+    eintraege = termine.eintraege(admin, dt.date(2026, 11, 30), dt.date(2027, 1, 1))
+    fruehstueck = [
+        (e.titel, timezone.localtime(e.beginn).strftime("%d.%m. %H:%M"))
+        for e in eintraege
+        if e.titel.startswith("Frühstück")
+    ]
+    # 01.12., (08.12. ausgelassen), 15.12. verschoben, 22.12.
+    assert fruehstueck == [
+        ("Frühstück", "01.12. 10:00"),
+        ("Frühstück später", "15.12. 12:00"),
+        ("Frühstück", "22.12. 10:00"),
+    ]
+    # Was auf dem Server fehlt, verschwindet auch hier
+    del server.eintraege[f"{KAL}a.ics"]
+    abgleich.abrufen(k)
+    assert not k.termine.filter(uid="a@test").exists()
+
+
+def test_abruf_fehler_steht_am_kalender(server, admin):
+    k = _caldav_kalender()
+    k.caldav_passwort = geheimnis.verschluesseln("falsch")
+    k.save()
+    with pytest.raises(CalDavFehler):
+        abgleich.abrufen(k)
+    k.refresh_from_db()
+    assert "Anmeldung abgelehnt" in k.abruf_fehler
+    abgleich.regelmaessig()  # wirft nicht, Fehler bleibt stehen
+
+
+def test_speichern_und_loeschen_auf_dem_server(server, admin):
+    k = _caldav_kalender()
+    t = Termin(
+        kalender=k,
+        titel="Kassenprüfung",
+        ort="Lager",
+        beginn=timezone.make_aware(dt.datetime(2026, 12, 9, 15)),
+        ende=timezone.make_aware(dt.datetime(2026, 12, 9, 16)),
+    )
+    abgleich.speichern(t)
+    assert t.pk and t.href.startswith(KAL) and t.etag
+    daten, _ = server.eintraege[t.href]
+    assert "SUMMARY:Kassenprüfung" in daten and "LOCATION:Lager" in daten
+    assert server.anfragen[-1][4] == {
+        "Content-Type": "text/calendar; charset=utf-8",
+        "If-None-Match": "*",
+    }
+    # Ändern behält, was bintafeln nicht kennt (Erinnerung)
+    server.eintraege[t.href] = (
+        daten.replace(
+            "END:VEVENT",
+            "BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\nEND:VEVENT",
+        ),
+        '"99"',
+    )
+    abgleich.abrufen(k)
+    t = k.termine.get()
+    t.titel = "Kassenprüfung 2026"
+    abgleich.speichern(t)
+    daten, _ = server.eintraege[t.href]
+    assert "Kassenprüfung 2026" in daten and "VALARM" in daten and "SEQUENCE:" in daten
+    # Inzwischen anderswo geändert: kein Überschreiben
+    server.eintraege[t.href] = (daten, '"anders"')
+    t.titel = "Überschrieben?"
+    with pytest.raises(CalDavFehler, match="inzwischen anderswo"):
+        abgleich.speichern(t)
+    assert "Überschrieben" not in server.eintraege[t.href][0]
+    abgleich.abrufen(k)
+    t = k.termine.get()
+    abgleich.loeschen_vom_server(t)
+    assert not server.eintraege and not k.termine.exists()
+
+
+def test_nur_lesen_schreibt_nie(server, admin):
+    k = _caldav_kalender(schreiben=False)
+    t = Termin(kalender=k, titel="X", beginn=timezone.now(), ende=timezone.now())
+    with pytest.raises(CalDavFehler, match="nichts schreiben"):
+        abgleich.speichern(t)
+    assert not server.anfragen and not Termin.objects.exists()
+
+
+# --- Termine und Sichtbarkeit ---------------------------------------------------------------
+
+
+def test_sichtbarkeit_je_rolle(admin, benutzer_mit_rolle, recht_geben):
+    alle = Kalender.objects.create(name="Allgemein")
+    vorstand = Kalender.objects.create(name="Vorstand")
+    rolle = Group.objects.create(name="Vorstand")
+    vorstand.sehen.add(rolle)
+    vorstand.eintragen.add(rolle)
+    buero = benutzer_mit_rolle("bea", rollen.BUERO)  # Büro hat „Kalender sehen“ als Vorgabe
+    vs = benutzer_mit_rolle("vera", rollen.BUERO)
+    vs.groups.add(rolle)
+    ohne = benutzer_mit_rolle("otto", rollen.AUFNAHME)
+    assert set(termine.sichtbare(buero)) == {alle}
+    assert set(termine.sichtbare(vs)) == {alle, vorstand}
+    assert not termine.sichtbare(ohne).exists()
+    assert set(termine.sichtbare(admin)) == {alle, vorstand}
+    assert termine.eintragbare(vs) == [vorstand]
+    assert termine.eintragbare(buero) == []
+    assert set(termine.eintragbare(admin)) == {alle, vorstand}
+
+
+def test_serie_lokal_und_ganztags(admin):
+    k = Kalender.objects.create(name="Allgemein")
+    Termin.objects.create(kalender=k, uid="w@b", titel="Team",
+                          beginn=timezone.make_aware(dt.datetime(2026, 12, 1, 18)),
+                          ende=timezone.make_aware(dt.datetime(2026, 12, 1, 19)),
+                          wiederholung="FREQ=WEEKLY")  # fmt: skip
+    Termin.objects.create(kalender=k, uid="g@b", titel="Fest", ganztags=True,
+                          beginn=timezone.make_aware(dt.datetime(2026, 12, 24)),
+                          ende=timezone.make_aware(dt.datetime(2026, 12, 27)))  # fmt: skip
+    liste = termine.eintraege(admin, dt.date(2026, 12, 21), dt.date(2026, 12, 28))
+    team = [e for e in liste if e.titel == "Team"]
+    assert len(team) == 1 and timezone.localtime(team[0].beginn).day == 22 and team[0].serie
+    fest = next(e for e in liste if e.titel == "Fest")
+    assert fest.tage == [dt.date(2026, 12, 24), dt.date(2026, 12, 25), dt.date(2026, 12, 26)]
+    # Vor dem ersten Termin der Serie nichts
+    assert not termine.eintraege(admin, dt.date(2026, 11, 1), dt.date(2026, 11, 30))
+
+
+def test_einfache_wiederholung_und_regel():
+    assert termine.einfache_wiederholung("") == ("", None)
+    assert termine.einfache_wiederholung("FREQ=WEEKLY;UNTIL=20270101") == (
+        "WEEKLY",
+        dt.date(2027, 1, 1),
+    )
+    assert termine.einfache_wiederholung("FREQ=WEEKLY;BYDAY=TU;INTERVAL=2") is None
+    assert termine.regel("MONTHLY", dt.date(2027, 3, 1), True) == "FREQ=MONTHLY;UNTIL=20270301"
+    assert termine.regel("DAILY", None, False) == "FREQ=DAILY"
+
+
+def test_schliesszeiten_und_warteliste_im_kalender(admin, modul_an):
+    from apps.ausgabe.models import Schliesszeit
+    from apps.kunden.models import Ausgabestelle
+    from apps.warteliste.models import Termin as WTermin
+
+    stelle = Ausgabestelle.objects.create(name="Nord")
+    Schliesszeit.objects.create(
+        ausgabestelle=stelle,
+        von=dt.date(2026, 12, 23),
+        bis=dt.date(2026, 12, 31),
+        bezeichnung="Weihnachten",
+    )
+    WTermin.objects.create(datum=dt.date(2026, 12, 10), von=dt.time(9))
+    liste = termine.eintraege(admin, dt.date(2026, 12, 1), dt.date(2027, 1, 1))
+    titel = {e.titel for e in liste}
+    assert "Nord geschlossen (Weihnachten)" in titel
+    assert any(t.startswith("Neuanmeldung") for t in titel)
+    kennungen = [q[0] for q in termine.quellen(admin)]
+    assert "schliesszeiten" in kennungen and "m:warteliste" in kennungen
+    aus = termine.eintraege(
+        admin, dt.date(2026, 12, 1), dt.date(2027, 1, 1), {"schliesszeiten", "m:warteliste"}
+    )
+    assert not aus
+
+
+# --- Seiten ---------------------------------------------------------------------------------
+
+
+def test_seiten_und_termin_eintragen(admin_client, modul_an):
+    k = Kalender.objects.create(name="Allgemein", farbe="2")
+    for ansicht in ("monat", "woche", "liste"):
+        antwort = admin_client.get(
+            reverse("kalender:start"), {"ansicht": ansicht, "datum": "2026-12-07"}
+        )
+        assert antwort.status_code == 200
+    antwort = admin_client.post(reverse("kalender:termin_neu"), {
+        "kalender": k.pk, "titel": "Mitgliederversammlung", "tag": "2026-12-10",
+        "von": "18:00", "bis": "20:00", "ort": "Saal", "wiederholen": "",
+    })  # fmt: skip
+    assert antwort.status_code == 302
+    t = Termin.objects.get(titel="Mitgliederversammlung")
+    assert t.angelegt_von == "chefin" and timezone.localtime(t.beginn).hour == 18
+    inhalt = admin_client.get(
+        reverse("kalender:start"), {"ansicht": "monat", "datum": "2026-12-07"}
+    ).content.decode()
+    assert "Mitgliederversammlung" in inhalt and "kal-farbe-2" in inhalt
+    # ändern
+    antwort = admin_client.post(reverse("kalender:termin", args=[t.pk]), {
+        "titel": "MV", "tag": "2026-12-10", "ganztags": "on", "wiederholen": "YEARLY",
+    })  # fmt: skip
+    assert antwort.status_code == 302
+    t.refresh_from_db()
+    assert t.titel == "MV" and t.ganztags and t.wiederholung == "FREQ=YEARLY"
+    # löschen → Papierkorb
+    admin_client.post(reverse("kalender:termin_loeschen", args=[t.pk]))
+    assert not Termin.objects.exists()
+    from apps.core.models import PapierkorbEintrag
+
+    assert PapierkorbEintrag.objects.filter(art="Termin").exists()
+
+
+def test_fremder_kalender_bleibt_verborgen(client, anmelden, benutzer_mit_rolle, modul_an):
+    geheim = Kalender.objects.create(name="Vorstand")
+    geheim.sehen.add(Group.objects.create(name="Vorstand"))
+    t = Termin.objects.create(kalender=geheim, uid="x@b", titel="Geheim", beginn=timezone.now(),
+                              ende=timezone.now())  # fmt: skip
+    anmelden(client, benutzer_mit_rolle("bea", rollen.BUERO))
+    assert client.get(reverse("kalender:termin", args=[t.pk])).status_code == 404
+    assert client.post(reverse("kalender:termin_loeschen", args=[t.pk])).status_code == 404
+    assert client.get(reverse("kalender:termin_neu")).status_code == 404  # darf nirgends eintragen
+    assert "Geheim" not in client.get(reverse("kalender:start")).content.decode()
+
+
+def test_einrichten_mit_suche(admin_client, modul_an, server):
+    antwort = admin_client.post(reverse("kalender:kalender_neu"), {"name": "Vorstand",
+                                                                   "farbe": "1"})  # fmt: skip
+    k = Kalender.objects.get()
+    assert antwort.url == reverse("kalender:kalender", args=[k.pk])
+    admin_client.post(
+        reverse("kalender:suchen", args=[k.pk]),
+        {"server": SERVER, "benutzer": "erika@example.org", "passwort": "geheim"},
+    )
+    inhalt = admin_client.get(reverse("kalender:kalender", args=[k.pk])).content.decode()
+    assert "Gefundene Kalender" in inhalt and "geheim" not in inhalt
+    server.anlegen("a.ics", _ics("a@test", "20261207T170000Z", "20261207T180000Z"))
+    admin_client.post(reverse("kalender:uebernehmen", args=[k.pk]), {"nr": "0"})
+    k.refresh_from_db()
+    assert k.caldav_adresse == KAL and geheimnis.entschluesseln(k.caldav_passwort) == "geheim"
+    assert k.termine.count() == 1 and not k.schreiben
+    # Speichern ohne Passwort behält das gespeicherte
+    admin_client.post(
+        reverse("kalender:kalender", args=[k.pk]),
+        {
+            "name": "Vorstand",
+            "farbe": "1",
+            "caldav_adresse": KAL,
+            "caldav_benutzer": "erika@example.org",
+            "schreiben": "on",
+        },
+    )
+    k.refresh_from_db()
+    assert k.schreiben and geheimnis.entschluesseln(k.caldav_passwort) == "geheim"
+    # Adresse im eigenen Netz wird abgelehnt
+    socket.getaddrinfo = lambda host, port, *a, **kw: [(0, 0, 0, "", ("192.168.0.10", port))]
+    antwort = admin_client.post(
+        reverse("kalender:kalender", args=[k.pk]),
+        {"name": "Vorstand", "farbe": "1", "caldav_adresse": "https://nas.example.org/dav/"},
+    )
+    assert "nicht im Internet" in antwort.content.decode()
+    # löschen → Papierkorb, nichts auf dem Server
+    anzahl = len(server.anfragen)
+    admin_client.post(reverse("kalender:kalender_loeschen", args=[k.pk]))
+    assert not Kalender.objects.exists() and len(server.anfragen) == anzahl
+
+
+def test_export_und_abo(admin_client, admin, modul_an):
+    k = Kalender.objects.create(name="Allgemein")
+    Termin.objects.create(kalender=k, uid="e@b", titel="Sommerfest", ort="Hof",
+                          beginn=timezone.make_aware(dt.datetime(2026, 12, 12, 14)),
+                          ende=timezone.make_aware(dt.datetime(2026, 12, 12, 18)))  # fmt: skip
+    antwort = admin_client.get(
+        reverse("kalender:export"), {"von": "2026-12-01", "bis": "2027-01-01"}
+    )
+    text = antwort.content.decode()
+    assert antwort["Content-Type"].startswith("text/calendar") and "SUMMARY:Sommerfest" in text
+    # Abo-Link: nur der Prüfwert wird gespeichert, der Link erscheint einmal
+    admin_client.post(reverse("kalender:abo_neu"))
+    seite = admin_client.get(reverse("konten:mein_konto")).content.decode()
+    link = seite.split('class="kal-abo-link"', 1)[0].rsplit('value="', 1)[1].split('"', 1)[0]
+    schluessel = link.rsplit("/", 1)[1].removesuffix(".ics")
+    assert KalenderAbo.objects.get().pruefwert == ical.pruefwert(schluessel) != schluessel
+    assert link not in admin_client.get(reverse("konten:mein_konto")).content.decode()
+    anonym = Client()
+    assert anonym.get(reverse("kalender:abo", args=["falsch"])).status_code == 404
+    abo = anonym.get(reverse("kalender:abo", args=[schluessel]))
+    assert abo.status_code == 200 and "BEGIN:VCALENDAR" in abo.content.decode()
+    # gesperrtes Konto bekommt nichts
+    admin.is_active = False
+    admin.save()
+    assert anonym.get(reverse("kalender:abo", args=[schluessel])).status_code == 404
+    admin.is_active = True
+    admin.save()
+    admin_client.post(reverse("kalender:abo_ende"))
+    assert anonym.get(reverse("kalender:abo", args=[schluessel])).status_code == 404
+
+
+def test_abo_folgt_den_rechten(benutzer_mit_rolle, recht_nehmen, modul_an):
+    bea = benutzer_mit_rolle("bea", rollen.BUERO)
+    schluessel = ical.abo_erzeugen(bea)
+    assert Client().get(reverse("kalender:abo", args=[schluessel])).status_code == 200
+    recht_nehmen(rollen.BUERO, "kalender.sehen")
+    assert Client().get(reverse("kalender:abo", args=[schluessel])).status_code == 404
+
+
+def test_auskunft(admin, pdf_text, admin_client, modul_an):
+    ical.abo_erzeugen(admin)
+    k = Kalender.objects.create(name="Allgemein")
+    Termin.objects.create(kalender=k, uid="a@b", titel="Inventur", angelegt_von="chefin",
+                          beginn=timezone.now(), ende=timezone.now())  # fmt: skip
+    from apps.kalender.modul import auskunft_mitarbeiter
+
+    class Pdf:
+        def __init__(self):
+            self.text = []
+
+        def ueberschrift(self, t):
+            self.text.append(t)
+
+        def absatz(self, t, klein=False):
+            self.text.append(t)
+
+        def tabelle(self, kopf, zeilen, **k):
+            self.text += [" ".join(z) for z in zeilen]
+
+    pdf = Pdf()
+    auskunft_mitarbeiter(admin, pdf)
+    assert "Kalender" in pdf.text and any("Inventur" in t for t in pdf.text)
+
+
+def test_anleitung_ohne_zugangsdaten(admin):
+    _caldav_kalender()
+    Kalender.objects.create(name="Allgemein")
+    from apps.kalender.modul import anleitung
+
+    ((titel, zeilen),) = anleitung(None)
+    text = str(zeilen)
+    assert "caldav.example.org" in text and "nur in bintafeln" in text
+    assert "erika" not in text and "geheim" not in text
+
+
+# --- Nextcloud und andere Anbieter ----------------------------------------------------------
+
+NC = "https://cloud.example.org"
+
+
+def test_nextcloud_einstieg_wird_gefunden(monkeypatch):
+    """Nur die Adresse der Nextcloud angegeben: bintafeln probiert die üblichen Einstiege."""
+    gefragt = []
+
+    def anfrage(methode, adresse, benutzer, passwort, daten=None, kopf=None):
+        gefragt.append(adresse)
+        if adresse == f"{NC}/remote.php/dav/":
+            return Antwort(
+                207,
+                {},
+                (
+                    '<d:multistatus xmlns:d="DAV:"><d:response><d:href>/remote.php/dav/</d:href>'
+                    "<d:propstat><d:prop><d:current-user-principal><d:href>"
+                    "/remote.php/dav/principals/users/erika/</d:href></d:current-user-principal>"
+                    "</d:prop></d:propstat></d:response></d:multistatus>"
+                ),
+            )
+        if adresse.endswith("/principals/users/erika/"):
+            return Antwort(
+                207,
+                {},
+                (
+                    '<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">'
+                    "<d:response><d:href>x</d:href><d:propstat><d:prop><c:calendar-home-set>"
+                    "<d:href>/remote.php/dav/calendars/erika/</d:href></c:calendar-home-set>"
+                    "</d:prop></d:propstat></d:response></d:multistatus>"
+                ),
+            )
+        if adresse.endswith("/calendars/erika/"):
+            return Antwort(
+                207,
+                {},
+                (
+                    '<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">'
+                    "<d:response><d:href>/remote.php/dav/calendars/erika/personal/</d:href>"
+                    "<d:propstat><d:prop><d:resourcetype><d:collection/><c:calendar/>"
+                    "</d:resourcetype><d:displayname>Persönlich</d:displayname></d:prop>"
+                    "</d:propstat></d:response></d:multistatus>"
+                ),
+            )
+        return Antwort(405, {}, "<html>nicht hier</html>")
+
+    monkeypatch.setattr(caldav, "_anfrage", anfrage)
+    monkeypatch.setattr(
+        socket, "getaddrinfo", lambda host, port, *a, **k: [(0, 0, 0, "", ("93.184.216.34", port))]
+    )
+    gefunden = caldav.kalender_suchen(NC, "erika", "app-passwort")
+    assert [(g.adresse, g.name) for g in gefunden] == [
+        (f"{NC}/remote.php/dav/calendars/erika/personal/", "Persönlich")
+    ]
+    assert gefragt[:3] == [NC, f"{NC}/.well-known/caldav", f"{NC}/remote.php/dav/"]
+
+
+def test_kein_caldav_und_abgelehnt(monkeypatch):
+    monkeypatch.setattr(
+        socket, "getaddrinfo", lambda host, port, *a, **k: [(0, 0, 0, "", ("93.184.216.34", port))]
+    )
+    monkeypatch.setattr(caldav, "_anfrage", lambda *a, **k: Antwort(404, {}, ""))
+    with pytest.raises(CalDavFehler, match="kein CalDAV-Kalender"):
+        caldav.kalender_suchen(NC, "erika", "pw")
+    gefragt = []
+
+    def abgelehnt(methode, adresse, *a, **k):
+        gefragt.append(adresse)
+        return Antwort(401, {}, "")
+
+    monkeypatch.setattr(caldav, "_anfrage", abgelehnt)
+    with pytest.raises(CalDavFehler, match="Anmeldung abgelehnt"):
+        caldav.kalender_suchen(NC, "erika", "falsch")
+    assert gefragt == [NC]  # bei falschem Passwort nicht weiter probieren
+
+
+def test_passwort_nie_zu_fremdem_anbieter(monkeypatch):
+    monkeypatch.setattr(
+        socket, "getaddrinfo", lambda host, port, *a, **k: [(0, 0, 0, "", ("93.184.216.34", port))]
+    )
+    monkeypatch.setattr(
+        caldav,
+        "_anfrage",
+        lambda *a, **k: Antwort(
+            207,
+            {},
+            (
+                '<d:multistatus xmlns:d="DAV:"><d:response><d:href>/</d:href><d:propstat><d:prop>'
+                "<d:current-user-principal><d:href>https://boese.example.net/p/</d:href>"
+                "</d:current-user-principal></d:prop></d:propstat></d:response></d:multistatus>"
+            ),
+        ),
+    )
+    with pytest.raises(CalDavFehler, match="anderen Anbieter"):
+        caldav.kalender_suchen(NC, "erika", "pw")
+    assert caldav.gleicher_anbieter("https://caldav.icloud.com/", "https://p23-caldav.icloud.com/x")
+    assert not caldav.gleicher_anbieter("https://caldav.gmx.net/", "https://caldav.example.org/")
+
+
+def test_weiterleitung_behaelt_anmeldung_und_bleibt_beim_anbieter(monkeypatch):
+    import urllib.request
+
+    monkeypatch.setattr(
+        socket, "getaddrinfo", lambda host, port, *a, **k: [(0, 0, 0, "", ("93.184.216.34", port))]
+    )
+    req = urllib.request.Request(  # noqa: S310
+        f"{NC}/.well-known/caldav",
+        data=b"<x/>",
+        method="PROPFIND",
+        headers={"Authorization": "Basic abc", "Depth": "0"},
+    )
+    neu = caldav._Weiterleitung().redirect_request(req, None, 301, "Moved", {}, "/remote.php/dav/")
+    assert neu.full_url == f"{NC}/remote.php/dav/" and neu.get_method() == "PROPFIND"
+    assert neu.data == b"<x/>" and neu.get_header("Authorization") == "Basic abc"
+    with pytest.raises(CalDavFehler, match="anderen Anbieter"):
+        caldav._Weiterleitung().redirect_request(
+            req, None, 301, "Moved", {}, "https://boese.example.net/"
+        )
+
+
+def test_eigener_server_im_netz_ueber_env(monkeypatch, settings):
+    monkeypatch.setattr(
+        socket, "getaddrinfo", lambda host, port, *a, **k: [(0, 0, 0, "", ("192.168.1.20", port))]
+    )
+    with pytest.raises(CalDavFehler, match="BINTAFELN_KALENDER_SERVER"):
+        caldav.pruefen("https://nextcloud.verein.example/")
+    settings.KALENDER_SERVER = ["nextcloud.verein.example"]
+    assert (
+        caldav.pruefen("https://Nextcloud.verein.example/") == "https://Nextcloud.verein.example/"
+    )
+    with pytest.raises(CalDavFehler, match="https"):
+        caldav.pruefen("http://nextcloud.verein.example/")
+    with pytest.raises(CalDavFehler, match="BINTAFELN_KALENDER_SERVER"):
+        caldav.pruefen("https://anderer.verein.example/")

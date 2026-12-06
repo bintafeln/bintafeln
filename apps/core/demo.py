@@ -209,6 +209,7 @@ def _fuellen(konten: dict, heute) -> None:
     demo_daten.serienbriefe()
     demo_daten.dienstplaene(heute)
     demo_daten.touren()
+    demo_daten.kalender(heute)
 
 
 def _arbeitszeit(fest, heute) -> None:

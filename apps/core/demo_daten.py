@@ -610,3 +610,37 @@ def _touren_folgen() -> None:
                                   angelegt_von="demo-buero")  # fmt: skip
     ablauf.halt_anhaengen(samstag, stationen["S-4"])
     ablauf.halt_anhaengen(samstag, stationen["S-5"])
+
+
+# --- Kalender -----------------------------------------------------------------------------------
+
+KALENDER_TERMINE = [
+    # Tage ab heute, Uhrzeit (None = ganztägig), Dauer in Stunden, Titel, Ort, Wiederholung
+    (2, 18, 2, "Vorstandssitzung", "Büro der Tafel", "FREQ=MONTHLY"),
+    (5, 9, 3, "Kassenprüfung", "Büro der Tafel", ""),
+    (9, None, 24, "Sommerfest", "Hof der Ausgabestelle", ""),
+    (1, 8, 1, "Lagerrunde", "Lager", "FREQ=WEEKLY"),
+]
+
+
+def kalender(heute: dt.date) -> None:
+    """Zwei Kalender nur in bintafeln (Modul Kalender, ADR 0250): einer für den Vorstand, einer für
+    alle – ohne CalDAV-Zugang, die Demo spricht mit keinem Server."""
+    from django.contrib.auth.models import Group
+    from django.utils import timezone
+
+    from apps.kalender.models import Kalender, Termin
+
+    vorstand = Kalender.objects.create(name="Vorstand", farbe="6")
+    vorstand.sehen.add(*Group.objects.filter(name="Admin"))
+    alle = Kalender.objects.create(name="Allgemein", farbe="0")
+    alle.eintragen.add(*Group.objects.filter(name="Büro"))
+    for nr, (tage, stunde, dauer, titel, ort, regel) in enumerate(KALENDER_TERMINE):
+        tag = heute + dt.timedelta(days=tage)
+        beginn = timezone.make_aware(dt.datetime.combine(tag, dt.time(stunde or 0)))
+        Termin.objects.create(
+            kalender=vorstand if titel.startswith(("Vorstand", "Kasse")) else alle,
+            uid=f"demo-{nr}@bintafeln", titel=titel, ort=ort, ganztags=stunde is None,
+            beginn=beginn, ende=beginn + dt.timedelta(hours=dauer), wiederholung=regel,
+            angelegt_von="demo-buero",
+        )  # fmt: skip

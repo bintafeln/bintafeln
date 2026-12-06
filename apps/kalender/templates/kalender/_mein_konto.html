@@ -1,0 +1,18 @@
+{# Kachel auf „Mein Konto“: persönlicher Abo-Link für Handy, Outlook oder Thunderbird (ADR 0250) #}
+<div class="konto-kachel" id="kalender-abo">
+  <h2>Kalender aufs Handy</h2>
+  <p>Mit dem Abo-Link zeigt Ihr Handy, Outlook oder Thunderbird die Kalender, die Sie in bintafeln sehen – nur zum Lesen, alle paar Stunden neu.</p>
+  {% if link %}
+  <p class="sicherung sicherung-ok">Ihr Abo-Link – er erscheint nur jetzt, bitte gleich kopieren:</p>
+  <p><input type="text" readonly value="{{ link }}" class="kal-abo-link" onclick="this.select()" aria-label="Abo-Link"></p>
+  <p class="hinweis">Wer den Link hat, sieht diese Termine. Nicht weitergeben; bei Verlust einen neuen erzeugen.</p>
+  {% elif abo %}
+  <p class="sicherung">Abo-Link angelegt am {{ abo.angelegt_am|date:"d.m.Y" }}{% if abo.abgerufen_am %}, zuletzt abgerufen am {{ abo.abgerufen_am|date:"d.m.Y H:i" }}{% endif %}.</p>
+  {% else %}
+  <p class="sicherung">Noch kein Abo-Link.</p>
+  {% endif %}
+  <div class="aktionsleiste">
+    <form method="post" action="{% url 'kalender:abo_neu' %}" class="inline">{% csrf_token %}<button class="knopf{% if abo %} knopf-zweitrangig{% endif %}">{% if abo %}Neuen Abo-Link erzeugen{% else %}Abo-Link erzeugen{% endif %}</button></form>
+    {% if abo %}<form method="post" action="{% url 'kalender:abo_ende' %}" class="inline">{% csrf_token %}<button class="knopf knopf-gefahr">Abo beenden</button></form>{% endif %}
+  </div>
+</div>
