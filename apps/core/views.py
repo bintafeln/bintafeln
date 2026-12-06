@@ -16,7 +16,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 
-from apps.core import geheimnis, mail, module, papierkorb, sicherung, update
+from apps.core import automatik, geheimnis, mail, module, papierkorb, sicherung, update
 from apps.core.forms import (
     EinrichtungForm,
     EinstellungenForm,
@@ -40,26 +40,26 @@ def start(request):
     from apps.ausgabe import korrekturen, sonderaktionen
     from apps.ausgabe.konto import buchungsfristen_anwenden
     from apps.ausgabe.models import Korrekturwunsch
+    from apps.konten import anmeldeprotokoll
     from apps.kunden.models import ImportVorbereitung, fristen_anwenden
-
-    # Geprüfte, nicht übernommene Importe werden spätestens hier nach einer Stunde gelöscht;
-    # Abholungen, Ausnahmen, Zugriffsprotokoll und Buchungen nach ihren Fristen.
-    ImportVorbereitung.abgelaufene_loeschen()
-    fristen_anwenden()
-    buchungsfristen_anwenden()
-    sonderaktionen.fristen_anwenden()
-    korrekturen.fristen_anwenden()
-    personal.stammdaten_leeren()
-    antragsfristen_anwenden()
-    module.fristen_anwenden()
-    papierkorb.fristen_anwenden()
-    mail.fristen_anwenden()
     from apps.serienbriefe import versand as serienbrief_versand
 
-    serienbrief_versand.fristen_anwenden()
-    from apps.konten import anmeldeprotokoll
-
-    anmeldeprotokoll.fristen_anwenden()
+    # Geprüfte, nicht übernommene Importe werden spätestens hier nach einer Stunde gelöscht;
+    # Abholungen, Ausnahmen, Zugriffsprotokoll und Buchungen nach ihren Fristen. Im
+    # Änderungsprotokoll steht dafür „automatisch (Löschfrist)“, nicht die Person, die aufruft.
+    with automatik.automatisch():
+        ImportVorbereitung.abgelaufene_loeschen()
+        fristen_anwenden()
+        buchungsfristen_anwenden()
+        sonderaktionen.fristen_anwenden()
+        korrekturen.fristen_anwenden()
+        personal.stammdaten_leeren()
+        antragsfristen_anwenden()
+        module.fristen_anwenden()
+        papierkorb.fristen_anwenden()
+        mail.fristen_anwenden()
+        serienbrief_versand.fristen_anwenden()
+        anmeldeprotokoll.fristen_anwenden()
     from apps.ausgabe import schliesszeiten
 
     kontext = {"schliesszeiten_kommend": len(schliesszeiten.kommende(request.user))}
@@ -271,8 +271,14 @@ def protokoll(request):
     # geändert hat, oder in den Werten vorher/nachher
     q = (request.GET.get("q") or "").strip()[:200]
     for wort in q.split():
+        von_selbst = (
+            Q(additional_data__has_key="automatisch")
+            if len(wort) >= 3 and wort.lower() in "automatisch (löschfrist)"
+            else Q(pk__in=[])
+        )
         eintraege = eintraege.filter(
-            Q(object_repr__icontains=wort)
+            von_selbst
+            | Q(object_repr__icontains=wort)
             | Q(changes__icontains=wort)
             | Q(actor__username__icontains=wort)
             | Q(actor__first_name__icontains=wort)

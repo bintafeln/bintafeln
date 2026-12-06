@@ -14,6 +14,14 @@ def _feldname(modell, feld: str) -> str:
 
 
 @register.filter
+def automatisch(eintrag) -> str | None:
+    """Grund, wenn bintafeln den Eintrag von selbst gemacht hat (z. B. „Löschfrist“)."""
+    from apps.core import automatik
+
+    return automatik.grund(eintrag)
+
+
+@register.filter
 def aenderungen(eintrag) -> list[tuple[str, str]]:
     """Bereitet die Änderungen eines Protokolleintrags als (Feld, Text) auf."""
     modell = eintrag.content_type.model_class()

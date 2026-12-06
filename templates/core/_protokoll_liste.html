@@ -6,7 +6,7 @@
   {% for eintrag in seite %}
     <tr>
       <td data-titel="Zeitpunkt">{{ eintrag.timestamp|date:"d.m.Y H:i:s" }}</td>
-      <td data-titel="Wer">{{ eintrag.actor|default:"System" }}</td>
+      <td data-titel="Wer">{% with von_selbst=eintrag|automatisch %}{% if von_selbst %}<em>automatisch{% if eintrag.action == 2 %} ({{ von_selbst }}){% endif %}</em>{% else %}{{ eintrag.actor|default:"System" }}{% endif %}{% endwith %}</td>
       <td data-titel="Aktion">{% if eintrag.action == 0 %}Angelegt{% elif eintrag.action == 1 %}Geändert{% elif eintrag.action == 2 %}Gelöscht{% else %}Abgerufen{% endif %}</td>
       <td data-titel="Datensatz">{{ eintrag.content_type.name }}: {{ eintrag.object_repr }}</td>
       <td data-titel="Änderungen">
