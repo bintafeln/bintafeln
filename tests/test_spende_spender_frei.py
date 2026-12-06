@@ -1,0 +1,87 @@
+"""Spende erfassen: Spender frei eingeben, bintafeln sucht ihn im Adressbuch und legt ihn sonst neu
+an."""
+
+import datetime as dt
+
+import pytest
+from django.urls import reverse
+
+from apps.adressen.models import Adresse
+from apps.spenden import spender
+from apps.spenden.models import Spende
+
+pytestmark = pytest.mark.django_db
+
+
+def _daten(**mehr):
+    return {"art": "geld", "datum": "05.01.2026", "betrag": "20,00",
+            "zahlungsweg": "Überweisung"} | mehr  # fmt: skip
+
+
+@pytest.fixture
+def erika():
+    return Adresse.objects.create(art="person", vorname="Erika", nachname="Musterfrau",
+                                  plz="12345", ort="Musterstadt")  # fmt: skip
+
+
+def test_vorschlaege_beim_tippen(admin_client, erika):
+    Adresse.objects.create(art="organisation", organisation="Beispiel GmbH")
+    url = reverse("spenden:spender_namen")
+    html = admin_client.get(url, {"spender": "muster"}).content.decode()
+    assert spender.bezeichnung(erika) in html and "Beispiel GmbH" not in html
+    assert admin_client.get(url, {"spender": "m"}).content == b""
+    seite = admin_client.get(reverse("spenden:neu")).content.decode()
+    assert 'list="spender-namen"' in seite and 'id="spender-namen"' in seite
+
+
+def test_vorschlag_waehlen(admin_client, erika):
+    Adresse.objects.create(art="person", vorname="Erika", nachname="Musterfrau", ort="Anderswo")
+    admin_client.post(reverse("spenden:neu"), _daten(spender=spender.bezeichnung(erika)))
+    assert Spende.objects.get().adresse == erika
+
+
+def test_name_genau_einmal_im_adressbuch(admin_client, erika):
+    admin_client.post(reverse("spenden:neu"), _daten(spender=" erika  MUSTERFRAU "))
+    assert Spende.objects.get().adresse == erika and Adresse.objects.count() == 1
+
+
+def test_gleiche_namen_brauchen_einen_vorschlag(admin_client, erika):
+    Adresse.objects.create(art="person", vorname="Erika", nachname="Musterfrau", ort="Anderswo")
+    html = admin_client.post(reverse("spenden:neu"), _daten(spender="Erika Musterfrau"))
+    assert "heißen 2 Adressen so" in html.content.decode() and not Spende.objects.exists()
+
+
+def test_unbekannter_name_wird_neu_angelegt(admin_client, erika):
+    antwort = admin_client.post(reverse("spenden:neu"), _daten(spender="Musterknabe, Max"))
+    neu = Adresse.objects.get(nachname="Musterknabe")
+    assert neu.vorname == "Max" and neu.art == "person" and neu.geaendert_von == "chefin"
+    assert Spende.objects.get().adresse == neu
+    assert antwort.url == reverse("adressen:adresse", args=[neu.pk])
+    admin_client.post(reverse("spenden:neu"), _daten(spender="Musterverein e. V."))
+    org = Adresse.objects.get(organisation="Musterverein e. V.")
+    assert org.art == "organisation"
+
+
+def test_ohne_spender_fehler(admin_client):
+    html = admin_client.post(reverse("spenden:neu"), _daten(spender="  ")).content.decode()
+    assert "Bitte den Spender angeben." in html and not Adresse.objects.exists()
+
+
+def test_aendern_behaelt_und_wechselt_den_spender(admin_client, erika):
+    s = Spende.objects.create(art="geld", adresse=erika, datum=dt.date(2026, 1, 5), betrag=20)
+    url = reverse("spenden:bearbeiten", args=[s.pk])
+    seite = admin_client.get(url).content.decode()
+    assert f'value="{spender.bezeichnung(erika)}"' in seite
+    daten = _daten(adresse=erika.pk, spender=spender.bezeichnung(erika), betrag="30,00")
+    admin_client.post(url, daten)
+    s.refresh_from_db()
+    assert s.adresse == erika and s.betrag == 30
+    admin_client.post(url, daten | {"spender": "Max Musterknabe"})
+    s.refresh_from_db()
+    assert s.adresse.name == "Max Musterknabe" and Adresse.objects.count() == 2
+
+
+def test_vorschlaege_nur_mit_recht(client, anmelden, django_user_model):
+    benutzer = django_user_model.objects.create_user("ohne", password="x")
+    anmelden(client, benutzer)
+    assert client.get(reverse("spenden:spender_namen"), {"spender": "muster"}).status_code == 403

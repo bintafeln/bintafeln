@@ -10,19 +10,26 @@ from apps.core.auswahl import (
     mit_vorhandenem,
 )
 from apps.konten.forms import DatumEingabe
+from apps.spenden import spender
 from apps.spenden.models import Spende, SpendenEinstellungen
 
 
 class SpendeForm(forms.ModelForm):
-    adresse = forms.ModelChoiceField(
-        label="Spender (aus dem Adressbuch)", queryset=Adresse.objects.none(),
-        help_text="Nicht dabei? Zuerst im Adressbuch anlegen.",
+    # Der Spender wird frei eingegeben; bintafeln sucht ihn im Adressbuch (spender.finden()).
+    # ``adresse`` hält nur den schon gewählten Spender (beim Ändern oder aus dem Link).
+    spender = forms.CharField(
+        label="Spender", max_length=250, required=False,
+        help_text="Namen eingeben. Beim Tippen schlägt bintafeln Spender aus dem Adressbuch vor. "
+        "Steht er nicht darin, wird er mit diesem Namen neu im Adressbuch angelegt.",
     )  # fmt: skip
+    adresse = forms.ModelChoiceField(
+        queryset=Adresse.objects.all(), required=False, widget=forms.HiddenInput
+    )
     zahlungsweg = forms.ChoiceField(label="Zahlungsweg", required=False)
     einheit = forms.ChoiceField(label="Einheit", required=False)
 
     ABSCHNITTE = [
-        ("Spende", ["art", "adresse", "datum", "betrag", "zweck", "belegnummer", "anmerkung"]),
+        ("Spende", ["art", "spender", "datum", "betrag", "zweck", "belegnummer", "anmerkung"]),
         ("Geldspende", ["zahlungsweg", "mitgliedsbeitrag", "verzicht_aufwand"]),
         ("Sachspende", ["beschreibung", "menge", "einheit", "herkunft", "unterlagen"]),
     ]
@@ -37,10 +44,24 @@ class SpendeForm(forms.ModelForm):
                    "anmerkung": forms.Textarea(attrs={"rows": 3})}  # fmt: skip
         localized_fields = ["betrag", "menge"]  # „50,00“ wie gewohnt
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, namen_adresse="", **kwargs):
+        """``namen_adresse``: Adresse, die beim Tippen Spender aus dem Adressbuch vorschlägt."""
         super().__init__(*args, **kwargs)
         s = self.instance
-        self.fields["adresse"].queryset = Adresse.objects.order_by("organisation", "nachname")
+        self.neuer_spender = None  # neue Adresse aus dem frei eingegebenen Namen (in save())
+        vorhanden = s.adresse if s.adresse_id else None
+        if not vorhanden and str(self.initial.get("adresse", "")).isdigit():
+            vorhanden = Adresse.objects.filter(pk=self.initial["adresse"]).first()
+        if vorhanden:
+            self.initial["adresse"] = vorhanden.pk
+            self.initial["spender"] = spender.bezeichnung(vorhanden)
+        attrs = self.fields["spender"].widget.attrs
+        attrs.update({"autocomplete": "off", "data-autosave-spaet": ""})
+        if namen_adresse:
+            attrs.update({
+                "list": "spender-namen", "hx-get": namen_adresse, "hx-target": "#spender-namen",
+                "hx-trigger": "input changed delay:250ms", "hx-swap": "innerHTML",
+            })  # fmt: skip
         self.fields["zahlungsweg"].choices = mit_vorhandenem(
             [("", "—")] + [(w, w) for w in ZAHLUNGSWEGE], s.zahlungsweg
         )
@@ -59,6 +80,21 @@ class SpendeForm(forms.ModelForm):
 
     def clean(self):
         daten = super().clean()
+        text = (daten.get("spender") or "").strip()
+        gewaehlt = daten.get("adresse")
+        adresse = None
+        if not text or (gewaehlt and text == spender.bezeichnung(gewaehlt)):
+            adresse = gewaehlt  # wie vorbelegt (oder nur die Adresse geschickt)
+        else:
+            adresse, fehler = spender.finden(text)
+            if fehler:
+                self.add_error("spender", fehler)
+            elif adresse is None:
+                self.neuer_spender = spender.neue_adresse(text)
+        if adresse is not None:
+            daten["adresse"] = adresse
+        elif not self.neuer_spender and "spender" not in self.errors:
+            self.add_error("spender", "Bitte den Spender angeben.")
         # Verzicht auf Erstattung: Es fließt kein Geld – ohne Angabe gilt dieser Zahlungsweg
         if daten.get("verzicht_aufwand") and not daten.get("zahlungsweg"):
             daten["zahlungsweg"] = ZAHLUNGSWEG_OHNE_GELD
@@ -150,6 +186,25 @@ class UnterschriftForm(forms.Form):
 
     def clean(self):
         daten = super().clean()
+        text = (daten.get("spender") or "").strip()
+        gewaehlt = daten.get("adresse")
+        if gewaehlt and text == spender.bezeichnung(gewaehlt).strip():
+            adresse = gewaehlt  # unverändert, wie vorbelegt
+        elif text:
+            adresse, fehler = spender.finden(text)
+            if fehler:
+                self.add_error("spender", fehler)
+            elif adresse is None:
+                self.neuer_spender = spender.neue_adresse(text)
+                if not (self.neuer_spender.nachname or self.neuer_spender.organisation):
+                    self.add_error("spender", "Bitte einen Namen eingeben.")
+                    self.neuer_spender = None
+        else:
+            adresse = gewaehlt if "spender" not in self.data else None
+        if text or "spender" in self.data:
+            daten["adresse"] = adresse if not self.neuer_spender else None
+            if adresse is not None:
+                self.instance.adresse = adresse
         if not daten.get("bild") and not self.vorhanden:
             self.add_error("bild", "Bitte ein Bild Ihrer Unterschrift hochladen.")
         return daten
@@ -183,6 +238,25 @@ class SpenderAdresseForm(forms.ModelForm):
 
     def clean(self):
         daten = super().clean()
+        text = (daten.get("spender") or "").strip()
+        gewaehlt = daten.get("adresse")
+        if gewaehlt and text == spender.bezeichnung(gewaehlt).strip():
+            adresse = gewaehlt  # unverändert, wie vorbelegt
+        elif text:
+            adresse, fehler = spender.finden(text)
+            if fehler:
+                self.add_error("spender", fehler)
+            elif adresse is None:
+                self.neuer_spender = spender.neue_adresse(text)
+                if not (self.neuer_spender.nachname or self.neuer_spender.organisation):
+                    self.add_error("spender", "Bitte einen Namen eingeben.")
+                    self.neuer_spender = None
+        else:
+            adresse = gewaehlt if "spender" not in self.data else None
+        if text or "spender" in self.data:
+            daten["adresse"] = adresse if not self.neuer_spender else None
+            if adresse is not None:
+                self.instance.adresse = adresse
         if not (daten.get("nachname") or daten.get("organisation")):
             raise forms.ValidationError("Bitte einen Namen eintragen.")
         return daten

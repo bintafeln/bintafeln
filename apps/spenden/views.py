@@ -262,9 +262,16 @@ def bearbeiten(request, pk=None):
         initial["zweck"] = "Mitgliedsbeitrag"
     if not pk and re.fullmatch(r"\d{1,6}(\.\d{1,2})?", request.GET.get("betrag", "")):
         initial["betrag"] = Decimal(request.GET["betrag"])
-    form = SpendeForm(request.POST or None, instance=s, initial=initial)
+    form = SpendeForm(request.POST or None, instance=s, initial=initial,
+                      namen_adresse=reverse("spenden:spender_namen"))  # fmt: skip
     if request.method == "POST" and form.is_valid():
         s = form.save(commit=False)
+        if form.neuer_spender:  # nicht im Adressbuch: mit dem eingegebenen Namen anlegen
+            neu = form.neuer_spender
+            neu.geaendert_am, neu.geaendert_von = timezone.now(), request.user.get_username()
+            neu.save()
+            s.adresse = neu
+            messages.info(request, f"{neu.name} ist neu im Adressbuch.")
         if not s.eingetragen_von:
             s.eingetragen_von = request.user.get_username()
         s.save()
@@ -275,6 +282,19 @@ def bearbeiten(request, pk=None):
     return render(
         request, "spenden/bearbeiten.html", {"form": form, "s": s, **_spender(request, s)}
     )
+
+
+@never_cache
+@rollen.recht_erforderlich("spenden.erfassen")
+def spender_namen(request):
+    """Vorschläge für das Feld „Spender“: Adressen als Einträge einer Auswahlliste."""
+    from django.utils.html import format_html_join
+
+    from apps.spenden import spender
+
+    treffer = spender.suchen(request.GET.get("spender", ""))
+    return HttpResponse(format_html_join("", '<option value="{}"></option>',
+                                         ((spender.bezeichnung(a),) for a in treffer)))  # fmt: skip
 
 
 def _bestaetigte_zeigen(request, s: Spende):
