@@ -14,7 +14,7 @@ from apps.core import geheimnis
 from apps.core.models import TafelEinstellungen
 from apps.kalender import abgleich, caldav, ical, termine
 from apps.kalender.caldav import Antwort, CalDavFehler
-from apps.kalender.models import Kalender, KalenderAbo, Termin
+from apps.kalender.models import Kalender, KalenderAbo, Termin, Zugang
 from apps.konten import rollen
 
 pytestmark = pytest.mark.django_db
@@ -139,13 +139,18 @@ def modul_an(admin):
     t.save()
 
 
+def _zugang(passwort="geheim") -> Zugang:
+    return Zugang.objects.create(
+        anbieter="andere",
+        server=SERVER,
+        benutzer="erika@example.org",
+        passwort=geheimnis.verschluesseln(passwort),
+    )
+
+
 def _caldav_kalender(schreiben=True) -> Kalender:
     return Kalender.objects.create(
-        name="Vorstand",
-        caldav_adresse=KAL,
-        caldav_benutzer="erika@example.org",
-        caldav_passwort=geheimnis.verschluesseln("geheim"),
-        schreiben=schreiben,
+        name="Vorstand", zugang=_zugang(), caldav_adresse=KAL, schreiben=schreiben
     )
 
 
@@ -218,8 +223,8 @@ def test_abrufen_mit_serie_ausnahme_und_abweichung(server, admin):
 
 def test_abruf_fehler_steht_am_kalender(server, admin):
     k = _caldav_kalender()
-    k.caldav_passwort = geheimnis.verschluesseln("falsch")
-    k.save()
+    k.zugang.passwort = geheimnis.verschluesseln("falsch")
+    k.zugang.save()
     with pytest.raises(CalDavFehler):
         abgleich.abrufen(k)
     k.refresh_from_db()
@@ -402,46 +407,109 @@ def test_fremder_kalender_bleibt_verborgen(client, anmelden, benutzer_mit_rolle,
     assert "Geheim" not in client.get(reverse("kalender:start")).content.decode()
 
 
-def test_einrichten_mit_suche(admin_client, modul_an, server):
-    antwort = admin_client.post(reverse("kalender:kalender_neu"), {"name": "Vorstand",
-                                                                   "farbe": "1"})  # fmt: skip
-    k = Kalender.objects.get()
-    assert antwort.url == reverse("kalender:kalender", args=[k.pk])
-    admin_client.post(
-        reverse("kalender:suchen", args=[k.pk]),
-        {"server": SERVER, "benutzer": "erika@example.org", "passwort": "geheim"},
-    )
-    inhalt = admin_client.get(reverse("kalender:kalender", args=[k.pk])).content.decode()
-    assert "Gefundene Kalender" in inhalt and "geheim" not in inhalt
+def test_zugang_verbinden_holt_alle_kalender(admin_client, modul_an, server):
     server.anlegen("a.ics", _ics("a@test", "20261207T170000Z", "20261207T180000Z"))
-    admin_client.post(reverse("kalender:uebernehmen", args=[k.pk]), {"nr": "0"})
-    k.refresh_from_db()
-    assert k.caldav_adresse == KAL and geheimnis.entschluesseln(k.caldav_passwort) == "geheim"
-    assert k.termine.count() == 1 and not k.schreiben
-    # Speichern ohne Passwort behält das gespeicherte
+    daten = {"anbieter": "andere", "server": "caldav.example.org", "benutzer": "erika@example.org"}
+    # falsches Passwort: nichts gespeichert
+    antwort = admin_client.post(reverse("kalender:zugang_neu"), {**daten, "passwort": "falsch"})
+    assert "Keine Verbindung" in antwort.content.decode() and not Zugang.objects.exists()
+    antwort = admin_client.post(reverse("kalender:zugang_neu"), {**daten, "passwort": "geheim"})
+    z = Zugang.objects.get()
+    assert antwort.url == reverse("kalender:einrichten") + f"#zugang-{z.pk}"
+    assert z.server == SERVER and geheimnis.entschluesseln(z.passwort) == "geheim"
+    (k,) = z.kalender.all()  # nur Terminkalender, keine Aufgabenliste
+    assert k.name == "Vorstand" and k.caldav_adresse == KAL and k.zeigen and not k.schreiben
+    assert k.termine.count() == 1
+    inhalt = admin_client.get(reverse("kalender:einrichten")).content.decode()
+    assert "Vorstand" in inhalt and "geheim" not in inhalt and "erika@example.org" in inhalt
+    # Ändern ohne Passwort behält das gespeicherte
+    admin_client.post(reverse("kalender:zugang", args=[z.pk]), {**daten, "passwort": ""})
+    z.refresh_from_db()
+    assert geheimnis.entschluesseln(z.passwort) == "geheim"
+    seite = admin_client.get(reverse("kalender:zugang", args=[z.pk])).content.decode()
+    assert "geheim" not in seite
+    # Einstellungen am Kalender: keine Serverfelder mehr
     admin_client.post(
         reverse("kalender:kalender", args=[k.pk]),
-        {
-            "name": "Vorstand",
-            "farbe": "1",
-            "caldav_adresse": KAL,
-            "caldav_benutzer": "erika@example.org",
-            "schreiben": "on",
-        },
+        {"name": "Vorstand neu", "farbe": "2", "zeigen": "on", "schreiben": "on"},
     )
     k.refresh_from_db()
-    assert k.schreiben and geheimnis.entschluesseln(k.caldav_passwort) == "geheim"
+    assert k.name == "Vorstand neu" and k.schreiben and k.caldav_adresse == KAL
     # Adresse im eigenen Netz wird abgelehnt
     socket.getaddrinfo = lambda host, port, *a, **kw: [(0, 0, 0, "", ("192.168.0.10", port))]
     antwort = admin_client.post(
-        reverse("kalender:kalender", args=[k.pk]),
-        {"name": "Vorstand", "farbe": "1", "caldav_adresse": "https://nas.example.org/dav/"},
+        reverse("kalender:zugang_neu"),
+        {**daten, "server": "https://nas.example.org/dav/", "passwort": "geheim"},
     )
-    assert "nicht im Internet" in antwort.content.decode()
-    # löschen → Papierkorb, nichts auf dem Server
+    assert "nicht im Internet" in antwort.content.decode() and Zugang.objects.count() == 1
+
+
+def test_anbieter_setzt_den_server(admin_client, modul_an, server, monkeypatch):
+    gesehen = []
+    monkeypatch.setattr(caldav, "kalender_suchen", lambda s, b, p: gesehen.append(s) or [])
+    admin_client.post(reverse("kalender:zugang_neu"), {"anbieter": "gmx", "server": "egal",
+                      "benutzer": "erika@example.org", "passwort": "pw"})  # fmt: skip
+    assert gesehen[0] == "https://caldav.gmx.net"
+    assert Zugang.objects.get().server == "https://caldav.gmx.net"
+    antwort = admin_client.post(reverse("kalender:zugang_neu"), {"anbieter": "nextcloud",
+                                "benutzer": "erika", "passwort": "pw"})  # fmt: skip
+    assert "Adresse des Servers angeben" in antwort.content.decode()
+
+
+def test_zeigen_aus_und_an(admin_client, admin, modul_an, server):
+    server.anlegen("a.ics", _ics("a@test", "20261207T170000Z", "20261207T180000Z"))
+    k = _caldav_kalender()
+    abgleich.abrufen(k)
+    assert k.termine.count() == 1
+    admin_client.post(reverse("kalender:kalender_zeigen", args=[k.pk]), {"zeigen": "0"})
+    k.refresh_from_db()
+    assert not k.zeigen and not k.termine.exists() and k.abgerufen_am is None
+    assert k.pk not in [x.pk for x in termine.sichtbare(admin)]
+    assert k.pk not in [x.pk for x in abgleich.faellig()]
+    assert admin_client.post(reverse("kalender:abrufen", args=[k.pk])).status_code == 404
+    admin_client.post(reverse("kalender:zugang_alle", args=[k.zugang_id]))
+    k.refresh_from_db()
+    assert k.zeigen and k.termine.count() == 1
+    admin_client.post(reverse("kalender:kalender_zeigen", args=[k.pk]), {"zeigen": "0"})
+    admin_client.post(reverse("kalender:kalender_zeigen", args=[k.pk]), {"zeigen": "1"})
+    k.refresh_from_db()
+    assert k.zeigen and k.termine.count() == 1
+
+
+def test_neu_suchen_markiert_verschwundene(server, admin):
+    z = _zugang()
+    alt = Kalender.objects.create(zugang=z, caldav_adresse=f"{SERVER}{HEIM}weg/", name="Weg",
+                                  farbe="3", zeigen=False)  # fmt: skip
+    neu = abgleich.kalender_finden(z)
+    assert [k.name for k in neu] == ["Vorstand"] and neu[0].farbe != "3"
+    alt.refresh_from_db()
+    assert alt.abruf_fehler.startswith("Auf dem Server nicht mehr") and not alt.zeigen
+    neu[0].name = "Umbenannt"
+    neu[0].save()
+    assert abgleich.kalender_finden(z) == []  # bekannte bleiben, wie sie sind
+    assert Kalender.objects.get(pk=neu[0].pk).name == "Umbenannt"
+    z.passwort = geheimnis.verschluesseln("falsch")
+    z.save()
+    with pytest.raises(CalDavFehler):
+        abgleich.kalender_finden(z)
+    z.refresh_from_db()
+    assert "Anmeldung abgelehnt" in z.fehler and z.gesucht_am
+
+
+def test_zugang_entfernen_und_eigene_kalender(admin_client, modul_an, server):
+    k = _caldav_kalender()
+    eigen = Kalender.objects.create(name="Allgemein")
+    # Kalender eines Zugangs lassen sich nicht einzeln löschen
+    assert admin_client.post(reverse("kalender:kalender_loeschen", args=[k.pk])).status_code == 404
     anzahl = len(server.anfragen)
-    admin_client.post(reverse("kalender:kalender_loeschen", args=[k.pk]))
-    assert not Kalender.objects.exists() and len(server.anfragen) == anzahl
+    admin_client.post(reverse("kalender:zugang_loeschen", args=[k.zugang_id]))
+    assert not Zugang.objects.exists() and list(Kalender.objects.all()) == [eigen]
+    assert len(server.anfragen) == anzahl  # beim Anbieter bleibt alles
+    from apps.core.models import PapierkorbEintrag
+
+    assert PapierkorbEintrag.objects.filter(art="Kalender-Zugang").exists()
+    admin_client.post(reverse("kalender:kalender_loeschen", args=[eigen.pk]))
+    assert not Kalender.objects.exists()
 
 
 def test_export_und_abo(admin_client, admin, modul_an):
@@ -515,7 +583,7 @@ def test_anleitung_ohne_zugangsdaten(admin):
 
     ((titel, zeilen),) = anleitung(None)
     text = str(zeilen)
-    assert "caldav.example.org" in text and "nur in bintafeln" in text
+    assert "caldav.example.org" in text and "nur in bintafeln" in text and "Andere" in text
     assert "erika" not in text and "geheim" not in text
 
 

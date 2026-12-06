@@ -57,17 +57,21 @@ def auskunft_mitarbeiter(benutzer, pdf):
 
 
 def anleitung(request):
-    """Teil B der Betriebsanleitung (ADR 0213): welche Kalender mit welchem Server abgeglichen
-    werden – ohne Benutzername und Passwort."""
+    """Teil B der Betriebsanleitung (ADR 0213): welche Zugänge und Kalender abgeglichen werden –
+    ohne Benutzername und Passwort."""
     from urllib.parse import urlparse
 
-    from apps.kalender.models import Kalender
+    from apps.kalender.models import Kalender, Zugang
 
     zeilen = []
-    for k in Kalender.objects.all():
+    for z in Zugang.objects.all():
+        zeilen.append((f"Zugang {z.anbieter_name}", f"CalDAV bei {urlparse(z.server).hostname}"))
+    for k in Kalender.objects.select_related("zugang"):
         if k.ist_caldav:
             art = "lesen und schreiben" if k.schreiben else "nur lesen"
-            wert = f"CalDAV bei {urlparse(k.caldav_adresse).hostname} ({art})"
+            wert = f"über {k.zugang.anbieter_name} ({art})"
+            if not k.zeigen:
+                wert += ", nicht gezeigt"
         else:
             wert = "nur in bintafeln"
         zeilen.append((f"Kalender „{k.name}“", wert))

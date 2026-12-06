@@ -8,6 +8,33 @@ from django.conf import settings
 from django.contrib.auth.models import Group
 from django.db import models
 
+
+class Zugang(models.Model):
+    """Ein Konto bei einem Kalender-Anbieter (GMX, Nextcloud …). Seine Kalender stehen als
+    ``Kalender`` mit ``zugang``; welche bintafeln zeigt, entscheidet ``Kalender.zeigen``."""
+
+    anbieter = models.CharField("Anbieter", max_length=20)
+    server = models.CharField("Server", max_length=500)
+    benutzer = models.CharField("Benutzername", max_length=200)
+    passwort = models.TextField("Passwort (verschlüsselt)", blank=True)
+    gesucht_am = models.DateTimeField("Kalender zuletzt gesucht", null=True, blank=True)
+    fehler = models.TextField("Fehler bei der letzten Verbindung", blank=True)
+
+    class Meta:
+        verbose_name = "Kalender-Zugang"
+        verbose_name_plural = "Kalender-Zugänge"
+        ordering = ["anbieter", "benutzer"]
+
+    def __str__(self):
+        return f"{self.anbieter_name} – {self.benutzer}"
+
+    @property
+    def anbieter_name(self) -> str:
+        from apps.core.auswahl import KALENDER_ANBIETER
+
+        return next((a[1] for a in KALENDER_ANBIETER if a[0] == self.anbieter), self.anbieter)
+
+
 # Wie reihe-0…7 in bintafeln.css
 FARBEN = [("0", "Blau"), ("1", "Orange"), ("2", "Grün"), ("3", "Gelb"), ("4", "Rosa"),
           ("5", "Dunkelgrün"), ("6", "Violett"), ("7", "Rot")]  # fmt: skip
@@ -25,12 +52,16 @@ class Kalender(models.Model):
         help_text="Rollen, die Termine eintragen, ändern und löschen. Wer Kalender einrichtet, "
         "darf das immer.",
     )  # fmt: skip
-    caldav_adresse = models.URLField(
-        "Adresse des Kalenders (CalDAV)", max_length=500, blank=True,
-        help_text="Leer: Kalender nur in bintafeln. Am einfachsten über „Kalender suchen“.",
+    zugang = models.ForeignKey(
+        Zugang, on_delete=models.CASCADE, null=True, blank=True, related_name="kalender",
+        verbose_name="Zugang", help_text="Leer: Kalender nur in bintafeln.",
     )  # fmt: skip
-    caldav_benutzer = models.CharField("Benutzername (CalDAV)", max_length=200, blank=True)
-    caldav_passwort = models.TextField("Passwort (verschlüsselt)", blank=True)
+    caldav_adresse = models.CharField("Adresse des Kalenders (CalDAV)", max_length=500,
+                                      blank=True)  # fmt: skip
+    zeigen = models.BooleanField(
+        "In bintafeln zeigen", default=True,
+        help_text="Aus: bintafeln holt diesen Kalender des Zugangs nicht und zeigt ihn nicht.",
+    )  # fmt: skip
     schreiben = models.BooleanField(
         "Änderungen an den Server schicken", default=False,
         help_text="Aus: bintafeln liest den Kalender nur. An: Termine lassen sich hier eintragen, "
@@ -49,7 +80,7 @@ class Kalender(models.Model):
 
     @property
     def ist_caldav(self) -> bool:
-        return bool(self.caldav_adresse)
+        return bool(self.zugang_id and self.caldav_adresse)
 
     @property
     def nur_lesen(self) -> bool:

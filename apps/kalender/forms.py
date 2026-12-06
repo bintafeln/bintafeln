@@ -5,77 +5,103 @@ from django.contrib.auth.models import Group
 from django.utils import timezone
 
 from apps.core import geheimnis
-from apps.kalender import termine
-from apps.kalender.models import Kalender, Termin
+from apps.core.auswahl import KALENDER_ANBIETER
+from apps.kalender import caldav, termine
+from apps.kalender.models import Kalender, Termin, Zugang
 from apps.konten.forms import DatumEingabe
 
 ZEIT = forms.TimeInput(attrs={"type": "time"}, format="%H:%M")
 
 
 class KalenderForm(forms.ModelForm):
-    passwort = forms.CharField(
-        label="Passwort (CalDAV)", required=False, strip=False,
-        widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "new-password"}),
-        help_text="Leer lassen, um das gespeicherte zu behalten. Bei GMX mit Zwei-Faktor-"
-        "Anmeldung ein eigenes App-Passwort anlegen.",
-    )  # fmt: skip
-    caldav_adresse = forms.URLField(
-        label=Kalender._meta.get_field("caldav_adresse").verbose_name, required=False,
-        max_length=500, assume_scheme="https",
-        help_text=Kalender._meta.get_field("caldav_adresse").help_text,
-        widget=forms.URLInput(attrs={"data-autosave-spaet": ""}),
-    )  # fmt: skip
+    """Name, Farbe und wer ihn sieht und einträgt. Der Zugang zum Server steht beim ``Zugang``."""
 
     class Meta:
         model = Kalender
-        fields = ["name", "farbe", "sehen", "eintragen", "caldav_adresse", "caldav_benutzer",
-                  "schreiben"]  # fmt: skip
-        widgets = {"sehen": forms.CheckboxSelectMultiple, "eintragen": forms.CheckboxSelectMultiple,
-                   "caldav_benutzer": forms.TextInput(attrs={"autocomplete": "off"})}  # fmt: skip
+        fields = ["name", "farbe", "zeigen", "schreiben", "sehen", "eintragen"]
+        widgets = {"sehen": forms.CheckboxSelectMultiple, "eintragen": forms.CheckboxSelectMultiple}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         rollen = Group.objects.order_by("name")
         self.fields["sehen"].queryset = rollen
         self.fields["eintragen"].queryset = rollen
-        if self.instance.caldav_passwort:
-            self.fields["passwort"].help_text = (
-                "Ein Passwort ist gespeichert. " + self.fields["passwort"].help_text
-            )
+        if not self.instance.zugang_id:  # nur in bintafeln: kein Server
+            del self.fields["zeigen"], self.fields["schreiben"]
 
-    def clean_caldav_adresse(self):
-        from apps.kalender import caldav
 
-        adresse = self.cleaned_data["caldav_adresse"].strip()
-        if adresse:
-            try:
-                caldav.pruefen(adresse)
-            except caldav.CalDavFehler as fehler:
-                raise forms.ValidationError(str(fehler)) from fehler
-        return adresse
+ANBIETER = {a[0]: a for a in KALENDER_ANBIETER}
+
+
+class ZugangForm(forms.ModelForm):
+    """Ein Konto bei GMX, Nextcloud & Co. „Verbinden“ prüft es sofort (``views.zugang``)."""
+
+    anbieter = forms.ChoiceField(
+        label="Anbieter", choices=[(a[0], a[1]) for a in KALENDER_ANBIETER]
+    )
+    server = forms.CharField(
+        label="Adresse des Servers", required=False, max_length=500,
+        widget=forms.TextInput(attrs={"placeholder": "https://cloud.example.org"}),
+        help_text="Nur bei Nextcloud und anderen Anbietern: die Adresse, unter der man sich "
+        "anmeldet. bintafeln findet den Kalender-Einstieg selbst.",
+    )  # fmt: skip
+    passwort = forms.CharField(
+        label="Passwort", required=False, strip=False,
+        widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "new-password"}),
+    )  # fmt: skip
+
+    class Meta:
+        model = Zugang
+        fields = ["anbieter", "server", "benutzer"]
+        widgets = {"benutzer": forms.TextInput(attrs={"autocomplete": "off"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        z = self.instance
+        if z.pk:
+            self.fields["passwort"].help_text = "Leer lassen, um das gespeicherte zu behalten."
+            if ANBIETER.get(z.anbieter, ("",) * 3)[2]:
+                self.initial["server"] = ""
+        else:
+            self.fields["passwort"].required = True
+        self.fields["benutzer"].help_text = " · ".join(
+            f"{a[1]}: {a[3]}" for a in KALENDER_ANBIETER if a[0] != "andere"
+        )
+        self.fields["passwort"].help_text = (self.fields["passwort"].help_text + " Mit "
+            "Zwei-Faktor-Anmeldung ein App-Passwort nehmen, z. B. " + "; ".join(
+                f"{a[1]}: {a[4]}" for a in KALENDER_ANBIETER if a[4]) + ".").strip()  # fmt: skip
+
+    def clean(self):
+        daten = super().clean()
+        anbieter = ANBIETER.get(daten.get("anbieter"))
+        if not anbieter:
+            return daten
+        server = anbieter[2] or (daten.get("server") or "").strip()
+        if not server:
+            self.add_error("server", "Bitte die Adresse des Servers angeben.")
+            return daten
+        if "://" not in server:
+            server = f"https://{server}"
+        try:
+            daten["server"] = caldav.pruefen(server)
+        except caldav.CalDavFehler as fehler:
+            self.add_error("server" if not anbieter[2] else None, str(fehler))
+        return daten
 
     def save(self, commit=True):
-        kalender = super().save(commit=False)
+        zugang = super().save(commit=False)
+        zugang.server = self.cleaned_data["server"]
         if self.cleaned_data.get("passwort"):
-            kalender.caldav_passwort = geheimnis.verschluesseln(self.cleaned_data["passwort"])
-        if not kalender.caldav_adresse:
-            kalender.caldav_benutzer, kalender.caldav_passwort, kalender.schreiben = "", "", False
+            zugang.passwort = geheimnis.verschluesseln(self.cleaned_data["passwort"])
         if commit:
-            kalender.save()
-            self.save_m2m()
-        return kalender
+            zugang.save()
+        return zugang
 
-
-class SuchenForm(forms.Form):
-    server = forms.CharField(
-        label="Server", initial="https://caldav.gmx.net",
-        help_text="GMX: https://caldav.gmx.net · Nextcloud: die Adresse der Nextcloud, z. B. "
-        "https://cloud.example.org · weitere Anbieter im Handbuch",
-    )  # fmt: skip
-    benutzer = forms.CharField(
-        label="Benutzername", help_text="GMX: die E-Mail-Adresse · Nextcloud: der Anmeldename"
-    )
-    passwort = forms.CharField(label="Passwort", strip=False, widget=forms.PasswordInput)
+    def passwort_klar(self) -> str:
+        """Das Passwort für die Prüfung: neu eingegeben oder das gespeicherte."""
+        return self.cleaned_data.get("passwort") or (
+            geheimnis.entschluesseln(self.instance.passwort) or ""
+        )
 
 
 class TerminForm(forms.ModelForm):

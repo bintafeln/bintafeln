@@ -254,3 +254,21 @@ def merkzeichen_text(text: str) -> str:
     """„G, Gl“ → „G (erheblich gehbehindert), Gl (gehörlos)“, damit nichts verwechselt wird."""
     bedeutung = dict(MERKZEICHEN_ALLE)
     return ", ".join(f"{c} ({bedeutung[c]})" for c in merkzeichen_liste(text))
+
+
+# Kalender-Anbieter mit CalDAV (ADR 0250, 0251): Kennung, Name, Server ("" = Adresse eingeben),
+# was als Benutzername gilt, wo es ein App-Passwort gibt
+KALENDER_ANBIETER = [
+    ("gmx", "GMX", "https://caldav.gmx.net", "E-Mail-Adresse",
+     "bei GMX unter Sicherheit → Anwendungsspezifische Passwörter"),
+    ("webde", "WEB.DE", "https://caldav.web.de", "E-Mail-Adresse",
+     "bei WEB.DE unter Sicherheit → Anwendungsspezifische Passwörter"),
+    ("nextcloud", "Nextcloud / ownCloud", "", "Anmeldename",
+     "in Nextcloud unter Persönliche Einstellungen → Sicherheit → Neues App-Passwort"),
+    ("mailbox", "mailbox.org", "https://dav.mailbox.org", "E-Mail-Adresse",
+     "bei mailbox.org unter Einstellungen → Sicherheit → App-Passwörter"),
+    ("icloud", "iCloud", "https://caldav.icloud.com", "Apple-ID",
+     "unter account.apple.com → App-spezifische Passwörter"),
+    ("posteo", "Posteo", "https://posteo.de:8443", "E-Mail-Adresse", ""),
+    ("andere", "Anderer Anbieter (CalDAV)", "", "Benutzername", ""),
+]  # fmt: skip

@@ -1521,17 +1521,19 @@ Aushang-Monitore“ (Recht „Aushang-Monitore einrichten“, Vorgabe Büro).
 
 ### Kalender
 
-Gemeinsame Kalender für Vorstand und Gruppen (ADR 0250). Je Kalender legt „Kalender → Einstellungen →
-Kalender einrichten“ (Recht „Kalender einrichten“) fest, welche Rollen ihn sehen und welche
-eintragen. Ein Kalender gilt nur in bintafeln oder wird über CalDAV abgeglichen – mit GMX, WEB.DE,
-Nextcloud/ownCloud, mailbox.org, iCloud, Posteo und anderen Anbietern: Server (z. B.
-`https://caldav.gmx.net` oder die Adresse der Nextcloud; den Einstieg findet bintafeln selbst, auch
-über `/.well-known/caldav`), Benutzername und Passwort (bei Zwei-Faktor ein App-Passwort),
-„Kalender suchen“, Kalender wählen. bintafeln liest ihn alle 15 Minuten; mit „Änderungen an den
-Server schicken“ gehen neue, geänderte und gelöschte Termine sofort an den Anbieter. Nur `https`,
-das Passwort liegt verschlüsselt und geht nie an einen anderen Anbieter. Server im eigenen Netz
-(z. B. eine Nextcloud im Vereinsheim) lässt bintafeln nur zu, wenn sie in der `.env` unter
-`BINTAFELN_KALENDER_SERVER` stehen (Hostnamen mit Komma getrennt). Dazu zeigt der Kalender die Schließzeiten der Ausgabestellen und die Termine der
+Gemeinsame Kalender für Vorstand und Gruppen (ADR 0250, 0251). Alles steht unter „Kalender →
+Einstellungen → Kalender einrichten“ (Recht „Kalender einrichten“): oben die **Zugänge** – je ein
+Konto bei GMX, WEB.DE, Nextcloud/ownCloud, mailbox.org, iCloud, Posteo oder einem anderen Anbieter
+mit CalDAV –, darunter die Kalender, die es nur in bintafeln gibt. „Zugang hinzufügen“: Anbieter
+wählen (den Server kennt bintafeln, bei Nextcloud und „Andere“ die Adresse eintragen; den Einstieg
+findet bintafeln selbst, auch über `/.well-known/caldav`), Benutzername und Passwort (bei
+Zwei-Faktor ein App-Passwort), „Verbinden“. bintafeln prüft den Zugang sofort, holt alle Kalender
+des Kontos und zeigt sie; was nicht erscheinen soll, wird bei „Zeigen“ abgehakt. Je Kalender:
+Name, Farbe, welche Rollen ihn sehen und welche eintragen. bintafeln liest alle 15 Minuten; mit
+„Änderungen an den Server schicken“ gehen neue, geänderte und gelöschte Termine sofort an den
+Anbieter. Nur `https`, das Passwort liegt verschlüsselt am Zugang und geht nie an einen anderen
+Anbieter. Server im eigenen Netz (z. B. eine Nextcloud im Vereinsheim) lässt bintafeln nur zu,
+wenn sie in der `.env` unter `BINTAFELN_KALENDER_SERVER` stehen (Hostnamen mit Komma getrennt). Dazu zeigt der Kalender die Schließzeiten der Ausgabestellen und die Termine der
 Warteliste. Monat, Woche und Liste, Export als `.ics` und ein persönlicher Abo-Link fürs Handy
 oder Outlook auf „Mein Konto“ (nur lesen, folgt den Rechten der Person).
 

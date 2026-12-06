@@ -1,5 +1,6 @@
 {% load handbuch %}<p>Gemeinsame Kalender, z. B. für den Vorstand oder einzelne Gruppen. Ein Kalender gilt entweder nur in bintafeln
-  oder wird mit einem Kalender bei <strong>GMX</strong> (oder einem anderen Anbieter mit CalDAV) abgeglichen. Dazu zeigt
+  oder wird mit einem Kalender bei <strong>GMX</strong>, <strong>Nextcloud</strong> oder einem anderen Anbieter mit
+  CalDAV abgeglichen – ein Zugang bringt alle Kalender des Kontos mit. Dazu zeigt
   der Kalender, was bintafeln ohnehin weiß: die <strong>Schließzeiten</strong> der Ausgabestellen und – mit dem Modul
   Warteliste – die <strong>Termine der Neuanmeldung</strong>. Zuschaltbares Modul (Einstellungen → Systemsteuerung →
   Tafel und Module).</p>
@@ -27,26 +28,40 @@
 {% hilfe_bild "kalender-monat" "① Monat, Woche oder Liste, ② Kalender ein- und ausblenden, ③ Termin einer Serie (↻) – die Farbe am Rand zeigt den Kalender." %}
 {% if "kalender.verwalten" in rechte %}
 <h3>Kalender einrichten</h3>
-<p>Kalender → Einstellungen → Kalender einrichten → „Neuer Kalender“: Name (z. B. „Vorstand“), Farbe und die Rollen.
-  <strong>Wer sieht ihn:</strong> nichts angehakt = alle mit dem Recht „Kalender sehen“; sonst nur die angehakten Rollen.
-  <strong>Wer trägt ein:</strong> die Rollen, die Termine eintragen, ändern und löschen. Wer Kalender einrichtet, sieht
-  alle und trägt überall ein. Das Recht „Kalender sehen“ geben Sie den Rollen unter Verein → Einstellungen → Rollen und Rechte.</p>
+<p>Alles steht auf einer Seite: Kalender → Einstellungen → Kalender einrichten. Oben die <strong>Zugänge</strong> – je
+  ein Konto bei GMX, Nextcloud oder einem anderen Anbieter mit allen seinen Kalendern –, darunter die Kalender, die es
+  <strong>nur in bintafeln</strong> gibt.</p>
 <h3>Mit GMX, Nextcloud oder einem anderen Anbieter verbinden</h3>
 <ol>
-  <li>Den Kalender in bintafeln anlegen (siehe oben) und öffnen.</li>
-  <li>Im Abschnitt „Mit GMX oder einem anderen CalDAV-Kalender verbinden“ Server, Benutzername und Passwort
-    eintragen (Tabelle unten). Ist beim Anbieter die Zwei-Faktor-Anmeldung eingeschaltet, legen Sie dort ein eigenes
-    App-Passwort für bintafeln an und nehmen dieses – das ist ohnehin sicherer, weil es sich einzeln widerrufen lässt.</li>
-  <li>„Kalender suchen“ → den gewünschten Kalender wählen → „Diesen Kalender verbinden“. bintafeln holt die Termine
-    sofort und danach alle 15 Minuten. Es reicht meist die Adresse des Servers: bintafeln findet den Einstieg selbst
-    (auch über <code>/.well-known/caldav</code>).</li>
-  <li>Zunächst liest bintafeln den Kalender nur. Sollen Termine auch aus bintafeln eingetragen werden, oben
+  <li>Kalender → Einstellungen → Kalender einrichten → „Zugang hinzufügen“.</li>
+  <li>Den <strong>Anbieter</strong> wählen. Bei GMX, WEB.DE, mailbox.org, iCloud und Posteo kennt bintafeln den Server
+    selbst; bei Nextcloud und „Andere“ die Adresse eintragen, unter der man sich anmeldet (z. B.
+    <code>https://cloud.example.org</code>) – den Einstieg zu den Kalendern findet bintafeln selbst.</li>
+  <li>Benutzername und Passwort eintragen (Tabelle unten). Ist beim Anbieter die Zwei-Faktor-Anmeldung eingeschaltet,
+    legen Sie dort ein eigenes App-Passwort für bintafeln an und nehmen dieses – das ist ohnehin sicherer, weil es sich
+    einzeln widerrufen lässt.</li>
+  <li>„Verbinden“. bintafeln prüft den Zugang sofort und holt <strong>alle Kalender</strong> des Kontos (Aufgabenlisten
+    nicht). Sie erscheinen gleich im Kalender, jeder in einer eigenen Farbe; danach holt bintafeln die Termine alle
+    15 Minuten. Stimmt etwas nicht, steht der Grund über dem Formular, und nichts wird gespeichert.</li>
+  <li>In der Liste des Zugangs nehmen Sie bei <strong>„Zeigen“</strong> das Häkchen weg, wenn ein Kalender nicht in
+    bintafeln erscheinen soll; „Alle zeigen“ schaltet wieder alle ein. Ein abgehakter Kalender bleibt beim Anbieter,
+    wie er ist.</li>
+  <li>Einen Kalender anklicken, um Name, Farbe und die Rollen festzulegen. <strong>Wer sieht ihn:</strong> nichts
+    angehakt = alle mit dem Recht „Kalender sehen“; sonst nur die angehakten Rollen. <strong>Wer trägt ein:</strong> die
+    Rollen, die Termine eintragen, ändern und löschen. Wer Kalender einrichtet, sieht alle und trägt überall ein. Das Recht
+    „Kalender sehen“ geben Sie den Rollen unter Verein → Einstellungen → Rollen und Rechte.</li>
+  <li>Zunächst liest bintafeln einen Kalender nur. Sollen Termine auch aus bintafeln eingetragen werden, beim Kalender
     „Änderungen an den Server schicken“ ankreuzen. Dann geht jeder neue, geänderte oder gelöschte Termin sofort an
     den Anbieter; Erinnerungen und Teilnehmer, die dort eingetragen sind, bleiben erhalten. Hat jemand den Termin inzwischen
     dort geändert, meldet bintafeln das, statt etwas zu überschreiben.</li>
 </ol>
+<p>Legt jemand beim Anbieter einen weiteren Kalender an, holt ihn „Kalender neu suchen“ am Zugang dazu. Ein neues
+  Passwort tragen Sie unter „Zugang ändern“ ein; dort lässt sich der Zugang auch entfernen – er kommt mit seinen
+  Kalendern in den Papierkorb, beim Anbieter bleibt alles, wie es ist.</p>
+<p><strong>Kalender nur in bintafeln:</strong> Kalender → Einstellungen → Kalender einrichten → „Eigenen Kalender
+  anlegen“: Name (z. B. „Vorstand“), Farbe und die Rollen wie oben.</p>
 <table class="tabelle">
-  <thead><tr><th>Anbieter</th><th>Server</th><th>Benutzername</th><th>Passwort</th></tr></thead>
+  <thead><tr><th>Anbieter</th><th>Server (bintafeln kennt ihn)</th><th>Benutzername</th><th>Passwort</th></tr></thead>
   <tbody>
     <tr><td data-titel="Anbieter">GMX</td><td data-titel="Server"><code>https://caldav.gmx.net</code></td><td data-titel="Benutzername">E-Mail-Adresse</td><td data-titel="Passwort">GMX-Passwort oder anwendungsspezifisches Passwort (bei GMX unter Sicherheit)</td></tr>
     <tr><td data-titel="Anbieter">WEB.DE</td><td data-titel="Server"><code>https://caldav.web.de</code></td><td data-titel="Benutzername">E-Mail-Adresse</td><td data-titel="Passwort">wie bei GMX</td></tr>
@@ -63,10 +78,10 @@
   Sicherheitsgründen zunächst nicht zu. Wer den Server betreut, trägt sie in der Datei <code>.env</code> unter
   <code>BINTAFELN_KALENDER_SERVER</code> ein (Hostnamen mit Komma getrennt) und startet bintafeln neu; auch dann
   nur über <code>https://</code>.</p>
-{% hilfe_bild "kalender-einrichten" "① Rollen, die den Kalender sehen, ② Server (bei GMX vorbelegt), ③ „Kalender suchen“ zeigt die Kalender des Kontos zur Auswahl." %}
+{% hilfe_bild "kalender-zugang" "① Anbieter wählen – bei GMX kennt bintafeln den Server, ② Benutzername und Passwort, ③ „Verbinden“ holt alle Kalender des Kontos." %}
+{% hilfe_bild "kalender-einrichten" "① Ein Zugang mit allen seinen Kalendern, ② „Zeigen“ abhaken, wenn ein Kalender nicht in bintafeln erscheinen soll, ③ Kalender nur in bintafeln." %}
 <p>Sicherheit: bintafeln spricht nur mit Servern über <code>https://</code> im Internet (Rechner im eigenen Netz nur, wenn sie in der <code>.env</code> freigegeben
   sind) und speichert das Passwort verschlüsselt; angezeigt wird es nie wieder. Das Passwort geht nur an den Anbieter, bei
   dem der Kalender liegt – leitet der Server zu einem fremden Anbieter weiter, bricht bintafeln ab. Gibt es beim Abruf einen Fehler, steht er
-  oben im Kalender und in der Liste „Kalender einrichten“. Ein gelöschter Kalender kommt in den Papierkorb; auf dem
-  Server bleibt alles, wie es ist.</p>
+  oben im Kalender und auf der Seite „Kalender einrichten“ beim Zugang bzw. Kalender.</p>
 {% endif %}

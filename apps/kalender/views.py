@@ -2,6 +2,7 @@
 Export als .ics."""
 
 import calendar
+import contextlib
 import datetime as dt
 
 from django.contrib import messages
@@ -12,11 +13,11 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from apps.core import geheimnis, listen, papierkorb
+from apps.core import listen, papierkorb
 from apps.kalender import abgleich, caldav, ical, termine
 from apps.kalender.caldav import CalDavFehler
-from apps.kalender.forms import KalenderForm, SuchenForm, TerminForm
-from apps.kalender.models import Kalender, Termin
+from apps.kalender.forms import KalenderForm, TerminForm, ZugangForm
+from apps.kalender.models import Kalender, Termin, Zugang
 from apps.konten import rollen
 
 sehen = rollen.recht_erforderlich("kalender.sehen", "kalender.verwalten")
@@ -26,7 +27,6 @@ LISTE_TAGE = 92
 WOCHENTAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
           "Oktober", "November", "Dezember"]  # fmt: skip
-SUCHE = "kalender_suche"
 
 
 def _datum(text, vorgabe):
@@ -258,86 +258,128 @@ def abo_ende(request):
 @never_cache
 @verwalten
 def einrichten(request):
+    """Eine Seite für alles: oben die Zugänge (Konten bei GMX, Nextcloud …), darunter alle
+    Kalender – die der Zugänge mit „in bintafeln zeigen“ und die nur in bintafeln."""
+    kalender = Kalender.objects.select_related("zugang").prefetch_related("sehen", "eintragen")
+    zugaenge = list(Zugang.objects.all())
+    for z in zugaenge:
+        z.liste = [k for k in kalender if k.zugang_id == z.pk]
+        z.alle_gezeigt = all(k.zeigen for k in z.liste)
     return render(request, "kalender/einrichten.html", {
-        "kalender": Kalender.objects.prefetch_related("sehen", "eintragen"),
+        "zugaenge": zugaenge, "eigene": [k for k in kalender if not k.zugang_id],
     })  # fmt: skip
+
+
+def _gefunden(request, zugang, neu):
+    if neu:
+        namen = ", ".join(f"„{k.name}“" for k in neu)
+        messages.success(request, f"{len(neu)} Kalender gefunden und eingeschaltet: {namen}. "
+                         "Was bintafeln nicht zeigen soll, unten abhaken.")  # fmt: skip
+    else:
+        messages.success(request, f"Verbunden mit {zugang}. Keine neuen Kalender.")
+    for k in neu:
+        with contextlib.suppress(CalDavFehler):  # der Fehler steht am Kalender
+            abgleich.abrufen(k)
+
+
+@never_cache
+@verwalten
+def zugang(request, pk=None):
+    """Zugang anlegen oder ändern. „Verbinden“ prüft ihn sofort beim Server; gespeichert wird
+    nur, was der Server angenommen hat."""
+    z = get_object_or_404(Zugang, pk=pk) if pk else None
+    form = ZugangForm(request.POST or None, instance=z)
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        try:
+            caldav.kalender_suchen(d["server"], d["benutzer"], form.passwort_klar())
+        except CalDavFehler as fehler:
+            form.add_error(None, f"Keine Verbindung: {fehler}")
+        else:
+            z = form.save()
+            neu = abgleich.kalender_finden(z)
+            _gefunden(request, z, neu)
+            return redirect(reverse("kalender:einrichten") + f"#zugang-{z.pk}")
+    return render(request, "kalender/zugang.html", {"form": form, "z": z})
+
+
+@require_POST
+@verwalten
+def zugang_suchen(request, pk):
+    z = get_object_or_404(Zugang, pk=pk)
+    try:
+        _gefunden(request, z, abgleich.kalender_finden(z))
+    except CalDavFehler as fehler:
+        messages.error(request, f"{z}: {fehler}")
+    return redirect(reverse("kalender:einrichten") + f"#zugang-{z.pk}")
+
+
+@require_POST
+@verwalten
+def zugang_alle(request, pk):
+    """Alle Kalender des Zugangs in bintafeln zeigen."""
+    z = get_object_or_404(Zugang, pk=pk)
+    for k in z.kalender.filter(zeigen=False):
+        _zeigen(request, k, True)
+    return redirect(reverse("kalender:einrichten") + f"#zugang-{z.pk}")
+
+
+@require_POST
+@verwalten
+def zugang_loeschen(request, pk):
+    z = get_object_or_404(Zugang, pk=pk)
+    papierkorb.loeschen(request.user, "Kalender-Zugang", str(z), z, recht="kalender.verwalten")
+    messages.success(request, f"Zugang {z} mit seinen Kalendern liegt im Papierkorb. Beim "
+                     "Anbieter bleibt alles, wie es ist.")  # fmt: skip
+    return redirect("kalender:einrichten")
+
+
+def _zeigen(request, k: Kalender, an: bool) -> None:
+    """Kalender eines Zugangs ein- oder ausschalten: an = gleich holen, aus = die Termine hier
+    vergessen (Abbild des Servers; dort bleibt alles)."""
+    Kalender.objects.filter(pk=k.pk).update(zeigen=an)
+    k.zeigen = an
+    if not an:
+        k.termine.all().delete()
+        Kalender.objects.filter(pk=k.pk).update(abgerufen_am=None)
+        return
+    try:
+        abgleich.abrufen(k)
+    except CalDavFehler as fehler:
+        messages.error(request, f"„{k}“: {fehler}")
+
+
+@require_POST
+@verwalten
+def kalender_zeigen(request, pk):
+    """Häkchen „In bintafeln zeigen“ in der Liste."""
+    k = get_object_or_404(Kalender, pk=pk, zugang__isnull=False)
+    _zeigen(request, k, request.POST.get("zeigen") == "1")
+    return redirect(reverse("kalender:einrichten") + f"#zugang-{k.zugang_id}")
 
 
 @never_cache
 @verwalten
 def kalender_bearbeiten(request, pk=None):
     kalender = get_object_or_404(Kalender, pk=pk) if pk else None
+    vorher = kalender.zeigen if kalender else True
     form = KalenderForm(request.POST or None, instance=kalender)
     if request.method == "POST" and form.is_valid():
         neu = kalender is None
         kalender = form.save()
+        if kalender.ist_caldav and kalender.zeigen != vorher:
+            _zeigen(request, kalender, kalender.zeigen)
         if neu:
             messages.success(request, f"Kalender „{kalender}“ angelegt.")
         return redirect("kalender:kalender", kalender.pk)
-    suche = request.session.get(SUCHE) if kalender else None
-    if suche and suche.get("kalender") != kalender.pk:
-        suche = None
-    return render(request, "kalender/kalender.html", {
-        "form": form, "k": kalender, "suchen": SuchenForm(initial={
-            "benutzer": kalender.caldav_benutzer if kalender else ""}),
-        "gefunden": suche["gefunden"] if suche else None,
-    })  # fmt: skip
-
-
-@require_POST
-@verwalten
-def suchen(request, pk):
-    """Kalender des Kontos auf dem Server suchen; die Auswahl übernimmt ``uebernehmen``. Das
-    Passwort liegt solange nur verschlüsselt in der Sitzung."""
-    kalender = get_object_or_404(Kalender, pk=pk)
-    form = SuchenForm(request.POST)
-    if not form.is_valid():
-        messages.error(request, "Bitte Server, Benutzername und Passwort angeben.")
-        return redirect("kalender:kalender", pk)
-    d = form.cleaned_data
-    try:
-        gefunden = caldav.kalender_suchen(d["server"], d["benutzer"], d["passwort"])
-    except CalDavFehler as fehler:
-        messages.error(request, str(fehler))
-        return redirect("kalender:kalender", pk)
-    request.session[SUCHE] = {
-        "kalender": kalender.pk, "benutzer": d["benutzer"],
-        "passwort": geheimnis.verschluesseln(d["passwort"]),
-        "gefunden": [{"adresse": g.adresse, "name": g.name} for g in gefunden],
-    }  # fmt: skip
-    return redirect(reverse("kalender:kalender", args=[pk]) + "#gefunden")
-
-
-@require_POST
-@verwalten
-def uebernehmen(request, pk):
-    kalender = get_object_or_404(Kalender, pk=pk)
-    suche = request.session.pop(SUCHE, None)
-    try:
-        nr = int(request.POST.get("nr", ""))
-        gewaehlt = suche["gefunden"][nr] if suche and suche["kalender"] == pk else None
-    except (ValueError, IndexError):
-        gewaehlt = None
-    if not gewaehlt:
-        messages.error(request, "Bitte noch einmal suchen.")
-        return redirect("kalender:kalender", pk)
-    kalender.caldav_adresse = gewaehlt["adresse"]
-    kalender.caldav_benutzer = suche["benutzer"]
-    kalender.caldav_passwort = suche["passwort"]
-    kalender.save()
-    try:
-        anzahl = abgleich.abrufen(kalender)
-        messages.success(request, f"Verbunden mit „{gewaehlt['name']}“: {anzahl} Termine geholt.")
-    except CalDavFehler as fehler:
-        messages.error(request, f"Verbunden, aber der Abruf ging nicht: {fehler}")
-    return redirect("kalender:kalender", pk)
+    return render(request, "kalender/kalender.html", {"form": form, "k": kalender})
 
 
 @require_POST
 @verwalten
 def abrufen(request, pk):
     kalender = get_object_or_404(Kalender, pk=pk)
-    if not kalender.ist_caldav:
+    if not kalender.ist_caldav or not kalender.zeigen:
         raise Http404
     try:
         anzahl = abgleich.abrufen(kalender)
@@ -352,9 +394,10 @@ def abrufen(request, pk):
 @require_POST
 @verwalten
 def kalender_loeschen(request, pk):
-    kalender = get_object_or_404(Kalender, pk=pk)
+    """Nur Kalender, die es nur in bintafeln gibt; einen Kalender eines Zugangs schaltet man
+    ab („In bintafeln zeigen“) – beim nächsten Suchen käme er sonst wieder."""
+    kalender = get_object_or_404(Kalender, pk=pk, zugang__isnull=True)
     papierkorb.loeschen(request.user, "Kalender", str(kalender), kalender,
                         recht="kalender.verwalten")  # fmt: skip
-    hinweis = " Auf dem Server bleibt alles, wie es ist." if kalender.ist_caldav else ""
-    messages.success(request, f"Kalender „{kalender}“ liegt im Papierkorb.{hinweis}")
+    messages.success(request, f"Kalender „{kalender}“ liegt im Papierkorb.")
     return redirect("kalender:einrichten")
