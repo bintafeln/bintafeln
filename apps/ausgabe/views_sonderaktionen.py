@@ -98,7 +98,15 @@ def ansehen(request, pk):
         for a in aktion.auswahl.all()
     ]
     ohne = teilnahmen.filter(auswahl__isnull=True).aggregate(anzahl=Count("pk"), summe=Sum("menge"))
-    stellen = [(s.pk, s.name) for s in Ausgabestelle.objects.order_by("name")]
+    # Nur aktive Ausgabestellen; inaktive nur, wenn sie Teilnahmen haben oder gewählt sind
+    mit_teilnahme = alle.values("ausgabestelle")
+    gewaehlte = [int(w) for w in gewaehlt if w.isdigit()]
+    stellen = [
+        (s.pk, s.name)
+        for s in Ausgabestelle.objects.filter(
+            Q(aktiv=True) | Q(pk__in=mit_teilnahme) | Q(pk__in=gewaehlte)
+        ).order_by("name")
+    ]
     if alle.filter(ausgabestelle__isnull=True).exists() or OHNE_STELLE in gewaehlt:
         stellen.append((OHNE_STELLE, "ohne Ausgabestelle"))
     namen = dict((str(w), n) for w, n in stellen)
