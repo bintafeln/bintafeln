@@ -58,7 +58,7 @@ def test_nur_mit_beiden_rechten(client, benutzer_mit_rolle, anmelden, recht_gebe
 
 def test_knopf_spende_buchen_fuehrt_zur_bestaetigung(admin_client):
     html = admin_client.get(START).content.decode()
-    assert "Spende buchen und Zuwendungsbestätigung versenden" in html
+    assert "🧾 Spende buchen</a>" in html
     assert reverse("spenden:neu") + "?bestaetigung=1" in html
     seite = admin_client.get(reverse("spenden:neu") + "?bestaetigung=1").content.decode()
     assert 'name="bestaetigung" value="1" class="knopf">Spende buchen' in seite
@@ -75,4 +75,4 @@ def test_spende_buchen_nur_mit_beiden_spendenrechten(client, benutzer_mit_rolle,
     recht_geben(rollen.AUFNAHME, "spenden.erfassen")
     assert "Spende buchen" not in client.get(START).content.decode()
     recht_geben(rollen.AUFNAHME, "spenden.bestaetigen")
-    assert "Spende buchen und Zuwendungsbestätigung" in client.get(START).content.decode()
+    assert "🧾 Spende buchen" in client.get(START).content.decode()

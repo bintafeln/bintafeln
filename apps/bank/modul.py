@@ -154,8 +154,8 @@ def _hat_zugang(benutzer) -> bool:
 
 def startseite(request):
     """Knopf „Bar buchen“ auf der Startseite: kurzer Weg zur Buchung in ein Konto ohne Bank (z. B.
-    die Barkasse) für alle, die dort buchen dürfen – je Konto ein Knopf; daneben „Spende buchen
-    und Zuwendungsbestätigung versenden“ für alle, die Spenden erfassen und bestätigen dürfen."""
+    die Barkasse) für alle, die dort buchen dürfen – je Konto ein Knopf; daneben „Spende buchen“
+    (weiter zur Zuwendungsbestätigung) für alle, die Spenden erfassen und bestätigen dürfen."""
     from django.template.loader import render_to_string
 
     from apps.bank import kasse
