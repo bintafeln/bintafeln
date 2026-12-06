@@ -473,7 +473,7 @@ def test_hilfe_bild_spende_erfassen(angemeldet, admin, muster):
     seite.get_by_label("Betrag").first.fill("50,00")
     seite.get_by_label("Zahlungsweg").select_option(index=1)
     aufnehmen(seite, "spenden-erfassen", seite.locator("section.karte").first,
-              Marke(seite.get_by_label("Spender (aus dem Adressbuch)"), "rahmen", 1),
+              Marke(seite.locator("#id_spender"), "rahmen", 1),
               Marke(seite.get_by_label("Betrag").first, "rahmen", 2),
               Marke(seite.get_by_label("Zahlungsweg"), "rahmen", 2),
               Marke(seite.locator(".spende-art"), "rahmen", 3),

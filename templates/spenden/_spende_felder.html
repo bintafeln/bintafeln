@@ -9,7 +9,8 @@
   {% for fehler in form.art.errors %}<small class="fehler">{{ fehler }}</small>{% endfor %}
 </fieldset>
 <div class="spende-felder">
-  {% include "spenden/_feld.html" with feld=form.adresse breit=True %}
+  {% include "spenden/_feld.html" with feld=form.spender breit=True %}
+  <datalist id="spender-namen"></datalist>
   {% include "spenden/_feld.html" with feld=form.datum %}
   {% include "spenden/_feld.html" with feld=form.betrag %}
   <div class="spende-teil feld-breit" data-zeigen-bei="art=geld">
