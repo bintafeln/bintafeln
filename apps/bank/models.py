@@ -62,11 +62,6 @@ class BankEinstellungen(models.Model):
         "Bankkonto", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
         editable=False, verbose_name="Standardkonto für Lastschriften",
     )  # fmt: skip
-    aufbewahren_monate = models.PositiveSmallIntegerField(
-        "Übergangene Umsätze löschen nach (Monaten)", default=24,
-        help_text="Umsätze, die nicht als Spende übernommen wurden, werden danach gelöscht. "
-        "0 = nie löschen.",
-    )  # fmt: skip
 
     class Meta:
         verbose_name = "Einstellungen für Kontoumsätze"

@@ -127,7 +127,7 @@ class EinstellungenForm(forms.ModelForm):
     class Meta:
         model = BankEinstellungen
         fields = ["tage_zurueck", "nachts_um", "nur_eingaenge", "eindeutige_automatisch",
-                  "aufbewahren_monate", "glaeubiger_id"]  # fmt: skip
+                  "glaeubiger_id"]  # fmt: skip
 
     def clean_glaeubiger_id(self):
         from apps.bank.lastschriften import glaeubiger_id_gueltig

@@ -8,9 +8,9 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.bank import ablauf, kasse
+from apps.bank import kasse
 from apps.bank.dienst import BankFehler
-from apps.bank.models import BankEinstellungen, Bankkonto, Beleg, Umsatz
+from apps.bank.models import Bankkonto, Beleg, Umsatz
 from apps.core import privatdateien
 from apps.core.models import PapierkorbEintrag, TafelEinstellungen
 from apps.konten import rollen
@@ -108,12 +108,11 @@ def test_rechte(client, benutzer_mit_rolle, anmelden, recht_geben, barkasse):
     assert Beleg.objects.exists()
 
 
-def test_frist_laesst_von_hand_gebuchtes_stehen(barkasse):
-    e = BankEinstellungen.laden()
-    e.aufbewahren_monate = 1
-    e.save()
-    alt = timezone.localdate() - dt.timedelta(days=400)
+def test_fristen_lassen_alle_buchungen_stehen(barkasse):
+    from apps.core import module
+
+    alt = timezone.localdate() - dt.timedelta(days=4000)
     kasse.buchen(barkasse, alt, Decimal("-5"), "Post", "Porto", "Test")
     Umsatz.objects.create(schluessel="a", datum=alt, betrag=Decimal("5"))
-    ablauf.fristen()
-    assert [u.von_hand for u in Umsatz.objects.all()] == [True]
+    module.fristen_anwenden()
+    assert sorted(u.von_hand for u in Umsatz.objects.all()) == [False, True]

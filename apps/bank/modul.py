@@ -146,12 +146,6 @@ def auskunft_mitarbeiter(benutzer, pdf):
                     breiten=[0.3, 0.4, 0.3])  # fmt: skip
 
 
-def fristen():
-    from apps.bank import ablauf
-
-    ablauf.fristen()
-
-
 def _hat_zugang(benutzer) -> bool:
     from apps.konten import rollen
 
@@ -214,7 +208,6 @@ MODUL = Modul(
     auskunft_adresse=auskunft_adresse,
     mein_konto=mein_konto,
     startseite=startseite,
-    fristen=fristen,
     sicherung_bereich="adressen",
     benachrichtigungen=(
         Art("bank_freigabe", "Kontoumsätze: neue Freigabe in der Banking-App nötig",

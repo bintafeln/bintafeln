@@ -815,7 +815,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `bank.kasse`; Kassensturz über `konten.differenz()`; `Umsatz.umbuchung` zählt nicht in den
   Kategorie-Summen und ist nie Spende. Abgerufene Bankumsätze nie von Hand ändern.
   Belege dazu (ADR 0205): `Beleg` (verschlüsselt über `privatdateien`) nur über
-  `kasse.beleg_ablegen()`/`beleg_entfernen()`; `ablauf.fristen()` lässt von Hand Gebuchtes stehen.
+  `kasse.beleg_ablegen()`/`beleg_entfernen()`. Kontoumsätze werden nie von selbst gelöscht – keine
+  Löschfrist (ADR 0248, Aufbewahrung für Buchhaltung und DATEV).
   Vorgabe-Kategorie neuer Buchungen je Konto: `Bankkonto.standard_kategorie` (ADR 0210, nie fest im
   Code); „Von / An“ schlägt über `views.kasse_namen` Namen aus dem Adressbuch vor (htmx,
   `spenden.nach_namen(…, anfang=True)` – kürzere Wörter als Namensanfang, bis 40 Vorschläge, nur mit

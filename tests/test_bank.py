@@ -441,21 +441,22 @@ def test_liste_filter_und_uebergehen(kasse, bank):
     assert erster.stand == "offen"
 
 
-def test_einstellungen_und_frist(kasse, bank):
+def test_einstellungen_und_umsaetze_bleiben(kasse, bank):
+    from apps.core import module
+
     seite = reverse("bank:einstellungen")
-    html = kasse.post(
-        seite, {"tage_zurueck": 120, "nachts_um": 30, "aufbewahren_monate": 1}
-    ).content.decode()
+    html = kasse.post(seite, {"tage_zurueck": 120, "nachts_um": 30}).content.decode()
     assert "1 bis 90" in html and "0 bis 23" in html
-    kasse.post(seite, {"tage_zurueck": 60, "nachts_um": 3, "aufbewahren_monate": 1})
+    assert "löschen nach" not in kasse.get(seite).content.decode()
+    kasse.post(seite, {"tage_zurueck": 60, "nachts_um": 3})
     e = BankEinstellungen.laden()
-    assert (e.tage_zurueck, e.nachts_um, e.nur_eingaenge, e.aufbewahren_monate) == (60, 3, False, 1)
-    alt = timezone.localdate() - dt.timedelta(days=90)
+    assert (e.tage_zurueck, e.nachts_um, e.nur_eingaenge) == (60, 3, False)
+    # Kontoumsätze werden nie von selbst gelöscht (Finanzmodul, Aufbewahrung)
+    alt = timezone.localdate() - dt.timedelta(days=20 * 366)
     for nr, stand in enumerate(("offen", "uebergangen", "spende")):
         Umsatz.objects.create(schluessel=f"s{nr}", datum=alt, betrag=5, stand=stand)
-    Umsatz.objects.create(schluessel="neu", datum=timezone.localdate(), betrag=5)
-    ablauf.fristen()
-    assert sorted(Umsatz.objects.values_list("schluessel", flat=True)) == ["neu", "s2"]
+    module.fristen_anwenden()
+    assert Umsatz.objects.count() == 3
 
 
 def test_ohne_dienst_erklaert_die_seite_das(kasse, settings):
@@ -663,7 +664,7 @@ def test_dienst_aus_der_oberflaeche_schalten(kasse, admin, anmelden, settings, t
     admin_client.post(seite, {"dienst": "aus"})
     assert not (tmp_path / "dienst_auftrag.txt").exists()
     # die Einstellungen selbst speichern weiter wie bisher
-    kasse.post(seite, {"tage_zurueck": 45, "nachts_um": 4, "aufbewahren_monate": 12})
+    kasse.post(seite, {"tage_zurueck": 45, "nachts_um": 4})
     assert BankEinstellungen.laden().tage_zurueck == 45
 
 
@@ -1438,7 +1439,7 @@ def test_eindeutige_beim_abruf_von_selbst(kasse, bank, stammspender):
     # mit dem Haken: Der Nachbau liefert zwei gleiche Eingänge von Erika am selben Tag – das sind
     # zwei Spenden
     kasse.post(reverse("bank:einstellungen"), {
-        "tage_zurueck": 30, "nachts_um": 5, "nur_eingaenge": "on", "aufbewahren_monate": 24,
+        "tage_zurueck": 30, "nachts_um": 5, "nur_eingaenge": "on",
         "eindeutige_automatisch": "on"})  # fmt: skip
     assert BankEinstellungen.laden().eindeutige_automatisch
     kasse.post(seite, {"aktion": "abrufen", "pin": PIN})
@@ -1927,7 +1928,7 @@ def test_glaeubiger_id_und_mandatsreferenz():
     assert lastschriften.glaeubiger_id_gueltig("DE98ZZZ09999999999")
     assert lastschriften.glaeubiger_id_gueltig("de98 zzz0 9999 9999 99")
     assert not lastschriften.glaeubiger_id_gueltig("DE97ZZZ09999999999")
-    daten = {"tage_zurueck": 30, "nachts_um": 5, "aufbewahren_monate": 24,
+    daten = {"tage_zurueck": 30, "nachts_um": 5,
              "glaeubiger_id": "de98zzz09999999999"}  # fmt: skip
     form = EinstellungenForm(daten, instance=BankEinstellungen.laden())
     assert form.is_valid() and form.cleaned_data["glaeubiger_id"] == "DE98ZZZ09999999999"

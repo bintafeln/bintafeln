@@ -16,6 +16,7 @@ muss Buchung und Zettel von Hand zusammensuchen.
 - Ein abgelehnter Beleg (falscher Dateityp, zu groß) nimmt die Buchung nicht zurück.
 - Die Löschfrist der Kontoumsätze (`aufbewahren_monate`) gilt nicht für von Hand Gebuchtes: Es
   lässt sich nicht wieder abrufen, der Bestand wird daraus gerechnet, und die Belege hängen daran.
+  (Seit ADR 0248 gibt es keine Löschfrist für Kontoumsätze mehr.)
 
 ## Begründung
 
