@@ -10,7 +10,7 @@ from django.urls import reverse
 from apps.adressen.models import Adresse
 from apps.core import geheimnis
 from apps.core.models import MailEinstellungen
-from apps.serienbriefe.models import SPENDENDANK, Vorlage
+from apps.serienbriefe.models import SPENDENDANK, SPENDENDANK_SACH, Vorlage
 from apps.spenden import versand
 from apps.spenden.models import Spende, SpendenEinstellungen, Zuwendungsbestaetigung
 
@@ -109,6 +109,85 @@ def test_ohne_vorlage_kurzer_text(admin_client, einstellungen, mailserver, spend
     assert not Spende.objects.get().bedankt_am  # ohne Dankesbrief kein Dank vermerkt
 
 
+def test_mail_gestaltet_ohne_dankes_pdf(admin_client, einstellungen, mailserver, vorlage, spende):
+    from apps.core.models import TafelEinstellungen
+
+    t = TafelEinstellungen.laden()
+    t.name, t.telefon = "Tafel Musterstadt", "01234 5678"
+    t.save()
+    url = reverse("spenden:versand_vorschau", args=[spende.pk])
+    admin_client.post(url, {"weg": "email", "vorlage": vorlage.pk, "aktion": "senden"})
+    nachricht = postfach.outbox[0]
+    html = nachricht.alternatives[0][0]
+    assert "Tafel Musterstadt" in html and "01234 5678" in html and "max-width:620px" in html
+    assert [a[0] for a in nachricht.attachments] == ["Zuwendungsbestaetigung-1.pdf"]
+
+
+def test_text_in_der_vorschau_aendern(admin_client, einstellungen, mailserver, vorlage, spende):
+    url = reverse("spenden:versand_vorschau", args=[spende.pk])
+    seite = admin_client.get(url, {"weg": "email", "vorlage": vorlage.pk}).content.decode()
+    assert "Text der E-Mail ändern" in seite and "vielen Dank für Ihre Spende" in seite
+    daten = {
+        "weg": "email",
+        "vorlage": vorlage.pk,
+        "betreff": "Herzlichen Dank, Frau Muster",
+        "text": "<p>Liebe Frau Muster, Ihre Spende hilft sehr.</p><script>x()</script>",
+    }
+    seite = admin_client.post(url, {**daten, "aktion": "aktualisieren"}).content.decode()
+    assert "Ihre Spende hilft sehr" in seite and "Herzlichen Dank, Frau Muster" in seite
+    assert "x()" not in seite and not Zuwendungsbestaetigung.objects.exists()
+    assert not postfach.outbox
+    admin_client.post(url, {**daten, "aktion": "senden"})
+    nachricht = postfach.outbox[0]
+    assert nachricht.subject == "Herzlichen Dank, Frau Muster"
+    assert "Ihre Spende hilft sehr" in nachricht.body and "x()" not in nachricht.alternatives[0][0]
+    assert Vorlage.objects.get(pk=vorlage.pk).text.startswith("{anrede}")  # Vorlage bleibt
+
+
+def test_leerer_text_nimmt_die_vorlage(einstellungen, vorlage, spende, admin_user):
+    p = versand.planen(spende)
+    b = versand.ausstellen(p, admin_user)
+    betreff, text, _html, _bilder = versand.mail_inhalt(p, b, vorlage, "  ", " ")
+    assert betreff == "Danke für Ihre Spende" and "vielen Dank für Ihre Spende" in text
+    betreff, text, html, logo = versand.mail_inhalt(p, b, None, "Anbei", "<p>Kurz</p>")
+    assert betreff == "Anbei" and "Kurz" in text and "Kurz" in html and logo == []
+
+
+def test_vorlage_fuer_sachspende(vorlage, spende):
+    sach = Spende.objects.create(adresse=spende.adresse, datum=dt.date(JAHR, 4, 1),
+                                 art=Spende.Art.SACH, betrag=Decimal("30"),
+                                 beschreibung="Kinderkleidung")  # fmt: skip
+    assert versand.standard_vorlage(sach) == vorlage  # ohne eigene: die für Geldspenden
+    eigene = Vorlage.objects.create(name="Dank Sachspende", betreff="Danke für die Sachspende",
+                                    verwendung=SPENDENDANK_SACH, text="Danke!")  # fmt: skip
+    assert versand.standard_vorlage(sach) == eigene
+    assert versand.standard_vorlage(spende) == vorlage
+    assert Vorlage.objects.get(pk=vorlage.pk).verwendung == SPENDENDANK  # bleibt
+
+
+def test_mail_logo(einstellungen, settings, tmp_path):
+    import io
+
+    from django.core.files.base import ContentFile
+    from PIL import Image
+
+    from apps.core.models import TafelEinstellungen
+    from apps.serienbriefe import gestaltung
+
+    settings.MEDIA_ROOT = tmp_path
+    assert gestaltung.mail_logo() == []
+    puffer = io.BytesIO()
+    Image.new("RGB", (900, 300), "green").save(puffer, "PNG")
+    t = TafelEinstellungen.laden()
+    t.logo.save("logo.png", ContentFile(puffer.getvalue()))
+    [(cid, inhalt, typ)] = gestaltung.mail_logo()
+    assert cid == gestaltung.LOGO_CID and typ == "image/png"
+    assert Image.open(io.BytesIO(inhalt)).size[0] <= 480
+    assert 'src="cid:tafel-logo"' in gestaltung.mail_html("<p>x</p>", logo=True)
+    t.logo.save("kaputt.png", ContentFile(b"kein bild"))
+    assert gestaltung.mail_logo() == []
+
+
 def test_drucken(admin_client, einstellungen, vorlage, spende, pdf_text):
     url = reverse("spenden:versand_vorschau", args=[spende.pk])
     # ohne Mailserver geht nur der Brief, auch wenn E-Mail gewählt war
@@ -168,3 +247,10 @@ def test_auskunft_nennt_versand(admin_client, einstellungen, mailserver, spende,
     text = pdf_text(admin_client.get(reverse("adressen:auskunft", args=[spende.adresse_id])))
     assert "Zuwendungsbestätigung Nr. 1 verschickt am" in " ".join(text.split())
     assert "erika@example.org" in text
+
+
+def test_serien_dankesbriefe_nehmen_dieselbe_vorlage(vorlage):
+    from apps.spenden.forms import DankForm
+
+    Vorlage.objects.create(name="Anderer Brief", betreff="x", text="y")
+    assert DankForm(jahre=[JAHR]).fields["vorlage"].initial == vorlage

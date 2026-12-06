@@ -21,9 +21,13 @@ nicht als Ganzes, und an der Spende stand nicht, ob und wie sie verschickt wurde
   `bestaetigung.entwurf()`). So zeigt sie genau das spätere PDF samt Nummer, und Abbrechen lässt
   nichts zurück. Jede Seite erscheint als Bild (pypdfium2, PNG als data-URI); die Mail als
   `srcdoc` in einem `sandbox`-iframe. Vergrößern per Klick ohne JavaScript (Kästchen + `:has`).
-- Der Dankesbrief kommt aus einer Serienbrief-Vorlage mit der neuen Verwendung „Dank für eine
-  Spende“ (`SPENDENDANK`, vorgewählt); per E-Mail ist er der Text der Mail, die Bestätigung hängt
-  als PDF an; zum Drucken stehen beide in einem PDF.
+- Der Dankesbrief kommt aus einer Serienbrief-Vorlage mit der Verwendung „Dank für eine
+  Geldspende“ (`SPENDENDANK`, vorgewählt), bei Sachspenden „Dank für eine Sachspende“
+  (`SPENDENDANK_SACH`, sonst die für Geldspenden; `versand.standard_vorlage(spende)`); per E-Mail
+  ist er der gestaltete HTML-Text der Mail (Logo, Farbe der Tafel, Fußzeile –
+  `gestaltung.mail_html()`), in der Vorschau nur für diese Mail änderbar (Betreff und Text,
+  `versand.entwurf()`/`mail_inhalt(…, betreff, html)`), die Bestätigung hängt als PDF an, ein
+  Dankes-PDF nie; zum Drucken stehen beide in einem PDF.
 - An der Bestätigung wird festgehalten, wann, wie, an wen und von wem sie verschickt wurde
   (`versandt_am`, `versandt_weg`, `versandt_an`, `versandt_von`); mit Dankesbrief bekommen die
   Spenden `bedankt_am`. Scheitert die Mail, bleibt die Bestätigung ausgestellt, aber unverschickt.

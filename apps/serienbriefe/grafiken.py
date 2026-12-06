@@ -138,6 +138,8 @@ def fuer_mail(html: str) -> tuple[str, list[tuple[str, bytes, str]]]:
     bilder: dict[int, tuple[str, bytes, str]] = {}
 
     def ersetzen(m):
+        if m.group(2).startswith("cid:"):  # schon eingebettet (Logo im Kopf der Mail)
+            return m.group(0)
         g = aus_src(m.group(2).replace("&amp;", "&"))
         if g is None:
             return m.group(1) + m.group(3)

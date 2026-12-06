@@ -43,8 +43,8 @@
         {% for v in vorlagen %}<option value="{{ v.pk }}"{% if vorlage_wert == v.pk|stringformat:"s" %} selected{% endif %}>{{ v.name }}{% if standard and v.pk == standard.pk %} (Vorgabe){% endif %}</option>{% endfor %}
         <option value="0"{% if vorlage_wert == "0" %} selected{% endif %}>Ohne Dankesbrief – nur die Bestätigung</option>
       </select>
-      <p class="leise">Per E-Mail wird der Dankesbrief zum Text der Mail, die Bestätigung hängt als PDF an. Zum Ausdrucken kommen Brief und Bestätigung in ein PDF.
-        {% if not standard %}Eine Vorlage mit der Verwendung „Dank für eine Spende“ wird hier von selbst vorgewählt (Verein → Serienbriefe → Vorlagen und Versände).{% endif %}</p>
+      <p class="leise">Per E-Mail wird der Dankesbrief zum gestalteten Text der Mail (in der Vorschau noch änderbar), die Bestätigung hängt als PDF an – ein Dankes-PDF gibt es dann nicht. Zum Ausdrucken kommen Brief und Bestätigung in ein PDF.
+        {% if not standard %}Eine Vorlage mit der Verwendung „Dank für eine Geldspende“ bzw. „Dank für eine Sachspende“ wird hier von selbst vorgewählt (Verein → Serienbriefe → Vorlagen und Versände).{% endif %}</p>
     </div>
     <div class="aktionsleiste">
       <button type="submit" class="knopf">Weiter zur Vorschau</button>

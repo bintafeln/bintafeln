@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block titel %}Vorschau: Zuwendungsbestätigung verschicken{% endblock %}
+{% load static %}
 {% block inhalt %}
+<script src="{% static 'js/html_editor.js' %}" defer></script>
 <section class="karte breit versand-seite">
   {% include "spenden/_versand_kopf.html" %}
 
@@ -9,15 +11,28 @@
     {% else %}Die Bestätigung bekommt beim Verschicken die Nummer <strong>{{ inhalt.nummer }}</strong>{% if unterschrift %} und Ihre hinterlegte Unterschrift{% endif %}. Bis dahin ist nichts ausgestellt.{% endif %}
     Ein Klick auf ein Bild vergrößert es.</p>
 
+  <form method="post" action="{% url 'spenden:versand_vorschau' s.pk %}" id="versand-form">
+    {% csrf_token %}
+    <input type="hidden" name="weg" value="{{ weg }}">
+    <input type="hidden" name="vorlage" value="{{ vorlage_wert }}">
   {% if inhalt.mail %}
-  <section class="versand-teil">
+  <section class="versand-teil" id="versand-mail">
     <h2>E-Mail</h2>
     <dl class="versand-mail-kopf">
       <div><dt>An</dt><dd>{{ inhalt.mail.an }}</dd></div>
-      <div><dt>Betreff</dt><dd>{{ inhalt.mail.betreff }}</dd></div>
       <div><dt>Anhang</dt><dd>{{ inhalt.mail.anhang }}</dd></div>
     </dl>
-    <iframe class="versand-mail" title="Text der E-Mail" sandbox srcdoc="{{ inhalt.mail.html }}"></iframe>
+    <iframe class="versand-mail" title="So sieht die E-Mail aus" sandbox srcdoc="{{ inhalt.mail.html }}"></iframe>
+    <details class="versand-mail-aendern"{% if aendern %} open{% endif %}>
+      <summary>Text der E-Mail ändern</summary>
+      <div class="feld"><label for="versand-betreff">Betreff *</label>
+        <input type="text" id="versand-betreff" name="betreff" value="{{ inhalt.mail.betreff }}" maxlength="200" required></div>
+      <div class="feld"><label for="versand-text">Text *</label>
+        <textarea id="versand-text" name="text" rows="14" class="html-eingabe" data-editor data-editor-ohne="link bild"
+                  data-editor-grafiken="{% url 'serienbriefe:grafiken' %}">{{ inhalt.mail.text }}</textarea>
+        <small class="hilfe">Gilt nur für diese Mail; die Vorlage bleibt, wie sie ist. Logo, Farbe und Fußzeile kommen von selbst dazu. „Vorschau aktualisieren“ zeigt die Mail mit dem neuen Text.</small></div>
+      <button type="submit" name="aktion" value="aktualisieren" class="knopf knopf-zweitrangig" data-ziel="versand-mail">Vorschau aktualisieren</button>
+    </details>
   </section>
   {% endif %}
 
@@ -36,10 +51,7 @@
     </div>
   </section>
 
-  <form method="post" action="{% url 'spenden:versand_vorschau' s.pk %}" class="aktionsleiste versand-aktionen">
-    {% csrf_token %}
-    <input type="hidden" name="weg" value="{{ weg }}">
-    <input type="hidden" name="vorlage" value="{{ vorlage_wert }}">
+  <div class="aktionsleiste versand-aktionen">
     {% if weg == "email" %}
     <button type="submit" name="aktion" value="senden" class="knopf">Jetzt per E-Mail senden</button>
     {% else %}
@@ -47,6 +59,7 @@
     {% endif %}
     <a class="knopf knopf-zweitrangig" href="{% url 'spenden:versenden' s.pk %}?weg={{ weg }}&amp;vorlage={{ vorlage_wert }}">← Zurück</a>
     <button type="submit" name="aktion" value="abbrechen" class="knopf knopf-abbrechen" formnovalidate>Abbrechen, nichts verschicken</button>
+  </div>
   </form>
 </section>
 {% endblock %}

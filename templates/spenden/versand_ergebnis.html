@@ -18,6 +18,7 @@
       {% csrf_token %}
       <input type="hidden" name="vorlage" value="{{ vorlage_wert }}">
       <input type="hidden" name="weg" value="{{ weg }}">
+      {% if betreff or text %}<input type="hidden" name="betreff" value="{{ betreff }}"><input type="hidden" name="text" value="{{ text }}">{% endif %}
       <button type="submit" name="aktion" value="{{ aktion }}" class="knopf{% if not forloop.first %} knopf-zweitrangig{% endif %}">{{ text }}</button>
     </form>
     {% endfor %}
