@@ -538,6 +538,7 @@ def hinweise(haushalt, person, heute, e=None, antrag=None) -> list[dict]:
                         "zunächst ein Jahr, dann erneut prüfen)", "art": "sperr",
                         "bis": heute + dt.timedelta(days=365)})  # fmt: skip
     bis = haushalt.ausweis_gueltig_bis
+    vorbei = False  # Sperrzeit schon abgelaufen: ob es eine Ausnahme gäbe, spielt keine Rolle
     if bis is None:
         erg.append({"text": "Ausweis ohne Ablaufdatum im Kundenstamm", "art": "info"})
     elif bis >= heute:
@@ -552,11 +553,12 @@ def hinweise(haushalt, person, heute, e=None, antrag=None) -> list[dict]:
             erg.append({"text": f"Ausweis abgelaufen am {bis:%d.%m.%Y} – Sperrzeit bis "
                         f"{sperre:%d.%m.%Y}", "art": "sperr", "bis": sperre})  # fmt: skip
         else:
+            vorbei = True
             erg.append({"text": f"Ausweis abgelaufen am {bis:%d.%m.%Y} – Sperrzeit vorbei, "
                         "Neuanmeldung möglich", "art": "ok"})  # fmt: skip
     if frei and bis and bis >= heute:
         erg.append({"text": f"Ausnahme von der Sperrzeit: {', '.join(frei)}", "art": "ok"})
-    if fehlt and not gesperrt:
+    if fehlt and not gesperrt and not vorbei:
         erg.append({"text": "Keine Ausnahme von der Sperrzeit: nicht alle Erwachsenen erfüllen "
                     f"eine Bedingung ({', '.join(fehlt)})", "art": "info"})  # fmt: skip
     return erg
