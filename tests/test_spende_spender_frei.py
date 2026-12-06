@@ -85,3 +85,38 @@ def test_vorschlaege_nur_mit_recht(client, anmelden, django_user_model):
     benutzer = django_user_model.objects.create_user("ohne", password="x")
     anmelden(client, benutzer)
     assert client.get(reverse("spenden:spender_namen"), {"spender": "muster"}).status_code == 403
+
+
+def test_nach_dem_erfassen_zur_bestaetigung(admin_client, erika):
+    from apps.spenden.models import SpendenEinstellungen
+
+    seite = admin_client.get(reverse("spenden:neu")).content.decode()
+    assert "Speichern und Bestätigung drucken/verschicken" in seite
+    # ohne Angaben der Tafel geht es nicht: Seite der Spende mit dem Grund
+    daten = _daten(adresse=erika.pk, bestaetigung="1")
+    antwort = admin_client.post(reverse("spenden:neu"), daten, follow=True)
+    s = Spende.objects.get()
+    assert antwort.redirect_chain[-1][0] == reverse("spenden:bearbeiten", args=[s.pk])
+    assert "Keine Zuwendungsbestätigung: Für Zuwendungsbestätigungen fehlen" in (
+        antwort.content.decode()
+    )
+    e = SpendenEinstellungen.laden()
+    e.zwecke, e.finanzamt, e.steuernummer = "mildtätiger Zwecke", "Musterstadt", "12/345/67890"
+    e.bescheid_vom, e.veranlagungszeitraum = dt.date(2025, 3, 1), "2021 bis 2023"
+    e.save()
+    antwort = admin_client.post(reverse("spenden:neu"), _daten(adresse=erika.pk, bestaetigung="1"))
+    neu = Spende.objects.latest("pk")
+    assert antwort.url == reverse("spenden:versenden", args=[neu.pk])
+
+
+def test_knopf_nur_mit_recht_bestaetigen(client, anmelden, benutzer_mit_rolle, recht_geben,
+                                         recht_nehmen, erika):  # fmt: skip
+    from apps.konten import rollen
+
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    recht_nehmen(rollen.BUERO, "spenden.bestaetigen")
+    anmelden(client, benutzer_mit_rolle("bo", rollen.BUERO))
+    seite = client.get(reverse("spenden:neu")).content.decode()
+    assert "Bestätigung drucken/verschicken" not in seite
+    antwort = client.post(reverse("spenden:neu"), _daten(adresse=erika.pk, bestaetigung="1"))
+    assert antwort.url == reverse("adressen:adresse", args=[erika.pk])
