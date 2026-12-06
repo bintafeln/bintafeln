@@ -86,6 +86,7 @@ def vorschau(request, pk):
         "s": s, "plan": plan, "schritt": 2, "weg": weg, "vorlage": vorlage,
         "vorlage_wert": _vorlage_wert(vorlage), "inhalt": inhalt, "aendern": betreff is not None,
         "unterschrift": _hat_unterschrift(request.user),
+        "vorlagen": versand.vorlagen(), "standard": versand.standard_vorlage(s),
     })  # fmt: skip
 
 
