@@ -19,8 +19,8 @@ class SpendeForm(forms.ModelForm):
     # ``adresse`` hält nur den schon gewählten Spender (beim Ändern oder aus dem Link).
     spender = forms.CharField(
         label="Spender", max_length=250, required=False,
-        help_text="Namen eingeben. Beim Tippen schlägt bintafeln Spender aus dem Adressbuch vor. "
-        "Steht er nicht darin, wird er mit diesem Namen neu im Adressbuch angelegt.",
+        help_text="Namen eingeben. Ab drei Buchstaben schlägt bintafeln Spender aus dem Adressbuch "
+        "vor. Steht er nicht darin, wird er mit diesem Namen neu im Adressbuch angelegt.",
     )  # fmt: skip
     adresse = forms.ModelChoiceField(
         queryset=Adresse.objects.all(), required=False, widget=forms.HiddenInput
@@ -58,9 +58,12 @@ class SpendeForm(forms.ModelForm):
         attrs = self.fields["spender"].widget.attrs
         attrs.update({"autocomplete": "off", "data-autosave-spaet": ""})
         if namen_adresse:
+            # Vorschläge als eigene Liste unter dem Feld (static/js/vorschlaege.js); ältere
+            # Anfragen bricht htmx ab, damit beim Tippen nichts hängt
             attrs.update({
-                "list": "spender-namen", "hx-get": namen_adresse, "hx-target": "#spender-namen",
-                "hx-trigger": "input changed delay:250ms", "hx-swap": "innerHTML",
+                "hx-get": namen_adresse, "hx-target": "#spender-vorschlaege",
+                "hx-trigger": "input changed delay:300ms", "hx-sync": "this:replace",
+                "hx-swap": "innerHTML", "aria-controls": "spender-vorschlaege",
             })  # fmt: skip
         self.fields["zahlungsweg"].choices = mit_vorhandenem(
             [("", "—")] + [(w, w) for w in ZAHLUNGSWEGE], s.zahlungsweg

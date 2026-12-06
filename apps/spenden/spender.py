@@ -17,10 +17,21 @@ ORGANISATION = re.compile(
 )
 
 
+# Was Vorschläge und Bezeichnung brauchen – mehr wird beim Suchen nicht geladen
+FELDER = ("art", "organisation", "anrede", "titel", "vorname", "nachname", "anrede2", "vorname2",
+          "nachname2", "zweite_zuerst", "plz", "ort", "nummer")  # fmt: skip
+
+
 def bezeichnung(a: Adresse) -> str:
-    """So steht ein Spender im Feld und in den Vorschlägen: Name, Ort und Adressnummer."""
+    """So steht ein Spender im Feld, wenn er gewählt ist: Name, Ort und Adressnummer."""
     ort = " ".join(t for t in (a.plz, a.ort) if t)
     return f"{a.name}{', ' + ort if ort else ''} [Nr. {a.nummer}]"
+
+
+def ort_nummer(a: Adresse) -> str:
+    """Kleingedruckt im Vorschlag: Ort und Adressnummer (zum Unterscheiden gleicher Namen)."""
+    ort = " ".join(t for t in (a.plz, a.ort) if t)
+    return f"{ort + ' · ' if ort else ''}Nr. {a.nummer}"
 
 
 def _woerter(text: str) -> list[str]:
@@ -28,11 +39,11 @@ def _woerter(text: str) -> list[str]:
 
 
 def suchen(text: str, grenze: int = 30) -> list[Adresse]:
-    """Adressen, in deren Namen alle eingegebenen Wörter vorkommen (ab zwei Zeichen)."""
+    """Adressen, in deren Namen alle eingegebenen Wörter vorkommen (ab drei Zeichen)."""
     woerter = _woerter(text)
-    if not woerter or len("".join(woerter)) < 2:
+    if not woerter or len("".join(woerter)) < 3:
         return []
-    adressen = Adresse.objects.all()
+    adressen = Adresse.objects.only(*FELDER)
     for wort in woerter[:6]:
         adressen = adressen.filter(
             Q(organisation__icontains=wort) | Q(vorname__icontains=wort)

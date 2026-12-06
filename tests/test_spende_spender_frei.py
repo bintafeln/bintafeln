@@ -28,10 +28,13 @@ def test_vorschlaege_beim_tippen(admin_client, erika):
     Adresse.objects.create(art="organisation", organisation="Beispiel GmbH")
     url = reverse("spenden:spender_namen")
     html = admin_client.get(url, {"spender": "muster"}).content.decode()
-    assert spender.bezeichnung(erika) in html and "Beispiel GmbH" not in html
-    assert admin_client.get(url, {"spender": "m"}).content == b""
+    assert f'data-wert="{spender.bezeichnung(erika)}"' in html and "Beispiel GmbH" not in html
+    assert "12345 Musterstadt · Nr." in html
+    assert admin_client.get(url, {"spender": "mu"}).content == b""  # erst ab drei Zeichen
+    assert admin_client.get(url, {"spender": "xyz"}).content == b""
     seite = admin_client.get(reverse("spenden:neu")).content.decode()
-    assert 'list="spender-namen"' in seite and 'id="spender-namen"' in seite
+    assert 'hx-sync="this:replace"' in seite and 'data-vorschlaege="id_spender"' in seite
+    assert "list=" not in seite.split('id="id_spender"')[0].rsplit("<input", 1)[1]
 
 
 def test_vorschlag_waehlen(admin_client, erika):

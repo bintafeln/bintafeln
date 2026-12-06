@@ -1,4 +1,5 @@
 {# Die Felder einer Spende: Grundangaben, dann nur die der gewählten Art (Geld oder Sache) #}
+{% load static %}
 {% if form.non_field_errors %}
   <div class="fehler" role="alert">{% for fehler in form.non_field_errors %}<p>{{ fehler }}</p>{% endfor %}</div>
 {% endif %}
@@ -10,7 +11,8 @@
 </fieldset>
 <div class="spende-felder">
   {% include "spenden/_feld.html" with feld=form.spender breit=True %}
-  <datalist id="spender-namen"></datalist>
+  <div class="vorschlaege feld-breit" id="spender-vorschlaege" data-vorschlaege="id_spender" role="listbox" aria-label="Vorschläge aus dem Adressbuch"></div>
+  <script src="{% static 'js/vorschlaege.js' %}" defer></script>
   {% include "spenden/_feld.html" with feld=form.datum %}
   {% include "spenden/_feld.html" with feld=form.betrag %}
   <div class="spende-teil feld-breit" data-zeigen-bei="art=geld">
