@@ -54,7 +54,14 @@ class SpendeForm(forms.ModelForm):
             vorhanden = Adresse.objects.filter(pk=self.initial["adresse"]).first()
         if vorhanden:
             self.initial["adresse"] = vorhanden.pk
-            self.initial["spender"] = spender.bezeichnung(vorhanden)
+            self.initial["spender"] = vorhanden.name
+        if self.is_bound:  # nach einem Fehler: die gewählte Adresse, solange der Name passt
+            pk = str(self.data.get("adresse", ""))
+            vorhanden = Adresse.objects.filter(pk=pk).first() if pk.isdigit() else None
+            if vorhanden and not spender.gleich(self.data.get("spender", ""), vorhanden.name):
+                vorhanden = None
+        # Klein unter dem Feld: wer gewählt ist (Anschrift, Nummer) – bis man weitertippt
+        self.gewaehlt = spender.zusatz(vorhanden) if vorhanden else ""
         attrs = self.fields["spender"].widget.attrs
         attrs.update({"autocomplete": "off", "data-autosave-spaet": ""})
         if namen_adresse:
@@ -86,7 +93,7 @@ class SpendeForm(forms.ModelForm):
         text = (daten.get("spender") or "").strip()
         gewaehlt = daten.get("adresse")
         adresse = None
-        if not text or (gewaehlt and text == spender.bezeichnung(gewaehlt)):
+        if not text or (gewaehlt and spender.gleich(text, gewaehlt.name)):
             adresse = gewaehlt  # wie vorbelegt (oder nur die Adresse geschickt)
         else:
             adresse, fehler = spender.finden(text)
@@ -189,25 +196,6 @@ class UnterschriftForm(forms.Form):
 
     def clean(self):
         daten = super().clean()
-        text = (daten.get("spender") or "").strip()
-        gewaehlt = daten.get("adresse")
-        if gewaehlt and text == spender.bezeichnung(gewaehlt).strip():
-            adresse = gewaehlt  # unverändert, wie vorbelegt
-        elif text:
-            adresse, fehler = spender.finden(text)
-            if fehler:
-                self.add_error("spender", fehler)
-            elif adresse is None:
-                self.neuer_spender = spender.neue_adresse(text)
-                if not (self.neuer_spender.nachname or self.neuer_spender.organisation):
-                    self.add_error("spender", "Bitte einen Namen eingeben.")
-                    self.neuer_spender = None
-        else:
-            adresse = gewaehlt if "spender" not in self.data else None
-        if text or "spender" in self.data:
-            daten["adresse"] = adresse if not self.neuer_spender else None
-            if adresse is not None:
-                self.instance.adresse = adresse
         if not daten.get("bild") and not self.vorhanden:
             self.add_error("bild", "Bitte ein Bild Ihrer Unterschrift hochladen.")
         return daten
@@ -241,25 +229,6 @@ class SpenderAdresseForm(forms.ModelForm):
 
     def clean(self):
         daten = super().clean()
-        text = (daten.get("spender") or "").strip()
-        gewaehlt = daten.get("adresse")
-        if gewaehlt and text == spender.bezeichnung(gewaehlt).strip():
-            adresse = gewaehlt  # unverändert, wie vorbelegt
-        elif text:
-            adresse, fehler = spender.finden(text)
-            if fehler:
-                self.add_error("spender", fehler)
-            elif adresse is None:
-                self.neuer_spender = spender.neue_adresse(text)
-                if not (self.neuer_spender.nachname or self.neuer_spender.organisation):
-                    self.add_error("spender", "Bitte einen Namen eingeben.")
-                    self.neuer_spender = None
-        else:
-            adresse = gewaehlt if "spender" not in self.data else None
-        if text or "spender" in self.data:
-            daten["adresse"] = adresse if not self.neuer_spender else None
-            if adresse is not None:
-                self.instance.adresse = adresse
         if not (daten.get("nachname") or daten.get("organisation")):
             raise forms.ValidationError("Bitte einen Namen eintragen.")
         return daten

@@ -3010,6 +3010,7 @@ a.heiz-name:hover { color: var(--akzent); }
    Gerät“). Neue Regeln mit fester heller Farbe brauchen hier ein dunkles Gegenstück. --- */
 /* Vorschläge unter einem Textfeld (static/js/vorschlaege.js), z. B. „Spender“ */
 .vorschlaege:empty { display: none; }
+.spender-gewaehlt { margin-top: -0.6rem; }
 .vorschlaege ul { list-style: none; margin: -0.5rem 0 0; padding: 0.2rem; max-height: 18rem; overflow-y: auto;
   background: var(--flaeche); border: 1px solid var(--rand); border-radius: 6px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); }

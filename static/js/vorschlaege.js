@@ -1,6 +1,9 @@
 // Vorschläge unter einem Textfeld (z. B. „Spender“): Die Liste lädt htmx in den Behälter
 // [data-vorschlaege="<id des Feldes>"]. Klick oder Enter übernimmt einen Vorschlag ins Feld,
 // ↑/↓ wählen, Esc oder Klick daneben schließt. Frei tippen bleibt immer möglich.
+// Mit data-vorschlaege-pk="<id>" merkt sich ein verstecktes Feld die gewählte Adresse (data-pk),
+// data-vorschlaege-zusatz="<id>" zeigt darunter deren Zusatz (data-zusatz); Weitertippen
+// verwirft beides.
 (function () {
   "use strict";
 
@@ -18,9 +21,23 @@
     }
   }
 
+  function merken(box, pk, zusatz) {
+    var versteckt = document.getElementById(box.dataset.vorschlaegePk || "");
+    if (versteckt) {
+      versteckt.value = pk;
+    }
+    var anzeige = document.getElementById(box.dataset.vorschlaegeZusatz || "");
+    if (anzeige) {
+      var text = anzeige.querySelector("span") || anzeige;
+      text.textContent = zusatz;
+      anzeige.hidden = !pk;
+    }
+  }
+
   function uebernehmen(box, knopf) {
     var feld = document.getElementById(box.dataset.vorschlaege);
     feld.value = knopf.dataset.wert;
+    merken(box, knopf.dataset.pk || "", knopf.dataset.zusatz || "");
     schliessen(box);
     feld.dispatchEvent(new Event("change", { bubbles: true }));
     feld.focus();
@@ -39,6 +56,14 @@
         schliessen(box);
       }
     });
+  });
+
+  // Wer nach der Auswahl weitertippt, meint jemand anderen: Auswahl verwerfen
+  document.addEventListener("input", function (e) {
+    var box = behaelter(e.target);
+    if (box) {
+      merken(box, "", "");
+    }
   });
 
   document.addEventListener("keydown", function (e) {
