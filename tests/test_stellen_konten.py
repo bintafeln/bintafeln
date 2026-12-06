@@ -116,6 +116,49 @@ def test_abmeldung_nach_30_minuten(admin_client, mitte):
     assert "_auth_user_id" not in tablet.session
 
 
+def _tablet_vor(admin_client, mitte, minuten):
+    konto_anlegen(admin_client, mitte)
+    tablet = Client()
+    tablet.post(ANMELDEN, {"username": "Carnaper Tisch", "password": PW})
+    sitzung = tablet.session
+    vorher = time.time() - minuten * 60
+    sitzung[StellenKontoMiddleware.SCHLUESSEL] = vorher
+    sitzung.save()
+    return tablet, vorher
+
+
+def _zuletzt(tablet):
+    return tablet.session[StellenKontoMiddleware.SCHLUESSEL]
+
+
+def test_abfragen_im_hintergrund_halten_die_anmeldung_nicht(admin_client, mitte):
+    """Zähler im Menü, Post und Fortschritt fragen alle 30–60 s nach – das ist keine Eingabe."""
+    tablet, vorher = _tablet_vor(admin_client, mitte, 20)
+    assert tablet.get(reverse("core:menue_zahlen"), HTTP_HX_REQUEST="true").status_code == 200
+    tablet.get(reverse("core:menue_zahlen"), HTTP_SEC_FETCH_DEST="empty")  # fetch()
+    tablet.get("/?_still=1")  # Neuladen nach Ablauf durch stellen_konto.js
+    assert _zuletzt(tablet) == vorher
+    # nach Ablauf meldet auch die nächste Hintergrund-Abfrage ab
+    sitzung = tablet.session
+    sitzung[StellenKontoMiddleware.SCHLUESSEL] = time.time() - 31 * 60
+    sitzung.save()
+    antwort = tablet.get(reverse("core:menue_zahlen"), HTTP_HX_REQUEST="true")
+    assert antwort["HX-Redirect"].startswith(ANMELDEN)
+    assert "_auth_user_id" not in tablet.session
+
+
+@pytest.mark.parametrize("anfrage", ["seite", "htmx_von_hand", "formular"])
+def test_eingaben_starten_die_zeit_neu(admin_client, mitte, anfrage):
+    tablet, vorher = _tablet_vor(admin_client, mitte, 20)
+    if anfrage == "seite":
+        tablet.get("/", HTTP_SEC_FETCH_DEST="document")
+    elif anfrage == "htmx_von_hand":  # Suche, Klick: stellen_konto.js setzt X-Eingabe
+        tablet.get(reverse("core:menue_zahlen"), HTTP_HX_REQUEST="true", HTTP_X_EINGABE="1")
+    else:
+        tablet.post(reverse("konten:mein_konto"), {})
+    assert _zuletzt(tablet) > vorher + 19 * 60
+
+
 def test_sperre_nach_fehlversuchen(admin, mitte, admin_client):
     konto_anlegen(admin_client, mitte)
     c = Client()
