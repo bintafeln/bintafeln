@@ -311,10 +311,11 @@ def spender_namen(request):
     treffer = spender.suchen(request.GET.get("spender", ""), grenze=15)
     if not treffer:
         return HttpResponse("")
-    zeilen = format_html_join("", '<li><button type="button" class="vorschlag" data-wert="{}">'
-                              "{} <small>{}</small></button></li>",
-                              ((spender.bezeichnung(a), a.name, spender.ort_nummer(a))
-                               for a in treffer))  # fmt: skip
+    zeilen = format_html_join(
+        "", '<li><button type="button" class="vorschlag" data-wert="{}" data-pk="{}" '
+        'data-zusatz="{}">{} <small>{}</small></button></li>',
+        ((a.name, a.pk, spender.zusatz(a), a.name, spender.zusatz(a)) for a in treffer),
+    )  # fmt: skip
     return HttpResponse(format_html("<ul>{}</ul>", zeilen))
 
 

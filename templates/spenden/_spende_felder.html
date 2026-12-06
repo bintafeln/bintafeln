@@ -11,7 +11,8 @@
 </fieldset>
 <div class="spende-felder">
   {% include "spenden/_feld.html" with feld=form.spender breit=True %}
-  <div class="vorschlaege feld-breit" id="spender-vorschlaege" data-vorschlaege="id_spender" role="listbox" aria-label="Vorschläge aus dem Adressbuch"></div>
+  <small class="leise feld-breit spender-gewaehlt" id="spender-gewaehlt"{% if not form.gewaehlt %} hidden{% endif %}>✓ Im Adressbuch: <span>{{ form.gewaehlt }}</span></small>
+  <div class="vorschlaege feld-breit" id="spender-vorschlaege" data-vorschlaege="id_spender" data-vorschlaege-pk="id_adresse" data-vorschlaege-zusatz="spender-gewaehlt" role="listbox" aria-label="Vorschläge aus dem Adressbuch"></div>
   <script src="{% static 'js/vorschlaege.js' %}" defer></script>
   {% include "spenden/_feld.html" with feld=form.datum %}
   {% include "spenden/_feld.html" with feld=form.betrag %}

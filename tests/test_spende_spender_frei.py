@@ -20,16 +20,19 @@ def _daten(**mehr):
 
 @pytest.fixture
 def erika():
-    return Adresse.objects.create(art="person", vorname="Erika", nachname="Musterfrau",
-                                  plz="12345", ort="Musterstadt")  # fmt: skip
+    return Adresse.objects.create(
+        art="person", vorname="Erika", nachname="Musterfrau", strasse="Lindenweg 2",
+        plz="12345", ort="Musterstadt",
+    )  # fmt: skip
 
 
 def test_vorschlaege_beim_tippen(admin_client, erika):
     Adresse.objects.create(art="organisation", organisation="Beispiel GmbH")
     url = reverse("spenden:spender_namen")
     html = admin_client.get(url, {"spender": "muster"}).content.decode()
-    assert f'data-wert="{spender.bezeichnung(erika)}"' in html and "Beispiel GmbH" not in html
-    assert "12345 Musterstadt · Nr." in html
+    assert 'data-wert="Erika Musterfrau"' in html and f'data-pk="{erika.pk}"' in html
+    assert "Beispiel GmbH" not in html
+    assert f"Lindenweg 2, 12345 Musterstadt · Nr. {erika.nummer}" in html
     assert admin_client.get(url, {"spender": "mu"}).content == b""  # erst ab drei Zeichen
     assert admin_client.get(url, {"spender": "xyz"}).content == b""
     seite = admin_client.get(reverse("spenden:neu")).content.decode()
@@ -38,9 +41,30 @@ def test_vorschlaege_beim_tippen(admin_client, erika):
 
 
 def test_vorschlag_waehlen(admin_client, erika):
+    # gleicher Name zweimal: der angeklickte Vorschlag (verstecktes Feld) entscheidet
     Adresse.objects.create(art="person", vorname="Erika", nachname="Musterfrau", ort="Anderswo")
-    admin_client.post(reverse("spenden:neu"), _daten(spender=spender.bezeichnung(erika)))
+    admin_client.post(reverse("spenden:neu"), _daten(spender="Erika Musterfrau", adresse=erika.pk))
     assert Spende.objects.get().adresse == erika
+
+
+def test_mitglied_ohne_adressnummer(admin_client):
+    from apps.mitglieder.models import Mitglied
+
+    a = Adresse(art="person", vorname="Max", nachname="Musterknabe", ort="Musterstadt")
+    a.als_mitglied = True
+    a.save()
+    Mitglied.objects.create(adresse=a, nummer="17", eintritt=dt.date(2020, 1, 1))
+    assert a.nummer is None and spender.zusatz(a) == "Musterstadt · Nr. 17"
+    html = admin_client.get(reverse("spenden:spender_namen"), {"spender": "knabe"}).content
+    assert b"None" not in html and "Musterstadt · Nr. 17".encode() in html
+    admin_client.post(reverse("spenden:neu"), _daten(spender="Max Musterknabe", adresse=a.pk))
+    assert Spende.objects.get().adresse == a and Adresse.objects.count() == 1
+
+
+def test_anderer_name_als_gewaehlt_zaehlt(admin_client, erika):
+    # nach der Auswahl weitergetippt: der Name entscheidet, nicht die alte Auswahl
+    admin_client.post(reverse("spenden:neu"), _daten(spender="Max Musterknabe", adresse=erika.pk))
+    assert Spende.objects.get().adresse.nachname == "Musterknabe"
 
 
 def test_name_genau_einmal_im_adressbuch(admin_client, erika):
@@ -74,8 +98,8 @@ def test_aendern_behaelt_und_wechselt_den_spender(admin_client, erika):
     s = Spende.objects.create(art="geld", adresse=erika, datum=dt.date(2026, 1, 5), betrag=20)
     url = reverse("spenden:bearbeiten", args=[s.pk])
     seite = admin_client.get(url).content.decode()
-    assert f'value="{spender.bezeichnung(erika)}"' in seite
-    daten = _daten(adresse=erika.pk, spender=spender.bezeichnung(erika), betrag="30,00")
+    assert 'value="Erika Musterfrau"' in seite and "✓ Im Adressbuch: <span>Lindenweg 2" in seite
+    daten = _daten(adresse=erika.pk, spender="Erika Musterfrau", betrag="30,00")
     admin_client.post(url, daten)
     s.refresh_from_db()
     assert s.adresse == erika and s.betrag == 30
