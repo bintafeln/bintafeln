@@ -14,12 +14,20 @@ liest, auf Wunsch auch hineinschreibt, und sich exportieren und aufs Handy holen
   mit dem Recht) und welche eintragen (`termine.sichtbare()`, `darf_eintragen()`).
 - Ein Kalender gilt nur in bintafeln oder wird über CalDAV (RFC 4791) abgeglichen. Der Client in
   `apps/kalender/caldav.py` braucht nur die Standardbibliothek. Sicherheit:
-  - nur `https://` und nur Server mit öffentlichen Adressen (`pruefen()`, auch bei Weiterleitungen,
-    die nur auf denselben Server gehen dürfen) – bintafeln wird kein Werkzeug, um Rechner im eigenen
-    Netz anzusprechen;
+  - nur `https://` und nur Server mit öffentlichen Adressen (`pruefen()`, auch bei Weiterleitungen)
+    – bintafeln wird kein Werkzeug, um Rechner im eigenen Netz anzusprechen. Ausnahme: Hostnamen,
+    die der Betreiber in der `.env` unter `BINTAFELN_KALENDER_SERVER` freigibt (z. B. eine Nextcloud
+    im Vereinsheim); in der Oberfläche lässt sich das nicht ändern;
+  - Weiterleitungen und Verweise des Servers (Principal, Kalender-Heimat) nur beim selben Anbieter
+    (gleiche Domain, `gleicher_anbieter()`; iCloud verteilt Konten auf mehrere Server), sonst Abbruch
+    – das Passwort landet nie bei einem fremden Anbieter;
   - Antworten höchstens 10 MB, Zeitlimit 20 s, XML ohne DOCTYPE/ENTITY;
   - das Passwort liegt verschlüsselt (`apps.core.geheimnis`, ADR 0016) und wird nie angezeigt; bei
     der Suche nach Kalendern nur verschlüsselt in der Sitzung.
+- Anbieter: jeder mit CalDAV (GMX, WEB.DE, Nextcloud/ownCloud, mailbox.org, iCloud, Posteo …).
+  `kalender_suchen()` probiert die angegebene Adresse, dann `/.well-known/caldav` (RFC 6764) und
+  `/remote.php/dav/` (Nextcloud/ownCloud). Google und Microsoft 365 verlangen OAuth und bleiben
+  außen vor; für sie gibt es den Abo-Link in der Gegenrichtung.
 - Lesen: `abgleich.abrufen()` holt die Termine von einem Jahr zurück bis zwei Jahre voraus, alle
   15 Minuten über `Modul.regelmaessig` und auf Knopfdruck. Die Termine sind ein Abbild des Servers:
   was dort fehlt, wird hier gelöscht (nicht über den Papierkorb).

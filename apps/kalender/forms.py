@@ -67,9 +67,14 @@ class KalenderForm(forms.ModelForm):
 
 
 class SuchenForm(forms.Form):
-    server = forms.CharField(label="Server", initial="https://caldav.gmx.net",
-                             help_text="Bei GMX: https://caldav.gmx.net")  # fmt: skip
-    benutzer = forms.CharField(label="Benutzername", help_text="Bei GMX die E-Mail-Adresse.")
+    server = forms.CharField(
+        label="Server", initial="https://caldav.gmx.net",
+        help_text="GMX: https://caldav.gmx.net · Nextcloud: die Adresse der Nextcloud, z. B. "
+        "https://cloud.example.org · weitere Anbieter im Handbuch",
+    )  # fmt: skip
+    benutzer = forms.CharField(
+        label="Benutzername", help_text="GMX: die E-Mail-Adresse · Nextcloud: der Anmeldename"
+    )
     passwort = forms.CharField(label="Passwort", strip=False, widget=forms.PasswordInput)
 
 

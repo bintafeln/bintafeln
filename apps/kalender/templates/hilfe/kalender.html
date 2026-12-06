@@ -31,24 +31,42 @@
   <strong>Wer sieht ihn:</strong> nichts angehakt = alle mit dem Recht „Kalender sehen“; sonst nur die angehakten Rollen.
   <strong>Wer trägt ein:</strong> die Rollen, die Termine eintragen, ändern und löschen. Wer Kalender einrichtet, sieht
   alle und trägt überall ein. Das Recht „Kalender sehen“ geben Sie den Rollen unter Verein → Einstellungen → Rollen und Rechte.</p>
-<h3>Mit GMX verbinden</h3>
+<h3>Mit GMX, Nextcloud oder einem anderen Anbieter verbinden</h3>
 <ol>
   <li>Den Kalender in bintafeln anlegen (siehe oben) und öffnen.</li>
-  <li>Im Abschnitt „Mit GMX oder einem anderen CalDAV-Kalender verbinden“: Server <code>https://caldav.gmx.net</code>
-    (ist vorbelegt), Benutzername = die GMX-E-Mail-Adresse, Passwort = das GMX-Passwort. Ist bei GMX die
-    Zwei-Faktor-Authentifizierung eingeschaltet, legen Sie bei GMX unter Sicherheit → „Anwendungsspezifische
-    Passwörter“ ein eigenes Passwort für bintafeln an und nehmen dieses.</li>
-  <li>„Kalender suchen“ → den gewünschten GMX-Kalender wählen → „Diesen Kalender verbinden“. bintafeln holt die Termine
-    sofort und danach alle 15 Minuten.</li>
+  <li>Im Abschnitt „Mit GMX oder einem anderen CalDAV-Kalender verbinden“ Server, Benutzername und Passwort
+    eintragen (Tabelle unten). Ist beim Anbieter die Zwei-Faktor-Anmeldung eingeschaltet, legen Sie dort ein eigenes
+    App-Passwort für bintafeln an und nehmen dieses – das ist ohnehin sicherer, weil es sich einzeln widerrufen lässt.</li>
+  <li>„Kalender suchen“ → den gewünschten Kalender wählen → „Diesen Kalender verbinden“. bintafeln holt die Termine
+    sofort und danach alle 15 Minuten. Es reicht meist die Adresse des Servers: bintafeln findet den Einstieg selbst
+    (auch über <code>/.well-known/caldav</code>).</li>
   <li>Zunächst liest bintafeln den Kalender nur. Sollen Termine auch aus bintafeln eingetragen werden, oben
     „Änderungen an den Server schicken“ ankreuzen. Dann geht jeder neue, geänderte oder gelöschte Termin sofort an
-    GMX; Erinnerungen und Teilnehmer, die dort eingetragen sind, bleiben erhalten. Hat jemand den Termin inzwischen
-    in GMX geändert, meldet bintafeln das, statt etwas zu überschreiben.</li>
+    den Anbieter; Erinnerungen und Teilnehmer, die dort eingetragen sind, bleiben erhalten. Hat jemand den Termin inzwischen
+    dort geändert, meldet bintafeln das, statt etwas zu überschreiben.</li>
 </ol>
+<table class="tabelle">
+  <thead><tr><th>Anbieter</th><th>Server</th><th>Benutzername</th><th>Passwort</th></tr></thead>
+  <tbody>
+    <tr><td data-titel="Anbieter">GMX</td><td data-titel="Server"><code>https://caldav.gmx.net</code></td><td data-titel="Benutzername">E-Mail-Adresse</td><td data-titel="Passwort">GMX-Passwort oder anwendungsspezifisches Passwort (bei GMX unter Sicherheit)</td></tr>
+    <tr><td data-titel="Anbieter">WEB.DE</td><td data-titel="Server"><code>https://caldav.web.de</code></td><td data-titel="Benutzername">E-Mail-Adresse</td><td data-titel="Passwort">wie bei GMX</td></tr>
+    <tr><td data-titel="Anbieter">Nextcloud / ownCloud</td><td data-titel="Server">Adresse der eigenen Cloud, z. B. <code>https://cloud.example.org</code></td><td data-titel="Benutzername">Anmeldename</td><td data-titel="Passwort">App-Passwort (Nextcloud: Persönliche Einstellungen, Sicherheit, „Neues App-Passwort erstellen“)</td></tr>
+    <tr><td data-titel="Anbieter">mailbox.org</td><td data-titel="Server"><code>https://dav.mailbox.org</code></td><td data-titel="Benutzername">E-Mail-Adresse</td><td data-titel="Passwort">Passwort oder App-Passwort</td></tr>
+    <tr><td data-titel="Anbieter">iCloud</td><td data-titel="Server"><code>https://caldav.icloud.com</code></td><td data-titel="Benutzername">Apple-ID</td><td data-titel="Passwort">app-spezifisches Passwort (account.apple.com)</td></tr>
+    <tr><td data-titel="Anbieter">Posteo</td><td data-titel="Server"><code>https://posteo.de:8443</code></td><td data-titel="Benutzername">E-Mail-Adresse</td><td data-titel="Passwort">Posteo-Passwort</td></tr>
+  </tbody>
+</table>
+<p>Andere Anbieter mit CalDAV gehen genauso; die Adresse steht in deren Hilfe. Google-Kalender und Microsoft 365
+  lassen sich so nicht verbinden (sie verlangen eine eigene Anmeldung über ihre Seiten); dort hilft in der
+  Gegenrichtung der Abo-Link von bintafeln.</p>
+<p><strong>Nextcloud im eigenen Netz:</strong> Server, die nur im eigenen Netz erreichbar sind, lässt bintafeln aus
+  Sicherheitsgründen zunächst nicht zu. Wer den Server betreut, trägt sie in der Datei <code>.env</code> unter
+  <code>BINTAFELN_KALENDER_SERVER</code> ein (Hostnamen mit Komma getrennt) und startet bintafeln neu; auch dann
+  nur über <code>https://</code>.</p>
 {% hilfe_bild "kalender-einrichten" "① Rollen, die den Kalender sehen, ② Server (bei GMX vorbelegt), ③ „Kalender suchen“ zeigt die Kalender des Kontos zur Auswahl." %}
-<p>Sicherheit: bintafeln spricht nur mit Servern über <code>https://</code> im Internet (nie mit Rechnern im eigenen
-  Netz) und speichert das Passwort verschlüsselt; angezeigt wird es nie wieder. Für andere Anbieter (z. B. Nextcloud,
-  mailbox.org, iCloud mit App-Passwort) gilt dasselbe mit deren Serveradresse. Gibt es beim Abruf einen Fehler, steht er
+<p>Sicherheit: bintafeln spricht nur mit Servern über <code>https://</code> im Internet (Rechner im eigenen Netz nur, wenn sie in der <code>.env</code> freigegeben
+  sind) und speichert das Passwort verschlüsselt; angezeigt wird es nie wieder. Das Passwort geht nur an den Anbieter, bei
+  dem der Kalender liegt – leitet der Server zu einem fremden Anbieter weiter, bricht bintafeln ab. Gibt es beim Abruf einen Fehler, steht er
   oben im Kalender und in der Liste „Kalender einrichten“. Ein gelöschter Kalender kommt in den Papierkorb; auf dem
   Server bleibt alles, wie es ist.</p>
 {% endif %}

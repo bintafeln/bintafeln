@@ -1523,12 +1523,15 @@ Aushang-Monitore“ (Recht „Aushang-Monitore einrichten“, Vorgabe Büro).
 
 Gemeinsame Kalender für Vorstand und Gruppen (ADR 0250). Je Kalender legt „Kalender → Einstellungen →
 Kalender einrichten“ (Recht „Kalender einrichten“) fest, welche Rollen ihn sehen und welche
-eintragen. Ein Kalender gilt nur in bintafeln oder wird mit einem Kalender bei GMX (oder einem
-anderen CalDAV-Anbieter) abgeglichen: Server `https://caldav.gmx.net`, GMX-Adresse und Passwort
-(bei Zwei-Faktor ein anwendungsspezifisches Passwort), „Kalender suchen“, Kalender wählen. bintafeln
-liest ihn alle 15 Minuten; mit „Änderungen an den Server schicken“ gehen neue, geänderte und
-gelöschte Termine sofort an GMX. Nur `https` und nur Server im Internet, das Passwort liegt
-verschlüsselt. Dazu zeigt der Kalender die Schließzeiten der Ausgabestellen und die Termine der
+eintragen. Ein Kalender gilt nur in bintafeln oder wird über CalDAV abgeglichen – mit GMX, WEB.DE,
+Nextcloud/ownCloud, mailbox.org, iCloud, Posteo und anderen Anbietern: Server (z. B.
+`https://caldav.gmx.net` oder die Adresse der Nextcloud; den Einstieg findet bintafeln selbst, auch
+über `/.well-known/caldav`), Benutzername und Passwort (bei Zwei-Faktor ein App-Passwort),
+„Kalender suchen“, Kalender wählen. bintafeln liest ihn alle 15 Minuten; mit „Änderungen an den
+Server schicken“ gehen neue, geänderte und gelöschte Termine sofort an den Anbieter. Nur `https`,
+das Passwort liegt verschlüsselt und geht nie an einen anderen Anbieter. Server im eigenen Netz
+(z. B. eine Nextcloud im Vereinsheim) lässt bintafeln nur zu, wenn sie in der `.env` unter
+`BINTAFELN_KALENDER_SERVER` stehen (Hostnamen mit Komma getrennt). Dazu zeigt der Kalender die Schließzeiten der Ausgabestellen und die Termine der
 Warteliste. Monat, Woche und Liste, Export als `.ics` und ein persönlicher Abo-Link fürs Handy
 oder Outlook auf „Mein Konto“ (nur lesen, folgt den Rechten der Person).
 

@@ -8,8 +8,9 @@ from django.conf import settings
 from django.contrib.auth.models import Group
 from django.db import models
 
+# Wie reihe-0…7 in bintafeln.css
 FARBEN = [("0", "Blau"), ("1", "Orange"), ("2", "Grün"), ("3", "Gelb"), ("4", "Rosa"),
-          ("5", "Dunkelgrün"), ("6", "Violett"), ("7", "Rot")]  # fmt: skip  # wie reihe-0…7 in bintafeln.css
+          ("5", "Dunkelgrün"), ("6", "Violett"), ("7", "Rot")]  # fmt: skip
 
 
 class Kalender(models.Model):

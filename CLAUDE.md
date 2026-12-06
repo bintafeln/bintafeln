@@ -667,7 +667,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   gezeichnet in `apps/touren/vordruck.py` (Logo der Tafel, keine Fußzeile).)
   `kalender` (ADR 0250): Kalender je Rolle (`termine.sichtbare()`/`darf_eintragen()`), CalDAV-Client
   nur mit der Standardbibliothek in `apps/kalender/caldav.py` (nur https und öffentliche Adressen über
-  `pruefen()`; in Tests `caldav._anfrage` ersetzen), Abgleich in `abgleich.py` (Server zuerst, ETag,
+  `pruefen()`, Server im eigenen Netz nur aus `BINTAFELN_KALENDER_SERVER`; Passwort nie zu einem anderen
+  Anbieter, `gleicher_anbieter()`; in Tests `caldav._anfrage` ersetzen), Abgleich in `abgleich.py` (Server zuerst, ETag,
   Termine sind ein Abbild – nie lokal ändern, ohne `abgleich.speichern()`); Termine aus Modulen über
   `Modul.kalender`, Schließzeiten in `termine.py`; Abo-Link nur als Prüfwert (`ical.py`).
   `tickets` (ADR 0087, Regeln in `apps/tickets/ablauf.py`: wer sieht/bearbeitet, Zuständige je

@@ -517,3 +517,140 @@ def test_anleitung_ohne_zugangsdaten(admin):
     text = str(zeilen)
     assert "caldav.example.org" in text and "nur in bintafeln" in text
     assert "erika" not in text and "geheim" not in text
+
+
+# --- Nextcloud und andere Anbieter ----------------------------------------------------------
+
+NC = "https://cloud.example.org"
+
+
+def test_nextcloud_einstieg_wird_gefunden(monkeypatch):
+    """Nur die Adresse der Nextcloud angegeben: bintafeln probiert die üblichen Einstiege."""
+    gefragt = []
+
+    def anfrage(methode, adresse, benutzer, passwort, daten=None, kopf=None):
+        gefragt.append(adresse)
+        if adresse == f"{NC}/remote.php/dav/":
+            return Antwort(
+                207,
+                {},
+                (
+                    '<d:multistatus xmlns:d="DAV:"><d:response><d:href>/remote.php/dav/</d:href>'
+                    "<d:propstat><d:prop><d:current-user-principal><d:href>"
+                    "/remote.php/dav/principals/users/erika/</d:href></d:current-user-principal>"
+                    "</d:prop></d:propstat></d:response></d:multistatus>"
+                ),
+            )
+        if adresse.endswith("/principals/users/erika/"):
+            return Antwort(
+                207,
+                {},
+                (
+                    '<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">'
+                    "<d:response><d:href>x</d:href><d:propstat><d:prop><c:calendar-home-set>"
+                    "<d:href>/remote.php/dav/calendars/erika/</d:href></c:calendar-home-set>"
+                    "</d:prop></d:propstat></d:response></d:multistatus>"
+                ),
+            )
+        if adresse.endswith("/calendars/erika/"):
+            return Antwort(
+                207,
+                {},
+                (
+                    '<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">'
+                    "<d:response><d:href>/remote.php/dav/calendars/erika/personal/</d:href>"
+                    "<d:propstat><d:prop><d:resourcetype><d:collection/><c:calendar/>"
+                    "</d:resourcetype><d:displayname>Persönlich</d:displayname></d:prop>"
+                    "</d:propstat></d:response></d:multistatus>"
+                ),
+            )
+        return Antwort(405, {}, "<html>nicht hier</html>")
+
+    monkeypatch.setattr(caldav, "_anfrage", anfrage)
+    monkeypatch.setattr(
+        socket, "getaddrinfo", lambda host, port, *a, **k: [(0, 0, 0, "", ("93.184.216.34", port))]
+    )
+    gefunden = caldav.kalender_suchen(NC, "erika", "app-passwort")
+    assert [(g.adresse, g.name) for g in gefunden] == [
+        (f"{NC}/remote.php/dav/calendars/erika/personal/", "Persönlich")
+    ]
+    assert gefragt[:3] == [NC, f"{NC}/.well-known/caldav", f"{NC}/remote.php/dav/"]
+
+
+def test_kein_caldav_und_abgelehnt(monkeypatch):
+    monkeypatch.setattr(
+        socket, "getaddrinfo", lambda host, port, *a, **k: [(0, 0, 0, "", ("93.184.216.34", port))]
+    )
+    monkeypatch.setattr(caldav, "_anfrage", lambda *a, **k: Antwort(404, {}, ""))
+    with pytest.raises(CalDavFehler, match="kein CalDAV-Kalender"):
+        caldav.kalender_suchen(NC, "erika", "pw")
+    gefragt = []
+
+    def abgelehnt(methode, adresse, *a, **k):
+        gefragt.append(adresse)
+        return Antwort(401, {}, "")
+
+    monkeypatch.setattr(caldav, "_anfrage", abgelehnt)
+    with pytest.raises(CalDavFehler, match="Anmeldung abgelehnt"):
+        caldav.kalender_suchen(NC, "erika", "falsch")
+    assert gefragt == [NC]  # bei falschem Passwort nicht weiter probieren
+
+
+def test_passwort_nie_zu_fremdem_anbieter(monkeypatch):
+    monkeypatch.setattr(
+        socket, "getaddrinfo", lambda host, port, *a, **k: [(0, 0, 0, "", ("93.184.216.34", port))]
+    )
+    monkeypatch.setattr(
+        caldav,
+        "_anfrage",
+        lambda *a, **k: Antwort(
+            207,
+            {},
+            (
+                '<d:multistatus xmlns:d="DAV:"><d:response><d:href>/</d:href><d:propstat><d:prop>'
+                "<d:current-user-principal><d:href>https://boese.example.net/p/</d:href>"
+                "</d:current-user-principal></d:prop></d:propstat></d:response></d:multistatus>"
+            ),
+        ),
+    )
+    with pytest.raises(CalDavFehler, match="anderen Anbieter"):
+        caldav.kalender_suchen(NC, "erika", "pw")
+    assert caldav.gleicher_anbieter("https://caldav.icloud.com/", "https://p23-caldav.icloud.com/x")
+    assert not caldav.gleicher_anbieter("https://caldav.gmx.net/", "https://caldav.example.org/")
+
+
+def test_weiterleitung_behaelt_anmeldung_und_bleibt_beim_anbieter(monkeypatch):
+    import urllib.request
+
+    monkeypatch.setattr(
+        socket, "getaddrinfo", lambda host, port, *a, **k: [(0, 0, 0, "", ("93.184.216.34", port))]
+    )
+    req = urllib.request.Request(  # noqa: S310
+        f"{NC}/.well-known/caldav",
+        data=b"<x/>",
+        method="PROPFIND",
+        headers={"Authorization": "Basic abc", "Depth": "0"},
+    )
+    neu = caldav._Weiterleitung().redirect_request(req, None, 301, "Moved", {}, "/remote.php/dav/")
+    assert neu.full_url == f"{NC}/remote.php/dav/" and neu.get_method() == "PROPFIND"
+    assert neu.data == b"<x/>" and neu.get_header("Authorization") == "Basic abc"
+    with pytest.raises(CalDavFehler, match="anderen Anbieter"):
+        caldav._Weiterleitung().redirect_request(
+            req, None, 301, "Moved", {}, "https://boese.example.net/"
+        )
+
+
+def test_eigener_server_im_netz_ueber_env(monkeypatch, settings):
+    monkeypatch.setattr(
+        socket, "getaddrinfo", lambda host, port, *a, **k: [(0, 0, 0, "", ("192.168.1.20", port))]
+    )
+    with pytest.raises(CalDavFehler, match="BINTAFELN_KALENDER_SERVER"):
+        caldav.pruefen("https://nextcloud.verein.example/")
+    settings.KALENDER_SERVER = ["nextcloud.verein.example"]
+    assert (
+        caldav.pruefen("https://Nextcloud.verein.example/") == "https://Nextcloud.verein.example/"
+    )
+    with pytest.raises(CalDavFehler, match="https"):
+        caldav.pruefen("http://nextcloud.verein.example/")
+    with pytest.raises(CalDavFehler, match="BINTAFELN_KALENDER_SERVER"):
+        caldav.pruefen("https://anderer.verein.example/")

@@ -21,6 +21,8 @@ from dataclasses import dataclass
 from urllib.parse import urljoin, urlparse
 from xml.etree import ElementTree as ET
 
+from django.conf import settings
+
 ZEIT = 20
 GRENZE = 10 * 1024 * 1024
 DAV = "{DAV:}"
@@ -29,6 +31,10 @@ CAL = "{urn:ietf:params:xml:ns:caldav}"
 
 class CalDavFehler(Exception):
     """Verständliche Meldung für die Oberfläche."""
+
+
+class Abgelehnt(CalDavFehler):
+    """Anmeldung abgelehnt oder Verweis zu einem fremden Anbieter: nicht weiter probieren."""
 
 
 @dataclass
@@ -59,6 +65,8 @@ def pruefen(adresse: str) -> str:
     if teile.username or teile.password:
         raise CalDavFehler("Benutzername und Passwort bitte in die eigenen Felder, nicht in die "
                            "Adresse.")  # fmt: skip
+    if teile.hostname.lower() in settings.KALENDER_SERVER:
+        return adresse.strip()  # vom Betreiber in der .env freigegeben (z. B. Nextcloud im Haus)
     try:
         ips = {a[4][0] for a in socket.getaddrinfo(teile.hostname, teile.port or 443)}
     except OSError as fehler:
@@ -66,24 +74,39 @@ def pruefen(adresse: str) -> str:
     for ip in ips:
         if not ipaddress.ip_address(ip.split("%")[0]).is_global:
             raise CalDavFehler(f"„{teile.hostname}“ liegt nicht im Internet; das lässt bintafeln "
-                               "aus Sicherheitsgründen nicht zu.")  # fmt: skip
+                               "aus Sicherheitsgründen nur zu, wenn es in der .env unter "
+                               "BINTAFELN_KALENDER_SERVER steht.")  # fmt: skip
     return adresse.strip()
 
 
+def _anbieter(host: str | None) -> str:
+    """Die Domain des Anbieters (die letzten zwei Teile, z. B. icloud.com, gmx.net)."""
+    return ".".join((host or "").lower().rstrip(".").split(".")[-2:])
+
+
+def gleicher_anbieter(adresse: str, andere: str) -> bool:
+    """Gehört ``andere`` zum selben Anbieter wie ``adresse``? Manche Anbieter verteilen die Konten
+    auf mehrere Server (iCloud: caldav.icloud.com → p23-caldav.icloud.com); das Passwort darf dahin,
+    aber nie zu einem fremden Anbieter."""
+    return _anbieter(urlparse(adresse).hostname) == _anbieter(urlparse(andere).hostname)
+
+
 class _Weiterleitung(urllib.request.HTTPRedirectHandler):
-    """Weiterleitungen nur zu erlaubten Adressen und nur auf demselben Server – das Passwort
-    soll nie bei einem anderen Rechner landen."""
+    """Weiterleitungen nur zu erlaubten Adressen beim selben Anbieter – das Passwort soll nie bei
+    einem fremden Rechner landen."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if urlparse(newurl).hostname != urlparse(req.full_url).hostname:
-            raise CalDavFehler("Der Server leitet auf einen anderen Server weiter – bitte die "
-                               "Adresse prüfen.")  # fmt: skip
+        newurl = urljoin(req.full_url, newurl)
+        if not gleicher_anbieter(req.full_url, newurl):
+            raise Abgelehnt(
+                "Der Server leitet zu einem anderen Anbieter weiter – bitte die Adresse prüfen."
+            )
         pruefen(newurl)
-        neu = super().redirect_request(req, fp, code, msg, headers, newurl)
-        if neu is not None:  # Methode und Inhalt behalten (PROPFIND/REPORT)
-            neu = urllib.request.Request(newurl,  # noqa: S310 – oben geprüft: nur https data=req.data, headers=dict(req.header_items()),
-                                         method=req.get_method())  # fmt: skip
-        return neu
+        # Selbst gebaut: urllib leitet nur GET/HEAD/POST weiter. Methode, Inhalt und Anmeldung
+        # bleiben (PROPFIND/REPORT/PUT); die Zahl der Sprünge begrenzt http_error_302.
+        return urllib.request.Request(  # noqa: S310 – oben geprüft: nur https
+            newurl, data=req.data, headers=dict(req.header_items()), method=req.get_method()
+        )
 
 
 def _anfrage(methode, adresse, benutzer, passwort, daten=None, kopf=None) -> Antwort:
@@ -115,7 +138,7 @@ def _pruefe_status(antwort: Antwort, *gut: int) -> None:
     if antwort.status in gut:
         return
     if antwort.status in (401, 403):
-        raise CalDavFehler("Anmeldung abgelehnt – Benutzername oder Passwort stimmt nicht (bei "
+        raise Abgelehnt("Anmeldung abgelehnt – Benutzername oder Passwort stimmt nicht (bei "
                            "Zwei-Faktor-Anmeldung ein eigenes App-Passwort nehmen).")  # fmt: skip
     if antwort.status == 404:
         raise CalDavFehler("Diesen Kalender gibt es auf dem Server nicht (mehr).")
@@ -159,26 +182,54 @@ def _href(wurzel, pfad) -> str | None:
     return knoten.text.strip() if knoten is not None and knoten.text else None
 
 
+# Wo Server ihren Einstieg haben, wenn die Adresse selbst keiner ist: der Standard (RFC 6764) und
+# die übliche Adresse von Nextcloud/ownCloud
+EINSTIEGE = ("/.well-known/caldav", "/remote.php/dav/")
+
+
+def _einstieg(server, benutzer, passwort):
+    """(Adresse, Antwort) der ersten Adresse, die CalDAV spricht: erst die angegebene, dann die
+    üblichen Einstiege des Servers. Abgelehnte Anmeldung bricht gleich ab."""
+    adressen = [server, *(urljoin(server, e) for e in EINSTIEGE)]
+    eigenschaften = "<d:resourcetype/><d:displayname/><d:current-user-principal/>"
+    for adresse in dict.fromkeys(adressen):
+        try:
+            wurzel = _propfind(adresse, benutzer, passwort, eigenschaften)
+        except Abgelehnt:
+            raise
+        except CalDavFehler:
+            continue
+        kalender = wurzel.find(f".//{DAV}resourcetype/{CAL}calendar") is not None
+        if kalender or _href(wurzel, f"{DAV}current-user-principal"):
+            return adresse, wurzel
+    raise CalDavFehler("Unter dieser Adresse ist kein CalDAV-Kalender zu finden – bitte die "
+                       "Adresse prüfen (siehe Handbuch: Adressen der Anbieter).")  # fmt: skip
+
+
+def _folgen(basis: str, href: str) -> str:
+    """Adresse aus einer Antwort des Servers – nur beim selben Anbieter."""
+    adresse = urljoin(basis, href)
+    if not gleicher_anbieter(basis, adresse):
+        raise Abgelehnt("Der Server verweist auf einen anderen Anbieter – bitte die Adresse "
+                           "prüfen.")  # fmt: skip
+    return pruefen(adresse)
+
+
 def kalender_suchen(server: str, benutzer: str, passwort: str) -> list[Gefunden]:
     """Alle Kalender mit Terminen, die das Konto auf dem Server hat. ``server`` darf die
-    Adresse des Servers (z. B. https://caldav.gmx.net) oder schon eines Kalenders sein."""
-    server = pruefen(server)
-    wurzel = _propfind(
-        server, benutzer, passwort, "<d:resourcetype/><d:displayname/><d:current-user-principal/>"
-    )
+    Adresse des Servers (z. B. https://caldav.gmx.net, https://cloud.example.org) oder schon
+    eines Kalenders sein."""
+    server, wurzel = _einstieg(pruefen(server), benutzer, passwort)
     if wurzel.find(f".//{DAV}resourcetype/{CAL}calendar") is not None:
         name = wurzel.findtext(f".//{DAV}displayname") or "Kalender"
         return [Gefunden(server, name.strip())]
-    heim = None
-    person = _href(wurzel, f"{DAV}current-user-principal")
-    if person:
-        person = urljoin(server, person)
-        heim = _href(_propfind(person, benutzer, passwort, "<c:calendar-home-set/>"),
-                     f"{CAL}calendar-home-set")  # fmt: skip
+    person = _folgen(server, _href(wurzel, f"{DAV}current-user-principal"))
+    heim = _href(_propfind(person, benutzer, passwort, "<c:calendar-home-set/>"),
+                 f"{CAL}calendar-home-set")  # fmt: skip
     if not heim:
         raise CalDavFehler("Auf dem Server sind keine Kalender zu finden – bitte die Adresse "
                            "prüfen.")  # fmt: skip
-    heim = urljoin(server, heim)
+    heim = _folgen(person, heim)
     liste = _propfind(heim, benutzer, passwort, "<d:resourcetype/><d:displayname/>"
                       "<c:supported-calendar-component-set/>", tiefe="1")  # fmt: skip
     gefunden = []
@@ -190,7 +241,7 @@ def kalender_suchen(server: str, benutzer: str, passwort: str) -> list[Gefunden]
             continue  # nur Aufgaben o. ä.
         href = antwort.findtext(f"{DAV}href", "").strip()
         name = (antwort.findtext(f".//{DAV}displayname") or "").strip() or href.rstrip("/")
-        gefunden.append(Gefunden(urljoin(heim, href), name.rsplit("/", 1)[-1] or name))
+        gefunden.append(Gefunden(_folgen(heim, href), name.rsplit("/", 1)[-1] or name))
     if not gefunden:
         raise CalDavFehler("Das Konto hat auf dem Server keinen Kalender für Termine.")
     return gefunden

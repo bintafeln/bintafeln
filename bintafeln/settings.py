@@ -27,6 +27,8 @@ DEMO_PASSWORT = umgebung.text("BINTAFELN_DEMO_PASSWORT", "")
 # Installation (die des Herausgebers) Meldungen annimmt
 VERZEICHNIS_URL = umgebung.text("BINTAFELN_VERZEICHNIS_URL", "") or programm.VERZEICHNIS_URL
 VERZEICHNIS_EMPFANG = umgebung.schalter("BINTAFELN_VERZEICHNIS_EMPFANG", False)
+# Kalender-Server (CalDAV) im eigenen Netz, die der Betreiber freigibt (ADR 0250)
+KALENDER_SERVER = [h.lower() for h in umgebung.liste("BINTAFELN_KALENDER_SERVER")]
 # Dienst „abruf“ für das Vereinsportal (ADR 0127); ohne Schlüssel gibt es nur das Hochladen
 ABRUF_URL = umgebung.text("BINTAFELN_ABRUF_URL", "http://abruf:8700")
 ABRUF_SCHLUESSEL = umgebung.text("BINTAFELN_ABRUF_SCHLUESSEL", "")
