@@ -165,3 +165,10 @@ def test_abbrechen_behaelt_die_spende(admin_client, erika):
     zurueck = admin_client.get(eingabe, {"versand": "abgebrochen"}).content.decode()
     assert "eine Zuwendungsbestätigung wurde nicht ausgestellt" in zurueck
     assert 'value="20,00"' in zurueck and Spende.objects.filter(pk=s.pk, bestaetigung=None).exists()
+
+
+def test_nach_dem_loeschen_zur_spendenliste(admin_client, erika):
+    admin_client.post(reverse("spenden:neu"), _daten(adresse=erika.pk))
+    s = Spende.objects.get()
+    antwort = admin_client.post(reverse("spenden:loeschen", args=[s.pk]))
+    assert antwort.url == reverse("spenden:liste") and not Spende.objects.exists()

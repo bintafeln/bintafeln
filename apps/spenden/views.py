@@ -575,7 +575,7 @@ def loeschen(request, pk):
         papierkorb.loeschen(request.user, "Spende", f"{s} ({s.adresse})", s,
                             recht="spenden.erfassen")  # fmt: skip
         messages.success(request, "Spende in den Papierkorb gelegt.")
-    return redirect("adressen:adresse", pk=s.adresse_id)
+    return redirect("spenden:liste")
 
 
 @require_POST
