@@ -147,3 +147,28 @@ def test_knopf_nur_mit_recht_bestaetigen(client, anmelden, benutzer_mit_rolle, r
     assert "Bestätigung drucken/verschicken" not in seite
     antwort = client.post(reverse("spenden:neu"), _daten(adresse=erika.pk, bestaetigung="1"))
     assert antwort.url == reverse("adressen:adresse", args=[erika.pk])
+
+
+def test_abbrechen_behaelt_die_spende(admin_client, erika):
+    from apps.spenden.models import SpendenEinstellungen
+
+    e = SpendenEinstellungen.laden()
+    e.zwecke, e.finanzamt, e.steuernummer = "mildtätiger Zwecke", "Musterstadt", "12/345/67890"
+    e.bescheid_vom, e.veranlagungszeitraum = dt.date(2025, 3, 1), "2021 bis 2023"
+    e.save()
+    antwort = admin_client.post(reverse("spenden:neu"), _daten(adresse=erika.pk, bestaetigung="1"))
+    s = Spende.objects.get()
+    seite = admin_client.get(antwort.url).content.decode()
+    assert "Die Spende ist gespeichert" in seite and "Zurück zur Eingabe der Spende" in seite
+    eingabe = reverse("spenden:bearbeiten", args=[s.pk])
+    assert f'href="{eingabe}?versand=abgebrochen">Abbrechen, Spende behalten' in seite
+    zurueck = admin_client.get(eingabe, {"versand": "abgebrochen"}).content.decode()
+    assert "eine Zuwendungsbestätigung wurde nicht ausgestellt" in zurueck
+    assert 'value="20,00"' in zurueck and Spende.objects.filter(pk=s.pk, bestaetigung=None).exists()
+
+
+def test_nach_dem_loeschen_zur_spendenliste(admin_client, erika):
+    admin_client.post(reverse("spenden:neu"), _daten(adresse=erika.pk))
+    s = Spende.objects.get()
+    antwort = admin_client.post(reverse("spenden:loeschen", args=[s.pk]))
+    assert antwort.url == reverse("spenden:liste") and not Spende.objects.exists()

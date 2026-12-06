@@ -1,4 +1,4 @@
-<p><a class="zurueck-knopf" href="{% url 'spenden:bearbeiten' s.pk %}">← Zur Spende</a></p>
+<p><a class="zurueck-knopf" href="{% url 'spenden:bearbeiten' s.pk %}">← {% if schritt == 3 %}Zur Spende{% else %}Zurück zur Eingabe der Spende{% endif %}</a></p>
 <h1>Zuwendungsbestätigung verschicken</h1>
 <p class="leise">{{ s.adresse.name }} · {{ s.get_art_display }} vom {{ s.datum|date:"d.m.Y" }}{% if s.betrag is not None %} · {{ s.betrag|floatformat:"2g" }} €{% endif %}</p>
 {% include "spenden/_versand_schritte.html" %}
