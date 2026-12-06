@@ -154,18 +154,23 @@ def _hat_zugang(benutzer) -> bool:
 
 def startseite(request):
     """Knopf „Bar buchen“ auf der Startseite: kurzer Weg zur Buchung in ein Konto ohne Bank (z. B.
-    die Barkasse) für alle, die dort buchen dürfen – je Konto ein Knopf."""
+    die Barkasse) für alle, die dort buchen dürfen – je Konto ein Knopf; daneben „Spende buchen
+    und Zuwendungsbestätigung versenden“ für alle, die Spenden erfassen und bestätigen dürfen."""
     from django.template.loader import render_to_string
 
     from apps.bank import kasse
     from apps.konten import rollen
 
-    if not all(rollen.hat_recht(request.user, r) for r in ("bank.umsaetze", "bank.kasse")):
+    konten = []
+    if all(rollen.hat_recht(request.user, r) for r in ("bank.umsaetze", "bank.kasse")):
+        konten = list(kasse.konten())
+    spende = all(
+        rollen.hat_recht(request.user, r) for r in ("spenden.erfassen", "spenden.bestaetigen")
+    )
+    if not konten and not spende:
         return ""
-    konten = list(kasse.konten())
-    if not konten:
-        return ""
-    return render_to_string("bank/_startseite.html", {"konten": konten}, request=request)
+    kontext = {"konten": konten, "spende": spende}
+    return render_to_string("bank/_startseite.html", kontext, request=request)
 
 
 MODUL = Modul(

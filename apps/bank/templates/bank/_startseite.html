@@ -1,5 +1,6 @@
-{# Beitrag zur Startseite (Modul.startseite): Buchung in ein Konto ohne Bank, z. B. die Barkasse #}
+{# Beitrag zur Startseite (Modul.startseite): Buchung in ein Konto ohne Bank, z. B. die Barkasse, und eine Spende mit Zuwendungsbestätigung #}
 <section class="karte" id="start-bar-buchen">
-  <h2>Barkasse</h2>
-  <p class="knopf-reihe">{% for k in konten %}<a class="knopf" href="{% url 'bank:kasse_buchung' k.pk %}">💶 Bar buchen{% if konten|length > 1 %}: {{ k }}{% endif %}</a> {% endfor %}</p>
+  <h2>{% if konten %}Barkasse{% else %}Spenden{% endif %}</h2>
+  <p class="knopf-reihe">{% for k in konten %}<a class="knopf" href="{% url 'bank:kasse_buchung' k.pk %}">💶 Bar buchen{% if konten|length > 1 %}: {{ k }}{% endif %}</a> {% endfor %}
+    {% if spende %}<a class="knopf" href="{% url 'spenden:neu' %}?bestaetigung=1" id="start-spende-buchen">🧾 Spende buchen und Zuwendungsbestätigung versenden</a>{% endif %}</p>
 </section>
