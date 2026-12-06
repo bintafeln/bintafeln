@@ -162,10 +162,13 @@ class DankForm(forms.Form):
 
     def __init__(self, *args, jahre=(), **kwargs):
         from apps.serienbriefe.models import Vorlage
+        from apps.spenden import versand
         from apps.spenden.dank import ARTEN
 
         super().__init__(*args, **kwargs)
         self.fields["vorlage"].queryset = Vorlage.objects.all()
+        # derselbe Dankesbrief wie beim Verschicken einer einzelnen Bestätigung (ADR 0236)
+        self.fields["vorlage"].initial = versand.standard_vorlage()
         self.fields["jahr"].choices = [(j, j) for j in jahre]
         self.fields["art"].choices = ARTEN
         from apps.spenden.models import SpendenEinstellungen

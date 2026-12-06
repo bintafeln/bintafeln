@@ -75,18 +75,79 @@ def einsetzen(text: str, werte: dict) -> str:
     return str(bereinigen(re.sub(r"\{(\w+)\}", ersetzen, als_html(text))))
 
 
-def mail_html(brief: str, fusszeile: str = "") -> str:
-    """Ganze HTML-Mail aus dem eingesetzten Brief und der Fußzeile der Vorlage."""
+LOGO_CID = "tafel-logo"
+
+
+def mail_logo() -> list[tuple[str, bytes, str]]:
+    """Das Logo der Tafel für den Kopf der Mail (verkleinert, als ``cid:``-Bild), sonst nichts."""
+    from PIL import Image as Bild
+
+    from apps.core.models import TafelEinstellungen
+
+    tafel = TafelEinstellungen.laden()
+    if not tafel.logo:
+        return []
+    try:
+        with tafel.logo.open("rb") as f, Bild.open(f) as bild:
+            bild = bild.convert("RGBA")
+            bild.thumbnail((480, 160))
+            puffer = io.BytesIO()
+            bild.save(puffer, "PNG", optimize=True)
+    except (OSError, ValueError):
+        return []
+    return [(LOGO_CID, puffer.getvalue(), "image/png")]
+
+
+def mail_html(brief: str, fusszeile: str = "", logo: bool = False) -> str:
+    """Ganze HTML-Mail aus dem eingesetzten Brief und der Fußzeile der Vorlage: Kopf mit Logo und
+    Name der Tafel in ihrer Farbe, der Brief als helle Karte, darunter Fußzeile und Absender wie
+    im Briefkopf. Tabellen und Stile im Element, damit es in allen Mailprogrammen gleich aussieht.
+    ``logo``: das Bild aus ``mail_logo()`` wird mitgeschickt."""
+    from apps.core.models import TafelEinstellungen
+
+    tafel = TafelEinstellungen.laden()
+    f = tafel.farben()
+    name = escape(tafel.name or "")
+    kopf = (f'<img src="cid:{LOGO_CID}" alt="{name}" style="max-height:64px;max-width:240px;'
+            'height:auto;display:block;border:0">' if logo else "")  # fmt: skip
+    if name:
+        kopf += (f'<div style="font-size:19px;font-weight:bold;color:{f["akzent_dunkel"]};'
+                 f'margin-top:{"10px" if logo else "0"}">{name}</div>')  # fmt: skip
     fuss = ""
     if fusszeile and fusszeile.strip():
-        fuss = (
-            '<hr style="border:0;border-top:1px solid #ccc;margin:24px 0 8px">'
-            f'<div style="font-size:12px;color:#666">{bereinigen(als_html(fusszeile))}</div>'
-        )
+        fuss = f'<div style="margin-bottom:12px">{bereinigen(als_html(fusszeile))}</div>'
+    absender = [escape(t) for t in (tafel.name, tafel.anschrift, tafel.telefon) if t]
+    if tafel.email:
+        absender.append(f'<a href="mailto:{escape(tafel.email)}" style="color:{f["akzent_dunkel"]}'
+                        f'">{escape(tafel.email)}</a>')  # fmt: skip
+    if absender:
+        fuss += f"<div>{' · '.join(absender)}</div>"
+    unten = ""
+    if fuss:
+        unten = (f'<tr><td style="padding:20px 36px 28px;font-size:12.5px;line-height:1.5;'
+                 f'color:#6b726c;border-top:1px solid #e4e7e3">{fuss}</td></tr>')  # fmt: skip
     return (
-        '<!doctype html><html lang="de"><head><meta charset="utf-8"></head>'
-        '<body style="font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.45;'
-        f'color:#222;max-width:42rem">{bereinigen(brief)}{fuss}</body></html>'
+        '<!doctype html><html lang="de"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<meta name="color-scheme" content="light"></head>'
+        '<body style="margin:0;padding:0;background:#f2f4f1">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+        'style="background:#f2f4f1"><tr><td align="center" style="padding:24px 12px">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+        'style="max-width:620px;background:#ffffff;border-radius:10px;overflow:hidden;'
+        'border:1px solid #e4e7e3">'
+        f'<tr><td style="height:6px;line-height:6px;font-size:0;background:{f["akzent"]}">&nbsp;'
+        "</td></tr>"
+        + (
+            f'<tr><td style="padding:26px 36px 6px;font-family:Helvetica,Arial,sans-serif">{kopf}'
+            "</td></tr>"
+            if kopf
+            else ""
+        )
+        + '<tr><td style="padding:18px 36px 26px;font-family:Helvetica,Arial,sans-serif;'
+        f'font-size:16px;line-height:1.6;color:#222222">{bereinigen(brief)}</td></tr>'
+        + unten.replace('<td style="', '<td style="font-family:Helvetica,Arial,sans-serif;', 1)
+        + "</table></td></tr></table></body></html>"
     )
 
 
@@ -419,6 +480,9 @@ def mail_fertig(vorlage, html: str) -> tuple[str, str, list]:
     from apps.serienbriefe import frei, grafiken
 
     # Frei gesetzte Grafiken (ADR 0166) haben in einer Mail keine Seite: unter den Text
-    ganz, bilder = grafiken.fuer_mail(mail_html(html + frei.fuer_mail(vorlage), vorlage.fusszeile))
+    logo = mail_logo()
+    ganz, bilder = grafiken.fuer_mail(
+        mail_html(html + frei.fuer_mail(vorlage), vorlage.fusszeile, logo=bool(logo))
+    )
     fuss = mail_text(str(bereinigen(als_html(vorlage.fusszeile or ""))))
-    return mail_text(html) + (f"\n\n-- \n{fuss}" if fuss else ""), ganz, bilder
+    return mail_text(html) + (f"\n\n-- \n{fuss}" if fuss else ""), ganz, logo + bilder

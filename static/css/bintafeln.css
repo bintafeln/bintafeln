@@ -3309,6 +3309,8 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
 .versand-mail-kopf dt { color: var(--leise); }
 .versand-mail-kopf dd { margin: 0; overflow-wrap: anywhere; }
 .versand-mail { display: block; width: min(100%, 44rem); height: 26rem; background: #fff; border: 1px solid var(--rand); border-radius: var(--radius); }
+.versand-mail-aendern { margin-top: .75rem; max-width: 44rem; }
+.versand-mail-aendern > summary { cursor: pointer; font-weight: 600; margin-bottom: .5rem; }
 .versand-ergebnis { font-size: 1.1rem; }
 .spende-verschicken { align-items: center; }
 /* Fehlerhafte Zuwendungsbestätigung löschen */

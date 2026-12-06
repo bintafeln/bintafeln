@@ -23,14 +23,14 @@ def _spende(pk) -> Spende:
     return get_object_or_404(Spende.objects.select_related("adresse"), pk=pk)
 
 
-def _vorlage(wert: str | None):
-    """Gewählte Vorlage für den Dankesbrief: leer = die Vorlage „Dank für eine Spende“,
-    ``0`` = keiner."""
+def _vorlage(wert: str | None, spende: Spende | None = None):
+    """Gewählte Vorlage für den Dankesbrief: leer = die Vorlage „Dank für eine Geldspende“ bzw.
+    „… Sachspende“ (``versand.standard_vorlage()``), ``0`` = keiner."""
     if wert == OHNE:
         return None
     if wert and wert.isdigit():
         return Vorlage.objects.filter(pk=wert).first()
-    return versand.standard_vorlage()
+    return versand.standard_vorlage(spende)
 
 
 def _weg(wert: str | None, plan) -> str:
@@ -53,7 +53,7 @@ def versenden(request, pk):
     """① Zusammenstellen: welche Spenden, auf welchem Weg, mit welchem Dankesbrief."""
     s = _spende(pk)
     plan = versand.planen(s)
-    vorlage = _vorlage(request.GET.get("vorlage"))
+    vorlage = _vorlage(request.GET.get("vorlage"), s)
     return render(request, "spenden/versand_zusammenstellen.html", {
         "s": s, "plan": plan, "schritt": 1,
         "mail_moeglich": versand.mail_moeglich(plan),
@@ -61,7 +61,7 @@ def versenden(request, pk):
         "weg": _weg(request.GET.get("weg"), plan),
         "vorlagen": versand.vorlagen(),
         "vorlage_wert": _vorlage_wert(vorlage),
-        "standard": versand.standard_vorlage(),
+        "standard": versand.standard_vorlage(s),
     })  # fmt: skip
 
 
@@ -74,18 +74,26 @@ def vorschau(request, pk):
     plan = versand.planen(s)
     daten = request.POST if request.method == "POST" else request.GET
     weg = _weg(daten.get("weg"), plan)
-    vorlage = _vorlage(daten.get("vorlage"))
-    if request.method == "POST":
+    vorlage = _vorlage(daten.get("vorlage"), s)
+    if request.method == "POST" and request.POST.get("aktion") != "aktualisieren":
         return _ausfuehren(request, s, plan, weg, vorlage)
     if plan.hindernis and plan.bestaetigung is None:
         messages.error(request, plan.hindernis)
         return _zurueck_zur_spende(s)
-    inhalt = versand.vorschau(plan, weg, vorlage, request.user)
+    betreff, text = _geaendert(request)
+    inhalt = versand.vorschau(plan, weg, vorlage, request.user, betreff, text)
     return render(request, "spenden/versand_vorschau.html", {
         "s": s, "plan": plan, "schritt": 2, "weg": weg, "vorlage": vorlage,
-        "vorlage_wert": _vorlage_wert(vorlage), "inhalt": inhalt,
+        "vorlage_wert": _vorlage_wert(vorlage), "inhalt": inhalt, "aendern": betreff is not None,
         "unterschrift": _hat_unterschrift(request.user),
     })  # fmt: skip
+
+
+def _geaendert(request) -> tuple[str | None, str | None]:
+    """In der Vorschau geänderter Betreff und Text der Mail (nur aus einem POST)."""
+    if request.method != "POST":
+        return None, None
+    return request.POST.get("betreff"), request.POST.get("text")
 
 
 def _hat_unterschrift(benutzer) -> bool:
@@ -102,7 +110,7 @@ def _ausfuehren(request, s, plan, weg, vorlage):
         return redirect(f"{ziel}?stand=abgebrochen")
     try:
         if aktion == "senden" and weg == versand.EMAIL:
-            b = versand.senden(plan, vorlage, request.user)
+            b = versand.senden(plan, vorlage, request.user, *_geaendert(request))
             return redirect(f"{ziel}?stand=email&nummer={b.nummer}")
         if aktion == "drucken":
             b = versand.drucken(plan, vorlage, request.user)
@@ -116,6 +124,7 @@ def _ausfuehren(request, s, plan, weg, vorlage):
         return render(request, "spenden/versand_ergebnis.html", {
             "s": s, "schritt": 3, "stand": "fehler", "fehler": str(grund), "b": b,
             "vorlage_wert": _vorlage_wert(vorlage),
+            "betreff": request.POST.get("betreff", ""), "text": request.POST.get("text", ""),
             "wiederholen": [(versand.EMAIL, "senden", "Noch einmal senden"),
                             (versand.BRIEF, "drucken", "Stattdessen ausdrucken")],
         })  # fmt: skip
@@ -145,5 +154,5 @@ def ergebnis(request, pk):
 def brief(request, nummer):
     """Dankesbrief und Bestätigung in einem PDF zum Ausdrucken."""
     b = get_object_or_404(Zuwendungsbestaetigung, nummer=nummer)
-    vorlage = _vorlage(request.GET.get("vorlage", OHNE))
+    vorlage = _vorlage(request.GET.get("vorlage", OHNE), b.spenden.first())
     return pdf_antwort(versand.brief_pdf(b, vorlage), f"brief-{b.nummer}.pdf")

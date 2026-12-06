@@ -70,3 +70,36 @@ def test_vorschau_am_handy(angemeldet, admin, muster):
     expect(seite.locator(".versand-bild img")).to_have_count(2)
     breite = seite.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
     assert breite[0] <= breite[1]
+
+
+def test_mailtext_in_der_vorschau_aendern(angemeldet, admin, muster, settings):
+    """Per E-Mail: die Mail gestaltet ansehen, nur für diese Mail ändern, neu ansehen, senden."""
+    from django.core import mail as postfach
+
+    from apps.core.models import MailEinstellungen
+
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    m = MailEinstellungen.laden()
+    m.server, m.absender = "smtp.example.org", "absender@example.org"
+    m.save()
+    s = _spende()
+    Adresse.objects.filter(pk=s.adresse_id).update(email="erika@example.org")
+    url = reverse("spenden:versand_vorschau", args=[s.pk]) + "?weg=email&vorlage="
+    seite = oeffnen(angemeldet, admin, url, breite=1250)
+    mail = seite.frame_locator("iframe.versand-mail")
+    expect(mail.locator("body")).to_contain_text("herzlichen Dank für Ihre Spende über 50,00 €")
+    seite.get_by_text("Text der E-Mail ändern").click()
+    seite.locator("#versand-betreff").fill("Danke, Frau Beispiel")
+    editor = seite.locator("#versand-mail [contenteditable]").first
+    editor.click()
+    seite.keyboard.press("Control+End")
+    seite.keyboard.type(" Bis bald!")
+    seite.get_by_role("button", name="Vorschau aktualisieren").click()
+    expect(mail.locator("body")).to_contain_text("Bis bald!")
+    expect(seite.locator("#versand-betreff")).to_have_value("Danke, Frau Beispiel")
+    assert not postfach.outbox and not Zuwendungsbestaetigung.objects.exists()
+    seite.get_by_role("button", name="Jetzt per E-Mail senden").click()
+    expect(seite.locator(".versand-ergebnis")).to_contain_text("Verschickt")
+    nachricht = postfach.outbox[0]
+    assert nachricht.subject == "Danke, Frau Beispiel" and "Bis bald!" in nachricht.body
+    assert [a[0] for a in nachricht.attachments] == ["Zuwendungsbestaetigung-1.pdf"]

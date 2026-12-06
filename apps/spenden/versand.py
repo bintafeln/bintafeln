@@ -22,7 +22,7 @@ from apps.core import mail
 from apps.core.models import TafelEinstellungen
 from apps.serienbriefe import gestaltung
 from apps.serienbriefe.brief import briefe_pdf
-from apps.serienbriefe.models import SPENDENDANK, Vorlage
+from apps.serienbriefe.models import SPENDENDANK, SPENDENDANK_SACH, Vorlage
 from apps.spenden import bestaetigung as bst
 from apps.spenden import dank as danken
 from apps.spenden.models import Spende, SpendenEinstellungen, Zuwendungsbestaetigung
@@ -95,8 +95,13 @@ def vorlagen():
     return Vorlage.objects.order_by("name")
 
 
-def standard_vorlage():
-    """Die Vorlage mit der Verwendung „Dank für eine Spende“, sonst keine."""
+def standard_vorlage(spende: Spende | None = None):
+    """Die Vorlage für den Dankesbrief: bei einer Sachspende die mit der Verwendung „Dank für eine
+    Sachspende“, sonst (und wenn es die nicht gibt) die für eine Geldspende; sonst keine."""
+    if spende is not None and spende.art == Spende.Art.SACH:
+        sach = Vorlage.objects.filter(verwendung=SPENDENDANK_SACH).first()
+        if sach is not None:
+            return sach
     return Vorlage.objects.filter(verwendung=SPENDENDANK).first()
 
 
@@ -141,18 +146,31 @@ def dateiname(b: Zuwendungsbestaetigung) -> str:
     return f"Zuwendungsbestaetigung-{b.nummer}.pdf"
 
 
-def mail_inhalt(p: Plan, b, vorlage) -> tuple[str, str, str, list]:
-    """(Betreff, Klartext, HTML, Bilder) der Mail: der Dankesbrief als Text der Mail, ohne Vorlage
-    ein kurzer Begleittext."""
+def entwurf(p: Plan, b, vorlage) -> tuple[str, str]:
+    """(Betreff, Text als HTML) der Mail, wie sie in der Vorschau zum Ändern steht: der
+    Dankesbrief mit eingesetzten Angaben, ohne Vorlage ein kurzer Begleittext."""
     if vorlage is not None:
         e, allgemein = _werte(p, b)
-        return gestaltung.mail(vorlage, e, allgemein)
+        return gestaltung.brief(vorlage, e, allgemein)
     tafel = TafelEinstellungen.laden()
     text = ("Guten Tag,\n\nanbei erhalten Sie Ihre Zuwendungsbestätigung. Herzlichen Dank für "
             "Ihre Unterstützung!\n\nMit freundlichen Grüßen\n" + (tafel.name or ""))  # fmt: skip
     absaetze = "".join(f"<p>{escape(a).replace(chr(10), '<br>')}</p>"
                        for a in text.split("\n\n"))  # fmt: skip
-    return "Ihre Zuwendungsbestätigung", text, gestaltung.mail_html(absaetze), []
+    return "Ihre Zuwendungsbestätigung", absaetze
+
+
+def mail_inhalt(p: Plan, b, vorlage, betreff=None, html=None) -> tuple[str, str, str, list]:
+    """(Betreff, Klartext, HTML, Bilder) der Mail: der Dankesbrief schön gestaltet als Text der
+    Mail (Logo, Farbe der Tafel, Fußzeile der Vorlage). ``betreff``/``html``: in der Vorschau
+    geänderter Text; leer = wie aus der Vorlage."""
+    vorgabe_betreff, vorgabe_html = entwurf(p, b, vorlage)
+    betreff = " ".join((betreff or "").split()) or vorgabe_betreff
+    html = gestaltung.speichern(html) if html and html.strip() else vorgabe_html
+    if vorlage is not None:
+        return (betreff, *gestaltung.mail_fertig(vorlage, html))
+    logo = gestaltung.mail_logo()
+    return betreff, gestaltung.mail_text(html), gestaltung.mail_html(html, logo=bool(logo)), logo
 
 
 def zusammen(teile: list[bytes]) -> bytes:
@@ -194,11 +212,12 @@ class _Zurueck(Exception):
     pass
 
 
-def vorschau(p: Plan, weg: str, vorlage, benutzer) -> dict:
+def vorschau(p: Plan, weg: str, vorlage, benutzer, betreff=None, html=None) -> dict:
     """Genau das, was verschickt würde – ohne etwas auszustellen oder zu speichern.
 
     Liefert ``teile`` [(Titel, [Bilder])], bei E-Mail zusätzlich ``mail`` (an, Betreff, HTML,
-    Anhang) und die ``nummer``, die die Bestätigung bekäme."""
+    Anhang, ``text`` zum Ändern) und die ``nummer``, die die Bestätigung bekäme. ``betreff``/
+    ``html``: der in der Vorschau geänderte Text der Mail."""
     ergebnis = {}
     try:
         with transaction.atomic():
@@ -207,9 +226,14 @@ def vorschau(p: Plan, weg: str, vorlage, benutzer) -> dict:
             bestaetigung = bst.entwurf(b, benutzer)
             teile = []
             if weg == EMAIL:
-                betreff, _text, html, eingebettet = mail_inhalt(p, b, vorlage)
-                ergebnis["mail"] = {"an": p.adresse.email, "betreff": betreff,
-                                    "html": _mit_bildern(html, eingebettet),
+                betreff, _text, ganz, eingebettet = mail_inhalt(p, b, vorlage, betreff, html)
+                text = (
+                    gestaltung.speichern(html)
+                    if html and html.strip()
+                    else entwurf(p, b, vorlage)[1]
+                )
+                ergebnis["mail"] = {"an": p.adresse.email, "betreff": betreff, "text": text,
+                                    "html": _mit_bildern(ganz, eingebettet),
                                     "anhang": dateiname(b)}  # fmt: skip
             elif vorlage is not None:
                 teile.append(("Dankesbrief", bilder(dankesbrief(p, b, vorlage))))
@@ -239,13 +263,15 @@ def ausstellen(p: Plan, benutzer) -> Zuwendungsbestaetigung:
         return _ausstellen(p, benutzer.get_username(), benutzer, ausfertigen=True)
 
 
-def senden(p: Plan, vorlage, benutzer) -> Zuwendungsbestaetigung:
-    """Ausstellen, dann per E-Mail senden. Die Bestätigung bleibt ausgestellt, auch wenn die Mail
-    scheitert (``mail.MailFehler`` geht an den Aufrufer); verschickt ist sie dann nicht."""
+def senden(p: Plan, vorlage, benutzer, betreff=None, html=None) -> Zuwendungsbestaetigung:
+    """Ausstellen, dann per E-Mail senden – mit dem in der Vorschau geänderten Text, wenn es einen
+    gibt. Die Bestätigung bleibt ausgestellt, auch wenn die Mail scheitert (``mail.MailFehler``
+    geht an den Aufrufer); verschickt ist sie dann nicht. Ein Dankes-PDF hängt nie an: der
+    Dankesbrief ist der Text der Mail."""
     if not p.adresse.email:
         raise VersandFehler("Beim Spender ist keine E-Mail-Adresse hinterlegt.")
     b = ausstellen(p, benutzer)
-    betreff, text, html, eingebettet = mail_inhalt(p, b, vorlage)
+    betreff, text, html, eingebettet = mail_inhalt(p, b, vorlage, betreff, html)
     anhang = (dateiname(b), bst.pdf([b]), "application/pdf")
     mail.senden(betreff, text, [p.adresse.email], html=html, anhaenge=[anhang], art="spenden",
                 bilder=eingebettet)  # fmt: skip

@@ -986,7 +986,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Zuwendungsbestätigung zu einer Spende verschicken (ADR 0236): ein Vorgang von der Seite der Spende
   (Zusammenstellen → Vorschau → Ergebnis), Regeln nur in `apps/spenden/versand.py` (`planen()`,
   `vorschau()` – stellt nur zum Schein aus und rollt zurück, `senden()`, `drucken()`), Ansichten in
-  `views_versand.py`; Dankesbrief aus der Vorlage mit `Vorlage.verwendung = SPENDENDANK`; Versand
+  `views_versand.py`; Dankesbrief aus der Vorlage mit `Vorlage.verwendung = SPENDENDANK` (Sachspenden
+  `SPENDENDANK_SACH`, `versand.standard_vorlage(spende)`), per Mail als gestaltetes HTML
+  (`gestaltung.mail_html()`, in der Vorschau änderbar), nie als Dankes-PDF; Versand
   vermerkt an der Bestätigung (`versandt_*`).
   Fehlerhafte Bestätigung löschen nur über `bestaetigung.loeschen()` (Papierkorb, Spenden wieder offen,
   Nummer nicht neu vergeben; ADR 0237) – verschickte besser `stornieren()`.
