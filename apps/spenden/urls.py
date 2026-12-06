@@ -9,6 +9,7 @@ urlpatterns = [
     path("entwicklung/", views.entwicklung, name="entwicklung"),
     path("spalten/", views.spalten, name="spalten"),
     path("neu/", views.bearbeiten, name="neu"),
+    path("spender-namen/", views.spender_namen, name="spender_namen"),
     path("import/", views.importieren_ansicht, name="importieren"),
     path("<int:pk>/", views.bearbeiten, name="bearbeiten"),
     path("<int:pk>/spender/", views.spender_adresse, name="spender_adresse"),

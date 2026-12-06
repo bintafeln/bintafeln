@@ -126,7 +126,7 @@ def test_mitgliedsbeitraege_nicht_abziehbar(einstellungen, spender):
 def test_oberflaeche(admin_client, einstellungen, spender, pdf_text):
     neu = reverse("spenden:neu")
     seite = admin_client.get(neu, {"adresse": spender.pk}).content.decode()
-    assert f'<option value="{spender.pk}" selected>' in seite and "Überweisung" in seite
+    assert f'name="adresse" value="{spender.pk}"' in seite and "Überweisung" in seite
     fehlt = admin_client.post(neu, {"art": "geld", "adresse": spender.pk, "datum": "2026-01-05"})
     assert "Bei einer Geldspende bitte den Betrag angeben." in fehlt.content.decode()
     antwort = admin_client.post(neu, {"art": "geld", "adresse": spender.pk, "datum": "2026-01-05",
