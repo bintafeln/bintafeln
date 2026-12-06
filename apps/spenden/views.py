@@ -303,14 +303,19 @@ def _bestaetigung_anbieten(request, s: Spende):
 @never_cache
 @rollen.recht_erforderlich("spenden.erfassen")
 def spender_namen(request):
-    """Vorschläge für das Feld „Spender“: Adressen als Einträge einer Auswahlliste."""
-    from django.utils.html import format_html_join
+    """Vorschläge für das Feld „Spender“ (ab drei Zeichen) als Liste zum Anklicken."""
+    from django.utils.html import format_html, format_html_join
 
     from apps.spenden import spender
 
-    treffer = spender.suchen(request.GET.get("spender", ""))
-    return HttpResponse(format_html_join("", '<option value="{}"></option>',
-                                         ((spender.bezeichnung(a),) for a in treffer)))  # fmt: skip
+    treffer = spender.suchen(request.GET.get("spender", ""), grenze=15)
+    if not treffer:
+        return HttpResponse("")
+    zeilen = format_html_join("", '<li><button type="button" class="vorschlag" data-wert="{}">'
+                              "{} <small>{}</small></button></li>",
+                              ((spender.bezeichnung(a), a.name, spender.ort_nummer(a))
+                               for a in treffer))  # fmt: skip
+    return HttpResponse(format_html("<ul>{}</ul>", zeilen))
 
 
 def _bestaetigte_zeigen(request, s: Spende):

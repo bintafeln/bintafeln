@@ -17,11 +17,26 @@ def test_spender_vorschlagen_und_neu_anlegen(angemeldet, admin):
                                    plz="12345", ort="Musterstadt")  # fmt: skip
     seite = oeffnen(angemeldet, admin, reverse("spenden:neu"), breite=1250)
     feld = seite.locator("#id_spender")
+    gewaehlt = f"Erika Musterfrau, 12345 Musterstadt [Nr. {erika.nummer}]"
     feld.press_sequentially("Muster", delay=30)
-    vorschlag = seite.locator("#spender-namen option")
+    vorschlag = seite.locator("#spender-vorschlaege button.vorschlag")
     expect(vorschlag).to_have_count(1)
-    expect(vorschlag).to_have_attribute("value", f"Erika Musterfrau, 12345 Musterstadt "
-                                                 f"[Nr. {erika.nummer}]")  # fmt: skip
+    vorschlag.click()  # Klick übernimmt den Vorschlag
+    expect(feld).to_have_value(gewaehlt)
+    expect(vorschlag).to_have_count(0)
+    feld.fill("")
+    feld.press_sequentially("Erika", delay=30)  # mit Pfeil und Enter
+    expect(vorschlag).to_have_count(1)
+    feld.press("ArrowDown")
+    feld.press("Enter")
+    expect(feld).to_have_value(gewaehlt)
+    feld.press_sequentially(" x", delay=30)
+    expect(vorschlag).to_have_count(0)  # kein Treffer mehr: Liste weg
+    feld.fill("")
+    feld.press_sequentially("Mus", delay=30)
+    expect(vorschlag).to_have_count(1)
+    feld.press("Escape")
+    expect(vorschlag).to_have_count(0)
     feld.fill("Max Musterknabe")
     seite.get_by_label("Betrag").first.fill("10,00")
     seite.get_by_role("button", name="Anlegen").click()

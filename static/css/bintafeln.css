@@ -154,7 +154,7 @@ input::-webkit-date-and-time-value { text-align: left; margin: 0; }
   border: 1px solid var(--akzent); border-radius: 999px; background: var(--flaeche); vertical-align: baseline; }
 .anschrift-karte:hover, .anschrift-karte:focus-visible { background: var(--flaeche-2); text-decoration: none; }
 .ausweisdruck { margin: .75rem 0; padding: .6rem .8rem; border: 1px solid var(--rand); border-radius: var(--radius);
-  background: var(--flaeche-2); }
+  background: var(--flaeche-2, #edf1ed); }
 .ausweisdruck h2 { font-size: 1.05rem; margin: 0 0 .25rem; }
 .ausweisdruck-liste { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .4rem; }
 .ausweisdruck-liste li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem; }
@@ -3008,6 +3008,16 @@ a.heiz-name:hover { color: var(--akzent); }
 /* --- Nachtmodus (ADR 0164): dunkle Oberfläche, wählbar je Konto unter „Mein Konto“.
    data-nacht am <html> setzt base.html („Dunkel“) oder static/js/darstellung.js („Wie das
    Gerät“). Neue Regeln mit fester heller Farbe brauchen hier ein dunkles Gegenstück. --- */
+/* Vorschläge unter einem Textfeld (static/js/vorschlaege.js), z. B. „Spender“ */
+.vorschlaege:empty { display: none; }
+.vorschlaege ul { list-style: none; margin: -0.5rem 0 0; padding: 0.2rem; max-height: 18rem; overflow-y: auto;
+  background: var(--flaeche); border: 1px solid var(--rand); border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); }
+.vorschlaege button.vorschlag { display: block; width: 100%; text-align: left; padding: 0.4rem 0.6rem;
+  background: none; border: 0; border-radius: 4px; color: var(--text); font: inherit; cursor: pointer; }
+.vorschlaege button.vorschlag small { color: var(--leise); margin-left: 0.4rem; }
+.vorschlaege button.vorschlag:hover, .vorschlaege button.vorschlag.aktiv { background: var(--flaeche-2, #edf1ed); }
+
 :root[data-nacht] {
   color-scheme: dark;
   --grund: #141715;
@@ -3063,7 +3073,7 @@ a.heiz-name:hover { color: var(--akzent); }
 :root[data-nacht] .sicherung-fehler, :root[data-nacht] .sicherung-veraltet { background: color-mix(in srgb, #df2020 22%, var(--flaeche)); }
 :root[data-nacht] .update-sicherheit { background: color-mix(in srgb, #df2020 22%, var(--flaeche)); }
 :root[data-nacht] .stufe-sicherheit { background: color-mix(in srgb, #df2020 22%, var(--flaeche)); }
-:root[data-nacht] .knopf-zweitrangig { background: var(--flaeche-2); }
+:root[data-nacht] .knopf-zweitrangig { background: var(--flaeche-2, #edf1ed); }
 :root[data-nacht] .knopf-gefahr { background: var(--flaeche-2); color: #ff8a80; border-color: #ff8a80; }
 :root[data-nacht] .knopf-gefahr:hover { background: #b3261e; color: #fff; }
 :root[data-nacht] .zurueck-knopf { background: var(--flaeche-2); color: var(--text); }
@@ -3075,21 +3085,21 @@ a.heiz-name:hover { color: var(--akzent); }
 :root[data-nacht] .notiz { background: color-mix(in srgb, #208edf 22%, var(--flaeche)); }
 :root[data-nacht] .symbol.gefahr:hover { background: color-mix(in srgb, #df2020 22%, var(--flaeche)); }
 :root[data-nacht] .status-in_bearbeitung { background: color-mix(in srgb, #dfae20 22%, var(--flaeche)); }
-:root[data-nacht] .status-erledigt, :root[data-nacht] .status-abgelehnt { background: var(--flaeche-2); }
+:root[data-nacht] .status-erledigt, :root[data-nacht] .status-abgelehnt { background: var(--flaeche-2, #edf1ed); }
 :root[data-nacht] .abgleich tr.unterschied td { background: color-mix(in srgb, #dfae20 22%, var(--flaeche)); }
 :root[data-nacht] tr.unterschied td { background: color-mix(in srgb, #dfae20 22%, var(--flaeche)); }
-:root[data-nacht] .gruppe-grau { background: var(--flaeche-2); }
+:root[data-nacht] .gruppe-grau { background: var(--flaeche-2, #edf1ed); }
 :root[data-nacht] .handbuch .achtung { background: color-mix(in srgb, #df9820 22%, var(--flaeche)); }
-:root[data-nacht] .kopf-github:hover, :root[data-nacht] .kopf-github:focus-visible { background: var(--flaeche-2); }
+:root[data-nacht] .kopf-github:hover, :root[data-nacht] .kopf-github:focus-visible { background: var(--flaeche-2, #edf1ed); }
 :root[data-nacht] .wochen-selbst td { background: color-mix(in srgb, #df8c20 22%, var(--flaeche)); }
 :root[data-nacht] .link-warnung { background: color-mix(in srgb, #df2020 22%, var(--flaeche)); }
 :root[data-nacht] .ticket-offen { background: color-mix(in srgb, #df3420 22%, var(--flaeche)); }
 :root[data-nacht] .warten-jetzt { background: color-mix(in srgb, #20df57 22%, var(--flaeche)); }
 :root[data-nacht] .zugang-fehlt { background: color-mix(in srgb, #dfae20 22%, var(--flaeche)); }
-:root[data-nacht] .marke-neutral { background: var(--flaeche-2); }
+:root[data-nacht] .marke-neutral { background: var(--flaeche-2, #edf1ed); }
 :root[data-nacht] .antrag-nicht-gesendet { background: color-mix(in srgb, #df2020 22%, var(--flaeche)); }
-:root[data-nacht] .antrag-absenden.knopf-gesperrt { background: var(--flaeche-2); }
-:root[data-nacht] .demo-wert { background: var(--flaeche-2); }
+:root[data-nacht] .antrag-absenden.knopf-gesperrt { background: var(--flaeche-2, #edf1ed); }
+:root[data-nacht] .demo-wert { background: var(--flaeche-2, #edf1ed); }
 /* Eingabefelder ohne eigene Farbe bekämen sonst das Grau des Browsers */
 :root[data-nacht] input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color], [type=submit], [type=button]),
 :root[data-nacht] textarea, :root[data-nacht] select { background-color: var(--flaeche-2); color: var(--text); }
@@ -3154,7 +3164,7 @@ a.heiz-name:hover { color: var(--akzent); }
   border-radius: var(--radius); background: var(--flaeche); color: var(--text); text-decoration: none; min-width: 0;
   line-height: 1.25; }
 .konto-karte:hover, .konto-karte:focus-visible { border-color: var(--akzent); text-decoration: none; }
-.konto-karte.gewaehlt { border-color: var(--akzent); background: var(--flaeche-2); }
+.konto-karte.gewaehlt { border-color: var(--akzent); background: var(--flaeche-2, #edf1ed); }
 .konto-karte > .leise { font-size: .8rem; }
 .konto-name { font-weight: 600; font-size: .9rem; overflow-wrap: anywhere; }
 .konto-stand { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
