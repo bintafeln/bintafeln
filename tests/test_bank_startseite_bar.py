@@ -54,3 +54,25 @@ def test_nur_mit_beiden_rechten(client, benutzer_mit_rolle, anmelden, recht_gebe
     assert "Bar buchen" not in client.get(START).content.decode()
     recht_geben(rollen.BUERO, "bank.umsaetze")
     assert "Bar buchen" in client.get(START).content.decode()
+
+
+def test_knopf_spende_buchen_fuehrt_zur_bestaetigung(admin_client):
+    html = admin_client.get(START).content.decode()
+    assert "Spende buchen und Zuwendungsbestätigung versenden" in html
+    assert reverse("spenden:neu") + "?bestaetigung=1" in html
+    seite = admin_client.get(reverse("spenden:neu") + "?bestaetigung=1").content.decode()
+    assert 'name="bestaetigung" value="1" class="knopf">Spende buchen' in seite
+    assert "Nur anlegen" in seite
+    # ohne den Zusatz bleibt die Seite wie gewohnt
+    seite = admin_client.get(reverse("spenden:neu")).content.decode()
+    assert "Nur anlegen" not in seite and ">Anlegen</button>" in seite
+
+
+def test_spende_buchen_nur_mit_beiden_spendenrechten(client, benutzer_mit_rolle, anmelden,
+                                                     recht_geben):  # fmt: skip
+    anmelden(client, benutzer_mit_rolle("aufnahme", rollen.AUFNAHME))
+    assert "Spende buchen" not in client.get(START).content.decode()
+    recht_geben(rollen.AUFNAHME, "spenden.erfassen")
+    assert "Spende buchen" not in client.get(START).content.decode()
+    recht_geben(rollen.AUFNAHME, "spenden.bestaetigen")
+    assert "Spende buchen und Zuwendungsbestätigung" in client.get(START).content.decode()
