@@ -9,6 +9,8 @@
   <div class="aktionsleiste"><a class="knopf knopf-abbrechen" href="{% url 'spenden:bearbeiten' s.pk %}">Zurück zur Spende</a></div>
   {% else %}
 
+  {% if not plan.bestaetigung %}<p class="meldung versand-gespeichert" role="status">✓ Die Spende ist gespeichert. Abbrechen stellt nur keine Bestätigung aus – die Spende bleibt erhalten und lässt sich unter „Zurück zur Eingabe der Spende“ weiter ändern.</p>{% endif %}
+
   <h2>Was bestätigt wird</h2>
   {% if plan.bestaetigung %}
   <p>Die Spende ist schon mit <strong>Zuwendungsbestätigung Nr. {{ plan.bestaetigung.nummer }}</strong> bestätigt.
@@ -48,7 +50,7 @@
     </div>
     <div class="aktionsleiste">
       <button type="submit" class="knopf">Weiter zur Vorschau</button>
-      <a class="knopf knopf-abbrechen" href="{% url 'spenden:bearbeiten' s.pk %}">Abbrechen</a>
+      <a class="knopf knopf-abbrechen" href="{% url 'spenden:bearbeiten' s.pk %}?versand=abgebrochen">Abbrechen, Spende behalten</a>
     </div>
   </form>
   {% endif %}

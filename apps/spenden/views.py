@@ -254,6 +254,9 @@ def bearbeiten(request, pk=None):
     s = get_object_or_404(Spende, pk=pk) if pk else Spende()
     if s.bestaetigt:
         return _bestaetigte_zeigen(request, s)
+    if pk and request.GET.get("versand") == "abgebrochen":
+        messages.info(request, "Die Spende ist gespeichert, eine Zuwendungsbestätigung wurde "
+                               "nicht ausgestellt.")  # fmt: skip
     initial = {}
     if not pk and request.GET.get("adresse", "").isdigit():
         initial["adresse"] = request.GET["adresse"]
