@@ -104,15 +104,33 @@ class ZweiFaktorMiddleware:
 class StellenKontoMiddleware:
     """Konten der Ausgabestellen (ADR 0059) werden nach 30 Minuten ohne Eingabe abgemeldet.
 
-    Jede Anfrage zählt als Eingabe; die Seite lädt sich nach Ablauf selbst neu (base.html), damit
-    auf dem Tablet keine Kundendaten stehen bleiben.
+    Als Eingabe zählt nur, was ein Mensch auslöst (ADR 0249): eine Seite aufrufen, ein Formular
+    abschicken oder etwas ändern, eine Suche oder ein Klick, der einen Seitenbereich nachlädt.
+    Abfragen, die die Seite von selbst im Hintergrund stellt (Zähler im Menü, Post, Fortschritt
+    der Ausgabe …), zählen nicht – sonst hielte ein offenes Tablet die Anmeldung ewig am Leben.
+    Die Seite lädt sich nach Ablauf selbst neu (``static/js/stellen_konto.js``), damit auf dem
+    Tablet keine Kundendaten stehen bleiben.
     """
 
     SCHLUESSEL = "stellen_konto_aktiv"
     MINUTEN = 30
+    EINGABE = "X-Eingabe"  # setzt stellen_konto.js bei htmx-Anfragen, die ein Mensch auslöst
+    STILL = "_still"  # Neuladen nach Ablauf durch stellen_konto.js – zählt nicht als Eingabe
 
     def __init__(self, get_response):
         self.get_response = get_response
+
+    @classmethod
+    def ist_eingabe(cls, request) -> bool:
+        """Hat ein Mensch diese Anfrage ausgelöst?"""
+        if request.GET.get(cls.STILL):
+            return False
+        if request.headers.get(cls.EINGABE):
+            return True
+        if request.method not in ("GET", "HEAD"):
+            # Abschicken und Ändern; htmx im Hintergrund nur mit Kennzeichen (oben)
+            return not request.headers.get("HX-Request")
+        return HtmxAnmeldeMiddleware._ganze_seite(request)
 
     def __call__(self, request):
         import time
@@ -126,5 +144,6 @@ class StellenKontoMiddleware:
                 logout(request)
                 messages.info(request, f"Nach {self.MINUTEN} Minuten ohne Eingabe abgemeldet.")
                 return redirect("konten:anmelden")
-            request.session[self.SCHLUESSEL] = jetzt
+            if not zuletzt or self.ist_eingabe(request):
+                request.session[self.SCHLUESSEL] = jetzt
         return self.get_response(request)
