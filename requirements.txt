@@ -15,6 +15,10 @@ pillow==13.0.0
 # (Google), ein Wheel ohne Systempaket, BSD/Apache-lizenziert (AGPL-verträglich).
 pypdfium2==5.15.2
 psycopg[binary]==3.3.9
+# Kalender (ADR 0250): Kalenderformat lesen und schreiben, Wiederholungen (BSD/Apache)
+icalendar==7.3.2
+python-dateutil==4.0.0
+tzdata==2026.6
 # Lokale Ausweisprüfung (MRZ lesen) – Tesseract-OCR-Anbindung und MRZ-Parser (ADR 0107)
 pytesseract==0.3.13
 mrz==0.6.2

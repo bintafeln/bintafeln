@@ -33,6 +33,7 @@ OEFFENTLICH = {
     "core:manifest",
     "core:push_sw",  # Service Worker für Nachrichten an Mitarbeitende, nichts Vertrauliches
     "core:verzeichnis_melden",
+    "kalender:abo",  # Kalender-Abo fürs Handy, der Schlüssel im Link ist der Zugang (ADR 0250)
     # Wartezeit aufs Handy für Kunden (ADR 0090): Kundennummer + Geburtsdatum oder Ausweis-Code
     "warten:seite",
     "warten:abmelden",

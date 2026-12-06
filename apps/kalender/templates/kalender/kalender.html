@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titel %}{% if k %}{{ k.name }}{% else %}Neuer Kalender{% endif %}{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a href="{% url 'kalender:einrichten' %}">← Kalender einrichten</a></p>
+  <h1>{% if k %}{{ k.name }}{% else %}Neuer Kalender{% endif %}</h1>
+  <form method="post"{% if k %} data-autosave{% endif %}>
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <button type="submit" class="knopf">{% if k %}Speichern{% else %}Anlegen{% endif %}</button>
+  </form>
+</section>
+
+{% if k %}
+<section class="karte" id="caldav">
+  <h2>Mit GMX oder einem anderen CalDAV-Kalender verbinden</h2>
+  {% if k.ist_caldav %}
+  <p>Verbunden mit <code>{{ k.caldav_adresse }}</code> als {{ k.caldav_benutzer }}.
+    {% if k.abgerufen_am %}Zuletzt abgerufen am {{ k.abgerufen_am|date:"d.m.Y H:i" }}.{% endif %}</p>
+  {% if k.abruf_fehler %}<p class="fehler" role="alert">{{ k.abruf_fehler }}</p>{% endif %}
+  <form method="post" action="{% url 'kalender:abrufen' k.pk %}" class="aktionsleiste">{% csrf_token %}<button class="knopf knopf-zweitrangig">Jetzt abrufen</button></form>
+  {% endif %}
+  <p class="hinweis">Server, Benutzername und Passwort eingeben und „Kalender suchen“ drücken; dann den Kalender wählen. Das Passwort speichert bintafeln verschlüsselt und zeigt es nie wieder an.</p>
+  <form method="post" action="{% url 'kalender:suchen' k.pk %}">
+    {% csrf_token %}
+    {% with form=suchen %}{% include "includes/formular.html" %}{% endwith %}
+    <button class="knopf knopf-zweitrangig">Kalender suchen</button>
+  </form>
+  {% if gefunden %}
+  <form method="post" action="{% url 'kalender:uebernehmen' k.pk %}" id="gefunden">
+    {% csrf_token %}
+    <h3>Gefundene Kalender</h3>
+    {% for g in gefunden %}
+    <label class="feld-haken"><input type="radio" name="nr" value="{{ forloop.counter0 }}"{% if forloop.first %} checked{% endif %}> {{ g.name }}</label>
+    {% endfor %}
+    <button class="knopf">Diesen Kalender verbinden</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="karte">
+  <h2>Kalender löschen</h2>
+  <p class="hinweis">Der Kalender kommt mit seinen Terminen in den Papierkorb.{% if k.ist_caldav %} Auf dem Server bleibt alles, wie es ist.{% endif %}</p>
+  <form method="post" action="{% url 'kalender:kalender_loeschen' k.pk %}" onsubmit="return confirm('Kalender löschen?');">
+    {% csrf_token %}<button class="knopf knopf-gefahr">Kalender löschen</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

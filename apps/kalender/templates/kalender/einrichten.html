@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titel %}Kalender einrichten{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Kalender einrichten</h1>
+  <p class="hinweis">Ein Kalender gilt nur in bintafeln oder wird mit einem Kalender bei GMX (oder einem anderen CalDAV-Anbieter) abgeglichen. Je Kalender legen Sie fest, welche Rollen ihn sehen und welche eintragen – z. B. „Vorstand“ nur für die Rolle Vorstand.</p>
+  <div class="aktionsleiste"><a class="knopf" href="{% url 'kalender:kalender_neu' %}">Neuer Kalender</a></div>
+  <div class="tabelle-rahmen">
+  <table class="tabelle">
+    <thead><tr><th>Kalender</th><th>Wer sieht ihn</th><th>Wer trägt ein</th><th>Abgleich</th><th>Zuletzt abgerufen</th><th></th></tr></thead>
+    <tbody>
+    {% for k in kalender %}
+    <tr><td data-titel="Kalender"><span class="kal-punkt kal-farbe-{{ k.farbe }}"></span> <a href="{% url 'kalender:kalender' k.pk %}">{{ k.name }}</a></td>
+      <td data-titel="Wer sieht ihn">{% for r in k.sehen.all %}{{ r.name }}{% if not forloop.last %}, {% endif %}{% empty %}alle mit „Kalender sehen“{% endfor %}</td>
+      <td data-titel="Wer trägt ein">{% for r in k.eintragen.all %}{{ r.name }}{% if not forloop.last %}, {% endif %}{% empty %}nur wer Kalender einrichtet{% endfor %}</td>
+      <td data-titel="Abgleich">{% if k.ist_caldav %}CalDAV, {% if k.schreiben %}lesen und schreiben{% else %}nur lesen{% endif %}{% else %}nur in bintafeln{% endif %}</td>
+      <td data-titel="Zuletzt abgerufen">{% if k.ist_caldav %}{{ k.abgerufen_am|date:"d.m.Y H:i"|default:"noch nie" }}{% if k.abruf_fehler %} <span class="marke-warnung" title="{{ k.abruf_fehler }}">Fehler</span>{% endif %}{% else %}–{% endif %}</td>
+      <td>{% if k.ist_caldav %}<form method="post" action="{% url 'kalender:abrufen' k.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="weiter" value="liste"><button class="link">jetzt abrufen</button></form>{% endif %}</td></tr>
+    {% empty %}
+    <tr><td colspan="6" class="hinweis">Noch kein Kalender. Schließzeiten und Termine der Warteliste stehen trotzdem schon im Kalender.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hinweis">Kalender mit CalDAV holt bintafeln alle 15 Minuten neu.</p>
+</section>
+{% endblock %}

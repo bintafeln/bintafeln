@@ -1,0 +1,54 @@
+{% load handbuch %}<p>Gemeinsame Kalender, z. B. für den Vorstand oder einzelne Gruppen. Ein Kalender gilt entweder nur in bintafeln
+  oder wird mit einem Kalender bei <strong>GMX</strong> (oder einem anderen Anbieter mit CalDAV) abgeglichen. Dazu zeigt
+  der Kalender, was bintafeln ohnehin weiß: die <strong>Schließzeiten</strong> der Ausgabestellen und – mit dem Modul
+  Warteliste – die <strong>Termine der Neuanmeldung</strong>. Zuschaltbares Modul (Einstellungen → Systemsteuerung →
+  Tafel und Module).</p>
+<ul>
+  <li><strong>Ansehen:</strong> Kalender → Kalender. Oben wählen Sie Monat, Woche oder Liste, mit ‹ und › blättern Sie,
+    „Heute“ springt zurück. Mit den Häkchen darunter blenden Sie einzelne Kalender aus; bintafeln merkt sich die Auswahl.
+    Die Farbe am Rand eines Termins zeigt den Kalender, ↻ einen Termin einer Serie.</li>
+  <li><strong>Eintragen:</strong> Kalender → Termin eintragen oder auf die Zahl eines Tages klicken. Titel, Tag, Uhrzeit
+    (oder „Ganztägig“), Ort und Beschreibung; „Wiederholen“ macht eine Serie (täglich, wöchentlich, monatlich, jährlich,
+    auf Wunsch mit Ende). Einen eingetragenen Termin öffnen Sie mit einem Klick; Änderungen speichert die Seite sofort.
+    Eintragen dürfen die Rollen, die beim Kalender unter „Wer trägt ein“ stehen.</li>
+  <li><strong>Serien aus GMX</strong> mit einzeln verschobenen oder ausgelassenen Terminen oder besonderen Regeln
+    („jeden zweiten Dienstag“) ändern Sie im Kalenderprogramm selbst; in bintafeln lassen sie sich ansehen und löschen.</li>
+  <li><strong>Löschen:</strong> auf der Seite des Termins. Termine eines Kalenders nur in bintafeln kommen in den
+    Papierkorb; bei einem GMX-Kalender wird der Termin auf dem Server gelöscht.</li>
+  <li><strong>Herunterladen:</strong> „Als .ics herunterladen“ unter dem Kalender speichert den gezeigten Zeitraum als
+    Datei, die jedes Kalenderprogramm einlesen kann.</li>
+  <li><strong>Aufs Handy:</strong> Mein Konto → „Kalender aufs Handy“ → „Abo-Link erzeugen“. Den Link, der nur einmal
+    erscheint, im Handy (iPhone: Einstellungen, Kalender, Accounts, „Account hinzufügen“, „Andere“, „Kalenderabo
+    hinzufügen“; Android: im Google Kalender am Computer bei „Weitere Kalender“ über „Per URL“), in Outlook
+    („Kalender hinzufügen“, „Aus dem Internet abonnieren“) oder Thunderbird („Neuer Kalender“, „Im Netzwerk“) eintragen.
+    Das Abo zeigt nur, was Sie in bintafeln sehen dürfen, und lässt sich nur lesen. Wer den Link hat, sieht die
+    Termine – geht er verloren, erzeugen Sie einen neuen; der alte gilt dann nicht mehr.</li>
+</ul>
+{% hilfe_bild "kalender-monat" "① Monat, Woche oder Liste, ② Kalender ein- und ausblenden, ③ Termin einer Serie (↻) – die Farbe am Rand zeigt den Kalender." %}
+{% if "kalender.verwalten" in rechte %}
+<h3>Kalender einrichten</h3>
+<p>Kalender → Einstellungen → Kalender einrichten → „Neuer Kalender“: Name (z. B. „Vorstand“), Farbe und die Rollen.
+  <strong>Wer sieht ihn:</strong> nichts angehakt = alle mit dem Recht „Kalender sehen“; sonst nur die angehakten Rollen.
+  <strong>Wer trägt ein:</strong> die Rollen, die Termine eintragen, ändern und löschen. Wer Kalender einrichtet, sieht
+  alle und trägt überall ein. Das Recht „Kalender sehen“ geben Sie den Rollen unter Verein → Einstellungen → Rollen und Rechte.</p>
+<h3>Mit GMX verbinden</h3>
+<ol>
+  <li>Den Kalender in bintafeln anlegen (siehe oben) und öffnen.</li>
+  <li>Im Abschnitt „Mit GMX oder einem anderen CalDAV-Kalender verbinden“: Server <code>https://caldav.gmx.net</code>
+    (ist vorbelegt), Benutzername = die GMX-E-Mail-Adresse, Passwort = das GMX-Passwort. Ist bei GMX die
+    Zwei-Faktor-Authentifizierung eingeschaltet, legen Sie bei GMX unter Sicherheit → „Anwendungsspezifische
+    Passwörter“ ein eigenes Passwort für bintafeln an und nehmen dieses.</li>
+  <li>„Kalender suchen“ → den gewünschten GMX-Kalender wählen → „Diesen Kalender verbinden“. bintafeln holt die Termine
+    sofort und danach alle 15 Minuten.</li>
+  <li>Zunächst liest bintafeln den Kalender nur. Sollen Termine auch aus bintafeln eingetragen werden, oben
+    „Änderungen an den Server schicken“ ankreuzen. Dann geht jeder neue, geänderte oder gelöschte Termin sofort an
+    GMX; Erinnerungen und Teilnehmer, die dort eingetragen sind, bleiben erhalten. Hat jemand den Termin inzwischen
+    in GMX geändert, meldet bintafeln das, statt etwas zu überschreiben.</li>
+</ol>
+{% hilfe_bild "kalender-einrichten" "① Rollen, die den Kalender sehen, ② Server (bei GMX vorbelegt), ③ „Kalender suchen“ zeigt die Kalender des Kontos zur Auswahl." %}
+<p>Sicherheit: bintafeln spricht nur mit Servern über <code>https://</code> im Internet (nie mit Rechnern im eigenen
+  Netz) und speichert das Passwort verschlüsselt; angezeigt wird es nie wieder. Für andere Anbieter (z. B. Nextcloud,
+  mailbox.org, iCloud mit App-Passwort) gilt dasselbe mit deren Serveradresse. Gibt es beim Abruf einen Fehler, steht er
+  oben im Kalender und in der Liste „Kalender einrichten“. Ein gelöschter Kalender kommt in den Papierkorb; auf dem
+  Server bleibt alles, wie es ist.</p>
+{% endif %}

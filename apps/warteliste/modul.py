@@ -130,6 +130,35 @@ def suchen(benutzer, begriff, grenze):
             for t in termine[: grenze + 1]]  # fmt: skip
 
 
+def kalender(benutzer, von, bis):
+    """Termine der Warteliste im Kalender (ADR 0250): Tag, Uhrzeit, Ort – keine Namen."""
+    import datetime as dt
+
+    from django.urls import reverse
+    from django.utils import timezone
+
+    from apps.konten import rollen
+    from apps.warteliste import ablauf
+    from apps.warteliste.models import Termin
+
+    if not rollen.hat_recht(benutzer, "warteliste.sehen"):
+        return None
+    if von is None:
+        return []
+    ergebnis = []
+    for t in Termin.objects.filter(datum__gte=von, datum__lt=bis):
+        beginn = timezone.make_aware(dt.datetime.combine(t.datum, t.von))
+        ende = (timezone.make_aware(dt.datetime.combine(t.datum, t.bis)) if t.bis
+                else beginn + dt.timedelta(hours=1))  # fmt: skip
+        ergebnis.append({
+            "titel": "Neuanmeldung" + (f" – {t.anmerkung}" if t.anmerkung else ""),
+            "beginn": beginn, "ende": ende, "ganztags": False, "ort": ablauf.ort(t),
+            "link": reverse("warteliste:termin", args=[t.pk]),
+            "uid": f"warteliste-{t.pk}@bintafeln",
+        })  # fmt: skip
+    return ergebnis
+
+
 MODUL = Modul(
     kennung="warteliste",
     mails=(
@@ -156,6 +185,7 @@ MODUL = Modul(
          ("warteliste.sehen", "einstellungen.warteliste")),
     ),
     menue=menue,
+    kalender=kalender,
     fristen=fristen,
     auskunft_antrag=auskunft_antrag,
     antrag=antrag_abschnitt,

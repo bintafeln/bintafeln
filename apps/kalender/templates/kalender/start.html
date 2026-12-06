@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load liste %}
+{% block titel %}Kalender{% endblock %}
+{% block inhalt %}
+<section class="karte breit kalender-seite">
+  <h1>Kalender</h1>
+  {% for k in fehler %}
+  <p class="fehler" role="alert">„{{ k.name }}“ ließ sich zuletzt nicht abrufen: {{ k.abruf_fehler }}</p>
+  {% endfor %}
+  <div class="aktionsleiste kal-kopf">
+    <a class="knopf knopf-zweitrangig" href="?ansicht={{ ansicht }}&datum={{ zurueck|date:'Y-m-d' }}{{ filter_teil }}" aria-label="zurück">‹</a>
+    <a class="knopf knopf-zweitrangig" href="?ansicht={{ ansicht }}&datum={{ heute|date:'Y-m-d' }}{{ filter_teil }}">Heute</a>
+    <a class="knopf knopf-zweitrangig" href="?ansicht={{ ansicht }}&datum={{ vor|date:'Y-m-d' }}{{ filter_teil }}" aria-label="vor">›</a>
+    <h2 class="kal-ueberschrift">{{ ueberschrift }}</h2>
+    <span class="kal-ansichten">
+      {% for wert, name in ansichten %}<a class="knopf{% if wert != ansicht %} knopf-zweitrangig{% endif %}" href="?ansicht={{ wert }}&datum={{ tag|date:'Y-m-d' }}{{ filter_teil }}"{% if wert == ansicht %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
+    </span>
+  </div>
+
+  <form method="get" class="kal-filter" id="kal-filter" data-sofort>
+    <input type="hidden" name="ansicht" value="{{ ansicht }}">
+    <input type="hidden" name="datum" value="{{ tag|date:'Y-m-d' }}">
+    <input type="hidden" name="zeigen" value="-">
+    {% for kennung, name, farbe in quellen %}
+    <label class="kal-quelle"><input type="checkbox" name="zeigen" value="{{ kennung }}"{% if kennung not in aus %} checked{% endif %}> <span class="kal-punkt kal-farbe-{{ farbe }}"></span> {{ name }}</label>
+    {% endfor %}
+    <noscript><button class="knopf knopf-zweitrangig">Zeigen</button></noscript>
+    {% filter_zuruecksetzen "ansicht" "datum" %}
+  </form>
+
+  {% if ansicht == "monat" %}
+  <div class="kal-monat" role="table" aria-label="{{ ueberschrift }}">
+    <div class="kal-zeile kal-wochentage" role="row">{% for w in wochentage %}<div role="columnheader">{{ w }}</div>{% endfor %}</div>
+    {% for woche in wochen %}
+    <div class="kal-zeile" role="row">
+      {% for t, liste in woche %}
+      <div class="kal-tag{% if t.month != monat %} kal-anderer-monat{% endif %}{% if t == heute %} kal-heute{% endif %}" role="cell">
+        <div class="kal-tag-kopf">{% if eintragen %}<a href="{% url 'kalender:termin_neu' %}?tag={{ t|date:'Y-m-d' }}" title="Termin am {{ t|date:'d.m.Y' }} eintragen">{{ t.day }}</a>{% else %}{{ t.day }}{% endif %}</div>
+        {% for e in liste %}{% include "kalender/_eintrag.html" %}{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% elif ansicht == "woche" %}
+  <div class="kal-woche">
+    {% for t, liste in wochen.0 %}
+    <div class="kal-tag{% if t == heute %} kal-heute{% endif %}">
+      <div class="kal-tag-kopf">{% if eintragen %}<a href="{% url 'kalender:termin_neu' %}?tag={{ t|date:'Y-m-d' }}">{{ t|date:"D d.m." }}</a>{% else %}{{ t|date:"D d.m." }}{% endif %}</div>
+      {% for e in liste %}{% include "kalender/_eintrag.html" %}{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle">
+    <thead><tr><th>Tag</th><th>Zeit</th><th>Termin</th><th>Ort</th><th>Kalender</th></tr></thead>
+    <tbody>
+    {% for t, liste in liste %}{% for e in liste %}
+      <tr><td data-titel="Tag">{{ t|date:"D d.m.Y" }}</td>
+        <td data-titel="Zeit">{% if e.ganztags %}ganztägig{% else %}{{ e.beginn|time:"H:i" }}–{{ e.ende|time:"H:i" }}{% endif %}</td>
+        <td data-titel="Termin">{% if e.link %}<a href="{{ e.link }}">{{ e.titel }}</a>{% else %}{{ e.titel }}{% endif %}</td>
+        <td data-titel="Ort">{{ e.ort|default:"–" }}</td>
+        <td data-titel="Kalender"><span class="kal-punkt kal-farbe-{{ e.farbe }}"></span> {{ e.quelle }}</td></tr>
+    {% endfor %}{% empty %}
+      <tr><td colspan="5" class="hinweis">Keine Termine in diesem Zeitraum.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+
+  <div class="aktionsleiste">
+    {% if eintragen %}<a class="knopf" href="{% url 'kalender:termin_neu' %}?tag={{ tag|date:'Y-m-d' }}">Termin eintragen</a>{% endif %}
+    <a class="knopf knopf-zweitrangig" href="{% url 'kalender:export' %}?von={{ von|date:'Y-m-d' }}&bis={{ bis|date:'Y-m-d' }}{{ filter_teil }}">Als .ics herunterladen</a>
+    <a class="knopf knopf-zweitrangig" href="{% url 'konten:mein_konto' %}#kalender-abo">Aufs Handy (Abo)</a>
+  </div>
+  <p class="hinweis">Ein Klick auf den Tag trägt dort einen Termin ein. ↻ = Termin einer Serie.</p>
+</section>
+{% endblock %}

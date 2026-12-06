@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titel %}{% if neu %}Termin eintragen{% else %}{{ t.titel }}{% endif %}{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a href="{{ zurueck }}">← zum Kalender</a></p>
+  <h1>{% if neu %}Termin eintragen{% else %}{{ t.titel }}{% endif %}</h1>
+  {% if t %}
+  <p class="hinweis"><span class="kal-punkt kal-farbe-{{ t.kalender.farbe }}"></span> {{ t.kalender.name }}{% if t.kalender.ist_caldav %} · {% if t.kalender.schreiben %}wird mit dem CalDAV-Server abgeglichen{% else %}nur gelesen vom CalDAV-Server{% endif %}{% endif %}{% if t.angelegt_von %} · eingetragen von {{ t.angelegt_von }}{% endif %}</p>
+  {% endif %}
+  {% if form %}
+  <form method="post"{% if t %} data-autosave{% endif %}>
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    {% if neu %}<button class="knopf">Anlegen</button>{% else %}<button type="submit" class="knopf">Speichern</button>{% endif %}
+  </form>
+  {% if t.kalender.ist_caldav %}<p class="hinweis">Änderungen gehen sofort an den Server; Erinnerungen und Teilnehmer aus dem Kalenderprogramm bleiben erhalten.</p>{% endif %}
+  {% else %}
+  <dl class="angaben">
+    <dt>Wann</dt><dd>{% if t.ganztags %}{{ t.beginn|date:"D d.m.Y" }}{% if t.beginn|date:"Ymd" != t.ende|date:"Ymd" %} (ganztägig){% endif %}{% else %}{{ t.beginn|date:"D d.m.Y H:i" }} – {{ t.ende|date:"H:i" }}{% endif %}</dd>
+    {% if t.wiederholung %}<dt>Wiederholung</dt><dd>Serie ({{ t.wiederholung }})</dd>{% endif %}
+    {% if t.ort %}<dt>Ort</dt><dd>{{ t.ort }}</dd>{% endif %}
+    {% if t.beschreibung %}<dt>Beschreibung</dt><dd>{{ t.beschreibung|linebreaksbr }}</dd>{% endif %}
+  </dl>
+  {% if darf and not aenderbar %}<p class="hinweis">Diese Serie hat einzeln geänderte oder ausgelassene Termine oder eine besondere Regel. Ändern lässt sie sich deshalb nur im Kalenderprogramm (z. B. bei GMX); löschen geht hier.</p>{% endif %}
+  {% endif %}
+  {% if darf %}
+  <form method="post" action="{% url 'kalender:termin_loeschen' t.pk %}" class="aktionsleiste" onsubmit="return confirm('{% if t.wiederholung %}Die ganze Serie löschen?{% else %}Termin löschen?{% endif %}');">
+    {% csrf_token %}
+    <button class="knopf knopf-gefahr">{% if t.wiederholung %}Ganze Serie löschen{% else %}Löschen{% endif %}</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}
