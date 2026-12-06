@@ -1912,6 +1912,11 @@ def test_serienbrief_vorlage_grafik_einfuegen(angemeldet, admin, tmp_path):
     expect(dialog.get_by_role("heading", name="Grafik ändern")).to_be_visible()
     dialog.get_by_label("klein").check()
     expect(bild).to_have_attribute("width", "25%")
+    expect(dialog.locator("[name=breite]")).to_have_value("25")
+    dialog.locator("[name=breite]").fill("35")  # Schieberegler: genaue Größe
+    expect(bild).to_have_attribute("width", "35%")
+    expect(dialog.locator(".grafik-breite output")).to_have_text("35 %")
+    expect(dialog.get_by_label("klein")).not_to_be_checked()
     dialog.get_by_role("button", name="Schließen").click()
     # noch einmal aus der Liste einfügen und wieder entfernen
     flaeche.click()
@@ -1926,7 +1931,7 @@ def test_serienbrief_vorlage_grafik_einfuegen(angemeldet, admin, tmp_path):
     seite.get_by_role("button", name="Anlegen").click()
     expect(seite.get_by_text("Vorlage „Mit Logo“ gespeichert.")).to_be_visible()
     text = Vorlage.objects.get(name="Mit Logo").text
-    assert f'src="/serienbriefe/grafiken/{g.pk}/"' in text and 'width="25%"' in text
+    assert f'src="/serienbriefe/grafiken/{g.pk}/"' in text and 'width="35%"' in text
 
 
 def test_aufnahme_adresse_kopieren(angemeldet, admin):

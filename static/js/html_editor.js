@@ -234,7 +234,9 @@
         '<fieldset class="grafik-groesse"><legend>Größe</legend>' +
         '<label><input type="radio" name="groesse" value="klein"> klein</label>' +
         '<label><input type="radio" name="groesse" value="mittel" checked> mittel</label>' +
-        '<label><input type="radio" name="groesse" value="gross"> ganze Breite</label></fieldset>' +
+        '<label><input type="radio" name="groesse" value="gross"> ganze Breite</label>' +
+        '<label class="grafik-breite">genau: <input type="range" name="breite" min="10" max="100" step="5" value="50">' +
+        ' <output>50 %</output></label></fieldset>' +
         '<p class="hinweis grafik-ausrichtung">Ausrichten wie Text: Grafik antippen, dann „Links“, „Mitte“ oder „Rechts“.</p>' +
         '<div class="grafik-auswahl"><p class="hinweis">Antippen fügt die Grafik an der Schreibmarke ein.</p>' +
         '<ul class="grafik-liste"></ul>' +
@@ -251,7 +253,16 @@
       var entfernen = dialog.querySelector(".grafik-entfernen"), auswahl = dialog.querySelector(".grafik-auswahl");
       var token = feld.form && feld.form.querySelector("[name=csrfmiddlewaretoken]");
 
-      function groesse() { return GROESSE[dialog.querySelector("[name=groesse]:checked").value]; }
+      var regler = dialog.querySelector("[name=breite]"), anzeige = dialog.querySelector(".grafik-breite output");
+      function groesse() { return regler.value + "%"; }
+      function breiteZeigen(wert) { // Regler und die drei Stufen auf eine Breite setzen
+        var zahl = Math.round(Math.min(100, Math.max(10, parseFloat(wert) || 50)));
+        regler.value = zahl;
+        anzeige.textContent = zahl + " %";
+        Object.keys(GROESSE).forEach(function (n) {
+          dialog.querySelector("[name=groesse][value=" + n + "]").checked = GROESSE[n] === zahl + "%";
+        });
+      }
       function melden(text) { fehler.textContent = text || ""; fehler.hidden = !text; }
 
       function einfuegen(g) {
@@ -331,13 +342,15 @@
           .catch(function () { melden("Hochladen ging nicht."); });
       });
 
+      function breiteSetzen() {
+        if (!gewaehlt) return;
+        gewaehlt.setAttribute("width", groesse());
+        uebertragen();
+      }
       dialog.querySelectorAll("[name=groesse]").forEach(function (r) {
-        r.addEventListener("change", function () {
-          if (!gewaehlt) return;
-          gewaehlt.setAttribute("width", groesse());
-          uebertragen();
-        });
+        r.addEventListener("change", function () { breiteZeigen(GROESSE[r.value]); breiteSetzen(); });
       });
+      regler.addEventListener("input", function () { breiteZeigen(regler.value); breiteSetzen(); });
       entfernen.addEventListener("click", function () {
         if (gewaehlt) { gewaehlt.remove(); uebertragen(); }
         dialog.close();
@@ -350,10 +363,7 @@
         titel.textContent = img ? "Grafik ändern" : "Grafik einfügen";
         auswahl.hidden = !!img;
         entfernen.hidden = !img;
-        var jetzt = img ? (img.getAttribute("width") || "50%") : "50%";
-        Object.keys(GROESSE).forEach(function (n) {
-          dialog.querySelector("[name=groesse][value=" + n + "]").checked = GROESSE[n] === jetzt;
-        });
+        breiteZeigen(img ? (img.getAttribute("width") || "50%") : "50%");
         if (!img) laden();
         dialog.showModal();
       }
