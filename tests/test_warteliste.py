@@ -545,6 +545,16 @@ def test_ausnahme_nur_wenn_alle_erwachsenen_sie_erfuellen():
     assert hinw[0]["art"] == "sperr" and "Sperrzeit bis" in hinw[0]["text"]
     assert any("nicht alle Erwachsenen" in x["text"] and "Paul Beispiel" in x["text"] for x in hinw)
     assert ablauf.folge(hinw).startswith("Wartezeit bis")
+    # Sperrzeit schon vorbei: ob es eine Ausnahme gäbe, ist egal – kein Hinweis darauf
+    alt_h = Haushalt.objects.create(kundennummer="902",
+                                    ausweis_gueltig_bis=heute - dt.timedelta(3 * 365))  # fmt: skip
+    for person in h.personen.all():
+        Person.objects.create(haushalt=alt_h, ist_hauptperson=person.ist_hauptperson,
+                              vorname=person.vorname, nachname="Muster",
+                              geburtsdatum=person.geburtsdatum)  # fmt: skip
+    vorbei = ablauf.hinweise(alt_h, alt_h.hauptperson, heute)
+    assert [x["text"] for x in vorbei if "Sperrzeit vorbei" in x["text"]]
+    assert not any("nicht alle Erwachsenen" in x["text"] for x in vorbei)
     # Erfüllt auch die zweite erwachsene Person eine Bedingung (hier das Merkmal), gilt die
     # Ausnahme; das Kind zählt nicht mit.
     feld = Zusatzfeld.objects.create(schluessel="schwerbehindert", bezeichnung="Schwerbehindert",
