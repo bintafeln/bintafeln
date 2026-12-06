@@ -37,6 +37,26 @@
     </div>
     {% endif %}
   </div>
+  <h2 id="nach-stellen">Nach Ausgabestellen</h2>
+  <div class="tabelle-rahmen">
+  <table class="tabelle kompakt sonderaktion-stellen">
+    <thead><tr><th>Ausgabestelle</th><th class="zahl">{{ ist_titel }}</th><th class="zahl">Teilgenommen</th><th class="zahl">Anteil</th><th class="zahl">Ausgegeben</th></tr></thead>
+    <tbody>
+    {% for z in stellen_zeilen %}<tr><td data-titel="Ausgabestelle">{{ z.name }}</td><td class="zahl" data-titel="{{ ist_titel }}">{{ z.ist|default_if_none:"–" }}</td><td class="zahl" data-titel="Teilgenommen">{{ z.haushalte }}</td><td class="zahl" data-titel="Anteil">{% if z.anteil is None %}–{% else %}{{ z.anteil }} %{% endif %}</td><td class="zahl" data-titel="Ausgegeben">{{ z.stueck }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th>{{ stellen_summe.name }}</th><th class="zahl" data-titel="{{ ist_titel }}">{{ stellen_summe.ist }}</th><th class="zahl" data-titel="Teilgenommen">{{ stellen_summe.haushalte }}</th><th class="zahl" data-titel="Anteil">{% if stellen_summe.anteil is None %}–{% else %}{{ stellen_summe.anteil }} %{% endif %}</th><th class="zahl" data-titel="Ausgegeben">{{ stellen_summe.stueck }}</th></tr></tfoot>
+  </table>
+  </div>
+  <p class="hinweis">{{ ist_titel }}: aktive Haushalte in den Kundengruppen der Ausgabestelle heute. Teilgenommen: Haushalte mit Teilnahme, Ausgegeben: Stück (z. B. Gutscheine).</p>
+  <form method="get" action="{% url 'ausgabe:sonderaktion_pdf' aktion.pk %}" target="_blank" class="filter-kompakt sonderaktion-pdf">
+    <div class="filter-feld"><label for="sa-vorlage" class="feld-titel">Text aus Serienbrief</label>
+      <select name="vorlage" id="sa-vorlage">
+        <option value="">ohne Text – nur die Übersicht</option>
+        {% for v in vorlagen %}<option value="{{ v.pk }}">{{ v.name }}</option>{% endfor %}
+      </select></div>
+    <button type="submit" class="knopf knopf-zweitrangig">Übersicht als PDF</button>
+  </form>
   <h2 id="teilnahmen">Teilnahmen</h2>
   <div id="ergebnis">
   {% if teilnahmen %}
