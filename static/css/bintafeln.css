@@ -3331,3 +3331,6 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
 /* DATEV-Konten (ADR 0243): Abstand zwischen den Formularen und den Überschriften */
 .datev-konten form { margin-bottom: 1rem; }
 .datev-konten .tabelle-rahmen + .aktionsleiste { margin-top: .75rem; }
+
+/* Startseite, Kasten „Barkasse“: Knöpfe mit Abstand, am Handy nebeneinander, wenn Platz ist */
+#start-bar-buchen .knopf-reihe { display: flex; flex-wrap: wrap; gap: 0.5rem; }
