@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titel %}{{ plan }} – Vorheizen{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a class="zurueck-knopf" href="{% url 'gebaeude:vorheizen' %}">← zurück</a></p>
+  <h1>{{ plan }}</h1>
+  {% if stand.start %}<p class="hinweis">Nächster Start voraussichtlich {{ stand.start|date:"D d.m." }} um {{ stand.start|time:"H:i" }} Uhr – je nach Außentemperatur kurz davor.</p>{% endif %}
+  <form method="post" data-autosave>
+    {% csrf_token %}
+    {% include "gebaeude/_vorheizen_form.html" %}
+    <button type="submit" class="knopf">Speichern</button>
+  </form>
+  <form method="post" action="{% url 'gebaeude:vorheizen_loeschen' plan.pk %}" class="aktionsleiste">
+    {% csrf_token %}
+    <button type="submit" class="knopf knopf-gefahr">Löschen</button>
+  </form>
+</section>
+{% endblock %}
