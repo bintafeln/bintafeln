@@ -129,16 +129,36 @@ def _zurueck(termin_oder_tag) -> str:
     return f"{reverse('kalender:start')}?datum={tag:%Y-%m-%d}"
 
 
-def _speichern(request, form) -> Termin | None:
+def _speichern(request, form, alt: Kalender | None = None) -> Termin | None:
+    """Speichert den Termin; steht er jetzt in einem anderen Kalender als ``alt``, zieht er um."""
     t = form.save(commit=False)
     if not t.angelegt_von:
         t.angelegt_von = request.user.get_username()
     try:
-        abgleich.speichern(t)
+        if alt and alt.pk != t.kalender_id:
+            warnung = abgleich.umziehen(t, alt)
+            if warnung:
+                messages.warning(request, warnung)
+        else:
+            abgleich.speichern(t)
     except CalDavFehler as fehler:
         form.add_error(None, f"Nicht gespeichert: {fehler}")
         return None
     return t
+
+
+def _am(request, t: Termin) -> dt.datetime | None:
+    """Der eine Termin einer Serie, von dem aus die Seite geöffnet wurde (``?am=…``)."""
+    if t.abweichung_von:
+        return t.abweichung_von
+    if not t.wiederholung:
+        return None
+    text = request.POST.get("am") or request.GET.get("am") or ""
+    try:
+        am = timezone.make_aware(dt.datetime.strptime(text, "%Y-%m-%dT%H:%M"))
+    except ValueError:
+        return None
+    return am if am >= t.beginn else None
 
 
 @never_cache
@@ -166,17 +186,24 @@ def termin_neu(request):
 def termin(request, pk):
     t = _termin(request, pk)
     darf = termine.darf_eintragen(request.user, t.kalender)
-    aenderbar = darf and termine.aenderbar(t)
     form = None
-    if aenderbar:
-        form = TerminForm(request.POST or None, instance=t, kalender=[t.kalender])
-        if request.method == "POST" and form.is_valid() and _speichern(request, form):
-            messages.success(request, "Gespeichert.")
-            return redirect(_zurueck(t))
+    if darf:
+        alt = t.kalender
+        eintragbar = termine.eintragbare(request.user)
+        form = TerminForm(request.POST or None, instance=t, kalender=eintragbar)
+        if request.method == "POST" and form.is_valid():
+            if form.cleaned_data["kalender"] not in eintragbar:
+                raise Http404
+            if _speichern(request, form, alt):
+                messages.success(request, "Gespeichert.")
+                return redirect(_zurueck(t))
     elif request.method == "POST":
         raise Http404
+    am = _am(request, t)
     return render(request, "kalender/termin.html", {
-        "form": form, "t": t, "darf": darf, "aenderbar": aenderbar, "zurueck": _zurueck(t),
+        "form": form, "t": t, "darf": darf, "zurueck": _zurueck(t), "am": am,
+        "am_text": abgleich.ortszeit(am) if am else "",
+        "verwalten": termine.verwaltet(request.user),
     })  # fmt: skip
 
 
@@ -189,7 +216,7 @@ def termin_verschieben(request, pk):
     t = _termin(request, pk)
     if not termine.darf_eintragen(request.user, t.kalender):
         raise Http404
-    if t.wiederholung or t.abweichung_von or not termine.aenderbar(t):
+    if t.wiederholung or t.abweichung_von:
         return HttpResponse("Termine einer Serie lassen sich nur über „Ändern“ verschieben.",
                             status=400, content_type="text/plain; charset=utf-8")  # fmt: skip
     try:
@@ -220,6 +247,18 @@ def termin_loeschen(request, pk):
     if not termine.darf_eintragen(request.user, t.kalender):
         raise Http404
     zurueck = _zurueck(t)
+    am = _am(request, t)
+    if am and request.POST.get("nur") == "einen":
+        try:
+            abgleich.einen_loeschen(t, am)
+        except CalDavFehler as fehler:
+            messages.error(request, f"Nicht gelöscht: {fehler}")
+            return redirect("kalender:termin", t.pk)
+        messages.success(request, f"„{t.titel}“ am {timezone.localtime(am):%d.%m.%Y} gelöscht.")
+        return redirect(_zurueck(timezone.localtime(am).date()))
+    if t.abweichung_von:
+        # der einzeln geänderte Termin gehört zur Serie – ganz löschen geht nur dort
+        t = t.kalender.termine.filter(uid=t.uid, abweichung_von__isnull=True).first() or t
     if t.kalender.besitzer_id:
         # Private Termine sieht nur die Person selbst – im Papierkorb sähe sie der Admin (ADR 0253)
         t.delete()

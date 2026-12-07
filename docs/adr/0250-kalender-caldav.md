@@ -37,9 +37,7 @@ liest, auf Wunsch auch hineinschreibt, und sich exportieren und aufs Handy holen
   zu überschreiben. Bei vorhandenen Einträgen ändert bintafeln nur die eigenen Felder; Erinnerungen
   und Teilnehmer bleiben.
 - Serien (RRULE) zeigt der Kalender mit `dateutil` aufgelöst, auch ausgelassene (EXDATE) und einzeln
-  geänderte Termine (RECURRENCE-ID). Ändern lassen sich in bintafeln nur einfache Serien (täglich,
-  wöchentlich, monatlich, jährlich, auf Wunsch mit Ende) ohne Ausnahmen (`termine.aenderbar()`);
-  alles andere im Kalenderprogramm. Löschen geht immer.
+  geänderte Termine (RECURRENCE-ID). Ändern lassen sich in bintafeln alle Termine (ADR 0255).
 - Termine aus bintafeln: Schließzeiten aktiver Ausgabestellen und, was Module über den neuen Hook
   `Modul.kalender(benutzer, von, bis)` liefern (zuerst die Warteliste: Tag, Uhrzeit, Ort, keine
   Namen). Sie lassen sich im Kalender ein- und ausblenden.

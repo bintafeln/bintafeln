@@ -211,15 +211,32 @@ def _ereignis_setzen(ereignis, termin: Termin) -> None:
     ereignis["SEQUENCE"] = int(ereignis.get("SEQUENCE", 0)) + 1
 
 
-def ics(termin: Termin) -> str:
+def _ereignis(kalender, termin: Termin):
+    """Der VEVENT dieses Termins im Eintrag: bei einem einzeln geänderten Termin einer Serie der mit
+    passender RECURRENCE-ID, sonst der Haupttermin."""
+    for ereignis in kalender.walk("VEVENT"):
+        if str(ereignis.get("UID")) != termin.uid:
+            continue
+        rid = ereignis.get("RECURRENCE-ID")
+        if termin.abweichung_von:
+            if rid and zeit(rid.dt)[0] == termin.abweichung_von:
+                return ereignis
+        elif not rid:
+            return ereignis
+    return None
+
+
+def ics(termin: Termin, roh: str | None = None) -> str:
     """Der Eintrag für den Server. Ein schon vorhandener wird nur in den Feldern geändert, die
-    bintafeln kennt – Erinnerungen, Teilnehmer usw. bleiben."""
-    if termin.roh:
-        kalender = Calendar.from_ical(termin.roh)
-        for ereignis in kalender.walk("VEVENT"):
-            if str(ereignis.get("UID")) == termin.uid and not ereignis.get("RECURRENCE-ID"):
-                _ereignis_setzen(ereignis, termin)
-                return kalender.to_ical().decode()
+    bintafeln kennt – Erinnerungen, Teilnehmer, ausgelassene und einzeln geänderte Termine einer
+    Serie bleiben."""
+    roh = termin.roh if roh is None else roh
+    if roh:
+        kalender = Calendar.from_ical(roh)
+        ereignis = _ereignis(kalender, termin)
+        if ereignis is not None:
+            _ereignis_setzen(ereignis, termin)
+            return kalender.to_ical().decode()
     kalender = Calendar()
     kalender.add("PRODID", "-//bintafeln//Kalender//DE")
     kalender.add("VERSION", "2.0")
@@ -230,6 +247,52 @@ def ics(termin: Termin) -> str:
     return kalender.to_ical().decode()
 
 
+def _schreiben(kalender: Kalender, href: str, roh: str, etag: str, bauen, neu=False,
+               unveraendert=None):  # fmt: skip
+    """Schreibt einen Eintrag (``bauen(roh)`` liefert den neuen Inhalt). Sieht er auf dem Server
+    anders aus als zuletzt gesehen, wird der aktuelle Stand geholt und die Änderung darauf gesetzt
+    – aber nur, wenn ``unveraendert(frischer_inhalt)`` bestätigt, dass dort nichts von dem geändert
+    wurde, was bintafeln gerade ändert. Liefert (Inhalt, Stand)."""
+    if kalender.ist_caldav and not kalender.schreiben:
+        raise CalDavFehler(f"In den Kalender „{kalender.name}“ darf bintafeln nichts schreiben.")
+    zugang = _zugang(kalender)
+    daten = bauen(roh)
+    try:
+        return daten, caldav.speichern(href, *zugang, daten, etag, neu=neu)
+    except caldav.Konflikt:
+        if neu:
+            raise
+    frisch = caldav.holen(href, *zugang)
+    if unveraendert and not unveraendert(frisch.daten):
+        raise caldav.Konflikt("Der Termin wurde inzwischen anderswo geändert. Bitte die Seite neu "
+                              "laden und noch einmal versuchen.")  # fmt: skip
+    daten = bauen(frisch.daten)
+    return daten, caldav.speichern(href, *zugang, daten, frisch.etag)
+
+
+def _gleicher_eintrag(termin: Termin, daten: str, etag: str) -> None:
+    """Alle Termine desselben Eintrags (Serie und einzeln geänderte) kennen den neuen Stand."""
+    if termin.href:
+        Termin.objects.filter(kalender=termin.kalender, href=termin.href).exclude(
+            pk=termin.pk
+        ).update(roh=daten, etag=etag)
+
+
+GESEHEN = ("titel", "beginn", "ende", "ganztags", "ort", "beschreibung", "wiederholung")
+
+
+def _wie_zuletzt(termin: Termin, roh: str) -> bool:
+    """Steht der Termin auf dem Server noch so da, wie bintafeln ihn zuletzt gesehen hat? (Nur die
+    Felder, die bintafeln kennt – eine neue Erinnerung oder ein neuer Stand allein stört nicht.)"""
+    alt = Termin.objects.filter(pk=termin.pk).first() if termin.pk else None
+    if alt is None:
+        return False
+    for felder in lesen(roh):
+        if felder["uid"] == termin.uid and felder["abweichung_von"] == termin.abweichung_von:
+            return all(felder[f] == getattr(alt, f) for f in GESEHEN)
+    return False
+
+
 def speichern(termin: Termin) -> None:
     """Speichert einen Termin; bei einem CalDAV-Kalender zuerst auf dem Server."""
     kalender = termin.kalender
@@ -238,14 +301,15 @@ def speichern(termin: Termin) -> None:
     if not kalender.ist_caldav:
         termin.save()
         return
-    if not kalender.schreiben:
-        raise CalDavFehler("In diesen Kalender darf bintafeln nichts schreiben.")
-    daten = ics(termin)
+    neu = not termin.href
     href = termin.href or urljoin(kalender.caldav_adresse.rstrip("/") + "/",
                                   f"{uuid.uuid4().hex}.ics")  # fmt: skip
-    etag = caldav.speichern(href, *_zugang(kalender), daten, termin.etag if termin.href else "")
+    daten, etag = _schreiben(kalender, href, termin.roh, termin.etag,
+                             lambda roh: ics(termin, roh), neu=neu,
+                             unveraendert=lambda roh: _wie_zuletzt(termin, roh))  # fmt: skip
     termin.href, termin.etag, termin.roh = href, etag, daten
     termin.save()
+    _gleicher_eintrag(termin, daten, etag)
 
 
 def loeschen_vom_server(termin: Termin) -> None:
@@ -254,5 +318,74 @@ def loeschen_vom_server(termin: Termin) -> None:
     kalender = termin.kalender
     if not kalender.schreiben:
         raise CalDavFehler("In diesen Kalender darf bintafeln nichts schreiben.")
-    caldav.loeschen(termin.href, *_zugang(kalender), termin.etag)
+    zugang = _zugang(kalender)
+    try:
+        caldav.loeschen(termin.href, *zugang, termin.etag)
+    except caldav.Konflikt:
+        caldav.loeschen(termin.href, *zugang)  # anderswo geändert – gelöscht wird trotzdem
     kalender.termine.filter(href=termin.href).delete()  # Abbild des Servers, kein Papierkorb
+
+
+def _exdate(master, am: dt.datetime):
+    """Ausnahme im selben Format wie der Beginn der Serie (Tag, Zeitzone oder UTC)."""
+    start = master.decoded("DTSTART")
+    if not isinstance(start, dt.datetime):
+        return timezone.localtime(am).date()
+    if start.tzinfo is None:
+        return timezone.localtime(am).replace(tzinfo=None)
+    return am.astimezone(start.tzinfo)
+
+
+def einen_loeschen(termin: Termin, am: dt.datetime) -> None:
+    """Nur einen Termin einer Serie löschen (``am`` = sein Beginn laut Serie): die Serie bekommt
+    eine Ausnahme, ein einzeln geänderter Termin an diesem Tag fällt weg. ``termin`` ist die Serie
+    oder der einzeln geänderte Termin."""
+    kalender = termin.kalender
+    serie = kalender.termine.filter(uid=termin.uid, abweichung_von__isnull=True).first()
+    if kalender.ist_caldav:
+
+        def bauen(roh):
+            k = Calendar.from_ical(roh)
+            for e in list(k.subcomponents):
+                rid = e.get("RECURRENCE-ID") if e.name == "VEVENT" else None
+                if rid and str(e.get("UID")) == termin.uid and zeit(rid.dt)[0] == am:
+                    k.subcomponents.remove(e)
+            for e in k.walk("VEVENT"):
+                if str(e.get("UID")) == termin.uid and not e.get("RECURRENCE-ID"):
+                    e.add("EXDATE", _exdate(e, am))
+            return k.to_ical().decode()
+
+        daten, etag = _schreiben(kalender, termin.href, termin.roh, termin.etag, bauen)
+        kalender.termine.filter(href=termin.href).update(roh=daten, etag=etag)
+    kalender.termine.filter(uid=termin.uid, abweichung_von=am).delete()
+    if serie and ortszeit(am) not in serie.ausnahmen:
+        serie.ausnahmen = [*serie.ausnahmen, ortszeit(am)]
+        serie.save(update_fields=["ausnahmen", "geaendert_am"])
+
+
+def umziehen(termin: Termin, alt: Kalender) -> str:
+    """In einen anderen Kalender verschieben: ``termin.kalender`` ist schon der neue, ``href`` und
+    ``etag`` noch die im alten. Erst im neuen anlegen, dann im alten löschen – so geht nichts
+    verloren. Einzeln geänderte Termine einer Serie ziehen mit. Liefert eine Warnung, wenn der
+    alte Eintrag auf dem Server nicht gelöscht werden konnte."""
+    if alt.ist_caldav and not alt.schreiben:
+        raise CalDavFehler(f"Aus dem Kalender „{alt.name}“ darf bintafeln nichts löschen.")
+    alt_href, alt_etag = termin.href, termin.etag
+    mit = list(alt.termine.filter(uid=termin.uid).exclude(pk=termin.pk))
+    termin.href = termin.etag = ""
+    if not termin.kalender.ist_caldav:
+        termin.roh = ""
+    speichern(termin)
+    for t in mit:
+        t.kalender, t.href, t.etag, t.roh = termin.kalender, termin.href, termin.etag, termin.roh
+        t.save()
+    if alt.ist_caldav and alt_href:
+        try:
+            try:
+                caldav.loeschen(alt_href, *_zugang(alt), alt_etag)
+            except caldav.Konflikt:
+                caldav.loeschen(alt_href, *_zugang(alt))
+        except CalDavFehler as fehler:
+            return (f"Im Kalender „{alt.name}“ steht der Termin noch – dort bitte von Hand "
+                    f"löschen ({fehler})")  # fmt: skip
+    return ""

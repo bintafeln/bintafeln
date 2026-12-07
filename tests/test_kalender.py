@@ -45,7 +45,8 @@ class Server:
         self.eintraege[f"{KAL}{name}"] = (daten, f'"{self.nr}"')
 
     def __call__(self, methode, adresse, benutzer, passwort, daten=None, kopf=None):
-        self.anfragen.append((methode, adresse, benutzer, passwort, kopf or {}))
+        kopf = kopf or {}
+        self.anfragen.append((methode, adresse, benutzer, passwort, kopf))
         if passwort != "geheim":
             return Antwort(401, {}, "")
         if methode == "PROPFIND":
@@ -112,6 +113,11 @@ class Server:
             self.nr += 1
             self.eintraege[adresse] = (daten, f'"{self.nr}"')
             return Antwort(201, {"etag": f'"{self.nr}"'}, "")
+        if methode == "GET":
+            alt = self.eintraege.get(adresse)
+            if not alt:
+                return Antwort(404, {}, "")
+            return Antwort(200, {"etag": alt[1]}, alt[0])
         if methode == "DELETE":
             alt = self.eintraege.get(adresse)
             if not alt:
@@ -265,8 +271,14 @@ def test_speichern_und_loeschen_auf_dem_server(server, admin):
     abgleich.speichern(t)
     daten, _ = server.eintraege[t.href]
     assert "Kassenprüfung 2026" in daten and "VALARM" in daten and "SEQUENCE:" in daten
-    # Inzwischen anderswo geändert: kein Überschreiben
+    # Nur ein neuer Stand (z. B. eine Erinnerung dazu): trotzdem gespeichert
     server.eintraege[t.href] = (daten, '"anders"')
+    t.titel = "Kassenprüfung 2027"
+    abgleich.speichern(t)
+    daten, _ = server.eintraege[t.href]
+    assert "Kassenprüfung 2027" in daten
+    # Inzwischen anderswo inhaltlich geändert: kein Überschreiben
+    server.eintraege[t.href] = (daten.replace("Kassenprüfung 2027", "Kasse"), '"anders"')
     t.titel = "Überschrieben?"
     with pytest.raises(CalDavFehler, match="inzwischen anderswo"):
         abgleich.speichern(t)
@@ -404,6 +416,7 @@ def test_seiten_und_termin_eintragen(admin_client, modul_an):
     antwort = admin_client.post(
         reverse("kalender:termin", args=[t.pk]),
         {
+            "kalender": k.pk,
             "titel": "MV",
             "tag": "2026-12-10",
             "ganztags": "on",
@@ -520,7 +533,7 @@ def test_ziehen_schreibt_auf_den_server(admin_client, modul_an, server):
     daten, _ = server.eintraege[t.href]
     assert "20261211T" in daten
     # anderswo geändert: nicht verschoben, Meldung für das Skript
-    server.eintraege[t.href] = (daten, '"anders"')
+    server.eintraege[t.href] = (daten.replace("SUMMARY:Vorstand", "SUMMARY:Anders"), '"anders"')
     antwort = admin_client.post(
         reverse("kalender:termin_verschieben", args=[t.pk]), {"tag": "2026-12-12"}
     )
