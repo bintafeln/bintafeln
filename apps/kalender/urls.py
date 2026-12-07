@@ -10,6 +10,7 @@ urlpatterns = [
     path("termin/<int:pk>/", views.termin, name="termin"),
     path("termin/<int:pk>/loeschen/", views.termin_loeschen, name="termin_loeschen"),
     path("termin/<int:pk>/verschieben/", views.termin_verschieben, name="termin_verschieben"),
+    path("farbe/", views.farbe, name="farbe"),
     path("export.ics", views.export, name="export"),
     path("abo/<str:schluessel>.ics", views.abo, name="abo"),
     path("abo/neu/", views.abo_neu, name="abo_neu"),

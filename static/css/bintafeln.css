@@ -3360,6 +3360,12 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
 .kal-ansichten { display: inline-flex; gap: .25rem; }
 .kal-filter { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; margin: .75rem 0; }
 .kal-quelle { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+/* Farbfeld vor jeder Quelle (ADR 0256): sieht aus wie der Farbpunkt, öffnet die Farbauswahl */
+.kal-farbwahl { width: 1.4rem; height: 1.4rem; padding: 0; border: 1px solid var(--rand);
+  border-radius: 50%; background: none; cursor: pointer; overflow: hidden; flex: none; }
+.kal-farbwahl::-webkit-color-swatch-wrapper { padding: 0; }
+.kal-farbwahl::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.kal-farbwahl::-moz-color-swatch { border: 0; border-radius: 50%; }
 .kal-monat { border: 1px solid var(--rand); border-radius: var(--radius); overflow: hidden; }
 .kal-zeile { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .kal-zeile + .kal-zeile { border-top: 1px solid var(--rand); }
