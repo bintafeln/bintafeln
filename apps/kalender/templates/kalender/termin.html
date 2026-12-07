@@ -13,7 +13,9 @@
     {% include "includes/formular.html" %}
     {% if neu %}<button class="knopf">Anlegen</button>{% else %}<button type="submit" class="knopf">Speichern</button>{% endif %}
   </form>
-  {% if t.kalender.ist_caldav %}<p class="hinweis">Änderungen gehen sofort an den Server; Erinnerungen und Teilnehmer aus dem Kalenderprogramm bleiben erhalten.</p>{% endif %}
+  {% if t.wiederholung %}<p class="hinweis">Änderungen hier gelten für die ganze Serie{% if t.ausnahmen %}; ausgelassene und einzeln geänderte Termine bleiben – wer Tag oder Uhrzeit der Serie ändert, prüft sie besser im Kalenderprogramm{% endif %}.</p>{% endif %}
+  {% if t.abweichung_von %}<p class="hinweis">Dieser Termin gehört zu einer Serie und wurde einzeln geändert (eigentlich am {{ t.abweichung_von|date:"D d.m.Y H:i" }}). Änderungen hier gelten nur für ihn.</p>{% endif %}
+  {% if t.kalender.ist_caldav %}<p class="hinweis">Änderungen gehen sofort an den Server; Erinnerungen und Teilnehmer aus dem Kalenderprogramm bleiben erhalten. Ein anderer Kalender oben verschiebt den Termin dorthin.</p>{% endif %}
   {% else %}
   <dl class="angaben">
     <dt>Wann</dt><dd>{% if t.ganztags %}{{ t.beginn|date:"D d.m.Y" }}{% if t.beginn|date:"Ymd" != t.ende|date:"Ymd" %} (ganztägig){% endif %}{% else %}{{ t.beginn|date:"D d.m.Y H:i" }} – {{ t.ende|date:"H:i" }}{% endif %}</dd>
@@ -21,13 +23,21 @@
     {% if t.ort %}<dt>Ort</dt><dd>{{ t.ort }}</dd>{% endif %}
     {% if t.beschreibung %}<dt>Beschreibung</dt><dd>{{ t.beschreibung|linebreaksbr }}</dd>{% endif %}
   </dl>
-  {% if darf and not aenderbar %}<p class="hinweis">Diese Serie hat einzeln geänderte oder ausgelassene Termine oder eine besondere Regel. Ändern lässt sie sich deshalb nur im Kalenderprogramm (z. B. bei GMX); löschen geht hier.</p>{% endif %}
+  {% if t.kalender.nur_lesen %}<p class="hinweis">bintafeln liest diesen Kalender nur. Ändern und löschen lassen sich die Termine hier, sobald beim Kalender „Änderungen an den Server schicken“ angekreuzt ist{% if verwalten %} (<a href="{% url 'kalender:kalender' t.kalender.pk %}">Kalender bearbeiten</a>){% endif %}.</p>{% endif %}
   {% endif %}
   {% if darf %}
-  <form method="post" action="{% url 'kalender:termin_loeschen' t.pk %}" class="aktionsleiste" onsubmit="return confirm('{% if t.wiederholung %}Die ganze Serie löschen?{% else %}Termin löschen?{% endif %}');">
-    {% csrf_token %}
-    <button class="knopf knopf-gefahr">{% if t.wiederholung %}Ganze Serie löschen{% else %}Löschen{% endif %}</button>
-  </form>
+  <div class="aktionsleiste">
+    {% if am %}
+    <form method="post" action="{% url 'kalender:termin_loeschen' t.pk %}" onsubmit="return confirm('Nur den Termin am {{ am|date:"d.m.Y" }} löschen? Die übrige Serie bleibt.');">
+      {% csrf_token %}<input type="hidden" name="nur" value="einen"><input type="hidden" name="am" value="{{ am_text }}">
+      <button class="knopf knopf-gefahr">Nur diesen Termin am {{ am|date:"d.m.Y" }} löschen</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{% url 'kalender:termin_loeschen' t.pk %}" onsubmit="return confirm('{% if t.wiederholung or t.abweichung_von %}Die ganze Serie löschen?{% else %}Termin löschen?{% endif %}');">
+      {% csrf_token %}
+      <button class="knopf knopf-gefahr">{% if t.wiederholung or t.abweichung_von %}Ganze Serie löschen{% else %}Löschen{% endif %}</button>
+    </form>
+  </div>
   {% endif %}
 </section>
 {% endblock %}

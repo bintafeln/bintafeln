@@ -136,16 +136,6 @@ def regel(art: str, bis: dt.date | None, ganztags: bool) -> str:
     return f"FREQ={art};UNTIL={ende.astimezone(dt.UTC):%Y%m%dT%H%M%SZ}"
 
 
-def aenderbar(termin: Termin) -> bool:
-    """In bintafeln änderbar: keine einzeln geänderten Termine einer Serie, keine
-    ausgelassenen Tage und nur einfache Wiederholungen – alles andere im Kalenderprogramm."""
-    if termin.abweichung_von or termin.ausnahmen:
-        return False
-    if termin.kalender.termine.filter(uid=termin.uid, abweichung_von__isnull=False).exists():
-        return False
-    return einfache_wiederholung(termin.wiederholung) is not None
-
-
 @dataclass
 class Eintrag:
     titel: str
@@ -198,6 +188,12 @@ def _vorkommen(termin: Termin, von: dt.datetime, bis: dt.datetime, ersetzt: set[
             yield beginn
 
 
+def _link(t: Termin, beginn: dt.datetime) -> str:
+    """Zum Termin; bei einer Serie mit dem Tag, damit sich auch nur dieser eine löschen lässt."""
+    link = reverse("kalender:termin", args=[t.pk])
+    return f"{link}?am={ortszeit(beginn)}" if t.wiederholung else link
+
+
 def _aus_kalendern(benutzer, von, bis, aus: set[str]) -> list[Eintrag]:
     kalender = [k for k in sichtbare(benutzer) if f"k{k.pk}" not in aus]
     termine = (
@@ -218,13 +214,13 @@ def _aus_kalendern(benutzer, von, bis, aus: set[str]) -> list[Eintrag]:
     for t in termine:
         dauer = t.ende - t.beginn
         verschiebbar = (t.kalender_id in beschreibbar and not t.wiederholung
-                        and not t.abweichung_von and aenderbar(t))  # fmt: skip
+                        and not t.abweichung_von)  # fmt: skip
         frei = ersetzt.get((t.kalender_id, t.uid), set()) if not t.abweichung_von else set()
         for beginn in _vorkommen(t, von, bis, frei):
             ergebnis.append(Eintrag(
                 titel=t.titel, beginn=beginn, ende=beginn + dauer, ganztags=t.ganztags,
                 quelle=t.kalender.name, farbe=t.kalender.farbe, ort=t.ort,
-                beschreibung=t.beschreibung, link=reverse("kalender:termin", args=[t.pk]),
+                beschreibung=t.beschreibung, link=_link(t, beginn),
                 uid=f"{t.uid}-{beginn:%Y%m%dT%H%M}" if t.wiederholung else t.uid,
                 serie=bool(t.wiederholung or t.abweichung_von),
                 verschieben=reverse("kalender:termin_verschieben", args=[t.pk])

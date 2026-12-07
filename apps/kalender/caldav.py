@@ -36,6 +36,10 @@ class CalDavFehler(Exception):
     """Verständliche Meldung für die Oberfläche."""
 
 
+class Konflikt(CalDavFehler):
+    """Der Eintrag sieht auf dem Server anders aus als zuletzt gesehen (412)."""
+
+
 class Abgelehnt(CalDavFehler):
     """Anmeldung abgelehnt oder Verweis zu einem fremden Anbieter: nicht weiter probieren."""
 
@@ -176,7 +180,7 @@ def _pruefe_status(antwort: Antwort, *gut: int) -> None:
     if antwort.status == 404:
         raise CalDavFehler("Diesen Kalender gibt es auf dem Server nicht (mehr).")
     if antwort.status == 412:
-        raise CalDavFehler("Der Termin wurde inzwischen anderswo geändert. Bitte die Seite neu "
+        raise Konflikt("Der Termin wurde inzwischen anderswo geändert. Bitte die Seite neu "
                            "laden und noch einmal versuchen.")  # fmt: skip
     raise CalDavFehler(f"Der Server meldet einen Fehler ({antwort.status}).")
 
@@ -393,11 +397,22 @@ def _einzeln(adresse, benutzer, passwort) -> Eintrag:
     return Eintrag(adresse, antwort.kopf.get("etag", "").strip(), antwort.text)
 
 
-def speichern(adresse_eintrag, benutzer, passwort, daten: str, etag: str = "") -> str:
-    """Legt den Eintrag an (ohne ``etag``) oder ersetzt ihn, wenn er auf dem Server noch so
-    aussieht wie zuletzt gesehen. Liefert den neuen Stand (kann leer sein)."""
+def holen(adresse_eintrag, benutzer, passwort) -> Eintrag:
+    """Den aktuellen Stand eines Eintrags vom Server."""
+    return _einzeln(adresse_eintrag, benutzer, passwort)
+
+
+def speichern(adresse_eintrag, benutzer, passwort, daten: str, etag: str = "",
+              neu: bool = False) -> str:  # fmt: skip
+    """Legt den Eintrag an (``neu``) oder ersetzt ihn – mit ``etag`` nur, wenn er auf dem Server
+    noch so aussieht wie zuletzt gesehen. Manche Server (z. B. GMX) nennen nach dem Speichern
+    keinen neuen Stand; dann wird ohne Bedingung ersetzt. Liefert den neuen Stand (kann leer
+    sein)."""
     kopf = {"Content-Type": "text/calendar; charset=utf-8"}
-    kopf.update({"If-Match": etag} if etag else {"If-None-Match": "*"})
+    if neu:
+        kopf["If-None-Match"] = "*"
+    elif etag:
+        kopf["If-Match"] = etag
     antwort = _anfrage("PUT", adresse_eintrag, benutzer, passwort, daten, kopf)
     _pruefe_status(antwort, 200, 201, 204)
     return antwort.kopf.get("etag", "")

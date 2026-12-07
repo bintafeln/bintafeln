@@ -119,6 +119,9 @@ class ZugangForm(forms.ModelForm):
         )
 
 
+BEHALTEN = "behalten"
+
+
 class TerminForm(forms.ModelForm):
     tag = forms.DateField(label="Tag", widget=DatumEingabe)
     von = forms.TimeField(label="Von", required=False, widget=ZEIT)
@@ -158,9 +161,21 @@ class TerminForm(forms.ModelForm):
                                 bis=None if t.ganztags else ende.time())  # fmt: skip
             if ende.date() != beginn.date():
                 self.initial["bis_tag"] = ende.date()
-            art, bis = termine.einfache_wiederholung(t.wiederholung) or ("", None)
-            self.initial.update(wiederholen=art, wiederholen_bis=bis)
-            self.fields["kalender"].disabled = True  # verschieben in einen anderen Kalender: nein
+            einfach = termine.einfache_wiederholung(t.wiederholung)
+            if t.abweichung_von:
+                # ein einzeln geänderter Termin einer Serie: bleibt in ihrem Kalender, ohne Regel
+                del self.fields["wiederholen"], self.fields["wiederholen_bis"]
+                self.fields["kalender"].disabled = True
+            elif einfach is None:
+                # besondere Regel aus dem Kalenderprogramm (z. B. „jeden 2. Dienstag“): bleibt,
+                # solange niemand eine andere wählt
+                self.fields["wiederholen"].choices = [
+                    (BEHALTEN, "wie bisher (besondere Regel aus dem Kalenderprogramm)"),
+                    *termine.WIEDERHOLUNGEN,
+                ]
+                self.initial.update(wiederholen=BEHALTEN)
+            else:
+                self.initial.update(wiederholen=einfach[0], wiederholen_bis=einfach[1])
 
     def clean(self):
         daten = super().clean()
@@ -198,8 +213,9 @@ class TerminForm(forms.ModelForm):
         t = super().save(commit=False)
         d = self.cleaned_data
         t.beginn, t.ende = d["beginn"], d["ende"]
-        t.wiederholung = termine.regel(d.get("wiederholen") or "", d.get("wiederholen_bis"),
-                                       t.ganztags)  # fmt: skip
+        if not t.abweichung_von and d.get("wiederholen") != BEHALTEN:
+            t.wiederholung = termine.regel(d.get("wiederholen") or "", d.get("wiederholen_bis"),
+                                           t.ganztags)  # fmt: skip
         if t.kalender.ist_caldav:
             t.erinnern = None  # das Abbild des Servers trägt keine eigenen Erinnerungen
         return t
