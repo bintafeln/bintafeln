@@ -1,4 +1,4 @@
-{# Beitrag zur Startseite (Modul.startseite): eigene Touren von heute, offene Fahrzeug-Meldungen #}
+{# Beitrag zur Startseite (Modul.startseite): eigene Touren von heute, offene Fahrzeug-Meldungen, TÜV bald fällig #}
 {% if touren %}
 <section class="karte" id="touren-heute">
   <h2>Ihre Tour heute</h2>
@@ -10,5 +10,14 @@
   <h2>Meldungen zum Fahrzeug <span class="marke-warnung">{{ meldungen|length }} offen</span></h2>
   {% include "touren/_meldungen.html" %}
   <p><a href="{% url 'touren:meldungen' %}">Alle Meldungen</a></p>
+</section>
+{% endif %}
+{% if tuev %}
+<section class="karte" id="fahrzeug-tuev">
+  <h2>TÜV bald fällig <span class="marke-warnung">{{ tuev|length }}</span></h2>
+  <ul>{% for f in tuev %}
+    <li><a href="{% url 'touren:fahrzeug' f.pk %}#tuev">{{ f }}</a>: TÜV {% if f.tuev_stand == "abgelaufen" %}war {% endif %}am {{ f.tuev_bis|date:"d.m.Y" }}{% if f.tuev_stand == "abgelaufen" %} <span class="marke-warnung">abgelaufen</span>{% endif %}</li>
+  {% endfor %}</ul>
+  <p class="hinweis">Steht hier, bis beim Fahrzeug „TÜV-Termin ist vereinbart“ bestätigt ist.</p>
 </section>
 {% endif %}

@@ -1,7 +1,7 @@
 """Beschreibung des Moduls Touren für den Modulrahmen (ADR 0049, ADR 0147, ADR 0148). Ohne
 Datenbankzugriff."""
 
-from apps.core.benachrichtigung import Art
+from apps.core.benachrichtigung import Art, Empfaengerwahl
 from apps.core.mailuebersicht import Mail
 from apps.core.module import Modul
 
@@ -81,22 +81,24 @@ def datenimport(request):
 
 def startseite(request):
     """Wer heute eine Tour fährt, hat sie auf der Startseite: ein Tipp bis zur Navigation. Die
-    Fahrdienstleitung sieht dort die offenen Meldungen zum Fahrzeug (ADR 0155)."""
+    Fahrdienstleitung sieht dort die offenen Meldungen zum Fahrzeug (ADR 0155) und Fahrzeuge,
+    deren TÜV naht und für die noch kein Termin bestätigt ist (ADR 0160)."""
     from django.template.loader import render_to_string
     from django.utils import timezone
 
     from apps.konten import rollen
-    from apps.touren import ablauf, meldungen
+    from apps.touren import ablauf, meldungen, tuev
 
-    touren, offen = [], []
+    touren, offen, tuev_offen = [], [], []
     if rollen.hat_recht(request.user, "touren.fahren"):
         touren = ablauf.meine(request.user, timezone.localdate())
     if rollen.hat_recht(request.user, "touren.fahrten"):  # Fahrdienstleitung
         offen = meldungen.mit_wahl(meldungen.offene()[:20])
-    if not touren and not offen:
+        tuev_offen = tuev.offene()
+    if not touren and not offen and not tuev_offen:
         return ""
-    return render_to_string("touren/_startseite.html", {"touren": touren, "meldungen": offen},
-                            request=request)  # fmt: skip
+    return render_to_string("touren/_startseite.html", {
+        "touren": touren, "meldungen": offen, "tuev": tuev_offen}, request=request)  # fmt: skip
 
 
 def fristen():
@@ -126,9 +128,9 @@ def fristen():
 
 
 def regelmaessig():
-    from apps.touren import schliessung
+    from apps.touren import schliessung, tuev
 
-    return schliessung.benachrichtigen()
+    return schliessung.benachrichtigen() + tuev.erinnern()
 
 
 def eintrag_seite(request, art, eintrag):
@@ -191,6 +193,24 @@ def _faehrt(benutzer):
     return rollen.hat_recht(benutzer, "touren.fahren")
 
 
+def _fahrdienstleitung():
+    from apps.core.benachrichtigung import mit_recht
+
+    return mit_recht("touren.fahrten")
+
+
+def _fahrdienstleitung_darf(benutzer):
+    from apps.konten import rollen
+
+    return rollen.hat_recht(benutzer, "touren.fahrten")
+
+
+def _tuev_offen(schluessel):
+    from apps.touren import tuev
+
+    return tuev.offen(schluessel)
+
+
 def _tour_offen(schluessel):
     from apps.touren import ablauf
 
@@ -251,6 +271,14 @@ MODUL = Modul(
             wann="Wenn die Fahrdienstleitung bei einer eigenen oder kurzfristigen Tour „An die "
             "Fahrer schicken“ drückt.",
             an="Die Personen, die bei der Tour unter „Wer fährt“ gewählt sind."),
+        Art("touren_tuev", "Touren: TÜV eines Fahrzeugs bald fällig",
+            "Welches Fahrzeug, wann der TÜV fällig ist und ein Link zum Fahrzeug, um den Termin "
+            "zu bestätigen.",
+            fuer=_fahrdienstleitung_darf, offen=_tuev_offen,
+            wann="Zwei Monate und noch einmal einen Monat vor dem „Nächsten TÜV“ eines Fahrzeugs "
+            "– bis jemand „TÜV-Termin ist vereinbart“ bestätigt.",
+            wahl=Empfaengerwahl(_fahrdienstleitung, "alle mit dem Recht „Fahrtenbuch und "
+                                "Meldungen zum Fahrzeug“")),
     ),
     menue=menue,
     suchen=suchen,

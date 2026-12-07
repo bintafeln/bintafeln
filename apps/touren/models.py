@@ -269,6 +269,14 @@ class Fahrzeug(models.Model):
     )  # fmt: skip
     reihenfolge = models.PositiveSmallIntegerField("Reihenfolge", default=0)
     aktiv = models.BooleanField("Aktiv", default=True)
+    # Erinnerung an den TÜV (ADR 0160 Nachtrag, Regeln in ``tuev.py``): gilt jeweils für den
+    # TÜV-Tag in ``…_fuer`` – ein neuer „Nächster TÜV“ beginnt von vorn.
+    tuev_termin = models.DateField("TÜV-Termin am", null=True, blank=True)
+    tuev_bestaetigt_fuer = models.DateField(null=True, blank=True, editable=False)
+    tuev_bestaetigt_am = models.DateTimeField(null=True, blank=True, editable=False)
+    tuev_bestaetigt_von = models.CharField(max_length=150, blank=True, editable=False)
+    tuev_erinnert_fuer = models.DateField(null=True, blank=True, editable=False)
+    tuev_erinnert_stufe = models.PositiveSmallIntegerField(default=0, editable=False)
 
     class Meta:
         verbose_name = "Fahrzeug"
@@ -286,6 +294,11 @@ class Fahrzeug(models.Model):
         super().save(*args, **kwargs)
 
     @property
+    def tuev_vereinbart(self) -> bool:
+        """Die Fahrdienstleitung hat bestätigt, dass für diesen TÜV ein Termin steht."""
+        return bool(self.tuev_bis) and self.tuev_bestaetigt_fuer == self.tuev_bis
+
+    @property
     def tuev_stand(self) -> str:
         """„abgelaufen“, „bald“ (in den nächsten 60 Tagen) oder leer."""
         if not self.tuev_bis:
@@ -294,6 +307,15 @@ class Fahrzeug(models.Model):
         if self.tuev_bis < heute:
             return "abgelaufen"
         return "bald" if (self.tuev_bis - heute).days <= TUEV_BALD_TAGE else ""
+
+    @property
+    def tuev_marke(self) -> str:
+        """Text der Marke neben dem TÜV-Datum: „abgelaufen“, „bald fällig“, „Termin vereinbart“
+        oder leer."""
+        stand = self.tuev_stand
+        if stand and self.tuev_vereinbart:
+            return "Termin vereinbart"
+        return {"abgelaufen": "abgelaufen", "bald": "bald fällig"}.get(stand, "")
 
 
 class FahrzeugDokument(models.Model):
@@ -913,7 +935,7 @@ auditlog.register(
 )
 auditlog.register(Warengruppe)
 auditlog.register(Lieferschein)
-auditlog.register(Fahrzeug)
+auditlog.register(Fahrzeug, exclude_fields=["tuev_erinnert_fuer", "tuev_erinnert_stufe"])
 auditlog.register(FahrzeugDokument, exclude_fields=["datei"])
 auditlog.register(Fahrt)
 auditlog.register(Fahrzeugmeldung)
