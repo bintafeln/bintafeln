@@ -288,3 +288,24 @@ def test_rueckfrage_doch_bekommen_und_ohne(client, benutzer_mit_rolle, anmelden,
     assert not Teilnahme.objects.filter(kundennummer="4712").exists()
     # schon erhalten oder ohne Recht für Sonderaktionen: nie eine Frage
     assert not sonderaktionen.offene(sonderaktionen.fuer_haushalt(h, timezone.localdate(), 1, 2))
+
+
+def test_hinweis_im_kundenkopf(admin_client, h):
+    """Die Kundenseite zeigt oben, ob der Haushalt die laufende Aktion schon erhalten hat."""
+    from apps.ausgabe.models import Ausgabestelle
+
+    seite = reverse("kunden:haushalt", args=["4711"])
+    assert "kopf-aktion" not in admin_client.get(seite).content.decode()  # keine Aktion
+    a = aktion(menge="je_kind")
+    aktion(bezeichnung="Vorbei", von=dt.date(2020, 1, 1), bis=dt.date(2020, 1, 2))
+    inhalt = admin_client.get(seite).content.decode()
+    assert "Weihnachtsgutschein: noch nicht erhalten" in inhalt and "Vorbei" not in inhalt
+    nord = Ausgabestelle.objects.create(name="Ausgabestelle Nord")
+    am = timezone.make_aware(dt.datetime(2026, 12, 3, 10))
+    Teilnahme.objects.create(aktion=a, kundennummer="4711", ausgabestelle=nord, zeitpunkt=am)
+    inhalt = admin_client.get(seite).content.decode()
+    assert "✓ Weihnachtsgutschein: erhalten am 03.12.2026 · Ausgabestelle Nord" in inhalt
+    Teilnahme.objects.all().delete()
+    Haushalt.objects.filter(pk=h.pk).update(ausweis_gueltig_bis=dt.date(2020, 1, 1))
+    inhalt = admin_client.get(seite).content.decode()
+    assert "Weihnachtsgutschein: nicht berechtigt – Nur mit gültigem Ausweis" in inhalt
