@@ -3369,6 +3369,19 @@ a.kal-termin:hover { background: color-mix(in srgb, var(--kal, var(--leise)) 28%
 .kal-woche .kal-tag { border: 1px solid var(--rand); border-radius: var(--radius); min-height: 10rem; }
 .kal-woche .kal-termin { white-space: normal; }
 .kal-abo-link { width: 100%; font-family: monospace; font-size: .85rem; }
+/* Termin auf einen anderen Tag ziehen (static/js/kalender_ziehen.js) */
+.kal-termin[draggable="true"] { cursor: grab; }
+.kal-gezogen { opacity: .5; }
+.kal-ziel { outline: 2px dashed var(--akzent); outline-offset: -2px; background: color-mix(in srgb, var(--akzent) 10%, var(--flaeche)); }
+.kal-wird-gespeichert { opacity: .6; }
+/* Tagesansicht */
+.kal-tagesansicht { display: flex; flex-direction: column; gap: .5rem; }
+.kal-tageseintrag { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: .75rem; padding: .6rem .75rem;
+  border: 1px solid var(--rand); border-left: 5px solid var(--kal, var(--leise)); border-radius: var(--radius);
+  background: var(--flaeche); }
+.kal-tageszeit { font-variant-numeric: tabular-nums; font-weight: 600; }
+.kal-tagesbeschreibung { margin-top: .25rem; }
+@media (max-width: 40rem) { .kal-tageseintrag { grid-template-columns: 1fr; gap: .25rem; } }
 @media (max-width: 40rem) {
   .kal-tag { min-height: 3.5rem; padding: 2px; }
   .kal-termin { font-size: .7rem; padding: 1px 2px; border-left-width: 3px; }

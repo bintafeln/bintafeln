@@ -25,9 +25,11 @@ KAL = f"{SERVER}{HEIM}vorstand/"
 
 
 def _ics(uid, beginn, ende, titel="Vorstandssitzung", extra=""):
-    return (f"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//DE\r\nBEGIN:VEVENT\r\nUID:{uid}\r\n"
-            f"DTSTAMP:20260101T000000Z\r\nDTSTART:{beginn}\r\nDTEND:{ende}\r\n"
-            f"SUMMARY:{titel}\r\n{extra}END:VEVENT\r\nEND:VCALENDAR\r\n")  # fmt: skip
+    return (
+        f"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//DE\r\nBEGIN:VEVENT\r\nUID:{uid}\r\n"
+        f"DTSTAMP:20260101T000000Z\r\nDTSTART:{beginn}\r\nDTEND:{ende}\r\n"
+        f"SUMMARY:{titel}\r\n{extra}END:VEVENT\r\nEND:VCALENDAR\r\n"
+    )
 
 
 class Server:
@@ -307,13 +309,22 @@ def test_sichtbarkeit_je_rolle(admin, benutzer_mit_rolle, recht_geben):
 
 def test_serie_lokal_und_ganztags(admin):
     k = Kalender.objects.create(name="Allgemein")
-    Termin.objects.create(kalender=k, uid="w@b", titel="Team",
-                          beginn=timezone.make_aware(dt.datetime(2026, 12, 1, 18)),
-                          ende=timezone.make_aware(dt.datetime(2026, 12, 1, 19)),
-                          wiederholung="FREQ=WEEKLY")  # fmt: skip
-    Termin.objects.create(kalender=k, uid="g@b", titel="Fest", ganztags=True,
-                          beginn=timezone.make_aware(dt.datetime(2026, 12, 24)),
-                          ende=timezone.make_aware(dt.datetime(2026, 12, 27)))  # fmt: skip
+    Termin.objects.create(
+        kalender=k,
+        uid="w@b",
+        titel="Team",
+        beginn=timezone.make_aware(dt.datetime(2026, 12, 1, 18)),
+        ende=timezone.make_aware(dt.datetime(2026, 12, 1, 19)),
+        wiederholung="FREQ=WEEKLY",
+    )
+    Termin.objects.create(
+        kalender=k,
+        uid="g@b",
+        titel="Fest",
+        ganztags=True,
+        beginn=timezone.make_aware(dt.datetime(2026, 12, 24)),
+        ende=timezone.make_aware(dt.datetime(2026, 12, 27)),
+    )
     liste = termine.eintraege(admin, dt.date(2026, 12, 21), dt.date(2026, 12, 28))
     team = [e for e in liste if e.titel == "Team"]
     assert len(team) == 1 and timezone.localtime(team[0].beginn).day == 22 and team[0].serie
@@ -364,15 +375,23 @@ def test_schliesszeiten_und_warteliste_im_kalender(admin, modul_an):
 
 def test_seiten_und_termin_eintragen(admin_client, modul_an):
     k = Kalender.objects.create(name="Allgemein", farbe="2")
-    for ansicht in ("monat", "woche", "liste"):
+    for ansicht in ("monat", "woche", "tag", "liste"):
         antwort = admin_client.get(
             reverse("kalender:start"), {"ansicht": ansicht, "datum": "2026-12-07"}
         )
         assert antwort.status_code == 200
-    antwort = admin_client.post(reverse("kalender:termin_neu"), {
-        "kalender": k.pk, "titel": "Mitgliederversammlung", "tag": "2026-12-10",
-        "von": "18:00", "bis": "20:00", "ort": "Saal", "wiederholen": "",
-    })  # fmt: skip
+    antwort = admin_client.post(
+        reverse("kalender:termin_neu"),
+        {
+            "kalender": k.pk,
+            "titel": "Mitgliederversammlung",
+            "tag": "2026-12-10",
+            "von": "18:00",
+            "bis": "20:00",
+            "ort": "Saal",
+            "wiederholen": "",
+        },
+    )
     assert antwort.status_code == 302
     t = Termin.objects.get(titel="Mitgliederversammlung")
     assert t.angelegt_von == "chefin" and timezone.localtime(t.beginn).hour == 18
@@ -381,9 +400,15 @@ def test_seiten_und_termin_eintragen(admin_client, modul_an):
     ).content.decode()
     assert "Mitgliederversammlung" in inhalt and "kal-farbe-2" in inhalt
     # ändern
-    antwort = admin_client.post(reverse("kalender:termin", args=[t.pk]), {
-        "titel": "MV", "tag": "2026-12-10", "ganztags": "on", "wiederholen": "YEARLY",
-    })  # fmt: skip
+    antwort = admin_client.post(
+        reverse("kalender:termin", args=[t.pk]),
+        {
+            "titel": "MV",
+            "tag": "2026-12-10",
+            "ganztags": "on",
+            "wiederholen": "YEARLY",
+        },
+    )
     assert antwort.status_code == 302
     t.refresh_from_db()
     assert t.titel == "MV" and t.ganztags and t.wiederholung == "FREQ=YEARLY"
@@ -395,11 +420,118 @@ def test_seiten_und_termin_eintragen(admin_client, modul_an):
     assert PapierkorbEintrag.objects.filter(art="Termin").exists()
 
 
+def test_tagesansicht(admin_client, modul_an):
+    k = Kalender.objects.create(name="Allgemein")
+    Termin.objects.create(
+        kalender=k,
+        uid="a@b",
+        titel="Lieferung",
+        ort="Lager",
+        beschreibung="Zwei Paletten",
+        beginn=_um(2026, 12, 9, 9),
+        ende=_um(2026, 12, 9, 10),
+    )
+    Termin.objects.create(
+        kalender=k,
+        uid="b@b",
+        titel="Morgen",
+        beginn=_um(2026, 12, 10, 9),
+        ende=_um(2026, 12, 10, 10),
+    )
+    html = admin_client.get(
+        reverse("kalender:start"), {"ansicht": "tag", "datum": "2026-12-09"}
+    ).content.decode()
+    assert "Mittwoch, 09.12.2026" in html and ">Tag</a>" in html
+    assert "Lieferung" in html and "Zwei Paletten" in html and "09:00–10:00" in html
+    assert "Morgen" not in html and "datum=2026-12-10" in html and "datum=2026-12-08" in html
+    leer = admin_client.get(reverse("kalender:start"), {"ansicht": "tag", "datum": "2026-12-11"})
+    assert "Keine Termine an diesem Tag." in leer.content.decode()
+
+
+def _um(jahr, monat, tag, stunde):
+    return timezone.make_aware(dt.datetime(jahr, monat, tag, stunde))
+
+
+def test_termin_auf_anderen_tag_ziehen(admin_client, modul_an):
+    """Ziehen im Monat: Uhrzeit und Dauer bleiben, auch über die Zeitumstellung; Serien nicht."""
+    k = Kalender.objects.create(name="Allgemein")
+    t = Termin.objects.create(
+        kalender=k,
+        uid="z@b",
+        titel="Kassenprüfung",
+        beginn=_um(2026, 10, 20, 15),
+        ende=_um(2026, 10, 20, 17),
+    )
+    serie = Termin.objects.create(
+        kalender=k,
+        uid="s@b",
+        titel="Team",
+        wiederholung="FREQ=WEEKLY",
+        beginn=_um(2026, 10, 19, 18),
+        ende=_um(2026, 10, 19, 19),
+    )
+    html = admin_client.get(
+        reverse("kalender:start"), {"ansicht": "monat", "datum": "2026-10-01"}
+    ).content.decode()
+    url = reverse("kalender:termin_verschieben", args=[t.pk])
+    assert f'data-verschieben="{url}"' in html and 'data-tag="2026-10-20"' in html
+    assert reverse("kalender:termin_verschieben", args=[serie.pk]) not in html
+    assert "kalender_ziehen.js" in html
+    # über die Umstellung auf Winterzeit (25.10.) hinweg: weiter 15–17 Uhr
+    assert admin_client.post(url, {"tag": "2026-10-27"}).status_code == 204
+    t.refresh_from_db()
+    assert timezone.localtime(t.beginn) == _um(2026, 10, 27, 15)
+    assert timezone.localtime(t.ende) == _um(2026, 10, 27, 17)
+    antwort = admin_client.post(url, {"tag": "kein Tag"})
+    assert antwort.status_code == 400 and "Kein gültiger Tag" in antwort.content.decode()
+    antwort = admin_client.post(
+        reverse("kalender:termin_verschieben", args=[serie.pk]), {"tag": "2026-10-28"}
+    )
+    assert antwort.status_code == 400 and "Serie" in antwort.content.decode()
+    serie.refresh_from_db()
+    assert timezone.localtime(serie.beginn).day == 19
+    assert admin_client.get(url).status_code == 405
+
+
+def test_ziehen_nur_wer_eintragen_darf(client, anmelden, benutzer_mit_rolle, modul_an):
+    k = Kalender.objects.create(name="Allgemein")
+    t = Termin.objects.create(
+        kalender=k,
+        uid="z@b",
+        titel="Sitzung",
+        beginn=_um(2026, 12, 9, 9),
+        ende=_um(2026, 12, 9, 10),
+    )
+    anmelden(client, benutzer_mit_rolle("bea", rollen.BUERO))  # sieht, trägt nicht ein
+    url = reverse("kalender:termin_verschieben", args=[t.pk])
+    html = client.get(reverse("kalender:start"), {"datum": "2026-12-09"}).content.decode()
+    assert "Sitzung" in html and "data-verschieben" not in html
+    assert client.post(url, {"tag": "2026-12-10"}).status_code == 404
+    t.refresh_from_db()
+    assert timezone.localtime(t.beginn).day == 9
+
+
+def test_ziehen_schreibt_auf_den_server(admin_client, modul_an, server):
+    k = _caldav_kalender()
+    t = Termin(kalender=k, titel="Vorstand", beginn=_um(2026, 12, 9, 15), ende=_um(2026, 12, 9, 16))
+    abgleich.speichern(t)
+    admin_client.post(reverse("kalender:termin_verschieben", args=[t.pk]), {"tag": "2026-12-11"})
+    daten, _ = server.eintraege[t.href]
+    assert "20261211T" in daten
+    # anderswo geändert: nicht verschoben, Meldung für das Skript
+    server.eintraege[t.href] = (daten, '"anders"')
+    antwort = admin_client.post(
+        reverse("kalender:termin_verschieben", args=[t.pk]), {"tag": "2026-12-12"}
+    )
+    assert antwort.status_code == 400 and "Nicht verschoben" in antwort.content.decode()
+
+
 def test_fremder_kalender_bleibt_verborgen(client, anmelden, benutzer_mit_rolle, modul_an):
     geheim = Kalender.objects.create(name="Vorstand")
     geheim.sehen.add(Group.objects.create(name="Vorstand"))
-    t = Termin.objects.create(kalender=geheim, uid="x@b", titel="Geheim", beginn=timezone.now(),
-                              ende=timezone.now())  # fmt: skip
+    t = Termin.objects.create(
+        kalender=geheim, uid="x@b", titel="Geheim", beginn=timezone.now(), ende=timezone.now()
+    )
     anmelden(client, benutzer_mit_rolle("bea", rollen.BUERO))
     assert client.get(reverse("kalender:termin", args=[t.pk])).status_code == 404
     assert client.post(reverse("kalender:termin_loeschen", args=[t.pk])).status_code == 404
@@ -447,12 +579,16 @@ def test_zugang_verbinden_holt_alle_kalender(admin_client, modul_an, server):
 def test_anbieter_setzt_den_server(admin_client, modul_an, server, monkeypatch):
     gesehen = []
     monkeypatch.setattr(caldav, "kalender_suchen", lambda s, b, p: gesehen.append(s) or [])
-    admin_client.post(reverse("kalender:zugang_neu"), {"anbieter": "gmx", "server": "egal",
-                      "benutzer": "erika@example.org", "passwort": "pw"})  # fmt: skip
+    admin_client.post(
+        reverse("kalender:zugang_neu"),
+        {"anbieter": "gmx", "server": "egal", "benutzer": "erika@example.org", "passwort": "pw"},
+    )
     assert gesehen[0] == "https://caldav.gmx.net"
     assert Zugang.objects.get().server == "https://caldav.gmx.net"
-    antwort = admin_client.post(reverse("kalender:zugang_neu"), {"anbieter": "nextcloud",
-                                "benutzer": "erika", "passwort": "pw"})  # fmt: skip
+    antwort = admin_client.post(
+        reverse("kalender:zugang_neu"),
+        {"anbieter": "nextcloud", "benutzer": "erika", "passwort": "pw"},
+    )
     assert "Adresse des Servers angeben" in antwort.content.decode()
 
 
@@ -478,8 +614,9 @@ def test_zeigen_aus_und_an(admin_client, admin, modul_an, server):
 
 def test_neu_suchen_markiert_verschwundene(server, admin):
     z = _zugang()
-    alt = Kalender.objects.create(zugang=z, caldav_adresse=f"{SERVER}{HEIM}weg/", name="Weg",
-                                  farbe="3", zeigen=False)  # fmt: skip
+    alt = Kalender.objects.create(
+        zugang=z, caldav_adresse=f"{SERVER}{HEIM}weg/", name="Weg", farbe="3", zeigen=False
+    )
     neu = abgleich.kalender_finden(z)
     assert [k.name for k in neu] == ["Vorstand"] and neu[0].farbe != "3"
     alt.refresh_from_db()
@@ -514,9 +651,14 @@ def test_zugang_entfernen_und_eigene_kalender(admin_client, modul_an, server):
 
 def test_export_und_abo(admin_client, admin, modul_an):
     k = Kalender.objects.create(name="Allgemein")
-    Termin.objects.create(kalender=k, uid="e@b", titel="Sommerfest", ort="Hof",
-                          beginn=timezone.make_aware(dt.datetime(2026, 12, 12, 14)),
-                          ende=timezone.make_aware(dt.datetime(2026, 12, 12, 18)))  # fmt: skip
+    Termin.objects.create(
+        kalender=k,
+        uid="e@b",
+        titel="Sommerfest",
+        ort="Hof",
+        beginn=timezone.make_aware(dt.datetime(2026, 12, 12, 14)),
+        ende=timezone.make_aware(dt.datetime(2026, 12, 12, 18)),
+    )
     antwort = admin_client.get(
         reverse("kalender:export"), {"von": "2026-12-01", "bis": "2027-01-01"}
     )
@@ -554,8 +696,14 @@ def test_abo_folgt_den_rechten(benutzer_mit_rolle, recht_nehmen, modul_an):
 def test_auskunft(admin, pdf_text, admin_client, modul_an):
     ical.abo_erzeugen(admin)
     k = Kalender.objects.create(name="Allgemein")
-    Termin.objects.create(kalender=k, uid="a@b", titel="Inventur", angelegt_von="chefin",
-                          beginn=timezone.now(), ende=timezone.now())  # fmt: skip
+    Termin.objects.create(
+        kalender=k,
+        uid="a@b",
+        titel="Inventur",
+        angelegt_von="chefin",
+        beginn=timezone.now(),
+        ende=timezone.now(),
+    )
     from apps.kalender.modul import auskunft_mitarbeiter
 
     class Pdf:
@@ -727,8 +875,13 @@ def test_eigener_server_im_netz_ueber_env(monkeypatch, settings):
 def test_antwort_mit_html_und_steuerzeichen_in_terminen(monkeypatch, server):
     """Einladungen aus Outlook bringen HTML samt „<!DOCTYPE html>“ mit, manche Beschreibungen
     Steuerzeichen – das ist Text im Termin, kein Grund, die ganze Antwort zu verwerfen."""
-    ics = _ics("o@test", "20261207T170000Z", "20261207T180000Z", "Einladung\x0b",
-               extra="X-ALT-DESC;FMTTYPE=text/html:<!DOCTYPE html><p>Hallo</p>\r\n")  # fmt: skip
+    ics = _ics(
+        "o@test",
+        "20261207T170000Z",
+        "20261207T180000Z",
+        "Einladung\x0b",
+        extra="X-ALT-DESC;FMTTYPE=text/html:<!DOCTYPE html><p>Hallo</p>\r\n",
+    )
     antwort = (
         '<?xml version="1.0"?>\n<!-- GMX -->\n<d:multistatus xmlns:d="DAV:" '
         'xmlns:c="urn:ietf:params:xml:ns:caldav"><d:response><d:href>/kal/o.ics</d:href>'
@@ -762,10 +915,12 @@ def test_konto_adresse_statt_kalender_wird_erkannt_und_entfernbar(admin_client, 
     GMX schickt darauf eine leere Antwort; „Kalender neu suchen“ schaltet ihn ab, dann lässt er
     sich entfernen."""
     z = _zugang()
-    alt = Kalender.objects.create(zugang=z, caldav_adresse=f"{SERVER}/personen/erika/",
-                                  name="Bernd", schreiben=True)  # fmt: skip
-    Termin.objects.create(kalender=alt, uid="x@test", titel="Alt", beginn=timezone.now(),
-                          ende=timezone.now())  # fmt: skip
+    alt = Kalender.objects.create(
+        zugang=z, caldav_adresse=f"{SERVER}/personen/erika/", name="Bernd", schreiben=True
+    )
+    Termin.objects.create(
+        kalender=alt, uid="x@test", titel="Alt", beginn=timezone.now(), ende=timezone.now()
+    )
     leer = server.__call__
 
     def antwort(methode, adresse, *a, **k):
@@ -807,10 +962,14 @@ def _gmx_artig(server, multiget=True):
                 f"<d:resourcetype/><d:getetag>{e}</d:getetag></d:prop></d:propstat></d:response>"
                 for a, (d, e) in server.eintraege.items()
             )
-            return Antwort(207, {}, '<d:multistatus xmlns:d="DAV:"><d:response>'
-                           f"<d:href>{KAL.removeprefix(SERVER)}</d:href><d:propstat><d:prop>"
-                           "<d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat>"
-                           f"</d:response>{teile}</d:multistatus>")  # fmt: skip
+            return Antwort(
+                207,
+                {},
+                '<d:multistatus xmlns:d="DAV:"><d:response>'
+                f"<d:href>{KAL.removeprefix(SERVER)}</d:href><d:propstat><d:prop>"
+                "<d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat>"
+                f"</d:response>{teile}</d:multistatus>",
+            )
         if methode == "GET" and adresse in server.eintraege:
             server.anfragen.append((methode, adresse, benutzer, passwort, kopf or {}))
             d, e = server.eintraege[adresse]

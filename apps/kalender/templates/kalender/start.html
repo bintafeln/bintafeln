@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load liste %}
+{% load liste static %}
 {% block titel %}Kalender{% endblock %}
 {% block inhalt %}
 <section class="karte breit kalender-seite">
@@ -29,12 +29,12 @@
   </form>
 
   {% if ansicht == "monat" %}
-  <div class="kal-monat" role="table" aria-label="{{ ueberschrift }}">
+  <div class="kal-monat" role="table" aria-label="{{ ueberschrift }}" data-kalender-ziehen>
     <div class="kal-zeile kal-wochentage" role="row">{% for w in wochentage %}<div role="columnheader">{{ w }}</div>{% endfor %}</div>
     {% for woche in wochen %}
     <div class="kal-zeile" role="row">
       {% for t, liste in woche %}
-      <div class="kal-tag{% if t.month != monat %} kal-anderer-monat{% endif %}{% if t == heute %} kal-heute{% endif %}" role="cell">
+      <div class="kal-tag{% if t.month != monat %} kal-anderer-monat{% endif %}{% if t == heute %} kal-heute{% endif %}" role="cell" data-tag="{{ t|date:'Y-m-d' }}">
         <div class="kal-tag-kopf">{% if eintragen %}<a href="{% url 'kalender:termin_neu' %}?tag={{ t|date:'Y-m-d' }}" title="Termin am {{ t|date:'d.m.Y' }} eintragen">{{ t.day }}</a>{% else %}{{ t.day }}{% endif %}</div>
         {% for e in liste %}{% include "kalender/_eintrag.html" %}{% endfor %}
       </div>
@@ -43,14 +43,32 @@
     {% endfor %}
   </div>
   {% elif ansicht == "woche" %}
-  <div class="kal-woche">
+  <div class="kal-woche" data-kalender-ziehen>
     {% for t, liste in wochen.0 %}
-    <div class="kal-tag{% if t == heute %} kal-heute{% endif %}">
+    <div class="kal-tag{% if t == heute %} kal-heute{% endif %}" data-tag="{{ t|date:'Y-m-d' }}">
       <div class="kal-tag-kopf">{% if eintragen %}<a href="{% url 'kalender:termin_neu' %}?tag={{ t|date:'Y-m-d' }}">{{ t|date:"D d.m." }}</a>{% else %}{{ t|date:"D d.m." }}{% endif %}</div>
       {% for e in liste %}{% include "kalender/_eintrag.html" %}{% endfor %}
     </div>
     {% endfor %}
   </div>
+  {% elif ansicht == "tag" %}
+  {% with liste=wochen.0.0.1 %}
+  <div class="kal-tagesansicht{% if tag == heute %} kal-heute{% endif %}">
+    {% for e in liste %}
+    <div class="kal-tageseintrag kal-farbe-{{ e.farbe }}">
+      <div class="kal-tageszeit">{% if e.ganztags %}ganztägig{% else %}{{ e.beginn|time:"H:i" }}–{{ e.ende|time:"H:i" }}{% endif %}</div>
+      <div class="kal-tagesinhalt">
+        <strong>{% if e.link %}<a href="{{ e.link }}">{{ e.titel }}</a>{% else %}{{ e.titel }}{% endif %}</strong>{% if e.serie %} <span aria-label="Serie">↻</span>{% endif %}
+        {% if e.ort %}<div class="leise">{{ e.ort }}</div>{% endif %}
+        {% if e.beschreibung %}<div class="kal-tagesbeschreibung">{{ e.beschreibung|linebreaksbr }}</div>{% endif %}
+        <div class="leise"><span class="kal-punkt kal-farbe-{{ e.farbe }}"></span> {{ e.quelle }}</div>
+      </div>
+    </div>
+    {% empty %}
+    <p class="hinweis">Keine Termine an diesem Tag.</p>
+    {% endfor %}
+  </div>
+  {% endwith %}
   {% else %}
   <div class="tabelle-rahmen">
   <table class="tabelle">
@@ -75,6 +93,8 @@
     <a class="knopf knopf-zweitrangig" href="{% url 'kalender:export' %}?von={{ von|date:'Y-m-d' }}&bis={{ bis|date:'Y-m-d' }}{{ filter_teil }}">Als .ics herunterladen</a>
     <a class="knopf knopf-zweitrangig" href="{% url 'konten:mein_konto' %}#kalender-abo">Aufs Handy (Abo)</a>
   </div>
-  <p class="hinweis">Ein Klick auf den Tag trägt dort einen Termin ein. ↻ = Termin einer Serie.</p>
+  <p class="hinweis">Ein Klick auf den Tag trägt dort einen Termin ein. In Monat und Woche lässt sich ein Termin auf einen
+    anderen Tag ziehen (nicht bei Serien). ↻ = Termin einer Serie.</p>
 </section>
+<script src="{% static 'js/kalender_ziehen.js' %}" defer></script>
 {% endblock %}

@@ -1,4 +1,4 @@
-"""Kalender (ADR 0250): Monat, Woche, Liste; Termine eintragen; Kalender einrichten; Abo und
+"""Kalender (ADR 0250): Monat, Woche, Tag, Liste; Termine eintragen; Kalender einrichten; Abo und
 Export als .ics."""
 
 import calendar
@@ -22,9 +22,11 @@ from apps.konten import rollen
 
 sehen = rollen.recht_erforderlich("kalender.sehen", "kalender.verwalten")
 verwalten = rollen.recht_erforderlich("kalender.verwalten")
-ANSICHTEN = [("monat", "Monat"), ("woche", "Woche"), ("liste", "Liste")]
+ANSICHTEN = [("monat", "Monat"), ("woche", "Woche"), ("tag", "Tag"), ("liste", "Liste")]
 LISTE_TAGE = 92
 WOCHENTAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+WOCHENTAGE_LANG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag",
+                   "Sonntag"]  # fmt: skip
 MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
           "Oktober", "November", "Dezember"]  # fmt: skip
 
@@ -38,6 +40,10 @@ def _datum(text, vorgabe):
 
 def _zeitraum(ansicht: str, tag: dt.date):
     """(von, bis, zurück, vor, Überschrift) der Ansicht um ``tag``."""
+    if ansicht == "tag":
+        morgen = tag + dt.timedelta(days=1)
+        return (tag, morgen, tag - dt.timedelta(days=1), morgen,
+                f"{WOCHENTAGE_LANG[tag.weekday()]}, {tag:%d.%m.%Y}")  # fmt: skip
     if ansicht == "woche":
         von = tag - dt.timedelta(days=tag.weekday())
         bis = von + dt.timedelta(days=7)
@@ -171,6 +177,39 @@ def termin(request, pk):
     return render(request, "kalender/termin.html", {
         "form": form, "t": t, "darf": darf, "aenderbar": aenderbar, "zurueck": _zurueck(t),
     })  # fmt: skip
+
+
+@require_POST
+@sehen
+def termin_verschieben(request, pk):
+    """Ein Termin per Ziehen auf einen anderen Tag: Uhrzeit und Dauer bleiben. Nur einzelne
+    Termine (keine Serie) in Kalendern, in die man einträgt; bei CalDAV zuerst auf dem Server.
+    Antwort für das Skript: 204 oder 400 mit der Meldung als Text."""
+    t = _termin(request, pk)
+    if not termine.darf_eintragen(request.user, t.kalender):
+        raise Http404
+    if t.wiederholung or t.abweichung_von or not termine.aenderbar(t):
+        return HttpResponse("Termine einer Serie lassen sich nur über „Ändern“ verschieben.",
+                            status=400, content_type="text/plain; charset=utf-8")  # fmt: skip
+    try:
+        ziel = dt.date.fromisoformat(request.POST.get("tag", ""))
+    except ValueError:
+        return HttpResponse("Kein gültiger Tag.", status=400,
+                            content_type="text/plain; charset=utf-8")  # fmt: skip
+    tage = (ziel - timezone.localtime(t.beginn).date()).days
+    if tage:
+        # in Ortszeit verschieben, damit die Uhrzeit auch über eine Zeitumstellung gleich bleibt
+        for feld in ("beginn", "ende"):
+            alt = timezone.localtime(getattr(t, feld))
+            neu = dt.datetime.combine(alt.date() + dt.timedelta(days=tage), alt.time())
+            setattr(t, feld, timezone.make_aware(neu))
+        try:
+            abgleich.speichern(t)
+        except CalDavFehler as fehler:
+            return HttpResponse(f"Nicht verschoben: {fehler}", status=400,
+                                content_type="text/plain; charset=utf-8")  # fmt: skip
+        messages.success(request, f"„{t.titel}“ auf {ziel:%d.%m.%Y} verschoben.")
+    return HttpResponse(status=204)
 
 
 @require_POST
