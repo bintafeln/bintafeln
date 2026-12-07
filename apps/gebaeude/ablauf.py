@@ -14,6 +14,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from apps.gebaeude.models import (
     Abschnitt,
@@ -136,6 +137,7 @@ def melden(zeilen: list) -> list[dict]:
     angelegt (noch nicht sichtbar); Name und Einstellungen vorhandener bleiben, wie die Tafel sie
     gesetzt hat."""
     jetzt = timezone.now()
+    gedrueckt = []  # Schranken-Tasten, die seit dem letzten Melden gedrückt wurden (ADR 0257)
     for z in zeilen[:HOECHSTENS]:
         if not isinstance(z, dict):
             continue
@@ -157,10 +159,15 @@ def melden(zeilen: list) -> list[dict]:
         felder = {"zustand": zustand, "werte": werte, "gemeldet_am": jetzt}
         if zustand != geraet.zustand:  # z. B. Fenster auf oder zu: Zeit der letzten Änderung
             felder["geaendert_am"] = jetzt
+            zeit = _neu_gedrueckt(geraet, zustand, jetzt) if not neu else None
+            if zeit:
+                gedrueckt.append((geraet, zeit))
         Geraet.objects.filter(pk=geraet.pk).update(**felder)  # ohne Protokoll: ändert sich laufend
     GebaeudeEinstellungen.objects.filter(pk=GebaeudeEinstellungen.EINZIGE_ID).update(
         letzter_kontakt=jetzt
     )
+    for geraet, zeit in gedrueckt:
+        _anruf_festhalten(geraet, zeit)
     batterien_pruefen()
     from apps.gebaeude import energie
 
@@ -179,6 +186,71 @@ def melden(zeilen: list) -> list[dict]:
         Auftrag.objects.filter(pk__in=[a.pk for a in offen]).update(abgeholt_am=jetzt)
     return [{"nr": a.pk, "dienst": a.dienst, "ziel": a.geraet.kennung, "daten": a.daten}
             for a in offen]  # fmt: skip
+
+
+# --- Öffnungen der Schranke außerhalb von bintafeln (ADR 0257) -------------------------------
+
+# Eine Taste in Home Assistant meldet als Zustand die Zeit, zu der sie zuletzt gedrückt wurde.
+# Ändert sie sich, ohne dass bintafeln kurz davor einen Auftrag dafür abgegeben hat, hat Home
+# Assistant selbst gedrückt – meist die Türfreigabe bei einem Anruf.
+ANRUF_ALTER = dt.timedelta(minutes=10)  # ältere Zeiten (z. B. nach einem Neustart) nicht zählen
+EIGENER_VORLAUF = dt.timedelta(minutes=3)  # so lange nach dem Abholen gilt ein Drücken als eigenes
+
+
+def _zeit(zustand: str) -> dt.datetime | None:
+    try:
+        zeit = parse_datetime(zustand or "")
+    except ValueError:
+        return None
+    return zeit if zeit and timezone.is_aware(zeit) else None
+
+
+def _neu_gedrueckt(geraet: Geraet, zustand: str, jetzt: dt.datetime) -> dt.datetime | None:
+    """Zeit des Drückens, wenn die Schranken-Taste seit dem letzten Melden gedrückt wurde."""
+    if geraet.art != Geraet.Art.TASTE or geraet.schalterseite != Geraet.Schalterseite.SCHRANKE:
+        return None
+    alt, neu = _zeit(geraet.zustand), _zeit(zustand)
+    if alt is None or neu is None or neu <= alt or jetzt - neu > ANRUF_ALTER:
+        return None
+    return neu
+
+
+def _anrufer() -> str:
+    """Wer zuletzt angerufen hat: Name aus der Liste der Türfreigabe, sonst die letzten vier
+    Ziffern; leer, wenn Home Assistant keine anrufende Nummer meldet."""
+    e = GebaeudeEinstellungen.objects.select_related("tuer_anrufer", "tuer_liste").get_or_create(
+        pk=GebaeudeEinstellungen.EINZIGE_ID
+    )[0]
+    wert = _gemeldet(e.tuer_anrufer).strip()
+    if not wert:
+        return ""
+    nummer = re.sub(r"[\s\-/]", "", wert)
+    if not _nur_nummer(nummer):
+        return name_bereinigen(wert)
+    for option in _optionen((e.tuer_liste.werte if e.tuer_liste else {}).get("optionen")) or []:
+        eintrag, trenner, name = option.partition(TRENNER)
+        if trenner and re.sub(r"[\s\-/]", "", eintrag) == nummer and name.strip():
+            return name_bereinigen(name)
+    return _gekuerzt(nummer)
+
+
+def _anruf_festhalten(geraet: Geraet, zeit: dt.datetime) -> Auftrag | None:
+    """Hält ein Drücken außerhalb von bintafeln als Öffnung fest – nicht, wenn bintafeln kurz davor
+    selbst einen Auftrag für diese Taste abgegeben hat."""
+    eigen = Auftrag.objects.filter(
+        geraet=geraet, tuer=False, anruf=False,
+        abgeholt_am__gte=zeit - EIGENER_VORLAUF, abgeholt_am__lte=zeit + dt.timedelta(minutes=1),
+    ).exists()  # fmt: skip
+    if eigen or Auftrag.objects.filter(geraet=geraet, anruf=True, abgeholt_am=zeit).exists():
+        return None
+    wer = _anrufer()
+    von = f"{wer} (Anruf)" if wer else "per Anruf oder in Home Assistant"
+    a = Auftrag.objects.create(geraet=geraet, dienst="button.press", text=f"{geraet.name}: "
+                               f"geöffnet {von}"[:120], von=von[:150], abgeholt_am=zeit,
+                               anruf=True)  # fmt: skip
+    Auftrag.objects.filter(pk=a.pk).update(angelegt_am=zeit)
+    a.angelegt_am = zeit
+    return a
 
 
 # --- Schalten (bintafeln → Home Assistant, beim nächsten Melden) ------------------------------

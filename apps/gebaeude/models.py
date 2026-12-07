@@ -39,6 +39,12 @@ class GebaeudeEinstellungen(models.Model):
     tuer_automatik = _aufgabe("Schalter „Automatik“", "Schalter (switch); " + _NUR_ANZEIGE)
     tuer_ziel = _aufgabe("Feld mit der Zielrufnummer", "Textfeld (text); " + _NUR_ANZEIGE)
     tuer_status = _aufgabe("Status der Türfreigabe", "Sensor (sensor); " + _NUR_ANZEIGE)
+    # Öffnungen per Anruf in „Letzte Öffnungen“ (ADR 0257): wer zuletzt angerufen hat
+    tuer_anrufer = _aufgabe(
+        "Zuletzt anrufende Nummer",
+        "Sensor (sensor), den Home Assistant beim Anruf auf die Rufnummer setzt; kann leer "
+        "bleiben. Dann stehen Öffnungen per Anruf ohne Namen in „Letzte Öffnungen“.",
+    )
     # Seite „Energie“ (ADR 0232): welcher gemeldete Sensor welcher Zähler ist. Ohne Gesamt-Energie
     # oder Gesamt-Leistung gibt es die Seite nicht.
     energie_gesamt = _aufgabe("Energie gesamt (Zählerstand)", "Sensor in kWh oder Wh.")
@@ -108,7 +114,7 @@ class GebaeudeEinstellungen(models.Model):
     TUER_FELDER = {
         "tuer_liste": "select", "tuer_nummer": "text", "tuer_name": "text",
         "tuer_speichern": "button", "tuer_entfernen": "button", "tuer_automatik": "switch",
-        "tuer_ziel": "text", "tuer_status": "sensor",
+        "tuer_ziel": "text", "tuer_status": "sensor", "tuer_anrufer": "sensor",
     }  # fmt: skip
     # Seite „Energie“ (ADR 0232): Feld → Kurzname im Verlauf (gesamt, l1, l2, l3)
     ENERGIE_FELDER = {"energie_gesamt": "gesamt", "energie_l1": "l1", "energie_l2": "l2",
@@ -253,6 +259,9 @@ class Auftrag(models.Model):
     # Auftrag der Türfreigabe (ADR 0214): geht auch an Geräte, die nicht „schaltbar“ sind, und
     # steht nicht in der Liste „Was geschaltet wurde“ auf der Übersicht
     tuer = models.BooleanField(default=False, editable=False)
+    # Kein Auftrag, sondern eine Öffnung der Schranke außerhalb von bintafeln (ADR 0257), z. B.
+    # per Anruf: nur festgehalten für „Letzte Öffnungen“, Home Assistant holt ihn nie ab
+    anruf = models.BooleanField(default=False, editable=False)
 
     class Meta:
         verbose_name = "Schaltauftrag"

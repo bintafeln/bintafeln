@@ -3,7 +3,7 @@
 {% elif not verbunden %}
 <p class="meldung warnung"><strong>Keine Verbindung zu Home Assistant</strong> seit {{ kontakt|date:"d.m.Y, H:i" }} Uhr. Geöffnet wird erst wieder, wenn Home Assistant sich meldet.</p>
 {% else %}
-<p class="hinweis">Home Assistant öffnet die Schranke meist in unter einer Minute nach dem Klick. Das Bild zeigt, was bintafeln ausgelöst hat – ob die Schranke wirklich oben ist, meldet sie nicht.</p>
+<p class="hinweis">Home Assistant öffnet die Schranke meist in unter einer Minute nach dem Klick. Das Bild zeigt, was bintafeln ausgelöst hat oder per Anruf geöffnet wurde – ob die Schranke wirklich oben ist, meldet sie nicht.</p>
 {% endif %}
 <div{% if protokoll is not None %} class="schranke-seite"{% endif %}>
 <div class="abschnitte">
@@ -37,7 +37,7 @@
       {% elif g.schranke == "offen" %}Geöffnet um {{ g.auftrag.abgeholt_am|time:"H:i" }} Uhr{% if g.auftrag.von %} ({{ g.auftrag.von }}){% endif %}
       {% else %}Geschlossen{% endif %}
     </p>
-    {% if protokoll is not None %}<p class="schranke-zuletzt leise">{% if g.zuletzt %}Zuletzt geöffnet: {{ g.zuletzt.angelegt_am|date:"d.m.Y, H:i" }} Uhr · {{ g.zuletzt.von|default:"unbekannt" }}{% else %}Noch nie über bintafeln geöffnet.{% endif %}</p>{% endif %}
+    {% if protokoll is not None %}<p class="schranke-zuletzt leise">{% if g.zuletzt %}Zuletzt geöffnet: {{ g.zuletzt.angelegt_am|date:"d.m.Y, H:i" }} Uhr · {{ g.zuletzt.von|default:"unbekannt" }}{% else %}Noch keine Öffnung gespeichert.{% endif %}</p>{% endif %}
     {% if g.darf_schalten %}
     <form method="post" action="{% url 'gebaeude:schalten' g.pk %}">{% csrf_token %}
       <input type="hidden" name="seite" value="schranke">
@@ -63,11 +63,11 @@
         <td data-titel="Uhrzeit">{{ a.angelegt_am|time:"H:i:s" }}</td>
         <td data-titel="Wer">{{ a.von|default:"unbekannt" }}</td>
         {% if mehrere %}<td data-titel="Schranke">{{ a.geraet.name }}</td>{% endif %}
-        <td data-titel="Ausgeführt">{% if a.abgeholt_am %}{{ a.abgeholt_am|time:"H:i:s" }}{% else %}<span class="leise">wartet</span>{% endif %}</td></tr>
+        <td data-titel="Ausgeführt">{% if a.anruf %}{{ a.abgeholt_am|time:"H:i:s" }} <span class="leise">(Anruf)</span>{% elif a.abgeholt_am %}{{ a.abgeholt_am|time:"H:i:s" }}{% else %}<span class="leise">wartet</span>{% endif %}</td></tr>
     {% endfor %}</tbody>
   </table>
   </div>
-  <p class="hinweis">„Ausgeführt“: wann Home Assistant das Öffnen abgeholt hat. Gespeichert werden die Öffnungen 90 Tage.</p>
+  <p class="hinweis">„Ausgeführt“: wann Home Assistant das Öffnen abgeholt hat. Öffnungen per Anruf (oder direkt in Home Assistant) sieht bintafeln, sobald Home Assistant sich das nächste Mal meldet. Gespeichert werden die Öffnungen 90 Tage.</p>
   {% else %}<p class="leise">Noch keine Öffnungen gespeichert.</p>{% endif %}
 </aside>
 {% endif %}

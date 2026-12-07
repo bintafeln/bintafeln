@@ -63,6 +63,7 @@ automation:
         # - switch.tuerfreigabe_automatik
         # - text.tuerfreigabe_zielrufnummer
         # - sensor.tuerfreigabe_status
+        # - sensor.tuerfreigabe_letzter_anrufer   (Rufnummer des letzten Anrufs, für „Letzte Öffnungen“)
     trigger:
       - platform: time_pattern
         seconds: "/30"
