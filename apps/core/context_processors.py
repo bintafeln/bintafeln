@@ -31,6 +31,12 @@ def _ausgabestelle(request) -> dict:
     return kontext(request)
 
 
+def _schmuck(request) -> dict:
+    from apps.core import anlaesse
+
+    return anlaesse.fuer_seite(request)
+
+
 def _pdf_im_fenster(request) -> bool:
     from apps.core import druckansicht
 
@@ -101,6 +107,8 @@ def tafel(request):
         # Führt die Tafel den Kundenstamm selbst (keine Altsystem-Importe mehr)? Blendet die
         # Import-Hinweise aus (ADR 0103).
         "kundenstamm_selbst_gefuehrt": angemeldet and _selbst_gefuehrt(),
+        # Gesteck im Advent, Osterei zu Ostern – klein in der Ecke mancher Seiten (ADR 0260)
+        **(_schmuck(request) if angemeldet and not offen else {}),
         # Ausgabestelle oben im Menü und Fortschritt des Tages in der Kopfzeile (ADR 0067)
         **(_ausgabestelle(request) if angemeldet and not offen else {}),
     }

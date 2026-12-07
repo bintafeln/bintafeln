@@ -3449,3 +3449,47 @@ a.kal-termin:hover { background: color-mix(in srgb, var(--kal, var(--leise)) 28%
 .vorheizen-aussen { font-size: 1.1rem; }
 .vorheizen-wahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
 .vorheizen-aus { opacity: .6; }
+
+/* Kleiner Schmuck in der Ecke (ADR 0260): Gesteck im Advent, Osterei zu Ostern. Ein Klick (das
+   Kästchen merkt ihn) zeigt den Gruß, dann verblasst alles langsam und nimmt keine Klicks mehr an. */
+.schmuck {
+  position: fixed; right: 4.5rem; bottom: .75rem; z-index: 54;
+  display: flex; flex-direction: column; align-items: flex-end; gap: .4rem;
+  pointer-events: none; animation: schmuck-kommt 1.2s ease-out both;
+}
+.schmuck-schalter { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.schmuck-figur {
+  order: 2; display: block; cursor: pointer; pointer-events: auto; line-height: 0;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); transition: transform .2s;
+}
+.schmuck-figur:hover { transform: scale(1.08); }
+.schmuck-schalter:focus-visible + .schmuck-figur { outline: 3px solid var(--akzent); outline-offset: 3px; border-radius: .5rem; }
+.schmuck-gruss {
+  order: 1; margin: 0; padding: .5rem .9rem; border-radius: .8rem;
+  background: var(--flaeche, #fff); color: var(--text, #222); border: 2px solid var(--akzent);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .25); font-size: 1.1rem; font-weight: 600; white-space: nowrap;
+  visibility: hidden; opacity: 0;
+}
+.schmuck-advent .schmuck-gruss { border-color: #c1121f; }
+.schmuck-ostern .schmuck-gruss { border-color: #2a9d8f; }
+.schmuck-flamme { transform-origin: 40px 22px; animation: schmuck-flackern 1.6s ease-in-out infinite alternate; }
+.schmuck-ostern .schmuck-figur:hover .schmuck-ei { animation: schmuck-wackeln .6s ease-in-out; transform-origin: 40px 60px; }
+.schmuck-schalter:checked ~ .schmuck-gruss { animation: schmuck-gruss 6s ease-in-out forwards; }
+.schmuck-schalter:checked ~ .schmuck-figur { animation: schmuck-geht 6s ease-in-out forwards; pointer-events: none; }
+@keyframes schmuck-kommt { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: none; } }
+@keyframes schmuck-flackern {
+  0% { transform: scale(1, 1) rotate(-2deg); } 50% { transform: scale(.94, 1.06) rotate(1deg); }
+  100% { transform: scale(1.04, .96) rotate(2deg); }
+}
+@keyframes schmuck-wackeln { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+@keyframes schmuck-gruss {
+  0% { visibility: visible; opacity: 0; transform: translateY(.5rem) scale(.9); }
+  10% { opacity: 1; transform: none; }
+  55% { opacity: 1; }
+  100% { visibility: hidden; opacity: 0; }
+}
+@keyframes schmuck-geht { 0%, 55% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .schmuck, .schmuck-flamme, .schmuck-ei { animation: none !important; }
+}
+@media print { .schmuck { display: none !important; } }

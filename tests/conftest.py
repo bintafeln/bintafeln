@@ -24,6 +24,13 @@ def leerer_cache():
 
 
 @pytest.fixture(autouse=True)
+def ohne_schmuck(monkeypatch):
+    """Der Festtags-Schmuck (ADR 0260) erscheint zufällig und läge in Tests und Handbuch-Bildern
+    mal hier, mal nicht. Tests, die ihn prüfen, setzen den Anteil oder nutzen die Vorschau."""
+    monkeypatch.setattr("apps.core.anlaesse.SCHMUCK_ANTEIL", 0)
+
+
+@pytest.fixture(autouse=True)
 def ohne_feste_merkmale(request):
     """Die mitgelieferten Merkmale (ADR 0071) legt eine Migration an. Ältere Tests legen ihre
     Zusatzfelder selbst an; dort stören sie. Tests mit @pytest.mark.merkmale behalten sie."""
