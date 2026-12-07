@@ -722,3 +722,36 @@ def test_eigener_server_im_netz_ueber_env(monkeypatch, settings):
         caldav.pruefen("http://nextcloud.verein.example/")
     with pytest.raises(CalDavFehler, match="BINTAFELN_KALENDER_SERVER"):
         caldav.pruefen("https://anderer.verein.example/")
+
+
+def test_antwort_mit_html_und_steuerzeichen_in_terminen(monkeypatch, server):
+    """Einladungen aus Outlook bringen HTML samt „<!DOCTYPE html>“ mit, manche Beschreibungen
+    Steuerzeichen – das ist Text im Termin, kein Grund, die ganze Antwort zu verwerfen."""
+    ics = _ics("o@test", "20261207T170000Z", "20261207T180000Z", "Einladung\x0b",
+               extra="X-ALT-DESC;FMTTYPE=text/html:<!DOCTYPE html><p>Hallo</p>\r\n")  # fmt: skip
+    antwort = (
+        '<?xml version="1.0"?>\n<!-- GMX -->\n<d:multistatus xmlns:d="DAV:" '
+        'xmlns:c="urn:ietf:params:xml:ns:caldav"><d:response><d:href>/kal/o.ics</d:href>'
+        '<d:propstat><d:prop><d:getetag>"1"</d:getetag>'
+        f"<c:calendar-data><![CDATA[{ics}]]></c:calendar-data></d:prop></d:propstat>"
+        "</d:response><d:response><d:href>/kal/p.ics</d:href><d:propstat><d:prop>"
+        "<c:calendar-data>SUMMARY:Rest&#11;&#x1F;</c:calendar-data></d:prop></d:propstat>"
+        "</d:response></d:multistatus>"
+    )
+    monkeypatch.setattr(caldav, "_anfrage", lambda *a, **k: Antwort(207, {}, antwort))
+    jetzt = timezone.now()
+    (eintrag, zweiter) = caldav.termine_holen(KAL, "erika", "geheim", jetzt, jetzt)
+    assert "<!DOCTYPE html>" in eintrag.daten and "Einladung" in eintrag.daten
+    assert eintrag.href == f"{SERVER}/kal/o.ics" and zweiter.daten == "SUMMARY:Rest"
+
+
+def test_dtd_im_vorspann_wird_nicht_gelesen():
+    for text in (
+        '<?xml version="1.0"?><!DOCTYPE d [<!ENTITY a "aaa">]><d>&a;</d>',
+        "<!-- x --><!doctype d><d/>",
+    ):
+        with pytest.raises(CalDavFehler, match="kein CalDAV"):
+            caldav._xml(text)
+    with pytest.raises(CalDavFehler, match="Zeile 1"):
+        caldav._xml("<d><e></d>")
+    assert caldav._xml("<d>&lt;!DOCTYPE html&gt;</d>").text == "<!DOCTYPE html>"
