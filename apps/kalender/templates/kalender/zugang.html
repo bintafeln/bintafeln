@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titel %}{% if z %}Zugang ändern{% else %}Zugang hinzufügen{% endif %}{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a href="{% url 'kalender:einrichten' %}">← Kalender einrichten</a></p>
+  <h1>{% if z %}Zugang {{ z }}{% else %}Zugang hinzufügen{% endif %}</h1>
+  <p class="hinweis">Anbieter wählen, Benutzername und Passwort eingeben, „Verbinden“. bintafeln prüft den Zugang sofort und holt alle Kalender des Kontos. Das Passwort wird verschlüsselt gespeichert und nie wieder angezeigt.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="fehler" role="alert">{% for fehler in form.non_field_errors %}<p>{{ fehler }}</p>{% endfor %}</div>
+    {% endif %}
+    <div class="formular-raster">
+    {% for feld in form %}
+      <div class="feld{% if feld.errors %} hat-fehler{% endif %}"{% if feld.name == "server" %} data-zeigen-bei="anbieter=nextcloud andere"{% endif %}>
+        <label for="{{ feld.id_for_label }}">{{ feld.label }}{% if feld.field.required %} *{% endif %}</label>
+        {{ feld }}
+        {% if feld.help_text %}<small class="hilfe" id="{{ feld.auto_id }}_helptext">{{ feld.help_text }}</small>{% endif %}
+        {% for fehler in feld.errors %}<small class="fehler">{{ fehler }}</small>{% endfor %}
+      </div>
+    {% endfor %}
+    </div>
+    <button type="submit" class="knopf">Verbinden</button>
+  </form>
+</section>
+{% if z %}
+<section class="karte">
+  <h2>Zugang entfernen</h2>
+  <p class="hinweis">Der Zugang kommt mit seinen Kalendern in den Papierkorb. Beim Anbieter bleibt alles, wie es ist.</p>
+  <form method="post" action="{% url 'kalender:zugang_loeschen' z.pk %}" onsubmit="return confirm('Zugang mit seinen Kalendern entfernen?');">
+    {% csrf_token %}<button class="knopf knopf-gefahr">Zugang entfernen</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

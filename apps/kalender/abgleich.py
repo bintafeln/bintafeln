@@ -17,7 +17,7 @@ from icalendar import Calendar, Event, vRecur
 from apps.core import geheimnis
 from apps.kalender import caldav
 from apps.kalender.caldav import CalDavFehler
-from apps.kalender.models import Kalender, Termin
+from apps.kalender.models import Kalender, Termin, Zugang
 
 VORHER = dt.timedelta(days=365)  # so weit zurück und voraus hält bintafeln die Termine
 NACHHER = dt.timedelta(days=730)
@@ -26,8 +26,46 @@ FELDER = ("titel", "beginn", "ende", "ganztags", "ort", "beschreibung", "wiederh
           "ausnahmen", "href", "etag", "roh")  # fmt: skip
 
 
+def _anmeldung(zugang: Zugang) -> tuple[str, str]:
+    return zugang.benutzer, geheimnis.entschluesseln(zugang.passwort) or ""
+
+
 def _zugang(kalender: Kalender):
-    return kalender.caldav_benutzer, geheimnis.entschluesseln(kalender.caldav_passwort) or ""
+    return _anmeldung(kalender.zugang)
+
+
+def kalender_finden(zugang: Zugang, passwort: str | None = None) -> list[Kalender]:
+    """Fragt den Server nach allen Kalendern des Zugangs. Neue kommen dazu und werden gleich
+    gezeigt (Farbe: die nächste freie); bekannte behalten Name, Farbe und Rollen. Liefert die
+    neuen. Kalender, die es auf dem Server nicht mehr gibt, bleiben mit einem Hinweis stehen."""
+    from apps.kalender.models import FARBEN
+
+    benutzer, gespeichert = _anmeldung(zugang)
+    jetzt = timezone.now()
+    try:
+        gefunden = caldav.kalender_suchen(zugang.server, benutzer, passwort or gespeichert)
+    except CalDavFehler as fehler:
+        Zugang.objects.filter(pk=zugang.pk).update(gesucht_am=jetzt, fehler=str(fehler))
+        zugang.gesucht_am, zugang.fehler = jetzt, str(fehler)
+        raise
+    vorhanden = {k.caldav_adresse: k for k in zugang.kalender.all()}
+    benutzt = [k.farbe for k in Kalender.objects.all()]
+    neu = []
+    for g in gefunden:
+        if g.adresse in vorhanden:
+            k = vorhanden.pop(g.adresse)
+            if k.abruf_fehler.startswith("Auf dem Server nicht mehr"):
+                Kalender.objects.filter(pk=k.pk).update(abruf_fehler="")
+            continue
+        farbe = min((f for f, _ in FARBEN), key=lambda f: (benutzt.count(f), f))
+        benutzt.append(farbe)
+        neu.append(Kalender.objects.create(zugang=zugang, caldav_adresse=g.adresse,
+                                           name=g.name[:100], farbe=farbe))  # fmt: skip
+    for k in vorhanden.values():
+        Kalender.objects.filter(pk=k.pk).update(abruf_fehler="Auf dem Server nicht mehr zu finden.")
+    Zugang.objects.filter(pk=zugang.pk).update(gesucht_am=jetzt, fehler="")
+    zugang.gesucht_am, zugang.fehler = jetzt, ""
+    return neu
 
 
 def zeit(wert) -> tuple[dt.datetime, bool]:
@@ -82,7 +120,8 @@ def lesen(daten: str) -> list[dict]:
 
 def faellig() -> list[Kalender]:
     grenze = timezone.now() - ABSTAND
-    return [k for k in Kalender.objects.exclude(caldav_adresse="")
+    return [k for k in Kalender.objects.filter(zeigen=True, zugang__isnull=False)
+            .exclude(caldav_adresse="").select_related("zugang")
             if not k.abgerufen_am or k.abgerufen_am < grenze]  # fmt: skip
 
 

@@ -671,6 +671,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Anbieter, `gleicher_anbieter()`; in Tests `caldav._anfrage` ersetzen), Abgleich in `abgleich.py` (Server zuerst, ETag,
   Termine sind ein Abbild – nie lokal ändern, ohne `abgleich.speichern()`); Termine aus Modulen über
   `Modul.kalender`, Schließzeiten in `termine.py`; Abo-Link nur als Prüfwert (`ical.py`).
+  Zugänge (ADR 0251): `Zugang` je Konto (Anbieter aus `auswahl.KALENDER_ANBIETER`, Passwort nur dort);
+  „Verbinden“ prüft erst und holt dann alle Kalender über `abgleich.kalender_finden()`; Kalender eines
+  Zugangs nie löschen, nur `zeigen` aus (Termine vergessen, `views._zeigen()`), entfernt wird der Zugang.
   `tickets` (ADR 0087, Regeln in `apps/tickets/ablauf.py`: wer sieht/bearbeitet, Zuständige je
   Kategorie aus Personen und Rollen, Benachrichtigung über ADR 0086, Frist für erledigte).
   Ausfälle beider: Dauer und „wieder gesund“ (`Ausfall.gesund_ab`: ab dann wieder auf den eigenen Plätzen, außer wo schon Ersatz steht) in

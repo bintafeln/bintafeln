@@ -9,9 +9,9 @@ class KalenderConfig(AppConfig):
     def ready(self):
         from auditlog.registry import auditlog
 
-        from apps.kalender.models import Kalender
+        from apps.kalender.models import Kalender, Zugang
 
-        # Einstellungen eines Kalenders (wer sieht ihn, Server) im Änderungsprotokoll; das
+        # Einstellungen eines Kalenders (wer sieht ihn) und der Zugänge im Änderungsprotokoll; das
         # Passwort nie. Termine nicht: der Abgleich mit dem Server änderte sie sonst laufend.
-        auditlog.register(Kalender, exclude_fields=["caldav_passwort", "abgerufen_am",
-                                                    "abruf_fehler"])  # fmt: skip
+        auditlog.register(Kalender, exclude_fields=["abgerufen_am", "abruf_fehler"])
+        auditlog.register(Zugang, exclude_fields=["passwort", "gesucht_am", "fehler"])

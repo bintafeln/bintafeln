@@ -27,13 +27,12 @@ def verwaltet(benutzer) -> bool:
 def sichtbare(benutzer):
     """Kalender, die die Person sieht: über ihre Rollen; Kalender ohne Rollen sehen alle mit
     dem Recht. Wer Kalender einrichtet, sieht alle."""
+    gezeigt = Kalender.objects.filter(zeigen=True)  # Kalender eines Zugangs, die gewählt sind
     if verwaltet(benutzer):
-        return Kalender.objects.all()
+        return gezeigt
     if not rollen.hat_recht(benutzer, "kalender.sehen"):
         return Kalender.objects.none()
-    return Kalender.objects.filter(
-        Q(sehen__isnull=True) | Q(sehen__in=benutzer.groups.all())
-    ).distinct()
+    return gezeigt.filter(Q(sehen__isnull=True) | Q(sehen__in=benutzer.groups.all())).distinct()
 
 
 def darf_eintragen(benutzer, kalender: Kalender) -> bool:

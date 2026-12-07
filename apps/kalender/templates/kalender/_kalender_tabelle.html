@@ -1,0 +1,19 @@
+<div class="tabelle-rahmen">
+<table class="tabelle">
+  <thead><tr>{% if mit_zeigen %}<th>In bintafeln zeigen</th>{% endif %}<th>Kalender</th><th>Wer sieht ihn</th><th>Wer trägt ein</th>{% if mit_zeigen %}<th>Schreiben</th><th>Zuletzt abgerufen</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for k in liste %}
+  <tr{% if mit_zeigen and not k.zeigen %} class="kal-aus"{% endif %}>
+    {% if mit_zeigen %}<td data-titel="In bintafeln zeigen"><form method="post" action="{% url 'kalender:kalender_zeigen' k.pk %}" class="inline" data-sofort>{% csrf_token %}<input type="hidden" name="zeigen" value="0"><label class="feld-haken"><input type="checkbox" name="zeigen" value="1"{% if k.zeigen %} checked{% endif %} aria-label="„{{ k.name }}“ in bintafeln zeigen"> {{ k.zeigen|yesno:"ja,nein" }}</label><noscript><button class="link">übernehmen</button></noscript></form></td>{% endif %}
+    <td data-titel="Kalender"><span class="kal-punkt kal-farbe-{{ k.farbe }}"></span> <a href="{% url 'kalender:kalender' k.pk %}">{{ k.name }}</a>{% if k.abruf_fehler %} <span class="marke-warnung" title="{{ k.abruf_fehler }}">Fehler</span>{% endif %}</td>
+    <td data-titel="Wer sieht ihn">{% for r in k.sehen.all %}{{ r.name }}{% if not forloop.last %}, {% endif %}{% empty %}alle mit „Kalender sehen“{% endfor %}</td>
+    <td data-titel="Wer trägt ein">{% if mit_zeigen and not k.schreiben %}– (nur lesen){% else %}{% for r in k.eintragen.all %}{{ r.name }}{% if not forloop.last %}, {% endif %}{% empty %}nur wer Kalender einrichtet{% endfor %}{% endif %}</td>
+    {% if mit_zeigen %}<td data-titel="Schreiben">{{ k.schreiben|yesno:"ja,nur lesen" }}</td>
+    <td data-titel="Zuletzt abgerufen">{% if k.zeigen %}{{ k.abgerufen_am|date:"d.m.Y H:i"|default:"noch nie" }}{% else %}–{% endif %}</td>{% endif %}
+  </tr>
+  {% empty %}
+  <tr><td colspan="6" class="hinweis">{% if mit_zeigen %}Keine Kalender – „Kalender neu suchen“.{% else %}Noch keiner – „Eigenen Kalender anlegen“.{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
