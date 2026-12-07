@@ -24,6 +24,10 @@ class Command(BaseCommand):
         from apps.personal import automatisch
 
         automatisch.ruhe_beenden()
+        # Abgelaufene Anmeldungen beenden und im Anmeldeprotokoll eintragen (ADR 0254)
+        from apps.konten import sitzungen
+
+        sitzungen.beenden()
         # Was die eingeschalteten Module regelmäßig erledigen (z. B. gestrichene Touren melden)
         from apps.core import module
 

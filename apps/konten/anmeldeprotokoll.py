@@ -6,7 +6,7 @@ automatisch gelöscht (``fristen_anwenden``)."""
 
 from datetime import timedelta
 
-from django.contrib.auth.signals import user_logged_out, user_login_failed
+from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
 from django.dispatch import receiver
 from django.utils import timezone
 
@@ -15,6 +15,11 @@ from apps.core import besucher
 # Abmeldungen stehen als eigener Hinweis im Protokoll (``grund`` beginnt mit „Abmeldung“).
 ABMELDUNG = "Abmeldung"
 ABMELDUNG_AUTOMATISCH = "Abmeldung (automatisch)"
+ABMELDUNG_ABGELAUFEN = "Abmeldung (Sitzung abgelaufen)"
+# Woher die Anmeldung kam – in der Sitzung gemerkt, damit eine Abmeldung, die der Server ohne
+# Anfrage vornimmt (``apps.konten.sitzungen``), dasselbe Gerät nennt
+SITZUNG_IP = "anmeldung_ip"
+SITZUNG_BROWSER = "anmeldung_browser"
 
 
 def _ip(request) -> str | None:
@@ -30,15 +35,18 @@ def _browser(request) -> str:
     return (request.META.get("HTTP_USER_AGENT", "") or "")[:300]
 
 
-def eintragen(request, benutzername, erfolg, *, benutzer=None, grund="") -> None:
-    """Eine Anmeldung oder einen Fehlversuch festhalten – außer das Protokoll ist aus."""
+def eintragen(request, benutzername, erfolg, *, benutzer=None, grund="", ip=None, browser="",
+              zeitpunkt=None) -> None:  # fmt: skip
+    """Eine Anmeldung oder einen Fehlversuch festhalten – außer das Protokoll ist aus. Ohne Anfrage
+    (Abmeldung durch den Server) kommen IP, Browser und Zeitpunkt als eigene Angaben."""
     from apps.konten.models import AnmeldeEinstellungen, AnmeldeProtokoll
 
     if AnmeldeEinstellungen.laden().protokoll_tage == 0:
         return
     AnmeldeProtokoll.objects.create(
-        benutzer=benutzer, benutzername=(benutzername or "")[:150], erfolg=erfolg,
-        grund=grund, ip=_ip(request), browser=_browser(request),
+        benutzer=benutzer, benutzername=(benutzername or "")[:150], erfolg=erfolg, grund=grund,
+        ip=_ip(request) if request is not None else ip, browser=_browser(request) or browser[:300],
+        zeitpunkt=zeitpunkt or timezone.now(),
     )  # fmt: skip
 
 
@@ -60,6 +68,15 @@ def _fehlversuch(sender, credentials=None, request=None, **kwargs):
     """Falsches Passwort oder unbekannter Benutzername: ``authenticate`` meldet den Fehlversuch."""
     name = (credentials or {}).get("username", "")
     eintragen(request, name, False, grund="Passwort")
+
+
+@receiver(user_logged_in)
+def _anmeldung_merken(sender, request=None, user=None, **kwargs):
+    """IP und Browser der Anmeldung in der Sitzung merken (für ``apps.konten.sitzungen``)."""
+    if request is None or not hasattr(request, "session"):
+        return
+    request.session[SITZUNG_IP] = _ip(request)
+    request.session[SITZUNG_BROWSER] = _browser(request)
 
 
 @receiver(user_logged_out)

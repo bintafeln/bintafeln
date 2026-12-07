@@ -113,7 +113,7 @@ def test_wer_wann_geoeffnet_nur_mit_recht(client, admin_client, benutzer_mit_rol
     """Letzte Öffnung an der Schranke und Liste der letzten Öffnungen: nur mit dem Recht
     „Schranke: sehen, wer wann geöffnet hat“ (der Admin hat es immer)."""
     html = admin_client.get(SEITE).content.decode()
-    assert "Noch nie über bintafeln geöffnet." in html and "Noch keine Öffnungen" in html
+    assert "Noch keine Öffnung gespeichert." in html and "Noch keine Öffnungen" in html
     for i, wer in enumerate(("Erika Beispiel", "Max Probe", "Clara Muster")):
         a = ablauf.schalten(schranke, "druecken", wer)
         Auftrag.objects.filter(pk=a.pk).update(
