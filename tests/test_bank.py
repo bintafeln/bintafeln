@@ -1262,7 +1262,7 @@ def test_kontoumsaetze_stehen_unter_finanzen_konten(kasse, rf):
     assert [g["titel"] for g in gruppen] == ["Konten", "Spenden", "Einstellungen"]
     assert [e["titel"] for e in gruppen[0]["eintraege"]] == [
         "Kontoumsätze",
-        "Zuletzt „Keine Spende“",
+        "Zuletzt entschieden",
     ]
     assert "Kontoumsätze" not in [e["titel"] for e in gruppen[1]["eintraege"]]
 

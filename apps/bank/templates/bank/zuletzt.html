@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load liste %}
+{% block titel %}Zuletzt entschieden{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}">← Kontoumsätze</a></p>
+  <h1>Zuletzt entschieden: Spende oder keine Spende</h1>
+  <p class="hinweis">Die Eingänge, die zuletzt als <strong>„Keine Spende“</strong> markiert oder <strong>als Spende
+    übernommen</strong> wurden, die neuesten zuerst. War das ein Irrtum, holt „Wieder offen“ den Eingang zurück zu den
+    offenen Kontoumsätzen; dort entscheiden Sie neu. Bei einer Spende geht sie dabei in den Papierkorb – mit „Nur Zuordnung
+    lösen“ bleibt sie in der Spendenliste. Eingänge mit Kategorie ändern Sie über „ändern“ in der Liste der Kontoumsätze.</p>
+  <form method="get" class="filter">
+    <label for="anzahl">Anzeigen</label>
+    <select name="anzahl" id="anzahl" onchange="this.form.submit()">
+      {% for n in anzahlen %}<option value="{{ n }}"{% if n == anzahl %} selected{% endif %}>die letzten {{ n }}</option>{% endfor %}
+    </select>
+    <noscript><button type="submit" class="knopf knopf-zweitrangig">Zeigen</button></noscript>
+    {% filter_zuruecksetzen %}
+  </form>
+  {% if umsaetze %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle" id="bank-zuletzt">
+    <thead><tr><th>Entschieden</th><th>Als</th><th>Datum</th><th>Auftraggeber laut Bank</th><th>Verwendungszweck</th><th class="zahl">Betrag</th><th>Konto</th><th></th></tr></thead>
+    <tbody>{% for u in umsaetze %}
+      <tr>
+        <td data-titel="Entschieden" class="ohne-umbruch">{{ u.bearbeitet_am|date:"d.m.Y, H:i" }}{% if u.bearbeitet_von %}<br><span class="leise">{{ u.bearbeitet_von }}</span>{% endif %}</td>
+        <td data-titel="Als">{% if u.stand == "spende" %}<strong>Spende</strong><br><span class="leise">von {{ u.spende.adresse.name }}{% if u.spende.bestaetigt %}, bestätigt{% endif %}</span>{% else %}<strong>Keine Spende</strong>{% endif %}</td>
+        <td data-titel="Datum" class="ohne-umbruch">{{ u.datum|date:"d.m.Y" }}</td>
+        <td data-titel="Auftraggeber laut Bank">{{ u.name|default:"–" }}</td>
+        <td data-titel="Verwendungszweck">{{ u.zweck }}</td>
+        <td data-titel="Betrag" class="zahl ohne-umbruch">{{ u.betrag|floatformat:2 }} €</td>
+        <td data-titel="Konto">{{ u.konto_name }}</td>
+        <td>{% if u.stand == "spende" %}{% if darf_loesen %}
+          <form method="post" action="{% url 'bank:loesen' u.pk %}">{% csrf_token %}
+            <input type="hidden" name="zurueck" value="zuletzt"><input type="hidden" name="anzahl" value="{{ anzahl }}">
+            {% if not u.spende.bestaetigt %}<button type="submit" name="aktion" value="loeschen" class="knopf knopf-klein" title="Das war keine Spende: Die Spende geht in den Papierkorb, der Eingang ist wieder offen.">Wieder offen</button>{% endif %}
+            <button type="submit" name="aktion" value="loesen" class="knopf knopf-zweitrangig knopf-klein" title="Die Spende bleibt in der Spendenliste; dieser Eingang ist wieder offen.">Nur Zuordnung lösen</button>
+          </form>{% else %}<span class="leise">Zurücknehmen darf, wer Spenden erfasst.</span>{% endif %}
+        {% else %}
+          <form method="post" action="{% url 'bank:umsatz' u.pk %}">{% csrf_token %}
+            <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
+            <button type="submit" name="stand" value="offen" class="knopf knopf-klein">Wieder offen</button></form>
+        {% endif %}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% else %}
+  <p>Zurzeit ist kein Eingang von Hand als Spende oder „Keine Spende“ entschieden.</p>
+  {% endif %}
+</section>
+{% endblock %}

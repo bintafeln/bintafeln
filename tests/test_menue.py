@@ -453,7 +453,7 @@ def test_finanzen_ist_ein_eigener_hauptbereich(admin):
     b = alle_bereiche(admin, ["bank", "vereinsportal"])
     finanzen = titel(next(x for x in _bereiche(admin) if x["titel"] == "Finanzen"))
     assert list(finanzen) == ["Konten", "Spenden", "Einstellungen"]
-    assert finanzen["Konten"] == ["Kontoumsätze", "Zuletzt „Keine Spende“", "Personalkosten",
+    assert finanzen["Konten"] == ["Kontoumsätze", "Zuletzt entschieden", "Personalkosten",
                                   "Lastschriften", "DATEV-Export"]  # fmt: skip
     assert finanzen["Spenden"] == [
         "Spendenliste", "Spendenentwicklung", "Spende erfassen", "Zuwendungsbestätigungen",

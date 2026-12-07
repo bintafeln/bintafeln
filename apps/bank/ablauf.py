@@ -490,16 +490,20 @@ def nachts(warten=time.sleep) -> int:
 # --- Liste der Umsätze ----------------------------------------------------------------------
 
 
-KEINE_SPENDE_ANZAHLEN = (20, 50, 100)
+ZULETZT_ANZAHLEN = (20, 50, 100)
 
 
-def zuletzt_keine_spende(anzahl: int = KEINE_SPENDE_ANZAHLEN[0]):
-    """Die zuletzt von Hand auf „keine Spende“ gesetzten Eingänge, neueste zuerst – zum
-    Nachsehen und Zurücknehmen. Nur was sich wieder öffnen lässt: Eingänge ohne Kategorie, keine
-    Buchungen von Hand (Kasse) und keine Gegenbuchungen, die bintafeln selbst erkannt hat."""
-    return (Umsatz.objects.filter(stand=Umsatz.Stand.UEBERGANGEN, betrag__gt=0,
-                                  kategorie__isnull=True, bearbeitet_am__isnull=False,
-                                  von_hand=False, umbuchung=False)
+def zuletzt_entschieden(anzahl: int = ZULETZT_ANZAHLEN[0]):
+    """Die zuletzt entschiedenen Eingänge – „keine Spende“ oder als Spende übernommen –, neueste
+    zuerst, zum Nachsehen und Zurücknehmen. Nur was sich wieder öffnen lässt: „keine Spende“ ohne
+    Kategorie (keine Buchung von Hand, keine Umbuchung oder erkannte Gegenbuchung) und Eingänge mit
+    genau einer zugeordneten Spende (keine aufgeteilte Sammellastschrift)."""
+    keine = Q(
+        stand=Umsatz.Stand.UEBERGANGEN, kategorie__isnull=True, von_hand=False, umbuchung=False
+    )
+    spende = Q(stand=Umsatz.Stand.SPENDE, spende__isnull=False)
+    return (Umsatz.objects.filter(keine | spende, betrag__gt=0, bearbeitet_am__isnull=False)
+            .select_related("spende__adresse")
             .order_by("-bearbeitet_am", "-pk")[:anzahl])  # fmt: skip
 
 
