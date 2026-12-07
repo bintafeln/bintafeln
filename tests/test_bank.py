@@ -1260,7 +1260,10 @@ def test_kontoumsaetze_stehen_unter_finanzen_konten(kasse, rf):
     finanzen = next(b for b in menue.menue(anfrage) if b["titel"] == "Finanzen")
     gruppen = finanzen["gruppen"]
     assert [g["titel"] for g in gruppen] == ["Konten", "Spenden", "Einstellungen"]
-    assert [e["titel"] for e in gruppen[0]["eintraege"]] == ["Kontoumsätze"]
+    assert [e["titel"] for e in gruppen[0]["eintraege"]] == [
+        "Kontoumsätze",
+        "Zuletzt entschieden",
+    ]
     assert "Kontoumsätze" not in [e["titel"] for e in gruppen[1]["eintraege"]]
 
 

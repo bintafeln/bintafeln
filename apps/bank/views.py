@@ -1124,6 +1124,24 @@ def umsatz_aendern(request, pk):
     })  # fmt: skip
 
 
+@never_cache
+@mit_umsaetzen
+def zuletzt(request):
+    """Die zuletzt entschiedenen Eingänge – „keine Spende“ oder als Spende übernommen. Ein Irrtum
+    lässt sich hier je Zeile zurücknehmen: Der Eingang ist danach wieder offen."""
+    try:
+        anzahl = int(request.GET.get("anzahl", ""))
+    except ValueError:
+        anzahl = 0
+    if anzahl not in ablauf.ZULETZT_ANZAHLEN:
+        anzahl = ablauf.ZULETZT_ANZAHLEN[0]
+    return render(request, "bank/zuletzt.html", {
+        "umsaetze": ablauf.zuletzt_entschieden(anzahl), "anzahl": anzahl,
+        "anzahlen": ablauf.ZULETZT_ANZAHLEN,
+        "darf_loesen": rollen.hat_recht(request.user, "spenden.erfassen"),
+    })  # fmt: skip
+
+
 @require_POST
 @mit_umsaetzen
 def umsatz(request, pk):
@@ -1328,6 +1346,9 @@ def loesen(request, pk):
             )  # fmt: skip
             if request.POST.get("weiter") == "neu":
                 return redirect("bank:spende", pk=eintrag.pk)
+            if request.POST.get("zurueck") == "zuletzt":
+                return redirect(reverse("bank:zuletzt") + "?" + urlencode(
+                    {"anzahl": request.POST.get("anzahl", "")}))  # fmt: skip
             return redirect(f"{reverse('bank:umsaetze')}?stand=alle&q={eintrag.name}")
         except BankFehler as fehler:
             messages.error(request, str(fehler))

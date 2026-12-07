@@ -490,6 +490,23 @@ def nachts(warten=time.sleep) -> int:
 # --- Liste der Umsätze ----------------------------------------------------------------------
 
 
+ZULETZT_ANZAHLEN = (20, 50, 100)
+
+
+def zuletzt_entschieden(anzahl: int = ZULETZT_ANZAHLEN[0]):
+    """Die zuletzt entschiedenen Eingänge – „keine Spende“ oder als Spende übernommen –, neueste
+    zuerst, zum Nachsehen und Zurücknehmen. Nur was sich wieder öffnen lässt: „keine Spende“ ohne
+    Kategorie (keine Buchung von Hand, keine Umbuchung oder erkannte Gegenbuchung) und Eingänge mit
+    genau einer zugeordneten Spende (keine aufgeteilte Sammellastschrift)."""
+    keine = Q(
+        stand=Umsatz.Stand.UEBERGANGEN, kategorie__isnull=True, von_hand=False, umbuchung=False
+    )
+    spende = Q(stand=Umsatz.Stand.SPENDE, spende__isnull=False)
+    return (Umsatz.objects.filter(keine | spende, betrag__gt=0, bearbeitet_am__isnull=False)
+            .select_related("spende__adresse")
+            .order_by("-bearbeitet_am", "-pk")[:anzahl])  # fmt: skip
+
+
 def bearbeiten(umsatz: Umsatz, stand: str, wer: str) -> None:
     """Setzt einen Umsatz auf „übergangen“ oder wieder auf „offen“."""
     # „Als Spende übernommen“ ändert sich nur, wenn die Spende inzwischen gelöscht wurde
