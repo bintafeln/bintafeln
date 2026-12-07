@@ -55,7 +55,7 @@
         <tr><td data-titel="Enthalten"><input type="checkbox" name="abo" value="{{ b.pk }}" aria-label="{{ b.adresse.name }} ist enthalten"{% if b.pk in gewaehlt %} checked{% endif %}></td>
           <td data-titel="Spender"><a href="{% url 'adressen:adresse' b.adresse_id %}">{{ b.adresse.name }}</a></td>
           <td data-titel="Spenden-Abo" data-wert="{{ b.rhythmus_folge }}">{{ b.abo_anzeige }}</td>
-          <td data-titel="Betrag" class="zahl" data-wert="{{ b.abo_betrag|stringformat:'.2f' }}">{{ b.abo_betrag|floatformat:2 }} €</td></tr>
+          <td data-titel="Betrag" class="zahl" data-wert="{{ b.betrag|stringformat:'.2f' }}">{{ b.betrag|floatformat:2 }} €</td></tr>
       {% endfor %}</tbody>
     </table>
     </div>

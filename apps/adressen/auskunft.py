@@ -85,6 +85,9 @@ def adresse_pdf(a) -> bytes:
             ("Letzte Zahlung am", _datum(bank.abo_letzte_zahlung)),
             ("Betrag des Spenden-Abos",
              f"{bank.abo_betrag:.2f} €".replace(".", ",") if bank.abo_betrag else ""),
+            ("Neuer Betrag",
+             f"{bank.abo_betrag_neu:.2f} €".replace(".", ",") if bank.abo_betrag_neu else ""),
+            ("Neuer Betrag gilt ab", _datum(bank.abo_betrag_ab)),
         ])  # fmt: skip
     spenden = list(a.spenden.select_related("bestaetigung").order_by("datum"))
     if spenden:

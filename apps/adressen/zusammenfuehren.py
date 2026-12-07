@@ -33,8 +33,8 @@ FELDER = ("art", "organisation", "anrede", "titel", "vorname", "nachname", "anre
           "webseite", "einwilligung_post", "einwilligung_email", "veroeffentlichen",
           "nicht_zustellbar_seit")  # fmt: skip
 BANK_FELDER = ("iban", "zahlungsart", "mandat_art", "mandat_erteilt_am", "mandat_gueltig_bis",
-               "mandatsreferenz", "abo", "abo_betrag", "abo_naechster_einzug",
-               "abo_letzte_zahlung")  # fmt: skip
+               "mandatsreferenz", "abo", "abo_betrag", "abo_betrag_neu", "abo_betrag_ab",
+               "abo_naechster_einzug", "abo_letzte_zahlung")  # fmt: skip
 
 
 class Fehler(Exception):

@@ -71,7 +71,7 @@ def _abos_weiter(lauf) -> None:
 
     for posten in lauf.posten.exclude(adresse=None):
         bank = Bankverbindung.objects.filter(adresse_id=posten.adresse_id).first()
-        if bank and bank.abo and bank.abo_betrag == posten.betrag:
+        if bank and bank.abo and bank.abo_betrag_am(lauf.faellig_am) == posten.betrag:
             bank.einzug_weiter(lauf.faellig_am)
 
 
@@ -97,7 +97,7 @@ def kandidaten(faellig) -> list[dict]:
         zeilen.append({
             "bank": bank, "adresse": bank.adresse, "abo_faellig": faellig_abo,
             "naechster": bank.naechster_einzug(faellig),
-            "betrag": bank.abo_betrag if bank.abo_betrag else None,
+            "betrag": bank.abo_betrag_am(faellig) or None,
             "zweck": f"Spende {_monat(faellig)}",
         })  # fmt: skip
     return sorted(zeilen, key=lambda z: (not z["abo_faellig"], z["adresse"].name.lower()))

@@ -36,11 +36,15 @@ def anzahl(umsatz: Umsatz) -> int | None:
     return int(treffer.group(1)) if treffer else None
 
 
-def abos() -> list[Bankverbindung]:
-    """Alle Spenden-Abos mit Betrag, nach Namen."""
+def abos(am: dt.date | None = None) -> list[Bankverbindung]:
+    """Alle Spenden-Abos mit Betrag, nach Namen. ``betrag`` ist der Betrag im Monat von ``am``
+    (neuer Betrag ab dem Stichtag, ``Bankverbindung.abo_betrag_am()``)."""
     liste = Bankverbindung.objects.exclude(abo="").filter(abo_betrag__gt=0)
     liste = sorted(liste.select_related("adresse"), key=lambda b: b.adresse.name.lower())
-    for b in liste:  # zum Sortieren nach Rhythmus: monatlich, Quartal, Halbjahr, Jahr
+    monat = (am or timezone.localdate()).replace(day=1)
+    for b in liste:
+        b.betrag = b.abo_betrag_am(monat)
+        # zum Sortieren nach Rhythmus: monatlich, Quartal, Halbjahr, Jahr
         b.rhythmus_folge = RHYTHMEN.index(b.abo) if b.abo in RHYTHMEN else len(RHYTHMEN)
     return liste
 
@@ -63,7 +67,7 @@ def vorschlagen(umsatz: Umsatz, liste: list[Bankverbindung]) -> Vorschlag:
     for n in range(len(SELTEN) + 1):
         for dazu in combinations(SELTEN, n):
             gewaehlt = [b for art in ("monat", *dazu) for b in gruppen[art]]
-            if not gewaehlt or sum(b.abo_betrag for b in gewaehlt) != umsatz.betrag:
+            if not gewaehlt or sum(b.betrag for b in gewaehlt) != umsatz.betrag:
                 continue
             if soll_anzahl is None or len(gewaehlt) == soll_anzahl:
                 return Vorschlag({b.pk for b in gewaehlt}, True)
@@ -94,7 +98,7 @@ def nach_rhythmus(liste: list[Bankverbindung], rhythmen: set[str]) -> set[int]:
 
 
 def summe(liste: list[Bankverbindung], gewaehlt: set[int]) -> Decimal:
-    return sum((b.abo_betrag for b in liste if b.pk in gewaehlt), Decimal("0.00"))
+    return sum((b.betrag for b in liste if b.pk in gewaehlt), Decimal("0.00"))
 
 
 def _vorhandene(adresse, betrag: Decimal, datum: dt.date) -> Spende | None:
@@ -116,10 +120,10 @@ def aufteilen(umsatz: Umsatz, gewaehlt: set[int], wer: str) -> tuple[int, int]:
     if umsatz.betrag <= 0 or (umsatz.stand == Umsatz.Stand.SPENDE
                               and (umsatz.spende_id or umsatz.teile.exists())):  # fmt: skip
         raise BankFehler("Dieser Umsatz lässt sich nicht aufteilen.")
-    liste = [b for b in abos() if b.pk in gewaehlt]
+    liste = [b for b in abos(umsatz.datum) if b.pk in gewaehlt]
     if not liste:
         raise BankFehler("Bitte mindestens ein Spenden-Abo anhaken.")
-    gesamt = sum(b.abo_betrag for b in liste)
+    gesamt = sum(b.betrag for b in liste)
     if gesamt != umsatz.betrag:
         raise BankFehler(
             f"Die angehakten Abos ergeben {gesamt:.2f} €, der Eingang beträgt "
@@ -127,15 +131,15 @@ def aufteilen(umsatz: Umsatz, gewaehlt: set[int], wer: str) -> tuple[int, int]:
         )
     neu = zugeordnet = 0
     for b in liste:
-        spende = _vorhandene(b.adresse, b.abo_betrag, umsatz.datum)
+        spende = _vorhandene(b.adresse, b.betrag, umsatz.datum)
         angelegt = spende is None
         if angelegt:
             spende = Spende.objects.create(
-                art=Spende.Art.GELD, adresse=b.adresse, datum=umsatz.datum, betrag=b.abo_betrag,
+                art=Spende.Art.GELD, adresse=b.adresse, datum=umsatz.datum, betrag=b.betrag,
                 zahlungsweg=ZAHLUNGSWEG, zweck=ZWECK, eingetragen_von=wer[:150],
             )  # fmt: skip
         Sammelteil.objects.create(umsatz=umsatz, spende=spende, name=b.adresse.name[:200],
-                                  betrag=b.abo_betrag, angelegt=angelegt)  # fmt: skip
+                                  betrag=b.betrag, angelegt=angelegt)  # fmt: skip
         neu, zugeordnet = neu + angelegt, zugeordnet + (not angelegt)
     umsatz.stand, umsatz.bearbeitet_von = Umsatz.Stand.SPENDE, wer[:150]
     umsatz.bearbeitet_am = timezone.now()
