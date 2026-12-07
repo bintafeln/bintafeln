@@ -288,6 +288,15 @@ def abholung_eintragen(request, kundennummer):
         )
     jetzt = timezone.localtime()
     stelle = _stelle(request)
+    # Laufende Sonderaktion nicht abgehakt? Einmal je Kunde und Tag nachfragen (großes Fenster).
+    offen = []
+    if rollen.hat_recht(request.user, "einlass.sonderaktion"):
+        offen = sonderaktionen.offene(kontext["sonderaktionen"])
+    gewaehlt = _gewaehlte_sonderaktion(request, offen)
+    if (offen and gewaehlt is None and "ohne_sonderaktion" not in request.POST
+            and not sonderaktionen.schon_gefragt(h.kundennummer, jetzt.date())):  # fmt: skip
+        sonderaktionen.gefragt(h.kundennummer, jetzt.date())
+        return _sonderaktion_fragen(request, h, offen)
     try:
         with transaction.atomic():
             abholung = Abholung.objects.create(
@@ -318,7 +327,45 @@ def abholung_eintragen(request, kundennummer):
     if zahlung.gutgeschrieben:
         teile.append(f"{konto.euro(zahlung.gutgeschrieben)} als Guthaben gebucht")
     text = f"{', '.join(teile)}. Kontostand jetzt: {konto.euro(zahlung.kontostand)}."
+    if gewaehlt is not None:
+        text += " " + _sonderaktion_mit_eintragen(request, h, *gewaehlt)
     return _zur_suche(request, h, text)
+
+
+def _gewaehlte_sonderaktion(request, offen):
+    """„Ja, bekommen“ im Fenster der Rückfrage: (Aktion, Auswahl) aus ``aktion:auswahl``."""
+    wert = request.POST.get("sonderaktion", "")
+    aktion_pk, _, auswahl_pk = wert.partition(":")
+    for s in offen:
+        if str(s["aktion"].pk) == aktion_pk:
+            auswahl = next((o for o in s["auswahl"] if str(o.pk) == auswahl_pk), None)
+            return s["aktion"], auswahl
+    return None
+
+
+def _sonderaktion_mit_eintragen(request, h, aktion, auswahl) -> str:
+    erwachsene, kinder = h.groesse(KundenEinstellungen.laden().kind_bis_alter)
+    try:
+        t = sonderaktionen.eintragen(
+            aktion, h, auswahl=auswahl, erwachsene=erwachsene, kinder=kinder,
+            stelle=_stelle(request), von=_benutzername(request.user),
+        )  # fmt: skip
+    except sonderaktionen.SonderaktionFehler as fehler:
+        return f"{aktion} NICHT eingetragen: {fehler}"
+    was = f" ({t.auswahl})" if t.auswahl else ""
+    return f"{aktion}{was} eingetragen: {t.menge}×."
+
+
+def _sonderaktion_fragen(request, h, offen):
+    """Abholung noch nicht eingetragen: Fenster „Hat der Kunde … bekommen?“ über dem Kunden."""
+    namen = ", ".join(f"„{s['aktion']}“" for s in offen)
+    text = f"Noch nicht eingetragen: Sonderaktion {namen} ist nicht abgehakt."
+    if request.headers.get("HX-Request"):
+        kontext = {"stelle": _stelle(request), **_ergebnis(request, h, meldung=text)}
+        kontext |= {"sonderaktion_frage": offen, "bar_eingabe": request.POST.get("bar", "")}
+        return render(request, "ausgabe/_einlass.html", kontext)
+    messages.warning(request, text + " Bitte abhaken oder noch einmal „Abholung eintragen“.")
+    return redirect(f"{reverse('ausgabe:empfang')}?nummer={h.kundennummer}")
 
 
 @require_POST

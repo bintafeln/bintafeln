@@ -234,3 +234,57 @@ def test_ausgabestellen_im_formular_und_in_der_liste(admin_client):
     assert not a.ausgabestellen.exists()
     liste = admin_client.get(reverse("ausgabe:sonderaktionen")).content.decode()
     assert '<td data-titel="Ausgabestellen">alle</td>' in liste
+
+
+def test_rueckfrage_wenn_sonderaktion_nicht_abgehakt(client, benutzer_mit_rolle, anmelden, h):
+    """„Abholung eintragen“ ohne abgehakte Sonderaktion: einmal je Kunde und Tag das Fenster."""
+    from django.core.cache import cache
+
+    from apps.kunden.models import Abholung
+
+    cache.clear()
+    a = aktion(menge="je_kind")
+    SonderaktionAuswahl.objects.create(aktion=a, bezeichnung="Kleidung")
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
+    url = reverse("ausgabe:eintragen", args=["4711"])
+    # 1. Mal: nichts eingetragen, Fenster mit „Doch, bekommen“ und Haken für „nicht bekommen“
+    seite = client.post(url, {"bar": "2,50"}, **HX).content.decode()
+    assert not Abholung.objects.exists()
+    assert 'id="sonderaktion-frage"' in seite and "Doch, bekommen: 2× Kleidung" in seite
+    assert 'name="ohne_sonderaktion"' in seite and 'value="2,50"' in seite  # Betrag bleibt
+    assert "⬇ Hier abhaken ⬇" in seite
+    # 2. Mal ohne Haken: geht einfach weiter
+    seite = client.post(url, {"bar": "2,50"}, **HX).content.decode()
+    assert Abholung.objects.count() == 1 and not Teilnahme.objects.exists()
+    assert "Abholung eingetragen" in seite and 'id="sonderaktion-frage"' not in seite
+
+
+def test_rueckfrage_doch_bekommen_und_ohne(client, benutzer_mit_rolle, anmelden, h):
+    from django.core.cache import cache
+
+    from apps.kunden.models import Abholung, Haushalt
+
+    cache.clear()
+    a = aktion(menge="je_kind")
+    kleidung = SonderaktionAuswahl.objects.create(aktion=a, bezeichnung="Kleidung")
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
+    url = reverse("ausgabe:eintragen", args=["4711"])
+    client.post(url, {"bar": "9"}, **HX)
+    # „Doch, bekommen“: Abholung und Sonderaktion in einem, danach zur Suche
+    seite = client.post(url, {"bar": "9", "sonderaktion": f"{a.pk}:{kleidung.pk}"},
+                        **HX).content.decode()  # fmt: skip
+    assert Abholung.objects.count() == 1
+    t = Teilnahme.objects.get()
+    assert (t.auswahl, t.menge) == (kleidung, 2)
+    assert "Weihnachtsgutschein (Kleidung) eingetragen: 2×." in seite and 'id="nummer"' in seite
+    # anderer Kunde: ausdrücklich ohne Sonderaktion – keine Frage
+    h2 = Haushalt.objects.create(kundennummer="4712", ausweis_gueltig_bis=h.ausweis_gueltig_bis,
+                                 kundengruppe=h.kundengruppe)  # fmt: skip
+    Person.objects.create(haushalt=h2, ist_hauptperson=True, vorname="Max", nachname="Muster",
+                          geburtsdatum=dt.date(2019, 1, 1))  # fmt: skip
+    url2 = reverse("ausgabe:eintragen", args=["4712"])
+    client.post(url2, {"bar": "9", "ohne_sonderaktion": "1"}, **HX)
+    assert Abholung.objects.filter(haushalt=h2).exists()
+    assert not Teilnahme.objects.filter(kundennummer="4712").exists()
+    # schon erhalten oder ohne Recht für Sonderaktionen: nie eine Frage
+    assert not sonderaktionen.offene(sonderaktionen.fuer_haushalt(h, timezone.localdate(), 1, 2))

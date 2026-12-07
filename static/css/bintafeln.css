@@ -3401,3 +3401,20 @@ a.kal-termin:hover { background: color-mix(in srgb, var(--kal, var(--leise)) 28%
 /* „Kunden herausnehmen“: Notizen zum Anhaken (werden zur Anmerkung) */
 .notiz-wahl { display: flex; gap: .6rem; align-items: flex-start; padding: .35rem 0; cursor: pointer; }
 .notiz-wahl input { margin-top: .25rem; }
+
+/* Einlass: Rückfrage bei nicht abgehakter Sonderaktion (großes Fenster, roter Pfeil) */
+.sonderaktion-frage { width: min(44rem, calc(100vw - 2rem)); border: 4px solid var(--fehler);
+  border-radius: var(--radius); padding: 1.25rem; background: var(--flaeche); color: var(--text);
+  font-size: 1.15rem; }
+.sonderaktion-frage::backdrop { background: rgb(0 0 0 / .6); }
+.sonderaktion-frage h2 { color: var(--fehler); margin-top: 0; font-size: 1.6rem; }
+.sonderaktion-frage-ja { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sonderaktion-frage-ja .knopf { font-size: 1.1rem; }
+.sonderaktion-frage-nein { display: flex; gap: .6rem; align-items: flex-start; margin: 1rem 0;
+  padding: .6rem; border: 1px solid var(--rand); border-radius: 6px; cursor: pointer; }
+.sonderaktion-frage-nein input { margin-top: .3rem; width: 1.3rem; height: 1.3rem; }
+.sonderaktion-pfeil { display: none; }
+.sonderaktion-zeigen { outline: 4px solid var(--fehler); outline-offset: 2px; }
+.sonderaktion-zeigen .sonderaktion-pfeil { display: block; margin: .25rem 0; color: var(--fehler);
+  font-size: 1.6rem; font-weight: bold; animation: blinken .6s steps(2) infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .sonderaktion-zeigen .sonderaktion-pfeil { animation: none; } }

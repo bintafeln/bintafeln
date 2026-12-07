@@ -19,9 +19,10 @@ Nach dem Anmelden eines Kunden kommt wieder die Suche.
       {# Der Beitrag wird automatisch berechnet und steht bei den Angaben; hier nur „Gezahlt“. #}
       <div class="feld">
         <label for="bar">Gezahlt € *</label>
-        <input type="text" name="bar" id="bar" value="{{ bar_vorschlag|floatformat:2 }}" inputmode="decimal" class="betrag" required>
+        <input type="text" name="bar" id="bar" value="{% if bar_eingabe %}{{ bar_eingabe }}{% else %}{{ bar_vorschlag|floatformat:2 }}{% endif %}" inputmode="decimal" class="betrag" required>
       </div>
       <button type="submit" class="knopf knopf-eintragen">✓ Abholung eintragen</button>
+      {% if sonderaktion_frage %}{% include "ausgabe/_sonderaktion_frage.html" %}{% endif %}
     </form>
     {% endif %}
     <a href="{% url 'ausgabe:empfang' %}" class="knopf knopf-abbrechen" title="Nichts eintragen und zurück zur Suche"
