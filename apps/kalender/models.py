@@ -40,6 +40,12 @@ FARBEN = [("0", "Blau"), ("1", "Orange"), ("2", "Grün"), ("3", "Gelb"), ("4", "
           ("5", "Dunkelgrün"), ("6", "Violett"), ("7", "Rot")]  # fmt: skip
 
 
+NICHT_GEFUNDEN = (
+    "Diesen Kalender gibt es beim Anbieter nicht (mehr) – „Kalender neu suchen“ hat ihn nicht "
+    "gefunden. Er ist abgeschaltet und lässt sich entfernen."
+)
+
+
 class Kalender(models.Model):
     name = models.CharField("Name", max_length=100, help_text="z. B. „Vorstand“")
     farbe = models.CharField("Farbe", max_length=1, choices=FARBEN, default="0")
@@ -77,6 +83,11 @@ class Kalender(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def verschwunden(self) -> bool:
+        """Beim letzten Suchen nicht unter den Kalendern des Zugangs – lässt sich entfernen."""
+        return bool(self.zugang_id) and self.abruf_fehler == NICHT_GEFUNDEN
 
     @property
     def ist_caldav(self) -> bool:

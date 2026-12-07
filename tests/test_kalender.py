@@ -483,7 +483,7 @@ def test_neu_suchen_markiert_verschwundene(server, admin):
     neu = abgleich.kalender_finden(z)
     assert [k.name for k in neu] == ["Vorstand"] and neu[0].farbe != "3"
     alt.refresh_from_db()
-    assert alt.abruf_fehler.startswith("Auf dem Server nicht mehr") and not alt.zeigen
+    assert alt.verschwunden and not alt.zeigen
     neu[0].name = "Umbenannt"
     neu[0].save()
     assert abgleich.kalender_finden(z) == []  # bekannte bleiben, wie sie sind
@@ -755,3 +755,36 @@ def test_dtd_im_vorspann_wird_nicht_gelesen():
     with pytest.raises(CalDavFehler, match="Zeile 1"):
         caldav._xml("<d><e></d>")
     assert caldav._xml("<d>&lt;!DOCTYPE html&gt;</d>").text == "<!DOCTYPE html>"
+
+
+def test_konto_adresse_statt_kalender_wird_erkannt_und_entfernbar(admin_client, modul_an, server):
+    """Aus der ersten Einrichtung: als Kalender steht die Adresse des Kontos (wie fürs iPad).
+    GMX schickt darauf eine leere Antwort; „Kalender neu suchen“ schaltet ihn ab, dann lässt er
+    sich entfernen."""
+    z = _zugang()
+    alt = Kalender.objects.create(zugang=z, caldav_adresse=f"{SERVER}/personen/erika/",
+                                  name="Bernd", schreiben=True)  # fmt: skip
+    Termin.objects.create(kalender=alt, uid="x@test", titel="Alt", beginn=timezone.now(),
+                          ende=timezone.now())  # fmt: skip
+    leer = server.__call__
+
+    def antwort(methode, adresse, *a, **k):
+        if methode == "REPORT" and adresse.endswith("/personen/erika/"):
+            return Antwort(207, {}, "")
+        return leer(methode, adresse, *a, **k)
+
+    caldav._anfrage = antwort
+    with pytest.raises(CalDavFehler, match="vermutlich kein Kalender"):
+        abgleich.abrufen(alt)
+    url = reverse("kalender:kalender_loeschen", args=[alt.pk])
+    assert admin_client.post(url).status_code == 404  # noch nicht als verschwunden erkannt
+    admin_client.post(reverse("kalender:zugang_suchen", args=[z.pk]))
+    alt.refresh_from_db()
+    assert alt.verschwunden and not alt.zeigen and not alt.termine.exists()
+    assert alt.pk not in [k.pk for k in abgleich.faellig()]
+    seite = admin_client.get(reverse("kalender:kalender", args=[alt.pk])).content.decode()
+    assert "Kalender löschen" in seite and "beim Anbieter ändert sich nichts" in seite
+    anzahl = len(server.anfragen)
+    admin_client.post(url)
+    assert not Kalender.objects.filter(pk=alt.pk).exists() and z.kalender.count() == 1
+    assert len(server.anfragen) == anzahl
