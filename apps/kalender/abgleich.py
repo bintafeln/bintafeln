@@ -133,12 +133,18 @@ def abrufen(kalender: Kalender) -> int:
     """Holt die Termine vom Server und gleicht ab. Liefert die Zahl der Termine; Fehler stehen
     danach am Kalender (``abruf_fehler``) und werden auch geworfen."""
     jetzt = timezone.now()
+    von, bis = jetzt - VORHER, jetzt + NACHHER
     try:
-        eintraege = caldav.termine_holen(kalender.caldav_adresse, *_zugang(kalender),
-                                         jetzt - VORHER, jetzt + NACHHER)  # fmt: skip
+        eintraege = caldav.termine_holen(kalender.caldav_adresse, *_zugang(kalender), von, bis)
         neu = {}
         for e in eintraege:
             for felder in lesen(e.daten):
+                if (
+                    not felder["wiederholung"]
+                    and not felder["abweichung_von"]
+                    and (felder["ende"] < von or felder["beginn"] > bis)
+                ):
+                    continue  # außerhalb des Zeitraums (holt der Ausweg alle Einträge)
                 felder.update(href=e.href, etag=e.etag, roh=e.daten)
                 neu[(felder["uid"], felder["abweichung_von"])] = felder
     except CalDavFehler as fehler:

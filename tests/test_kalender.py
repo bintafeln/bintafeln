@@ -759,8 +759,8 @@ def test_dtd_im_vorspann_wird_nicht_gelesen():
 
 def test_konto_adresse_statt_kalender_wird_erkannt_und_entfernbar(admin_client, modul_an, server):
     """Aus der ersten Einrichtung: als Kalender steht die Adresse des Kontos (wie fürs iPad).
-    GMX schickt darauf eine leere Antwort – wie bei einem Kalender ohne Termine im Zeitraum, also
-    kein Fehler; „Kalender neu suchen“ schaltet ihn ab, dann lässt er sich entfernen."""
+    GMX schickt darauf eine leere Antwort; „Kalender neu suchen“ schaltet ihn ab, dann lässt er
+    sich entfernen."""
     z = _zugang()
     alt = Kalender.objects.create(zugang=z, caldav_adresse=f"{SERVER}/personen/erika/",
                                   name="Bernd", schreiben=True)  # fmt: skip
@@ -789,3 +789,80 @@ def test_konto_adresse_statt_kalender_wird_erkannt_und_entfernbar(admin_client, 
     admin_client.post(url)
     assert not Kalender.objects.filter(pk=alt.pk).exists() and z.kalender.count() == 1
     assert len(server.anfragen) == anzahl
+
+
+def _gmx_artig(server, multiget=True):
+    """Wie GMX bei manchen Kalendern: die Abfrage nach Zeitraum kommt leer zurück."""
+    echt = server.__call__
+
+    def antwort(methode, adresse, benutzer, passwort, daten=None, kopf=None):
+        if methode == "REPORT" and "calendar-query" in daten:
+            server.anfragen.append((methode, adresse, benutzer, passwort, kopf or {}))
+            return Antwort(207, {}, "")
+        if methode == "REPORT" and not multiget:
+            return Antwort(207, {}, "")
+        if methode == "PROPFIND" and adresse == KAL:
+            teile = "".join(
+                f"<d:response><d:href>{a.removeprefix(SERVER)}</d:href><d:propstat><d:prop>"
+                f"<d:resourcetype/><d:getetag>{e}</d:getetag></d:prop></d:propstat></d:response>"
+                for a, (d, e) in server.eintraege.items()
+            )
+            return Antwort(207, {}, '<d:multistatus xmlns:d="DAV:"><d:response>'
+                           f"<d:href>{KAL.removeprefix(SERVER)}</d:href><d:propstat><d:prop>"
+                           "<d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat>"
+                           f"</d:response>{teile}</d:multistatus>")  # fmt: skip
+        if methode == "GET" and adresse in server.eintraege:
+            server.anfragen.append((methode, adresse, benutzer, passwort, kopf or {}))
+            d, e = server.eintraege[adresse]
+            return Antwort(200, {"etag": e}, d)
+        return echt(methode, adresse, benutzer, passwort, daten, kopf)
+
+    caldav._anfrage = antwort
+
+
+def _einfach_ics(uid, beginn):
+    return (
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n"
+        f"UID:{uid}\r\nSUMMARY:Termin {uid}\r\nDTSTART:{beginn:%Y%m%dT%H%M%SZ}\r\n"
+        f"DTEND:{beginn + dt.timedelta(hours=1):%Y%m%dT%H%M%SZ}\r\n"
+        "END:VEVENT\r\nEND:VCALENDAR\r\n"
+    )
+
+
+@pytest.mark.parametrize("multiget", [True, False])
+def test_leere_antwort_holt_alle_eintraege(server, multiget):
+    """Kommt die Abfrage nach Zeitraum leer zurück, holt bintafeln alle Einträge (gesammelt,
+    sonst einzeln) und behält nur die im Zeitraum."""
+    jetzt = timezone.now().replace(microsecond=0)
+    server.anlegen("bald.ics", _einfach_ics("bald", jetzt + dt.timedelta(days=3)))
+    server.anlegen("uralt.ics", _einfach_ics("uralt", jetzt - dt.timedelta(days=4000)))
+    kalender = _caldav_kalender()
+    _gmx_artig(server, multiget)
+    assert abgleich.abrufen(kalender) == 1
+    kalender.refresh_from_db()
+    assert not kalender.abruf_fehler
+    assert [t.uid for t in kalender.termine.all()] == ["bald"]
+    get = [a for a in server.anfragen if a[0] == "GET"]
+    assert len(get) == (0 if multiget else 2)
+
+
+def test_leere_antwort_ohne_eintraege_ist_leerer_kalender(server):
+    kalender = _caldav_kalender()
+    _gmx_artig(server)
+    assert abgleich.abrufen(kalender) == 0
+
+
+def test_leere_antwort_und_nichts_lesbar_ist_fehler(server):
+    """Liefert der Server die Einträge auch einzeln nicht, bleiben die Termine stehen."""
+    jetzt = timezone.now().replace(microsecond=0)
+    server.anlegen("bald.ics", _einfach_ics("bald", jetzt + dt.timedelta(days=3)))
+    kalender = _caldav_kalender()
+    Termin.objects.create(kalender=kalender, uid="alt@test", titel="Alt", beginn=jetzt, ende=jetzt)
+    _gmx_artig(server, multiget=False)
+    echt = caldav._anfrage
+    caldav._anfrage = lambda m, a, *r, **k: (
+        Antwort(200, {}, "<html></html>") if m == "GET" else echt(m, a, *r, **k)
+    )
+    with pytest.raises(CalDavFehler, match="nicht aus"):
+        abgleich.abrufen(kalender)
+    assert kalender.termine.filter(uid="alt@test").exists()

@@ -21,6 +21,7 @@ import urllib.request
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlparse
 from xml.etree import ElementTree as ET
+from xml.sax.saxutils import escape
 
 from django.conf import settings
 
@@ -277,21 +278,17 @@ def _utc(zeit: dt.datetime) -> str:
     return zeit.astimezone(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
-def termine_holen(adresse, benutzer, passwort, von: dt.datetime, bis: dt.datetime):
-    """Alle Einträge mit Terminen im Zeitraum (Serien, die hineinreichen, ganz)."""
-    antwort = _anfrage(
-        "REPORT",
-        adresse,
-        benutzer,
-        passwort,
-        ABFRAGE.format(von=_utc(von), bis=_utc(bis)),
-        {"Depth": "1", "Content-Type": "application/xml; charset=utf-8"},
-    )
-    _pruefe_status(antwort, 207)
-    if not antwort.text.strip():
-        return []  # manche Server (GMX) antworten so, wenn im Zeitraum nichts liegt
+MEHRERE = """<?xml version="1.0" encoding="utf-8"?>
+<c:calendar-multiget xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
+ <d:prop><d:getetag/><c:calendar-data/></d:prop>
+{}
+</c:calendar-multiget>"""
+PORTION = 100  # so viele Einträge holt der Ausweg auf einmal
+
+
+def _eintraege(adresse: str, text: str) -> list[Eintrag]:
     ergebnis = []
-    for teil in _xml(antwort.text).findall(f"{DAV}response"):
+    for teil in _xml(text).findall(f"{DAV}response"):
         daten = teil.findtext(f".//{CAL}calendar-data")
         if not daten:
             continue
@@ -303,6 +300,64 @@ def termine_holen(adresse, benutzer, passwort, von: dt.datetime, bis: dt.datetim
             )
         )
     return ergebnis
+
+
+def termine_holen(adresse, benutzer, passwort, von: dt.datetime, bis: dt.datetime):
+    """Alle Einträge mit Terminen im Zeitraum (Serien, die hineinreichen, ganz). Beantwortet der
+    Server die Abfrage nach dem Zeitraum leer, holt ``_alle_holen()`` alle Einträge."""
+    antwort = _anfrage(
+        "REPORT",
+        adresse,
+        benutzer,
+        passwort,
+        ABFRAGE.format(von=_utc(von), bis=_utc(bis)),
+        {"Depth": "1", "Content-Type": "application/xml; charset=utf-8"},
+    )
+    _pruefe_status(antwort, 207)
+    if not antwort.text.strip():
+        return _alle_holen(adresse, benutzer, passwort)
+    return _eintraege(adresse, antwort.text)
+
+
+def _alle_holen(adresse, benutzer, passwort) -> list[Eintrag]:
+    """Ausweg für Kalender, bei denen der Server (GMX) die Abfrage nach dem Zeitraum ohne Inhalt
+    beantwortet: alle Einträge auflisten, dann in Portionen holen – geht auch das nicht, einzeln.
+    Liefert der Server nichts, obwohl Einträge da sind, ist das ein Fehler: sonst verschwänden
+    die Termine in bintafeln."""
+    liste = _propfind(adresse, benutzer, passwort, "<d:resourcetype/><d:getetag/>", tiefe="1")
+    hrefs = []
+    for teil in liste.findall(f"{DAV}response"):
+        href = teil.findtext(f"{DAV}href", "").strip()
+        if not href or teil.find(f".//{DAV}resourcetype/{DAV}collection") is not None:
+            continue
+        if urljoin(adresse, href).rstrip("/") != adresse.rstrip("/"):
+            hrefs.append(href)
+    ergebnis = []
+    for start in range(0, len(hrefs), PORTION):
+        portion = hrefs[start : start + PORTION]
+        antwort = _anfrage(
+            "REPORT",
+            adresse,
+            benutzer,
+            passwort,
+            MEHRERE.format("\n".join(f" <d:href>{escape(h)}</d:href>" for h in portion)),
+            {"Depth": "1", "Content-Type": "application/xml; charset=utf-8"},
+        )
+        gefunden = []
+        if antwort.status == 207 and antwort.text.strip():
+            gefunden = _eintraege(adresse, antwort.text)
+        if not gefunden:
+            gefunden = [_einzeln(_folgen(adresse, h), benutzer, passwort) for h in portion]
+        ergebnis += gefunden
+    return ergebnis
+
+
+def _einzeln(adresse, benutzer, passwort) -> Eintrag:
+    antwort = _anfrage("GET", adresse, benutzer, passwort)
+    _pruefe_status(antwort, 200)
+    if "BEGIN:VCALENDAR" not in antwort.text:
+        raise CalDavFehler("Der Server liefert die Termine dieses Kalenders nicht aus.")
+    return Eintrag(adresse, antwort.kopf.get("etag", "").strip(), antwort.text)
 
 
 def speichern(adresse_eintrag, benutzer, passwort, daten: str, etag: str = "") -> str:
