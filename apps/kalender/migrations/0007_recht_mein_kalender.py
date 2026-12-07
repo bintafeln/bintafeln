@@ -17,7 +17,8 @@ def geben(apps, schema_editor):
             rolle.save(update_fields=["rechte"])
     gruppe, _ = Group.objects.get_or_create(name=BEISITZER)
     Rolle.objects.get_or_create(gruppe=gruppe, defaults={
-        "rechte": [RECHT], "reihenfolge": 55,
+        "rechte": [RECHT], "reihenfolge": 55, "zwei_faktor_pflicht": False,
+        "braucht_belehrung": False,
         "beschreibung": "Beisitzer im Vorstand: sieht die freigegebenen Termine des Vereins, "
         "ohne die Rechte des Vorstands.",
     })  # fmt: skip

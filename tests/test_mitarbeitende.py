@@ -49,7 +49,7 @@ def neu(client, **daten):
 def test_neue_rollen_fahrer_und_beifahrer():
     assert {"Fahrer", "Beifahrer"} <= set(Group.objects.values_list("name", flat=True))
     namen = [r.name for r in rollen.alle_rollen()]
-    assert namen[-3:] == [rollen.FAHRER, rollen.BEIFAHRER, rollen.PERSONAL]
+    assert namen[-4:] == [rollen.FAHRER, rollen.BEIFAHRER, rollen.BEISITZER, rollen.PERSONAL]
 
 
 ROLLEN_SAMMEL = reverse("konten:mitarbeitende_rollen_sammel")
