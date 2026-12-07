@@ -1,0 +1,45 @@
+{% comment %}Kleiner Schmuck in der Ecke (ADR 0260): Gesteck mit Kerze im Advent, Osterei zu Ostern.
+Ein Klick zeigt den Gruß, danach verschwindet alles langsam. Reines CSS: das Kästchen merkt den Klick.{% endcomment %}
+<div class="schmuck schmuck-{{ schmuck }}">
+  <input type="checkbox" id="schmuck-schalter" class="schmuck-schalter">
+  <label for="schmuck-schalter" class="schmuck-figur" title="{{ schmuck_bild }}">
+    <span class="unsichtbar">{{ schmuck_bild }} – anklicken für einen Gruß</span>
+    {% if schmuck == "advent" %}
+    <svg viewBox="0 0 80 72" width="72" height="65" aria-hidden="true" focusable="false">
+      <ellipse cx="40" cy="62" rx="34" ry="8" fill="#7a4a24"/>
+      <path fill="#2d6a4f" d="M6 58c8-10 18-12 26-8-8 1-16 5-26 8zm68 0c-8-10-18-12-26-8 8 1 16 5 26 8z"/>
+      <path fill="#40916c" d="M10 54c10-6 20-6 28-2-10 0-19 2-28 2zm60 0c-10-6-20-6-28-2 10 0 19 2 28 2z"/>
+      <path fill="#2d6a4f" d="M4 50c9-2 18 0 26 4-10 1-19-1-26-4zm72 0c-9-2-18 0-26 4 10 1 19-1 26-4z"/>
+      <path fill="#52b788" d="M16 46c6 1 11 4 15 8-6-1-11-4-15-8zm48 0c-6 1-11 4-15 8 6-1 11-4 15-8z"/>
+      <path fill="#1b4332" d="M14 60c12-4 40-4 52 0-14 3-38 3-52 0z"/>
+      <path fill="#8a5a2b" d="M22 50l4 6M58 50l-4 6" stroke="#8a5a2b" stroke-width="2"/>
+      <circle cx="10" cy="57" r="3" fill="#d62828"/><circle cx="70" cy="57" r="3" fill="#d62828"/>
+      <circle cx="24" cy="48" r="2.5" fill="#f4c430"/><circle cx="56" cy="48" r="2.5" fill="#f4c430"/>
+      <circle cx="18" cy="55" r="3.5" fill="#d62828"/><circle cx="62" cy="55" r="3.5" fill="#d62828"/>
+      <circle cx="28" cy="60" r="2.5" fill="#f4c430"/><circle cx="52" cy="60" r="2.5" fill="#f4c430"/>
+      <rect x="33" y="24" width="14" height="32" rx="2" fill="#c1121f"/>
+      <rect x="35" y="26" width="3" height="28" rx="1.5" fill="#e5383b"/>
+      <path d="M40 24v-4" stroke="#333" stroke-width="1.5"/>
+      <g class="schmuck-flamme">
+        <ellipse cx="40" cy="13" rx="9" ry="11" fill="#ffd166" opacity=".25"/>
+        <path fill="#ffb703" d="M40 3c5 6 6 10 6 13a6 6 0 0 1-12 0c0-3 1-7 6-13z"/>
+        <path fill="#fff3b0" d="M40 10c2 3 3 5 3 7a3 3 0 0 1-6 0c0-2 1-4 3-7z"/>
+      </g>
+    </svg>
+    {% else %}
+    <svg viewBox="0 0 80 72" width="72" height="65" aria-hidden="true" focusable="false">
+      <ellipse cx="40" cy="64" rx="30" ry="6" fill="#6a994e"/>
+      <path fill="#a7c957" d="M12 64l4-10 3 10 4-12 3 12 4-9 3 9 4-11 3 11 4-10 3 10 4-12 3 12 4-9 3 9z"/>
+      <g class="schmuck-ei">
+        <ellipse cx="40" cy="38" rx="18" ry="24" fill="#f7d354"/>
+        <path d="M23 30q17 8 34 0" stroke="#e63946" stroke-width="4" fill="none"/>
+        <path d="M22 42q18 8 36 0" stroke="#2a9d8f" stroke-width="4" fill="none"/>
+        <circle cx="32" cy="22" r="2.5" fill="#9b5de5"/><circle cx="46" cy="20" r="2.5" fill="#9b5de5"/>
+        <circle cx="34" cy="52" r="2.5" fill="#f15bb5"/><circle cx="47" cy="53" r="2.5" fill="#f15bb5"/>
+        <ellipse cx="33" cy="26" rx="4" ry="7" fill="#fff" opacity=".35" transform="rotate(20 33 26)"/>
+      </g>
+    </svg>
+    {% endif %}
+  </label>
+  <p class="schmuck-gruss" role="status">{{ schmuck_gruss }}</p>
+</div>

@@ -18,6 +18,12 @@ ANLAESSE = {
     "nikolaus": "Nikolaus: der Nikolaus im Schlitten",
     "weihnachten": "Weihnachten: der Nikolaus im Schlitten",
 }
+# Kleiner Schmuck in der Ecke angemeldeter Seiten (ADR 0260): Name → (Bild, Gruß beim Klick)
+SCHMUCK = {
+    "advent": ("Weihnachtsgesteck mit Kerze", "Schöne Weihnachtszeit"),
+    "ostern": ("Osterei", "Schöne Ostertage"),
+}
+SCHMUCK_ANTEIL = 0.25  # etwa auf jeder vierten Seite, damit er überrascht und nicht stört
 FARBEN = ["#e63946", "#f4a261", "#2a9d8f", "#457b9d", "#e9c46a", "#9b5de5", "#f15bb5", "#00bbf9"]
 
 
@@ -25,16 +31,56 @@ def anlass(tag: dt.date) -> str | None:
     """Kennung des Anlasses an ``tag`` oder None."""
     if tag.month == 10 and 24 <= tag.day <= 31:
         return "halloween"
-    if tag.month == 12 and tag.day in (5, 6):
-        return "nikolaus"
+    if tag.month == 12 and 5 <= tag.day <= 7:
+        return "nikolaus"  # Vorabend, der Tag selbst und der Tag danach
     if tag.month == 12 and 20 <= tag.day <= 26:
-        return "weihnachten"
+        return "weihnachten"  # ab vier Tagen vor Heiligabend bis zum zweiten Feiertag
     ostern = ostersonntag(tag.year)
     if ostern - dt.timedelta(days=7) <= tag <= ostern + dt.timedelta(days=1):
         return "ostern"  # Palmsonntag bis Ostermontag
     if ostern - dt.timedelta(days=52) <= tag <= ostern - dt.timedelta(days=47):
         return "karneval"  # Weiberfastnacht bis Veilchendienstag
     return None
+
+
+def erster_advent(jahr: int) -> dt.date:
+    """Erster Adventssonntag: drei Wochen vor dem vierten (letzter Sonntag bis Heiligabend)."""
+    heiligabend = dt.date(jahr, 12, 24)
+    vierter = heiligabend - dt.timedelta(days=(heiligabend.weekday() + 1) % 7)
+    return vierter - dt.timedelta(days=21)
+
+
+def schmuck(tag: dt.date) -> str | None:
+    """Kennung des Schmucks an ``tag``: Adventszeit bis Heiligabend, Ostern ± eine Woche."""
+    if erster_advent(tag.year) <= tag <= dt.date(tag.year, 12, 24):
+        return "advent"
+    ostern = ostersonntag(tag.year)
+    if ostern - dt.timedelta(days=7) <= tag <= ostern + dt.timedelta(days=7):
+        return "ostern"
+    return None
+
+
+def fuer_seite(request, zufall: random.Random | None = None) -> dict:
+    """Kontext für angemeldete Seiten: {"schmuck": name, "schmuck_gruss": …} oder leer.
+    Erscheint nur auf einem Teil der Seiten; ``?schmuck=advent`` zeigt ihn zur Vorschau."""
+    from django.utils import timezone
+
+    from apps.konten.models import AnmeldeEinstellungen
+
+    vorschau = request.GET.get("schmuck", "")
+    if vorschau in SCHMUCK:
+        name = vorschau
+    else:
+        name = schmuck(timezone.localdate())
+        z = zufall or random.Random()  # noqa: S311 – Dekoration, kein Geheimnis
+        if name and (
+            z.random() >= SCHMUCK_ANTEIL or not AnmeldeEinstellungen.laden().ueberraschungen
+        ):
+            name = None
+    if not name:
+        return {}
+    bild, gruss = SCHMUCK[name]
+    return {"schmuck": name, "schmuck_bild": bild, "schmuck_gruss": gruss}
 
 
 def szene(name: str, zufall: random.Random | None = None) -> dict:

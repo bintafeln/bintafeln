@@ -448,7 +448,8 @@ class AnmeldeEinstellungen(models.Model):
         "Kleine Überraschungen an Festtagen", default=True,
         help_text="Auf der Anmeldeseite fliegen zu Halloween Fledermäuse, zu Karneval "
         "Luftschlangen, zu Ostern hoppelt der Osterhase und zu Nikolaus und Weihnachten kommt der "
-        "Nikolaus vorbei – einmal je Aufruf (ADR 0079).",
+        "Nikolaus vorbei – einmal je Aufruf (ADR 0079). Im Advent steht auf manchen Seiten ein "
+        "kleines Gesteck in der Ecke, zu Ostern ein Osterei (ADR 0260).",
     )  # fmt: skip
     fehlversuche = models.PositiveSmallIntegerField(
         "Sperre nach so vielen falschen Passwörtern", default=5,

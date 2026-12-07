@@ -1,11 +1,12 @@
-"""Überraschungen auf der Anmeldeseite an Festtagen (ADR 0079)."""
+"""Überraschungen an Festtagen (ADR 0079, 0260)."""
 
 import datetime as dt
+import random
 
 import pytest
 from django.urls import reverse
 
-from apps.core.anlaesse import anlass, szene
+from apps.core.anlaesse import anlass, erster_advent, fuer_seite, schmuck, szene
 from apps.konten.models import AnmeldeEinstellungen
 
 ANMELDEN = reverse("konten:anmelden")
@@ -20,7 +21,9 @@ ANMELDEN = reverse("konten:anmelden")
         (dt.date(2026, 11, 1), None),
         (dt.date(2026, 12, 5), "nikolaus"),
         (dt.date(2026, 12, 6), "nikolaus"),
-        (dt.date(2026, 12, 7), None),
+        (dt.date(2026, 12, 7), "nikolaus"),
+        (dt.date(2026, 12, 8), None),
+        (dt.date(2026, 12, 19), None),
         (dt.date(2026, 12, 20), "weihnachten"),
         (dt.date(2026, 12, 26), "weihnachten"),
         (dt.date(2026, 12, 27), None),
@@ -74,3 +77,72 @@ def test_abschaltbar_und_vorschau(client, admin, heute):
     # Vorschau zum Ausprobieren, unabhängig von Tag und Einstellung; Unbekanntes wird ignoriert
     assert "anlass-ostern" in client.get(ANMELDEN + "?anlass=ostern").content.decode()
     assert "anlass-" not in client.get(ANMELDEN + "?anlass=<script>").content.decode()
+
+
+@pytest.mark.parametrize(
+    ("jahr", "erwartet"),
+    [(2026, dt.date(2026, 11, 29)), (2023, dt.date(2023, 12, 3)), (2028, dt.date(2028, 12, 3)),
+     (2027, dt.date(2027, 11, 28))],
+)  # fmt: skip
+def test_erster_advent(jahr, erwartet):
+    assert erster_advent(jahr) == erwartet
+
+
+@pytest.mark.parametrize(
+    ("tag", "erwartet"),
+    [
+        (dt.date(2026, 11, 28), None),
+        (dt.date(2026, 11, 29), "advent"),
+        (dt.date(2026, 12, 24), "advent"),
+        (dt.date(2026, 12, 25), None),
+        # Ostern 2027 ist am 28. März: eine Woche davor bis eine Woche danach
+        (dt.date(2027, 3, 20), None),
+        (dt.date(2027, 3, 21), "ostern"),
+        (dt.date(2027, 4, 4), "ostern"),
+        (dt.date(2027, 4, 5), None),
+    ],
+)
+def test_schmuck_je_tag(tag, erwartet):
+    assert schmuck(tag) == erwartet
+
+
+class _Wurf(random.Random):
+    def __init__(self, wert):
+        super().__init__()
+        self.wert = wert
+
+    def random(self):
+        return self.wert
+
+
+def test_schmuck_nur_auf_manchen_seiten(rf, db, heute, monkeypatch):
+    monkeypatch.setattr("apps.core.anlaesse.SCHMUCK_ANTEIL", 0.25)
+    heute(dt.date(2026, 12, 7))
+    anfrage = rf.get("/")
+    assert fuer_seite(anfrage, _Wurf(0.1)) == {
+        "schmuck": "advent",
+        "schmuck_bild": "Weihnachtsgesteck mit Kerze",
+        "schmuck_gruss": "Schöne Weihnachtszeit",
+    }
+    assert fuer_seite(anfrage, _Wurf(0.9)) == {}
+    # abschaltbar wie die Überraschungen auf der Anmeldeseite
+    e = AnmeldeEinstellungen.laden()
+    e.ueberraschungen = False
+    e.save()
+    assert fuer_seite(anfrage, _Wurf(0.1)) == {}
+    # außerhalb der Zeit nie, zur Vorschau immer
+    heute(dt.date(2026, 7, 1))
+    assert fuer_seite(anfrage, _Wurf(0.0)) == {}
+    assert fuer_seite(rf.get("/?schmuck=ostern"))["schmuck_gruss"] == "Schöne Ostertage"
+    assert fuer_seite(rf.get("/?schmuck=<script>"), _Wurf(0.0)) == {}
+
+
+def test_schmuck_auf_der_seite(client, admin, anmelden, heute):
+    anmelden(client, admin)
+    heute(dt.date(2026, 7, 1))
+    inhalt = client.get("/?schmuck=advent").content.decode()
+    assert 'class="schmuck schmuck-advent"' in inhalt and "Schöne Weihnachtszeit" in inhalt
+    assert 'class="schmuck ' not in client.get("/").content.decode()
+    # nicht auf der Anmeldeseite (dort gibt es die großen Überraschungen)
+    client.logout()
+    assert 'class="schmuck ' not in client.get(ANMELDEN + "?schmuck=advent").content.decode()
