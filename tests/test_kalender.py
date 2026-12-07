@@ -759,8 +759,8 @@ def test_dtd_im_vorspann_wird_nicht_gelesen():
 
 def test_konto_adresse_statt_kalender_wird_erkannt_und_entfernbar(admin_client, modul_an, server):
     """Aus der ersten Einrichtung: als Kalender steht die Adresse des Kontos (wie fürs iPad).
-    GMX schickt darauf eine leere Antwort; „Kalender neu suchen“ schaltet ihn ab, dann lässt er
-    sich entfernen."""
+    GMX schickt darauf eine leere Antwort – wie bei einem Kalender ohne Termine im Zeitraum, also
+    kein Fehler; „Kalender neu suchen“ schaltet ihn ab, dann lässt er sich entfernen."""
     z = _zugang()
     alt = Kalender.objects.create(zugang=z, caldav_adresse=f"{SERVER}/personen/erika/",
                                   name="Bernd", schreiben=True)  # fmt: skip
@@ -774,8 +774,9 @@ def test_konto_adresse_statt_kalender_wird_erkannt_und_entfernbar(admin_client, 
         return leer(methode, adresse, *a, **k)
 
     caldav._anfrage = antwort
-    with pytest.raises(CalDavFehler, match="vermutlich kein Kalender"):
-        abgleich.abrufen(alt)
+    abgleich.abrufen(alt)
+    alt.refresh_from_db()
+    assert not alt.abruf_fehler
     url = reverse("kalender:kalender_loeschen", args=[alt.pk])
     assert admin_client.post(url).status_code == 404  # noch nicht als verschwunden erkannt
     admin_client.post(reverse("kalender:zugang_suchen", args=[z.pk]))

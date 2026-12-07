@@ -289,9 +289,7 @@ def termine_holen(adresse, benutzer, passwort, von: dt.datetime, bis: dt.datetim
     )
     _pruefe_status(antwort, 207)
     if not antwort.text.strip():
-        raise CalDavFehler("Der Server schickt keine Termine – unter dieser Adresse liegt "
-                           "vermutlich kein Kalender. „Kalender neu suchen“ am Zugang prüft "
-                           "das.")  # fmt: skip
+        return []  # manche Server (GMX) antworten so, wenn im Zeitraum nichts liegt
     ergebnis = []
     for teil in _xml(antwort.text).findall(f"{DAV}response"):
         daten = teil.findtext(f".//{CAL}calendar-data")
