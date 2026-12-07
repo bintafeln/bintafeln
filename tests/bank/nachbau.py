@@ -136,6 +136,19 @@ def main() -> int:
     elif befehl == "sepadebitnotes":
         if not pin_pruefen():
             return 3
+        if (ordner / "vorlauf_zu_kurz").exists():
+            # AqBanking verwirft den Auftrag vor dem Senden: keine Verbindung, keine Freigabe,
+            # leere Ergebnisdatei – und das Programm endet trotzdem ohne Fehler
+            print(
+                "2026/12/07 20-59-01:aqbanking-cli(42):banking_transaction.c:  355: Minimum "
+                "setup time violated (given 0 but required min=1 for sequence type=following)"
+            )
+            print(
+                "Minimum setup time violated. Dated transactions need to be at least 1 days "
+                "away but 0 days are requested"
+            )
+            Path(wert("-c")).write_text("lastschrift")
+            return 0
         if not frage("Decoupled Mode: Waiting for Approval", "Your approval is required."):
             print("Aborted by user.")
             return 5

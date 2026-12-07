@@ -543,3 +543,24 @@ def test_lastschrift_vom_programm_nicht_geschickt(dienst):
     (dienst.DATEN / KENNUNG / "nicht_moeglich").touch()
     stand = _einreichen_bis(dienst, "fehler")
     assert "ging nicht an die Bank" in stand["fehler"] and "not supported" in stand["fehler"]
+
+
+def test_lastschrift_vor_dem_senden_verworfen_ist_ein_fehler(dienst):
+    """Verwirft AqBanking den Auftrag vor dem Senden (Fälligkeit zu nah), fragt es nicht nach der
+    Freigabe und endet ohne Fehler. Die Bank hat nichts bekommen: also Fehler, nicht
+    „eingereicht“ – der Lauf lässt sich danach neu anlegen."""
+    _eingerichtet(dienst)
+    (dienst.DATEN / KENNUNG / "vorlauf_zu_kurz").touch()
+    _lastschriften(dienst)
+    stand = _warten(dienst, "fehler")
+    assert "ging nicht an die Bank" in stand["fehler"]
+    assert "mindestens 1 Tage Vorlauf" in stand["fehler"]
+
+
+def test_nicht_gesendet_gruende(dienst):
+    bank = dienst
+    assert "zu weit" in bank._nicht_gesendet("Maximum setup time violated. at most 90 days")
+    assert "nicht möglich" in bank._nicht_gesendet("Job SepaDebitNote not supported, in line 0")
+    assert "Vorgaben der Bank" in bank._nicht_gesendet("Job SepaDebitNote violates limits")
+    assert bank._nicht_gesendet("") == "ohne Begründung"
+    assert bank._nicht_gesendet("eins\nzwei\ndrei\nvier") == "zwei drei vier"
