@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titel %}Sammellastschrift aufteilen{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
@@ -44,24 +45,28 @@
       <label><input type="checkbox" name="rhythmus" value="{{ r }}"{% if r in rhythmen_gewaehlt %} checked{% endif %}> {{ name }}</label>
       <input type="hidden" name="rhythmus_vorher" value="{% if r in rhythmen_gewaehlt %}{{ r }}{% endif %}">
       {% endfor %}
+      <p id="sammel-summe" data-gesamt="{{ u.betrag|stringformat:'.2f' }}"><strong>Angehakt: <span data-anzahl>{{ gewaehlt|length }}</span> Abos, zusammen <span data-summe>{{ summe|floatformat:2 }}</span> €.</strong>
+        {% if differenz == 0 %}<span data-differenz class="marke-ok">stimmt genau</span>
+        {% else %}<span data-differenz class="marke-warnung">{{ differenz|floatformat:2 }} € Unterschied zum Eingang</span>{% endif %}</p>
     </fieldset>
+    <div class="filter" data-nicht-sofort><label for="sammel-suche">Spender suchen</label>
+      <input type="search" id="sammel-suche" class="suche" data-sammel-suche placeholder="Name, Rhythmus oder Betrag" autocomplete="off"></div>
     <div class="tabelle-rahmen" data-nicht-sofort>
     <table class="tabelle" id="sammel-abos" data-sortierbar>
       <thead><tr><th aria-sort="none"><button type="button" class="sortieren" data-sort="zahl">Enthalten</button></th>
-        <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Spender</button></th>
+        <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Nachname</button></th>
+        <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Vorname</button></th>
         <th aria-sort="none"><button type="button" class="sortieren" data-sort="zahl">Spenden-Abo</button></th>
         <th aria-sort="none" class="zahl"><button type="button" class="sortieren" data-sort="zahl">Betrag</button></th></tr></thead>
       <tbody>{% for b in abos %}
         <tr><td data-titel="Enthalten"><input type="checkbox" name="abo" value="{{ b.pk }}" aria-label="{{ b.adresse.name }} ist enthalten"{% if b.pk in gewaehlt %} checked{% endif %}></td>
-          <td data-titel="Spender"><a href="{% url 'adressen:adresse' b.adresse_id %}">{{ b.adresse.name }}</a></td>
+          {% with a=b.adresse %}<td data-titel="Nachname"><a href="{% url 'adressen:adresse' a.pk %}">{% if a.art == "person" and a.nachname %}{{ a.nachname }}{% else %}{{ a.name }}{% endif %}</a></td>
+          <td data-titel="Vorname">{% if a.art == "person" and a.nachname %}{{ a.vorname }}{% endif %}</td>{% endwith %}
           <td data-titel="Spenden-Abo" data-wert="{{ b.rhythmus_folge }}">{{ b.abo_anzeige }}</td>
-          <td data-titel="Betrag" class="zahl" data-wert="{{ b.betrag|stringformat:'.2f' }}">{{ b.betrag|floatformat:2 }} €</td></tr>
+          <td data-titel="Betrag" class="zahl" data-betrag data-wert="{{ b.betrag|stringformat:'.2f' }}">{{ b.betrag|floatformat:2 }} €</td></tr>
       {% endfor %}</tbody>
     </table>
     </div>
-    <p id="sammel-summe"><strong>Angehakt: {{ gewaehlt|length }} Abos, zusammen {{ summe|floatformat:2 }} €.</strong>
-      {% if differenz == 0 %}<span class="marke-ok">stimmt genau</span>
-      {% else %}<span class="marke-warnung">{{ differenz|floatformat:2 }} € Unterschied zum Eingang</span>{% endif %}</p>
     <div class="aktionsleiste">
       <button type="submit" name="aktion" value="pruefen" class="knopf knopf-zweitrangig" data-ziel="sammel-summe">Summe neu berechnen</button>
       <button type="submit" name="aktion" value="aufteilen" class="knopf">Auf diese Spender aufteilen</button>
@@ -73,4 +78,5 @@
   {% endif %}
   {% endif %}
 </section>
+<script src="{% static 'js/sammel_liste.js' %}" defer></script>
 {% endblock %}
