@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load liste %}
+{% block titel %}Zuletzt „Keine Spende“{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}">← Kontoumsätze</a></p>
+  <h1>Zuletzt als „Keine Spende“ markiert</h1>
+  <p class="hinweis">Die Eingänge, die zuletzt von Hand auf „Keine Spende“ gesetzt wurden, die neuesten zuerst. War das ein
+    Irrtum, holt „Wieder offen“ den Eingang zurück zu den offenen Kontoumsätzen; dort lässt er sich als Spende übernehmen.
+    Eingänge mit Kategorie ändern Sie über „ändern“ in der Liste der Kontoumsätze.</p>
+  <form method="get" class="filter">
+    <label for="anzahl">Anzeigen</label>
+    <select name="anzahl" id="anzahl" onchange="this.form.submit()">
+      {% for n in anzahlen %}<option value="{{ n }}"{% if n == anzahl %} selected{% endif %}>die letzten {{ n }}</option>{% endfor %}
+    </select>
+    <noscript><button type="submit" class="knopf knopf-zweitrangig">Zeigen</button></noscript>
+    {% filter_zuruecksetzen %}
+  </form>
+  {% if umsaetze %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle" id="bank-keine-spende">
+    <thead><tr><th>Markiert</th><th>Datum</th><th>Auftraggeber laut Bank</th><th>Verwendungszweck</th><th class="zahl">Betrag</th><th>Konto</th><th></th></tr></thead>
+    <tbody>{% for u in umsaetze %}
+      <tr>
+        <td data-titel="Markiert" class="ohne-umbruch">{{ u.bearbeitet_am|date:"d.m.Y, H:i" }}{% if u.bearbeitet_von %}<br><span class="leise">{{ u.bearbeitet_von }}</span>{% endif %}</td>
+        <td data-titel="Datum" class="ohne-umbruch">{{ u.datum|date:"d.m.Y" }}</td>
+        <td data-titel="Auftraggeber laut Bank">{{ u.name|default:"–" }}</td>
+        <td data-titel="Verwendungszweck">{{ u.zweck }}</td>
+        <td data-titel="Betrag" class="zahl ohne-umbruch">{{ u.betrag|floatformat:2 }} €</td>
+        <td data-titel="Konto">{{ u.konto_name }}</td>
+        <td><form method="post" action="{% url 'bank:umsatz' u.pk %}">{% csrf_token %}
+          <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
+          <button type="submit" name="stand" value="offen" class="knopf knopf-klein">Wieder offen</button></form></td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% else %}
+  <p>Zurzeit ist kein Eingang von Hand als „Keine Spende“ markiert.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -9,6 +9,7 @@ def menue(eintrag):
         # Hauptbereich „Finanzen“ (ADR 0208): Konten und Buchungen neben den Spenden
         ("Finanzen/Konten", [
             ("bank.umsaetze", eintrag("Kontoumsätze", "bank:umsaetze")),
+            ("bank.umsaetze", eintrag("Zuletzt „Keine Spende“", "bank:keine_spende")),
             ("personal.sehen", eintrag("Personalkosten", "bank:personalkosten")),
             ("bank.lastschriften", eintrag("Lastschriften", "bank:lastschriften")),
             ("bank.datev", eintrag("DATEV-Export", "bank:datev")),

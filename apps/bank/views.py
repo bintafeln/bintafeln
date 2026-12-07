@@ -1124,6 +1124,23 @@ def umsatz_aendern(request, pk):
     })  # fmt: skip
 
 
+@never_cache
+@mit_umsaetzen
+def keine_spende(request):
+    """Die zuletzt als „keine Spende“ markierten Eingänge – ein Irrtum lässt sich hier je Zeile
+    zurücknehmen (zurück zu „offen“)."""
+    try:
+        anzahl = int(request.GET.get("anzahl", ""))
+    except ValueError:
+        anzahl = 0
+    if anzahl not in ablauf.KEINE_SPENDE_ANZAHLEN:
+        anzahl = ablauf.KEINE_SPENDE_ANZAHLEN[0]
+    return render(request, "bank/keine_spende.html", {
+        "umsaetze": ablauf.zuletzt_keine_spende(anzahl), "anzahl": anzahl,
+        "anzahlen": ablauf.KEINE_SPENDE_ANZAHLEN,
+    })  # fmt: skip
+
+
 @require_POST
 @mit_umsaetzen
 def umsatz(request, pk):

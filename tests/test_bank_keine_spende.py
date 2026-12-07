@@ -1,105 +1,61 @@
-"""Kontoumsätze: Ein Eingang, der als „keine Spende“ eingeordnet ist, hat in der Liste keine
-Knöpfe mehr. Zurück zu „offen“ geht nur noch über die Ändern-Seite."""
+"""Zuletzt als „Keine Spende“ markierte Eingänge sehen und zurücknehmen. Alles erfunden."""
 
 import datetime as dt
-from decimal import Decimal as D
+from decimal import Decimal
 
 import pytest
 from django.urls import reverse
 
-from apps.bank.models import Bankkonto, Kategorie, Umsatz
-from apps.core.models import TafelEinstellungen
-from apps.konten import rollen
+from apps.bank import ablauf
+from apps.bank.models import Kategorie, Umsatz
+from tests import test_bank as tb
 
 pytestmark = pytest.mark.django_db
-LISTE = reverse("bank:umsaetze")
-TAG = dt.date(2026, 11, 20)
+kasse, modul_an = tb.kasse, tb.modul_an
+LISTE = reverse("bank:keine_spende")
 
 
-@pytest.fixture(autouse=True)
-def modul_an(admin_user):
-    t = TafelEinstellungen.laden()
-    t.module = ["bank"]
-    t.save()
+def _eingang(nr, name="Erika Beispiel", **felder):
+    return Umsatz.objects.create(schluessel=f"k{nr}", datum=dt.date(2026, 12, 1), name=name,
+                                 betrag=Decimal(25), zweck=f"Zweck {nr}", **felder)  # fmt: skip
 
 
-@pytest.fixture
-def eingang():
-    return Umsatz.objects.create(schluessel="e1", datum=TAG, betrag=D("40.00"),
-                                 name="Erika Beispiel", zweck="Erstattung Porto",
-                                 konto_name="Girokonto")  # fmt: skip
+def test_zuletzt_markierte_und_zuruecknehmen(kasse):
+    erster, zweiter, offen = _eingang(1), _eingang(2, "Max Probe"), _eingang(3, "Clara Muster")
+    kasse.post(reverse("bank:umsatz", args=[erster.pk]), {"stand": "uebergangen"})
+    kasse.post(reverse("bank:umsatz", args=[zweiter.pk]), {"stand": "uebergangen"})
+    seite = kasse.get(LISTE).content.decode()
+    assert "Max Probe" in seite and "Erika Beispiel" in seite and "Clara Muster" not in seite
+    assert seite.index("Max Probe") < seite.index("Erika Beispiel")  # neueste zuerst
+
+    antwort = kasse.post(reverse("bank:umsatz", args=[zweiter.pk]),
+                         {"stand": "offen", "zurueck": LISTE})  # fmt: skip
+    assert antwort.url == LISTE
+    zweiter.refresh_from_db()
+    assert zweiter.stand == Umsatz.Stand.OFFEN
+    assert "Max Probe" not in kasse.get(LISTE).content.decode()
+    offen.refresh_from_db()
+    assert offen.stand == Umsatz.Stand.OFFEN
 
 
-def _zeile(html, zweck="Erstattung Porto"):
-    start = html.index(zweck)
-    return html[start : html.index("</tr>", start)]
+def test_nur_was_sich_wieder_oeffnen_laesst(kasse):
+    jetzt = dt.datetime(2026, 12, 1, 9, tzinfo=dt.UTC)
+    kat = Kategorie.objects.create(name="Erstattung")
+    markiert = dict(stand=Umsatz.Stand.UEBERGANGEN, bearbeitet_am=jetzt)
+    _eingang(1, "Mit Kategorie", kategorie=kat, **markiert)
+    _eingang(2, "Kasse", von_hand=True, **markiert)
+    _eingang(3, "Umbuchung", umbuchung=True, **markiert)
+    _eingang(4, "Ohne Hand", stand=Umsatz.Stand.UEBERGANGEN)
+    Umsatz.objects.create(schluessel="aus", datum=dt.date(2026, 12, 1), betrag=-5, name="Ausgang",
+                          **markiert)  # fmt: skip
+    _eingang(5, "Erika Beispiel", **markiert)
+    assert [u.name for u in ablauf.zuletzt_keine_spende()] == ["Erika Beispiel"]
 
 
-def test_offen_zeigt_beide_knoepfe(admin_client, eingang):
-    zeile = _zeile(admin_client.get(LISTE, {"stand": "alle"}).content.decode())
-    assert reverse("bank:spende", args=[eingang.pk]) in zeile and ">Keine Spende</button>" in zeile
-    assert reverse("bank:umsatz_aendern", args=[eingang.pk]) in zeile  # „ändern“ hat jede Zeile
-
-
-def test_keine_spende_ohne_knoepfe_nur_aendern(admin_client, eingang):
-    admin_client.post(reverse("bank:umsatz", args=[eingang.pk]), {"stand": "uebergangen"})
-    zeile = _zeile(admin_client.get(LISTE, {"stand": "alle"}).content.decode())
-    assert reverse("bank:spende", args=[eingang.pk]) not in zeile  # kein „Als Spende“
-    assert "Zurück zu" not in zeile and ">Keine Spende</button>" not in zeile
-    assert reverse("bank:umsatz_aendern", args=[eingang.pk]) in zeile and ">ändern</a>" in zeile
-    assert "löschen</button>" not in zeile  # gelöscht wird nur auf der Seite des Umsatzes
-
-
-def test_zurueck_zu_offen_ueber_die_aendern_seite(admin_client, eingang):
-    admin_client.post(reverse("bank:umsatz", args=[eingang.pk]), {"stand": "uebergangen"})
-    seite = reverse("bank:umsatz_aendern", args=[eingang.pk])
-    gefiltert = LISTE + "?stand=uebergangen"
-    html = admin_client.get(seite, {"zurueck": gefiltert}).content.decode()
-    assert "Erstattung Porto" in html and "Doch eine Spende: zurück zu „offen“" in html
-    assert 'name="zurueck" value="/bank/?stand=uebergangen"' in html
-    antwort = admin_client.post(reverse("bank:umsatz", args=[eingang.pk]),
-                                {"stand": "offen", "zurueck": gefiltert})  # fmt: skip
-    assert antwort.status_code == 302 and antwort["Location"] == gefiltert
-    eingang.refresh_from_db()
-    assert eingang.stand == "offen"
-    # wieder offen: die Knöpfe sind zurück, auf der Ändern-Seite gibt es nichts mehr zu tun
-    zeile = _zeile(admin_client.get(LISTE, {"stand": "alle"}).content.decode())
-    assert reverse("bank:spende", args=[eingang.pk]) in zeile
-    assert "Doch eine Spende" not in admin_client.get(seite).content.decode()
-    # eine fremde Rücksprungadresse wird nicht übernommen
-    html = admin_client.get(seite, {"zurueck": "https://boese.example/"}).content.decode()
-    assert "boese.example" not in html
-
-
-def test_mit_kategorie_und_ausgang_kein_zurueck_zu_offen(admin_client, eingang):
-    kat = Kategorie.objects.get_or_create(name="Erstattungen")[0]
-    Umsatz.objects.filter(pk=eingang.pk).update(stand="uebergangen", kategorie=kat)
-    ausgang = Umsatz.objects.create(schluessel="a1", datum=TAG, betrag=D("-12.00"),
-                                    zweck="Abschlag Strom", stand="uebergangen")  # fmt: skip
-    html = admin_client.get(LISTE, {"stand": "alle"}).content.decode()
-    # „ändern“ gibt es bei jedem Umsatz (dort die Kategorie) – „Doch eine Spende“ aber nicht
-    for u in (eingang, ausgang):
-        assert reverse("bank:umsatz_aendern", args=[u.pk]) in html
-        seite = admin_client.get(reverse("bank:umsatz_aendern", args=[u.pk])).content.decode()
-        assert "Doch eine Spende" not in seite and "Kategorie speichern" in seite
-
-
-def test_von_hand_gebuchtes_auf_der_buchungsseite(admin_client):
-    kasse = Bankkonto.objects.create(bezeichnung="Barkasse")
-    buchung = Umsatz.objects.create(schluessel="h1", konto=kasse, datum=TAG, betrag=D("15.00"),
-                                    zweck="Pfand zurück", von_hand=True,
-                                    stand="uebergangen")  # fmt: skip
-    zeile = _zeile(admin_client.get(LISTE, {"stand": "alle"}).content.decode(), "Pfand zurück")
-    assert reverse("bank:kasse_buchung_aendern", args=[buchung.pk]) in zeile
-    assert reverse("bank:spende", args=[buchung.pk]) not in zeile and "Zurück zu" not in zeile
-    html = admin_client.get(reverse("bank:kasse_buchung_aendern", args=[buchung.pk]))
-    assert "Doch eine Spende: zurück zu „offen“" in html.content.decode()
-
-
-def test_rechte(client, benutzer_mit_rolle, anmelden, recht_geben, eingang):
-    anmelden(client, benutzer_mit_rolle("abends", rollen.AUSGABESTELLE))
-    seite = reverse("bank:umsatz_aendern", args=[eingang.pk])
-    assert client.get(seite).status_code == 403
-    assert client.get(reverse("bank:umsatz_aendern", args=[99999])).status_code == 403
-    recht_geben(rollen.AUSGABESTELLE, "bank.umsaetze")
-    assert client.get(seite).status_code == 200
+def test_anzahl_waehlbar(kasse):
+    for nr in range(25):
+        _eingang(nr, stand=Umsatz.Stand.UEBERGANGEN,
+                 bearbeitet_am=dt.datetime(2026, 12, 1, 9, nr, tzinfo=dt.UTC))  # fmt: skip
+    assert kasse.get(LISTE).content.decode().count("Wieder offen</button>") == 20
+    assert kasse.get(LISTE + "?anzahl=50").content.decode().count("Wieder offen</button>") == 25
+    assert kasse.get(LISTE + "?anzahl=7").context["anzahl"] == 20

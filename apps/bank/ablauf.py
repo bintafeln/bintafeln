@@ -490,6 +490,19 @@ def nachts(warten=time.sleep) -> int:
 # --- Liste der Umsätze ----------------------------------------------------------------------
 
 
+KEINE_SPENDE_ANZAHLEN = (20, 50, 100)
+
+
+def zuletzt_keine_spende(anzahl: int = KEINE_SPENDE_ANZAHLEN[0]):
+    """Die zuletzt von Hand auf „keine Spende“ gesetzten Eingänge, neueste zuerst – zum
+    Nachsehen und Zurücknehmen. Nur was sich wieder öffnen lässt: Eingänge ohne Kategorie, keine
+    Buchungen von Hand (Kasse) und keine Gegenbuchungen, die bintafeln selbst erkannt hat."""
+    return (Umsatz.objects.filter(stand=Umsatz.Stand.UEBERGANGEN, betrag__gt=0,
+                                  kategorie__isnull=True, bearbeitet_am__isnull=False,
+                                  von_hand=False, umbuchung=False)
+            .order_by("-bearbeitet_am", "-pk")[:anzahl])  # fmt: skip
+
+
 def bearbeiten(umsatz: Umsatz, stand: str, wer: str) -> None:
     """Setzt einen Umsatz auf „übergangen“ oder wieder auf „offen“."""
     # „Als Spende übernommen“ ändert sich nur, wenn die Spende inzwischen gelöscht wurde
