@@ -699,3 +699,96 @@ def test_angebot_steht_in_den_angaben_und_zusage_von_hand(admin_client, admin, l
     # 15 Tage nach der Antwort steht das Angebot nicht mehr in den Angaben
     spaeter = timezone.localdate() + dt.timedelta(days=wechsel.ANGEBOT_ZEIGEN_TAGE + 1)
     assert wechsel.angebot_am_kunden(h.kundennummer, spaeter) is None
+
+
+def _zweck(h, zweck):
+    return list(Notiz.objects.filter(kundennummer=h.kundennummer, zweck=zweck)
+                .values_list("text", flat=True))  # fmt: skip
+
+
+def test_notizen_zum_wechsel_weg_nach_dem_ersten_besuch(admin, lage):
+    """Alles zum Wechsel verschwindet, sobald der Kunde nach der Entscheidung wieder abgeholt hat –
+    nur „Ausweis drucken“ bleibt, bis der Ausweis gedruckt ist (ADR 0173 Nachtrag)."""
+    from apps.core.models import PapierkorbEintrag as Geloescht
+    from apps.kunden.models import Abholung, fristen_anwenden
+
+    h = lage["h"]
+    heute = timezone.localdate()
+    w = wechsel.vormerken(h, admin, lage["mi10"])
+    Notiz.objects.create(kundennummer=h.kundennummer, text="Bringt Kühltasche mit")
+    Abholung.objects.create(haushalt=h, datum=heute + dt.timedelta(days=1))
+    fristen_anwenden()
+    assert _zweck(h, Notiz.Zweck.WECHSEL)  # noch offen: bleibt trotz Besuch
+    wechsel.genehmigen(w, admin, lage["mi10"])
+    assert len(_zweck(h, Notiz.Zweck.WECHSEL)) == 2
+    assert _zweck(h, Notiz.Zweck.AUSWEIS) == ["Ausweis drucken (Wechsel zu Mi 10:00)"]
+    fristen_anwenden()  # Abholung am Tag nach der Entscheidung → weg, in den Papierkorb
+    assert _zweck(h, Notiz.Zweck.WECHSEL) == []
+    assert Geloescht.objects.filter(bezeichnung__startswith="Vorgemerkt für").exists()
+    assert (
+        _zweck(h, Notiz.Zweck.AUSWEIS) and Notiz.objects.filter(text__startswith="Bringt").exists()
+    )
+    # Ausweis gedruckt → „Ausweis drucken“ ist erledigt (mit dem Druck zurücknehmbar)
+    an_stelle.ausweis_gedruckt([h], admin, merken=True)
+    assert _zweck(h, Notiz.Zweck.AUSWEIS) == []
+    an_stelle.druck_zuruecknehmen(an_stelle.letzte_drucke()[0], admin)
+    assert _zweck(h, Notiz.Zweck.AUSWEIS) == ["Ausweis drucken (Wechsel zu Mi 10:00)"]
+
+
+def test_wechsel_notizen_warten_auf_den_stichtag_und_den_besuch(admin, lage):
+    from apps.kunden.models import Abholung
+
+    h = lage["h"]
+    heute = timezone.localdate()
+    w = wechsel.vormerken(h, admin, lage["mi10"])
+    wechsel.genehmigen(w, admin, lage["mi10"], ab=heute + dt.timedelta(days=7))
+    Abholung.objects.create(haushalt=h, datum=heute + dt.timedelta(days=1))
+    assert wechsel.erledigte_notizen() == []  # Wechsel noch geplant
+    GeplanterWechsel.objects.update(erledigt_am=heute + dt.timedelta(days=7))
+    assert wechsel.erledigte_notizen() == []  # Besuch lag vor dem Stichtag
+    Abholung.objects.create(haushalt=h, datum=heute + dt.timedelta(days=8))
+    assert len(wechsel.erledigte_notizen()) == 2
+    # ohne Besuch nach der Notiz bleibt sie, auch wenn der Wunsch längst gelöscht ist
+    andere = haushalt("101", lage["mi12"])
+    Notiz.objects.create(kundennummer=andere.kundennummer, text="Will wechseln: x",
+                         zweck=Notiz.Zweck.WECHSEL)  # fmt: skip
+    assert {n.kundennummer for n in wechsel.erledigte_notizen()} == {h.kundennummer}
+
+
+def test_ausweis_drucken_ohne_meldung_in_den_papierkorb(admin, lage):
+    from apps.core.models import PapierkorbEintrag as Geloescht
+
+    h = lage["h"]
+    Notiz.objects.create(kundennummer=h.kundennummer, text="Ausweis drucken (Umzug zu Nord Mo)",
+                         zweck=Notiz.Zweck.AUSWEIS)  # fmt: skip
+    assert an_stelle.ausweis_gedruckt([h], admin, merken=True) == 0
+    assert _zweck(h, Notiz.Zweck.AUSWEIS) == []
+    assert Geloescht.objects.filter(bezeichnung__startswith="Ausweis drucken").exists()
+
+
+def test_angebot_in_den_angaben_bis_zum_naechsten_besuch(admin_client, admin, lage):
+    from apps.kunden.models import Abholung
+
+    h = lage["h"]
+    w, _schluessel, _post = _angebot(admin_client, admin, lage)
+    wechsel.angebot_zusage_eintragen(w, admin)
+    assert wechsel.angebot_am_kunden(h.kundennummer) is not None
+    Abholung.objects.create(haushalt=h, datum=timezone.localdate())
+    assert wechsel.angebot_am_kunden(h.kundennummer) is not None  # am selben Tag noch
+    Abholung.objects.create(haushalt=h, datum=timezone.localdate() + dt.timedelta(days=1))
+    assert wechsel.angebot_am_kunden(h.kundennummer) is None
+
+
+def test_migration_kennzeichnet_alte_notizen():
+    import importlib
+
+    from django.apps import apps as django_apps
+
+    m = importlib.import_module("apps.kunden.migrations.0066_notiz_zweck")
+    for text in ("Will wechseln: früher", "Ausweis drucken (Umzug zu Nord)", "Kühltasche"):
+        Notiz.objects.create(kundennummer="5", text=text)
+    m.kennzeichnen(django_apps, None)
+    assert dict(Notiz.objects.values_list("text", "zweck")) == {
+        "Will wechseln: früher": "wechsel", "Ausweis drucken (Umzug zu Nord)": "ausweis",
+        "Kühltasche": "",
+    }  # fmt: skip

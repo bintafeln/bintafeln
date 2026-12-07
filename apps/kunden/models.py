@@ -862,6 +862,16 @@ class Notiz(models.Model):
     # diesem Tag von selbst in den Papierkorb
     loeschen_am = models.DateField("Löschen am", null=True, blank=True)
 
+    class Zweck(models.TextChoices):
+        """Vom Programm geschriebene Notizen, die von selbst verschwinden (ADR 0173 Nachtrag):
+        zum Wechselwunsch/Platzangebot beim ersten Besuch danach (``wechsel.erledigte_notizen()``),
+        „Ausweis drucken“ nach einem Wechsel, sobald der Ausweis gedruckt ist."""
+
+        WECHSEL = "wechsel", "Wechselwunsch oder Platzangebot"
+        AUSWEIS = "ausweis", "Ausweis drucken nach einem Wechsel"
+
+    zweck = models.CharField("Zweck", max_length=10, blank=True, choices=Zweck.choices)
+
     class Meta:
         verbose_name = "Notiz"
         verbose_name_plural = "Notizen"
@@ -1573,6 +1583,7 @@ def fristen_anwenden() -> int:
         + verlegung.stellen_schliessen()
         + verlegung.maxima_anwenden()
         + alte_wechselwuensche_loeschen()
+        + _wechsel_notizen()
         + _gruppenregel()
         + _verstorbene()
     )
@@ -1597,6 +1608,12 @@ def alte_nachrichten_loeschen() -> int:
         empfaenge__gelesen_am__isnull=True
     )
     return weg + alt.delete()[0]
+
+
+def _wechsel_notizen() -> int:
+    from apps.kunden import wechsel
+
+    return notizen_in_papierkorb(wechsel.erledigte_notizen())
 
 
 def _gruppenregel() -> int:

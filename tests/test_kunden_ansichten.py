@@ -542,7 +542,8 @@ def test_kundenliste_liest_die_spaltenwahl_nicht_je_spalte(
     url = reverse("kunden:uebersicht")
     admin_client.get(url, {"tag": ""})  # erster Aufruf: Fristen, Regeln
     # feste Zahl je Seite; das Menü fragt einmal, ob „Belege hochladen“ eingeschaltet ist
-    with django_assert_max_num_queries(81):
+    # (+1: Fristen fragen nach erledigten Notizen zum Wechsel, ADR 0173)
+    with django_assert_max_num_queries(82):
         admin_client.get(url, {"tag": ""})
 
 

@@ -15,6 +15,7 @@ from functools import cache
 from pathlib import Path
 
 from django.db import transaction
+from django.db.models import Max
 from django.utils import timezone
 from django.utils.html import escape
 
@@ -22,7 +23,9 @@ from apps.ausgabe.ampel import WOCHENTAGE, wochentage
 from apps.core import mail
 from apps.kunden import gruppen, historie, verlegung
 from apps.kunden.models import (
+    Abholung,
     Ausgabestelle,
+    GeplanterWechsel,
     Haushalt,
     HaushaltEreignis,
     Kundengruppe,
@@ -207,6 +210,7 @@ def eintragen(h: Haushalt, benutzer, was: str, richtung: str = "", tag: str = ""
         ohne_email=not h.email.strip(), stelle=eingetragen_an, von=_name(benutzer),
     )  # fmt: skip
     Notiz.objects.create(
+        zweck=Notiz.Zweck.WECHSEL,
         kundennummer=h.kundennummer, benutzer=benutzer, verfasst_von=_name(benutzer)[:100],
         text=(f"Will wechseln: {text}" + (f" – {wunsch.anmerkung}" if wunsch.anmerkung else "")
               + ". Die Verwaltung prüft das.")[:1000],
@@ -278,7 +282,8 @@ def _umziehen(h: Haushalt, gruppe: Kundengruppe, von: str) -> None:
         quelle=HaushaltEreignis.Quelle.BEARBEITUNG, von=von, zusatz="Wechselwunsch genehmigt",
     )  # fmt: skip
     Notiz.objects.create(kundennummer=h.kundennummer, verfasst_von=von[:100],
-                         text=f"Ausweis drucken (Wechsel zu {gruppe.name})"[:1000])  # fmt: skip
+                         text=f"Ausweis drucken (Wechsel zu {gruppe.name})"[:1000],
+                         zweck=Notiz.Zweck.AUSWEIS)  # fmt: skip
     # … und gleich bei den Ausweisen, die zu drucken sind (ADR 0182)
     from apps.kunden import an_stelle
 
@@ -319,6 +324,7 @@ def genehmigen(wunsch: Wechselwunsch, benutzer, gruppe: Kundengruppe, ab: dt.dat
     wunsch.mail_stand = _mailen(wunsch, h, "Ihr Wechselwunsch ist genehmigt", text)
     wunsch.save()
     Notiz.objects.create(
+        zweck=Notiz.Zweck.WECHSEL,
         kundennummer=h.kundennummer, benutzer=benutzer, verfasst_von=von[:100],
         text=f"Wechselwunsch genehmigt: {wann} {ziel}."[:1000],
     )  # fmt: skip
@@ -341,6 +347,7 @@ def ablehnen(wunsch: Wechselwunsch, benutzer, antwort: str = "") -> Wechselwunsc
     wunsch.save()
     if h is not None:
         Notiz.objects.create(
+            zweck=Notiz.Zweck.WECHSEL,
             kundennummer=h.kundennummer, benutzer=benutzer, verfasst_von=von[:100],
             text=("Wechselwunsch abgelehnt" + (f": {antwort}" if antwort else "."))[:1000],
         )  # fmt: skip
@@ -497,6 +504,7 @@ def anbieten(wunsch: Wechselwunsch, benutzer, gruppe: Kundengruppe, ab: dt.date 
     wunsch.save()
     anfang = "Wechselwunsch genehmigt" if genehmigt else "Platz angeboten"
     Notiz.objects.create(
+        zweck=Notiz.Zweck.WECHSEL,
         kundennummer=h.kundennummer, benutzer=benutzer, verfasst_von=von[:100],
         text=(f"{anfang}: {ziel}, ab {ab:%d.%m.%Y}. Der Kunde soll bis "
               f"{bis:%d.%m.%Y} per E-Mail bestätigen.")[:1000],
@@ -541,6 +549,7 @@ def angebot_beantworten(wunsch: Wechselwunsch, ja: bool) -> Wechselwunsch:
     wunsch.save(update_fields=["angebot_antwort", "angebot_antwort_am"])
     if not ja:
         Notiz.objects.create(
+            zweck=Notiz.Zweck.WECHSEL,
             kundennummer=wunsch.kundennummer, verfasst_von="Kunde (per E-Mail)",
             text=f"Angebotenen Platz abgelehnt: {wunsch.angebot_text}."[:1000],
         )  # fmt: skip
@@ -571,7 +580,46 @@ def angebot_am_kunden(kundennummer: str, heute: dt.date | None = None) -> Wechse
     zuletzt = (timezone.localtime(w.angebot_antwort_am).date() if w.angebot_antwort_am
                else w.angebot_bis)  # fmt: skip
     grenze = heute - dt.timedelta(days=ANGEBOT_ZEIGEN_TAGE)
-    return w if zuletzt and zuletzt >= grenze else None
+    if not zuletzt or zuletzt < grenze or _letzter_besuch(kundennummer) > zuletzt:
+        return None  # … und nicht mehr, sobald der Kunde danach wieder abgeholt hat
+    return w
+
+
+def _letzter_besuch(kundennummer: str) -> dt.date:
+    tag = (Abholung.objects.filter(haushalt__kundennummer=kundennummer)
+           .aggregate(m=Max("datum"))["m"])  # fmt: skip
+    return tag or dt.date.min
+
+
+def erledigte_notizen(heute: dt.date | None = None) -> list[Notiz]:
+    """Notizen zum Wechselwunsch oder Platzangebot, die weg können: Der Vorgang ist entschieden
+    (kein offener Wunsch, kein geplanter Wechsel mehr) und der Kunde hat nach der Notiz, der
+    Entscheidung und dem Tag des Wechsels zum ersten Mal wieder abgeholt. „Ausweis drucken“
+    gehört nicht dazu – das verschwindet erst, wenn der Ausweis gedruckt ist
+    (``an_stelle.ausweis_gedruckt()``)."""
+    notizen = list(Notiz.objects.filter(zweck=Notiz.Zweck.WECHSEL))
+    nummern = {n.kundennummer for n in notizen}
+    if not nummern:
+        return []
+    offen = set(Wechselwunsch.objects.filter(kundennummer__in=nummern,
+                                             status=Wechselwunsch.Status.OFFEN)
+                .values_list("kundennummer", flat=True))  # fmt: skip
+    offen |= set(GeplanterWechsel.objects.filter(haushalt__kundennummer__in=nummern,
+                                                 erledigt_am__isnull=True)
+                 .values_list("haushalt__kundennummer", flat=True))  # fmt: skip
+    entschieden: dict[str, dt.date] = {}
+    for w in Wechselwunsch.objects.filter(kundennummer__in=nummern, entschieden_am__isnull=False):
+        tag = max(timezone.localtime(w.entschieden_am).date(), w.ab or dt.date.min)
+        entschieden[w.kundennummer] = max(tag, entschieden.get(w.kundennummer, dt.date.min))
+    besuch = dict(Abholung.objects.filter(haushalt__kundennummer__in=nummern)
+                  .values_list("haushalt__kundennummer").annotate(m=Max("datum")))  # fmt: skip
+    nie = dt.date.min
+    return [
+        n for n in notizen
+        if n.kundennummer not in offen
+        and besuch.get(n.kundennummer, nie)
+        > max(timezone.localtime(n.erstellt_am).date(), entschieden.get(n.kundennummer, nie))
+    ]  # fmt: skip
 
 
 @transaction.atomic
@@ -630,6 +678,7 @@ def vormerken(h: Haushalt, benutzer, gruppe: Kundengruppe, anmerkung: str = "") 
     wunsch = _eigener_wunsch(h, benutzer, f"Von der Tafel vorgemerkt: {gruppe_text(gruppe)}",
                              gruppe, anmerkung)  # fmt: skip
     Notiz.objects.create(
+        zweck=Notiz.Zweck.WECHSEL,
         kundennummer=h.kundennummer, benutzer=benutzer, verfasst_von=_name(benutzer)[:100],
         text=f"Vorgemerkt für {gruppe_text(gruppe)}."[:1000],
     )  # fmt: skip

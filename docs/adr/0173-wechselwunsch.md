@@ -40,3 +40,17 @@ Die geführte Abfrage sorgt dafür, dass die Verwaltung einen entscheidbaren Wun
 bei Vorstand oder Admin, weil ein Wechsel die Auslastung der Gruppen verändert. Ein eigenes
 Recht statt eines Rollennamens folgt ADR 0033. Die kurze Aufbewahrung folgt der Datensparsamkeit:
 Was gilt, steht danach ohnehin am Haushalt und in dessen Historie.
+
+## Nachtrag: Notizen zum Wechsel räumen sich auf
+
+Die Notizen, die das Programm zum Wechselwunsch und zum Platzangebot schreibt, blieben bisher stehen, bis jemand sie
+von Hand löschte. Sie tragen jetzt einen `Notiz.zweck`: `wechsel` für alle Notizen zum Vorgang, `ausweis` für
+„Ausweis drucken (Wechsel/Umzug zu …)“ (Migration `kunden/0066` kennzeichnet vorhandene Notizen am Textanfang).
+
+- `wechsel`: `wechsel.erledigte_notizen()` (nächtlich über `fristen_anwenden()`, still in den Papierkorb) nimmt sie,
+  sobald kein Wunsch mehr offen und kein Wechsel mehr geplant ist und der Kunde an einem Tag **nach** der Notiz, der
+  Entscheidung und dem Tag des Wechsels abgeholt hat. Am Tag der Entscheidung zählt ein Besuch noch nicht, weil der
+  Wunsch oft erst nach der Abholung eingetragen wird. Das Angebot unter „Angaben“ endet ebenso beim nächsten Besuch.
+- `ausweis`: bleibt, bis ein Ausweis des Kunden gedruckt wird (`an_stelle.ausweis_gedruckt()`); beim Druck mit
+  gemeldetem Ausweis wird sie als gestrichen festgehalten und kommt beim Zurücknehmen wieder, sonst geht sie in den
+  Papierkorb.
