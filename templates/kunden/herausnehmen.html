@@ -14,11 +14,17 @@
   <p class="fehler" role="alert">Dieser Kunde erfüllt die Bedingung „lange nicht gekommen“ nicht (mehr) oder ist schon
     gesperrt. Er lässt sich hier nicht herausnehmen.</p>
   {% else %}
+  <form method="post" id="herausnehmen">
+  {% csrf_token %}
   <h2>Notizen zum Kunden</h2>
   {% for n in notizen %}
-  <p class="notiz-zeile"><small class="leise">{{ n.erstellt_am|date:"d.m.Y" }}{% if n.verfasst_von %} · {{ n.verfasst_von }}{% endif %}</small><br>{{ n.text }}</p>
+  <label class="notiz-zeile notiz-wahl"><input type="checkbox" name="notiz" value="{{ n.pk }}" checked>
+    <span><small class="leise">{{ n.erstellt_am|date:"d.m.Y" }}{% if n.verfasst_von %} · {{ n.verfasst_von }}{% endif %}</small><br>{{ n.text }}</span></label>
   {% empty %}<p class="hinweis">Keine Notizen – der Kunde hat sich nicht gemeldet.</p>{% endfor %}
-  {% if notizen %}<p class="fehler"><strong>Bitte vorher lesen:</strong> Wer sich krank oder abwesend gemeldet hat, wird nicht herausgenommen.</p>{% endif %}
+  {% if notizen %}<p class="leise">Angehakte Notizen kommen beim Herausnehmen zusammen als eine <strong>Anmerkung</strong>
+    zum Kunden (mit Datum und Verfasser) und verschwinden aus den Notizen. So bleibt nachlesbar, was war, falls der Kunde
+    später sein Fehlen erklärt. Nicht angehakte bleiben Notizen.</p>
+  <p class="fehler"><strong>Bitte vorher lesen:</strong> Wer sich krank oder abwesend gemeldet hat, wird nicht herausgenommen.</p>{% endif %}
 
   <h2>Das passiert</h2>
   <ul>
@@ -26,8 +32,6 @@
     <li>Der Kunde ist ab heute bis <strong>{{ bis|date:"d.m.Y" }}</strong> gesperrt und fällt aus der Kundengruppe.</li>
     <li>Erst danach kann er sich wieder anmelden. Die Herausnahme lässt sich auf der Kundenseite zurücknehmen.</li>
   </ul>
-  <form method="post">
-    {% csrf_token %}
     <div class="feld"><label for="begruendung">Begründung (steht bei der Sperre und am Einlass)</label>
       <input type="text" name="begruendung" id="begruendung" maxlength="300" value="{{ begruendung }}" required></div>
     <div class="aktionsleiste">

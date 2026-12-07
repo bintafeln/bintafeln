@@ -674,6 +674,10 @@ def test_hilfe_bild_kunden_herausnehmen(angemeldet, admin, muster):
 
     lange_her = timezone.localdate() - dt.timedelta(days=90)
     Haushalt.objects.filter(kundennummer="00042").update(letzter_besuch=lange_her)
+    from apps.kunden.models import Bemerkung, Notiz
+
+    Notiz.objects.create(kundennummer="00042", text="Entschuldigt, länger im Krankenhaus",
+                         verfasst_von="Max Probe")  # fmt: skip
     seite = oeffnen(angemeldet, admin, reverse("kunden:haushalt", args=["00042"]))
     knopf = seite.get_by_role("link", name="Kunden herausnehmen")
     angaben = seite.locator("section.karte", has_text="Angaben").first
@@ -681,8 +685,12 @@ def test_hilfe_bild_kunden_herausnehmen(angemeldet, admin, muster):
     knopf.click()
     ja = seite.get_by_role("button", name="Kunden herausnehmen")
     grund = seite.locator("#begruendung")
+    haken = seite.locator(".notiz-wahl").first
     aufnehmen(seite, "kunden-herausnehmen-frage", seite.locator("section.karte").first,
-              Marke(grund, "rahmen", 1), Marke(ja, "rahmen", 2))  # fmt: skip
+              Marke(haken, "rahmen", 1), Marke(grund, "rahmen", 2),
+              Marke(ja, "rahmen", 3))  # fmt: skip
     ja.click()
     expect(seite.get_by_role("button", name="Herausnahme zurücknehmen")).to_be_visible()
     assert Sperre.objects.filter(haushalt__kundennummer="00042", herausnahme=True).exists()
+    assert Bemerkung.objects.filter(haushalt__kundennummer="00042",
+                                    text__contains="länger im Krankenhaus").exists()  # fmt: skip

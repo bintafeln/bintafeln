@@ -14,7 +14,14 @@ from django.utils import timezone
 
 from apps.core import papierkorb
 from apps.kunden import gruppen, historie
-from apps.kunden.models import Haushalt, HaushaltEreignis, KundenEinstellungen, Sperre
+from apps.kunden.models import (
+    Bemerkung,
+    Haushalt,
+    HaushaltEreignis,
+    KundenEinstellungen,
+    Notiz,
+    Sperre,
+)
 
 BEGRUENDUNG = "Lange unentschuldigt gefehlt"
 S = Haushalt.Status
@@ -60,7 +67,10 @@ def faellig(h: Haushalt, heute: dt.date | None = None) -> bool:
 
 
 @transaction.atomic
-def herausnehmen(h: Haushalt, benutzer, begruendung: str = "") -> Sperre:
+def herausnehmen(h: Haushalt, benutzer, begruendung: str = "", notizen=()) -> Sperre:
+    """``notizen``: Nummern der angehakten Notizen des Kunden – sie wandern zusammen als eine
+    Anmerkung zum Kunden (langfristig, falls der Kunde später sein Fehlen erklärt) und
+    verschwinden aus den Notizen, die fürs tägliche Geschäft sind."""
     heute = timezone.localdate()
     if not faellig(h, heute):
         raise HerausnehmenFehler("Dieser Kunde erfüllt die Bedingung „lange nicht gekommen“ "
@@ -76,12 +86,36 @@ def herausnehmen(h: Haushalt, benutzer, begruendung: str = "") -> Sperre:
     h.geaendert_am, h.geaendert_von = timezone.now(), benutzer.get_username()
     h.save(update_fields=["ausweis_gueltig_bis", "geaendert_am", "geaendert_von"])
     gruppen.pruefen(h, heute)  # Kundengruppe weg, Status nach Sperre und Ausweis
+    verschoben = notizen_verschieben(h, benutzer, notizen, heute)
+    zusatz = f"Kunde herausgenommen: {begruendung}, gesperrt bis {sperre.bis:%d.%m.%Y}"
+    if verschoben:
+        zusatz += f"; {verschoben} Notiz{'en' if verschoben != 1 else ''} in die Anmerkungen"
     historie.festhalten(
         h.kundennummer, vorher, historie.schnappschuss(h),
         quelle=HaushaltEreignis.Quelle.BEARBEITUNG, von=benutzer.get_username(),
-        zusatz=f"Kunde herausgenommen: {begruendung}, gesperrt bis {sperre.bis:%d.%m.%Y}",
+        zusatz=zusatz,
     )  # fmt: skip
     return sperre
+
+
+def notizen_verschieben(h: Haushalt, benutzer, nummern, heute: dt.date) -> int:
+    """Die angehakten Notizen als eine Anmerkung, älteste zuerst, jede mit Datum und Verfasser.
+    Verschoben, nicht gelöscht – deshalb ohne Papierkorb (wie ``views_anmerkungen.umwandeln``)."""
+    nummern = [int(n) for n in nummern if str(n).isdigit()]
+    if not nummern:
+        return 0
+    notizen = list(Notiz.objects.filter(kundennummer=h.kundennummer, pk__in=nummern)
+                   .order_by("erstellt_am", "pk"))  # fmt: skip
+    if not notizen:
+        return 0
+    zeilen = [f"Notizen bei der Herausnahme am {heute:%d.%m.%Y}:"]
+    for n in notizen:
+        wer = f" ({n.verfasst_von})" if n.verfasst_von else ""
+        zeilen.append(f"{timezone.localtime(n.erstellt_am):%d.%m.%Y}{wer}: {n.text}")
+    Bemerkung.objects.create(haushalt=h, datum=heute, text="\n".join(zeilen),
+                             verfasst_von=_name(benutzer))  # fmt: skip
+    Notiz.objects.filter(pk__in=[n.pk for n in notizen]).delete()
+    return len(notizen)
 
 
 @transaction.atomic
