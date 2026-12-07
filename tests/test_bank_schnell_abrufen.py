@@ -115,3 +115,14 @@ def test_unterzeile_mit_uhrzeit():
     s = Stand(konto, None, heute - dt.timedelta(days=2), "bank", jetzt)
     assert " Uhr" not in s.unterzeile and s.abruf_zeile.startswith("zuletzt abgerufen am")
     assert Stand(konto, None, heute, "bank").abruf_zeile == ""
+
+
+def test_abruf_seite_ueber_die_einstellungen(kasse, bank):
+    """Auch ohne Fehler kommt man über Finanzen → Einstellungen → Kontoumsätze zur Abruf-Seite."""
+    zugang = _mit_pin(kasse, bank)
+    seite = kasse.get(reverse("bank:einstellungen")).content.decode()
+    assert "Meine Bankzugänge" in seite
+    assert f'href="{reverse("bank:zugang", args=[zugang.pk])}"' in seite
+    kasse.post(reverse("bank:schnell_abrufen", args=[zugang.pk]), **HX)
+    kasse.get(reverse("bank:schnell_stand", args=[zugang.pk]), **HX)
+    assert "letzter Abruf: geklappt" in kasse.get(reverse("bank:einstellungen")).content.decode()
