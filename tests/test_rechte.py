@@ -34,6 +34,7 @@ def test_rolle_aufnahme_mitgeliefert():
         "kunden.liste",
         "kunden.ansehen",
         "kunden.ausweis",
+        "kalender.mein",  # Mein Kalender bekommt jede Rolle von Personen (kalender/0007)
     }
     assert r.zwei_faktor_pflicht and r.reihenfolge == 15
 
@@ -127,7 +128,10 @@ def test_nicht_admin_gibt_nur_eigene_rechte_weiter(client, benutzer_mit_rolle, a
         "name": rollen.PERSONAL, "reihenfolge": "60", "rechte": ["kunden.liste"],
     })  # fmt: skip
     personal.refresh_from_db()
-    assert set(personal.rechte) == {"kunden.liste", "personal.sehen", "einstellungen.arbeitszeit"}
+    # „Mein Kalender“ (kalender/0007) hat das Büro selbst nicht abgewählt – es bleibt
+    assert set(personal.rechte) == {
+        "kunden.liste", "personal.sehen", "einstellungen.arbeitszeit", "kalender.mein"
+    }  # fmt: skip
     # Rechte, die man nicht hat, lassen sich auch über das Formular nicht einschmuggeln
     client.post(reverse("konten:rolle", args=[rolle(rollen.KIOSK).pk]), {
         "name": rollen.KIOSK, "reihenfolge": "30", "rechte": ["system.status"],

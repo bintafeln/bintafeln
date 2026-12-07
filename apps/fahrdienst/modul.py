@@ -40,6 +40,36 @@ def meine_einsaetze(request):
     }, request=request)  # fmt: skip
 
 
+def meine_termine(benutzer, von, bis):
+    """Eigene Fahrten in „Mein Kalender“ (ADR 0253): ganztägig, ohne Erinnerung; gestrichene
+    Touren und eigene Ausfälle fehlen."""
+    import datetime as dt
+
+    from django.urls import reverse
+    from django.utils import timezone
+
+    from apps.fahrdienst import plan
+    from apps.konten import rollen
+
+    ich = plan.person_von(benutzer) if rollen.hat_recht(benutzer, "fahrdienst.sehen") else None
+    if ich is None:
+        return None
+    if von is None:
+        return []
+    ergebnis = []
+    for p in plan.einsaetze(ich, von, bis - dt.timedelta(days=1)):
+        if p.streichung or p.ausfall:
+            continue
+        beginn = timezone.make_aware(dt.datetime.combine(p.datum, dt.time()))
+        ergebnis.append({
+            "titel": f"Fahrdienst: {p.tour} ({p.name})", "beginn": beginn,
+            "ende": beginn + dt.timedelta(days=1), "ganztags": True,
+            "link": reverse("fahrdienst:plan") + f"?monat={p.datum:%Y-%m}",
+            "uid": f"fahrdienst-{p.tour.pk}-{p.platz}-{p.datum:%Y%m%d}@bintafeln",
+        })  # fmt: skip
+    return ergebnis
+
+
 def fristen():
     from apps.fahrdienst.plan import fristen_anwenden
 
@@ -164,6 +194,7 @@ MODUL = Modul(
               ("fahrdienst.sehen", "fahrdienst.planen")),),
     menue=menue,
     meine_einsaetze=meine_einsaetze,
+    meine_termine=meine_termine,
     einsaetze_recht="fahrdienst.sehen",
     fristen=fristen,
     regelmaessig=regelmaessig,

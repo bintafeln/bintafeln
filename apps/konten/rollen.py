@@ -27,6 +27,8 @@ BEIFAHRER = "Beifahrer"
 # Rolle für die Verwaltung der Angestellten (Verträge, Stunden). Hieß erst „Personal“, dann
 # „Angestellte“ – das wurde mit der Beschäftigung „angestellt“ verwechselt.
 PERSONAL = "Personalverwaltung"
+# Beisitzer im Vorstand: sieht die Termine des Vereins, ohne die Rechte des Vorstands (ADR 0253)
+BEISITZER = "Beisitzer"
 
 # Mitgelieferte Rollen: Reihenfolge, Zwei-Faktor Pflicht, Belehrung (IfSG), Führerschein
 MITGELIEFERT = {
@@ -38,6 +40,7 @@ MITGELIEFERT = {
     KIOSK: (30, False, False, False),
     FAHRER: (40, False, True, True),
     BEIFAHRER: (50, False, True, False),
+    BEISITZER: (55, False, False, False),
     PERSONAL: (60, True, False, False),
 }
 

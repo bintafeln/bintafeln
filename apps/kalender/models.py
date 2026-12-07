@@ -48,6 +48,11 @@ NICHT_GEFUNDEN = (
 
 class Kalender(models.Model):
     name = models.CharField("Name", max_length=100, help_text="z. B. „Vorstand“")
+    # Privater Kalender (ADR 0253): nur die Besitzerin sieht ihn – auch der Admin nicht
+    besitzer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True,
+        related_name="private_kalender", verbose_name="Privat für",
+    )  # fmt: skip
     farbe = models.CharField("Farbe", max_length=1, choices=FARBEN, default="0")
     sehen = models.ManyToManyField(
         Group, blank=True, related_name="+", verbose_name="Wer sieht ihn",
@@ -57,6 +62,24 @@ class Kalender(models.Model):
         Group, blank=True, related_name="+", verbose_name="Wer trägt ein",
         help_text="Rollen, die Termine eintragen, ändern und löschen. Wer Kalender einrichtet, "
         "darf das immer.",
+    )  # fmt: skip
+    personen = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name="freigegebene_kalender",
+        verbose_name="Für diese Personen",
+        help_text="Diese Mitarbeitenden sehen den Kalender in „Mein Kalender“.",
+    )  # fmt: skip
+    fuer_alle = models.BooleanField(
+        "Für alle Mitarbeitenden", default=False,
+        help_text="Alle mit „Mein Kalender“ oder „Kalender sehen“ sehen ihn.",
+    )  # fmt: skip
+    fuer_mitglieder = models.BooleanField(
+        "Für alle Mitglieder", default=False,
+        help_text="Mitglieder des Vereins mit einem Konto in bintafeln sehen ihn.",
+    )  # fmt: skip
+    mail_erinnern = models.BooleanField(
+        "Erinnerungen auch per Mail", default=False,
+        help_text="Termine mit Erinnerung kommen zusätzlich per Mail. Wie oft, stellt jede "
+        "Person unter „Mein Konto → Benachrichtigungen“ ein, auch „nie“.",
     )  # fmt: skip
     zugang = models.ForeignKey(
         Zugang, on_delete=models.CASCADE, null=True, blank=True, related_name="kalender",
@@ -90,6 +113,21 @@ class Kalender(models.Model):
         return bool(self.zugang_id) and self.abruf_fehler == NICHT_GEFUNDEN
 
     @property
+    def freigabe_text(self) -> str:
+        """Wer den Kalender sieht, für die Liste der Kalender."""
+        teile = [r.name for r in self.sehen.all()]
+        if self.fuer_alle:
+            teile.append("alle Mitarbeitenden")
+        if self.fuer_mitglieder:
+            teile.append("alle Mitglieder")
+        teile += [p.get_full_name() or p.username for p in self.personen.all()]
+        return ", ".join(teile) or "alle mit „Kalender sehen“"
+
+    @property
+    def privat(self) -> bool:
+        return bool(self.besitzer_id)
+
+    @property
     def ist_caldav(self) -> bool:
         return bool(self.zugang_id and self.caldav_adresse)
 
@@ -97,6 +135,11 @@ class Kalender(models.Model):
     def nur_lesen(self) -> bool:
         """Ein Kalender vom Server, an den bintafeln nichts schicken darf."""
         return self.ist_caldav and not self.schreiben
+
+
+# Vorlauf einer Erinnerung in Minuten (ADR 0253)
+ERINNERUNGEN = [(60, "1 Stunde vorher"), (120, "2 Stunden vorher"), (1440, "1 Tag vorher"),
+                (10080, "1 Woche vorher")]  # fmt: skip
 
 
 class Termin(models.Model):
@@ -120,6 +163,10 @@ class Termin(models.Model):
     etag = models.CharField(max_length=255, blank=True)
     roh = models.TextField(blank=True)
     angelegt_von = models.CharField("Eingetragen von", max_length=150, blank=True)
+    erinnern = models.PositiveIntegerField(
+        "Erinnern", null=True, blank=True, choices=ERINNERUNGEN,
+        help_text="Minuten vor Beginn; leer: keine Erinnerung.",
+    )  # fmt: skip
     geaendert_am = models.DateTimeField("Geändert am", auto_now=True)
 
     class Meta:
@@ -148,3 +195,43 @@ class KalenderAbo(models.Model):
 
     def __str__(self):
         return f"Kalender-Abo von {self.benutzer}"
+
+
+class Erinnerung(models.Model):
+    """Erinnerung an ein Vorkommen eines Termins für eine Person (ADR 0253): einmal angelegt,
+    wenn sie fällig wird; die Eule zeigt sie bis „Gelesen“. Vorübergehend: nach einer Woche weg."""
+
+    benutzer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                 related_name="kalender_erinnerungen")  # fmt: skip
+    termin = models.ForeignKey(Termin, on_delete=models.CASCADE, related_name="erinnerungen")
+    beginn = models.DateTimeField("Beginn des Vorkommens")
+    gelesen = models.BooleanField("Gelesen", default=False)
+    angelegt_am = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Erinnerung"
+        verbose_name_plural = "Erinnerungen"
+        ordering = ["beginn"]
+        constraints = [models.UniqueConstraint(fields=["benutzer", "termin", "beginn"],
+                                               name="erinnerung_einmal")]  # fmt: skip
+
+    def __str__(self):
+        return f"Erinnerung an {self.termin.titel}"
+
+
+class KalenderWunsch(models.Model):
+    """Was eine Person auf „Mein Konto“ zum Kalender einstellt (ADR 0253)."""
+
+    benutzer = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                    related_name="kalender_wunsch")  # fmt: skip
+    erinnern = models.BooleanField(
+        "Erinnerungen in bintafeln und aufs Handy", default=True,
+        help_text="Aus: keine Eule und keine Push-Nachricht zu Terminen.",
+    )  # fmt: skip
+
+    class Meta:
+        verbose_name = "Kalender-Einstellung einer Person"
+        verbose_name_plural = "Kalender-Einstellungen der Personen"
+
+    def __str__(self):
+        return f"Kalender-Einstellung von {self.benutzer}"

@@ -15,12 +15,13 @@ from django.views.decorators.http import require_POST
 
 from apps.core import listen, papierkorb
 from apps.kalender import abgleich, caldav, ical, termine
+from apps.kalender import erinnerungen as erinnerungen_regeln
 from apps.kalender.caldav import CalDavFehler
 from apps.kalender.forms import KalenderForm, TerminForm, ZugangForm
 from apps.kalender.models import Kalender, Termin, Zugang
 from apps.konten import rollen
 
-sehen = rollen.recht_erforderlich("kalender.sehen", "kalender.verwalten")
+sehen = rollen.recht_erforderlich(*termine.ALLE_RECHTE)
 verwalten = rollen.recht_erforderlich("kalender.verwalten")
 ANSICHTEN = [("monat", "Monat"), ("woche", "Woche"), ("tag", "Tag"), ("liste", "Liste")]
 LISTE_TAGE = 92
@@ -219,7 +220,11 @@ def termin_loeschen(request, pk):
     if not termine.darf_eintragen(request.user, t.kalender):
         raise Http404
     zurueck = _zurueck(t)
-    if t.kalender.ist_caldav:
+    if t.kalender.besitzer_id:
+        # Private Termine sieht nur die Person selbst – im Papierkorb sähe sie der Admin (ADR 0253)
+        t.delete()
+        messages.success(request, f"„{t.titel}“ gelöscht.")
+    elif t.kalender.ist_caldav:
         try:
             abgleich.loeschen_vom_server(t)
         except CalDavFehler as fehler:
@@ -256,7 +261,7 @@ def abo(request, schluessel):
     if not eintrag or not eintrag.benutzer.is_active:
         raise Http404
     benutzer = eintrag.benutzer
-    if not rollen.hat_recht(benutzer, "kalender.sehen", "kalender.verwalten"):
+    if not termine.hat_kalender(benutzer):
         raise Http404
     jetzt = timezone.now()
     if not eintrag.abgerufen_am or jetzt - eintrag.abgerufen_am > dt.timedelta(hours=1):
@@ -299,7 +304,8 @@ def abo_ende(request):
 def einrichten(request):
     """Eine Seite für alles: oben die Zugänge (Konten bei GMX, Nextcloud …), darunter alle
     Kalender – die der Zugänge mit „in bintafeln zeigen“ und die nur in bintafeln."""
-    kalender = Kalender.objects.select_related("zugang").prefetch_related("sehen", "eintragen")
+    kalender = (Kalender.objects.filter(besitzer__isnull=True).select_related("zugang")
+                .prefetch_related("sehen", "eintragen", "personen"))  # fmt: skip
     zugaenge = list(Zugang.objects.all())
     for z in zugaenge:
         z.liste = [k for k in kalender if k.zugang_id == z.pk]
@@ -400,7 +406,7 @@ def kalender_zeigen(request, pk):
 @never_cache
 @verwalten
 def kalender_bearbeiten(request, pk=None):
-    kalender = get_object_or_404(Kalender, pk=pk) if pk else None
+    kalender = get_object_or_404(Kalender, pk=pk, besitzer__isnull=True) if pk else None
     vorher = kalender.zeigen if kalender else True
     form = KalenderForm(request.POST or None, instance=kalender)
     if request.method == "POST" and form.is_valid():
@@ -436,10 +442,44 @@ def kalender_loeschen(request, pk):
     """Kalender, die es nur in bintafeln gibt, und Kalender eines Zugangs, die es beim Anbieter
     nicht (mehr) gibt. Einen vorhandenen schaltet man ab („In bintafeln zeigen“) – beim nächsten
     Suchen käme er sonst wieder."""
-    kalender = get_object_or_404(Kalender, pk=pk)
+    kalender = get_object_or_404(Kalender, pk=pk, besitzer__isnull=True)
     if kalender.zugang_id and not kalender.verschwunden:
         raise Http404
     papierkorb.loeschen(request.user, "Kalender", str(kalender), kalender,
                         recht="kalender.verwalten")  # fmt: skip
     messages.success(request, f"Kalender „{kalender}“ liegt im Papierkorb.")
     return redirect("kalender:einrichten")
+
+
+# --- Erinnerungen (ADR 0253) -----------------------------------------------------------------
+
+
+@never_cache
+@sehen
+def erinnerungen(request):
+    """Die Eule der Termin-Erinnerungen in der Kopfzeile; fragt jede Minute nach."""
+    jetzt = timezone.now()
+    liste = erinnerungen_regeln.offene(request.user, jetzt)
+    for e in liste:
+        e.wann = erinnerungen_regeln.wann(e.beginn, e.termin.ganztags, jetzt)
+    return render(request, "kalender/_erinnerung_eule.html", {"erinnerungen": liste})
+
+
+@require_POST
+@sehen
+def erinnerungen_gelesen(request):
+    erinnerungen_regeln.gelesen(request.user, request.POST.getlist("erinnerung"))
+    if request.headers.get("HX-Request"):
+        return erinnerungen(request)
+    return redirect("kalender:start")
+
+
+@require_POST
+@sehen
+def erinnerungen_wunsch(request):
+    """„Mein Konto“: Erinnerungen in bintafeln und aufs Handy an oder aus."""
+    an = request.POST.get("erinnern") == "1"
+    erinnerungen_regeln.wunsch_setzen(request.user, an)
+    messages.success(request, "Erinnerungen an Termine " + ("eingeschaltet." if an else
+                                                             "ausgeschaltet."))  # fmt: skip
+    return redirect(reverse("konten:mein_konto") + "#kalender-abo")

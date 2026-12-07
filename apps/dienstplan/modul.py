@@ -42,6 +42,44 @@ def meine_einsaetze(request):
     }, request=request)  # fmt: skip
 
 
+def meine_termine(benutzer, von, bis):
+    """Eigene Dienste in „Mein Kalender“ (ADR 0253): mit Uhrzeit, wenn die Aufgabe eine hat; ohne
+    Erinnerung; Tage mit eigenem Ausfall fehlen."""
+    import datetime as dt
+
+    from django.urls import reverse
+    from django.utils import timezone
+
+    from apps.dienstplan import plan
+    from apps.konten import rollen
+
+    ich = plan.helfer_von(benutzer) if rollen.hat_recht(benutzer, "dienstplan.sehen") else None
+    if ich is None:
+        return None
+    if von is None:
+        return []
+    ergebnis = []
+    for p in plan.einsaetze(ich, von, bis - dt.timedelta(days=1)):
+        if p.ausfall:
+            continue
+        a = p.aufgabe
+        ganztags = a.von is None
+        beginn = timezone.make_aware(dt.datetime.combine(p.datum, a.von or dt.time()))
+        if ganztags:
+            ende = beginn + dt.timedelta(days=1)
+        elif a.bis and a.bis > a.von:
+            ende = timezone.make_aware(dt.datetime.combine(p.datum, a.bis))
+        else:
+            ende = beginn + dt.timedelta(hours=1)
+        ergebnis.append({
+            "titel": f"Verteilung: {a.stelle}" + (f" ({a.name})" if a.name else ""),
+            "beginn": beginn, "ende": ende, "ganztags": ganztags,
+            "link": reverse("dienstplan:plan"),
+            "uid": f"dienstplan-{a.pk}-{p.datum:%Y%m%d}@bintafeln",
+        })  # fmt: skip
+    return ergebnis
+
+
 def fristen():
     from apps.dienstplan.plan import fristen_anwenden
 
@@ -168,6 +206,7 @@ MODUL = Modul(
               ("dienstplan.sehen", "dienstplan.planen")),),
     menue=menue,
     meine_einsaetze=meine_einsaetze,
+    meine_termine=meine_termine,
     einsaetze_recht="dienstplan.sehen",
     fristen=fristen,
     auskunft_mitarbeiter=auskunft_mitarbeiter,

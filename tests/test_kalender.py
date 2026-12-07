@@ -302,9 +302,10 @@ def test_sichtbarkeit_je_rolle(admin, benutzer_mit_rolle, recht_geben):
     assert set(termine.sichtbare(vs)) == {alle, vorstand}
     assert not termine.sichtbare(ohne).exists()
     assert set(termine.sichtbare(admin)) == {alle, vorstand}
-    assert termine.eintragbare(vs) == [vorstand]
-    assert termine.eintragbare(buero) == []
-    assert set(termine.eintragbare(admin)) == {alle, vorstand}
+    # dazu jeweils der eigene private Kalender (ADR 0253)
+    assert set(termine.eintragbare(vs)) == {vorstand, termine.privater(vs)}
+    assert termine.eintragbare(buero) == [termine.privater(buero)]
+    assert set(termine.eintragbare(admin)) == {alle, vorstand, termine.privater(admin)}
 
 
 def test_serie_lokal_und_ganztags(admin):
@@ -535,7 +536,9 @@ def test_fremder_kalender_bleibt_verborgen(client, anmelden, benutzer_mit_rolle,
     anmelden(client, benutzer_mit_rolle("bea", rollen.BUERO))
     assert client.get(reverse("kalender:termin", args=[t.pk])).status_code == 404
     assert client.post(reverse("kalender:termin_loeschen", args=[t.pk])).status_code == 404
-    assert client.get(reverse("kalender:termin_neu")).status_code == 404  # darf nirgends eintragen
+    # eintragen nur in den eigenen privaten Kalender (ADR 0253)
+    seite = client.get(reverse("kalender:termin_neu")).content.decode()
+    assert "Privat (nur für mich)" in seite and "Vorstand" not in seite
     assert "Geheim" not in client.get(reverse("kalender:start")).content.decode()
 
 
@@ -690,6 +693,7 @@ def test_abo_folgt_den_rechten(benutzer_mit_rolle, recht_nehmen, modul_an):
     schluessel = ical.abo_erzeugen(bea)
     assert Client().get(reverse("kalender:abo", args=[schluessel])).status_code == 200
     recht_nehmen(rollen.BUERO, "kalender.sehen")
+    recht_nehmen(rollen.BUERO, "kalender.mein")
     assert Client().get(reverse("kalender:abo", args=[schluessel])).status_code == 404
 
 

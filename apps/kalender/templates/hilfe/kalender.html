@@ -4,6 +4,21 @@
   der Kalender, was bintafeln ohnehin weiß: die <strong>Schließzeiten</strong> der Ausgabestellen und – mit dem Modul
   Warteliste – die <strong>Termine der Neuanmeldung</strong>. Zuschaltbares Modul (Einstellungen → Systemsteuerung →
   Tafel und Module).</p>
+<h3>Mein Kalender</h3>
+<p>Wer keine gemeinsamen Kalender verwaltet, findet im Menü unter „Mein Kalender“ alles, was ihn betrifft:</p>
+<ul>
+  <li><strong>Eigene Einsätze:</strong> die eigenen Fahrten aus dem Fahrerplan und die eigenen Dienste aus dem
+    Dienstplan, sobald man dort eingeteilt ist. Sie lassen sich nur ansehen; ändern geht wie gewohnt im Fahrerplan
+    bzw. Dienstplan. Tage, für die man einen Ausfall gemeldet hat, fehlen.</li>
+  <li><strong>Private Termine:</strong> beim Eintragen den Kalender „Privat (nur für mich)“ wählen. Diese Termine
+    sieht nur man selbst – auch der Admin nicht. Gelöschte private Termine sind sofort weg (kein Papierkorb).</li>
+  <li><strong>Termine des Vereins:</strong> Kalender, die der Vorstand für einen freigibt, z. B. die
+    Mitgliederversammlung oder die Vorstandssitzungen.</li>
+  <li><strong>Erinnerungen:</strong> Wer einen Termin einträgt, kann „Erinnern“ wählen (1 Stunde bis 1 Woche
+    vorher). Dann landet zur Zeit eine Eule oben in der Kopfzeile und – wenn auf „Mein Konto“ eingeschaltet – eine
+    Nachricht auf dem Handy. „Gelesen“ lässt die Eule wegfliegen. Abschalten: Mein Konto → Kalender → Häkchen bei
+    „Erinnerungen an Termine“ wegnehmen. An Fahrten und Dienste erinnert bintafeln nie.</li>
+</ul>
 <ul>
   <li><strong>Ansehen:</strong> Kalender → Kalender. Oben wählen Sie Monat, Woche, Tag oder Liste, mit ‹ und › blättern Sie,
     „Heute“ springt zurück. Die Ansicht „Tag“ zeigt einen Tag mit Ort und Beschreibung jedes Termins. Mit den Häkchen darunter blenden Sie einzelne Kalender aus; bintafeln merkt sich die Auswahl.
@@ -22,11 +37,11 @@
     Papierkorb; bei einem GMX-Kalender wird der Termin auf dem Server gelöscht.</li>
   <li><strong>Herunterladen:</strong> „Als .ics herunterladen“ unter dem Kalender speichert den gezeigten Zeitraum als
     Datei, die jedes Kalenderprogramm einlesen kann.</li>
-  <li><strong>Aufs Handy:</strong> Mein Konto → „Kalender aufs Handy“ → „Abo-Link erzeugen“. Den Link, der nur einmal
+  <li><strong>Aufs Handy:</strong> Mein Konto → Kalender → „Abo-Link erzeugen“. Den Link, der nur einmal
     erscheint, im Handy (iPhone: Einstellungen, Kalender, Accounts, „Account hinzufügen“, „Andere“, „Kalenderabo
     hinzufügen“; Android: im Google Kalender am Computer bei „Weitere Kalender“ über „Per URL“), in Outlook
     („Kalender hinzufügen“, „Aus dem Internet abonnieren“) oder Thunderbird („Neuer Kalender“, „Im Netzwerk“) eintragen.
-    Das Abo zeigt nur, was Sie in bintafeln sehen dürfen, und lässt sich nur lesen. Wer den Link hat, sieht die
+    Das Abo zeigt nur, was Sie in bintafeln sehen dürfen – auch Ihre Einsätze und privaten Termine –, und lässt sich nur lesen. Wer den Link hat, sieht die
     Termine – geht er verloren, erzeugen Sie einen neuen; der alte gilt dann nicht mehr.</li>
 </ul>
 {% hilfe_bild "kalender-monat" "① Monat, Woche, Tag oder Liste, ② Kalender ein- und ausblenden, ③ Termin einer Serie (↻) – die Farbe am Rand zeigt den Kalender." %}
@@ -50,10 +65,17 @@
   <li>In der Liste des Zugangs nehmen Sie bei <strong>„Zeigen“</strong> das Häkchen weg, wenn ein Kalender nicht in
     bintafeln erscheinen soll; „Alle zeigen“ schaltet wieder alle ein. Ein abgehakter Kalender bleibt beim Anbieter,
     wie er ist.</li>
-  <li>Einen Kalender anklicken, um Name, Farbe und die Rollen festzulegen. <strong>Wer sieht ihn:</strong> nichts
-    angehakt = alle mit dem Recht „Kalender sehen“; sonst nur die angehakten Rollen. <strong>Wer trägt ein:</strong> die
-    Rollen, die Termine eintragen, ändern und löschen. Wer Kalender einrichtet, sieht alle und trägt überall ein. Das Recht
-    „Kalender sehen“ geben Sie den Rollen unter Verein → Einstellungen → Rollen und Rechte.</li>
+  <li>Einen Kalender anklicken, um Name, Farbe und die Freigabe festzulegen. <strong>Wer sieht ihn:</strong> die
+    angehakten Rollen, dazu die unter „Für diese Personen“ gewählten Mitarbeitenden, mit „Für alle
+    Mitarbeitenden“ alle und mit „Für alle Mitglieder“ die Mitglieder des Vereins mit einem Konto in bintafeln
+    (die Mitgliedschaft ist dafür unter „Zugleich Mitarbeiter/in“ mit dem Konto verbunden). Ist nichts davon gewählt:
+    alle mit dem Recht „Kalender sehen“. So entstehen z. B. Kalender „Verein“ (für alle), „Vorstand“ (Rollen Vorstand
+    und Beisitzer) oder „Admins“. Die mitgelieferte Rolle <strong>Beisitzer</strong> hat nur „Mein Kalender“ – für
+    Beisitzer im Vorstand ohne dessen Rechte. <strong>Wer trägt ein:</strong> die
+    Rollen, die Termine eintragen, ändern und löschen. Wer Kalender einrichtet, sieht alle gemeinsamen Kalender und trägt
+    überall ein – private Kalender anderer nie. <strong>Erinnerungen auch per Mail:</strong> Termine mit Erinnerung
+    kommen dann zusätzlich als Mail; wie oft, stellt jede Person unter Mein Konto → Benachrichtigungen ein, auch „nie“.
+    Die Rechte „Kalender sehen“ und „Mein Kalender“ geben Sie den Rollen unter Verein → Einstellungen → Rollen und Rechte.</li>
   <li>Zunächst liest bintafeln einen Kalender nur. Sollen Termine auch aus bintafeln eingetragen werden, beim Kalender
     „Änderungen an den Server schicken“ ankreuzen. Dann geht jeder neue, geänderte oder gelöschte Termin sofort an
     den Anbieter; Erinnerungen und Teilnehmer, die dort eingetragen sind, bleiben erhalten. Hat jemand den Termin inzwischen

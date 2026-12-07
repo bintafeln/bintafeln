@@ -5,7 +5,11 @@ import pytest
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 
-VORHER = {"konten": "0050_geburtstag_vormerkung", "dienstplan": "0005_rollen_fuer_dienstplan"}
+VORHER = {
+    "konten": "0050_geburtstag_vormerkung",
+    "dienstplan": "0005_rollen_fuer_dienstplan",
+    "kalender": "0006_mein_kalender",  # 0007 braucht die neueren Rollen
+}
 
 
 def _migriere(ziele):
@@ -64,7 +68,10 @@ def _umstellung():
     assert stelle.rolle.rechte == eigene
     assert not stelle.rolle.zwei_faktor_pflicht and stelle.rolle.braucht_belehrung
     # die Verteilung gibt Einlass, Kasse, Kunden und Aufruf ab
-    assert verteilung.rolle.rechte == ["dienstplan.sehen", "mitarbeitende.geburtstage"]
+    # (dazu „Mein Kalender“ aus kalender/0007, das jede Rolle von Personen bekommt)
+    assert verteilung.rolle.rechte == [
+        "dienstplan.sehen", "mitarbeitende.geburtstage", "kalender.mein"
+    ]  # fmt: skip
     assert stelle.rolle.reihenfolge < verteilung.rolle.reihenfolge
     # das Konto der Ausgabestelle wechselt, die Helferin bleibt in der Verteilung
     assert list(B.objects.get(username="ausgabestelle-mitte").groups.all()) == [stelle]
