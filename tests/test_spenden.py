@@ -200,6 +200,47 @@ def test_spendenliste_nach_nachname_und_vorname_sortieren(admin_client):
     assert "Nachname / Organisation" in inhalt and ">Markt Beispiel</a>" in inhalt
 
 
+def test_spenderliste_filtern_suchen_sortieren(admin_client, einstellungen):
+    """Die Spenderliste der Zuwendungsbestätigungen filtert nach Bescheinigung, sucht nach Name
+    und Ort, sortiert nach jeder Spalte und merkt sich das – auch nach dem Ausstellen."""
+    erika = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel",
+                                   strasse="Weg 1", plz="12345", ort="Musterstadt")  # fmt: skip
+    max_ = Adresse.objects.create(art="person", vorname="Max", nachname="Probe", ort="Neudorf")
+    geld(erika, dt.date(2026, 2, 1), "20")
+    geld(max_, dt.date(2026, 2, 1), "50")
+    geld(max_, dt.date(2026, 3, 1), "50")
+    seite = reverse("spenden:bestaetigungen")
+
+    def namen(**werte):
+        html = admin_client.get(seite, {"jahr": 2026} | werte).content.decode()
+        teil = (
+            html.split('id="offen-tabelle"')[1].split("</table>")[0]
+            if "offen-tabelle" in html
+            else ""
+        )
+        return [n for n in ("Beispiel", "Probe") if f">{n}</a>" in teil], teil
+
+    html = admin_client.get(seite, {"jahr": 2026}).content.decode()
+    assert 'id="spender-filter"' in html and "Nach Summe sortieren" in html
+    assert namen()[0] == ["Beispiel", "Probe"]
+    _, teil = namen(sort="-summe")
+    assert teil.index(">Probe</a>") < teil.index(">Beispiel</a>")
+    _, teil = namen(sort="vorname")
+    assert teil.index(">Beispiel</a>") < teil.index(">Probe</a>")
+    assert namen(q="neudorf")[0] == ["Probe"]
+    assert namen(q="erika")[0] == ["Beispiel"]
+    assert namen(stand="anschrift")[0] == ["Probe"]
+    assert namen(stand="bintafeln")[0] == []
+    # ausstellen: zurück mit Filter, Suche und Sortierung
+    antwort = admin_client.post(reverse("spenden:ausstellen") + "?jahr=2026&q=erika&sort=-summe",
+                                {"einzeln": erika.pk})  # fmt: skip
+    assert "q=erika" in antwort.url and "sort=-summe" in antwort.url and "jahr=2026" in antwort.url
+    assert namen(stand="bintafeln")[0] == ["Beispiel"]
+    # gemerkt: ohne Angaben kommt die zuletzt gewählte Ansicht
+    admin_client.get(seite, {"jahr": 2026, "stand": "offen"})
+    assert "stand=offen" in admin_client.get(seite).url
+
+
 def test_bestaetigungen_fuer_angehakte_ausstellen_und_oeffnen(admin_client, einstellungen):
     """Auf der Seite lassen sich einzelne Spender anhaken: ausgestellt wird nur für sie, in der
     Reihenfolge der Seite; ebenso öffnet „Ausgewählte als PDF“ nur die angehakten."""
@@ -212,7 +253,7 @@ def test_bestaetigungen_fuer_angehakte_ausstellen_und_oeffnen(admin_client, eins
     url = reverse("spenden:ausstellen") + "?jahr=2026"
     seite = admin_client.get(reverse("spenden:bestaetigungen"), {"jahr": 2026}).content.decode()
     assert 'name="adresse"' in seite and "Ausgewählte ausstellen" in seite
-    assert "data-sortierbar" in seite and "Nachname / Organisation" in seite
+    assert "Nach Nachname / Organisation sortieren" in seite
     # nichts angehakt: Meldung, nichts ausgestellt
     antwort = admin_client.post(url, {"auswahl": "1"}, follow=True)
     assert "mindestens einen Spender anhaken" in antwort.content.decode()

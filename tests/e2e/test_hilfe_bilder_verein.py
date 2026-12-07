@@ -550,7 +550,7 @@ def test_hilfe_bild_zuwendungsbestaetigungen(angemeldet, admin, muster):
               Marke(offen.get_by_role("button", name="Alle 3 offenen ausstellen"), nummer=4,
                     von="rechts"),
               Marke(offen.locator(".marke-warnung"), nummer=5, von="rechts", laenge=50),
-              Marke(offen.get_by_role("button", name="Summe"), nummer=6, von="oben", laenge=25),
+              Marke(offen.get_by_role("link", name="Summe"), nummer=6, von="oben", laenge=25),
               Marke(offen.locator("tr", has_text="Gärtner").locator(".status"), nummer=7,
                     von="rechts", laenge=40))  # fmt: skip
     zeile.get_by_role("button", name="ausstellen").click()

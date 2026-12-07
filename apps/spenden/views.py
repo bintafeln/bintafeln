@@ -626,10 +626,72 @@ def _belege_und_sammel(spenden) -> None:
         s.einzeln = offen[schluessel] == 1
 
 
+# Spenderliste auf der Seite der Zuwendungsbestätigungen: Filter „Bescheinigung“ und Sortierung
+SPENDER_STAND = (
+    ("offen", "offen"),
+    ("portal", "in WISO MeinVerein verschickt"),
+    ("bintafeln", "von bintafeln bestätigt"),
+    ("anschrift", "offen, Anschrift fehlt"),
+)
+SPENDER_FILTER = ("stand", "q", "sort")
+
+
+def _nachname(a) -> str:
+    return (a.nachname or a.organisation or a.name or "").casefold()
+
+
+SPENDER_SORTIERUNG = {
+    "name": lambda z: (_nachname(z["adresse"]), (z["adresse"].vorname or "").casefold()),
+    "vorname": lambda z: ((z["adresse"].vorname or "").casefold(), _nachname(z["adresse"])),
+    "anzahl": lambda z: (z["anzahl"], _nachname(z["adresse"])),
+    "summe": lambda z: (z["summe"], _nachname(z["adresse"])),
+    # offene zuerst (aufsteigend), dann von bintafeln, dann in WISO MeinVerein verschickte
+    "bescheinigung": lambda z: (
+        -z["offen"],
+        -z["von_hier"],
+        -z["im_portal"],
+        _nachname(z["adresse"]),
+    ),
+}
+
+
+def _spender_filtern(spender: list, stand: str, q: str, sort: str) -> list:
+    """Die Zeilen der Spenderliste nach Bescheinigung und Suchtext (Name, Vorname, Ort) und in
+    der gewählten Reihenfolge (``sort`` wie ``?sort=…``, mit „-“ absteigend)."""
+    pruefen = {
+        "offen": lambda z: z["offen"],
+        "portal": lambda z: z["im_portal"],
+        "bintafeln": lambda z: z["von_hier"],
+        "anschrift": lambda z: z["offen"] and not z["adresse"].strasse,
+    }.get(stand)
+    zeilen = [z for z in spender if pruefen is None or pruefen(z)]
+    for wort in q.casefold().split():
+        zeilen = [z for z in zeilen if wort in " ".join(
+            filter(None, (z["adresse"].nachname, z["adresse"].vorname, z["adresse"].organisation,
+                          z["adresse"].name, z["adresse"].ort))).casefold()]  # fmt: skip
+    schluessel = sort.lstrip("-")
+    return sorted(zeilen, key=SPENDER_SORTIERUNG.get(schluessel, SPENDER_SORTIERUNG["name"]),
+                  reverse=sort.startswith("-") and schluessel in SPENDER_SORTIERUNG)  # fmt: skip
+
+
 @never_cache
 @rollen.recht_erforderlich("spenden.bestaetigen")
 def bestaetigungen(request):
+    gemerkt = listen.filter_merken(request, "spender_bestaetigungen", SPENDER_FILTER)
+    if gemerkt is not None:
+        return gemerkt
     jahr = _jahr(request)
+    stand = request.GET.get("stand", "")
+    stand = stand if stand in dict(SPENDER_STAND) else ""
+    q = request.GET.get("q", "").strip()
+    sort = request.GET.get("sort", "")
+    sort = sort if sort.lstrip("-") in SPENDER_SORTIERUNG else "name"
+    # Nach dem Ausstellen zurück zu genau dieser Ansicht
+    zurueck = QueryDict(mutable=True)
+    zurueck["jahr"] = jahr
+    for name, wert in (("stand", stand), ("q", q), ("sort", sort)):
+        if wert:
+            zurueck[name] = wert
     e = SpendenEinstellungen.laden()
     ausgestellt = Zuwendungsbestaetigung.objects.filter(
         ausgestellt_am__year=jahr).select_related("adresse")  # fmt: skip
@@ -639,7 +701,10 @@ def bestaetigungen(request):
     return render(request, "spenden/bestaetigungen.html", {
         "unterschrift": bst.eigene_unterschrift(request.user),
         "neu_pdf": request.session.pop("spenden_neu", ""),
-        "jahr": jahr, "jahre": _jahre(), "spender": (spender := bst.spenderuebersicht(jahr)),
+        "jahr": jahr, "jahre": _jahre(), "alle_spender": (spender := bst.spenderuebersicht(jahr)),
+        "spender": _spender_filtern(spender, stand, q, sort),
+        "stand": stand, "staende": SPENDER_STAND, "q": q, "sort": sort,
+        "zurueck": zurueck.urlencode(),
         "offen_anzahl": sum(1 for z in spender if z["offen"]),
         "ausgestellt": ausgestellt, "fehlt": e.fehlende_angaben(),
         "sachspenden": Spende.objects.filter(art=Spende.Art.SACH, datum__year=jahr)
@@ -680,11 +745,21 @@ def ausstellen(request):
             liste = [bst.geld_ausstellen(a, jahr, von, ich) for a in _zum_ausstellen(request, jahr)]
     except bst.BestaetigungsFehler as fehler:
         messages.error(request, str(fehler))
-        return redirect(f"{reverse('spenden:bestaetigungen')}?jahr={jahr}")
+        return redirect(_zur_spenderliste(request, jahr))
     request.session["spenden_neu"] = _pdf_link(liste)
     endung = "en" if len(liste) != 1 else ""
     messages.success(request, f"{len(liste)} Zuwendungsbestätigung{endung} ausgestellt.")
-    return redirect(f"{reverse('spenden:bestaetigungen')}?jahr={jahr}")
+    return redirect(_zur_spenderliste(request, jahr))
+
+
+def _zur_spenderliste(request, jahr) -> str:
+    """Zurück zur Seite der Zuwendungsbestätigungen – mit Jahr, Filter, Suche und Sortierung."""
+    werte = QueryDict(mutable=True)
+    werte["jahr"] = jahr
+    for name in SPENDER_FILTER:
+        if request.GET.get(name):
+            werte[name] = request.GET[name]
+    return f"{reverse('spenden:bestaetigungen')}?{werte.urlencode()}"
 
 
 @rollen.recht_erforderlich("spenden.bestaetigen")
