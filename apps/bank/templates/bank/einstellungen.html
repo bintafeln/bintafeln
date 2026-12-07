@@ -27,6 +27,16 @@
   {% elif not darf_schalten and not verfuegbar %}
   <p class="hinweis">Einrichten kann ihn, wer das Programm aktualisieren darf (Admin).</p>
   {% endif %}
+  {% if "bank.zugang" in rechte %}
+  <h2 id="meine-zugaenge">Meine Bankzugänge</h2>
+  <p>Hier geht es zur Seite Ihres Bankzugangs – mit Abruf, Zeitraum, Verlauf und allen Angaben zum Zugang –, auch wenn der
+    Abruf über den Knopf auf den Kontoumsätzen geklappt hat.</p>
+  {% for z in meine %}
+  <p class="sicherung{% if z.letzter_stand == 'eingelesen' %} sicherung-ok{% endif %}"><a href="{% url 'bank:zugang' z.pk %}"><strong>{{ z.name }}</strong></a>{% if z.paypal %} · PayPal{% endif %}{% if z.laeuft %} · Abruf läuft{% elif z.letzter_stand %} · letzter Abruf: {% if z.letzter_stand == 'eingelesen' %}geklappt{% else %}nicht geklappt{% endif %}{% endif %}</p>
+  {% empty %}
+  <p class="sicherung">Noch kein Bankzugang. Einrichten unter „Mein Konto“ (oben rechts auf Ihren Namen).</p>
+  {% endfor %}
+  {% endif %}
   <h2>Einstellungen</h2>
   <form method="post" data-autosave>
     {% csrf_token %}
