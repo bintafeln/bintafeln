@@ -5,7 +5,7 @@ from apps.core.module import Modul
 
 
 def menue(eintrag):
-    from apps.gebaeude import ablauf, energie
+    from apps.gebaeude import ablauf, energie, vorheizen
 
     # Die Seite gibt es nur, wenn die Tafel die Geräte der Türfreigabe zugeordnet hat (ADR 0214)
     tuer = ([("gebaeude.einrichten",
@@ -17,9 +17,13 @@ def menue(eintrag):
     # Die Seite „Schranke“ erst, wenn eine Taste dorthin gelegt ist (ADR 0244)
     schranke = ([("gebaeude.sehen", eintrag("Schranke", "gebaeude:schranke"))]
                 if ablauf.schranke_eingerichtet() else [])  # fmt: skip
+    # „Raum vorheizen“ erst, wenn etwas zum Heizen freigegeben ist (ADR 0252)
+    vorheizen_ = ([("gebaeude.vorheizen", eintrag("Raum vorheizen", "gebaeude:vorheizen"))]
+                  if vorheizen.eingerichtet() else [])  # fmt: skip
     return [
         ("Gebäude", [
             ("gebaeude.sehen", eintrag("Heizung", "gebaeude:heizung")),
+            *vorheizen_,
             ("gebaeude.sehen", eintrag("Fenster und Türen", "gebaeude:fenster")),
             ("gebaeude.fenster", eintrag("Fenster und Türen", "gebaeude:fenster")),
             ("gebaeude.sehen", eintrag("Kundenmonitore", "gebaeude:schalter")),
@@ -126,6 +130,13 @@ MODUL = Modul(
             "Schaltvorgang steht mit Namen im Änderungsprotokoll. Zusätzlich zum Sehen.",
         ),
         (
+            "gebaeude.vorheizen",
+            "Räume vorheizen",
+            "Auf der Seite „Raum vorheizen“ eintragen, wann man da ist und welche Heizkörper oder "
+            "Komfortschaltungen dann warm sein sollen – einmal oder jede Woche. bintafeln schaltet "
+            "je nach Außentemperatur rechtzeitig ein. Zunächst nur für den Admin.",
+        ),
+        (
             "gebaeude.batterie_warnung",
             "Batteriewarnungen bekommen",
             "Liegt eine Batterie unter der eingestellten Grenze oder meldet sie danach keinen "
@@ -148,6 +159,7 @@ MODUL = Modul(
             (
                 "gebaeude.fenster",
                 "gebaeude.sehen",
+                "gebaeude.vorheizen",
                 "gebaeude.batterie_warnung",
                 "gebaeude.einrichten",
             ),

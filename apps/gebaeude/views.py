@@ -19,6 +19,7 @@ from apps.gebaeude.forms import (
     GeraetFormSet,
     HeizungVorgabenForm,
     TuerfreigabeForm,
+    VorheizenEinstellungenForm,
 )
 from apps.gebaeude.models import Abschnitt, GebaeudeEinstellungen, Geraet
 from apps.konten import rollen
@@ -331,6 +332,9 @@ def einrichten(request):
                                    prefix="heizung")  # fmt: skip
     energie_post = request.method == "POST" and "energie" in request.POST
     strom = EnergieForm(request.POST if energie_post else None, instance=e, prefix="energie")
+    vorheizen_post = request.method == "POST" and "vorheizeneinstellungen" in request.POST
+    vorheizen = VorheizenEinstellungenForm(request.POST if vorheizen_post else None, instance=e,
+                                           prefix="vorheizen")  # fmt: skip
     tuer_post = request.method == "POST" and "tuerfreigabe" in request.POST
     tuer = TuerfreigabeForm(request.POST if tuer_post else None, instance=e, prefix="tuer")
     if warnung_post:
@@ -352,6 +356,12 @@ def einrichten(request):
             messages.success(request, "Gespeichert.")
             return redirect(reverse("gebaeude:einrichten") + "#energie")
         formset = GeraetFormSet(queryset=_geraete_liste())
+    elif vorheizen_post:
+        if vorheizen.is_valid():
+            vorheizen.save()
+            messages.success(request, "Gespeichert.")
+            return redirect(reverse("gebaeude:einrichten") + "#vorheizen")
+        formset = GeraetFormSet(queryset=_geraete_liste())
     elif tuer_post:
         if tuer.is_valid():
             tuer.save()
@@ -367,6 +377,7 @@ def einrichten(request):
     return render(request, "gebaeude/einrichten.html", {
         "formset": formset, "e": e, "verbunden": ablauf.verbunden(),
         "tuer": tuer, "warnung": warnung, "vorgaben": vorgaben, "strom": strom,
+        "vorheizen": vorheizen,
         "tuer_eingerichtet": ablauf.tuer_eingerichtet(),
         "neuer_schluessel": request.session.pop(SITZUNG, ""),
         "adresse": request.build_absolute_uri(reverse("gebaeude:melden")),

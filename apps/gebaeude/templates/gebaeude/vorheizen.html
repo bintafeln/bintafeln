@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block titel %}Raum vorheizen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Raum vorheizen</h1>
+  <p class="hinweis">Sagen Sie, wann Sie da sind – bintafeln schaltet die Heizung rechtzeitig ein. Wie früh, hängt von der Außentemperatur ab:
+    unter {{ e.grenze_mild }} °C {{ e.vorlauf_kalt }} Minuten vorher, ab {{ e.grenze_mild }} °C {{ e.vorlauf_mild }} Minuten, ab {{ e.grenze_warm }} °C {{ e.vorlauf_warm }} Minuten.
+    Ausgeschaltet wird nicht – das übernimmt die Automatik in Home Assistant.</p>
+  <p class="vorheizen-aussen">
+    {% if aussen is not None %}Draußen jetzt <strong>{{ aussen|floatformat:1 }} °C</strong> – Vorlauf <strong>{{ minuten }} Minuten</strong>.
+    {% elif fuehler %}Der Außenfühler meldet zurzeit keinen Wert – es gilt der längste Vorlauf ({{ minuten }} Minuten).
+    {% else %}Kein Außenfühler zugeordnet – es gilt der längste Vorlauf ({{ minuten }} Minuten).{% if darf_einrichten %} <a href="{% url 'gebaeude:einrichten' %}#vorheizen">Außenfühler zuordnen</a>{% endif %}{% endif %}
+  </p>
+  {% if verbunden is False %}<p class="fehler" role="alert">Home Assistant meldet sich zurzeit nicht – ohne Verbindung kann nicht geheizt werden.</p>{% endif %}
+
+  <h2>Geplant</h2>
+  {% if plaene %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle">
+    <thead><tr><th>Anlass</th><th>Warm um</th><th>Wann</th><th>Was</th><th>Nächster Start</th><th>Stand</th><th></th></tr></thead>
+    <tbody>
+    {% for p in plaene %}
+    <tr{% if not p.aktiv %} class="vorheizen-aus"{% endif %}>
+      <td><a href="{% url 'gebaeude:vorheizen_bearbeiten' p.pk %}">{{ p.titel|default:"(ohne Anlass)" }}</a></td>
+      <td>{{ p.ankunft|time:"H:i" }} Uhr</td>
+      <td>{% if p.wiederkehrend %}jede Woche {{ p.tage_text }}{% else %}{{ p.datum|date:"D d.m.Y" }}{% endif %}</td>
+      <td>{% for g in p.heizkoerper.all %}{{ g.raum|default:g.name }}{% if g.raum %} ({{ g.name }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% if p.grad %} auf {{ p.grad|floatformat:1 }} °C{% endif %}{% if p.heizkoerper.all and p.schalter.all %}; {% endif %}{% for g in p.schalter.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+      <td>{% if p.stand.start %}{{ p.stand.start|date:"D d.m." }} {{ p.stand.start|time:"H:i" }} Uhr{% else %}–{% endif %}</td>
+      <td>{% if p.stand.laeuft %}<span class="marke marke-ok">heizt vor</span>
+        {% elif not p.aktiv %}{% if p.gestartet_am %}erledigt{% else %}ausgesetzt{% endif %}
+        {% else %}geplant{% endif %}
+        {% if p.gestartet_am %}<br><small>zuletzt {{ p.gestartet_am|date:"d.m." }} {{ p.gestartet_am|time:"H:i" }} Uhr{% if p.aussen is not None %} bei {{ p.aussen|floatformat:1 }} °C{% endif %}</small>{% endif %}
+        {% if p.meldung %}<br><small class="fehler">{{ p.meldung }}</small>{% endif %}</td>
+      <td><form method="post" action="{% url 'gebaeude:vorheizen_loeschen' p.pk %}">{% csrf_token %}<button type="submit" class="knopf knopf-klein knopf-gefahr">Löschen</button></form></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p>Noch nichts geplant.</p>
+  {% endif %}
+
+  <h2 id="neu">Neu planen</h2>
+  {% if eingerichtet %}
+  <form method="post" action="{% url 'gebaeude:vorheizen' %}#neu">
+    {% csrf_token %}
+    {% include "gebaeude/_vorheizen_form.html" %}
+    <button type="submit" class="knopf">Anlegen</button>
+  </form>
+  {% else %}
+  <p class="hinweis">Es ist noch kein Heizkörper und keine Komfortschaltung zum Schalten freigegeben (Einstellungen → Gebäude → Home Assistant und Geräte: „Auf der Seite zeigen“ und „Von bintafeln aus schaltbar“).</p>
+  {% endif %}
+</section>
+{% endblock %}
