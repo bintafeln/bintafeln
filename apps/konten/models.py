@@ -542,8 +542,10 @@ class AnmeldeProtokoll(models.Model):
 
     @property
     def ergebnis(self) -> str:
-        """„angemeldet“, „abgemeldet“ (auch automatisch) oder „Fehlversuch“."""
+        """„angemeldet“, „abgemeldet“ (auch automatisch oder abgelaufen) oder „Fehlversuch“."""
         if self.ist_abmeldung:
+            if "abgelaufen" in self.grund:
+                return "abgemeldet (Sitzung abgelaufen)"
             return "abgemeldet (automatisch)" if "automatisch" in self.grund else "abgemeldet"
         return "angemeldet" if self.erfolg else "Fehlversuch"
 

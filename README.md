@@ -479,7 +479,10 @@ Druck nehmen die angehakten Zeilen, ohne Haken alle (`{% auswahl_formular %}`,
 bekommt jede Ausgabestelle unter „Ausgabestelle → Einstellungen → Ausgabestellen-Konten“ ein eigenes Konto. Anmeldung mit
 dem **Namen der Ausgabestelle** und Passwort, ohne Zwei-Faktor; Rolle Ausgabestelle, nur Kunden dieser
 Ausgabestelle; Abmeldung nach 30 Minuten ohne Eingabe (nur Seitenaufrufe, Formulare, Suchen und Klicks zählen,
-nicht das Nachladen im Hintergrund, ADR 0249). Nach 5 falschen Passwörtern ist die
+nicht das Nachladen im Hintergrund, ADR 0249). Auch ein Tablet, das schläft oder dessen Browser im
+Hintergrund liegt, wird so abgemeldet: Der Server beendet solche Anmeldungen alle fünf Minuten
+selbst und trägt sie im Anmeldeprotokoll ein; ebenso endet die Anmeldung von Mitarbeitenden nach
+spätestens zehn Stunden ohne Seitenaufruf mit dem Eintrag „Sitzung abgelaufen“ (ADR 0254). Nach 5 falschen Passwörtern ist die
 Anmeldung eines Kontos 15 Minuten gesperrt (gilt für alle Konten). Zwei-Faktor sehen diese
 Konten nur, wenn unter „Einstellungen → Systemsteuerung → Anmeldung und Zwei-Faktor“ freigeschaltet
 (Vorgabe aus; beim Ausschalten werden eingerichtete Geräte dieser Konten entfernt). „Meine Daten“
