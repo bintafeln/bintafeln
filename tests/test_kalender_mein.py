@@ -39,8 +39,10 @@ def gesendet(monkeypatch):
 
 
 def _termin(kalender, titel, beginn, **k):
-    return Termin.objects.create(kalender=kalender, uid=f"{titel}@test", titel=titel,
-                                 beginn=beginn, ende=beginn + dt.timedelta(hours=1), **k)  # fmt: skip
+    ende = beginn + dt.timedelta(hours=1)
+    return Termin.objects.create(
+        kalender=kalender, uid=f"{titel}@test", titel=titel, beginn=beginn, ende=ende, **k
+    )
 
 
 def test_rechte_und_rolle_beisitzer():
