@@ -2023,8 +2023,32 @@ def test_lastschriften_erstellen_und_einreichen(kasse, bank, recht_geben):
     kasse.post(seite_lauf, {"aktion": "freigegeben"})
     kasse.get(seite_lauf)
     lauf.refresh_from_db()
-    assert lauf.stand == "eingereicht"
+    assert lauf.stand == "eingereicht" and lauf.meldung == ""
     assert "bei der Bank eingereicht" in kasse.get(reverse("bank:lastschriften")).content.decode()
+
+
+def test_lastschrift_ohne_bestaetigung_der_bank_bleibt_sichtbar(admin, admin_client, monkeypatch):
+    """Sagt die Bank nichts zum Auftrag, steht er als eingereicht da, aber mit Warnung."""
+    import datetime as dt2
+
+    from apps.bank import dienst
+    from apps.bank import lastschriften as ls
+    from apps.bank.models import Bankzugang, Lastschriftlauf
+
+    zugang = Bankzugang.objects.create(benutzer=admin, name="Testbank")
+    lauf = Lastschriftlauf.objects.create(faellig_am=dt2.date(2027, 1, 1), zugang=zugang,
+                                          glaeubiger_id="DE98ZZZ09999999999",
+                                          stand=Lastschriftlauf.Stand.LAEUFT)  # fmt: skip
+    hinweis = "Die Bank hat den Eingang nicht ausdrücklich bestätigt – bitte nachsehen."
+    monkeypatch.setattr(dienst, "stand", lambda k: {
+        "art": "lastschriften", "stand": "fertig",
+        "ergebnis": {"eingereicht": 1, "bestaetigt": False, "hinweis": hinweis}})  # fmt: skip
+    monkeypatch.setattr(dienst, "auftrag", lambda *a, **k: {})
+    ls.fortschreiben(lauf)
+    lauf.refresh_from_db()
+    assert lauf.stand == "eingereicht" and lauf.meldung == hinweis
+    html = admin_client.get(reverse("bank:lastschriftlauf", args=[lauf.pk])).content.decode()
+    assert hinweis in html and 'class="marke-warnung"' in html
 
 
 def test_lastschrift_steht_in_der_auskunft(admin_client, pdf_text):

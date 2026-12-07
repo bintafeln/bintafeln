@@ -197,7 +197,10 @@ def fortschreiben(lauf) -> dict:
     if s.get("art") != "lastschriften":
         return s
     if s["stand"] == "fertig":
-        lauf.stand, lauf.meldung = Lastschriftlauf.Stand.EINGEREICHT, ""
+        # eingereicht – aber nur bestätigt, wenn die Bank den Auftrag angenommen hat (ADR 0199)
+        ergebnis = s.get("ergebnis") or {}
+        hinweis = "" if ergebnis.get("bestaetigt", True) else (ergebnis.get("hinweis") or "")
+        lauf.stand, lauf.meldung = Lastschriftlauf.Stand.EINGEREICHT, hinweis[:2000]
         dienst.auftrag("fertig", lauf.zugang.kennung)
         _abos_weiter(lauf)
     elif s["stand"] in ("fehler", "freigabe_noetig"):

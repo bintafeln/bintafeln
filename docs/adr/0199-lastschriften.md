@@ -34,3 +34,13 @@ das über das Finanzmodul gehen – „einfach ganz normal Lastschriften“, son
 
 Gläubiger-ID und Mandatsreferenz prüft die Bank des Zahlers; eine geänderte Referenz gilt als
 Mandatsänderung. Deshalb werden vorhandene Referenzen übernommen statt neu vergeben.
+
+## Nachtrag: Antwort der Bank auswerten
+
+AqBanking endet auch dann ohne Fehler, wenn die Bank den Auftrag selbst ablehnt oder das Programm
+ihn gar nicht erst schickt. Der Dienst `bank` liest deshalb nach dem Einreichen den Stand des
+Auftrags aus der Ergebnisdatei (`listtrans -tt debitnote`, `$(status)`) und die Meldungen der Bank
+(„HBCI: 9210 - …“). Abgelehnt oder vom Programm nicht geschickt („ERROR: …“) → der Lauf steht auf
+„Fehler“ mit der Begründung. Angenommen → „eingereicht“. Ist nichts zu erkennen, bleibt er
+„eingereicht“, aber mit einem Hinweis, im Online-Banking nachzusehen – nie als Fehler, damit
+niemand einen angekommenen Auftrag ein zweites Mal einreicht.
