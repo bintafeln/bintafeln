@@ -114,7 +114,20 @@ def start(request):
         "quellen": quellen, "aus": aus, "filter_teil": filter_teil, "fehler": fehler,
         "eintragen": bool(termine.eintragbare(request.user)),
         "eigene_farben": termine.eigene_farben(request.user),
+        "einsaetze": termine.einsatz_quellen(request.user),
     })  # fmt: skip
+
+
+@require_POST
+@sehen
+def einsaetze(request):
+    """„Mein Konto“: Meine Einsätze in einem vorhandenen Kalender zeigen (ADR 0258)."""
+    if termine.einsaetze_zuordnen(request.user, request.POST.get("quelle", ""),
+                                  request.POST.get("ziel", "")):  # fmt: skip
+        messages.success(request, "Gespeichert: Wo Ihre Einsätze im Kalender stehen.")
+    else:
+        messages.error(request, "Diesen Kalender können Sie dafür nicht wählen.")
+    return redirect(reverse("konten:mein_konto") + "#kalender-abo")
 
 
 @require_POST

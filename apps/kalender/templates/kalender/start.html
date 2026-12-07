@@ -31,6 +31,7 @@
     <input type="hidden" name="quelle" value="">
     <input type="hidden" name="farbe" value="">
     {% if eigene_farben %}<button class="knopf-link" name="alle" value="1">Eigene Farben zurücksetzen</button>{% endif %}
+    {% if einsaetze %}<a class="leise" href="{% url 'konten:mein_konto' %}#kalender-abo">Einsätze in einen Kalender legen</a>{% endif %}
   </form>
 
   {% if ansicht == "monat" %}

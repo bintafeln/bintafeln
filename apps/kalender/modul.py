@@ -64,6 +64,9 @@ def mein_konto(request):
         return ""
     return render_to_string("kalender/_mein_konto.html", {
         "erinnern": erinnerungen.wuenscht(request.user),
+        "einsaetze": termine.einsatz_quellen(request.user),
+        "einsaetze_ziele": termine.einsaetze_ziele(request.user),
+        "kalender_wahl": [(f"k{k.pk}", k.name) for k in termine.sichtbare(request.user)],
         "abo": KalenderAbo.objects.filter(benutzer=request.user).first(),
         "link": request.session.pop("kalender_abo_link", ""),
     }, request=request)  # fmt: skip

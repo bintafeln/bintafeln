@@ -264,10 +264,10 @@ def quellen(benutzer) -> list[tuple[str, str, str]]:
 
     eigene = eigene_farben(benutzer)
     liste = [(f"k{k.pk}", k.name, k.farbe) for k in sichtbare(benutzer)]
-    for m in module.alle():
-        if (m.meine_termine and module.aktiv(m.kennung)
-                and m.meine_termine(benutzer, None, None) is not None):  # fmt: skip
-            liste.append((f"e:{m.kennung}", f"Meine Einsätze: {m.titel}", "grau"))
+    ziele = einsaetze_ziele(benutzer)
+    for kennung, titel in einsatz_quellen(benutzer):
+        if kennung not in ziele:  # sonst stehen die Einsätze im gewählten Kalender (ADR 0258)
+            liste.append((kennung, f"Meine Einsätze: {titel}", "grau"))
     if not _gemeinsam(benutzer):
         return _gefaerbt(liste, eigene)
     liste.append((SCHLIESSZEITEN, "Schließzeiten der Ausgabestellen", "grau"))
@@ -288,15 +288,23 @@ def eintraege(benutzer, von: dt.date, bis: dt.date, aus=frozenset()) -> list[Ein
 
     anfang, schluss = _tag(von), _tag(bis)
     liste = _aus_kalendern(benutzer, anfang, schluss, set(aus))
+    ziele = einsaetze_ziele(benutzer)
+    kalender_ = {f"k{k.pk}": k for k in sichtbare(benutzer)} if ziele else {}
     for m in module.alle():
-        if not m.meine_termine or f"e:{m.kennung}" in aus or not module.aktiv(m.kennung):
+        if not m.meine_termine or not module.aktiv(m.kennung):
             continue
+        kennung = f"e:{m.kennung}"
+        ziel = kalender_.get(ziele.get(kennung, ""))
+        if ziel is not None:  # im gewählten Kalender, mit dessen Namen und Farbe (ADR 0258)
+            if ziele[kennung] in aus:
+                continue
+            art = {"quelle": ziel.name, "farbe": ziel.farbe, "kennung": ziele[kennung]}
+        elif kennung in aus:
+            continue
+        else:
+            art = {"quelle": f"Meine Einsätze: {m.titel}", "farbe": "grau", "kennung": kennung}
         for e in m.meine_termine(benutzer, von, bis) or []:
-            liste.append(
-                Eintrag(
-                    quelle=f"Meine Einsätze: {m.titel}", farbe="grau", kennung=f"e:{m.kennung}", **e
-                )
-            )
+            liste.append(Eintrag(**art, **e))
     if not _gemeinsam(benutzer):
         return _sortiert(benutzer, liste)
     if SCHLIESSZEITEN not in aus:
@@ -360,6 +368,58 @@ def farbe_setzen(benutzer, kennung: str, farbe: str | None) -> bool:
         daten[FARBEN_SCHLUESSEL] = farben
     else:
         daten.pop(FARBEN_SCHLUESSEL, None)
+    benutzer.listen_spalten_aus = daten
+    benutzer.save(update_fields=["listen_spalten_aus"])
+    return True
+
+
+# „Meine Einsätze“ in einem vorhandenen Kalender zeigen (ADR 0258): je Person am Konto unter
+# ``kalender:einsaetze_in`` (Kennung der Einsätze, z. B. "e:fahrdienst" → Kennung des Kalenders
+# "k<pk>"). Die Einsätze bleiben in bintafeln; sie stehen nur mit Name und Farbe des Kalenders
+# darin und werden mit ihm ein- und ausgeblendet. Ohne Wahl: eigene Zeile wie bisher.
+EINSAETZE_SCHLUESSEL = "kalender:einsaetze_in"
+
+
+def einsatz_quellen(benutzer) -> list[tuple[str, str]]:
+    """(Kennung, Titel des Moduls) der Einsätze, die die Person hat."""
+    from apps.core import module
+
+    return [(f"e:{m.kennung}", m.titel) for m in module.alle()
+            if m.meine_termine and module.aktiv(m.kennung)
+            and m.meine_termine(benutzer, None, None) is not None]  # fmt: skip
+
+
+def _kalender_kennungen(benutzer) -> set[str]:
+    return {f"k{pk}" for pk in sichtbare(benutzer).values_list("pk", flat=True)}
+
+
+def einsaetze_ziele(benutzer) -> dict[str, str]:
+    """Gewählter Kalender je Einsatz-Quelle – nur Kalender, die die Person noch sieht."""
+    daten = getattr(benutzer, "listen_spalten_aus", None) or {}
+    gemerkt = daten.get(EINSAETZE_SCHLUESSEL) or {}
+    if not gemerkt:
+        return {}
+    sichtbar = _kalender_kennungen(benutzer)
+    return {k: v for k, v in gemerkt.items() if isinstance(v, str) and v in sichtbar}
+
+
+def einsaetze_zuordnen(benutzer, quelle: str, ziel: str) -> bool:
+    """Legt die Einsätze ``quelle`` in den Kalender ``ziel`` ("k<pk>"); leer = eigene Zeile.
+    False, wenn die Person die Einsätze oder den Kalender nicht hat."""
+    if quelle not in dict(einsatz_quellen(benutzer)):
+        return False
+    if ziel and ziel not in _kalender_kennungen(benutzer):
+        return False
+    daten = dict(benutzer.listen_spalten_aus or {})
+    ziele = dict(daten.get(EINSAETZE_SCHLUESSEL) or {})
+    if ziel:
+        ziele[quelle] = ziel
+    else:
+        ziele.pop(quelle, None)
+    if ziele:
+        daten[EINSAETZE_SCHLUESSEL] = ziele
+    else:
+        daten.pop(EINSAETZE_SCHLUESSEL, None)
     benutzer.listen_spalten_aus = daten
     benutzer.save(update_fields=["listen_spalten_aus"])
     return True

@@ -7,6 +7,21 @@
     <noscript><button class="knopf knopf-zweitrangig">Übernehmen</button></noscript>
   </form>
   <p class="hinweis">Erinnert wird nur an Termine, bei denen beim Eintragen eine Erinnerung gewählt ist – nie an Fahrten und Dienste. Mails zu Vereinsterminen stellen Sie unter „Benachrichtigungen“ ein.</p>
+  {% if einsaetze and kalender_wahl %}
+  <h3>Meine Einsätze im Kalender</h3>
+  <p>Ihre Einsätze stehen im Kalender sonst in einer eigenen Zeile. Hier legen Sie sie in einen Kalender, den Sie schon haben – dann stehen sie dort mit dessen Farbe.</p>
+  {% for kennung, titel in einsaetze %}
+  <form method="post" action="{% url 'kalender:einsaetze' %}" data-sofort class="feld">{% csrf_token %}
+    <input type="hidden" name="quelle" value="{{ kennung }}">
+    <label for="einsaetze-{{ forloop.counter }}">Einsätze {{ titel }}</label>
+    <select name="ziel" id="einsaetze-{{ forloop.counter }}">
+      <option value="">eigene Zeile „Meine Einsätze: {{ titel }}“</option>
+      {% for k, name in kalender_wahl %}<option value="{{ k }}"{% for q, z in einsaetze_ziele.items %}{% if q == kennung and z == k %} selected{% endif %}{% endfor %}>im Kalender „{{ name }}“</option>{% endfor %}
+    </select>
+    <noscript><button class="knopf knopf-zweitrangig">Übernehmen</button></noscript>
+  </form>
+  {% endfor %}
+  {% endif %}
   <h3>Kalender aufs Handy</h3>
   <p>Mit dem Abo-Link zeigt Ihr Handy, Outlook oder Thunderbird die Kalender, die Sie in bintafeln sehen – nur zum Lesen, alle paar Stunden neu.</p>
   {% if link %}
