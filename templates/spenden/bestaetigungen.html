@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% load l10n %}
+{% load l10n liste %}
 {% block titel %}Zuwendungsbestätigungen {{ jahr }}{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
@@ -8,6 +8,7 @@
   <form class="filter" method="get">
     <label for="jahr">Jahr der Spenden</label>
     <select name="jahr" id="jahr" onchange="this.form.submit()">{% for j in jahre %}<option value="{{ j }}"{% if j == jahr %} selected{% endif %}>{{ j }}</option>{% endfor %}</select>
+    {% if stand %}<input type="hidden" name="stand" value="{{ stand }}">{% endif %}{% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}<input type="hidden" name="sort" value="{{ sort }}">
   </form>
   {% if fehlt %}<p class="meldung error" role="alert">Für Zuwendungsbestätigungen fehlen noch Angaben: {{ fehlt|join:", " }}.
     {% if "einstellungen.spenden" in rechte %}<a href="{% url 'spenden:einstellungen' %}">Jetzt eintragen</a>{% else %}Bitte einen Admin fragen.{% endif %}</p>{% endif %}
@@ -38,17 +39,28 @@
     schon verschickt ist, bestätigt bintafeln nie noch einmal. Alles andere ist „offen“: Dafür stellt bintafeln die
     Bestätigung aus – bei einer Spende eine Einzelbestätigung, bei mehreren eine Sammelbestätigung. Ein Beleg aus
     WISO MeinVerein für eine solche Spende sollte dort dann nicht mehr verschickt werden.</p>
-  {% if spender %}
-  <form method="post" action="{% url 'spenden:ausstellen' %}?jahr={{ jahr }}" id="offen-form">
+  {% if alle_spender %}
+  <form class="filter-kompakt filter-eng" method="get" id="spender-filter">
+    <input type="hidden" name="jahr" value="{{ jahr }}"><input type="hidden" name="sort" value="{{ sort }}">
+    <div class="filter-feld"><label for="stand">Bescheinigung</label>
+      <select name="stand" id="stand" onchange="this.form.submit()"><option value="">alle</option>{% for w, n in staende %}<option value="{{ w }}"{% if stand == w %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+    <div class="filter-feld filter-suche"><label for="q">Suche</label>
+      <input type="search" name="q" id="q" value="{{ q }}" placeholder="Name, Vorname, Ort" {% live_suche %}></div>
+    <button type="submit" class="knopf">Suchen</button>
+    {% filter_zuruecksetzen "jahr" "sort" %}
+  </form>
+  <form method="post" action="{% url 'spenden:ausstellen' %}?{{ zurueck }}" id="offen-form">
   {% csrf_token %}
+  <div id="ergebnis">
+  {% if spender %}
   <div class="tabelle-rahmen">
-  <table class="tabelle" data-sortierbar id="offen-tabelle">
+  <table class="tabelle" id="offen-tabelle">
     <thead><tr><th class="auswahl"><input type="checkbox" data-alle="adresse" aria-label="Alle auswählen" title="alle / keine"></th>
-      <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Nachname / Organisation</button></th>
-      <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Vorname</button></th>
-      <th class="zahl" aria-sort="none"><button type="button" class="sortieren" data-sort="zahl">Spenden</button></th>
-      <th class="zahl" aria-sort="none"><button type="button" class="sortieren" data-sort="zahl">Summe</button></th>
-      <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Bescheinigung</button></th><th></th></tr></thead>
+      {% sortkopf "Nachname / Organisation" "name" sort %}
+      {% sortkopf "Vorname" "vorname" sort %}
+      {% sortkopf "Spenden" "anzahl" sort "zahl" %}
+      {% sortkopf "Summe" "summe" sort "zahl" %}
+      {% sortkopf "Bescheinigung" "bescheinigung" sort %}<th></th></tr></thead>
     <tbody>
     {% for z in spender %}{% with a=z.adresse %}
       <tr>
@@ -68,6 +80,9 @@
     {% endwith %}{% endfor %}
     </tbody>
   </table>
+  </div>
+  <p class="hinweis">{{ spender|length }} von {{ alle_spender|length }} Spendern.</p>
+  {% else %}<p>Kein Spender passt zu Filter und Suche.</p>{% endif %}
   </div>
   {% if offen_anzahl %}
   <div class="aktionsleiste">
