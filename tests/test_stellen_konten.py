@@ -190,7 +190,7 @@ def test_zwei_faktor_nur_mit_freigabe(admin_client, mitte):
     # freigeschaltet: sichtbar und einrichtbar (aber keine Pflicht)
     url = reverse("konten:anmelde_einstellungen")
     admin_client.post(url, {"vertrauen_tage": "0", "stellen_zwei_faktor": "on",
-                            "protokoll_tage": "90", "fehlversuche": "5",
+                            "protokoll_tage": "90", "fehlversuche": "5", "schmuck_prozent": 25,
                             "sperre_minuten": "15"})  # fmt: skip
     assert AnmeldeEinstellungen.laden().stellen_zwei_faktor
     assert "Zwei-Faktor" in tablet.get(reverse("konten:mein_konto")).content.decode()
@@ -200,7 +200,7 @@ def test_zwei_faktor_nur_mit_freigabe(admin_client, mitte):
     antwort = admin_client.post(
         url,
         {"vertrauen_tage": "0", "protokoll_tage": "90", "fehlversuche": "5",
-         "sperre_minuten": "15"},
+         "sperre_minuten": "15", "schmuck_prozent": "25"},
         follow=True,
     )  # fmt: skip
     assert "Zwei-Faktor bei den Konten der Ausgabestellen entfernt" in antwort.content.decode()

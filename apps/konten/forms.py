@@ -157,7 +157,7 @@ class AnmeldeEinstellungenForm(forms.ModelForm):
     class Meta:
         model = AnmeldeEinstellungen
         fields = ["vertrauen_tage", "stellen_zwei_faktor", "fehlversuche", "sperre_minuten",
-                  "ueberraschungen", "protokoll_tage"]  # fmt: skip
+                  "ueberraschungen", "schmuck_prozent", "protokoll_tage"]  # fmt: skip
 
 
 class CodeForm(forms.Form):
