@@ -86,6 +86,8 @@ def kandidaten(faellig) -> list[dict]:
                  .exclude(iban="").filter(mandat_erteilt_am__isnull=False)):  # fmt: skip
         if not mandat_gueltig(bank, faellig):
             continue
+        if bank.abo and bank.abo_beendet(faellig):
+            continue  # Spenden-Abo gekündigt: nach der letzten Zahlung nichts mehr einziehen
         # fällig: der eingetragene nächste Einzug ist erreicht – ohne Eintrag nach dem Rhythmus
         if bank.abo and bank.abo_betrag and bank.abo_naechster_einzug:
             faellig_abo = bank.abo_naechster_einzug <= faellig
@@ -145,6 +147,9 @@ def entwurf_anlegen(posten: list[dict], faellig, wer: str):
                 raise BankFehler(f"Der Betrag für {bank.adresse.name} muss größer als 0 sein.")
             if not mandat_gueltig(bank, faellig):
                 raise BankFehler(f"Für {bank.adresse.name} gibt es kein gültiges Mandat.")
+            if bank.abo and bank.abo_beendet(faellig):
+                raise BankFehler(f"Das Spenden-Abo von {bank.adresse.name} ist gekündigt (letzte "
+                                 f"Zahlung am {bank.abo_letzte_zahlung:%d.%m.%Y}).")  # fmt: skip
             if not bank.mandatsreferenz:
                 bank.mandatsreferenz = mandatsreferenz_vorschlag(bank.adresse)
                 bank.geaendert_von = wer[:150]

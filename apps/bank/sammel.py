@@ -57,6 +57,8 @@ def vorschlagen(umsatz: Umsatz, liste: list[Bankverbindung]) -> Vorschlag:
     vierteljährlichen, halbjährlichen und jährlichen in jeder Zusammenstellung. Passt nichts
     genau, bleiben die monatlichen angehakt und der Mensch wählt selbst."""
     soll_anzahl = anzahl(umsatz)
+    # gekündigte Abos, deren letzte Zahlung vor dem Monat des Eingangs lag, sind nicht mehr dabei
+    liste = [b for b in liste if not b.abo_beendet(umsatz.datum.replace(day=1))]
     gruppen = {art: [b for b in liste if b.abo == art] for art in ("monat", *SELTEN)}
     for n in range(len(SELTEN) + 1):
         for dazu in combinations(SELTEN, n):
