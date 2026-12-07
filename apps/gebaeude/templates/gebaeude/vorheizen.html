@@ -7,9 +7,8 @@
     unter {{ e.grenze_mild }} °C {{ e.vorlauf_kalt }} Minuten vorher, ab {{ e.grenze_mild }} °C {{ e.vorlauf_mild }} Minuten, ab {{ e.grenze_warm }} °C {{ e.vorlauf_warm }} Minuten.
     Ausgeschaltet wird nicht – das übernimmt die Automatik in Home Assistant.</p>
   <p class="vorheizen-aussen">
-    {% if aussen is not None %}Draußen jetzt <strong>{{ aussen|floatformat:1 }} °C</strong> – Vorlauf <strong>{{ minuten }} Minuten</strong>.
-    {% elif fuehler %}Der Außenfühler meldet zurzeit keinen Wert – es gilt der längste Vorlauf ({{ minuten }} Minuten).
-    {% else %}Kein Außenfühler zugeordnet – es gilt der längste Vorlauf ({{ minuten }} Minuten).{% if darf_einrichten %} <a href="{% url 'gebaeude:einrichten' %}#vorheizen">Außenfühler zuordnen</a>{% endif %}{% endif %}
+    {% if aussen is not None %}Draußen jetzt <strong>{{ aussen|floatformat:1 }} °C</strong> <small>({{ quelle }})</small> – Vorlauf <strong>{{ minuten }} Minuten</strong>.
+    {% else %}Zurzeit ist keine Außentemperatur bekannt – es gilt der längste Vorlauf ({{ minuten }} Minuten). Sie kommt aus dem Wetter oben rechts (Modul „Wetter“, Ausgabestelle mit PLZ oder Ort){% if fuehler %} oder vom Außenfühler, der sich zurzeit nicht meldet{% endif %}.{% endif %}
   </p>
   {% if verbunden is False %}<p class="fehler" role="alert">Home Assistant meldet sich zurzeit nicht – ohne Verbindung kann nicht geheizt werden.</p>{% endif %}
 

@@ -126,10 +126,13 @@
   Eintrag, der erledigt ist, wird mit einem neuen Datum wieder aktiv. Mit „Aktiv“ lässt sich ein wöchentlicher Eintrag
   aussetzen, etwa in den Ferien. „Löschen“ legt den Eintrag in den Papierkorb.</p>
 {% hilfe_bild "gebaeude-vorheizen" "① Außentemperatur und Vorlauf jetzt, ② geplante Einträge mit nächstem Start, ③ neu planen: Uhrzeit, einmal oder jede Woche, Heizkörper und Komfortschaltung." %}
-{% if "gebaeude.einrichten" in rechte %}<p>Den <strong>Außenfühler</strong> und die Minuten je Temperaturstufe legt der
+<p>Als Außentemperatur dient die Temperatur aus dem Wetter oben rechts in der Kopfzeile (Modul „Wetter“, für die
+  erste Ausgabestelle mit PLZ oder Ort). Ein eigener Fühler am Gebäude ist nicht nötig. Ist keine Außentemperatur
+  bekannt, gilt der längste Vorlauf.</p>
+{% if "gebaeude.einrichten" in rechte %}<p>Die Minuten je Temperaturstufe legt der
   Admin unter <strong>Gebäude → Einstellungen → Home Assistant und Geräte</strong> im Abschnitt „Raum vorheizen“ fest.
-  Zur Wahl stehen Sensoren mit der Einheit °C aus der Liste <code>geraete</code> in Home Assistant. Ohne Außenfühler
-  oder wenn er sich seit zwei Stunden nicht gemeldet hat, gilt der längste Vorlauf.</p>{% endif %}
+  Wer doch einen Außenfühler in Home Assistant hat (Sensor mit °C aus der Liste <code>geraete</code>), kann ihn dort
+  zuordnen; solange er sich in den letzten zwei Stunden gemeldet hat, gilt sein Wert statt des Wetters.</p>{% endif %}
 <p>Geschaltet wird über die Verbindung zu Home Assistant: Meldet es sich nicht, kann auch nicht vorgeheizt werden.
   Jedes Einschalten steht mit dem Namen der Person, die den Eintrag angelegt hat, im Änderungsprotokoll.</p>{% endif %}
 <h3>Energie</h3>

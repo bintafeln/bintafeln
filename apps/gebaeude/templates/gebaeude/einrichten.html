@@ -93,7 +93,7 @@
     <button type="submit" class="knopf">Speichern</button>
   </form>
   <h2 id="vorheizen">Raum vorheizen</h2>
-  <p class="hinweis">Auf der Seite „Gebäude → Raum vorheizen“ trägt man ein, wann ein Raum warm sein soll. Je kälter es draußen ist, desto früher schaltet bintafeln ein. Zur Wahl als Außenfühler stehen Sensoren mit der Einheit °C; sie müssen in Home Assistant in der Liste <code>geraete</code> stehen. Ohne Außenfühler oder ohne frischen Wert gilt der längste Vorlauf.</p>
+  <p class="hinweis">Auf der Seite „Gebäude → Raum vorheizen“ trägt man ein, wann ein Raum warm sein soll. Je kälter es draußen ist, desto früher schaltet bintafeln ein. Als Außentemperatur dient das Wetter oben rechts in der Kopfzeile (Modul „Wetter“); ein Außenfühler ist nicht nötig. Wer doch einen hat (Sensor mit °C aus der Liste <code>geraete</code> in Home Assistant), kann ihn zuordnen – solange er frische Werte meldet, gilt seiner. Ist keine Außentemperatur bekannt, gilt der längste Vorlauf.</p>
   <form method="post" data-autosave>
     {% csrf_token %}
     <input type="hidden" name="vorheizeneinstellungen" value="1">

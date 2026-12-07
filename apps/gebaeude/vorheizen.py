@@ -33,11 +33,8 @@ def laengster(e: GebaeudeEinstellungen | None = None) -> int:
     return max(e.vorlauf_kalt, e.vorlauf_mild, e.vorlauf_warm)
 
 
-def aussen(jetzt: dt.datetime | None = None, e: GebaeudeEinstellungen | None = None):
-    """Außentemperatur in °C vom zugeordneten Fühler, wenn er sich vor Kurzem gemeldet hat."""
-    e = e or GebaeudeEinstellungen.laden()
+def _vom_fuehler(jetzt: dt.datetime, e: GebaeudeEinstellungen) -> float | None:
     g = e.aussen_fuehler
-    jetzt = jetzt or timezone.now()
     if g is None or g.gemeldet_am is None or jetzt - g.gemeldet_am > AUSSEN_FRISCH:
         return None
     try:
@@ -45,6 +42,37 @@ def aussen(jetzt: dt.datetime | None = None, e: GebaeudeEinstellungen | None = N
     except (InvalidOperation, ValueError):
         return None
     return float(wert) if wert.is_finite() else None
+
+
+def _vom_wetter() -> tuple[float, str] | None:
+    """Die Außentemperatur aus der Kopfzeile (Modul Wetter, falls eingeschaltet)."""
+    from apps.core import module
+
+    if not module.aktiv("wetter"):
+        return None
+    from apps.wetter import wetter
+
+    return wetter.aussentemperatur()
+
+
+def messung(jetzt: dt.datetime | None = None, e: GebaeudeEinstellungen | None = None):
+    """(Außentemperatur in °C, woher sie kommt) – vom zugeordneten Außenfühler, wenn er sich vor
+    Kurzem gemeldet hat, sonst die Außentemperatur aus der Kopfzeile (Wetter). Ohne beides
+    (None, "")."""
+    e = e or GebaeudeEinstellungen.laden()
+    jetzt = jetzt or timezone.now()
+    wert = _vom_fuehler(jetzt, e)
+    if wert is not None:
+        return wert, f"Außenfühler „{e.aussen_fuehler.name}“"
+    wetter = _vom_wetter()
+    if wetter is not None:
+        return wetter[0], f"Wetter in {wetter[1]}"
+    return None, ""
+
+
+def aussen(jetzt: dt.datetime | None = None, e: GebaeudeEinstellungen | None = None):
+    """Außentemperatur in °C (siehe ``messung()``) oder None."""
+    return messung(jetzt, e)[0]
 
 
 def naechste_ankunft(plan: Vorheizen, jetzt: dt.datetime) -> dt.datetime | None:
@@ -91,6 +119,8 @@ def schalten(plan: Vorheizen, ankunft: dt.datetime) -> list[str]:
 def pruefen(jetzt: dt.datetime | None = None) -> int:
     """Startet, was jetzt fällig ist. Ergebnis: Zahl der gestarteten Vorheizungen."""
     jetzt = jetzt or timezone.now()
+    if not Vorheizen.objects.filter(aktiv=True).exists():
+        return 0  # nichts geplant: auch kein Wetter abrufen
     e = GebaeudeEinstellungen.laden()
     temperatur = aussen(jetzt, e)
     minuten = vorlauf(temperatur, e)
