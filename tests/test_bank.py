@@ -958,6 +958,27 @@ def test_sammellastschrift_ohne_gekuendigte_abos(abos):
     assert v.passt and v.gewaehlt == {abos[n].pk for n in ("Abel", "Bauer")}
 
 
+def test_sammellastschrift_mit_neuem_betrag(abos, admin_client):
+    """Ab dem Monat des Stichtags rechnet die Aufteilung mit dem neuen Betrag."""
+    import datetime as dt
+
+    from apps.bank import sammel
+
+    heute = timezone.localdate()
+    abos["Conrad"].abo_betrag_neu = Decimal("30.00")
+    abos["Conrad"].abo_betrag_ab = heute.replace(day=1)
+    abos["Conrad"].save()
+    v = sammel.vorschlagen(_lastschrift("55.00"), sammel.abos(heute))
+    assert v.passt and v.gewaehlt == {abos[n].pk for n in ("Abel", "Bauer", "Conrad")}
+    # im Monat davor noch der bisherige Betrag
+    frueher = heute.replace(day=1) - dt.timedelta(days=1)
+    assert sammel.vorschlagen(_lastschrift("50.00", schluessel="s9"), sammel.abos(frueher)).passt
+    u = _lastschrift("55.00", schluessel="s10")
+    neu, _ = sammel.aufteilen(u, {abos[n].pk for n in ("Abel", "Bauer", "Conrad")}, "Test")
+    assert neu == 3
+    assert u.teile.get(spende__adresse=abos["Conrad"].adresse).betrag == Decimal("30.00")
+
+
 def test_sammellastschrift_aufteilen_und_zuruecknehmen(admin, anmelden, abos, kasse, recht_geben):
     from django.test import Client
 

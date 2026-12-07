@@ -140,3 +140,62 @@ def test_gekuendigtes_abo_nach_der_letzten_zahlung_nicht_mehr_einziehen(admin_cl
     admin_client.post(seite, {"iban": IBAN, "abo": "", "abo_letzte_zahlung": "31.12.2026"})
     bank.refresh_from_db()
     assert bank.abo_letzte_zahlung is None
+
+
+def test_neuer_betrag_ab_stichtag(admin_client):
+    """Ein neuer Betrag gilt ab dem Stichtag – vorher der bisherige; in Lastschriften, auf der
+    Seite der Adresse und nach Erreichen des Tages als Betrag im Formular."""
+    from django.utils import timezone
+
+    morgen = timezone.localdate() + dt.timedelta(days=1)
+    bank = _abo("monat", abo_betrag_neu=Decimal("20.00"), abo_betrag_ab=morgen)
+    assert bank.abo_betrag_am(morgen - dt.timedelta(days=1)) == Decimal("12.50")
+    assert bank.abo_betrag_am(morgen) == Decimal("20.00")
+    assert bank.abo_betrag_heute == Decimal("12.50")
+    vorher = {z["bank"].pk: z["betrag"] for z in ls.kandidaten(morgen - dt.timedelta(days=1))}
+    nachher = {z["bank"].pk: z["betrag"] for z in ls.kandidaten(morgen)}
+    assert (vorher[bank.pk], nachher[bank.pk]) == (Decimal("12.50"), Decimal("20.00"))
+    html = admin_client.get(reverse("adressen:adresse", args=[bank.adresse_id])).content.decode()
+    assert "12,50 €" in html and f"ab {morgen:%d.%m.%Y} 20,00 €" in html
+    # ein Lauf zum Stichtag mit dem neuen Betrag rückt das Abo weiter
+    from apps.bank.models import BankEinstellungen
+
+    e = BankEinstellungen.laden()
+    e.glaeubiger_id = "DE98ZZZ09999999999"
+    e.save()
+    lauf = ls.entwurf_anlegen([{"bank": bank, "betrag": "20.00", "zweck": "Spende"}], morgen,
+                              "Test")  # fmt: skip
+    ls._abos_weiter(lauf)
+    bank.refresh_from_db()
+    assert bank.abo_naechster_einzug is not None
+    # Stichtag erreicht: der neue Betrag wird zum Betrag
+    assert bank.betrag_umstellen(morgen)
+    assert (bank.abo_betrag, bank.abo_betrag_neu, bank.abo_betrag_ab) == (Decimal("20.00"),
+                                                                          None, None)  # fmt: skip
+
+
+def test_neuer_betrag_in_der_maske(admin_client):
+    bank = _abo("monat")
+    seite = reverse("adressen:bankdaten", args=[bank.adresse_id])
+    html = admin_client.get(seite).content.decode()
+    assert "Neuer Betrag" in html and "Neuer Betrag gilt ab" in html
+    angaben = {"iban": IBAN, "abo": "monat", "abo_betrag": "12,50",
+               "mandat_erteilt_am": "01.01.2025"}  # fmt: skip
+    # nur eines von beiden: Fehler am Feld
+    html = admin_client.post(seite, angaben | {"abo_betrag_neu": "15,00"}).content.decode()
+    assert "ab wann der neue Betrag gilt" in html
+    html = admin_client.post(seite, angaben | {"abo_betrag_ab": "01.01.2027"}).content.decode()
+    assert "Bitte den neuen Betrag angeben" in html
+    admin_client.post(seite, angaben | {"abo_betrag_neu": "15,00", "abo_betrag_ab": "01.01.2099"})
+    bank.refresh_from_db()
+    assert (bank.abo_betrag_neu, bank.abo_betrag_ab) == (Decimal("15.00"), dt.date(2099, 1, 1))
+    # ist der Tag erreicht, steht der neue Betrag beim Öffnen als Betrag im Formular
+    bank.abo_betrag_ab = dt.date(2025, 1, 1)
+    bank.save()
+    html = admin_client.get(seite).content.decode()
+    assert 'value="15,00"' in html
+    # ohne Abo bleibt kein neuer Betrag stehen
+    admin_client.post(seite, {"iban": IBAN, "abo": "", "abo_betrag_neu": "15,00",
+                              "abo_betrag_ab": "01.01.2099"})  # fmt: skip
+    bank.refresh_from_db()
+    assert (bank.abo_betrag_neu, bank.abo_betrag_ab) == (None, None)

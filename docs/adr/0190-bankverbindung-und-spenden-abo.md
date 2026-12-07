@@ -28,3 +28,12 @@ Die Bankdaten sind schutzwürdiger als Name und Anschrift und betreffen nur eine
 Adressen; ein eigenes Modell mit eigenem Recht hält sie aus Listen, Exporten und Sammeländerungen
 heraus. Verschlüsselt ließe sich die IBAN nicht mit Umsätzen abgleichen, die sie ohnehin im
 Klartext enthalten.
+
+## Nachtrag: neuer Betrag ab Stichtag
+
+Ändert ein Spender den Betrag seines Abos, wird der neue Betrag mit Stichtag eingetragen
+(`abo_betrag_neu`, `abo_betrag_ab`), statt den bisherigen zu überschreiben. Welcher Betrag an
+einem Tag gilt, sagt nur `Bankverbindung.abo_betrag_am()`: Lastschriften nach dem Fälligkeitstag,
+die Sammellastschrift nach dem Monat des Eingangs. So bleiben ältere Sammellastschriften richtig
+aufteilbar, auch wenn sie erst nach dem Stichtag zugeordnet werden. Ist der Tag erreicht, wird der
+neue Betrag beim nächsten Öffnen der Maske zum Betrag (`betrag_umstellen()`).

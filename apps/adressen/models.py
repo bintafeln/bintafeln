@@ -432,6 +432,15 @@ class Bankverbindung(models.Model):
         help_text="Bei einer Kündigung: der Tag der letzten Zahlung (z. B. 30.09.). Danach wird "
         "das Spenden-Abo nicht mehr eingezogen. Leer = läuft weiter.",
     )  # fmt: skip
+    abo_betrag_neu = models.DecimalField(
+        "Neuer Betrag", max_digits=10, decimal_places=2, null=True, blank=True,
+        help_text="Wenn sich der Betrag ändert: der neue Betrag je Abbuchung, in Euro.",
+    )  # fmt: skip
+    abo_betrag_ab = models.DateField(
+        "Neuer Betrag gilt ab", null=True, blank=True,
+        help_text="Ab diesem Tag wird der neue Betrag eingezogen (z. B. 01.01.); vorher der "
+        "bisherige. Ist der Tag erreicht, wird der neue Betrag beim nächsten Speichern zum Betrag.",
+    )  # fmt: skip
     geaendert_am = models.DateTimeField("Geändert am", auto_now=True)
     geaendert_von = models.CharField("Geändert von", max_length=150, blank=True)
 
@@ -465,6 +474,13 @@ class Bankverbindung(models.Model):
         if not self.abo:
             self.abo_naechster_einzug = None  # ohne Abo kein Einzug
             self.abo_letzte_zahlung = None
+            self.abo_betrag_neu = self.abo_betrag_ab = None
+        if self.abo_betrag_neu is not None and self.abo_betrag_neu <= 0:
+            raise ValidationError({"abo_betrag_neu": "Der neue Betrag muss größer als 0 sein."})
+        if self.abo_betrag_neu and not self.abo_betrag_ab:
+            raise ValidationError({"abo_betrag_ab": "Bitte angeben, ab wann der neue Betrag gilt."})
+        if self.abo_betrag_ab and not self.abo_betrag_neu:
+            raise ValidationError({"abo_betrag_neu": "Bitte den neuen Betrag angeben."})
         if (
             self.mandat_erteilt_am
             and self.mandat_gueltig_bis
@@ -504,6 +520,27 @@ class Bankverbindung(models.Model):
         """Ob das Spenden-Abo an diesem Tag nicht mehr eingezogen werden darf: gekündigt, und
         der Tag liegt nach der letzten Zahlung."""
         return bool(self.abo_letzte_zahlung and am > self.abo_letzte_zahlung)
+
+    def abo_betrag_am(self, am):
+        """Der Betrag des Spenden-Abos an diesem Tag: ab dem Stichtag der neue Betrag, vorher
+        der bisherige (``None`` ohne Betrag)."""
+        if self.abo_betrag_neu and self.abo_betrag_ab and am >= self.abo_betrag_ab:
+            return self.abo_betrag_neu
+        return self.abo_betrag
+
+    @property
+    def abo_betrag_heute(self):
+        return self.abo_betrag_am(timezone.localdate())
+
+    def betrag_umstellen(self, heute=None) -> bool:
+        """Ist der Stichtag erreicht, wird der neue Betrag zum Betrag des Abos (ohne zu
+        speichern). Liefert, ob sich etwas geändert hat."""
+        heute = heute or timezone.localdate()
+        if self.abo_betrag_neu and self.abo_betrag_ab and self.abo_betrag_ab <= heute:
+            self.abo_betrag = self.abo_betrag_neu
+            self.abo_betrag_neu = self.abo_betrag_ab = None
+            return True
+        return False
 
     def einzug_weiter(self, eingezogen_am) -> None:
         """Nach einem Einzug: der nächste ist einen Abstand später (zum Monatsersten)."""
