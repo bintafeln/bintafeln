@@ -33,3 +33,21 @@ def test_termin_auf_anderen_tag_ziehen(angemeldet, admin):
     seite.goto(reverse("kalender:start") + "?ansicht=tag&datum=2026-12-17")
     expect(seite.get_by_text("Donnerstag, 17.12.2026")).to_be_visible()
     expect(seite.locator(".kal-tagesansicht").get_by_text("Kassenprüfung")).to_be_visible()
+
+
+def test_doppelklick_auf_einen_tag_oeffnet_neuen_termin(angemeldet, admin):
+    t = TafelEinstellungen.laden()
+    t.module = [*t.module, "kalender"]
+    t.save()
+    Kalender.objects.create(name="Allgemein")
+    seite = angemeldet(admin)
+    for ansicht, behaelter in (("monat", ".kal-monat"), ("woche", ".kal-woche")):
+        seite.goto(reverse("kalender:start") + f"?ansicht={ansicht}&datum=2026-12-07")
+        seite.locator(f'{behaelter} .kal-tag[data-tag="2026-12-10"]').dblclick(
+            position={"x": 20, "y": 60}
+        )
+        seite.wait_for_url("**/termin/neu/?tag=2026-12-10")
+        expect(seite.locator('input[name="tag"]')).to_have_value("10.12.2026")
+    seite.goto(reverse("kalender:start") + "?ansicht=tag&datum=2026-12-11")
+    seite.locator(".kal-tagesansicht").dblclick()
+    seite.wait_for_url("**/termin/neu/?tag=2026-12-11")

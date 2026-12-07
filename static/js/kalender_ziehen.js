@@ -1,7 +1,9 @@
 /* Kalender (ADR 0250): einen Termin in Monat oder Woche auf einen anderen Tag ziehen.
    Uhrzeit und Dauer bleiben; gespeichert wird sofort (bei CalDAV zuerst auf dem Server),
    danach lädt die Seite neu. Nur Termine mit data-verschieben (keine Serien, nur in Kalendern,
-   in die man einträgt) lassen sich ziehen; Ziele sind die Tage mit data-tag. */
+   in die man einträgt) lassen sich ziehen; Ziele sind die Tage mit data-tag.
+   Doppelklick auf einen Tag (nicht auf einen Termin) öffnet „Neuer Termin“ für diesen Tag –
+   nur wo der Behälter data-termin-neu trägt (wer eintragen darf). */
 (function () {
   "use strict";
 
@@ -79,5 +81,14 @@
       window.alert("Keine Verbindung – der Termin wurde nicht verschoben.");
       window.location.reload();
     });
+  });
+
+  document.addEventListener("dblclick", function (e) {
+    if (!e.target.closest) return;
+    var behaelter = e.target.closest("[data-termin-neu]");
+    if (!behaelter || e.target.closest("a, button, input, .kal-termin, .kal-tageseintrag")) return;
+    var tag = e.target.closest("[data-tag]");
+    if (!tag || !behaelter.contains(tag) && tag !== behaelter) return;
+    window.location.href = behaelter.dataset.terminNeu + "?tag=" + encodeURIComponent(tag.dataset.tag);
   });
 })();
