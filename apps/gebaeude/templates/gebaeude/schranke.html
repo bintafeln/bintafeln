@@ -4,10 +4,16 @@
 <section class="karte breit">
   <div class="titel-zeile">
     <h1>Schranke</h1>
-    {% if darf.einrichten %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'gebaeude:anordnen' 'schranke' %}">Anordnen</a>{% endif %}
+    <div class="titel-knoepfe">
+      {% if darf.schranke_protokoll %}<form method="get" class="filter-kompakt schranke-anzahl">
+        <div class="filter-feld"><label for="anzahl">Letzte Öffnungen</label>
+          <select name="anzahl" id="anzahl" onchange="this.form.submit()">{% for n in anzahlen %}<option value="{{ n }}"{% if n == anzahl %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+      </form>{% endif %}
+      {% if darf.einrichten %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'gebaeude:anordnen' 'schranke' %}">Anordnen</a>{% endif %}
+    </div>
   </div>
   {# erneuert sich von selbst, damit man sieht, wann Home Assistant das Öffnen bestätigt #}
-  <div id="gebaeude-schranke" hx-get="{% url 'gebaeude:schranke' %}" hx-trigger="every 5s" hx-swap="innerHTML">
+  <div id="gebaeude-schranke" hx-get="{% url 'gebaeude:schranke' %}{% if protokoll is not None %}?anzahl={{ anzahl }}{% endif %}" hx-trigger="every 5s" hx-swap="innerHTML">
     {% include "gebaeude/_schranke.html" %}
   </div>
 </section>

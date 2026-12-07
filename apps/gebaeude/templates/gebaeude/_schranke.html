@@ -5,6 +5,7 @@
 {% else %}
 <p class="hinweis">Home Assistant öffnet die Schranke meist in unter einer Minute nach dem Klick. Das Bild zeigt, was bintafeln ausgelöst hat – ob die Schranke wirklich oben ist, meldet sie nicht.</p>
 {% endif %}
+<div{% if protokoll is not None %} class="schranke-seite"{% endif %}>
 <div class="abschnitte">
 {% for b in bloecke %}
 {% if b.ueberschrift %}<h2 class="abschnitt-ueberschrift">{{ b.titel }}</h2>
@@ -36,6 +37,7 @@
       {% elif g.schranke == "offen" %}Geöffnet um {{ g.auftrag.abgeholt_am|time:"H:i" }} Uhr{% if g.auftrag.von %} ({{ g.auftrag.von }}){% endif %}
       {% else %}Geschlossen{% endif %}
     </p>
+    {% if protokoll is not None %}<p class="schranke-zuletzt leise">{% if g.zuletzt %}Zuletzt geöffnet: {{ g.zuletzt.angelegt_am|date:"d.m.Y, H:i" }} Uhr · {{ g.zuletzt.von|default:"unbekannt" }}{% else %}Noch nie über bintafeln geöffnet.{% endif %}</p>{% endif %}
     {% if g.darf_schalten %}
     <form method="post" action="{% url 'gebaeude:schalten' g.pk %}">{% csrf_token %}
       <input type="hidden" name="seite" value="schranke">
@@ -48,4 +50,25 @@
 {% empty %}
 <p>Noch keine Schranke zu sehen.{% if darf.einrichten %} Unter <a href="{% url 'gebaeude:einrichten' %}">Gebäude → Einstellungen → Home Assistant und Geräte</a> beim Schrankenöffner (Art „Taste“) „Zeigen“ und „Schaltbar“ anhaken und „Auch auf Seite: Schranke“ wählen.{% endif %}</p>
 {% endfor %}
+</div>
+{% if protokoll is not None %}
+<aside class="schranke-protokoll" aria-labelledby="schranke-protokoll-titel">
+  <h2 id="schranke-protokoll-titel">Letzte Öffnungen</h2>
+  {% if protokoll %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle">
+    <thead><tr><th>Datum</th><th>Uhrzeit</th><th>Wer</th>{% if mehrere %}<th>Schranke</th>{% endif %}<th>Ausgeführt</th></tr></thead>
+    <tbody>{% for a in protokoll %}
+      <tr><td data-titel="Datum">{{ a.angelegt_am|date:"d.m.Y" }}</td>
+        <td data-titel="Uhrzeit">{{ a.angelegt_am|time:"H:i:s" }}</td>
+        <td data-titel="Wer">{{ a.von|default:"unbekannt" }}</td>
+        {% if mehrere %}<td data-titel="Schranke">{{ a.geraet.name }}</td>{% endif %}
+        <td data-titel="Ausgeführt">{% if a.abgeholt_am %}{{ a.abgeholt_am|time:"H:i:s" }}{% else %}<span class="leise">wartet</span>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  <p class="hinweis">„Ausgeführt“: wann Home Assistant das Öffnen abgeholt hat. Gespeichert werden die Öffnungen 90 Tage.</p>
+  {% else %}<p class="leise">Noch keine Öffnungen gespeichert.</p>{% endif %}
+</aside>
+{% endif %}
 </div>

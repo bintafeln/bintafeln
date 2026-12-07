@@ -138,10 +138,24 @@ def schranke(request):
     damit man sieht, wann Home Assistant das Öffnen bestätigt."""
     darf = _rechte(request.user)
     bloecke = ablauf.schranke()
-    for g in (g for b in bloecke for g in b.geraete):  # Tasten: Recht „sehen“ genügt
+    geraete = [g for b in bloecke for g in b.geraete]
+    for g in geraete:  # Tasten: Recht „sehen“ genügt
         g.darf_schalten = g.schaltbar and darf[_recht_zum_schalten(g)]
+    anzahl = request.GET.get("anzahl", "")
+    anzahl = (
+        int(anzahl)
+        if anzahl in {str(n) for n in ablauf.PROTOKOLL_ANZAHL}
+        else ablauf.PROTOKOLL_ANZAHL[0]
+    )
     kontext = {
         "bloecke": bloecke,
+        "anzahl": anzahl,
+        "anzahlen": ablauf.PROTOKOLL_ANZAHL,
+        "mehrere": len(geraete) > 1,
+        # wer wann geöffnet hat, nur mit eigenem Recht (zunächst nur der Admin)
+        "protokoll": ablauf.schranke_protokoll(geraete, anzahl)
+        if darf["schranke_protokoll"]
+        else None,
         "verbunden": ablauf.verbunden(),
         "kontakt": GebaeudeEinstellungen.laden().letzter_kontakt,
         "darf": darf,
@@ -249,7 +263,8 @@ def melden(request):
 
 def _rechte(benutzer) -> dict:
     return {r: rollen.hat_recht(benutzer, f"gebaeude.{r}")
-            for r in ("fenster", "fenster_zeit", "sehen", "schalten", "einrichten")}  # fmt: skip
+            for r in ("fenster", "fenster_zeit", "sehen", "schalten", "einrichten",
+                      "schranke_protokoll")}  # fmt: skip
 
 
 @login_required

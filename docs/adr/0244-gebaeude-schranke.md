@@ -24,3 +24,11 @@ Eine Taste meldet keinen Zustand; ob die Schranke wirklich oben ist, weiß binta
 Bild zeigt deshalb ehrlich, was bintafeln ausgelöst hat und ob Home Assistant es abgeholt hat –
 das ist die Rückmeldung, auf die man am Tor wartet. Eine eigene Seite lässt sich auf dem Handy als
 Lesezeichen ablegen.
+
+## Nachtrag: wer wann geöffnet hat
+
+Mit dem Recht `gebaeude.schranke_protokoll` (keine Vorgabe für mitgelieferte Rollen, zunächst also
+nur der Admin) zeigt die Seite bei jeder Schranke die letzte Öffnung mit Person und daneben die
+letzten 10/25/50/100 Öffnungen (`ablauf.schranke_protokoll()`). Grundlage sind die vorhandenen
+Schaltaufträge (`Auftrag.von`, `angelegt_am`, `abgeholt_am`); es wird nichts zusätzlich gespeichert,
+und sie bleiben wie bisher 90 Tage (`ablauf.fristen()`).

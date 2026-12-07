@@ -157,7 +157,12 @@
   nachfragt. Das Bild zeigt, was bintafeln ausgelöst hat: rote Lampe und Baum unten – geschlossen; gelbe Lampe, der
   Baum hebt sich – der Auftrag wartet auf Home Assistant; grüne Lampe, Baum oben – Home Assistant hat geöffnet (eine
   Minute lang). Ob die Schranke wirklich oben ist, meldet sie nicht. Die Seite erneuert sich alle fünf Sekunden.</p>
-{% load handbuch %}{% hilfe_bild "gebaeude-schranke" "① Bild der Schranke mit Lampe, ② Stand in Worten, ③ Knopf „Schranke öffnen“." %}
+{% load handbuch %}{% hilfe_bild "gebaeude-schranke" "① Bild der Schranke mit Lampe, ② Stand in Worten, ③ Knopf „Schranke öffnen“, ④ letzte Öffnungen (nur mit dem Recht dafür, zunächst nur der Admin)." %}
+{% if "gebaeude.schranke_protokoll" in rechte %}<p>Mit dem Recht „Schranke: sehen, wer wann geöffnet hat“ steht unter
+  jeder Schranke, wer sie zuletzt geöffnet hat und wann. Daneben (auf dem Handy darunter) stehen die
+  <strong>letzten Öffnungen</strong> mit Datum, Uhrzeit, Person und wann Home Assistant das Öffnen ausgeführt hat; wie
+  viele, wählen Sie oben bei „Letzte Öffnungen“ (10, 25, 50 oder 100). Gespeichert werden die Öffnungen 90 Tage. Zunächst
+  hat das Recht nur der Admin; anderen Rollen geben Sie es unter Verein → Einstellungen → Rollen und Rechte.</p>{% endif %}
 <p>Andere Tasten – etwa ein Tor – stehen auf der Seite <strong>Gebäude → Heizung</strong>, wenn beim Gerät „Auch auf
   Seite: Heizung“ gewählt ist. Der Knopf „Drücken“ fragt erst nach („… jetzt drücken?“) und löst die Taste aus, sobald
   Home Assistant sich das nächste Mal meldet – meist in unter einer Minute. Öffnen und Drücken darf, wer die Seite ganz
