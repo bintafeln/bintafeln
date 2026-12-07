@@ -79,6 +79,7 @@ def anwenden(heute: dt.date | None = None) -> int:
             kundennummer=h.kundennummer,
             text=f"Ausweis drucken (Umzug zu {wechsel.ziel_gruppe.name})"[:1000],
             verfasst_von="automatisch",
+            zweck=Notiz.Zweck.AUSWEIS,
         )
         if wechsel.ausweis_melden:
             from apps.kunden import an_stelle

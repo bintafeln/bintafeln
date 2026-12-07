@@ -12,7 +12,14 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.kunden.models import Ausweisdruck, Haushalt, Nachricht, Notiz, NotizVorlage
+from apps.kunden.models import (
+    Ausweisdruck,
+    Haushalt,
+    Nachricht,
+    Notiz,
+    NotizVorlage,
+    notizen_in_papierkorb,
+)
 
 AUSWEIS = "ausweis"  # Anliegen „Neuen Ausweis drucken“ (apps/core/auswahl.py)
 
@@ -81,12 +88,17 @@ def ausweis_gedruckt(haushalte, benutzer, merken: bool = False) -> int:
     nummern = {h.kundennummer: h for h in haushalte}
     offen = list(Nachricht.objects.filter(kundennummer__in=nummern, anliegen=AUSWEIS,
                                           erledigt_am__isnull=True))  # fmt: skip
-    if not offen:
+    # „Ausweis drucken (Wechsel zu …)“: mit dem Druck erledigt, ob gemeldet oder nicht
+    nach_wechsel = Notiz.objects.filter(kundennummer__in=nummern, zweck=Notiz.Zweck.AUSWEIS)
+    if not offen:  # nichts gemeldet, also kein Druck zum Zurücknehmen: in den Papierkorb
+        notizen_in_papierkorb(nach_wechsel)
         return 0
+    gestrichen = [_gestrichen(a) for a in nach_wechsel]
+    nach_wechsel.delete()
     jetzt = timezone.now()
     von = (benutzer.get_full_name() or benutzer.get_username())[:100]
     texte = list(NotizVorlage.objects.filter(melden=AUSWEIS).values_list("text", flat=True))
-    beantwortet, antworten, gestrichen = set(), [], []
+    beantwortet, antworten = set(), []
     bis = ausweis_notiz_bis()
     for n in offen:
         if n.kundennummer not in beantwortet:
@@ -96,11 +108,7 @@ def ausweis_gedruckt(haushalte, benutzer, merken: bool = False) -> int:
             seit -= dt.timedelta(minutes=5)
             alt = Notiz.objects.filter(kundennummer=h.kundennummer, text__in=texte,
                                        erstellt_am__gte=seit)  # fmt: skip
-            gestrichen += [
-                {"kundennummer": a.kundennummer, "text": a.text, "verfasst_von": a.verfasst_von,
-                 "erstellt_am": a.erstellt_am.isoformat(), "benutzer": a.benutzer_id}
-                for a in alt
-            ]  # fmt: skip
+            gestrichen += [_gestrichen(a) for a in alt]
             alt.delete()
             antwort = Notiz.objects.create(kundennummer=h.kundennummer, text=ausweis_text(h),
                                            verfasst_von=von, benutzer=benutzer,
@@ -118,6 +126,13 @@ def ausweis_gedruckt(haushalte, benutzer, merken: bool = False) -> int:
             gestrichen=gestrichen,
         )
     return len(beantwortet)
+
+
+def _gestrichen(n: Notiz) -> dict:
+    """Eine beim Druck gestrichene Notiz, so festgehalten, dass das Zurücknehmen sie wiederholt."""
+    return {"kundennummer": n.kundennummer, "text": n.text, "verfasst_von": n.verfasst_von,
+            "erstellt_am": n.erstellt_am.isoformat(), "benutzer": n.benutzer_id,
+            "zweck": n.zweck}  # fmt: skip
 
 
 class DruckFehler(ValueError):
@@ -185,6 +200,7 @@ def druck_zuruecknehmen(druck: Ausweisdruck, benutzer) -> int:
             verfasst_von=g.get("verfasst_von", ""),
             erstellt_am=parse_datetime(g.get("erstellt_am") or "") or timezone.now(),
             benutzer_id=g.get("benutzer") if _konto_gibt_es(g.get("benutzer")) else None,
+            zweck=g.get("zweck", ""),
         )
     druck.zurueckgenommen_am = timezone.now()
     druck.save()
