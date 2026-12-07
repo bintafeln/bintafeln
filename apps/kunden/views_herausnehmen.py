@@ -28,7 +28,8 @@ def herausnehmen(request, kundennummer):
     heute = timezone.localdate()
     if request.method == "POST":
         try:
-            sperre = regeln.herausnehmen(h, request.user, request.POST.get("begruendung", ""))
+            sperre = regeln.herausnehmen(h, request.user, request.POST.get("begruendung", ""),
+                                         request.POST.getlist("notiz"))  # fmt: skip
         except regeln.HerausnehmenFehler as grund:
             messages.error(request, str(grund))
         else:

@@ -30,3 +30,12 @@ Der Knopf beim einzelnen Kunden statt in der Liste: Die Entscheidung fällt je K
 auf seine Notizen. Ein eigenes Recht, weil die Herausnahme den Kunden für lange Zeit ausschließt.
 Bestehende Bausteine (Sperre, Ausweisdatum) statt eines neuen Zustands, damit Einlass, Ampel und
 Listen ohne Änderung stimmen.
+
+## Nachtrag: Notizen werden eine Anmerkung
+
+Die Rückfrage zeigt die Notizen des Kunden mit je einem Häkchen (vorab gesetzt). Beim Herausnehmen werden die
+angehakten zu **einer** `Bemerkung` (Anmerkung, Datum heute, älteste Notiz zuerst, jede mit Datum und Verfasser) und
+verschwinden aus den Notizen (`herausnehmen.notizen_verschieben()`). Notizen sind fürs tägliche Geschäft; was zur
+Herausnahme geführt hat, soll aber langfristig nachlesbar bleiben, falls der Kunde sein Fehlen später erklärt und die
+Herausnahme zurückgenommen wird. Verschoben, nicht gelöscht – deshalb ohne Papierkorb (wie
+`views_anmerkungen.umwandeln`). Nicht angehakte Notizen bleiben unverändert.

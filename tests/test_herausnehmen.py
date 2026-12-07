@@ -133,3 +133,44 @@ def test_nur_mit_dem_recht(lage, benutzer_mit_rolle, anmelden, recht_geben):
     recht_geben("Büro", "kunden.herausnehmen")
     client = anmelden(Client(), type(buero).objects.get(pk=buero.pk))
     assert "Kunden herausnehmen" in client.get(reverse("kunden:haushalt", args=["1"])).text
+
+
+def test_angehakte_notizen_werden_eine_anmerkung(admin_client, admin, lage):
+    """Notizen sind fürs tägliche Geschäft: Beim Herausnehmen wandern die angehakten als eine
+    Anmerkung zum Kunden, damit nachlesbar bleibt, was war; nicht angehakte bleiben Notizen."""
+    from apps.kunden.models import Bemerkung
+
+    lage["kunde"]("1", 100)
+    alt = timezone.make_aware(dt.datetime(2026, 7, 1, 10))
+    erste = Notiz.objects.create(kundennummer="1", text="Entschuldigt", verfasst_von="Max Probe",
+                                 erstellt_am=alt)  # fmt: skip
+    zweite = Notiz.objects.create(kundennummer="1", text="Länger im Krankenhaus",
+                                  erstellt_am=alt + dt.timedelta(days=21))  # fmt: skip
+    bleibt = Notiz.objects.create(kundennummer="1", text="Bringt Kühltasche mit")
+    fremd = Notiz.objects.create(kundennummer="2", text="Anderer Kunde")
+    weg = reverse("kunden:herausnehmen", args=["1"])
+    seite = admin_client.get(weg).text
+    assert f'name="notiz" value="{erste.pk}" checked' in seite and "Anmerkung" in seite
+    admin_client.post(weg, {"begruendung": "Lange unentschuldigt gefehlt",
+                            "notiz": [zweite.pk, erste.pk, fremd.pk, "x"]})  # fmt: skip
+    a = Bemerkung.objects.get(haushalt__kundennummer="1")
+    assert a.datum == lage["heute"] and a.verfasst_von
+    assert a.text.splitlines() == [
+        f"Notizen bei der Herausnahme am {lage['heute']:%d.%m.%Y}:",
+        "01.07.2026 (Max Probe): Entschuldigt",
+        "22.07.2026: Länger im Krankenhaus",
+    ]
+    assert set(Notiz.objects.values_list("pk", flat=True)) == {bleibt.pk, fremd.pk}
+    assert HaushaltEreignis.objects.filter(
+        kundennummer="1", text__contains="2 Notizen in die Anmerkungen").exists()  # fmt: skip
+
+
+def test_ohne_haken_bleiben_die_notizen(admin_client, lage):
+    from apps.kunden.models import Bemerkung
+
+    lage["kunde"]("1", 100)
+    Notiz.objects.create(kundennummer="1", text="Entschuldigt")
+    admin_client.post(reverse("kunden:herausnehmen", args=["1"]),
+                      {"begruendung": "Lange unentschuldigt gefehlt"})  # fmt: skip
+    assert Sperre.objects.filter(haushalt__kundennummer="1").exists()
+    assert Notiz.objects.count() == 1 and not Bemerkung.objects.exists()
