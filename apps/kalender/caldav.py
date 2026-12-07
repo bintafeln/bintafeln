@@ -18,6 +18,7 @@ import re
 import socket
 import urllib.error
 import urllib.request
+import zlib
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlparse
 from xml.etree import ElementTree as ET
@@ -114,7 +115,11 @@ class _Weiterleitung(urllib.request.HTTPRedirectHandler):
 def _anfrage(methode, adresse, benutzer, passwort, daten=None, kopf=None) -> Antwort:
     pruefen(adresse)
     zugang = base64.b64encode(f"{benutzer}:{passwort}".encode()).decode()
-    alle = {"Authorization": f"Basic {zugang}", "User-Agent": "bintafeln-kalender"}
+    alle = {
+        "Authorization": f"Basic {zugang}",
+        "User-Agent": "bintafeln-kalender",
+        "Accept-Encoding": "identity",  # unverpackt – manche Server packen trotzdem, s. _entpacken
+    }
     alle.update(kopf or {})
     if daten is not None:
         daten = daten.encode()
@@ -130,10 +135,36 @@ def _anfrage(methode, adresse, benutzer, passwort, daten=None, kopf=None) -> Ant
         inhalt, status, kopf_aus = fehler.read(GRENZE + 1), fehler.code, dict(fehler.headers)
     except (urllib.error.URLError, TimeoutError, OSError) as fehler:
         raise CalDavFehler(f"Der Server antwortet nicht ({fehler}).") from fehler
+    kopf_aus = {k.lower(): v for k, v in kopf_aus.items()}
+    inhalt = _entpacken(inhalt, kopf_aus.get("content-encoding", ""))
     if len(inhalt) > GRENZE:
         raise CalDavFehler("Die Antwort des Servers ist zu groß.")
-    return Antwort(status, {k.lower(): v for k, v in kopf_aus.items()},
-                   inhalt.decode("utf-8", "replace"))  # fmt: skip
+    zeichensatz = re.search(r"charset=\"?([\w-]+)", kopf_aus.get("content-type", ""))
+    try:
+        text = inhalt.decode(zeichensatz.group(1) if zeichensatz else "utf-8", "replace")
+    except LookupError:
+        text = inhalt.decode("utf-8", "replace")
+    return Antwort(status, kopf_aus, text.lstrip("\ufeff"))
+
+
+def _entpacken(inhalt: bytes, verpackung: str) -> bytes:
+    """Gepackte Antworten (gzip/deflate) auspacken – höchstens ``GRENZE`` Bytes."""
+    verpackung = verpackung.strip().lower()
+    if verpackung not in ("gzip", "x-gzip", "deflate") or not inhalt:
+        return inhalt
+    fenster = 16 + zlib.MAX_WBITS if "gzip" in verpackung else zlib.MAX_WBITS
+    try:
+        entpacker = zlib.decompressobj(fenster)
+        try:
+            return entpacker.decompress(inhalt, GRENZE + 1)
+        except zlib.error:
+            if verpackung != "deflate":
+                raise
+            return zlib.decompressobj(-zlib.MAX_WBITS).decompress(inhalt, GRENZE + 1)
+    except zlib.error as fehler:
+        raise CalDavFehler(
+            "Die Antwort des Servers ist beschädigt (nicht zu entpacken)."
+        ) from fehler
 
 
 def _pruefe_status(antwort: Antwort, *gut: int) -> None:
@@ -169,6 +200,8 @@ def _xml(text: str) -> ET.Element:
     if "<!DOCTYPE" in vorspann.upper() or "<!ENTITY" in vorspann.upper():
         raise CalDavFehler("Die Antwort des Servers ist kein CalDAV.")
     text = _UNGUELTIG.sub("", text)
+    if not text.strip():
+        raise CalDavFehler("Der Server hat eine leere Antwort geschickt.")
     try:
         return ET.fromstring(text)  # noqa: S314 – ohne DTD/Entities, siehe oben
     except ET.ParseError as fehler:
