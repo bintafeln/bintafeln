@@ -866,3 +866,49 @@ def test_leere_antwort_und_nichts_lesbar_ist_fehler(server):
     with pytest.raises(CalDavFehler, match="nicht aus"):
         abgleich.abrufen(kalender)
     assert kalender.termine.filter(uid="alt@test").exists()
+
+
+def test_gepackte_antwort_wird_entpackt():
+    """GMX schickt große Antworten gepackt (gzip), auch ungefragt."""
+    import gzip
+    import zlib
+
+    xml = "<d:multistatus xmlns:d='DAV:'>ä</d:multistatus>".encode()
+    assert caldav._entpacken(gzip.compress(xml), "gzip") == xml
+    assert caldav._entpacken(zlib.compress(xml), "deflate") == xml
+    roh = zlib.compressobj(wbits=-zlib.MAX_WBITS)
+    assert caldav._entpacken(roh.compress(xml) + roh.flush(), "deflate") == xml
+    assert caldav._entpacken(xml, "") == xml
+    assert caldav._entpacken(b"", "gzip") == b""
+    with pytest.raises(CalDavFehler, match="entpacken"):
+        caldav._entpacken(b"kaputt", "gzip")
+
+
+def test_anfrage_entpackt_und_liest_zeichensatz(monkeypatch):
+    import gzip
+    import io
+
+    gesendet = {}
+
+    class Oeffner:
+        def open(self, anfrage, timeout):
+            gesendet.update(anfrage.header_items())
+            daten = gzip.compress("\ufeff<a>ü</a>".encode("utf-8"))
+            antwort = io.BytesIO(daten)
+            antwort.status = 207
+            antwort.headers = {
+                "Content-Encoding": "gzip",
+                "Content-Type": 'application/xml; charset="utf-8"',
+            }
+            return antwort
+
+    monkeypatch.setattr(caldav.urllib.request, "build_opener", lambda *a: Oeffner())
+    monkeypatch.setattr(caldav, "pruefen", lambda adresse: adresse)
+    antwort = caldav._anfrage("REPORT", "https://caldav.example.org/k/", "erika", "geheim")
+    assert antwort.text == "<a>ü</a>"
+    assert gesendet["Accept-encoding"] == "identity"
+
+
+def test_leere_antwort_eigene_meldung():
+    with pytest.raises(CalDavFehler, match="leere Antwort"):
+        caldav._xml("  ")

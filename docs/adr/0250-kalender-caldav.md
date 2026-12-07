@@ -64,3 +64,10 @@ leeren Antwort, obwohl Termine darin liegen. Dann listet bintafeln alle Einträg
 (`PROPFIND`), holt sie in Portionen (`calendar-multiget`), notfalls einzeln (`GET`), und behält nur
 die im Zeitraum. Liefert der Server auch so nichts Lesbares, bleibt es ein Fehler, damit die
 Termine in bintafeln nicht verschwinden.
+
+## Nachtrag: gepackte Antworten
+
+bintafeln bittet um ungepackte Antworten (`Accept-Encoding: identity`). Schickt ein Server
+trotzdem gepackt (gzip/deflate), packt bintafeln aus, höchstens bis zur Größengrenze; der
+Zeichensatz kommt aus `Content-Type`, eine Byte-Order-Mark am Anfang wird übergangen. Eine leere
+Antwort hat eine eigene Meldung, damit sie sich von einer unlesbaren unterscheiden lässt.
