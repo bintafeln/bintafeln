@@ -74,11 +74,15 @@ def fuer_seite(request, zufall: random.Random | None = None) -> dict:
         name = schmuck(timezone.localdate())
         z = zufall or random.Random()  # noqa: S311 – Dekoration, kein Geheimnis
         if name:
-            e = AnmeldeEinstellungen.laden()
-            # wie oft: Einstellung der Tafel (Vorgabe 25 % = etwa jede vierte Seite)
-            anteil = e.schmuck_prozent / 100 if SCHMUCK_ANTEIL is None else SCHMUCK_ANTEIL
-            if not e.ueberraschungen or z.random() >= anteil:
-                name = None
+            zahl = z.random()
+            if SCHMUCK_ANTEIL is not None and zahl >= SCHMUCK_ANTEIL:
+                name = None  # fester Anteil (Tests): ohne die Einstellung zu lesen
+            else:
+                e = AnmeldeEinstellungen.laden()
+                # wie oft: Einstellung der Tafel (Vorgabe 25 % = etwa jede vierte Seite)
+                anteil = e.schmuck_prozent / 100 if SCHMUCK_ANTEIL is None else SCHMUCK_ANTEIL
+                if not e.ueberraschungen or zahl >= anteil:
+                    name = None
     if not name:
         return {}
     bild, gruss = SCHMUCK[name]
