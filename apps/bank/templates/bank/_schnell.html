@@ -1,0 +1,5 @@
+{# Knopf „Abrufen“ auf den Kontoumsätzen (ADR 0259): startet den Abruf gleich; solange er läuft, ein kleiner Balken daneben. Grün: letzter Abruf eingelesen, rot: fehlgeschlagen oder Freigabe nötig. #}
+<form class="bank-schnell" method="post" action="{% url 'bank:schnell_abrufen' z.pk %}" hx-post="{% url 'bank:schnell_abrufen' z.pk %}" hx-swap="outerHTML"{% if laeuft %} hx-get="{% url 'bank:schnell_stand' z.pk %}" hx-trigger="every 2s"{% endif %}>{% csrf_token %}
+  {% if laeuft %}<span class="bank-balken bank-balken--klein" role="status" aria-label="{{ z.name }} wird abgerufen"><span></span></span>{% endif %}
+  <button type="submit" class="knopf knopf-zweitrangig knopf-klein{% if z.letzter_stand == 'eingelesen' %} bank-abruf-ok{% elif z.letzter_stand == 'fehler' or z.letzter_stand == 'freigabe' %} bank-abruf-fehler{% endif %}"{% if laeuft %} disabled{% endif %} title="{% if laeuft %}Wird abgerufen …{% elif z.letzter_stand == 'eingelesen' %}Letzter Abruf hat geklappt{% elif z.letzter_stand %}Letzter Abruf hat nicht geklappt{% endif %}">Abrufen: {{ z.name }}</button>
+</form>

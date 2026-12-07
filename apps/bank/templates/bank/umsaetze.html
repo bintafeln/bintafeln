@@ -5,7 +5,7 @@
 <section class="karte breit">
   <div class="seitenkopf-zeile">
     <h1>Kontoumsätze</h1>
-    {% if meine %}<p class="seitenkopf-knoepfe" id="bank-abrufen">{% for z in meine %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:zugang' z.pk %}">Abrufen: {{ z.name }}</a> {% endfor %}</p>{% endif %}
+    {% if meine %}<p class="seitenkopf-knoepfe" id="bank-abrufen">{% for z in meine %}{% include "bank/_schnell.html" with laeuft=z.laeuft %} {% endfor %}</p>{% endif %}
   </div>
   <p class="hinweis">Die Buchungen der Konten, die für den Abruf gewählt sind. Abgerufen wird mit dem persönlichen
     Bankzugang – eingerichtet und gestartet unter „Mein Konto“ (oben rechts auf Ihren Namen).</p>
@@ -22,6 +22,7 @@
       <span class="konto-name">{{ s.name }}{% if s.nummer %} <span class="leise">{{ s.nummer }}</span>{% endif %}</span>
       <span class="konto-stand{% if s.betrag is not None and s.betrag < 0 %} konto-minus{% endif %}">{% if s.betrag is not None %}{{ s.betrag|floatformat:"2g" }} €{% else %}–{% endif %}</span>
       <span class="leise">{{ s.unterzeile }}</span>
+      {% if s.abruf_zeile %}<span class="leise konto-abruf">{{ s.abruf_zeile }}</span>{% endif %}
     </a>
     {% endfor %}
   </div>

@@ -239,6 +239,67 @@ def zugang_stand(request, pk):
                   _zugang_seite(request, eigener, s, nachladen=True))  # fmt: skip
 
 
+# --- Abrufen direkt von den Kontoumsätzen (ADR 0259) -----------------------------------------
+
+
+def _weiter(request, ziel: str) -> HttpResponse:
+    """Zur Abruf-Seite – bei htmx über ``HX-Redirect``, sonst als gewöhnliche Weiterleitung."""
+    if request.headers.get("HX-Request"):
+        antwort = HttpResponse(status=204)
+        antwort["HX-Redirect"] = ziel
+        return antwort
+    return redirect(ziel)
+
+
+def _schnell(request, zugang) -> HttpResponse:
+    return render(request, "bank/_schnell.html", {"z": zugang, "laeuft": True})
+
+
+@require_POST
+@mit_zugang
+@nicht_in_demo
+def schnell_abrufen(request, pk):
+    """„Abrufen“ auf den Kontoumsätzen: startet den Abruf gleich, ohne die Abruf-Seite. Geht nur
+    mit gespeicherter PIN (oder PayPal); sonst und bei jedem Fehler weiter zur Abruf-Seite."""
+    eigener = ablauf.eigener(request.user, pk)
+    seite = reverse("bank:zugang", args=[eigener.pk])
+    if not (eigener.eingerichtet and (eigener.paypal or eigener.pin_gespeichert)
+            and dienst.verfuegbar()):  # fmt: skip
+        return _weiter(request, seite)
+    s = ablauf.fortschreiben(eigener)
+    if s["stand"] not in dienst.AKTIV:
+        if s["stand"] != "frei":  # liegengebliebene Meldung: erst auf der Abruf-Seite ansehen
+            return _weiter(request, seite)
+        try:
+            ablauf.abrufen(eigener, _wer(request))
+        except BankFehler as fehler:
+            messages.error(request, str(fehler))
+            return _weiter(request, seite)
+    if not request.headers.get("HX-Request"):
+        return redirect("bank:umsaetze")
+    return _schnell(request, eigener)
+
+
+@never_cache
+@mit_zugang
+def schnell_stand(request, pk):
+    """Stand des direkten Abrufs: läuft → weiter warten; eingelesen → Seite neu laden (Knopf
+    grün, neue Zeit in den Kontokarten); alles andere (Freigabe, Fehler) → Abruf-Seite."""
+    eigener = ablauf.eigener(request.user, pk)
+    s = ablauf.fortschreiben(eigener)
+    if s["stand"] == "laeuft":
+        return _schnell(request, eigener)
+    letzter = eigener.abrufe.first()
+    if s["stand"] == "frei" and letzter and letzter.stand == Abruf.Stand.EINGELESEN:
+        antwort = HttpResponse(status=204)
+        antwort["HX-Refresh"] = "true"
+        return antwort
+    if s["stand"] == "frei" and (letzter is None or letzter.stand == Abruf.Stand.ABGEBROCHEN):
+        eigener.letzter_stand = ""  # abgebrochen ist kein Fehler: nur wieder der Knopf
+        return render(request, "bank/_schnell.html", {"z": eigener, "laeuft": False})
+    return _weiter(request, reverse("bank:zugang", args=[eigener.pk]))
+
+
 # --- Die Umsätze der gewählten Konten ---------------------------------------------------------
 
 
@@ -449,14 +510,25 @@ def umsaetze(request):
         "export": abfrage.urlencode(),
         "offen": Umsatz.objects.filter(stand=Umsatz.Stand.OFFEN).count(),
         "abrufe": Abruf.objects.all()[:5],
-        "meine": Bankzugang.objects.filter(benutzer=request.user)
-        if rollen.hat_recht(request.user, "bank.zugang") else [],
+        "meine": _meine(request),
         "verfuegbar": dienst.verfuegbar(),
         "darf_spende": darf_spende, "darf_personen": darf_personen,
         "darf_adresse": rollen.hat_recht(request.user, "adressen.sehen"),
         "darf_kasse": (darf_kasse := rollen.hat_recht(request.user, "bank.kasse")),
         "abrechnungen_offen": len(einnahmen.vorschlaege()) if darf_kasse else 0,
     })  # fmt: skip
+
+
+def _meine(request) -> list:
+    """Die eigenen Zugänge für die Knöpfe „Abrufen“ mit dem Ergebnis des letzten Abrufs."""
+    if not rollen.hat_recht(request.user, "bank.zugang"):
+        return []
+    meine = list(Bankzugang.objects.filter(benutzer=request.user))
+    for z in meine:
+        letzter = z.abrufe.exclude(stand=Abruf.Stand.LAEUFT).first()
+        z.letzter_stand = letzter.stand if letzter else ""
+        z.laeuft = z.abrufe.filter(stand=Abruf.Stand.LAEUFT).exists()
+    return meine
 
 
 @never_cache
