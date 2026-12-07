@@ -58,7 +58,9 @@
   ihrer Anzahl; bei mehr als 50 blättern Sie unten weiter. „Zurücksetzen“ zeigt wieder die letzten 50.</p>
 <h3>Die Seite eines Haushalts</h3>
 <p>Oben die wichtigsten Knöpfe (z. B. „Zum Einlass“{% if "kunden.ausweis" in rechte %}, „Ausweis drucken“{% endif %}{% if "kunden.bearbeiten" in rechte %}, „Bearbeiten“{% endif %}),
-  rote Hinweise bei Sperre oder abgelaufenem Ausweis. Darunter, je nach Ihren Rechten:</p>
+  rote Hinweise bei Sperre oder abgelaufenem Ausweis. Läuft gerade eine <strong>Sonderaktion</strong> an der Ausgabestelle
+  des Kunden, steht dort auch, ob er sie schon erhalten hat (grün, mit Tag und Ausgabestelle), noch nicht (gelb) oder ob
+  er nicht berechtigt ist (grau, mit demselben Grund wie am Einlass). Darunter, je nach Ihren Rechten:</p>
 <ul>
   <li>Angaben: Ausgabestelle, Kundengruppe, Ausweis gültig bis, Haushaltsgröße{% if "kunden.stammdaten" in rechte %}, Status, Kunde seit, Einkommensart{% endif %}{% if "kunden.kontakt" in rechte %}, Anschrift und Kontakt. Neben der Anschrift öffnet der kleine Knopf
     <strong>„🗺️ Karte“</strong> in Google Maps die Route von der Anschrift Ihrer Tafel (aus „Einstellungen → Systemsteuerung →

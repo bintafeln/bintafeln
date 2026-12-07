@@ -17,6 +17,12 @@
     <p class="sicherung sicherung-fehler kopf-meldung">Gesperrt seit {{ s.von|date:"d.m.Y" }}{% if s.bis %} bis {{ s.bis|date:"d.m.Y" }}{% endif %}{% if s.begruendung %}: {{ s.begruendung }}{% endif %}</p>
   {% endif %}{% endfor %}
   {% if ausweis_abgelaufen %}<p class="sicherung sicherung-veraltet kopf-meldung">Ausweis abgelaufen am {{ h.ausweis_gueltig_bis|date:"d.m.Y" }}</p>{% endif %}
+  {# Laufende Sonderaktionen (ADR 0032): erhalten / noch nicht / nicht berechtigt – wie am Einlass #}
+  {% for s in sonderaktionen %}
+    {% if s.teilnahme %}<p class="kopf-meldung kopf-aktion kopf-aktion-ok">✓ {{ s.aktion.bezeichnung }}: erhalten am {{ s.teilnahme.zeitpunkt|date:"d.m.Y" }}{% if s.teilnahme.auswahl %} ({{ s.teilnahme.auswahl }}){% endif %}{% if s.teilnahme.ausgabestelle %} · {{ s.teilnahme.ausgabestelle }}{% endif %}</p>
+    {% elif s.grund %}<p class="kopf-meldung kopf-aktion kopf-aktion-nicht">{{ s.aktion.bezeichnung }}: nicht berechtigt – {{ s.grund }}</p>
+    {% else %}<p class="kopf-meldung kopf-aktion kopf-aktion-offen">{{ s.aktion.bezeichnung }}: noch nicht erhalten (läuft bis {{ s.aktion.bis|date:"d.m.Y" }})</p>{% endif %}
+  {% endfor %}
 </section>
 
 {# Zwei Spalten, in denen die Karten lückenlos untereinander stehen; schmal: eine Spalte #}
