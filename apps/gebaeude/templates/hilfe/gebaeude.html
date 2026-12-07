@@ -190,7 +190,10 @@
 {% if "gebaeude.schranke_protokoll" in rechte %}<p>Mit dem Recht „Schranke: sehen, wer wann geöffnet hat“ steht unter
   jeder Schranke, wer sie zuletzt geöffnet hat und wann. Daneben (auf dem Handy darunter) stehen die
   <strong>letzten Öffnungen</strong> mit Datum, Uhrzeit, Person und wann Home Assistant das Öffnen ausgeführt hat; wie
-  viele, wählen Sie oben bei „Letzte Öffnungen“ (10, 25, 50 oder 100). Gespeichert werden die Öffnungen 90 Tage. Zunächst
+  viele, wählen Sie oben bei „Letzte Öffnungen“ (10, 25, 50 oder 100). Dort stehen auch die Öffnungen per Anruf über die
+  Türfreigabe – mit dem Namen aus der Liste der Rufnummern, wenn unter Gebäude → Einstellungen → Home Assistant und
+  Geräte die Aufgabe „Zuletzt anrufende Nummer“ zugeordnet ist, sonst als „per Anruf oder in Home Assistant“. bintafeln
+  erkennt sie daran, dass die Taste gedrückt wurde, ohne dass bintafeln es ausgelöst hat. Gespeichert werden die Öffnungen 90 Tage. Zunächst
   hat das Recht nur der Admin; anderen Rollen geben Sie es unter Verein → Einstellungen → Rollen und Rechte.</p>{% endif %}
 <p>Andere Tasten – etwa ein Tor – stehen auf der Seite <strong>Gebäude → Heizung</strong>, wenn beim Gerät „Auch auf
   Seite: Heizung“ gewählt ist. Der Knopf „Drücken“ fragt erst nach („… jetzt drücken?“) und löst die Taste aus, sobald
@@ -272,7 +275,8 @@
 <ol>
   <li>In Home Assistant die Geräte der Türfreigabe in die Liste <code>geraete</code> aufnehmen: die Auswahl mit den
     gespeicherten Nummern, die beiden Textfelder für Nummer und Name, die Tasten „Nummer speichern“ und „Nummer
-    entfernen“ – und, wenn vorhanden, Schalter „Automatik“, Zielrufnummer und Status. Beispiele stehen
+    entfernen“ – und, wenn vorhanden, Schalter „Automatik“, Zielrufnummer, Status und den Sensor mit der zuletzt anrufenden
+    Nummer (dann stehen Öffnungen per Anruf mit Namen unter „Letzte Öffnungen“ auf der Seite Schranke). Beispiele stehen
     auskommentiert in der Konfiguration.</li>
   <li>Unter <strong>Gebäude → Einstellungen → Home Assistant und Geräte</strong> im Abschnitt „Türfreigabe per
     Anruf“ je Aufgabe das gemeldete Gerät auswählen. „Zeigen“ und „Schaltbar“ brauchen diese Geräte nicht.</li>
