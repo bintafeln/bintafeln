@@ -394,9 +394,12 @@ def abrufen(request, pk):
 @require_POST
 @verwalten
 def kalender_loeschen(request, pk):
-    """Nur Kalender, die es nur in bintafeln gibt; einen Kalender eines Zugangs schaltet man
-    ab („In bintafeln zeigen“) – beim nächsten Suchen käme er sonst wieder."""
-    kalender = get_object_or_404(Kalender, pk=pk, zugang__isnull=True)
+    """Kalender, die es nur in bintafeln gibt, und Kalender eines Zugangs, die es beim Anbieter
+    nicht (mehr) gibt. Einen vorhandenen schaltet man ab („In bintafeln zeigen“) – beim nächsten
+    Suchen käme er sonst wieder."""
+    kalender = get_object_or_404(Kalender, pk=pk)
+    if kalender.zugang_id and not kalender.verschwunden:
+        raise Http404
     papierkorb.loeschen(request.user, "Kalender", str(kalender), kalender,
                         recht="kalender.verwalten")  # fmt: skip
     messages.success(request, f"Kalender „{kalender}“ liegt im Papierkorb.")

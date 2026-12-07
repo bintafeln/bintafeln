@@ -56,3 +56,11 @@ schlanker Client vermeidet eine weitere Abhängigkeit und lässt die Sicherheits
 prüfen. Das Abbild mit „Server zuerst“ verhindert zwei verschiedene Stände. Die Rechte je Rolle
 erlauben Kalender nur für den Vorstand neben Kalendern für alle. Das Abo nur zum Lesen mit gehashtem
 Schlüssel folgt dem Muster der Links für Monitore, ohne den Schlüssel im Klartext zu speichern.
+
+## Nachtrag: leere Antwort auf die Abfrage nach Zeitraum
+
+GMX beantwortet die Abfrage nach dem Zeitraum (`calendar-query`) bei manchen Kalendern mit einer
+leeren Antwort, obwohl Termine darin liegen. Dann listet bintafeln alle Einträge des Kalenders auf
+(`PROPFIND`), holt sie in Portionen (`calendar-multiget`), notfalls einzeln (`GET`), und behält nur
+die im Zeitraum. Liefert der Server auch so nichts Lesbares, bleibt es ein Fehler, damit die
+Termine in bintafeln nicht verschwinden.

@@ -19,10 +19,10 @@
   <form method="post" action="{% url 'kalender:abrufen' k.pk %}" class="aktionsleiste">{% csrf_token %}<button class="knopf knopf-zweitrangig">Jetzt abrufen</button></form>
   {% endif %}
 </section>
-{% if k and not k.zugang_id %}
+{% if k and not k.zugang_id or k.verschwunden %}
 <section class="karte">
   <h2>Kalender löschen</h2>
-  <p class="hinweis">Der Kalender kommt mit seinen Terminen in den Papierkorb.</p>
+  <p class="hinweis">{% if k.verschwunden %}Beim Anbieter gibt es diesen Kalender nicht. Der Eintrag kommt in den Papierkorb; beim Anbieter ändert sich nichts.{% else %}Der Kalender kommt mit seinen Terminen in den Papierkorb.{% endif %}</p>
   <form method="post" action="{% url 'kalender:kalender_loeschen' k.pk %}" onsubmit="return confirm('Kalender löschen?');">
     {% csrf_token %}<button class="knopf knopf-gefahr">Kalender löschen</button>
   </form>

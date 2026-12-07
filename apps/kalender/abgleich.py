@@ -17,7 +17,7 @@ from icalendar import Calendar, Event, vRecur
 from apps.core import geheimnis
 from apps.kalender import caldav
 from apps.kalender.caldav import CalDavFehler
-from apps.kalender.models import Kalender, Termin, Zugang
+from apps.kalender.models import NICHT_GEFUNDEN, Kalender, Termin, Zugang
 
 VORHER = dt.timedelta(days=365)  # so weit zurück und voraus hält bintafeln die Termine
 NACHHER = dt.timedelta(days=730)
@@ -37,7 +37,9 @@ def _zugang(kalender: Kalender):
 def kalender_finden(zugang: Zugang, passwort: str | None = None) -> list[Kalender]:
     """Fragt den Server nach allen Kalendern des Zugangs. Neue kommen dazu und werden gleich
     gezeigt (Farbe: die nächste freie); bekannte behalten Name, Farbe und Rollen. Liefert die
-    neuen. Kalender, die es auf dem Server nicht mehr gibt, bleiben mit einem Hinweis stehen."""
+    neuen. Kalender, die es auf dem Server nicht (mehr) gibt – auch einer aus der ersten
+    Einrichtung mit der Adresse des Kontos statt eines Kalenders –, werden abgeschaltet und lassen
+    sich entfernen (``Kalender.verschwunden``)."""
     from apps.kalender.models import FARBEN
 
     benutzer, gespeichert = _anmeldung(zugang)
@@ -54,7 +56,7 @@ def kalender_finden(zugang: Zugang, passwort: str | None = None) -> list[Kalende
     for g in gefunden:
         if g.adresse in vorhanden:
             k = vorhanden.pop(g.adresse)
-            if k.abruf_fehler.startswith("Auf dem Server nicht mehr"):
+            if k.abruf_fehler == NICHT_GEFUNDEN:
                 Kalender.objects.filter(pk=k.pk).update(abruf_fehler="")
             continue
         farbe = min((f for f, _ in FARBEN), key=lambda f: (benutzt.count(f), f))
@@ -62,7 +64,9 @@ def kalender_finden(zugang: Zugang, passwort: str | None = None) -> list[Kalende
         neu.append(Kalender.objects.create(zugang=zugang, caldav_adresse=g.adresse,
                                            name=g.name[:100], farbe=farbe))  # fmt: skip
     for k in vorhanden.values():
-        Kalender.objects.filter(pk=k.pk).update(abruf_fehler="Auf dem Server nicht mehr zu finden.")
+        k.termine.all().delete()  # Abbild eines Kalenders, den es dort nicht gibt
+        Kalender.objects.filter(pk=k.pk).update(abruf_fehler=NICHT_GEFUNDEN, zeigen=False,
+                                                abgerufen_am=None)  # fmt: skip
     Zugang.objects.filter(pk=zugang.pk).update(gesucht_am=jetzt, fehler="")
     zugang.gesucht_am, zugang.fehler = jetzt, ""
     return neu
@@ -129,12 +133,18 @@ def abrufen(kalender: Kalender) -> int:
     """Holt die Termine vom Server und gleicht ab. Liefert die Zahl der Termine; Fehler stehen
     danach am Kalender (``abruf_fehler``) und werden auch geworfen."""
     jetzt = timezone.now()
+    von, bis = jetzt - VORHER, jetzt + NACHHER
     try:
-        eintraege = caldav.termine_holen(kalender.caldav_adresse, *_zugang(kalender),
-                                         jetzt - VORHER, jetzt + NACHHER)  # fmt: skip
+        eintraege = caldav.termine_holen(kalender.caldav_adresse, *_zugang(kalender), von, bis)
         neu = {}
         for e in eintraege:
             for felder in lesen(e.daten):
+                if (
+                    not felder["wiederholung"]
+                    and not felder["abweichung_von"]
+                    and (felder["ende"] < von or felder["beginn"] > bis)
+                ):
+                    continue  # außerhalb des Zeitraums (holt der Ausweg alle Einträge)
                 felder.update(href=e.href, etag=e.etag, roh=e.daten)
                 neu[(felder["uid"], felder["abweichung_von"])] = felder
     except CalDavFehler as fehler:
