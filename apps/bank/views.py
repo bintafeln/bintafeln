@@ -1454,13 +1454,13 @@ def lastschriften_neu(request):
 @rollen.recht_erforderlich("bank.lastschriften")
 def lastschriftlauf(request, pk):
     """Ein Lauf: Posten und Summe; Einreichen über den eigenen Bankzugang, Freigabe in der App,
-    Stand. Ein Entwurf lässt sich verwerfen."""
+    Stand. Jeder Lauf, der nicht gerade eingereicht wird, lässt sich in den Papierkorb legen –
+    das löscht ihn nur in bintafeln, nie bei der Bank."""
     from apps.bank import lastschriften as ls
     from apps.bank.models import Lastschriftlauf
     from apps.core import papierkorb
 
     lauf = get_object_or_404(Lastschriftlauf, pk=pk)
-    VERWERFBAR = (Lastschriftlauf.Stand.ENTWURF, Lastschriftlauf.Stand.FEHLER)
     eigene = list(
         Bankkonto.objects.select_related("zugang")
         .filter(zugang__benutzer=request.user, zugang__stand=Bankzugang.Stand.FERTIG)
@@ -1488,10 +1488,10 @@ def lastschriftlauf(request, pk):
                 and (lauf.zugang.benutzer_id == request.user.pk)
             ):
                 (ablauf.freigegeben if aktion == "freigegeben" else ablauf.abbrechen)(lauf.zugang)
-            elif aktion == "verwerfen" and lauf.stand in VERWERFBAR:
+            elif aktion == "verwerfen" and lauf.stand != Lastschriftlauf.Stand.LAEUFT:
                 papierkorb.loeschen(request.user, "Lastschriftlauf", str(lauf), lauf,
                                     recht="bank.lastschriften")  # fmt: skip
-                messages.success(request, "Entwurf in den Papierkorb gelegt.")
+                messages.success(request, f"„{lauf}“ in den Papierkorb gelegt.")
                 return redirect("bank:lastschriften")
         except BankFehler as f:
             messages.error(request, str(f))

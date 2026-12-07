@@ -150,6 +150,29 @@
   </div>
 </section>
 {% endif %}
+{% if lastschriften is not None %}
+<section class="karte breit" id="lastschriften">
+  <h2>Lastschriften{% if lastschriften %} <small class="leise">({{ lastschriften|length }})</small>{% endif %}</h2>
+  {% if lastschriften %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle" id="adresse-lastschriften">
+    <thead><tr><th>Fällig am</th><th>Stand</th><th class="zahl">Betrag</th><th>Verwendungszweck</th></tr></thead>
+    <tbody>
+    {% for p in lastschriften %}
+      <tr>
+        <td data-titel="Fällig am"><a href="{% url 'bank:lastschriftlauf' p.lauf.pk %}">{{ p.lauf.faellig_am|date:"d.m.Y" }}</a></td>
+        <td data-titel="Stand">{{ p.lauf.get_stand_display }}{% if p.lauf.meldung %} <span class="marke-warnung">Hinweis</span>{% endif %}</td>
+        <td data-titel="Betrag" class="zahl ohne-umbruch">{{ p.betrag|floatformat:2 }} €</td>
+        <td data-titel="Verwendungszweck">{{ p.zweck }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hinweis">Ein Klick aufs Datum öffnet den Lastschriftlauf; dort lässt er sich auch in den Papierkorb legen.</p>
+  {% else %}<p>Noch keine Lastschriften.</p>{% endif %}
+</section>
+{% endif %}
 </div>
 <script src="{% static 'js/auswahl.js' %}" defer></script>
 {% endblock %}

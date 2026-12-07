@@ -44,3 +44,10 @@ Auftrags aus der Ergebnisdatei (`listtrans -tt debitnote`, `$(status)`) und die 
 „Fehler“ mit der Begründung. Angenommen → „eingereicht“. Ist nichts zu erkennen, bleibt er
 „eingereicht“, aber mit einem Hinweis, im Online-Banking nachzusehen – nie als Fehler, damit
 niemand einen angekommenen Auftrag ein zweites Mal einreicht.
+
+## Nachtrag: eingereichte Läufe löschen
+
+Auch ein eingereichter Lauf lässt sich in den Papierkorb legen (nicht während er eingereicht
+wird). Das löscht ihn nur in bintafeln; ein Auftrag, der bei der Bank angekommen ist, bleibt dort
+bestehen – deshalb fragt der Knopf ausdrücklich nach. Die Lastschriften einer Adresse stehen im
+Adressbuch auf deren Seite (Recht „Lastschriften erstellen und einreichen“) mit Link zum Lauf.

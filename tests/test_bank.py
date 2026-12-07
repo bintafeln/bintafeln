@@ -2067,6 +2067,41 @@ def test_lastschrift_steht_in_der_auskunft(admin_client, pdf_text):
     assert "Lastschriften" in text and "01.01.2027" in text and "MV-17" in text
 
 
+def test_eingereichter_lauf_in_den_papierkorb_und_im_adressbuch(admin_client):
+    """Eingereichte Läufe lassen sich löschen (nur in bintafeln), laufende nicht; die
+    Lastschriften einer Adresse stehen auf ihrer Seite im Adressbuch."""
+    import datetime as dt2
+
+    from apps.bank.models import Lastschriftlauf, Lastschriftposten
+    from apps.core.models import PapierkorbEintrag
+
+    erika = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel")
+    lauf = Lastschriftlauf.objects.create(faellig_am=dt2.date(2027, 1, 1),
+                                          glaeubiger_id="DE98ZZZ09999999999",
+                                          stand=Lastschriftlauf.Stand.EINGEREICHT)  # fmt: skip
+    Lastschriftposten.objects.create(lauf=lauf, adresse=erika, name="Erika Beispiel",
+                                     iban="DE89370400440532013000", mandatsreferenz="MV-17",
+                                     mandat_datum=dt2.date(2025, 2, 3), betrag=Decimal("12.50"),
+                                     zweck="Spende Januar")  # fmt: skip
+    html = admin_client.get(reverse("adressen:adresse", args=[erika.pk])).content.decode()
+    teil = html.split('id="lastschriften"')[1]
+    assert "01.01.2027" in teil and "12,50 €" in teil and "Spende Januar" in teil
+    assert reverse("bank:lastschriftlauf", args=[lauf.pk]) in teil
+    seite = reverse("bank:lastschriftlauf", args=[lauf.pk])
+    assert "In den Papierkorb legen" in admin_client.get(seite).content.decode()
+    # während des Einreichens nicht
+    Lastschriftlauf.objects.filter(pk=lauf.pk).update(stand=Lastschriftlauf.Stand.LAEUFT)
+    admin_client.post(seite, {"aktion": "verwerfen"})
+    assert Lastschriftlauf.objects.filter(pk=lauf.pk).exists()
+    Lastschriftlauf.objects.filter(pk=lauf.pk).update(stand=Lastschriftlauf.Stand.EINGEREICHT)
+    antwort = admin_client.post(seite, {"aktion": "verwerfen"})
+    assert antwort.url == reverse("bank:lastschriften")
+    assert not Lastschriftlauf.objects.exists() and not Lastschriftposten.objects.exists()
+    assert PapierkorbEintrag.objects.filter(art="Lastschriftlauf").count() == 1
+    html = admin_client.get(reverse("adressen:adresse", args=[erika.pk])).content.decode()
+    assert "Noch keine Lastschriften." in html
+
+
 def test_lastschriften_nur_mit_recht_und_eigenem_zugang(kasse, bank):
     assert kasse.get(reverse("bank:lastschriften")).status_code == 403
 
