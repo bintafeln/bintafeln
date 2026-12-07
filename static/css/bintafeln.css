@@ -2802,9 +2802,13 @@ body.karte-gross-offen { overflow: hidden; }
   grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
 .fenster-kachel { --stand: #84868a; --stand-hell: #f1f2f3; display: flex; flex-direction: column; align-items: center;
   gap: .15rem; padding: .5rem .35rem .45rem; border-radius: var(--radius); background: var(--stand-hell);
-  border: 1px solid color-mix(in srgb, var(--stand) 35%, transparent); text-align: center; }
+  border: 2px solid color-mix(in srgb, var(--stand) 35%, transparent); text-align: center; }
+/* Alle Kacheln einer Zeile gleich hoch, „zu/offen“ und die Zeit unten auf einer Linie – auch wenn
+   ein Name eine Zeile mehr braucht */
+.fenster-bilder { align-items: stretch; }
+.fenster-kachel .fenster-name { flex: 1 0 auto; }
 .fenster-kachel--zu { --stand: #2f8f4e; --stand-hell: #e9f5ed; }
-.fenster-kachel--offen { --stand: #c62f2f; --stand-hell: #fdeaea; border: 2px solid var(--stand); }
+.fenster-kachel--offen { --stand: #c62f2f; --stand-hell: #fdeaea; border-color: var(--stand); }
 .fenster-bild { width: 4.2rem; height: auto; overflow: visible; }
 .fenster-bild .fb-rahmen { fill: #fff; stroke: var(--stand); stroke-width: 3; }
 .fenster-bild .fb-glas { fill: color-mix(in srgb, var(--stand) 18%, #fff); stroke: var(--stand); stroke-width: 2; }
