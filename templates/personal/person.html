@@ -6,9 +6,9 @@
   <h1>{{ p }}</h1>
   {% if not zeiten_hier %}<p class="aktionsleiste"><a class="knopf" href="{% url 'personal:zeiten' p.pk %}">Arbeitszeiten</a></p>{% endif %}
   <nav class="blaettern" aria-label="Jahr wechseln">
-    <a class="zurueck-knopf" href="?jahr={{ jahr|add:'-1' }}">← {{ jahr|add:"-1" }}</a>
+    <a class="knopf knopf-zweitrangig" href="?jahr={{ jahr|add:'-1' }}">← {{ jahr|add:"-1" }}</a>
     <strong>{{ jahr }}</strong>
-    <a href="?jahr={{ jahr|add:'1' }}">{{ jahr|add:"1" }} →</a>
+    <a class="knopf knopf-zweitrangig" href="?jahr={{ jahr|add:'1' }}">{{ jahr|add:"1" }} →</a>
   </nav>
 </section>
 
