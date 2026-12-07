@@ -5,7 +5,7 @@
   <p><a class="zurueck-knopf" href="{% url 'bank:lastschriften' %}">← Lastschriften</a></p>
   <h1>{{ lauf }}</h1>
   <dl class="angaben">
-    <dt>Stand</dt><dd><span class="{% if lauf.stand == 'eingereicht' %}marke-ok{% elif lauf.stand == 'fehler' %}marke-warnung{% else %}marke-neutral{% endif %}">{{ lauf.get_stand_display }}</span>{% if lauf.meldung %} <span class="leise">{{ lauf.meldung }}</span>{% endif %}</dd>
+    <dt>Stand</dt><dd><span class="{% if lauf.stand == 'eingereicht' and not lauf.meldung %}marke-ok{% elif lauf.stand == 'fehler' or lauf.meldung %}marke-warnung{% else %}marke-neutral{% endif %}">{{ lauf.get_stand_display }}</span>{% if lauf.meldung %} <span class="leise">{{ lauf.meldung }}</span>{% endif %}</dd>
     <dt>Anzahl</dt><dd>{{ posten|length }}</dd>
     <dt>Summe</dt><dd><strong>{{ lauf.summe|floatformat:2 }} €</strong></dd>
     <dt>Gläubiger-ID</dt><dd>{{ lauf.glaeubiger_id }}</dd>

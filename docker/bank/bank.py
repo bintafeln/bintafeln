@@ -584,13 +584,54 @@ def _lastschriften(auftrag: Auftrag, d: dict) -> dict:
         datei = ordner / "lastschriften.csv"
         datei.write_text("\n".join(";".join(f'"{w}"' for w in z) for z in zeilen) + "\n")
         auftrag.melden(f"Reiche {len(d['posten'])} Lastschriften ein …")
-        _befehl(auftrag, "cli", "sepadebitnotes", f"--aid={d['konto']}", "-f", str(datei),
-                "--importer=csv", "--profile=sepadebitnotes", "-c", str(ordner / "ergebnis.ctx"),
-                pinfile=pinfile)  # fmt: skip
+        ausgabe = _befehl(auftrag, "cli", "sepadebitnotes", f"--aid={d['konto']}", "-f",
+                          str(datei), "--importer=csv", "--profile=sepadebitnotes", "-c",
+                          str(ordner / "ergebnis.ctx"), pinfile=pinfile)  # fmt: skip
+        stand = _lastschrift_stand(auftrag, ausgabe, ordner / "ergebnis.ctx")
     finally:
         pinfile.unlink(missing_ok=True)
         shutil.rmtree(ordner, ignore_errors=True)
-    return {"eingereicht": len(d["posten"])}
+    return {"eingereicht": len(d["posten"])} | stand
+
+
+# Meldungen der Bank, wie AqBanking sie ausgibt („HBCI: 9210 - …“); 9xxx heißt abgelehnt
+BANKMELDUNG = re.compile(r"HBCI:\s*(\d{4})\s*-\s*([^\r\n]+)")
+# Fehler, die AqBanking selbst meldet, bevor es den Auftrag schickt („ERROR: Job not supported
+# with this account.“) – das Programm endet dabei nicht immer mit einem Fehler
+PROGRAMMFEHLER = re.compile(r"^ERROR:\s*([^\r\n]+)", re.MULTILINE)
+ANGENOMMEN = {"accepted", "pending", "sending", "autoReconciled", "manuallyReconciled"}
+
+
+def _lastschrift_stand(auftrag: Auftrag, ausgabe: str, ctx: Path) -> dict:
+    """Was die Bank zur eingereichten Lastschrift sagt. AqBanking endet auch ohne Fehler, wenn die
+    Bank den Auftrag selbst ablehnt – entscheidend ist der Stand des Auftrags in der Ergebnisdatei
+    und die Meldung der Bank. Abgelehnt → ``Hinweis``; nicht zu erkennen → ``bestaetigt`` falsch
+    (nie ein Fehler: der Auftrag kann angekommen sein, ein zweites Einreichen zöge doppelt ein)."""
+    meldungen = [(code, text.strip()) for code, text in BANKMELDUNG.findall(ausgabe)]
+    fehler = [f"{code} {text}" for code, text in meldungen if code.startswith("9")]
+    staende = []
+    if ctx.exists():
+        try:
+            liste = _befehl(auftrag, "cli", "listtrans", "-tt", "debitnote", "-c", str(ctx),
+                            "-T", "Auftrag\t$(status)")  # fmt: skip
+            staende = [z.split("\t", 1)[1].strip() for z in liste.splitlines()
+                       if z.startswith("Auftrag\t")]  # fmt: skip
+        except Hinweis:
+            staende = []
+    grund = ohne_nummern("; ".join(fehler))
+    programm = [t.strip() for t in PROGRAMMFEHLER.findall(ausgabe)]
+    if programm and not any(s in ANGENOMMEN for s in staende):
+        text = ohne_nummern("; ".join(programm))
+        raise Hinweis(f"Die Lastschrift ging nicht an die Bank ({text}).")
+    if "rejected" in staende:
+        raise Hinweis(f"Die Bank hat die Lastschrift abgelehnt ({grund or 'ohne Begründung'}).")
+    if staende and all(s in ANGENOMMEN for s in staende):
+        return {"bestaetigt": True, "hinweis": ""}
+    hinweis = ("Die Bank hat den Eingang nicht ausdrücklich bestätigt – bitte im Online-Banking "
+               "nachsehen, bevor der Lauf noch einmal eingereicht wird.")  # fmt: skip
+    if grund:
+        hinweis += f" Meldung der Bank: {grund}"
+    return {"bestaetigt": False, "hinweis": hinweis}
 
 
 ARTEN = {"einrichten": _einrichten, "konten": _konten, "abrufen": _abrufen, "paypal": _paypal,

@@ -469,7 +469,7 @@ def test_lastschriften_einreichen(dienst):
     _warten(dienst, "warte_auf_freigabe")
     assert _post(dienst, "/freigegeben", kennung=KENNUNG)[0] == 200
     stand = _warten(dienst, "fertig")
-    assert stand["ergebnis"] == {"eingereicht": 1}
+    assert stand["ergebnis"] == {"eingereicht": 1, "bestaetigt": True, "hinweis": ""}
     befehle = (dienst.DATEN / KENNUNG / "befehle.txt").read_text()
     assert "sepadebitnotes --aid=2" in befehle and "--profile=sepadebitnotes" in befehle
     datei = (dienst.DATEN / KENNUNG / "lastschriften.csv").read_text().splitlines()
@@ -507,3 +507,39 @@ def test_lastschrift_abgelehnt_meldet_fehler(dienst):
     _post(dienst, "/freigegeben", kennung=KENNUNG)
     stand = _warten(dienst, "fehler")
     assert "abgelehnt" in stand["fehler"]
+
+
+def _einreichen_bis(dienst, ziel):
+    _lastschriften(dienst)
+    _warten(dienst, "warte_auf_freigabe")
+    _post(dienst, "/freigegeben", kennung=KENNUNG)
+    return _warten(dienst, ziel)
+
+
+def test_lastschrift_von_der_bank_abgelehnt_obwohl_programm_ohne_fehler(dienst):
+    """AqBanking endet ohne Fehler, die Bank lehnt den Auftrag aber ab: kein „eingereicht“."""
+    _eingerichtet(dienst)
+    (dienst.DATEN / KENNUNG / "bank_lehnt_ab").touch()
+    stand = _einreichen_bis(dienst, "fehler")
+    assert "Bank hat die Lastschrift abgelehnt" in stand["fehler"]
+    assert "Inkasso-Vereinbarung" in stand["fehler"] and "1234567890" not in stand["fehler"]
+
+
+def test_lastschrift_ohne_bestaetigung_der_bank(dienst):
+    """Sagt die Bank nichts zum Auftrag, ist er eingereicht, aber nicht bestätigt – kein Fehler,
+    sonst würde womöglich doppelt eingezogen."""
+    _eingerichtet(dienst)
+    (dienst.DATEN / KENNUNG / "bank_schweigt").touch()
+    stand = _einreichen_bis(dienst, "fertig")
+    assert stand["ergebnis"]["bestaetigt"] is False
+    assert "Online-Banking" in stand["ergebnis"]["hinweis"]
+    assert "9800 Dialog abgebrochen" in stand["ergebnis"]["hinweis"]
+
+
+def test_lastschrift_vom_programm_nicht_geschickt(dienst):
+    """Meldet AqBanking selbst einen Fehler (Auftrag mit diesem Konto nicht möglich), ist nichts
+    eingereicht – auch wenn das Programm ohne Fehler endet."""
+    _eingerichtet(dienst)
+    (dienst.DATEN / KENNUNG / "nicht_moeglich").touch()
+    stand = _einreichen_bis(dienst, "fehler")
+    assert "ging nicht an die Bank" in stand["fehler"] and "not supported" in stand["fehler"]

@@ -123,6 +123,9 @@ def main() -> int:
         if Path(wert("-c")).read_text() == "saldo|2":
             print("11.11.2026\t900.00")
             print("30.11.2026\t1234.56")
+    elif befehl == "listtrans" and wert("-tt") == "debitnote":
+        for stand_auftrag in Path(wert("-c")).read_text().split("|")[1:]:
+            print(f"Auftrag\t{stand_auftrag}")
     elif befehl == "listtrans":
         konto, ab = Path(wert("-c")).read_text().split("|")
         if konto == "2":
@@ -141,6 +144,18 @@ def main() -> int:
             return 3
         # was eingereicht wurde, für die Tests aufheben
         (ordner / "lastschriften.csv").write_text(Path(wert("-f")).read_text())
+        # die Antwort der Bank: AqBanking endet auch bei Ablehnung ohne Fehler
+        if (ordner / "nicht_moeglich").exists():
+            print("ERROR: Job not supported with this account.")
+        elif (ordner / "bank_lehnt_ab").exists():
+            print("HBCI: 9050 - Die Nachricht enthält Fehler.")
+            print("HBCI: 9210 - Keine Inkasso-Vereinbarung für Konto 1234567890.")
+            Path(wert("-c")).write_text("lastschrift|rejected")
+        elif (ordner / "bank_schweigt").exists():
+            print("HBCI: 9800 - Dialog abgebrochen")
+        else:
+            print("HBCI: 0020 - Auftrag ausgeführt.")
+            Path(wert("-c")).write_text("lastschrift|accepted")
     else:
         print(f"unbekannter Befehl {befehl}")
         return 9
