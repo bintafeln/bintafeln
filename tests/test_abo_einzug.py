@@ -74,7 +74,39 @@ def test_faellig_nach_eingetragenem_tag_und_weiter_nach_dem_einreichen():
     assert jahr.abo_naechster_einzug == dt.date(2028, 3, 1)
 
 
-def test_gekuendigtes_abo_nach_der_letzten_zahlung_nicht_mehr_einziehen(admin_client):
+def test_faelligkeit_heute_oder_frueher_wird_abgelehnt():
+    """Für heute nimmt die Bank keine Lastschrift an; AqBanking verwirft sie dann stillschweigend
+    vor dem Senden (keine Freigabe in der App). bintafeln lehnt das deshalb vorher ab."""
+    from django.utils import timezone
+
+    from apps.bank.dienst import BankFehler
+    from apps.bank.models import BankEinstellungen
+
+    e = BankEinstellungen.laden()
+    e.glaeubiger_id = "DE98ZZZ09999999999"
+    e.save()
+    bank = _abo("monat")
+    heute = timezone.localdate()
+    for tag in (heute, heute - dt.timedelta(days=3)):
+        with pytest.raises(BankFehler, match="zu früh"):
+            ls.entwurf_anlegen([{"bank": bank, "betrag": "12.50"}], tag, "Test")
+    lauf = ls.entwurf_anlegen([{"bank": bank, "betrag": "12.50"}],
+                              heute + dt.timedelta(days=2), "Test")  # fmt: skip
+    # ein älterer Entwurf, dessen Tag inzwischen erreicht ist, geht nicht mehr an die Bank
+    Lastschriftlauf.objects.filter(pk=lauf.pk).update(faellig_am=heute)
+    lauf.refresh_from_db()
+
+    class Zugang:
+        pk = 1
+
+    class Konto:
+        zugang_id = 1
+
+    with pytest.raises(BankFehler, match="Papierkorb"):
+        ls.einreichen(lauf, Zugang(), Konto(), "Test")
+
+
+def test_gekuendigtes_abo_nach_der_letzten_zahlung_nicht_mehr_einziehen(admin_client, monkeypatch):
     """Kündigung zum 30.09.: im September noch einziehen, ab Oktober nichts mehr."""
     from apps.bank.dienst import BankFehler
     from apps.bank.models import BankEinstellungen
@@ -87,6 +119,7 @@ def test_gekuendigtes_abo_nach_der_letzten_zahlung_nicht_mehr_einziehen(admin_cl
     e = BankEinstellungen.laden()
     e.glaeubiger_id = "DE98ZZZ09999999999"
     e.save()
+    monkeypatch.setattr(ls, "faellig_pruefen", lambda faellig: None)  # Tage liegen in 2026
     with pytest.raises(BankFehler, match="gekündigt"):
         ls.entwurf_anlegen([{"bank": bank, "betrag": "12.50"}], dt.date(2026, 10, 1), "Test")
     # eingetragener nächster Einzug nach der letzten Zahlung gilt auch nicht mehr
