@@ -451,6 +451,13 @@ class AnmeldeEinstellungen(models.Model):
         "Nikolaus vorbei – einmal je Aufruf (ADR 0079). Im Advent steht auf manchen Seiten ein "
         "kleines Gesteck in der Ecke, zu Ostern ein Osterei (ADR 0260).",
     )  # fmt: skip
+    schmuck_prozent = models.PositiveSmallIntegerField(
+        "Festtags-Schmuck auf etwa … % der Seiten", default=25,
+        validators=[MinValueValidator(1), MaxValueValidator(100)],
+        help_text="Wie oft das Gesteck im Advent bzw. das Osterei unten rechts erscheint: 25 = "
+        "etwa auf jeder vierten Seite, 10 = etwa auf jeder zehnten, 100 = immer. Ganz aus über "
+        "„Kleine Überraschungen an Festtagen“.",
+    )  # fmt: skip
     fehlversuche = models.PositiveSmallIntegerField(
         "Sperre nach so vielen falschen Passwörtern", default=5,
         validators=[MinValueValidator(3), MaxValueValidator(50)],

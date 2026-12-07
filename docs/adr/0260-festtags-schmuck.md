@@ -27,3 +27,9 @@ sieht davon nichts. Außerdem kam der Nikolaus nur am 5. und 6. Dezember.
 
 Ein kleiner Gruß zu den Festtagen macht die tägliche Arbeit freundlicher. Zufällig und klein in der
 Ecke bleibt er eine Überraschung, verdeckt nichts Wichtiges und ist nach einem Klick verschwunden.
+
+## Nachtrag: Häufigkeit einstellbar
+
+Wie oft der Schmuck erscheint, stellt die Tafel jetzt selbst ein:
+`AnmeldeEinstellungen.schmuck_prozent`, 1–100 %, Vorgabe 25. Das Feld steht neben dem Schalter für
+die Überraschungen. `SCHMUCK_ANTEIL` bleibt nur, damit Tests einen festen Anteil setzen können.

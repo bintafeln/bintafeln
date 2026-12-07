@@ -23,7 +23,7 @@ SCHMUCK = {
     "advent": ("Weihnachtsgesteck mit Kerze", "Schöne Weihnachtszeit"),
     "ostern": ("Osterei", "Schöne Ostertage"),
 }
-SCHMUCK_ANTEIL = 0.25  # etwa auf jeder vierten Seite, damit er überrascht und nicht stört
+SCHMUCK_ANTEIL = None  # nur für Tests: fester Anteil statt der Einstellung der Tafel
 FARBEN = ["#e63946", "#f4a261", "#2a9d8f", "#457b9d", "#e9c46a", "#9b5de5", "#f15bb5", "#00bbf9"]
 
 
@@ -73,10 +73,12 @@ def fuer_seite(request, zufall: random.Random | None = None) -> dict:
     else:
         name = schmuck(timezone.localdate())
         z = zufall or random.Random()  # noqa: S311 – Dekoration, kein Geheimnis
-        if name and (
-            z.random() >= SCHMUCK_ANTEIL or not AnmeldeEinstellungen.laden().ueberraschungen
-        ):
-            name = None
+        if name:
+            e = AnmeldeEinstellungen.laden()
+            # wie oft: Einstellung der Tafel (Vorgabe 25 % = etwa jede vierte Seite)
+            anteil = e.schmuck_prozent / 100 if SCHMUCK_ANTEIL is None else SCHMUCK_ANTEIL
+            if not e.ueberraschungen or z.random() >= anteil:
+                name = None
     if not name:
         return {}
     bild, gruss = SCHMUCK[name]

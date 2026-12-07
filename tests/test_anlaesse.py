@@ -137,6 +137,35 @@ def test_schmuck_nur_auf_manchen_seiten(rf, db, heute, monkeypatch):
     assert fuer_seite(rf.get("/?schmuck=<script>"), _Wurf(0.0)) == {}
 
 
+def test_schmuck_haeufigkeit_einstellbar(rf, db, heute, monkeypatch):
+    """Wie oft der Schmuck kommt, stellt die Tafel ein (Vorgabe 25 %)."""
+    monkeypatch.setattr("apps.core.anlaesse.SCHMUCK_ANTEIL", None)
+    heute(dt.date(2026, 12, 7))
+    anfrage = rf.get("/")
+    assert fuer_seite(anfrage, _Wurf(0.2)) != {}  # 25 %: Wurf 0,2 trifft
+    e = AnmeldeEinstellungen.laden()
+    e.schmuck_prozent = 10
+    e.save()
+    assert fuer_seite(anfrage, _Wurf(0.2)) == {}
+    assert fuer_seite(anfrage, _Wurf(0.05)) != {}
+    e.schmuck_prozent = 100
+    e.save()
+    assert fuer_seite(anfrage, _Wurf(0.99)) != {}
+
+
+def test_schmuck_haeufigkeit_im_formular(admin_client):
+    from django.urls import reverse
+
+    seite = reverse("konten:anmelde_einstellungen")
+    assert "Festtags-Schmuck auf etwa" in admin_client.get(seite).content.decode()
+    daten = {"vertrauen_tage": 30, "fehlversuche": 5, "sperre_minuten": 15,
+             "ueberraschungen": "on", "schmuck_prozent": 10, "protokoll_tage": 90}  # fmt: skip
+    admin_client.post(seite, daten)
+    assert AnmeldeEinstellungen.laden().schmuck_prozent == 10
+    antwort = admin_client.post(seite, daten | {"schmuck_prozent": 0})
+    assert antwort.status_code == 200 and AnmeldeEinstellungen.laden().schmuck_prozent == 10
+
+
 def test_schmuck_auf_der_seite(client, admin, anmelden, heute):
     anmelden(client, admin)
     heute(dt.date(2026, 7, 1))
