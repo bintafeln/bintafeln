@@ -29,7 +29,7 @@
   </form>
 
   {% if ansicht == "monat" %}
-  <div class="kal-monat" role="table" aria-label="{{ ueberschrift }}" data-kalender-ziehen>
+  <div class="kal-monat" role="table" aria-label="{{ ueberschrift }}" data-kalender-ziehen{% if eintragen %} data-termin-neu="{% url 'kalender:termin_neu' %}"{% endif %}>
     <div class="kal-zeile kal-wochentage" role="row">{% for w in wochentage %}<div role="columnheader">{{ w }}</div>{% endfor %}</div>
     {% for woche in wochen %}
     <div class="kal-zeile" role="row">
@@ -43,7 +43,7 @@
     {% endfor %}
   </div>
   {% elif ansicht == "woche" %}
-  <div class="kal-woche" data-kalender-ziehen>
+  <div class="kal-woche" data-kalender-ziehen{% if eintragen %} data-termin-neu="{% url 'kalender:termin_neu' %}"{% endif %}>
     {% for t, liste in wochen.0 %}
     <div class="kal-tag{% if t == heute %} kal-heute{% endif %}" data-tag="{{ t|date:'Y-m-d' }}">
       <div class="kal-tag-kopf">{% if eintragen %}<a href="{% url 'kalender:termin_neu' %}?tag={{ t|date:'Y-m-d' }}">{{ t|date:"D d.m." }}</a>{% else %}{{ t|date:"D d.m." }}{% endif %}</div>
@@ -53,7 +53,7 @@
   </div>
   {% elif ansicht == "tag" %}
   {% with liste=wochen.0.0.1 %}
-  <div class="kal-tagesansicht{% if tag == heute %} kal-heute{% endif %}">
+  <div class="kal-tagesansicht{% if tag == heute %} kal-heute{% endif %}" data-tag="{{ tag|date:'Y-m-d' }}"{% if eintragen %} data-termin-neu="{% url 'kalender:termin_neu' %}"{% endif %}>
     {% for e in liste %}
     <div class="kal-tageseintrag kal-farbe-{{ e.farbe }}">
       <div class="kal-tageszeit">{% if e.ganztags %}ganztägig{% else %}{{ e.beginn|time:"H:i" }}–{{ e.ende|time:"H:i" }}{% endif %}</div>
