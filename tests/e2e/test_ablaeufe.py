@@ -140,8 +140,8 @@ def test_ehrenamtliche_liste_herunterladen(angemeldet, admin, benutzer_mit_rolle
 
 
 def test_bestaetigungen_im_browser_sortieren_und_auswahl_ausstellen(angemeldet, admin):
-    """Ein Klick auf die Spaltenüberschrift sortiert die Tabelle im Browser; ausgestellt wird
-    für die angehakten Spender in der Reihenfolge, die man sieht."""
+    """Ein Klick auf die Spaltenüberschrift sortiert die Spenderliste, die Suche filtert beim
+    Tippen; ausgestellt wird für die angehakten Spender in der Reihenfolge, die man sieht."""
     import datetime as dt
     from decimal import Decimal
 
@@ -162,18 +162,23 @@ def test_bestaetigungen_im_browser_sortieren_und_auswahl_ausstellen(angemeldet, 
     seite = angemeldet(admin)
     seite.goto("/spenden/bestaetigungen/")
     tabelle = seite.locator("#offen-tabelle")
+    namen = tabelle.locator("tbody tr td:nth-child(2)")
 
-    def namen():
-        return tabelle.locator("tbody tr td:nth-child(2)").all_inner_texts()
-
-    tabelle.get_by_role("button", name="Nachname / Organisation").click()
-    assert [n.strip() for n in namen()] == ["Alpha", "Mitte", "Zeta"]
-    tabelle.get_by_role("button", name="Nachname / Organisation").click()
-    assert [n.strip() for n in namen()] == ["Zeta", "Mitte", "Alpha"]
-    tabelle.get_by_role("button", name="Vorname").click()
-    assert [n.strip() for n in namen()] == ["Zeta", "Mitte", "Alpha"]  # Anna, Max, Zoe
-    tabelle.get_by_role("button", name="Summe").click()
-    assert [n.strip() for n in namen()] == ["Alpha", "Mitte", "Zeta"]  # 10, 20, 30
+    expect(namen).to_have_text(["Alpha", "Mitte", "Zeta"])
+    tabelle.get_by_role("link", name="Nachname / Organisation").click()
+    seite.wait_for_url("**sort=-name**")
+    expect(namen).to_have_text(["Zeta", "Mitte", "Alpha"])
+    tabelle.get_by_role("link", name="Vorname").click()
+    seite.wait_for_url("**sort=vorname**")
+    expect(namen).to_have_text(["Zeta", "Mitte", "Alpha"])  # Anna, Max, Zoe
+    tabelle.get_by_role("link", name="Summe").click()
+    seite.wait_for_url("**sort=summe**")
+    expect(namen).to_have_text(["Alpha", "Mitte", "Zeta"])  # 10, 20, 30
+    # Suche beim Tippen, dann wieder alle
+    seite.locator("#q").fill("mit")
+    expect(namen).to_have_text(["Mitte"])
+    seite.locator("#q").fill("")
+    expect(namen).to_have_text(["Alpha", "Mitte", "Zeta"])
     # alle anhaken, einen wieder abwählen, ausstellen
     tabelle.locator("thead input[type=checkbox]").check()
     expect(tabelle.locator("tbody input[type=checkbox]:checked")).to_have_count(3)
