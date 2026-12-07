@@ -52,7 +52,13 @@
   {% else %}
   <p class="meldung warnung">Zum Einreichen brauchen Sie einen eingerichteten eigenen Bankzugang (Mein Konto → Bankzugang).</p>
   {% endif %}
+  {% endif %}
+  {% if lauf.stand == "entwurf" or lauf.stand == "fehler" %}
   <form method="post" class="abseits" onsubmit="return confirm('Diesen Entwurf verwerfen?')">{% csrf_token %}<button type="submit" name="aktion" value="verwerfen" class="knopf knopf-gefahr">Entwurf verwerfen</button></form>
+  {% elif lauf.stand == "eingereicht" %}
+  <form method="post" class="abseits" onsubmit="return confirm('Diesen Lauf in den Papierkorb legen? Er wird nur in bintafeln gelöscht – einen Auftrag, der bei der Bank angekommen ist, nimmt das nicht zurück.')">{% csrf_token %}
+    <p class="hinweis">Löscht den Lauf nur in bintafeln (Papierkorb). Ist der Auftrag bei der Bank angekommen, bleibt er dort bestehen.</p>
+    <button type="submit" name="aktion" value="verwerfen" class="knopf knopf-gefahr">In den Papierkorb legen</button></form>
   {% endif %}
 </section>
 {% endblock %}

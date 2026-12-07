@@ -364,6 +364,11 @@ def adresse(request, pk):
             from apps.fahrdienst import plan as fahrdienst
 
             kontext["fahr_einsaetze"] = fahrdienst.einsatztage(a)
+    # Lastschriften, die von dieser Adresse eingezogen wurden oder werden sollten (ADR 0199)
+    if module.aktiv("bank") and rollen.hat_recht(request.user, "bank.lastschriften"):
+        kontext["lastschriften"] = list(
+            a.lastschriftposten.select_related("lauf").order_by("-lauf__faellig_am", "-pk")
+        )
     # Märkte und Lieferanten: an welchen Tagen und auf welcher Tour sie angefahren werden
     if module.aktiv("touren"):
         from apps.touren import ablauf as touren
