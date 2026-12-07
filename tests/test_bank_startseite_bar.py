@@ -1,4 +1,4 @@
-"""Kontoumsätze: Knopf „Bar buchen“ auf der Startseite – nur mit beiden Rechten und nur, wenn es
+"""Schnellzugriff der Startseite: Knopf „Bar buchen“ – nur mit beiden Rechten und nur, wenn es
 ein Konto ohne Bank gibt; bei mehreren Konten je eines ein Knopf."""
 
 import datetime as dt
@@ -76,3 +76,20 @@ def test_spende_buchen_nur_mit_beiden_spendenrechten(client, benutzer_mit_rolle,
     assert "Spende buchen" not in client.get(START).content.decode()
     recht_geben(rollen.AUFNAHME, "spenden.bestaetigen")
     assert "🧾 Spende buchen" in client.get(START).content.decode()
+
+
+def test_kasten_heisst_schnellzugriff_und_bringt_den_kalender(admin_client):
+    _kasse("Barkasse")
+    html = admin_client.get(START).content.decode()
+    assert "<h2>Schnellzugriff</h2>" in html and "<h2>Barkasse</h2>" not in html
+    assert "Mein Kalender" not in html  # Modul Kalender ist aus
+    t = TafelEinstellungen.laden()
+    t.module = ["bank", "kalender"]
+    t.save()
+    html = admin_client.get(START).content.decode()
+    assert f'href="{reverse("kalender:start")}" id="start-kalender">📅 Mein Kalender</a>' in html
+
+
+def test_ohne_knoepfe_kein_kasten(client, benutzer_mit_rolle, anmelden):
+    anmelden(client, benutzer_mit_rolle("aufnahme", rollen.AUFNAHME))
+    assert "Schnellzugriff" not in client.get(START).content.decode()

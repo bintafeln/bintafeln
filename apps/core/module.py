@@ -125,6 +125,9 @@ class Modul:
     suchen: Callable | None = None
     # Beitrag zur Startseite unter der Begrüßung: startseite(request) -> HTML (render_to_string)
     startseite: Callable | None = None
+    # Knöpfe im Kasten „Schnellzugriff“ der Startseite: schnellzugriff(request) -> [Knopf]
+    # (``apps.core.module.Knopf``); nur, was die Person darf
+    schnellzugriff: Callable | None = None
     # Steht auf der Startseite nach den Beiträgen der anderen Module (die Link-Kacheln: Meldungen
     # wie „Fenster offen“ gehören darüber, nicht darunter)
     startseite_unten: bool = False
@@ -286,6 +289,22 @@ def startseite(request) -> list[str]:
     module.sort(key=lambda m: m.startseite_unten)  # stabil: sonst die Reihenfolge der Module
     teile = [m.startseite(request) for m in module]
     return [t for t in teile if t]
+
+
+@dataclass(frozen=True)
+class Knopf:
+    """Ein Knopf im Kasten „Schnellzugriff“ der Startseite."""
+
+    text: str  # mit Symbol vorneweg, z. B. „💶 Bar buchen“
+    adresse: str
+    kennung: str = ""  # id des Knopfs, z. B. für Tests
+
+
+def schnellzugriff(request) -> list[Knopf]:
+    """Knöpfe der eingeschalteten Module für den Kasten „Schnellzugriff“ der Startseite."""
+    an = eingeschaltet()
+    return [k for m in alle() if m.kennung in an and m.schnellzugriff
+            for k in m.schnellzugriff(request)]  # fmt: skip
 
 
 def datenimport(request) -> list[dict]:

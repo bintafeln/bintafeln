@@ -152,25 +152,26 @@ def _hat_zugang(benutzer) -> bool:
     return rollen.hat_recht(benutzer, "bank.zugang")
 
 
-def startseite(request):
-    """Knopf „Bar buchen“ auf der Startseite: kurzer Weg zur Buchung in ein Konto ohne Bank (z. B.
-    die Barkasse) für alle, die dort buchen dürfen – je Konto ein Knopf; daneben „Spende buchen“
-    (weiter zur Zuwendungsbestätigung) für alle, die Spenden erfassen und bestätigen dürfen."""
-    from django.template.loader import render_to_string
+def schnellzugriff(request):
+    """Knöpfe im „Schnellzugriff“ der Startseite: „Bar buchen“ in ein Konto ohne Bank (z. B. die
+    Barkasse) für alle, die dort buchen dürfen – je Konto ein Knopf; dazu „Spende buchen“ (weiter
+    zur Zuwendungsbestätigung) für alle, die Spenden erfassen und bestätigen dürfen."""
+    from django.urls import reverse
 
     from apps.bank import kasse
+    from apps.core.module import Knopf
     from apps.konten import rollen
 
-    konten = []
+    knoepfe = []
     if all(rollen.hat_recht(request.user, r) for r in ("bank.umsaetze", "bank.kasse")):
         konten = list(kasse.konten())
-    spende = all(
-        rollen.hat_recht(request.user, r) for r in ("spenden.erfassen", "spenden.bestaetigen")
-    )
-    if not konten and not spende:
-        return ""
-    kontext = {"konten": konten, "spende": spende}
-    return render_to_string("bank/_startseite.html", kontext, request=request)
+        for k in konten:
+            text = "💶 Bar buchen" + (f": {k}" if len(konten) > 1 else "")
+            knoepfe.append(Knopf(text, reverse("bank:kasse_buchung", args=[k.pk])))
+    if all(rollen.hat_recht(request.user, r) for r in ("spenden.erfassen", "spenden.bestaetigen")):
+        knoepfe.append(Knopf("🧾 Spende buchen", reverse("spenden:neu") + "?bestaetigung=1",
+                             "start-spende-buchen"))  # fmt: skip
+    return knoepfe
 
 
 MODUL = Modul(
@@ -212,7 +213,7 @@ MODUL = Modul(
     spende_seite=spende_seite,
     auskunft_adresse=auskunft_adresse,
     mein_konto=mein_konto,
-    startseite=startseite,
+    schnellzugriff=schnellzugriff,
     sicherung_bereich="adressen",
     benachrichtigungen=(
         Art("bank_freigabe", "Kontoumsätze: neue Freigabe in der Banking-App nötig",

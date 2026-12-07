@@ -261,3 +261,21 @@ def test_ohne_recht_kein_zugriff(benutzer_mit_rolle, anmelden, recht_geben):
     assert c.get(SEITE).status_code == 403
     recht_geben(rollen.BUERO, "gebaeude.vorheizen")
     assert c.get(SEITE).status_code == 200
+
+
+def test_schnellzugriff_nur_mit_recht_und_wenn_eingerichtet(benutzer_mit_rolle, anmelden,
+                                                            recht_geben):  # fmt: skip
+    from django.test import Client
+
+    from apps.konten import rollen
+
+    c = anmelden(Client(), benutzer_mit_rolle("vorstand", rollen.BUERO))
+    start = reverse("core:start")
+    recht_geben(rollen.BUERO, "gebaeude.vorheizen")
+    assert 'id="start-vorheizen"' not in c.get(start).content.decode()  # nichts freigegeben
+    Geraet.objects.create(kennung="climate.x", name="Heizkörper", art=Geraet.Art.HEIZUNG,
+                          anzeigen=True, schaltbar=True)  # fmt: skip
+    seite = c.get(start).content.decode()
+    assert 'id="start-vorheizen"' in seite and SEITE in seite
+    ohne = anmelden(Client(), benutzer_mit_rolle("helfer", rollen.VERTEILUNG))
+    assert 'id="start-vorheizen"' not in ohne.get(start).content.decode()
