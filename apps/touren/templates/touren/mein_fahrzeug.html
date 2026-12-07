@@ -9,7 +9,7 @@
   {% else %}
   <p class="hinweis">{% if fahrt.datum == heute %}Heute unterwegs auf „{{ fahrt.tour_name }}“.{% else %}Zuletzt gefahren am {{ fahrt.datum|date:"d.m.Y" }} auf „{{ fahrt.tour_name }}“.{% endif %}
     {% if fahrzeug.kennzeichen %}Kennzeichen {{ fahrzeug.kennzeichen }}.{% endif %}
-    {% if fahrzeug.tuev_bis %}Nächster TÜV {{ fahrzeug.tuev_bis|date:"m/Y" }}{% if fahrzeug.tuev_stand %} <span class="marke-warnung">{% if fahrzeug.tuev_stand == "bald" %}bald fällig{% else %}abgelaufen{% endif %}</span>{% endif %}.{% endif %}
+    {% if fahrzeug.tuev_bis %}Nächster TÜV {{ fahrzeug.tuev_bis|date:"m/Y" }}{% if fahrzeug.tuev_marke %} <span class="{% if fahrzeug.tuev_vereinbart %}marke-ok{% else %}marke-warnung{% endif %}">{{ fahrzeug.tuev_marke }}</span>{% endif %}.{% endif %}
     {% if alle %}<a href="{% url 'touren:fahrten' %}">Ganzes Fahrtenbuch</a>{% endif %}</p>
   {% endif %}
 </section>

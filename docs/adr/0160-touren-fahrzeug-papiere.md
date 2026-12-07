@@ -37,3 +37,17 @@ Fahrzeugbrief griffbereit – nicht im Ordner im Büro.
   aufklappbar im Archiv mit dem Datum.
 - Nichts wird gelöscht: Fahrten, Meldungen und Papiere bleiben, die Seite des Fahrzeugs ist weiter
   erreichbar. Ein Fahrzeug zu löschen würde das Fahrtenbuch lückenhaft machen.
+
+## Nachtrag: Erinnerung an den TÜV
+
+- Problem: Der „Nächste TÜV“ stand nur farbig in der Liste; ein naher Termin fiel niemandem auf.
+- Zwei Monate und noch einmal einen Monat vor `Fahrzeug.tuev_bis` geht eine Mail über die
+  Benachrichtigung `touren_tuev` (Empfänger unter „Post → Einstellungen → Mail-Empfänger“, zur
+  Wahl alle mit `touren.fahrten`); das Fahrzeug steht bei ihnen auf der Startseite. Regeln nur in
+  `apps/touren/tuev.py` (`stufe()`, `offene()`, `erinnern()` – je Stufe einmal, über
+  `Modul.regelmaessig`; wer erst im letzten Monat dazukommt, bekommt nur die zweite Mail).
+- „TÜV-Termin ist vereinbart“ (`tuev.bestaetigen()`, Recht `touren.fahrten` oder `touren.planen`)
+  merkt sich, für welchen TÜV-Tag bestätigt wurde (`tuev_bestaetigt_fuer`), dazu wer, wann und auf
+  Wunsch den Termin. Ein neuer „Nächster TÜV“ beginnt die Erinnerung deshalb von selbst von vorn,
+  ohne dass jemand etwas zurücksetzen muss.
+- Die Merker für gesendete Mails (`tuev_erinnert_*`) stehen nicht im Änderungsprotokoll.

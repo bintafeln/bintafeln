@@ -16,9 +16,9 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from apps.core import listenexport, papierkorb, privatdateien
+from apps.core import datumstext, listenexport, papierkorb, privatdateien
 from apps.konten import rollen
-from apps.touren import fahrten, meldungen
+from apps.touren import fahrten, meldungen, tuev
 from apps.touren import mein_fahrzeug as mein_fahrzeug_
 from apps.touren.forms import FahrzeugDokumentForm, FahrzeugForm
 from apps.touren.models import Fahrt, Fahrzeug, FahrzeugDokument, Fahrzeugmeldung, Tour
@@ -310,7 +310,36 @@ def fahrzeug(request, pk):
         "fahrzeug": wagen, "papiere": wagen.dokumente.all(), "form": form,
         "papier_form": papier_form, "darf_aendern": darf_aendern,
         "fahrzeugarten": _fahrzeugarten(),
+        # TÜV-Termin bestätigen: nur, wenn die Erinnerung läuft oder schon bestätigt ist
+        "tuev_zeigen": bool(wagen.tuev_bis) and (
+            wagen.tuev_vereinbart or tuev.stufe(wagen, timezone.localdate()) > 0),
+        "darf_tuev": _darf_tuev(request.user),
     })  # fmt: skip
+
+
+def _darf_tuev(benutzer) -> bool:
+    return rollen.hat_recht(benutzer, "touren.fahrten") or rollen.hat_recht(
+        benutzer, "touren.planen"
+    )
+
+
+@require_POST
+@login_required
+def fahrzeug_tuev(request, pk):
+    """„TÜV-Termin ist vereinbart“ bestätigen oder zurücknehmen (Fahrdienstleitung, ADR 0160)."""
+    if not _darf_tuev(request.user):
+        raise PermissionDenied
+    wagen = get_object_or_404(Fahrzeug, pk=pk)
+    if "zuruecknehmen" in request.POST:
+        tuev.zuruecknehmen(wagen)
+        messages.success(request, "Bestätigung zurückgenommen – die Erinnerung läuft wieder.")
+    elif not wagen.tuev_bis:
+        messages.error(request, "Für dieses Fahrzeug ist kein „Nächster TÜV“ eingetragen.")
+    else:
+        termin = datumstext.lesen(request.POST.get("termin", ""))
+        tuev.bestaetigen(wagen, request.user, termin)
+        messages.success(request, "TÜV-Termin bestätigt – keine Erinnerung mehr dazu.")
+    return redirect(f"{reverse('touren:fahrzeug', args=[wagen.pk])}#tuev")
 
 
 @never_cache

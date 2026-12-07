@@ -1,0 +1,17 @@
+{# TÜV-Termin bestätigen (ADR 0160 Nachtrag, Regeln in apps/touren/tuev.py) #}
+<section class="karte" id="tuev">
+  <h2>🔧 TÜV-Termin</h2>
+  {% if fahrzeug.tuev_vereinbart %}
+  <p><span class="marke-ok">Termin vereinbart</span>{% if fahrzeug.tuev_termin %} am {{ fahrzeug.tuev_termin|date:"d.m.Y" }}{% endif %} – bestätigt{% if fahrzeug.tuev_bestaetigt_von %} von {{ fahrzeug.tuev_bestaetigt_von }}{% endif %}{% if fahrzeug.tuev_bestaetigt_am %} am {{ fahrzeug.tuev_bestaetigt_am|date:"d.m.Y" }}{% endif %}.</p>
+  <p class="hinweis">Für den TÜV am {{ fahrzeug.tuev_bis|date:"d.m.Y" }} kommt keine Erinnerung mehr. Nach dem TÜV oben den neuen „Nächsten TÜV“ eintragen – dann beginnt die Erinnerung von vorn.</p>
+  {% if darf_tuev %}<form method="post" action="{% url 'touren:fahrzeug_tuev' fahrzeug.pk %}">{% csrf_token %}<input type="hidden" name="zuruecknehmen" value="1"><button type="submit" class="knopf knopf-zweitrangig knopf-klein">Zurücknehmen</button></form>{% endif %}
+  {% else %}
+  <p>Der TÜV ist am {{ fahrzeug.tuev_bis|date:"d.m.Y" }} fällig{% if fahrzeug.tuev_stand == "abgelaufen" %} <span class="marke-warnung">abgelaufen</span>{% endif %}. Die Fahrdienstleitung wird zwei Monate und noch einmal einen Monat vorher per Mail erinnert und sieht das Fahrzeug auf der Startseite, bis ein Termin bestätigt ist.</p>
+  {% if darf_tuev %}
+  <form method="post" action="{% url 'touren:fahrzeug_tuev' fahrzeug.pk %}" class="aktionen">{% csrf_token %}
+    <div class="feld"><label for="tuev-termin">Termin am (wenn bekannt)</label><input type="date" id="tuev-termin" name="termin"></div>
+    <button type="submit" class="knopf">TÜV-Termin ist vereinbart</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</section>

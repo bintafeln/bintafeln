@@ -33,6 +33,7 @@ urlpatterns = [
     path("statistik/", views_statistik.uebersicht, name="statistik"),
     path("fahrzeug/neu/", views_fahrten.fahrzeug_neu, name="fahrzeug_neu"),
     path("fahrzeug/<int:pk>/", views_fahrten.fahrzeug, name="fahrzeug"),
+    path("fahrzeug/<int:pk>/tuev/", views_fahrten.fahrzeug_tuev, name="fahrzeug_tuev"),
     path("fahrzeug/papier/<int:pk>/", views_fahrten.papier, name="fahrzeug_papier"),
     path(
         "fahrzeug/papier/<int:pk>/entfernen/", views_fahrten.papier_weg, name="fahrzeug_papier_weg"
