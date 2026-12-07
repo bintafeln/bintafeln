@@ -335,3 +335,72 @@ def test_hilfe_bild_gebaeude_schranke(angemeldet, admin, muster):
         Marke(seite.get_by_role("button", name="Schranke öffnen"), nummer=3, von="rechts"),
         Marke(seite.locator(".schranke-protokoll h2"), nummer=4, von="rechts"),
     )  # fmt: skip
+
+
+def test_hilfe_bild_gebaeude_vorheizen(angemeldet, admin, muster):
+    from decimal import Decimal
+
+    from apps.gebaeude.models import Vorheizen
+
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude"]
+    t.save()
+    aussen = Geraet.objects.create(kennung="sensor.muster_aussen", name="Außentemperatur",
+                                   zustand="3.5", werte={"einheit": "°C"},
+                                   gemeldet_am=timezone.now())  # fmt: skip
+    GebaeudeEinstellungen.objects.update_or_create(
+        pk=GebaeudeEinstellungen.EINZIGE_ID,
+        defaults={"letzter_kontakt": timezone.now(), "aussen_fuehler": aussen},
+    )
+    heiz = []
+    for nr, (raum, name) in enumerate([("Büro", "Heizkörper Fenster"),
+                                       ("Büro", "Heizkörper Tür"),
+                                       ("Aufenthaltsraum", "Heizkörper")]):  # fmt: skip
+        heiz.append(
+            Geraet.objects.create(
+                kennung=f"climate.muster_v{nr}",
+                name=name,
+                raum=raum,
+                art=Geraet.Art.HEIZUNG,
+                anzeigen=True,
+                schaltbar=True,
+                zustand="heat",
+                werte={"ist": "16", "soll": "16"},
+            )
+        )
+    komfort = Geraet.objects.create(kennung="input_boolean.muster_komfort_v",
+                                    name="Komfortschaltung Büro", art=Geraet.Art.LICHT,
+                                    anzeigen=True, schaltbar=True,
+                                    schalterseite="heizung")  # fmt: skip
+    morgen = timezone.localdate() + datetime.timedelta(days=1)
+    p = Vorheizen.objects.create(titel="Dienstbesprechung", ankunft=datetime.time(9, 0),
+                                 datum=morgen, grad=Decimal("21"), angelegt_von=admin)  # fmt: skip
+    p.heizkoerper.add(heiz[0], heiz[1])
+    p.schalter.add(komfort)
+    w = Vorheizen.objects.create(titel="Ausgabe", ankunft=datetime.time(13, 30), wochentage="1,3",
+                                 angelegt_von=admin)  # fmt: skip
+    w.schalter.add(komfort)
+    seite = oeffnen(angemeldet, admin, reverse("gebaeude:vorheizen"), hoehe=1400)
+    seite.get_by_role("button", name="Menü einfahren").click()
+    expect(seite.locator("table.tabelle tbody tr")).to_have_count(2)
+    expect(seite.locator(".vorheizen-aussen")).to_contain_text("60 Minuten")
+    # „Jede Woche“ blendet das Datum aus und die Wochentage ein
+    datum = seite.get_by_label("Am", exact=True)
+    expect(datum).to_be_visible()
+    seite.get_by_label("Jede Woche", exact=True).check()
+    expect(datum).to_be_hidden()
+    seite.get_by_label("Di", exact=True).check()
+    seite.get_by_label("Warm um").fill("10:00")
+    seite.get_by_label("Aufenthaltsraum – Heizkörper").check()
+    seite.get_by_label("Heizkörper stellen auf").select_option("20.0")
+    seite.evaluate("document.querySelectorAll('.meldungen').forEach(e => e.remove())")
+    aufnehmen(
+        seite, "gebaeude-vorheizen", seite.locator("section.karte"),
+        Marke(seite.locator(".vorheizen-aussen"), nummer=1, von="rechts"),
+        Marke(seite.locator("table.tabelle tbody tr").first, nummer=2, von="rechts", laenge=40),
+        Marke(seite.locator("#neu"), nummer=3, von="rechts"),
+    )  # fmt: skip
+    with seite.expect_navigation():
+        seite.get_by_role("button", name="Anlegen").click()
+    expect(seite.locator("table.tabelle tbody tr")).to_have_count(3)
+    assert Vorheizen.objects.filter(ankunft=datetime.time(10, 0), wochentage="1").exists()

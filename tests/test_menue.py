@@ -391,6 +391,9 @@ def _tuerfreigabe_zuordnen():
     # und „Gebäude → Schranke“ erst mit einer Taste auf dieser Seite (ADR 0244)
     Geraet.objects.create(kennung="button.muster_schranke", name="Schranke", art="taste",
                           anzeigen=True, schalterseite="schranke")  # fmt: skip
+    # und „Gebäude → Raum vorheizen“ erst mit einem schaltbaren Heizkörper (ADR 0252)
+    Geraet.objects.create(kennung="climate.muster_vorheizen", name="Heizkörper", art="heizung",
+                          anzeigen=True, schaltbar=True)  # fmt: skip
     e.save()
 
 

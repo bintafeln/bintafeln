@@ -1,0 +1,263 @@
+"""Modul Gebäude: Raum vorheizen nach Außentemperatur (ADR 0252). Alle Daten sind erfunden."""
+
+import datetime as dt
+import json
+from decimal import Decimal
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.core.models import TafelEinstellungen
+from apps.gebaeude import ablauf, vorheizen
+from apps.gebaeude.forms import VorheizenEinstellungenForm, VorheizenForm
+from apps.gebaeude.models import Auftrag, GebaeudeEinstellungen, Geraet, Vorheizen
+
+pytestmark = pytest.mark.django_db
+SEITE = reverse("gebaeude:vorheizen")
+
+
+@pytest.fixture(autouse=True)
+def modul_an(admin_user):
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude"]
+    t.save()
+
+
+@pytest.fixture
+def geraete():
+    heiz = Geraet.objects.create(kennung="climate.raum_a", name="Heizkörper Fenster", raum="Büro",
+                                 art=Geraet.Art.HEIZUNG, anzeigen=True, schaltbar=True,
+                                 zustand="heat", werte={"ist": "15", "soll": "16"})  # fmt: skip
+    komfort = Geraet.objects.create(kennung="input_boolean.komfort", name="Komfort Büro",
+                                    art=Geraet.Art.LICHT, anzeigen=True, schaltbar=True,
+                                    schalterseite="heizung", zustand="off")  # fmt: skip
+    aussen = Geraet.objects.create(kennung="sensor.aussen", name="Außen", zustand="3.5",
+                                   werte={"einheit": "°C"}, gemeldet_am=timezone.now())  # fmt: skip
+    e = GebaeudeEinstellungen.laden()
+    e.aussen_fuehler = aussen
+    e.save()
+    return heiz, komfort, aussen
+
+
+def _zeit(tag, stunde, minute=0):
+    return timezone.make_aware(dt.datetime.combine(tag, dt.time(stunde, minute)))
+
+
+def _plan(heiz=None, komfort=None, **felder):
+    p = Vorheizen.objects.create(ankunft=dt.time(9, 0), **felder)
+    if heiz:
+        p.heizkoerper.add(heiz)
+    if komfort:
+        p.schalter.add(komfort)
+    return p
+
+
+def test_vorlauf_nach_aussentemperatur():
+    e = GebaeudeEinstellungen.laden()
+    assert vorheizen.vorlauf(-3, e) == 60
+    assert vorheizen.vorlauf(4.9, e) == 60
+    assert vorheizen.vorlauf(5, e) == 45
+    assert vorheizen.vorlauf(9.9, e) == 45
+    assert vorheizen.vorlauf(10, e) == 30
+    assert vorheizen.vorlauf(None, e) == 60  # ohne Wert lieber zu früh
+
+
+def test_aussen_nur_frisch_und_als_zahl(geraete):
+    _, _, aussen = geraete
+    assert vorheizen.aussen() == 3.5
+    Geraet.objects.filter(pk=aussen.pk).update(gemeldet_am=timezone.now() - dt.timedelta(hours=3))
+    assert vorheizen.aussen() is None
+    Geraet.objects.filter(pk=aussen.pk).update(gemeldet_am=timezone.now(), zustand="unavailable")
+    assert vorheizen.aussen() is None
+
+
+def test_einmal_startet_rechtzeitig_und_nur_einmal(geraete):
+    heiz, komfort, _ = geraete
+    morgen = timezone.localdate() + dt.timedelta(days=1)
+    plan = _plan(heiz, komfort, datum=morgen, grad=Decimal("21"))
+    # 3,5 °C → 60 Minuten: um 7:59 noch nichts, ab 8:00 schaltet es
+    assert vorheizen.pruefen(_zeit(morgen, 7, 59)) == 0
+    geraete[2].gemeldet_am = _zeit(morgen, 8, 0)
+    Geraet.objects.filter(pk=geraete[2].pk).update(gemeldet_am=_zeit(morgen, 8, 0))
+    assert vorheizen.pruefen(_zeit(morgen, 8, 0)) == 1
+    heizen = Auftrag.objects.get(geraet=heiz)
+    assert heizen.dienst == "climate.set_temperature" and heizen.daten == {"temperature": 21.0}
+    assert "Vorheizen für 09:00 Uhr" in heizen.von
+    assert Auftrag.objects.get(geraet=komfort).dienst == "homeassistant.turn_on"
+    plan.refresh_from_db()
+    assert not plan.aktiv and plan.aussen == 3.5 and plan.erledigt_fuer == _zeit(morgen, 9)
+    assert vorheizen.pruefen(_zeit(morgen, 8, 1)) == 0
+    assert Auftrag.objects.count() == 2
+
+
+def test_waermer_draussen_spaeter_und_nach_ankunft_nichts(geraete):
+    _, komfort, aussen = geraete
+    morgen = timezone.localdate() + dt.timedelta(days=1)
+    Geraet.objects.filter(pk=aussen.pk).update(zustand="12", gemeldet_am=_zeit(morgen, 8))
+    _plan(komfort=komfort, datum=morgen)
+    assert vorheizen.pruefen(_zeit(morgen, 8, 29)) == 0
+    assert vorheizen.pruefen(_zeit(morgen, 8, 30)) == 1
+    # verpasste Ankunft (keine Verbindung): danach wird nicht mehr geschaltet
+    _plan(komfort=komfort, datum=timezone.localdate() - dt.timedelta(days=1))
+    assert vorheizen.pruefen(_zeit(morgen, 9, 30)) == 0
+
+
+def test_jede_woche_an_gewaehlten_tagen(geraete):
+    heiz, _, _ = geraete
+    heute = timezone.localdate()
+    montag = heute + dt.timedelta(days=(7 - heute.weekday()) % 7 or 7)
+    plan = _plan(heiz, wochentage="0,3", grad=Decimal("20"))  # Mo und Do
+    assert vorheizen.naechste_ankunft(plan, _zeit(montag, 6)) == _zeit(montag, 9)
+    assert vorheizen.pruefen(_zeit(montag, 8, 10)) == 1
+    plan.refresh_from_db()
+    assert plan.aktiv  # wiederkehrend bleibt aktiv
+    donnerstag = montag + dt.timedelta(days=3)
+    assert vorheizen.naechste_ankunft(plan, _zeit(montag, 8, 20)) == _zeit(donnerstag, 9)
+    assert vorheizen.pruefen(_zeit(montag, 8, 30)) == 0
+    # Dienstag nichts, Donnerstag wieder
+    assert vorheizen.pruefen(_zeit(montag + dt.timedelta(days=1), 8, 30)) == 0
+    assert vorheizen.pruefen(_zeit(donnerstag, 8, 30)) == 1
+    # ausgesetzt: nichts
+    Vorheizen.objects.filter(pk=plan.pk).update(aktiv=False)
+    assert vorheizen.pruefen(_zeit(montag + dt.timedelta(days=7), 8, 30)) == 0
+
+
+def test_nicht_mehr_freigegeben_wird_gemeldet(geraete):
+    heiz, komfort, _ = geraete
+    morgen = timezone.localdate() + dt.timedelta(days=1)
+    plan = _plan(heiz, komfort, datum=morgen, grad=Decimal("21"))
+    Geraet.objects.filter(pk=heiz.pk).update(schaltbar=False)
+    assert vorheizen.pruefen(_zeit(morgen, 8, 30)) == 1
+    plan.refresh_from_db()
+    assert "Heizkörper Fenster" in plan.meldung
+    assert list(Auftrag.objects.values_list("geraet", flat=True)) == [komfort.pk]
+
+
+def test_taste_wird_gedrueckt(geraete):
+    taste = Geraet.objects.create(kennung="button.komfort", name="Komfort Taste",
+                                  art=Geraet.Art.TASTE, anzeigen=True, schaltbar=True,
+                                  schalterseite="heizung")  # fmt: skip
+    morgen = timezone.localdate() + dt.timedelta(days=1)
+    _plan(komfort=taste, datum=morgen)
+    vorheizen.pruefen(_zeit(morgen, 8, 30))
+    assert Auftrag.objects.get(geraet=taste).dienst == "button.press"
+
+
+def test_melden_von_home_assistant_startet(client, geraete):
+    heiz, _, _ = geraete
+    jetzt = timezone.localtime()
+    ankunft = (jetzt + dt.timedelta(minutes=20)).time().replace(second=0, microsecond=0)
+    p = Vorheizen.objects.create(ankunft=ankunft, datum=(jetzt + dt.timedelta(minutes=20)).date(),
+                                 grad=Decimal("21.5"))  # fmt: skip
+    p.heizkoerper.add(heiz)
+    schluessel = ablauf.schluessel_neu()
+    antwort = client.post(reverse("gebaeude:melden"),
+                          json.dumps({"geraete": [{"id": "sensor.aussen", "zustand": "2"}]}),
+                          content_type="application/json",
+                          headers={"X-Gebaeude-Schluessel": schluessel}).json()  # fmt: skip
+    assert antwort["auftraege"][0]["daten"] == {"temperature": 21.5}
+    assert antwort["auftraege"][0]["ziel"] == "climate.raum_a"
+
+
+def test_formular_pruefungen(geraete):
+    heiz, komfort, _ = geraete
+    morgen = (timezone.localdate() + dt.timedelta(days=1)).strftime("%d.%m.%Y")
+    f = VorheizenForm({"wiederholung": "einmal", "ankunft": "09:00", "datum": ""})
+    assert not f.is_valid()
+    assert "datum" in f.errors and f.non_field_errors()
+    f = VorheizenForm({"wiederholung": "woechentlich", "ankunft": "09:00",
+                       "heizkoerper": [heiz.pk]})  # fmt: skip
+    assert not f.is_valid() and "tage" in f.errors and "grad" in f.errors
+    gestern = (timezone.localdate() - dt.timedelta(days=1)).strftime("%d.%m.%Y")
+    f = VorheizenForm({"wiederholung": "einmal", "ankunft": "09:00", "datum": gestern,
+                       "schalter": [komfort.pk]})  # fmt: skip
+    assert "datum" in f.errors
+    f = VorheizenForm({"wiederholung": "einmal", "ankunft": "09:00", "datum": morgen,
+                       "heizkoerper": [heiz.pk], "grad": "20.0"})  # fmt: skip
+    assert f.is_valid(), f.errors
+    # Vorgaben der Heizungsseite stehen zur Wahl
+    assert ("20.0", "Normal (20,0 °C)") in f.fields["grad"].choices
+    # nicht freigegebene Geräte stehen nicht zur Wahl
+    Geraet.objects.create(kennung="light.flur", name="Licht Flur", art=Geraet.Art.LICHT,
+                          anzeigen=True, schaltbar=True)  # fmt: skip
+    assert [g.name for g in VorheizenForm().fields["schalter"].queryset] == ["Komfort Büro"]
+
+
+def test_seite_anlegen_aendern_loeschen(admin_client, geraete):
+    heiz, komfort, _ = geraete
+    morgen = timezone.localdate() + dt.timedelta(days=1)
+    html = admin_client.get(SEITE).content.decode()
+    assert "Draußen jetzt <strong>3,5 °C</strong>" in html and "60 Minuten" in html
+    antwort = admin_client.post(SEITE, {
+        "neu-titel": "Besprechung", "neu-wiederholung": "einmal",
+        "neu-datum": morgen.strftime("%d.%m.%Y"), "neu-ankunft": "10:00",
+        "neu-heizkoerper": [heiz.pk], "neu-grad": "21.0", "neu-schalter": [komfort.pk],
+    })  # fmt: skip
+    assert antwort.status_code == 302
+    plan = Vorheizen.objects.get()
+    assert plan.titel == "Besprechung" and plan.grad == Decimal("21.0")
+    assert plan.angelegt_von is not None
+    html = admin_client.get(SEITE).content.decode()
+    assert "Besprechung" in html and "09:00 Uhr" in html  # Start eine Stunde vorher
+    # einmal erledigt → mit neuem Datum wieder aktiv
+    Vorheizen.objects.filter(pk=plan.pk).update(aktiv=False, gestartet_am=timezone.now())
+    url = reverse("gebaeude:vorheizen_bearbeiten", args=[plan.pk])
+    assert "data-autosave" in admin_client.get(url).content.decode()
+    uebermorgen = morgen + dt.timedelta(days=1)
+    admin_client.post(url, {
+        "titel": "Besprechung", "wiederholung": "einmal", "ankunft": "10:00",
+        "datum": uebermorgen.strftime("%d.%m.%Y"), "heizkoerper": [heiz.pk], "grad": "21.0",
+    })  # fmt: skip
+    plan.refresh_from_db()
+    assert plan.aktiv and plan.datum == uebermorgen and not plan.schalter.exists()
+    # auf jede Woche umstellen
+    admin_client.post(url, {
+        "titel": "Besprechung", "wiederholung": "woechentlich", "tage": ["1", "3"],
+        "ankunft": "10:00", "heizkoerper": [heiz.pk], "grad": "21.0", "aktiv": "on",
+    })  # fmt: skip
+    plan.refresh_from_db()
+    assert plan.wochentage == "1,3" and plan.datum is None and plan.tage_text == "Di, Do"
+    admin_client.post(reverse("gebaeude:vorheizen_loeschen", args=[plan.pk]))
+    assert not Vorheizen.objects.exists()
+    from apps.core.models import PapierkorbEintrag
+
+    assert PapierkorbEintrag.objects.filter(art="Vorheizen").exists()
+
+
+def test_menue_nur_wenn_etwas_freigegeben(admin_client):
+    assert "Raum vorheizen" not in admin_client.get(reverse("core:start")).content.decode()
+    Geraet.objects.create(kennung="climate.x", name="Heizkörper", art=Geraet.Art.HEIZUNG,
+                          anzeigen=True, schaltbar=True)  # fmt: skip
+    assert "Raum vorheizen" in admin_client.get(reverse("core:start")).content.decode()
+
+
+def test_einstellungen(admin_client, geraete):
+    _, _, aussen = geraete
+    e = GebaeudeEinstellungen.laden()
+    f = VorheizenEinstellungenForm(instance=e)
+    assert list(f.fields["aussen_fuehler"].queryset) == [aussen]
+    f = VorheizenEinstellungenForm({"aussen_fuehler": aussen.pk, "vorlauf_kalt": 70,
+                                    "grenze_mild": 8, "vorlauf_mild": 40, "grenze_warm": 8,
+                                    "vorlauf_warm": 20}, instance=e)  # fmt: skip
+    assert "grenze_warm" in f.errors
+    antwort = admin_client.post(reverse("gebaeude:einrichten"), {
+        "vorheizeneinstellungen": "1", "vorheizen-aussen_fuehler": aussen.pk,
+        "vorheizen-vorlauf_kalt": 70, "vorheizen-grenze_mild": 3, "vorheizen-vorlauf_mild": 50,
+        "vorheizen-grenze_warm": 12, "vorheizen-vorlauf_warm": 25,
+    })  # fmt: skip
+    assert antwort.status_code == 302
+    e.refresh_from_db()
+    assert (e.vorlauf_kalt, e.grenze_mild, e.grenze_warm) == (70, 3, 12)
+    assert vorheizen.vorlauf(3.5) == 50
+
+
+def test_ohne_recht_kein_zugriff(benutzer_mit_rolle, anmelden, recht_geben):
+    from django.test import Client
+
+    from apps.konten import rollen
+
+    c = anmelden(Client(), benutzer_mit_rolle("angestellt", rollen.BUERO))
+    assert c.get(SEITE).status_code == 403
+    recht_geben(rollen.BUERO, "gebaeude.vorheizen")
+    assert c.get(SEITE).status_code == 200

@@ -1,5 +1,5 @@
 {# Karte einer Sonderaktion am Einlass (ADR 0032); erwartet s (aktion, teilnahme, grund, menge, auswahl) und h #}
-<section class="karte sonderaktion">
+<section class="karte sonderaktion" id="sonderaktion-{{ s.aktion.pk }}">
   <h2>Sonderaktion: {{ s.aktion }}</h2>
   {% if s.aktion.beschreibung %}<p class="hinweis">{{ s.aktion.beschreibung }}</p>{% endif %}
   {% if s.teilnahme %}
@@ -9,6 +9,7 @@
   {% elif s.grund %}
   <p class="hinweis">{{ s.grund }}</p>
   {% else %}
+  <p class="sonderaktion-pfeil" aria-hidden="true">⬇ Hier abhaken ⬇</p>
   <form method="post" action="{% url 'ausgabe:sonderaktion_eintragen' h.kundennummer s.aktion.pk %}" class="aktionsleiste"
         hx-post="{% url 'ausgabe:sonderaktion_eintragen' h.kundennummer s.aktion.pk %}" hx-target="#einlass">
     {% csrf_token %}

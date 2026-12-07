@@ -92,6 +92,17 @@
     </div>
     <button type="submit" class="knopf">Speichern</button>
   </form>
+  <h2 id="vorheizen">Raum vorheizen</h2>
+  <p class="hinweis">Auf der Seite „Gebäude → Raum vorheizen“ trägt man ein, wann ein Raum warm sein soll. Je kälter es draußen ist, desto früher schaltet bintafeln ein. Zur Wahl als Außenfühler stehen Sensoren mit der Einheit °C; sie müssen in Home Assistant in der Liste <code>geraete</code> stehen. Ohne Außenfühler oder ohne frischen Wert gilt der längste Vorlauf.</p>
+  <form method="post" data-autosave>
+    {% csrf_token %}
+    <input type="hidden" name="vorheizeneinstellungen" value="1">
+    {{ vorheizen.non_field_errors }}
+    <div class="formular-raster">
+    {% for feld in vorheizen %}{% include "includes/feld.html" with feld=feld %}{% endfor %}
+    </div>
+    <button type="submit" class="knopf">Speichern</button>
+  </form>
   <h2 id="batteriewarnung">Batteriewarnung</h2>
   <p class="hinweis">Liegt eine Batterie auf der Seite „Batterien“ unter der Grenze oder liefert sie danach keinen Wert mehr, bekommen alle mit dem Recht „Batteriewarnungen bekommen“ eine Eule in die Kopfzeile. Nach „Gelesen“ ist so viele Tage Ruhe, wie unten steht; liegt die Batterie dann noch darunter, kommt die Eule wieder.</p>
   <form method="post" data-autosave>

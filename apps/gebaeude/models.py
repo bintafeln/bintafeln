@@ -67,6 +67,36 @@ class GebaeudeEinstellungen(models.Model):
         help_text="So lange ist nach „Gelesen“ Ruhe, solange die Batterie noch zu schwach ist.",
     )  # fmt: skip
 
+    # Raum vorheizen (ADR 0252): Außenfühler und Vorlauf je Außentemperatur
+    aussen_fuehler = models.ForeignKey(
+        "Geraet", verbose_name="Außenfühler", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="Sensor aus Home Assistant mit der Außentemperatur in °C. Ohne Fühler oder "
+        "ohne frischen Wert gilt der längste Vorlauf.",
+    )  # fmt: skip
+    vorlauf_kalt = models.PositiveSmallIntegerField(
+        "Vorlauf bei Kälte (Minuten)", default=60,
+        validators=[MinValueValidator(0), MaxValueValidator(240)],
+        help_text="So viele Minuten vor der Ankunft beginnt das Heizen, wenn es draußen kälter "
+        "ist als die erste Grenze.",
+    )  # fmt: skip
+    grenze_mild = models.SmallIntegerField(
+        "Erste Grenze (°C)", default=5,
+        validators=[MinValueValidator(-30), MaxValueValidator(30)],
+    )  # fmt: skip
+    vorlauf_mild = models.PositiveSmallIntegerField(
+        "Vorlauf ab der ersten Grenze (Minuten)", default=45,
+        validators=[MinValueValidator(0), MaxValueValidator(240)],
+    )  # fmt: skip
+    grenze_warm = models.SmallIntegerField(
+        "Zweite Grenze (°C)", default=10,
+        validators=[MinValueValidator(-30), MaxValueValidator(30)],
+    )  # fmt: skip
+    vorlauf_warm = models.PositiveSmallIntegerField(
+        "Vorlauf ab der zweiten Grenze (Minuten)", default=30,
+        validators=[MinValueValidator(0), MaxValueValidator(240)],
+    )  # fmt: skip
+
     class Meta:
         verbose_name = "Einstellungen Gebäude"
         verbose_name_plural = "Einstellungen Gebäude"
@@ -339,6 +369,60 @@ class Energietag(models.Model):
         return f"{self.datum:%d.%m.%Y}: {self.gesamt:.1f} kWh"
 
 
+class Vorheizen(models.Model):
+    """Ein Raum soll zu einer Uhrzeit warm sein (ADR 0252): einmal an einem Tag oder jede Woche an
+    gewählten Tagen. Wann es losgeht, hängt von der Außentemperatur ab (``vorheizen.py``)."""
+
+    WOCHENTAGE = [("0", "Mo"), ("1", "Di"), ("2", "Mi"), ("3", "Do"), ("4", "Fr"), ("5", "Sa"),
+                  ("6", "So")]  # fmt: skip
+
+    titel = models.CharField("Anlass", max_length=80, blank=True,
+                             help_text="Kann leer bleiben, z. B. „Dienstbesprechung“.")  # fmt: skip
+    ankunft = models.TimeField("Warm um")
+    datum = models.DateField("Am", null=True, blank=True)
+    wochentage = models.CharField("Jede Woche am", max_length=20, blank=True)  # „0,2“ = Mo, Mi
+    heizkoerper = models.ManyToManyField(Geraet, verbose_name="Heizkörper", blank=True,
+                                         related_name="+")  # fmt: skip
+    grad = models.DecimalField("Temperatur", max_digits=3, decimal_places=1, null=True, blank=True)
+    schalter = models.ManyToManyField(Geraet, verbose_name="Komfortschaltung", blank=True,
+                                      related_name="+")  # fmt: skip
+    aktiv = models.BooleanField("Aktiv", default=True)
+    angelegt_von = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                     on_delete=models.SET_NULL, related_name="+",
+                                     editable=False)  # fmt: skip
+    # Zuletzt ausgeführt: für welche Ankunft, wann und bei welcher Außentemperatur
+    erledigt_fuer = models.DateTimeField(null=True, blank=True, editable=False)
+    gestartet_am = models.DateTimeField(null=True, blank=True, editable=False)
+    aussen = models.FloatField(null=True, blank=True, editable=False)
+    meldung = models.CharField(max_length=300, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = "Vorheizen"
+        verbose_name_plural = "Vorheizen"
+        ordering = ["datum", "ankunft", "pk"]
+
+    def __str__(self):
+        return self.titel or f"Vorheizen {self.ankunft:%H:%M}"
+
+    @property
+    def tage(self) -> list[int]:
+        return sorted({int(t) for t in self.wochentage.split(",") if t.strip().isdigit()})
+
+    @property
+    def wiederkehrend(self) -> bool:
+        return bool(self.tage)
+
+    @property
+    def tage_text(self) -> str:
+        namen = dict(self.WOCHENTAGE)
+        return ", ".join(namen[str(t)] for t in self.tage)
+
+
+auditlog.register(
+    Vorheizen,
+    m2m_fields={"heizkoerper", "schalter"},
+    exclude_fields=["erledigt_fuer", "gestartet_am", "aussen", "meldung"],
+)
 auditlog.register(GebaeudeEinstellungen, exclude_fields=["schluessel_hash", "letzter_kontakt"])
 auditlog.register(
     Geraet, exclude_fields=["zustand", "werte", "gemeldet_am", "geaendert_am", "batterie_tief_seit"]
