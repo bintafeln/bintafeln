@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titel %}Anrufbeantworter einrichten{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Anrufbeantworter einrichten</h1>
+  <p class="hinweis">Home Assistant holt die Nachrichten vom Anrufbeantworter der Fritzbox und schickt sie an bintafeln. bintafeln ruft die Fritzbox nie selbst auf; im Netz der Tafel muss nichts geöffnet werden. Die Aufnahmen liegen in bintafeln verschlüsselt.</p>
+
+  <h2 id="verbindung">Verbindung</h2>
+  {% if neuer_schluessel %}
+  <div class="meldung warnung" id="anrufbeantworter-schluessel">
+    <p><strong>Neuer Schlüssel – er wird nur dieses eine Mal gezeigt:</strong></p>
+    <p><code>{{ neuer_schluessel }}</code></p>
+    <p>Tragen Sie ihn in Home Assistant in die Datei <code>bintafeln_anrufbeantworter.ini</code> bei <code>schluessel =</code> ein. Ein früherer Schlüssel gilt ab jetzt nicht mehr.</p>
+  </div>
+  {% endif %}
+  <p>{% if not e.schluessel_hash %}<span class="marke-neutral">kein Schlüssel</span> Home Assistant kann noch nichts schicken.
+    {% elif verbunden %}<span class="marke-ok">verbunden</span> zuletzt gemeldet am {{ e.letzter_kontakt|date:"d.m.Y, H:i" }} Uhr.
+    {% elif verbunden is None %}<span class="marke-warnung">Schlüssel vom {{ e.schluessel_vom|date:"d.m.Y" }}</span> Home Assistant hat sich noch nicht gemeldet.
+    {% else %}<span class="marke-warnung">keine Verbindung</span> zuletzt gemeldet am {{ e.letzter_kontakt|date:"d.m.Y, H:i" }} Uhr.{% endif %}</p>
+  {% if e.schluessel_hash %}
+  <details class="schluessel-aendern">
+    <summary>Schlüssel ersetzen oder sperren</summary>
+    <form method="post" class="aktionsleiste">
+      {% csrf_token %}
+      <button type="submit" name="schluessel" value="neu" class="knopf knopf-zweitrangig" onclick="return confirm('Einen neuen Schlüssel erzeugen? Der bisherige gilt dann nicht mehr.')">Neuen Schlüssel erzeugen</button>
+      <button type="submit" name="schluessel" value="sperren" class="knopf knopf-gefahr" onclick="return confirm('Den Schlüssel sperren? Home Assistant kann dann keine Nachrichten mehr schicken.')">Schlüssel sperren</button>
+    </form>
+  </details>
+  {% else %}
+  <form method="post" class="aktionsleiste">
+    {% csrf_token %}
+    <button type="submit" name="schluessel" value="neu" class="knopf">Schlüssel erzeugen</button>
+  </form>
+  {% endif %}
+  <details>
+    <summary>So wird Home Assistant eingerichtet</summary>
+    <ol>
+      <li>In der Fritzbox unter „System → FRITZ!Box-Benutzer“ einen eigenen Benutzer anlegen, der nur „Sprachnachrichten, Faxnachrichten, FRITZ!App Fon und Anrufliste“ darf. Unter „Heimnetz → Netzwerk → Netzwerkeinstellungen“ muss „Zugriff für Anwendungen zulassen“ (TR-064) eingeschaltet sein.</li>
+      <li>Oben einen Schlüssel erzeugen.</li>
+      <li><a href="{% url 'anrufbeantworter:programm' %}">Hilfsprogramm</a> und <a href="{% url 'anrufbeantworter:vorlage_ini' %}">Angaben</a> herunterladen und beide in den Ordner <code>config</code> von Home Assistant legen (z. B. mit dem Add-on „File editor“ oder „Samba share“).</li>
+      <li>In <code>bintafeln_anrufbeantworter.ini</code> Adresse der Fritzbox, den neuen Benutzer mit Passwort und den Schlüssel eintragen. Die Adresse dieser Installation steht schon darin.</li>
+      <li><a href="{% url 'anrufbeantworter:vorlage_yaml' %}">Konfiguration für Home Assistant</a> herunterladen, in die <code>configuration.yaml</code> einfügen und Home Assistant neu starten.</li>
+    </ol>
+    <p class="hinweis">Nach spätestens fünf Minuten stehen die Nachrichten unter „Post → Anrufbeantworter“. Die Nachrichten bleiben auch auf der Fritzbox; dort löschen Sie sie wie gewohnt.</p>
+  </details>
+
+  <h2 id="aufbewahrung">Aufbewahrung</h2>
+  <form method="post" data-autosave>
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <button type="submit" class="knopf">Speichern</button>
+  </form>
+</section>
+{% endblock %}

@@ -779,6 +779,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Dienste aus `ablauf.DIENSTE` (daraus entsteht die Bedingung in `gebaeude/home_assistant.yaml`).
   Ein neuer Dienst in `schalten()` gehört dort hinein (`tests/test_gebaeude_vorlage.py`), und die
   Tafeln müssen die Konfiguration neu herunterladen – in den Commit-Stichpunkten ansagen.
+  `anrufbeantworter` (ADR 0261, Nachrichten vom Anrufbeantworter der Fritzbox): Home Assistant führt
+  das Hilfsprogramm `apps/anrufbeantworter/home_assistant/bintafeln_anrufbeantworter.py` aus (nur
+  Standardbibliothek, TR-064) und schickt Liste und Aufnahmen mit eigenem Schlüssel – bintafeln ruft
+  die Fritzbox nie auf. Regeln nur in `apps/anrufbeantworter/ablauf.py` (`melden()`,
+  `aufnahme_ablegen()` – Art nur aus dem Inhalt, `loeschen()` merkt `Geloescht`, `fristen()`);
+  Aufnahmen verschlüsselt über `privatdateien`.
   Hooks `Modul.fristen`, `Modul.auskunft_mitarbeiter`, `Modul.aushang`,
   `Modul.einlass`, `Modul.auskunft_antrag`, `Modul.kopfzeile`, `Modul.bildschirme` (Monitore als Vorschau, ADR 0230), `Modul.seitenleiste`, `Modul.suchen`,
   `Modul.startseite` (Meldungen stehen über den Link-Kacheln: `Modul.startseite_unten`), `Modul.regelmaessig` (alle fünf Minuten in `benachrichtigungen_senden`),
