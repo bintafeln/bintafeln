@@ -17,6 +17,18 @@ def menue(eintrag):
     ]  # fmt: skip
 
 
+def schnellzugriff(request):
+    """Knopf „Mein Kalender“ im Schnellzugriff der Startseite."""
+    from django.urls import reverse
+
+    from apps.core.module import Knopf
+    from apps.konten import rollen
+
+    if not rollen.hat_recht(request.user, "kalender.sehen", "kalender.verwalten"):
+        return []
+    return [Knopf("📅 Mein Kalender", reverse("kalender:start"), "start-kalender")]
+
+
 def regelmaessig():
     from apps.kalender import abgleich
 
@@ -94,6 +106,7 @@ MODUL = Modul(
     kapitel=(("kalender", "Kalender", ("kalender.sehen", "kalender.verwalten")),),
     menue=menue,
     regelmaessig=regelmaessig,
+    schnellzugriff=schnellzugriff,
     mein_konto=mein_konto,
     auskunft_mitarbeiter=auskunft_mitarbeiter,
     anleitung=anleitung,
