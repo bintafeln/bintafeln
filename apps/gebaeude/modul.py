@@ -89,6 +89,20 @@ def anleitung(request):
     ])]  # fmt: skip
 
 
+def schnellzugriff(request):
+    """Knopf „Raum vorheizen“ im Schnellzugriff der Startseite – für alle mit dem Recht dazu,
+    sobald etwas zum Vorheizen freigegeben ist (ADR 0252)."""
+    from django.urls import reverse
+
+    from apps.core.module import Knopf
+    from apps.gebaeude import vorheizen
+    from apps.konten import rollen
+
+    if not rollen.hat_recht(request.user, "gebaeude.vorheizen") or not vorheizen.eingerichtet():
+        return []
+    return [Knopf("🔥 Raum vorheizen", reverse("gebaeude:vorheizen"), "start-vorheizen")]
+
+
 MODUL = Modul(
     kennung="gebaeude",
     titel="Gebäude",
@@ -96,6 +110,7 @@ MODUL = Modul(
     "ansehen, schalten und sehen, was offen steht",
     app_label="gebaeude",
     pfade=("/gebaeude/",),
+    schnellzugriff=schnellzugriff,
     rechte=(
         (
             "gebaeude.fenster",
