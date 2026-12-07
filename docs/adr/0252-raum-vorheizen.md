@@ -29,3 +29,12 @@ Die Meldung von Home Assistant kommt ohnehin regelmäßig und holt die Aufträge
 keinen eigenen Zeitdienst, und ohne Verbindung entsteht kein Auftrag, der später veraltet ankommt.
 Die Außentemperatur erst kurz vor dem Start zu lesen, trifft den Vorlauf besser als eine Vorhersage.
 Ein Sensor aus Home Assistant hält das Modul unabhängig vom Modul „Wetter“.
+
+## Nachtrag: Außentemperatur aus dem Wetter
+
+Einen Außenfühler am Gebäude haben die wenigsten Tafeln, und auf ein Grad genau muss der Vorlauf
+nicht sein. Deshalb nimmt „Raum vorheizen“ die Temperatur, die das Modul „Wetter“ oben rechts in
+der Kopfzeile zeigt (erste aktive Ausgabestelle mit PLZ oder Ort, `wetter.aussentemperatur()`).
+Ein zugeordneter Außenfühler geht vor, solange er sich in den letzten zwei Stunden gemeldet hat;
+er ist aber nicht mehr nötig. Ist das Modul „Wetter“ aus oder liefert es nichts, gilt wie bisher
+der längste Vorlauf. Das Wetter wird nur abgerufen, wenn ein Vorheizen geplant ist.

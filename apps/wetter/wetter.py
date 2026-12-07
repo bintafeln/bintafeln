@@ -74,10 +74,25 @@ def ort_von(stelle) -> str:
     return f"{stelle.plz} {stelle.ort}".strip()
 
 
+def _mit_ort():
+    return Ausgabestelle.objects.filter(aktiv=True).exclude(plz="", ort="").order_by("name")
+
+
 def stelle_fuer(benutzer):
     """Die Ausgabestelle, der die Person zugeordnet ist; sonst die erste mit PLZ oder Ort."""
-    mit_ort = Ausgabestelle.objects.filter(aktiv=True).exclude(plz="", ort="").order_by("name")
+    mit_ort = _mit_ort()
     return mit_ort.filter(pk__in=benutzer.ausgabestellen.all()).first() or mit_ort.first()
+
+
+def aussentemperatur() -> tuple[float, str] | None:
+    """Außentemperatur für Abläufe ohne angemeldete Person (z. B. „Raum vorheizen“, ADR 0252):
+    dieselbe wie in der Kopfzeile bei der ersten aktiven Ausgabestelle mit PLZ oder Ort.
+    (Temperatur, Ort) oder None, wenn kein frisches Wetter da ist."""
+    stelle = _mit_ort().first()
+    daten = aktuell(stelle)
+    if not daten:
+        return None
+    return float(daten["temperatur"]), daten["ort"]
 
 
 def _koordinaten(stelle) -> tuple[float, float]:

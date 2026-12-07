@@ -72,6 +72,60 @@ def test_aussen_nur_frisch_und_als_zahl(geraete):
     assert vorheizen.aussen() is None
 
 
+def test_ohne_fuehler_gilt_das_wetter_der_kopfzeile(monkeypatch):
+    """Ein Außenfühler ist nicht nötig: dann gilt die Temperatur aus dem Modul Wetter."""
+    from apps.wetter import wetter
+
+    monkeypatch.setattr(wetter, "aussentemperatur", lambda: (7.0, "Musterstadt"))
+    assert vorheizen.messung() == (None, "")  # Modul Wetter aus
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude", "wetter"]
+    t.save()
+    assert vorheizen.messung() == (7.0, "Wetter in Musterstadt")
+    assert vorheizen.vorlauf(vorheizen.aussen()) == 45
+    monkeypatch.setattr(wetter, "aussentemperatur", lambda: None)
+    assert vorheizen.aussen() is None
+
+
+def test_frischer_fuehler_geht_vor_dem_wetter(geraete, monkeypatch):
+    from apps.wetter import wetter
+
+    _, _, aussen = geraete
+    monkeypatch.setattr(wetter, "aussentemperatur", lambda: (12.0, "Musterstadt"))
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude", "wetter"]
+    t.save()
+    assert vorheizen.messung() == (3.5, "Außenfühler „Außen“")
+    Geraet.objects.filter(pk=aussen.pk).update(gemeldet_am=timezone.now() - dt.timedelta(hours=3))
+    assert vorheizen.messung() == (12.0, "Wetter in Musterstadt")
+
+
+def test_ohne_plan_wird_kein_wetter_abgerufen(monkeypatch):
+    from apps.wetter import wetter
+
+    def nie():
+        raise AssertionError("kein Abruf ohne Plan")
+
+    monkeypatch.setattr(wetter, "aussentemperatur", nie)
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude", "wetter"]
+    t.save()
+    assert vorheizen.pruefen() == 0
+
+
+def test_seite_nennt_die_quelle(admin_client, monkeypatch):
+    from apps.wetter import wetter
+
+    monkeypatch.setattr(wetter, "aussentemperatur", lambda: (2.0, "Musterstadt"))
+    inhalt = admin_client.get(SEITE).content.decode()
+    assert "keine Außentemperatur bekannt" in inhalt
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude", "wetter"]
+    t.save()
+    inhalt = admin_client.get(SEITE).content.decode()
+    assert "2,0 °C" in inhalt and "Wetter in Musterstadt" in inhalt
+
+
 def test_einmal_startet_rechtzeitig_und_nur_einmal(geraete):
     heiz, komfort, _ = geraete
     morgen = timezone.localdate() + dt.timedelta(days=1)
