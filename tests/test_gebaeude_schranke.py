@@ -106,3 +106,38 @@ def test_rechte(client, benutzer_mit_rolle, anmelden, recht_geben, schranke):
     assert client.get(SEITE).status_code == 403
     recht_geben(rollen.AUSGABESTELLE, "gebaeude.sehen")
     assert 'value="druecken"' in client.get(SEITE).content.decode()
+
+
+def test_wer_wann_geoeffnet_nur_mit_recht(client, admin_client, benutzer_mit_rolle, anmelden,
+                                          recht_geben, schranke):  # fmt: skip
+    """Letzte Öffnung an der Schranke und Liste der letzten Öffnungen: nur mit dem Recht
+    „Schranke: sehen, wer wann geöffnet hat“ (der Admin hat es immer)."""
+    html = admin_client.get(SEITE).content.decode()
+    assert "Noch nie über bintafeln geöffnet." in html and "Noch keine Öffnungen" in html
+    for i, wer in enumerate(("Erika Beispiel", "Max Probe", "Clara Muster")):
+        a = ablauf.schalten(schranke, "druecken", wer)
+        Auftrag.objects.filter(pk=a.pk).update(
+            angelegt_am=timezone.now() - dt.timedelta(hours=3 - i),
+            abgeholt_am=timezone.now() - dt.timedelta(hours=3 - i) if i < 2 else None,
+        )
+    html = admin_client.get(SEITE).content.decode()
+    zuletzt = html.split('class="schranke-zuletzt')[1].split("</p>")[0]
+    assert "Zuletzt geöffnet:" in zuletzt and "Clara Muster" in zuletzt
+    liste = html.split('class="schranke-protokoll"')[1]
+    assert liste.index("Clara Muster") < liste.index("Max Probe") < liste.index("Erika Beispiel")
+    assert "wartet" in liste and 'id="anzahl"' in html
+    # weniger anzeigen; eine fremde Anzahl gilt als 10
+    for i in range(12):
+        ablauf.schalten(schranke, "druecken", f"Person {i:02d}")
+    assert (
+        admin_client.get(SEITE, {"anzahl": "25"}).content.decode().count('data-titel="Wer"') == 15
+    )
+    assert admin_client.get(SEITE, {"anzahl": "7"}).content.decode().count('data-titel="Wer"') == 10
+    # ohne das Recht: Schranke sichtbar und zu öffnen, aber kein „wer wann“
+    anmelden(client, benutzer_mit_rolle("abends", rollen.AUSGABESTELLE))
+    recht_geben(rollen.AUSGABESTELLE, "gebaeude.sehen")
+    html = client.get(SEITE).content.decode()
+    assert 'value="druecken"' in html
+    assert "schranke-protokoll" not in html and "Zuletzt geöffnet" not in html
+    recht_geben(rollen.AUSGABESTELLE, "gebaeude.schranke_protokoll")
+    assert "Letzte Öffnungen" in client.get(SEITE).content.decode()

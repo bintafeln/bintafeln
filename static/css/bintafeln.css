@@ -2815,6 +2815,13 @@ body.karte-gross-offen { overflow: hidden; }
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
 .schranke-karte { --stand: #c62828; display: flex; flex-direction: column; gap: .6rem;
   padding: 1rem; border: 1px solid var(--rand); border-radius: 8px; background: var(--flaeche); }
+/* mit dem Recht „Schranke: sehen, wer wann geöffnet hat“: rechts daneben die letzten Öffnungen */
+.schranke-seite { display: grid; gap: 1rem; align-items: start; }
+@media (min-width: 60rem) { .schranke-seite { grid-template-columns: minmax(0, 1fr) minmax(18rem, 28rem); } }
+.schranke-protokoll { padding: 1rem; border: 1px solid var(--rand); border-radius: 8px; background: var(--flaeche); }
+.schranke-protokoll h2 { margin-top: 0; font-size: 1.1rem; }
+.schranke-zuletzt { margin: 0; font-size: .9rem; }
+.schranke-anzahl { margin: 0; }
 .schranke--oeffnet { --stand: #f9a825; }
 .schranke--offen { --stand: #2e7d32; }
 .schranke--unbekannt { --stand: #777; }

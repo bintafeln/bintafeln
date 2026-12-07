@@ -333,4 +333,5 @@ def test_hilfe_bild_gebaeude_schranke(angemeldet, admin, muster):
         Marke(seite.locator(".schranke-bild"), nummer=1, von="rechts"),
         Marke(seite.locator(".schranke-stand"), nummer=2, von="rechts"),
         Marke(seite.get_by_role("button", name="Schranke öffnen"), nummer=3, von="rechts"),
+        Marke(seite.locator(".schranke-protokoll h2"), nummer=4, von="rechts"),
     )  # fmt: skip

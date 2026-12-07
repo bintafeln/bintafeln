@@ -100,6 +100,13 @@ MODUL = Modul(
             "z. B. für alle, die abends als Letzte gehen.",
         ),
         (
+            "gebaeude.schranke_protokoll",
+            "Schranke: sehen, wer wann geöffnet hat",
+            "Zeigt auf der Seite „Schranke“ bei jeder Schranke, wer sie zuletzt geöffnet hat, und "
+            "daneben die letzten Öffnungen mit Datum, Uhrzeit und Person. Zunächst nur für den "
+            "Admin.",
+        ),
+        (
             "gebaeude.fenster_zeit",
             "Fenster und Türen: Zeit der letzten Änderung sehen",
             "Zeigt auf der Seite „Fenster und Türen“ bei jedem Fenster und jeder Tür, wann es "

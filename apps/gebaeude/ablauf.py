@@ -448,6 +448,19 @@ def schranke() -> list[Block]:
     return aufbau(Abschnitt.Seite.SCHRANKE, geraete)
 
 
+PROTOKOLL_ANZAHL = (10, 25, 50, 100)  # Auswahl „letzte Öffnungen“; Aufträge bleiben 90 Tage
+
+
+def schranke_protokoll(geraete, anzahl: int) -> list[Auftrag]:
+    """Die letzten ``anzahl`` Öffnungen der Schranken auf der Seite – wer, wann, ob Home Assistant
+    sie ausgeführt hat (neueste zuerst). Setzt an jedem Gerät ``g.zuletzt`` (die letzte Öffnung,
+    auch wenn die Schranke längst wieder zu ist). Älter als 90 Tage löscht ``fristen()``."""
+    for g in geraete:
+        g.zuletzt = Auftrag.objects.filter(geraet=g, tuer=False).first()
+    return list(Auftrag.objects.filter(geraet__in=geraete, tuer=False)
+                .select_related("geraet")[:anzahl])  # fmt: skip
+
+
 def _auf_skala(wert) -> int | None:
     """Stelle einer Temperatur auf der Skala von GRAD_VON bis GRAD_BIS in Prozent."""
     try:
