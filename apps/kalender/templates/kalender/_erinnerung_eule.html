@@ -1,0 +1,17 @@
+{# Erinnerungen an Termine (ADR 0253): fragt jede Minute nach, solange der Brief nicht offen ist; bleibt, bis „Gelesen“ #}
+<span id="kalender-eule" class="batterie-eule" hx-get="{% url 'kalender:erinnerungen' %}" hx-trigger="every 60s [!this.querySelector('details[open]')]" hx-swap="outerHTML"{% if not erinnerungen %} hidden{% endif %}>{% if erinnerungen %}
+<details class="batterie-eule-klappe">
+  <summary class="eulen-landeplatz" title="Erinnerung an Termine" aria-label="{{ erinnerungen|length }} Erinnerung{{ erinnerungen|length|pluralize:'en' }} an Termine">{% include "kunden/_eule.html" %}<span class="eulen-zahl">{{ erinnerungen|length }}</span></summary>
+  <div class="batterie-eule-brief kalender-eule-brief">
+    <h2>{% include "kunden/_eule.html" %} Termin{{ erinnerungen|length|pluralize:"e" }}</h2>
+    <ul class="batterie-eule-liste">{% for e in erinnerungen %}
+      <li><a href="{% url 'kalender:termin' e.termin.pk %}"><strong>{{ e.termin.titel }}</strong></a> – {{ e.wann }}{% if e.termin.ort %} ({{ e.termin.ort }}){% endif %}</li>
+    {% endfor %}</ul>
+    <form method="post" action="{% url 'kalender:erinnerungen_gelesen' %}" hx-post="{% url 'kalender:erinnerungen_gelesen' %}" hx-target="#kalender-eule" hx-swap="outerHTML" class="aktionen">{% csrf_token %}
+      {% for e in erinnerungen %}<input type="hidden" name="erinnerung" value="{{ e.pk }}">{% endfor %}
+      <button type="submit" class="knopf">✓ Gelesen</button>
+      <a class="knopf knopf-zweitrangig" href="{% url 'kalender:start' %}">Zum Kalender</a>
+    </form>
+    <p class="hinweis">Abschalten unter „Mein Konto“.</p>
+  </div>
+</details>{% endif %}</span>

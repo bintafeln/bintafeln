@@ -1,6 +1,13 @@
-{# Kachel auf „Mein Konto“: persönlicher Abo-Link für Handy, Outlook oder Thunderbird (ADR 0250) #}
+{# Kachel auf „Mein Konto“: persönlicher Abo-Link für Handy, Outlook oder Thunderbird (ADR 0250), Erinnerungen (ADR 0253) #}
 <div class="konto-kachel" id="kalender-abo">
-  <h2>Kalender aufs Handy</h2>
+  <h2>Kalender</h2>
+  <form method="post" action="{% url 'kalender:erinnerungen_wunsch' %}" data-sofort>{% csrf_token %}
+    <input type="hidden" name="erinnern" value="0">
+    <label class="feld-haken"><input type="checkbox" name="erinnern" value="1"{% if erinnern %} checked{% endif %}> Erinnerungen an Termine in bintafeln (Eule) und aufs Handy</label>
+    <noscript><button class="knopf knopf-zweitrangig">Übernehmen</button></noscript>
+  </form>
+  <p class="hinweis">Erinnert wird nur an Termine, bei denen beim Eintragen eine Erinnerung gewählt ist – nie an Fahrten und Dienste. Mails zu Vereinsterminen stellen Sie unter „Benachrichtigungen“ ein.</p>
+  <h3>Kalender aufs Handy</h3>
   <p>Mit dem Abo-Link zeigt Ihr Handy, Outlook oder Thunderbird die Kalender, die Sie in bintafeln sehen – nur zum Lesen, alle paar Stunden neu.</p>
   {% if link %}
   <p class="sicherung sicherung-ok">Ihr Abo-Link – er erscheint nur jetzt, bitte gleich kopieren:</p>

@@ -1,4 +1,5 @@
-"""Was jemand im Kalender sieht und eintragen darf, und die Termine eines Zeitraums (ADR 0250).
+"""Was jemand im Kalender sieht und eintragen darf, und die Termine eines Zeitraums (ADR 0250,
+0253: „Mein Kalender“ mit privaten Terminen, eigenen Einsätzen und Freigaben).
 
 Zu den Kalendern kommen Termine aus bintafeln selbst: die Schließzeiten der Ausgabestellen und,
 was Module über ``Modul.kalender`` anbieten (z. B. die Termine der Warteliste).
@@ -20,22 +21,75 @@ SCHLIESSZEITEN = "schliesszeiten"
 HOECHSTENS = 1000  # Vorkommen einer Serie in einem Zeitraum
 
 
+MEIN = "kalender.mein"
+ALLE_RECHTE = ("kalender.sehen", "kalender.verwalten", MEIN)
+
+
 def verwaltet(benutzer) -> bool:
     return rollen.hat_recht(benutzer, "kalender.verwalten")
 
 
-def sichtbare(benutzer):
-    """Kalender, die die Person sieht: über ihre Rollen; Kalender ohne Rollen sehen alle mit
-    dem Recht. Wer Kalender einrichtet, sieht alle."""
-    gezeigt = Kalender.objects.filter(zeigen=True)  # Kalender eines Zugangs, die gewählt sind
-    if verwaltet(benutzer):
-        return gezeigt
-    if not rollen.hat_recht(benutzer, "kalender.sehen"):
+def hat_kalender(benutzer) -> bool:
+    """Darf die Person überhaupt einen Kalender sehen (gemeinsame oder „Mein Kalender“)?"""
+    return rollen.hat_recht(benutzer, *ALLE_RECHTE)
+
+
+def ist_mitglied(benutzer) -> bool:
+    """Aktives Mitglied des Vereins, dessen Mitgliedschaft mit diesem Konto verbunden ist."""
+    from django.core.exceptions import ObjectDoesNotExist
+
+    try:
+        mitglied = benutzer.mitglied
+    except (ObjectDoesNotExist, AttributeError):
+        return False
+    return mitglied.ist_mitglied(timezone.localdate())
+
+
+def freigegeben(benutzer, kalender: Kalender) -> bool:
+    """Ist ein gemeinsamer Kalender für die Person freigegeben (ADR 0253)? Über ihre Rollen, sie
+    selbst, „alle Mitarbeitenden“ oder „alle Mitglieder“. Ein Kalender ohne jede Freigabe gilt wie
+    bisher für alle mit „Kalender sehen“. Ohne „verwaltet sieht alles“ – das prüft
+    ``sichtbare()``."""
+    if kalender.besitzer_id or not hat_kalender(benutzer):
+        return False
+    rollen_ids = {k.pk for k in kalender.sehen.all()}
+    personen_ids = {k.pk for k in kalender.personen.all()}
+    if rollen_ids & set(benutzer.groups.values_list("pk", flat=True)):
+        return True
+    if benutzer.pk in personen_ids or kalender.fuer_alle:
+        return True
+    if kalender.fuer_mitglieder and ist_mitglied(benutzer):
+        return True
+    ohne_freigabe = not (rollen_ids or personen_ids or kalender.fuer_mitglieder)
+    return ohne_freigabe and rollen.hat_recht(benutzer, "kalender.sehen")
+
+
+def sichtbare(benutzer, verwaltete=True):
+    """Kalender, die die Person sieht: die für sie freigegebenen und ihr privater. Wer Kalender
+    einrichtet, sieht alle gemeinsamen (``verwaltete=False``: nur die freigegebenen, z. B. für
+    Erinnerungen) – private Kalender anderer nie."""
+    if not hat_kalender(benutzer):
         return Kalender.objects.none()
-    return gezeigt.filter(Q(sehen__isnull=True) | Q(sehen__in=benutzer.groups.all())).distinct()
+    gezeigt = Kalender.objects.filter(zeigen=True, besitzer__isnull=True)  # Zugang: nur gewählte
+    if verwaltete and verwaltet(benutzer):
+        ids = list(gezeigt.values_list("pk", flat=True))
+    else:
+        ids = [k.pk for k in gezeigt.prefetch_related("sehen", "personen")
+               if freigegeben(benutzer, k)]  # fmt: skip
+    return Kalender.objects.filter(Q(pk__in=ids) | Q(besitzer=benutzer))
+
+
+def privater(benutzer, anlegen=False) -> Kalender | None:
+    """Der private Kalender der Person; mit ``anlegen`` beim ersten Mal angelegt."""
+    k = Kalender.objects.filter(besitzer=benutzer).first()
+    if k is None and anlegen and rollen.hat_recht(benutzer, MEIN):
+        k = Kalender.objects.create(name="Privat", besitzer=benutzer, farbe="6")
+    return k
 
 
 def darf_eintragen(benutzer, kalender: Kalender) -> bool:
+    if kalender.besitzer_id:
+        return kalender.besitzer_id == benutzer.pk
     if kalender.nur_lesen:
         return False
     if verwaltet(benutzer):
@@ -45,6 +99,7 @@ def darf_eintragen(benutzer, kalender: Kalender) -> bool:
 
 
 def eintragbare(benutzer) -> list[Kalender]:
+    privater(benutzer, anlegen=True)
     return [k for k in sichtbare(benutzer) if darf_eintragen(benutzer, k)]
 
 
@@ -195,12 +250,24 @@ def _schliesszeiten(von, bis) -> list[Eintrag]:
     ) for z in zeiten]  # fmt: skip
 
 
+def _gemeinsam(benutzer) -> bool:
+    """Schließzeiten und Termine der Module sieht nur, wer gemeinsame Kalender sieht – nicht wer
+    nur „Mein Kalender“ hat."""
+    return rollen.hat_recht(benutzer, "kalender.sehen", "kalender.verwalten")
+
+
 def quellen(benutzer) -> list[tuple[str, str, str]]:
     """(Kennung, Name, Farbe) aller Kalender und Quellen, die die Person ein- und ausblenden
     kann."""
     from apps.core import module
 
     liste = [(f"k{k.pk}", k.name, k.farbe) for k in sichtbare(benutzer)]
+    for m in module.alle():
+        if (m.meine_termine and module.aktiv(m.kennung)
+                and m.meine_termine(benutzer, None, None) is not None):  # fmt: skip
+            liste.append((f"e:{m.kennung}", f"Meine Einsätze: {m.titel}", "grau"))
+    if not _gemeinsam(benutzer):
+        return liste
     liste.append((SCHLIESSZEITEN, "Schließzeiten der Ausgabestellen", "grau"))
     for m in module.alle():
         if m.kalender and module.aktiv(m.kennung) and m.kalender(benutzer, None, None) is not None:
@@ -215,6 +282,13 @@ def eintraege(benutzer, von: dt.date, bis: dt.date, aus=frozenset()) -> list[Ein
 
     anfang, schluss = _tag(von), _tag(bis)
     liste = _aus_kalendern(benutzer, anfang, schluss, set(aus))
+    for m in module.alle():
+        if not m.meine_termine or f"e:{m.kennung}" in aus or not module.aktiv(m.kennung):
+            continue
+        for e in m.meine_termine(benutzer, von, bis) or []:
+            liste.append(Eintrag(quelle=f"Meine Einsätze: {m.titel}", farbe="grau", **e))
+    if not _gemeinsam(benutzer):
+        return sorted(liste, key=lambda e: (not e.ganztags, e.beginn, e.titel))
     if SCHLIESSZEITEN not in aus:
         liste += _schliesszeiten(anfang, schluss)
     for m in module.alle():

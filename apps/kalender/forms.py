@@ -1,11 +1,14 @@
 import datetime as dt
 
 from django import forms
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.core import geheimnis
 from apps.core.auswahl import KALENDER_ANBIETER
+from apps.core.forms import Mehrfachauswahl
 from apps.kalender import caldav, termine
 from apps.kalender.models import Kalender, Termin, Zugang
 from apps.konten.forms import DatumEingabe
@@ -18,14 +21,26 @@ class KalenderForm(forms.ModelForm):
 
     class Meta:
         model = Kalender
-        fields = ["name", "farbe", "zeigen", "schreiben", "sehen", "eintragen"]
-        widgets = {"sehen": forms.CheckboxSelectMultiple, "eintragen": forms.CheckboxSelectMultiple}
+        fields = ["name", "farbe", "zeigen", "schreiben", "sehen", "personen", "fuer_alle",
+                  "fuer_mitglieder", "eintragen", "mail_erinnern"]  # fmt: skip
+        widgets = {"sehen": forms.CheckboxSelectMultiple, "eintragen": forms.CheckboxSelectMultiple,
+                   "personen": Mehrfachauswahl}  # fmt: skip
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         rollen = Group.objects.order_by("name")
         self.fields["sehen"].queryset = rollen
+        self.fields["sehen"].help_text = (
+            "Rollen, die den Kalender sehen. Ist hier und bei den Personen nichts gewählt und "
+            "nichts angekreuzt: alle mit dem Recht „Kalender sehen“.")  # fmt: skip
         self.fields["eintragen"].queryset = rollen
+        # Mitarbeitende mit Konto, keine Konten der Ausgabestellen; gewählte bleiben wählbar
+        gewaehlt = self.instance.personen.all() if self.instance.pk else []
+        personen = get_user_model().objects.filter(
+            Q(is_active=True, stelle__isnull=True) | Q(pk__in=[p.pk for p in gewaehlt])
+        )
+        self.fields["personen"].queryset = personen.order_by("last_name", "first_name", "username")
+        self.fields["personen"].label_from_instance = lambda b: b.get_full_name() or b.username
         if not self.instance.zugang_id:  # nur in bintafeln: kein Server
             del self.fields["zeigen"], self.fields["schreiben"]
 
@@ -118,14 +133,23 @@ class TerminForm(forms.ModelForm):
 
     class Meta:
         model = Termin
-        fields = ["kalender", "titel", "ganztags", "ort", "beschreibung"]
+        fields = ["kalender", "titel", "ganztags", "ort", "beschreibung", "erinnern"]
         widgets = {"beschreibung": forms.Textarea(attrs={"rows": 3})}
+        help_texts = {"erinnern": "Alle, die den Kalender sehen, bekommen die Erinnerung in "
+                      "bintafeln und aufs Handy (abschaltbar unter „Mein Konto“). Nur in Kalendern "
+                      "von bintafeln, nicht bei GMX & Co."}  # fmt: skip
 
     def __init__(self, *args, kalender=(), **kwargs):
         super().__init__(*args, **kwargs)
+        t = self.instance
         self.fields["kalender"].queryset = Kalender.objects.filter(pk__in=[k.pk for k in kalender])
         self.fields["kalender"].empty_label = None
-        t = self.instance
+        self.fields["kalender"].label_from_instance = lambda k: (
+            f"{k.name} (nur für mich)" if k.besitzer_id else k.name
+        )
+        self.fields["erinnern"].choices = [("", "keine"), *self.fields["erinnern"].choices[1:]]
+        if t.pk and t.kalender.ist_caldav:
+            del self.fields["erinnern"]
         if t.pk:
             beginn, ende = timezone.localtime(t.beginn), timezone.localtime(t.ende)
             if t.ganztags:
@@ -176,4 +200,6 @@ class TerminForm(forms.ModelForm):
         t.beginn, t.ende = d["beginn"], d["ende"]
         t.wiederholung = termine.regel(d.get("wiederholen") or "", d.get("wiederholen_bis"),
                                        t.ganztags)  # fmt: skip
+        if t.kalender.ist_caldav:
+            t.erinnern = None  # das Abbild des Servers trägt keine eigenen Erinnerungen
         return t

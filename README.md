@@ -1537,6 +1537,14 @@ wenn sie in der `.env` unter `BINTAFELN_KALENDER_SERVER` stehen (Hostnamen mit K
 Warteliste. Monat, Woche und Liste, Export als `.ics` und ein persönlicher Abo-Link fürs Handy
 oder Outlook auf „Mein Konto“ (nur lesen, folgt den Rechten der Person).
 
+**Mein Kalender** (ADR 0253, Recht „Mein Kalender“, alle Rollen von Personen; neue Rolle
+„Beisitzer“ nur damit): die eigenen Fahrten und Dienste aus Fahrerplan und Dienstplan (nur lesen),
+private Termine, die nur die Person selbst sieht – auch der Admin nicht –, und die für sie
+freigegebenen Kalender. Freigeben lässt sich ein Kalender für Rollen, einzelne Personen, alle
+Mitarbeitenden oder alle Mitglieder. Termine können erinnern (1 Stunde bis 1 Woche vorher): als
+Eule in der Kopfzeile und aufs Handy, je Person auf „Mein Konto“ abschaltbar; bei Kalendern mit
+„Erinnerungen auch per Mail“ zusätzlich als Mail. An Fahrten und Dienste erinnert bintafeln nie.
+
 ### Links auf der Startseite
 
 Ersetzt die bisherige „App-Übersicht“ (ADR 0057): Kacheln mit Symbol oder eigenem Bild (PNG,

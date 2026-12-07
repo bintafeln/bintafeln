@@ -178,6 +178,10 @@ class Modul:
     # "beginn", "ende", "ganztags", optional "ort", "beschreibung", "link", "uid"}] oder None, wenn
     # die Person sie nicht sehen darf. Mit von=None nur diese Prüfung (Liste darf leer sein).
     kalender: Callable | None = None
+    # Eigene Einsätze in „Mein Kalender“ (ADR 0253): meine_termine(benutzer, von, bis) -> Liste
+    # wie bei ``kalender`` oder None, wenn die Person keine haben kann (von=None: nur prüfen).
+    # Nur lesen, ohne Erinnerung.
+    meine_termine: Callable | None = None
     # Rechte, die das Modul einem Konto wieder entzieht (z. B. je Ausgabestelle):
     # rechte_entzug(benutzer) -> set[str]. Greift in rollen.rechte_von, also auch für Menü und
     # Ansichten (recht_erforderlich).

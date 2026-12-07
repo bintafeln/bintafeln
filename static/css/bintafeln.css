@@ -2415,6 +2415,7 @@ h1 .eule, h2 .eule { width: 2.2rem; height: 2.2rem; margin-right: .25rem; }
   border-radius: .6rem; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); text-align: left; font-size: .95rem; }
 .batterie-eule-brief h2 { display: flex; align-items: center; gap: .4rem; margin: 0 0 .4rem; font-size: 1.1rem; color: var(--fehler); }
 .batterie-eule-brief .eule { animation: none; }
+.kalender-eule-brief h2 { color: var(--text); }
 .kopf .batterie-eule-brief a.knopf-zweitrangig { color: var(--akzent-dunkel); }
 :root[data-nacht] .kopf .batterie-eule-brief a.knopf-zweitrangig { color: var(--text); }
 .batterie-eule-liste { margin: 0 0 .6rem; padding-left: 1.1rem; }
