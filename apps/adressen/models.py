@@ -427,6 +427,11 @@ class Bankverbindung(models.Model):
         "eingereichten Lastschriftlauf von selbst weiter. Leer = nach dem Rhythmus zum nächsten "
         "Monatsersten (je Quartal 1.1./1.4./1.7./1.10., je Halbjahr 1.1./1.7., jährlich 1.1.).",
     )  # fmt: skip
+    abo_letzte_zahlung = models.DateField(
+        "Letzte Zahlung am", null=True, blank=True,
+        help_text="Bei einer Kündigung: der Tag der letzten Zahlung (z. B. 30.09.). Danach wird "
+        "das Spenden-Abo nicht mehr eingezogen. Leer = läuft weiter.",
+    )  # fmt: skip
     geaendert_am = models.DateTimeField("Geändert am", auto_now=True)
     geaendert_von = models.CharField("Geändert von", max_length=150, blank=True)
 
@@ -459,6 +464,7 @@ class Bankverbindung(models.Model):
             raise ValidationError({"abo_betrag": "Bitte den Betrag des Spenden-Abos angeben."})
         if not self.abo:
             self.abo_naechster_einzug = None  # ohne Abo kein Einzug
+            self.abo_letzte_zahlung = None
         if (
             self.mandat_erteilt_am
             and self.mandat_gueltig_bis
@@ -478,19 +484,26 @@ class Bankverbindung(models.Model):
     def naechster_einzug(self, heute=None):
         """Wann das Spenden-Abo das nächste Mal eingezogen wird: der eingetragene Tag (auch wenn
         er schon vorbei ist – dann ist der Einzug überfällig), sonst der nächste Monatserste im
-        Rhythmus des Abos. ``None`` ohne Abo."""
+        Rhythmus des Abos. ``None`` ohne Abo und wenn der Tag nach der letzten Zahlung liegt
+        (gekündigt)."""
         if not self.abo or not self.abo_betrag:
             return None
         if self.abo_naechster_einzug:
-            return self.abo_naechster_einzug
-        heute = heute or timezone.localdate()
-        tag = heute if heute.day == 1 else _monate_weiter(heute, 1)
-        monate = ABO_MONATE.get(self.abo)
-        if not monate:
-            return None
-        while tag.month not in monate:
-            tag = _monate_weiter(tag, 1)
-        return tag
+            tag = self.abo_naechster_einzug
+        else:
+            heute = heute or timezone.localdate()
+            tag = heute if heute.day == 1 else _monate_weiter(heute, 1)
+            monate = ABO_MONATE.get(self.abo)
+            if not monate:
+                return None
+            while tag.month not in monate:
+                tag = _monate_weiter(tag, 1)
+        return None if self.abo_beendet(tag) else tag
+
+    def abo_beendet(self, am) -> bool:
+        """Ob das Spenden-Abo an diesem Tag nicht mehr eingezogen werden darf: gekündigt, und
+        der Tag liegt nach der letzten Zahlung."""
+        return bool(self.abo_letzte_zahlung and am > self.abo_letzte_zahlung)
 
     def einzug_weiter(self, eingezogen_am) -> None:
         """Nach einem Einzug: der nächste ist einen Abstand später (zum Monatsersten)."""

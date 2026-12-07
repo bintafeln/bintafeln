@@ -82,6 +82,7 @@ def adresse_pdf(a) -> bytes:
             ("Mandat gültig bis", _datum(bank.mandat_gueltig_bis)),
             ("Spenden-Abo", bank.abo_anzeige),
             ("Nächster Einzug am", _datum(bank.abo_naechster_einzug)),
+            ("Letzte Zahlung am", _datum(bank.abo_letzte_zahlung)),
             ("Betrag des Spenden-Abos",
              f"{bank.abo_betrag:.2f} €".replace(".", ",") if bank.abo_betrag else ""),
         ])  # fmt: skip

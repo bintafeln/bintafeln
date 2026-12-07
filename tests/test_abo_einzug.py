@@ -72,3 +72,38 @@ def test_faellig_nach_eingetragenem_tag_und_weiter_nach_dem_einreichen():
     ls._abos_weiter(lauf)
     jahr.refresh_from_db()
     assert jahr.abo_naechster_einzug == dt.date(2028, 3, 1)
+
+
+def test_gekuendigtes_abo_nach_der_letzten_zahlung_nicht_mehr_einziehen(admin_client):
+    """Kündigung zum 30.09.: im September noch einziehen, ab Oktober nichts mehr."""
+    from apps.bank.dienst import BankFehler
+    from apps.bank.models import BankEinstellungen
+
+    bank = _abo("monat", abo_letzte_zahlung=dt.date(2026, 9, 30))
+    assert bank.naechster_einzug(dt.date(2026, 9, 1)) == dt.date(2026, 9, 1)
+    assert bank.naechster_einzug(dt.date(2026, 9, 2)) is None
+    assert [z["abo_faellig"] for z in ls.kandidaten(dt.date(2026, 9, 1))] == [True]
+    assert ls.kandidaten(dt.date(2026, 10, 1)) == []
+    e = BankEinstellungen.laden()
+    e.glaeubiger_id = "DE98ZZZ09999999999"
+    e.save()
+    with pytest.raises(BankFehler, match="gekündigt"):
+        ls.entwurf_anlegen([{"bank": bank, "betrag": "12.50"}], dt.date(2026, 10, 1), "Test")
+    # eingetragener nächster Einzug nach der letzten Zahlung gilt auch nicht mehr
+    bank.abo_naechster_einzug = dt.date(2026, 10, 1)
+    bank.save()
+    assert bank.naechster_einzug(dt.date(2026, 9, 15)) is None
+    html = admin_client.get(reverse("adressen:adresse", args=[bank.adresse_id])).content.decode()
+    assert "Letzte Zahlung" in html and "30.09.2026" in html and "gekündigt" in html
+    # das Feld steht in der Maske und wird gespeichert
+    seite = reverse("adressen:bankdaten", args=[bank.adresse_id])
+    assert "Letzte Zahlung am" in admin_client.get(seite).content.decode()
+    admin_client.post(seite, {"iban": IBAN, "abo": "monat", "abo_betrag": "12,50",
+                              "mandat_erteilt_am": "01.01.2025",
+                              "abo_letzte_zahlung": "31.12.2026"})  # fmt: skip
+    bank.refresh_from_db()
+    assert bank.abo_letzte_zahlung == dt.date(2026, 12, 31)
+    # ohne Abo bleibt auch keine letzte Zahlung stehen
+    admin_client.post(seite, {"iban": IBAN, "abo": "", "abo_letzte_zahlung": "31.12.2026"})
+    bank.refresh_from_db()
+    assert bank.abo_letzte_zahlung is None

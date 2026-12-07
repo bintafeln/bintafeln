@@ -945,6 +945,19 @@ def test_sammellastschrift_vorschlag(abos):
     assert sammel.anzahl(_lastschrift("-50.00", "ANZAHL 3", "s5")) is None
 
 
+def test_sammellastschrift_ohne_gekuendigte_abos(abos):
+    """Ein Abo mit letzter Zahlung vor dem Monat des Eingangs ist nicht mehr dabei."""
+    import datetime as dt
+
+    from apps.bank import sammel
+
+    heute = timezone.localdate()
+    abos["Conrad"].abo_letzte_zahlung = heute.replace(day=1) - dt.timedelta(days=1)
+    abos["Conrad"].save()
+    v = sammel.vorschlagen(_lastschrift("25.00", "ANZAHL 2"), sammel.abos())
+    assert v.passt and v.gewaehlt == {abos[n].pk for n in ("Abel", "Bauer")}
+
+
 def test_sammellastschrift_aufteilen_und_zuruecknehmen(admin, anmelden, abos, kasse, recht_geben):
     from django.test import Client
 
