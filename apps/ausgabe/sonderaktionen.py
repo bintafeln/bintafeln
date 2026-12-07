@@ -93,6 +93,35 @@ def hinderungsgrund(aktion, h, heute: dt.date, erwachsene: int, kinder: int, ste
     return ""
 
 
+# --- Rückfrage beim Eintragen der Abholung -----------------------------------------------------
+# Wer am Einlass „Abholung eintragen“ drückt, obwohl der Kunde eine laufende Sonderaktion noch
+# bekommen könnte, wird einmal je Kunde und Tag gefragt (großes Fenster, roter Pfeil). Beim zweiten
+# Mal geht es ohne Frage weiter. Gemerkt im gemeinsamen Cache (ADR 0093), nicht in der Datenbank.
+
+FRAGE_STUNDEN = 24
+
+
+def offene(liste: list[dict]) -> list[dict]:
+    """Aus ``fuer_haushalt()``: Aktionen, die der Haushalt jetzt noch bekommen kann."""
+    return [s for s in liste if not s["teilnahme"] and not s["grund"]]
+
+
+def _frage_schluessel(kundennummer: str, heute: dt.date) -> str:
+    return f"einlass-sonderaktion-gefragt:{heute:%Y-%m-%d}:{kundennummer}"
+
+
+def schon_gefragt(kundennummer: str, heute: dt.date) -> bool:
+    from django.core.cache import cache
+
+    return bool(cache.get(_frage_schluessel(kundennummer, heute)))
+
+
+def gefragt(kundennummer: str, heute: dt.date) -> None:
+    from django.core.cache import cache
+
+    cache.set(_frage_schluessel(kundennummer, heute), True, FRAGE_STUNDEN * 3600)
+
+
 def eintragen(aktion, h, *, auswahl, erwachsene, kinder, stelle, von, heute=None) -> Teilnahme:
     heute = heute or timezone.localdate()
     if grund := hinderungsgrund(aktion, h, heute, erwachsene, kinder, stelle):
