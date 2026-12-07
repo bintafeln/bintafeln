@@ -77,8 +77,8 @@ class GebaeudeEinstellungen(models.Model):
     aussen_fuehler = models.ForeignKey(
         "Geraet", verbose_name="Außenfühler", null=True, blank=True, on_delete=models.SET_NULL,
         related_name="+",
-        help_text="Sensor aus Home Assistant mit der Außentemperatur in °C. Ohne Fühler oder "
-        "ohne frischen Wert gilt der längste Vorlauf.",
+        help_text="Nicht nötig: sonst gilt das Wetter oben rechts (Modul „Wetter“). Ein Sensor aus "
+        "Home Assistant mit °C geht vor, solange er frische Werte meldet.",
     )  # fmt: skip
     vorlauf_kalt = models.PositiveSmallIntegerField(
         "Vorlauf bei Kälte (Minuten)", default=60,

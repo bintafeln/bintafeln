@@ -63,7 +63,7 @@
           {% with a=b.adresse %}<td data-titel="Nachname"><a href="{% url 'adressen:adresse' a.pk %}">{% if a.art == "person" and a.nachname %}{{ a.nachname }}{% else %}{{ a.name }}{% endif %}</a></td>
           <td data-titel="Vorname">{% if a.art == "person" and a.nachname %}{{ a.vorname }}{% endif %}</td>{% endwith %}
           <td data-titel="Spenden-Abo" data-wert="{{ b.rhythmus_folge }}">{{ b.abo_anzeige }}</td>
-          <td data-titel="Betrag" class="zahl" data-betrag data-wert="{{ b.abo_betrag|stringformat:'.2f' }}">{{ b.abo_betrag|floatformat:2 }} €</td></tr>
+          <td data-titel="Betrag" class="zahl" data-betrag data-wert="{{ b.betrag|stringformat:'.2f' }}">{{ b.betrag|floatformat:2 }} €</td></tr>
       {% endfor %}</tbody>
     </table>
     </div>

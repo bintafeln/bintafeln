@@ -1294,7 +1294,7 @@ def sammellastschrift(request, pk):
     if not bankspenden.moeglich(eintrag):
         messages.error(request, "Dieser Umsatz lässt sich nicht aufteilen.")
         return redirect("bank:umsaetze")
-    liste = sammel.abos()
+    liste = sammel.abos(eintrag.datum)
     vorschlag = sammel.vorschlagen(eintrag, liste)
     gewaehlt = vorschlag.gewaehlt
     rhythmen = sammel.gewaehlte_rhythmen(liste, gewaehlt)

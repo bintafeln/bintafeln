@@ -169,3 +169,12 @@ def test_echter_abruf_baut_die_adresse(monkeypatch):
     monkeypatch.setattr(wetter, "urlopen", urlopen)
     assert wetter._json(wetter.WETTER, {"a": 1}) == {"ok": 1}
     assert gesehen == {"url": f"{wetter.WETTER}?a=1", "timeout": wetter.ZEIT}
+
+
+def test_aussentemperatur_fuer_ablaeufe_ohne_person(stelle, dienst):
+    """Für „Raum vorheizen“ (ADR 0252): dieselbe Temperatur wie in der Kopfzeile."""
+    assert wetter.aussentemperatur() == (12.0, "12345 Musterstadt")
+    _, antwort = dienst
+    antwort["fehler"] = OSError("weg")
+    WetterStand.objects.all().delete()
+    assert wetter.aussentemperatur() is None

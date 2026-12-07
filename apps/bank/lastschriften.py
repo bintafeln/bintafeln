@@ -53,6 +53,19 @@ def faellig_vorschlag(heute=None):
     return tag
 
 
+def faellig_pruefen(faellig) -> None:
+    """Fällig frühestens morgen: Für heute oder einen vergangenen Tag nimmt die Bank keine
+    Lastschrift an – das Banking-Programm verwirft sie dann schon vor dem Senden."""
+    from django.utils import timezone
+
+    from apps.bank.dienst import BankFehler
+
+    if faellig <= timezone.localdate():
+        raise BankFehler(f"Fällig am {faellig:%d.%m.%Y} ist zu früh: Die Bank braucht Vorlauf. "
+                         "Bitte einen späteren Fälligkeitstag wählen (in der Regel mindestens zwei "
+                         "Tage).")  # fmt: skip
+
+
 def mandat_gueltig(bank, am) -> bool:
     """Lässt sich von dieser Bankverbindung zum Tag ``am`` einziehen?"""
     from apps.adressen.models import iban_gueltig
@@ -71,7 +84,7 @@ def _abos_weiter(lauf) -> None:
 
     for posten in lauf.posten.exclude(adresse=None):
         bank = Bankverbindung.objects.filter(adresse_id=posten.adresse_id).first()
-        if bank and bank.abo and bank.abo_betrag == posten.betrag:
+        if bank and bank.abo and bank.abo_betrag_am(lauf.faellig_am) == posten.betrag:
             bank.einzug_weiter(lauf.faellig_am)
 
 
@@ -97,7 +110,7 @@ def kandidaten(faellig) -> list[dict]:
         zeilen.append({
             "bank": bank, "adresse": bank.adresse, "abo_faellig": faellig_abo,
             "naechster": bank.naechster_einzug(faellig),
-            "betrag": bank.abo_betrag if bank.abo_betrag else None,
+            "betrag": bank.abo_betrag_am(faellig) or None,
             "zweck": f"Spende {_monat(faellig)}",
         })  # fmt: skip
     return sorted(zeilen, key=lambda z: (not z["abo_faellig"], z["adresse"].name.lower()))
@@ -138,6 +151,7 @@ def entwurf_anlegen(posten: list[dict], faellig, wer: str):
                          "Gläubiger-Identifikationsnummer der Tafel eintragen.")  # fmt: skip
     if not posten:
         raise BankFehler("Bitte mindestens einen Zahler anhaken.")
+    faellig_pruefen(faellig)
     with transaction.atomic():
         lauf = Lastschriftlauf.objects.create(faellig_am=faellig, glaeubiger_id=glaeubiger,
                                               erstellt_von=wer[:150])  # fmt: skip
@@ -176,6 +190,12 @@ def einreichen(lauf, zugang, konto, wer: str, pin: str = ""):
         raise BankFehler("Dieser Lauf ist schon eingereicht.")
     if konto.zugang_id != zugang.pk:
         raise BankFehler("Das Konto gehört nicht zu diesem Bankzugang.")
+    if lauf.faellig_am <= timezone.localdate():
+        raise BankFehler(
+            f"Dieser Lauf war am {lauf.faellig_am:%d.%m.%Y} fällig – das ist zu früh für die "
+            "Bank. Bitte den Lauf in den Papierkorb legen und unter „Neue Lastschriften“ mit "
+            "einem späteren Fälligkeitstag neu anlegen."
+        )
     posten = [{
         "name": p.name, "iban": p.iban, "betrag": f"{p.betrag:.2f}",
         "mandat": p.mandatsreferenz, "mandat_datum": f"{p.mandat_datum:%Y%m%d}",

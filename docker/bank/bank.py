@@ -599,6 +599,27 @@ BANKMELDUNG = re.compile(r"HBCI:\s*(\d{4})\s*-\s*([^\r\n]+)")
 # Fehler, die AqBanking selbst meldet, bevor es den Auftrag schickt („ERROR: Job not supported
 # with this account.“) – das Programm endet dabei nicht immer mit einem Fehler
 PROGRAMMFEHLER = re.compile(r"^ERROR:\s*([^\r\n]+)", re.MULTILINE)
+# AqBanking prüft die Vorlaufzeit der Bank selbst und schickt sonst nichts
+VORLAUF = re.compile(r"Minimum setup time violated.*?(?:at least|min=)\s*(\d+)", re.DOTALL)
+NACHLAUF = re.compile(r"Maximum setup time violated.*?(?:at most|max=)\s*(\d+)", re.DOTALL)
+
+
+def _nicht_gesendet(ausgabe: str) -> str:
+    """Warum AqBanking den Auftrag nicht geschickt hat – verständlich, sonst die letzten Zeilen."""
+    if treffer := VORLAUF.search(ausgabe):
+        return (f"Fälligkeit zu nah: die Bank braucht mindestens {treffer.group(1)} Tage Vorlauf. "
+                "Bitte einen neuen Lauf mit einem späteren Fälligkeitstag anlegen")  # fmt: skip
+    if treffer := NACHLAUF.search(ausgabe):
+        return (f"Fälligkeit zu weit entfernt: höchstens {treffer.group(1)} Tage im Voraus. Bitte "
+                "einen neuen Lauf mit einem früheren Fälligkeitstag anlegen")  # fmt: skip
+    if "not supported" in ausgabe:
+        return "Lastschriften sind mit diesem Konto laut Bank nicht möglich"
+    if "violates limits" in ausgabe:
+        return "die Angaben passen nicht zu den Vorgaben der Bank (Namen, Zweck oder Betrag)"
+    zeilen = [z.strip() for z in ausgabe.splitlines() if z.strip()]
+    return ohne_nummern(" ".join(zeilen[-3:]))[:300] or "ohne Begründung"
+
+
 ANGENOMMEN = {"accepted", "pending", "sending", "autoReconciled", "manuallyReconciled"}
 
 
@@ -610,12 +631,14 @@ def _lastschrift_stand(auftrag: Auftrag, ausgabe: str, ctx: Path) -> dict:
     meldungen = [(code, text.strip()) for code, text in BANKMELDUNG.findall(ausgabe)]
     fehler = [f"{code} {text}" for code, text in meldungen if code.startswith("9")]
     staende = []
+    gelesen = False  # die Ergebnisdatei ließ sich lesen
     if ctx.exists():
         try:
             liste = _befehl(auftrag, "cli", "listtrans", "-tt", "debitnote", "-c", str(ctx),
                             "-T", "Auftrag\t$(status)")  # fmt: skip
             staende = [z.split("\t", 1)[1].strip() for z in liste.splitlines()
                        if z.startswith("Auftrag\t")]  # fmt: skip
+            gelesen = True
         except Hinweis:
             staende = []
     grund = ohne_nummern("; ".join(fehler))
@@ -623,6 +646,11 @@ def _lastschrift_stand(auftrag: Auftrag, ausgabe: str, ctx: Path) -> dict:
     if programm and not any(s in ANGENOMMEN for s in staende):
         text = ohne_nummern("; ".join(programm))
         raise Hinweis(f"Die Lastschrift ging nicht an die Bank ({text}).")
+    if gelesen and not staende and not meldungen:
+        # AqBanking hat den Auftrag schon vor dem Senden verworfen (z. B. Fälligkeit zu nah): Er
+        # steht nicht in der Ergebnisdatei, und die Bank hat nichts geantwortet – es gab keine
+        # Verbindung, also auch keine Freigabe in der App.
+        raise Hinweis(f"Die Lastschrift ging nicht an die Bank ({_nicht_gesendet(ausgabe)}).")
     if "rejected" in staende:
         raise Hinweis(f"Die Bank hat die Lastschrift abgelehnt ({grund or 'ohne Begründung'}).")
     if staende and all(s in ANGENOMMEN for s in staende):

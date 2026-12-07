@@ -51,3 +51,14 @@ Auch ein eingereichter Lauf lässt sich in den Papierkorb legen (nicht während 
 wird). Das löscht ihn nur in bintafeln; ein Auftrag, der bei der Bank angekommen ist, bleibt dort
 bestehen – deshalb fragt der Knopf ausdrücklich nach. Die Lastschriften einer Adresse stehen im
 Adressbuch auf deren Seite (Recht „Lastschriften erstellen und einreichen“) mit Link zum Lauf.
+
+## Nachtrag: Vor dem Senden verworfen
+
+AqBanking prüft die Vorlaufzeit der Bank selbst. Ist der Fälligkeitstag zu nah, verwirft es den
+Auftrag stillschweigend vor dem Senden: keine Verbindung, keine Freigabe in der App, eine leere
+Ergebnisdatei und trotzdem ein Ende ohne Fehler. Bisher stand der Lauf danach als „eingereicht,
+nicht bestätigt“ da. Jetzt gilt: Lässt sich die Ergebnisdatei lesen, enthält sie keinen Auftrag und
+hat die Bank nichts gemeldet, dann ist nichts an die Bank gegangen. Der Lauf ist dann
+fehlgeschlagen und nennt den Grund. Das bleibt sicher, weil jeder an die Bank geschickte Auftrag in
+der Ergebnisdatei steht. bintafeln nimmt außerdem keinen Lauf mehr an, der heute oder früher fällig
+ist.

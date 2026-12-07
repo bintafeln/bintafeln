@@ -18,7 +18,7 @@ RECHT = "gebaeude.vorheizen"
 def _kontext(request, form):
     jetzt = timezone.now()
     e = GebaeudeEinstellungen.laden()
-    aussen = vorheizen.aussen(jetzt, e)
+    aussen, quelle = vorheizen.messung(jetzt, e)
     minuten = vorheizen.vorlauf(aussen, e)
     plaene = list(Vorheizen.objects.prefetch_related("heizkoerper", "schalter")
                   .select_related("angelegt_von"))  # fmt: skip
@@ -27,6 +27,7 @@ def _kontext(request, form):
     plaene.sort(key=lambda p: (p.stand["ankunft"] is None, p.stand["ankunft"] or jetzt, p.pk))
     return {
         "form": form, "plaene": plaene, "aussen": aussen, "minuten": minuten, "e": e,
+        "quelle": quelle,
         "fuehler": e.aussen_fuehler, "verbunden": ablauf.verbunden(),
         "darf_einrichten": rollen.hat_recht(request.user, "gebaeude.einrichten"),
         "eingerichtet": vorheizen.eingerichtet(),
