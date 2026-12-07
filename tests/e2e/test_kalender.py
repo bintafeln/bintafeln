@@ -51,3 +51,30 @@ def test_doppelklick_auf_einen_tag_oeffnet_neuen_termin(angemeldet, admin):
     seite.goto(reverse("kalender:start") + "?ansicht=tag&datum=2026-12-11")
     seite.locator(".kal-tagesansicht").dblclick()
     seite.wait_for_url("**/termin/neu/?tag=2026-12-11")
+
+
+def test_farbe_einer_quelle_waehlen(angemeldet, admin):
+    """Farbfeld vor einem Kalender: die gewählte Farbe gilt sofort und bleibt gemerkt
+    (ADR 0256)."""
+    from apps.kalender import termine
+
+    t = TafelEinstellungen.laden()
+    t.module = [*t.module, "kalender"]
+    t.save()
+    k = Kalender.objects.create(name="Allgemein", farbe="2")
+    beginn = timezone.make_aware(dt.datetime(2026, 12, 9, 15))
+    Termin.objects.create(kalender=k, uid="f@e2e", titel="Kassenprüfung", beginn=beginn,
+                          ende=beginn + dt.timedelta(hours=1))  # fmt: skip
+    seite = angemeldet(admin)
+    seite.goto(reverse("kalender:start") + "?ansicht=monat&datum=2026-12-01")
+    feld = seite.locator(f'input.kal-farbwahl[data-quelle="k{k.pk}"]')
+    expect(feld).to_have_value("#1baf7a")
+    with seite.expect_navigation():
+        feld.evaluate("""f => { f.value = '#ff00aa';
+            f.dispatchEvent(new Event('input', {bubbles: true}));
+            f.dispatchEvent(new Event('change', {bubbles: true})); }""")
+    expect(seite.locator(f'input.kal-farbwahl[data-quelle="k{k.pk}"]')).to_have_value("#ff00aa")
+    eintrag = seite.locator(".kal-monat .kal-termin", has_text="Kassenprüfung")
+    expect(eintrag).to_have_attribute("style", "--kal: #ff00aa")
+    admin.refresh_from_db()
+    assert termine.eigene_farben(admin) == {f"k{k.pk}": "#ff00aa"}

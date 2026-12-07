@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load liste static %}
+{% load liste static kalender_farbe %}
 {% block titel %}Kalender{% endblock %}
 {% block inhalt %}
 <section class="karte breit kalender-seite">
@@ -22,10 +22,16 @@
     <input type="hidden" name="datum" value="{{ tag|date:'Y-m-d' }}">
     <input type="hidden" name="zeigen" value="-">
     {% for kennung, name, farbe in quellen %}
-    <label class="kal-quelle"><input type="checkbox" name="zeigen" value="{{ kennung }}"{% if kennung not in aus %} checked{% endif %}> <span class="kal-punkt kal-farbe-{{ farbe }}"></span> {{ name }}</label>
+    <span class="kal-quelle"><input type="color" class="kal-farbwahl" form="kal-farben" value="{{ farbe|kal_wert }}" data-quelle="{{ kennung }}" title="Farbe für „{{ name }}“ wählen" aria-label="Farbe für „{{ name }}“"><label><input type="checkbox" name="zeigen" value="{{ kennung }}"{% if kennung not in aus %} checked{% endif %}> {{ name }}</label></span>
     {% endfor %}
     <noscript><button class="knopf knopf-zweitrangig">Zeigen</button></noscript>
     {% filter_zuruecksetzen "ansicht" "datum" %}
+  </form>
+  <form method="post" action="{% url 'kalender:farbe' %}" id="kal-farben" data-kalender-farben>{% csrf_token %}
+    <input type="hidden" name="quelle" value="">
+    <input type="hidden" name="farbe" value="">
+    {% if eigene_farben %}<button class="knopf-link" name="alle" value="1">Eigene Farben zurücksetzen</button>{% endif %}
+    {% if einsaetze %}<a class="leise" href="{% url 'konten:mein_konto' %}#kalender-abo">Einsätze in einen Kalender legen</a>{% endif %}
   </form>
 
   {% if ansicht == "monat" %}
@@ -55,13 +61,13 @@
   {% with liste=wochen.0.0.1 %}
   <div class="kal-tagesansicht{% if tag == heute %} kal-heute{% endif %}" data-tag="{{ tag|date:'Y-m-d' }}"{% if eintragen %} data-termin-neu="{% url 'kalender:termin_neu' %}"{% endif %}>
     {% for e in liste %}
-    <div class="kal-tageseintrag kal-farbe-{{ e.farbe }}">
+    <div class="kal-tageseintrag {{ e.farbe|kal_klasse }}"{{ e.farbe|kal_stil }} data-kal-quelle="{{ e.kennung }}">
       <div class="kal-tageszeit">{% if e.ganztags %}ganztägig{% else %}{{ e.beginn|time:"H:i" }}–{{ e.ende|time:"H:i" }}{% endif %}</div>
       <div class="kal-tagesinhalt">
         <strong>{% if e.link %}<a href="{{ e.link }}">{{ e.titel }}</a>{% else %}{{ e.titel }}{% endif %}</strong>{% if e.serie %} <span aria-label="Serie">↻</span>{% endif %}
         {% if e.ort %}<div class="leise">{{ e.ort }}</div>{% endif %}
         {% if e.beschreibung %}<div class="kal-tagesbeschreibung">{{ e.beschreibung|linebreaksbr }}</div>{% endif %}
-        <div class="leise"><span class="kal-punkt kal-farbe-{{ e.farbe }}"></span> {{ e.quelle }}</div>
+        <div class="leise"><span class="kal-punkt {{ e.farbe|kal_klasse }}"{{ e.farbe|kal_stil }} data-kal-quelle="{{ e.kennung }}"></span> {{ e.quelle }}</div>
       </div>
     </div>
     {% empty %}
@@ -79,7 +85,7 @@
         <td data-titel="Zeit">{% if e.ganztags %}ganztägig{% else %}{{ e.beginn|time:"H:i" }}–{{ e.ende|time:"H:i" }}{% endif %}</td>
         <td data-titel="Termin">{% if e.link %}<a href="{{ e.link }}">{{ e.titel }}</a>{% else %}{{ e.titel }}{% endif %}</td>
         <td data-titel="Ort">{{ e.ort|default:"–" }}</td>
-        <td data-titel="Kalender"><span class="kal-punkt kal-farbe-{{ e.farbe }}"></span> {{ e.quelle }}</td></tr>
+        <td data-titel="Kalender"><span class="kal-punkt {{ e.farbe|kal_klasse }}"{{ e.farbe|kal_stil }} data-kal-quelle="{{ e.kennung }}"></span> {{ e.quelle }}</td></tr>
     {% endfor %}{% empty %}
       <tr><td colspan="5" class="hinweis">Keine Termine in diesem Zeitraum.</td></tr>
     {% endfor %}
@@ -97,4 +103,5 @@
     anderen Tag ziehen (nicht bei Serien). ↻ = Termin einer Serie.</p>
 </section>
 <script src="{% static 'js/kalender_ziehen.js' %}" defer></script>
+<script src="{% static 'js/kalender_farbe.js' %}" defer></script>
 {% endblock %}

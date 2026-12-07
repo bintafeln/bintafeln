@@ -113,7 +113,34 @@ def start(request):
         "liste": [(t, liste) for t, liste in tage if liste],
         "quellen": quellen, "aus": aus, "filter_teil": filter_teil, "fehler": fehler,
         "eintragen": bool(termine.eintragbare(request.user)),
+        "eigene_farben": termine.eigene_farben(request.user),
+        "einsaetze": termine.einsatz_quellen(request.user),
     })  # fmt: skip
+
+
+@require_POST
+@sehen
+def einsaetze(request):
+    """„Mein Konto“: Meine Einsätze in einem vorhandenen Kalender zeigen (ADR 0258)."""
+    if termine.einsaetze_zuordnen(request.user, request.POST.get("quelle", ""),
+                                  request.POST.get("ziel", "")):  # fmt: skip
+        messages.success(request, "Gespeichert: Wo Ihre Einsätze im Kalender stehen.")
+    else:
+        messages.error(request, "Diesen Kalender können Sie dafür nicht wählen.")
+    return redirect(reverse("konten:mein_konto") + "#kalender-abo")
+
+
+@require_POST
+@sehen
+def farbe(request):
+    """Selbst gewählte Farbe einer Quelle merken (ADR 0256); „alle“ vergisst alle eigenen."""
+    if request.POST.get("alle"):
+        for kennung in termine.eigene_farben(request.user):
+            termine.farbe_setzen(request.user, kennung, None)
+    elif not termine.farbe_setzen(request.user, request.POST.get("quelle", ""),
+                                  request.POST.get("farbe", "")):  # fmt: skip
+        messages.error(request, "Diese Farbe ließ sich nicht merken.")
+    return redirect("kalender:start")
 
 
 def _termin(request, pk) -> Termin:

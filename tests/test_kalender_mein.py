@@ -257,3 +257,44 @@ def test_auskunft_mit_privaten_terminen(benutzer_mit_rolle):
     pdf = Pdf()
     auskunft_mitarbeiter(erika, pdf)
     assert any("Zahnarzt" in t for t in pdf.text)
+
+
+def test_einsaetze_in_eigenem_kalender(benutzer_mit_rolle, client, anmelden):
+    """Meine Einsätze lassen sich in einen vorhandenen Kalender legen (ADR 0258): dort mit dessen
+    Name und Farbe, keine eigene Zeile mehr, mit dem Kalender ein- und ausgeblendet."""
+    from apps.fahrdienst.models import Besetzung, Tour
+
+    max_ = benutzer_mit_rolle("max", rollen.FAHRER)
+    ich = Adresse.objects.create(art=Adresse.Art.PERSON, vorname="Max", nachname="Probe",
+                                 konto=max_)  # fmt: skip
+    tour = Tour.objects.create(name="Nordtour", plaetze=2)
+    Besetzung.objects.create(tour=tour, wochentag="Mi", platz=1, person=ich)
+    privat = termine.privater(max_, anlegen=True)
+    fremd = Kalender.objects.create(name="Vorstand", besitzer=benutzer_mit_rolle("bea"))
+    woche = (dt.date(2026, 11, 9), dt.date(2026, 11, 16))
+
+    assert not termine.einsaetze_zuordnen(max_, "e:fahrdienst", f"k{fremd.pk}")
+    assert not termine.einsaetze_zuordnen(max_, "e:gibtsnicht", f"k{privat.pk}")
+    assert termine.einsaetze_zuordnen(max_, "e:fahrdienst", f"k{privat.pk}")
+    assert "e:fahrdienst" not in {q[0] for q in termine.quellen(max_)}
+    (e,) = termine.eintraege(max_, *woche)
+    assert (e.quelle, e.farbe, e.kennung) == ("Privat", "6", f"k{privat.pk}")
+    assert termine.eintraege(max_, *woche, {f"k{privat.pk}"}) == []
+
+    # Auf „Mein Konto“ wählbar; leer = wieder eigene Zeile
+    anmelden(client, max_)
+    seite = client.get(reverse("konten:mein_konto")).content.decode()
+    assert "Meine Einsätze im Kalender" in seite and "im Kalender „Privat“" in seite
+    client.post(reverse("kalender:einsaetze"), {"quelle": "e:fahrdienst", "ziel": ""})
+    max_.refresh_from_db()
+    assert termine.einsaetze_ziele(max_) == {}
+    assert termine.eintraege(max_, *woche)[0].quelle == "Meine Einsätze: Fahrdienst"
+    antwort = client.post(reverse("kalender:einsaetze"),
+                          {"quelle": "e:fahrdienst", "ziel": f"k{privat.pk}"})  # fmt: skip
+    assert antwort.status_code == 302
+    max_.refresh_from_db()
+    assert termine.einsaetze_ziele(max_) == {"e:fahrdienst": f"k{privat.pk}"}
+    # Kalender gelöscht oder nicht mehr sichtbar: wieder eigene Zeile
+    privat.delete()
+    max_.refresh_from_db()
+    assert "e:fahrdienst" in {q[0] for q in termine.quellen(max_)}

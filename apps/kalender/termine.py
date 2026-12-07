@@ -6,6 +6,7 @@ was Module über ``Modul.kalender`` anbieten (z. B. die Termine der Warteliste).
 """
 
 import datetime as dt
+import re
 from dataclasses import dataclass
 
 from dateutil.rrule import rrulestr
@@ -143,7 +144,7 @@ class Eintrag:
     ende: dt.datetime
     ganztags: bool
     quelle: str  # Name des Kalenders oder der Quelle
-    farbe: str  # 0…7 oder "grau"
+    farbe: str  # 0…7, "grau" oder die selbst gewählte Farbe "#rrggbb" (ADR 0256)
     ort: str = ""
     beschreibung: str = ""
     link: str = ""
@@ -151,6 +152,8 @@ class Eintrag:
     serie: bool = False
     # Adresse zum Verschieben auf einen anderen Tag (Ziehen im Kalender); leer = nicht verschiebbar
     verschieben: str = ""
+    # Kennung der Quelle wie in ``quellen()``, für die selbst gewählte Farbe
+    kennung: str = ""
 
     @property
     def tage(self) -> list[dt.date]:
@@ -219,7 +222,8 @@ def _aus_kalendern(benutzer, von, bis, aus: set[str]) -> list[Eintrag]:
         for beginn in _vorkommen(t, von, bis, frei):
             ergebnis.append(Eintrag(
                 titel=t.titel, beginn=beginn, ende=beginn + dauer, ganztags=t.ganztags,
-                quelle=t.kalender.name, farbe=t.kalender.farbe, ort=t.ort,
+                quelle=t.kalender.name, farbe=t.kalender.farbe, kennung=f"k{t.kalender_id}",
+                ort=t.ort,
                 beschreibung=t.beschreibung, link=_link(t, beginn),
                 uid=f"{t.uid}-{beginn:%Y%m%dT%H%M}" if t.wiederholung else t.uid,
                 serie=bool(t.wiederholung or t.abweichung_von),
@@ -242,7 +246,8 @@ def _schliesszeiten(von, bis) -> list[Eintrag]:
     return [Eintrag(
         titel=f"{z.ausgabestelle} geschlossen" + (f" ({z.bezeichnung})" if z.bezeichnung else ""),
         beginn=_tag(z.von), ende=_tag(z.bis + dt.timedelta(days=1)), ganztags=True,
-        quelle="Schließzeiten", farbe="grau", uid=f"schliesszeit-{z.pk}@bintafeln",
+        quelle="Schließzeiten", farbe="grau", kennung=SCHLIESSZEITEN,
+        uid=f"schliesszeit-{z.pk}@bintafeln",
     ) for z in zeiten]  # fmt: skip
 
 
@@ -257,18 +262,23 @@ def quellen(benutzer) -> list[tuple[str, str, str]]:
     kann."""
     from apps.core import module
 
+    eigene = eigene_farben(benutzer)
     liste = [(f"k{k.pk}", k.name, k.farbe) for k in sichtbare(benutzer)]
-    for m in module.alle():
-        if (m.meine_termine and module.aktiv(m.kennung)
-                and m.meine_termine(benutzer, None, None) is not None):  # fmt: skip
-            liste.append((f"e:{m.kennung}", f"Meine Einsätze: {m.titel}", "grau"))
+    ziele = einsaetze_ziele(benutzer)
+    for kennung, titel in einsatz_quellen(benutzer):
+        if kennung not in ziele:  # sonst stehen die Einsätze im gewählten Kalender (ADR 0258)
+            liste.append((kennung, f"Meine Einsätze: {titel}", "grau"))
     if not _gemeinsam(benutzer):
-        return liste
+        return _gefaerbt(liste, eigene)
     liste.append((SCHLIESSZEITEN, "Schließzeiten der Ausgabestellen", "grau"))
     for m in module.alle():
         if m.kalender and module.aktiv(m.kennung) and m.kalender(benutzer, None, None) is not None:
             liste.append((f"m:{m.kennung}", f"{m.titel}", "grau"))
-    return liste
+    return _gefaerbt(liste, eigene)
+
+
+def _gefaerbt(liste, eigene):
+    return [(k, name, eigene.get(k, farbe)) for k, name, farbe in liste]
 
 
 def eintraege(benutzer, von: dt.date, bis: dt.date, aus=frozenset()) -> list[Eintrag]:
@@ -278,18 +288,138 @@ def eintraege(benutzer, von: dt.date, bis: dt.date, aus=frozenset()) -> list[Ein
 
     anfang, schluss = _tag(von), _tag(bis)
     liste = _aus_kalendern(benutzer, anfang, schluss, set(aus))
+    ziele = einsaetze_ziele(benutzer)
+    kalender_ = {f"k{k.pk}": k for k in sichtbare(benutzer)} if ziele else {}
     for m in module.alle():
-        if not m.meine_termine or f"e:{m.kennung}" in aus or not module.aktiv(m.kennung):
+        if not m.meine_termine or not module.aktiv(m.kennung):
             continue
+        kennung = f"e:{m.kennung}"
+        ziel = kalender_.get(ziele.get(kennung, ""))
+        if ziel is not None:  # im gewählten Kalender, mit dessen Namen und Farbe (ADR 0258)
+            if ziele[kennung] in aus:
+                continue
+            art = {"quelle": ziel.name, "farbe": ziel.farbe, "kennung": ziele[kennung]}
+        elif kennung in aus:
+            continue
+        else:
+            art = {"quelle": f"Meine Einsätze: {m.titel}", "farbe": "grau", "kennung": kennung}
         for e in m.meine_termine(benutzer, von, bis) or []:
-            liste.append(Eintrag(quelle=f"Meine Einsätze: {m.titel}", farbe="grau", **e))
+            liste.append(Eintrag(**art, **e))
     if not _gemeinsam(benutzer):
-        return sorted(liste, key=lambda e: (not e.ganztags, e.beginn, e.titel))
+        return _sortiert(benutzer, liste)
     if SCHLIESSZEITEN not in aus:
         liste += _schliesszeiten(anfang, schluss)
     for m in module.alle():
         if not m.kalender or f"m:{m.kennung}" in aus or not module.aktiv(m.kennung):
             continue
         for e in m.kalender(benutzer, von, bis) or []:
-            liste.append(Eintrag(quelle=m.titel, farbe="grau", **e))
+            liste.append(Eintrag(quelle=m.titel, farbe="grau", kennung=f"m:{m.kennung}", **e))
+    return _sortiert(benutzer, liste)
+
+
+def _sortiert(benutzer, liste: list[Eintrag]) -> list[Eintrag]:
+    eigene = eigene_farben(benutzer)
+    for e in liste:
+        e.farbe = eigene.get(e.kennung, e.farbe)
     return sorted(liste, key=lambda e: (not e.ganztags, e.beginn, e.titel))
+
+
+# Selbst gewählte Farben der Quellen (ADR 0256): je Person am Konto in
+# ``Benutzer.listen_spalten_aus`` unter ``kalender:farben`` (Kennung → "#rrggbb");
+# „Werkseinstellungen“ vergisst sie wie die anderen Ansichten.
+# Ohne eigene Wahl gilt die Farbe des Kalenders bzw. grau.
+FARBEN_SCHLUESSEL = "kalender:farben"
+# Werte der festen Farben wie in bintafeln.css (.kal-farbe-…), als Startwert im Farbfeld
+FARBWERTE = {"0": "#2a78d6", "1": "#eb6834", "2": "#1baf7a", "3": "#eda100", "4": "#e87ba4",
+             "5": "#008300", "6": "#6250d6", "7": "#e34948", "grau": "#8a918c"}  # fmt: skip
+_HEX = re.compile(r"^#[0-9a-f]{6}$")
+
+
+def ist_eigene_farbe(farbe: str) -> bool:
+    return bool(_HEX.match(farbe or ""))
+
+
+def farbwert(farbe: str) -> str:
+    """Die Farbe als "#rrggbb" (für das Farbfeld)."""
+    return farbe if ist_eigene_farbe(farbe) else FARBWERTE.get(farbe, FARBWERTE["grau"])
+
+
+def eigene_farben(benutzer) -> dict[str, str]:
+    daten = getattr(benutzer, "listen_spalten_aus", None) or {}
+    gemerkt = daten.get(FARBEN_SCHLUESSEL) or {}
+    return {k: v for k, v in gemerkt.items() if isinstance(v, str) and ist_eigene_farbe(v)}
+
+
+def farbe_setzen(benutzer, kennung: str, farbe: str | None) -> bool:
+    """Merkt die Farbe ``farbe`` ("#rrggbb") für die Quelle ``kennung``; leer oder ``None``
+    nimmt die eigene Wahl zurück. Nur Quellen, die die Person sieht; False sonst."""
+    farbe = (farbe or "").strip().lower()
+    if kennung not in {q[0] for q in quellen(benutzer)}:
+        return False
+    if farbe and not ist_eigene_farbe(farbe):
+        return False
+    daten = dict(benutzer.listen_spalten_aus or {})
+    farben = eigene_farben(benutzer)
+    if farbe:
+        farben[kennung] = farbe
+    else:
+        farben.pop(kennung, None)
+    if farben:
+        daten[FARBEN_SCHLUESSEL] = farben
+    else:
+        daten.pop(FARBEN_SCHLUESSEL, None)
+    benutzer.listen_spalten_aus = daten
+    benutzer.save(update_fields=["listen_spalten_aus"])
+    return True
+
+
+# „Meine Einsätze“ in einem vorhandenen Kalender zeigen (ADR 0258): je Person am Konto unter
+# ``kalender:einsaetze_in`` (Kennung der Einsätze, z. B. "e:fahrdienst" → Kennung des Kalenders
+# "k<pk>"). Die Einsätze bleiben in bintafeln; sie stehen nur mit Name und Farbe des Kalenders
+# darin und werden mit ihm ein- und ausgeblendet. Ohne Wahl: eigene Zeile wie bisher.
+EINSAETZE_SCHLUESSEL = "kalender:einsaetze_in"
+
+
+def einsatz_quellen(benutzer) -> list[tuple[str, str]]:
+    """(Kennung, Titel des Moduls) der Einsätze, die die Person hat."""
+    from apps.core import module
+
+    return [(f"e:{m.kennung}", m.titel) for m in module.alle()
+            if m.meine_termine and module.aktiv(m.kennung)
+            and m.meine_termine(benutzer, None, None) is not None]  # fmt: skip
+
+
+def _kalender_kennungen(benutzer) -> set[str]:
+    return {f"k{pk}" for pk in sichtbare(benutzer).values_list("pk", flat=True)}
+
+
+def einsaetze_ziele(benutzer) -> dict[str, str]:
+    """Gewählter Kalender je Einsatz-Quelle – nur Kalender, die die Person noch sieht."""
+    daten = getattr(benutzer, "listen_spalten_aus", None) or {}
+    gemerkt = daten.get(EINSAETZE_SCHLUESSEL) or {}
+    if not gemerkt:
+        return {}
+    sichtbar = _kalender_kennungen(benutzer)
+    return {k: v for k, v in gemerkt.items() if isinstance(v, str) and v in sichtbar}
+
+
+def einsaetze_zuordnen(benutzer, quelle: str, ziel: str) -> bool:
+    """Legt die Einsätze ``quelle`` in den Kalender ``ziel`` ("k<pk>"); leer = eigene Zeile.
+    False, wenn die Person die Einsätze oder den Kalender nicht hat."""
+    if quelle not in dict(einsatz_quellen(benutzer)):
+        return False
+    if ziel and ziel not in _kalender_kennungen(benutzer):
+        return False
+    daten = dict(benutzer.listen_spalten_aus or {})
+    ziele = dict(daten.get(EINSAETZE_SCHLUESSEL) or {})
+    if ziel:
+        ziele[quelle] = ziel
+    else:
+        ziele.pop(quelle, None)
+    if ziele:
+        daten[EINSAETZE_SCHLUESSEL] = ziele
+    else:
+        daten.pop(EINSAETZE_SCHLUESSEL, None)
+    benutzer.listen_spalten_aus = daten
+    benutzer.save(update_fields=["listen_spalten_aus"])
+    return True
