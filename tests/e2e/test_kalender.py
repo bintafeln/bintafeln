@@ -1,0 +1,35 @@
+"""Kalender im Browser: Termin per Ziehen auf einen anderen Tag legen (ADR 0250)."""
+
+import datetime as dt
+
+from django.urls import reverse
+from django.utils import timezone
+from playwright.sync_api import expect
+
+from apps.core.models import TafelEinstellungen
+from apps.kalender.models import Kalender, Termin
+
+
+def test_termin_auf_anderen_tag_ziehen(angemeldet, admin):
+    t = TafelEinstellungen.laden()
+    t.module = [*t.module, "kalender"]
+    t.save()
+    k = Kalender.objects.create(name="Allgemein")
+    beginn = timezone.make_aware(dt.datetime(2026, 12, 9, 15))
+    termin = Termin.objects.create(kalender=k, uid="z@e2e", titel="Kassenprüfung", beginn=beginn,
+                                   ende=beginn + dt.timedelta(hours=2))  # fmt: skip
+    seite = angemeldet(admin)
+    seite.goto(reverse("kalender:start") + "?ansicht=monat&datum=2026-12-01")
+    eintrag = seite.locator(".kal-monat [data-verschieben]", has_text="Kassenprüfung")
+    ziel = seite.locator('.kal-monat .kal-tag[data-tag="2026-12-17"]')
+    with seite.expect_response(lambda r: "verschieben" in r.url) as antwort:
+        eintrag.drag_to(ziel)
+    assert antwort.value.status == 204
+    expect(ziel.get_by_text("Kassenprüfung")).to_be_visible()
+    expect(seite.get_by_text("auf 17.12.2026 verschoben")).to_be_visible()
+    termin.refresh_from_db()
+    assert timezone.localtime(termin.beginn) == timezone.make_aware(dt.datetime(2026, 12, 17, 15))
+
+    seite.goto(reverse("kalender:start") + "?ansicht=tag&datum=2026-12-17")
+    expect(seite.get_by_text("Donnerstag, 17.12.2026")).to_be_visible()
+    expect(seite.locator(".kal-tagesansicht").get_by_text("Kassenprüfung")).to_be_visible()

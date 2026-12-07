@@ -104,6 +104,8 @@ class Eintrag:
     link: str = ""
     uid: str = ""
     serie: bool = False
+    # Adresse zum Verschieben auf einen anderen Tag (Ziehen im Kalender); leer = nicht verschiebbar
+    verschieben: str = ""
 
     @property
     def tage(self) -> list[dt.date]:
@@ -155,9 +157,13 @@ def _aus_kalendern(benutzer, von, bis, aus: set[str]) -> list[Eintrag]:
     for t in termine:
         if t.abweichung_von:
             ersetzt.setdefault((t.kalender_id, t.uid), set()).add(ortszeit(t.abweichung_von))
+    # verschieben lassen sich nur einzelne Termine (keine Serie) in Kalendern, in die man einträgt
+    beschreibbar = {k.pk for k in kalender if darf_eintragen(benutzer, k)}
     ergebnis = []
     for t in termine:
         dauer = t.ende - t.beginn
+        verschiebbar = (t.kalender_id in beschreibbar and not t.wiederholung
+                        and not t.abweichung_von and aenderbar(t))  # fmt: skip
         frei = ersetzt.get((t.kalender_id, t.uid), set()) if not t.abweichung_von else set()
         for beginn in _vorkommen(t, von, bis, frei):
             ergebnis.append(Eintrag(
@@ -166,6 +172,8 @@ def _aus_kalendern(benutzer, von, bis, aus: set[str]) -> list[Eintrag]:
                 beschreibung=t.beschreibung, link=reverse("kalender:termin", args=[t.pk]),
                 uid=f"{t.uid}-{beginn:%Y%m%dT%H%M}" if t.wiederholung else t.uid,
                 serie=bool(t.wiederholung or t.abweichung_von),
+                verschieben=reverse("kalender:termin_verschieben", args=[t.pk])
+                if verschiebbar else "",
             ))  # fmt: skip
     return ergebnis
 

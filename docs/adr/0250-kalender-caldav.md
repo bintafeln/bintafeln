@@ -71,3 +71,13 @@ bintafeln bittet um ungepackte Antworten (`Accept-Encoding: identity`). Schickt 
 trotzdem gepackt (gzip/deflate), packt bintafeln aus, höchstens bis zur Größengrenze; der
 Zeichensatz kommt aus `Content-Type`, eine Byte-Order-Mark am Anfang wird übergangen. Eine leere
 Antwort hat eine eigene Meldung, damit sie sich von einer unlesbaren unterscheiden lässt.
+
+## Nachtrag: Termine ziehen, Ansicht „Tag“
+
+Termine lassen sich in Monat und Woche per Ziehen auf einen anderen Tag legen, ohne die Seite des Termins zu öffnen
+(`views.termin_verschieben`, `static/js/kalender_ziehen.js`). Verschoben wird um ganze Tage in Ortszeit, damit die
+Uhrzeit auch über die Zeitumstellung gleich bleibt; Dauer bleibt. Gespeichert wird wie beim Ändern über
+`abgleich.speichern()`, ein CalDAV-Kalender bekommt die Änderung also sofort, ein Konflikt wird gemeldet und nichts
+verschoben. Ziehbar ist nur ein einzelner Termin in einem Kalender, in dem die Person eintragen darf
+(`Eintrag.verschieben`); Serien und ihre Ausnahmen bleiben beim Formular „Ändern“, weil unklar wäre, ob der eine
+Termin oder die ganze Serie gemeint ist. Neu ist außerdem die Ansicht „Tag“ mit Ort und Beschreibung jedes Termins.
