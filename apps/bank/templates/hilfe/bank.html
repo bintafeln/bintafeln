@@ -116,7 +116,8 @@
   Kontostand</strong>, dazu die Karte „Alle Konten“ mit der Summe. Ein Klick auf eine Karte zeigt nur die Buchungen
   dieses Kontos; „Alle Konten“ zeigt wieder alles. Dasselbe geht über die Felder „Bank“ und „Konto“ im Filter.</p>
 <ul>
-  <li><strong>Woher der Kontostand kommt:</strong> Die Bank meldet ihn bei jedem Abruf mit („laut Bank am …“). Liefert
+  <li><strong>Woher der Kontostand kommt:</strong> Die Bank meldet ihn bei jedem Abruf mit („laut Bank am …“, mit
+    Uhrzeit, wenn er am selben Tag abgerufen wurde; sonst steht darunter klein „zuletzt abgerufen am …“). Liefert
     eine Bank keinen, tragen Sie über „Kontostand von Hand eintragen“ einen Stand laut Kontoauszug mit seinem Tag ein;
     bintafeln rechnet die Buchungen danach dazu („gerechnet ab …“).</li>
   <li><strong>Der Verlauf</strong> direkt unter den Karten lässt sich mit einem Klick auf seine Überschrift
@@ -348,6 +349,11 @@
   Banking-App. Was schon da ist, wird nicht doppelt angelegt. Der automatische Abruf in der Nacht bleibt beim Anschluss
   an den letzten Abruf. Beachten Sie die Aufbewahrungszeit unter Finanzen → Einstellungen → Kontoumsätze: Ältere Umsätze,
   die keine Spende geworden sind, löscht bintafeln nach dieser Zeit wieder.</p>
+<p><strong>Direkt von den Kontoumsätzen:</strong> Ist die PIN gespeichert, startet ein Klick auf „Abrufen: …“ oben auf
+  Finanzen → Konten → Kontoumsätze den Abruf sofort, ohne die Seite zu wechseln. Solange er läuft, wabert links neben dem Knopf ein
+  kleiner Balken; danach lädt die Seite neu. Grün heißt: Der letzte Abruf hat geklappt; rot: Er hat nicht geklappt. Nur
+  wenn etwas nicht klappt oder die Bank eine Freigabe in der Banking-App verlangt, geht es zur Seite des Bankzugangs mit
+  der Meldung. Ohne gespeicherte PIN führt der Knopf dorthin, damit Sie die PIN eingeben.</p>
 <p><strong>Während des Abrufs</strong> zeigt die Seite Ihres Bankzugangs einen laufenden Balken, den aktuellen Schritt
   und wie lange der Abruf schon läuft, dazu in einem kleinen dunklen Fenster alle bisherigen Schritte mit Uhrzeit; die
   Anzeige erneuert sich von selbst. Wartet die Bank auf Ihre Freigabe in der

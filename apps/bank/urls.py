@@ -45,4 +45,6 @@ urlpatterns = [
     path("zugang/neu/", views.zugang_neu, name="zugang_neu"),
     path("zugang/<int:pk>/", views.zugang, name="zugang"),
     path("zugang/<int:pk>/stand/", views.zugang_stand, name="zugang_stand"),
+    path("zugang/<int:pk>/abrufen/", views.schnell_abrufen, name="schnell_abrufen"),
+    path("zugang/<int:pk>/abrufen/stand/", views.schnell_stand, name="schnell_stand"),
 ]

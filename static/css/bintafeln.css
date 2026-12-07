@@ -3197,6 +3197,14 @@ a.heiz-name:hover { color: var(--akzent); }
 .seitenkopf-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; }
 .seitenkopf-zeile h1 { flex: 1 1 auto; margin: 0; }
 .seitenkopf-knoepfe { margin: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+/* Abrufen direkt von den Kontoumsätzen (ADR 0259): kleiner Balken links neben dem Knopf;
+   grün = letzter Abruf hat geklappt, rot = nicht */
+.bank-schnell { display: inline-flex; align-items: center; gap: .4rem; margin: 0; }
+.bank-balken--klein { width: 3rem; height: .35rem; display: inline-block; }
+.knopf.bank-abruf-ok { border-color: #2f8f4e; color: #1f6b38; background: #e9f5ed; }
+.knopf.bank-abruf-fehler { border-color: #b3261e; color: #8c1d18; background: #fdeaea; }
+:root[data-nacht] .knopf.bank-abruf-ok { border-color: #55b877; color: #8fd6a6; background: #16281d; }
+:root[data-nacht] .knopf.bank-abruf-fehler { border-color: #ef6b62; color: #f4a39d; background: #3a1414; }
 /* Bereich zum Auf- und Zuklappen; der Stand wird je Gerät gemerkt (klappe.js) */
 .klappe { border: 1px solid var(--rand); border-radius: var(--radius); margin: 0 0 .7rem; background: var(--flaeche); }
 .klappe > summary { cursor: pointer; padding: .4rem .7rem; }

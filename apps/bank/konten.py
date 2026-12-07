@@ -26,6 +26,7 @@ class Stand:
     betrag: Decimal | None  # None: kein Bezugspunkt bekannt
     vom: dt.date | None
     quelle: str  # "bank", "hand" oder ""
+    abgerufen: dt.datetime | None = None  # Ende des letzten erfolgreichen Abrufs (ADR 0259)
 
     @property
     def bank(self) -> str:
@@ -54,11 +55,26 @@ class Stand:
             herkunft = f"gerechnet ab {self.vom:%d.%m.%Y}" if self.vom else ""
         elif self.quelle == "bank":
             herkunft = f"laut Bank am {self.vom:%d.%m.%Y}"
+            if self._zeit_oben:
+                herkunft += f", {timezone.localtime(self.abgerufen):%H:%M} Uhr"
         elif self.quelle == "hand":
             herkunft = f"gerechnet ab {self.vom:%d.%m.%Y}"
         else:
             herkunft = "Kontostand unbekannt"
         return " · ".join(t for t in (self.bank_anders, herkunft) if t)
+
+    @property
+    def _zeit_oben(self) -> bool:
+        """Die Uhrzeit des Abrufs passt zum Datum des Kontostands und steht deshalb dort."""
+        return bool(self.abgerufen and self.vom
+                    and timezone.localtime(self.abgerufen).date() == self.vom)  # fmt: skip
+
+    @property
+    def abruf_zeile(self) -> str:
+        """Kleine Zusatzzeile: wann zuletzt abgerufen – wenn die Zeit nicht schon oben steht."""
+        if not self.abgerufen or (self.quelle == "bank" and self._zeit_oben):
+            return ""
+        return f"zuletzt abgerufen am {timezone.localtime(self.abgerufen):%d.%m.%Y, %H:%M} Uhr"
 
 
 def _bezug(konto: Bankkonto) -> tuple[Decimal | None, dt.date | None, str]:
@@ -97,10 +113,19 @@ def uebersicht(heute: dt.date | None = None) -> list[Stand]:
     heute = heute or timezone.localdate()
     konten = Bankkonto.objects.select_related("zugang").order_by("zugang__name", "bezeichnung",
                                                                  "iban", "pk")  # fmt: skip
+    from apps.bank.models import Abruf
+
+    abgerufen = {}  # je Zugang das Ende des letzten erfolgreichen Abrufs
+    erfolgreich = Abruf.objects.filter(stand=Abruf.Stand.EINGELESEN, zugang__isnull=False)
+    for zugang, ende in erfolgreich.order_by("zugang", "-beendet_am").values_list(
+        "zugang", "beendet_am"
+    ):
+        abgerufen.setdefault(zugang, ende)
     liste = []
     for konto in konten:
         _, vom, quelle = _bezug(konto)
-        liste.append(Stand(konto, stand_am(konto, heute), vom, quelle))
+        liste.append(Stand(konto, stand_am(konto, heute), vom, quelle,
+                           abgerufen.get(konto.zugang_id)))  # fmt: skip
     return liste
 
 
