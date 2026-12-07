@@ -14,6 +14,7 @@ In Tests ``_anfrage`` ersetzen.
 import base64
 import datetime as dt
 import ipaddress
+import re
 import socket
 import urllib.error
 import urllib.request
@@ -148,15 +149,31 @@ def _pruefe_status(antwort: Antwort, *gut: int) -> None:
     raise CalDavFehler(f"Der Server meldet einen Fehler ({antwort.status}).")
 
 
+# Zeichen, die XML 1.0 nicht erlaubt (Steuerzeichen), auch als Zeichenreferenz – manche Server
+# liefern sie in Beschreibungen mit
+_UNGUELTIG = re.compile(
+    r"[\x00-\x08\x0b\x0c\x0e-\x1f]|&#(?:0*(?:[0-8]|1[124-9]|2\d|3[01])|x0*(?:[0-8bcef]|1[\da-f]));",
+    re.IGNORECASE,
+)
+# Vorspann vor dem ersten Element: XML-Deklaration, Kommentare, Verarbeitungsanweisungen, DOCTYPE
+_VORSPANN = re.compile(r"\s*(?:<\?.*?\?>|<!--.*?-->|<!(?!\[CDATA\[)[^>]*>\s*)*", re.DOTALL)
+
+
 def _xml(text: str) -> ET.Element:
     """Antwort des Servers lesen. CalDAV braucht keine DTD; Antworten mit DOCTYPE oder ENTITY
-    (z. B. „Billion Laughs“) werden deshalb gar nicht erst gelesen."""
-    if "<!DOCTYPE" in text or "<!ENTITY" in text:
+    (z. B. „Billion Laughs“) werden deshalb gar nicht erst gelesen. Geprüft wird nur der Vorspann
+    vor dem ersten Element – nur dort kann eine DTD stehen; „<!DOCTYPE html>“ in einer
+    Terminbeschreibung (Einladungen aus Outlook) ist harmloser Text."""
+    vorspann = _VORSPANN.match(text).group(0)
+    if "<!DOCTYPE" in vorspann.upper() or "<!ENTITY" in vorspann.upper():
         raise CalDavFehler("Die Antwort des Servers ist kein CalDAV.")
+    text = _UNGUELTIG.sub("", text)
     try:
         return ET.fromstring(text)  # noqa: S314 – ohne DTD/Entities, siehe oben
     except ET.ParseError as fehler:
-        raise CalDavFehler("Die Antwort des Servers ist kein CalDAV.") from fehler
+        zeile, spalte = fehler.position
+        raise CalDavFehler(f"Die Antwort des Servers ist kein CalDAV (nicht lesbar in Zeile "
+                           f"{zeile}, Spalte {spalte}).") from fehler  # fmt: skip
 
 
 PROPFIND = """<?xml version="1.0" encoding="utf-8"?>
