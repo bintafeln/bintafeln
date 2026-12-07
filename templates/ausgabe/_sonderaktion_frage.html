@@ -1,0 +1,26 @@
+{% comment %}Rückfrage vor „Abholung eintragen“, wenn eine laufende Sonderaktion nicht abgehakt ist
+(einmal je Kunde und Tag, apps/ausgabe/sonderaktionen.py). Steht im Formular der Abholung: Jeder
+Knopf schickt die Abholung mit dem eingetragenen Betrag ab. Ohne Entscheidung geht das Fenster zu,
+und ein roter Pfeil zeigt auf die Sonderaktion (static/js/einlass_sonderaktion.js).{% endcomment %}
+<dialog id="sonderaktion-frage" class="sonderaktion-frage" aria-labelledby="sonderaktion-frage-titel">
+  <h2 id="sonderaktion-frage-titel">⚠ Sonderaktion nicht abgehakt!</h2>
+  {% for s in sonderaktion_frage %}
+  <div class="sonderaktion-frage-aktion">
+    <p>Läuft gerade: <strong>{{ s.aktion }}</strong>{% if s.aktion.beschreibung %} – {{ s.aktion.beschreibung }}{% endif %}.
+      Der Kunde könnte {{ s.menge }}× bekommen, es ist aber noch nichts eingetragen.</p>
+    <p class="sonderaktion-frage-ja">
+      {% for o in s.auswahl %}
+      <button type="submit" name="sonderaktion" value="{{ s.aktion.pk }}:{{ o.pk }}" class="knopf">Doch, bekommen: {{ s.menge }}× {{ o.bezeichnung }} – eintragen</button>
+      {% empty %}
+      <button type="submit" name="sonderaktion" value="{{ s.aktion.pk }}:" class="knopf">Doch, bekommen: {{ s.menge }}× – eintragen</button>
+      {% endfor %}
+    </p>
+  </div>
+  {% endfor %}
+  <label class="sonderaktion-frage-nein"><input type="checkbox" name="ohne_sonderaktion" value="1" data-sonderaktion-nein>
+    <span>Ich bestätige: Der Kunde hat {% for s in sonderaktion_frage %}„{{ s.aktion }}“{% if not forloop.last %}, {% endif %}{% endfor %} heute absichtlich <strong>nicht</strong> bekommen.</span></label>
+  <p class="aktionsleiste">
+    <button type="submit" class="knopf knopf-zweitrangig" data-sonderaktion-weiter disabled>Abholung ohne Sonderaktion eintragen</button>
+    <button type="button" class="knopf knopf-abbrechen" data-sonderaktion-zurueck>Zurück zum Kunden</button>
+  </p>
+</dialog>

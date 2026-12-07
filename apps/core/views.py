@@ -126,6 +126,7 @@ def start(request):
             geburtstage.brief(request.user, timezone.localdate()),
             timezone.localdate(),
         )
+    kontext["schnellzugriff"] = module.schnellzugriff(request)
     kontext["modul_startseite"] = module.startseite(request)
     return render(request, "core/start.html", kontext)
 

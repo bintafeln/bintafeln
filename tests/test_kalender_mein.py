@@ -170,6 +170,9 @@ def test_menue_mein_kalender(client, anmelden, benutzer_mit_rolle):
     anmelden(client, benutzer_mit_rolle("bernd", rollen.BEISITZER))
     seite = client.get(reverse("core:start")).content.decode()
     assert "Mein Kalender" in seite and reverse("kalender:termin_neu") in seite
+    assert 'id="start-kalender"' in seite  # Knopf im Schnellzugriff, auch ohne „Kalender sehen“
+    stelle = anmelden(Client(), benutzer_mit_rolle("tablet", rollen.AUSGABESTELLE))
+    assert 'id="start-kalender"' not in stelle.get(reverse("core:start")).content.decode()
 
 
 def test_erinnerung_eule_push_und_mail(benutzer_mit_rolle, gesendet, client, anmelden):

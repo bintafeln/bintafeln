@@ -29,6 +29,10 @@
     <p><a class="knopf" href="{% url 'ausgabe:empfang' %}">Zum Einlass</a></p>
   {% endif %}
 </section>
+{% if schnellzugriff %}<section class="karte" id="schnellzugriff">
+  <h2>Schnellzugriff</h2>
+  <p class="knopf-reihe">{% for k in schnellzugriff %}<a class="knopf" href="{{ k.adresse }}"{% if k.kennung %} id="{{ k.kennung }}"{% endif %}>{{ k.text }}</a> {% endfor %}</p>
+</section>{% endif %}
 {% for teil in modul_startseite %}{{ teil }}{% endfor %}
 {% if "einlass.nutzen" in rechte %}{# bewusst unter den Links, weit weg von „Zum Einlass“ (kein Versehen am Tablet) #}
 <section class="karte start-verwaltung">

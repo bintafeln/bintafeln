@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apps.gebaeude import views, views_energie, views_temperatur
+from apps.gebaeude import views, views_energie, views_temperatur, views_vorheizen
 
 app_name = "gebaeude"
 
@@ -9,6 +9,9 @@ urlpatterns = [
     path("fenster/", views.fenster, name="fenster"),
     path("heizung/", views.heizung, name="heizung"),
     path("heizung/<int:pk>/verlauf/", views_temperatur.verlauf, name="heizung_verlauf"),
+    path("vorheizen/", views_vorheizen.liste, name="vorheizen"),
+    path("vorheizen/<int:pk>/", views_vorheizen.bearbeiten, name="vorheizen_bearbeiten"),
+    path("vorheizen/<int:pk>/loeschen/", views_vorheizen.loeschen, name="vorheizen_loeschen"),
     path("schalter/", views.schalter, name="schalter"),
     path("schranke/", views.schranke, name="schranke"),
     path("energie/", views_energie.energie_seite, name="energie"),

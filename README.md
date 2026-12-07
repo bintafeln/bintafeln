@@ -11,6 +11,8 @@ Freie Verwaltungssoftware für Tafeln – lizenziert unter der
 **Gleich ausprobieren:** Die Demoversion läuft unter **<https://demo.bintafeln.de>** – ohne
 Installation, mit erfundenen Daten. Die Zugänge stehen dort auf der Anmeldeseite; die Daten
 werden jede Nacht zurückgesetzt.
+Oder selbst installieren auf einem alten Rechner im Heimnetz – ohne Server beim Hoster:
+[so geht’s](#ausprobieren-auf-einem-alten-rechner-im-heimnetz).
 
 ## In einer Zeile installieren
 
@@ -25,10 +27,48 @@ Zeitzone und nennt am Ende die Adresse für den Browser. Dort legen Sie den Name
 das erste Admin-Konto an – fertig. Einzelheiten und der Weg Schritt für Schritt von Hand stehen
 unter [Installation](#installation-auf-debian-13-trixie-mit-docker).
 
+## Ausprobieren auf einem alten Rechner im Heimnetz
+
+Für einen Test braucht es **keinen gemieteten Server, keine Proxmox-Umgebung und keine Domain**.
+Ein ausgedienter PC, Laptop oder Mini-PC im eigenen Netz genügt:
+
+1. **Rechner:** 64-Bit-Prozessor, möglichst 4 GB Arbeitsspeicher (mindestens 2 GB) und 20 GB
+   freier Platz; per Netzwerkkabel oder WLAN mit dem Router verbunden. Alles, was darauf ist,
+   wird bei der Installation gelöscht. (Ein Raspberry Pi ist nicht erprobt.)
+2. **Debian 13 installieren:** Das Installationsabbild „netinst“ von
+   <https://www.debian.org/download> auf einen USB-Stick schreiben (z. B. mit
+   [balenaEtcher](https://etcher.balena.io) oder Rufus), den Rechner davon starten und der
+   Installation folgen. Bei der Softwareauswahl genügen **„SSH-Server“** und
+   **„Standard-Systemwerkzeuge“** – eine Desktop-Oberfläche ist nicht nötig.
+3. **Anmelden** – direkt am Rechner oder von einem anderen Rechner mit `ssh benutzer@IP` – und
+   die Zeile von oben eingeben. Wer kein `sudo` eingerichtet hat (bei der Installation wurde ein
+   root-Passwort vergeben), wechselt vorher mit `su -` zu root und lässt das `sudo` weg:
+
+   ```bash
+   apt update && apt install -y curl
+   curl -fsSL https://raw.githubusercontent.com/bintafeln/bintafeln/main/installieren.sh | bash
+   ```
+
+4. Fragt das Skript nach der **Domain, einfach Enter drücken** (leer lassen). bintafeln läuft dann
+   ohne https im Heimnetz, und das Skript nennt am Ende die Adresse, z. B. `http://192.168.178.20`.
+5. Diese Adresse auf einem beliebigen Rechner, Tablet oder Handy im selben Netz im Browser
+   öffnen, den Namen der Tafel und das erste Admin-Konto anlegen – fertig.
+
+Die eigene IP-Adresse zeigt auch `hostname -I` auf dem Rechner oder die Geräteliste im Router.
+Am besten gibt man dem Rechner im Router eine feste IP-Adresse, damit sie gleich bleibt. Für die
+Kamera am Handy (Scanner, Fotos) braucht der Browser https – das lässt sich im Heimnetz
+zuschalten, siehe [Testen im Heimnetz mit https](#testen-im-heimnetz-mit-https-für-die-kamera-am-handy).
+
+Zum Test nur **erfundene Daten** verwenden. Für den echten Betrieb mit Kundendaten gehört
+bintafeln auf einen Server mit Domain und https, eine Sicherung und regelmäßige Updates – siehe
+[Installation](#installation-auf-debian-13-trixie-mit-docker).
+
 **Schnell zum Ziel**
 
 - [Demoversion ansehen](https://demo.bintafeln.de) – im Browser ausprobieren, nichts zu
   installieren
+- [Ausprobieren auf einem alten Rechner](#ausprobieren-auf-einem-alten-rechner-im-heimnetz) –
+  Debian 13 installieren, eine Zeile eingeben, im Heimnetz testen
 - [Installation](#installation-auf-debian-13-trixie-mit-docker) – eine Tafel auf einem eigenen
   Server einrichten
 - [Eigene Demoversion einrichten](docs/demo-einrichten.md) – neben einer bestehenden

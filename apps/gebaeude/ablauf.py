@@ -168,6 +168,9 @@ def melden(zeilen: list) -> list[dict]:
     from apps.gebaeude import temperatur
 
     temperatur.erfassen(jetzt)  # Heizungen: Temperaturen für den Verlauf festhalten
+    from apps.gebaeude import vorheizen
+
+    vorheizen.pruefen(jetzt)  # Raum vorheizen: fällige Aufträge anlegen (ADR 0252)
     with transaction.atomic():
         offen = list(Auftrag.objects.select_for_update().filter(
             Q(geraet__schaltbar=True) | Q(tuer=True, geraet_id__in=tuer_geraete()),

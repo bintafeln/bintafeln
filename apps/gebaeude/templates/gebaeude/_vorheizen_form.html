@@ -1,0 +1,31 @@
+{# Felder eines Plans „Raum vorheizen“ (ADR 0252); erwartet form #}
+{% for fehler in form.non_field_errors %}<p class="fehler">{{ fehler }}</p>{% endfor %}
+<div class="formular-raster">
+  {% include "includes/feld.html" with feld=form.titel %}
+  {% include "includes/feld.html" with feld=form.ankunft %}
+</div>
+{% include "includes/feld.html" with feld=form.wiederholung %}
+<div data-zeigen-bei="{{ form.wiederholung.html_name }}=einmal">
+  {% include "includes/feld.html" with feld=form.datum %}
+</div>
+<div data-zeigen-bei="{{ form.wiederholung.html_name }}=woechentlich">
+  {% include "includes/feld.html" with feld=form.tage %}
+</div>
+<div class="vorheizen-wahl">
+  <div>
+    {% if form.heizkoerper.field.queryset %}
+    {% include "includes/feld.html" with feld=form.heizkoerper %}
+    {% include "includes/feld.html" with feld=form.grad %}
+    {% else %}
+    <p class="hinweis">Keine Heizkörper zum Schalten freigegeben.</p>
+    {% endif %}
+  </div>
+  <div>
+    {% if form.schalter.field.queryset %}
+    {% include "includes/feld.html" with feld=form.schalter %}
+    {% else %}
+    <p class="hinweis">Keine Komfortschaltung auf der Seite „Heizung“ zum Schalten freigegeben.</p>
+    {% endif %}
+  </div>
+</div>
+{% if form.aktiv %}{% include "includes/feld.html" with feld=form.aktiv %}{% endif %}

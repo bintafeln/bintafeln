@@ -103,6 +103,35 @@
 <p>Jede Änderung wird sofort gespeichert. Eine Batterie, die Home Assistant neu meldet, steht unter „Weitere“, bis
   Sie sie einer Gruppe zuordnen.</p>
 {% hilfe_bild "gebaeude-anordnen" "① Überschrift, ② Gruppe mit Breite, ③ Kachel in eine andere Gruppe verschieben." %}{% endif %}
+{% if "gebaeude.vorheizen" in rechte %}<h3>Raum vorheizen</h3>
+<p>Unter <strong>Gebäude → Raum vorheizen</strong> – oder mit dem Knopf „🔥 Raum vorheizen“ im Schnellzugriff der
+  Startseite – tragen Sie ein, wann Sie da sind und was dann warm sein soll.
+  bintafeln schaltet rechtzeitig ein – je kälter es draußen ist, desto früher. Der Menüpunkt erscheint, sobald ein
+  Heizkörper oder eine Komfortschaltung zum Schalten freigegeben ist.</p>
+<ul>
+  <li><strong>Warm um:</strong> die Uhrzeit, zu der Sie da sind; dazu ein Anlass, wenn Sie mögen.</li>
+  <li><strong>Wann:</strong> „Einmal an einem Tag“ mit Datum oder „Jede Woche“ mit den Wochentagen
+    (z. B. jeden Dienstag und Donnerstag).</li>
+  <li><strong>Heizkörper</strong> (nach Raum) anhaken und wählen, auf welche Temperatur sie sollen – eine Ihrer
+    Vorgaben wie „Normal“ oder eine Temperatur in halben Graden.</li>
+  <li><strong>Komfortschaltung einschalten:</strong> Schalter und Tasten der Seite „Heizung“ anhaken. Beides lässt
+    sich kombinieren.</li>
+</ul>
+<p><strong>Wann es losgeht:</strong> Vorgabe ist unter 5 °C Außentemperatur 60 Minuten vor der Ankunft, ab 5 °C 45
+  Minuten und ab 10 °C 30 Minuten. Maßgeblich ist die Außentemperatur kurz vor dem Start, nicht die vom Vorabend.
+  Oben auf der Seite steht, wie kalt es gerade ist und welcher Vorlauf gilt; in der Liste steht der voraussichtliche
+  Start. Ausgeschaltet wird nicht – das übernimmt die Automatik in Home Assistant.</p>
+<p>In der Liste steht bei jedem Eintrag „geplant“, „heizt vor“ oder „erledigt“, dazu wann zuletzt eingeschaltet wurde
+  und bei welcher Außentemperatur. Ein Klick auf den Anlass öffnet den Eintrag; Änderungen gelten sofort. Ein einmaliger
+  Eintrag, der erledigt ist, wird mit einem neuen Datum wieder aktiv. Mit „Aktiv“ lässt sich ein wöchentlicher Eintrag
+  aussetzen, etwa in den Ferien. „Löschen“ legt den Eintrag in den Papierkorb.</p>
+{% hilfe_bild "gebaeude-vorheizen" "① Außentemperatur und Vorlauf jetzt, ② geplante Einträge mit nächstem Start, ③ neu planen: Uhrzeit, einmal oder jede Woche, Heizkörper und Komfortschaltung." %}
+{% if "gebaeude.einrichten" in rechte %}<p>Den <strong>Außenfühler</strong> und die Minuten je Temperaturstufe legt der
+  Admin unter <strong>Gebäude → Einstellungen → Home Assistant und Geräte</strong> im Abschnitt „Raum vorheizen“ fest.
+  Zur Wahl stehen Sensoren mit der Einheit °C aus der Liste <code>geraete</code> in Home Assistant. Ohne Außenfühler
+  oder wenn er sich seit zwei Stunden nicht gemeldet hat, gilt der längste Vorlauf.</p>{% endif %}
+<p>Geschaltet wird über die Verbindung zu Home Assistant: Meldet es sich nicht, kann auch nicht vorgeheizt werden.
+  Jedes Einschalten steht mit dem Namen der Person, die den Eintrag angelegt hat, im Änderungsprotokoll.</p>{% endif %}
 <h3>Energie</h3>
 <p>Ist ein Stromzähler aus Home Assistant zugeordnet, gibt es die Seite <strong>Gebäude → Energie</strong>. Ganz oben
   steht groß die <strong>Leistung jetzt</strong> – so viel Strom fließt in diesem Moment –, daneben der Verbrauch

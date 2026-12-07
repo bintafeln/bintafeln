@@ -34,6 +34,18 @@ def _termin_da(schluessel: str) -> bool:
     return pk.isdigit() and Termin.objects.filter(pk=pk).exists()
 
 
+def schnellzugriff(request):
+    """Knopf „Mein Kalender“ im Schnellzugriff der Startseite – für alle, die einen Kalender
+    sehen, auch nur „Mein Kalender“."""
+    from django.urls import reverse
+
+    from apps.core.module import Knopf
+
+    if not _hat_kalender(request.user):
+        return []
+    return [Knopf("📅 Mein Kalender", reverse("kalender:start"), "start-kalender")]
+
+
 def regelmaessig():
     from apps.kalender import abgleich, erinnerungen
 
@@ -143,6 +155,7 @@ MODUL = Modul(
         wann="vor einem Termin mit Erinnerung in einem Kalender mit „Erinnerungen auch per Mail“",
         an="alle, für die der Kalender freigegeben ist",
     ),),
+    schnellzugriff=schnellzugriff,
     mein_konto=mein_konto,
     auskunft_mitarbeiter=auskunft_mitarbeiter,
     anleitung=anleitung,
