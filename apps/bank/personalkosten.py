@@ -115,7 +115,8 @@ def vorschlag(umsatz: Umsatz) -> tuple[list[tuple[object, Decimal]], str]:
 
 def uebersicht(jahr: int, person=None) -> dict:
     """Personalkosten eines Jahres je Person und Monat (Kosten positiv, Rückzahlungen mindern),
-    dazu je Person die Summen je Kategorie."""
+    dazu je Person die Summen je Kategorie. Für eine einzelne Person (``person``) auch die
+    einzelnen Zahlungen (``posten``, nach Datum)."""
     posten = (Personalposten.objects.filter(umsatz__datum__year=jahr)
               .select_related("person", "umsatz__kategorie"))  # fmt: skip
     if person is not None:
@@ -132,11 +133,26 @@ def uebersicht(jahr: int, person=None) -> dict:
         z["kategorien"][p.umsatz.kategorie.name if p.umsatz.kategorie else "–"] += kosten
         z["summe"] += kosten
         monate_gesamt[monat] += kosten
+    einzeln = []
+    if person is not None:
+        for p in sorted(posten, key=lambda p: (p.umsatz.datum, p.umsatz_id, p.pk)):
+            einzeln.append({
+                "datum": p.umsatz.datum, "umsatz": p.umsatz,
+                "kategorie": p.umsatz.kategorie.name if p.umsatz.kategorie else "–",
+                "kosten": -p.betrag,
+                # nur ein Teil des Umsatzes (z. B. Krankenkasse für mehrere): Gesamtbetrag dazu
+                "gesamt": -p.umsatz.betrag if p.betrag != p.umsatz.betrag else None,
+            })  # fmt: skip
     liste = sorted(zeilen.values(), key=lambda z: (z["person"].last_name.lower(),
                                                    z["person"].first_name.lower()))  # fmt: skip
     for z in liste:
         z["kategorien"] = sorted(z["kategorien"].items())
-    return {"zeilen": liste, "monate": monate_gesamt, "summe": sum(monate_gesamt, NULL)}
+    return {
+        "zeilen": liste,
+        "monate": monate_gesamt,
+        "summe": sum(monate_gesamt, NULL),
+        "posten": einzeln,
+    }
 
 
 def jahre() -> list[int]:
