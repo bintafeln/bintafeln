@@ -34,6 +34,9 @@ def test_abruf_laeuft_auf_der_seite_und_laedt_neu(kasse, bank):
     antwort = kasse.post(reverse("bank:schnell_abrufen", args=[zugang.pk]), **HX)
     html = antwort.content.decode()
     assert "bank-balken--klein" in html and reverse("bank:schnell_stand", args=[zugang.pk]) in html
+    # nur ein Element ohne hx-post fragt nach – sonst schickte htmx bei jeder Nachfrage auch
+    # „Abrufen“ und startete immer wieder einen neuen Abruf
+    assert "hx-post" not in html and 'hx-trigger="every 2s"' in html
     assert bank.auftraege[-1][0] == "abrufen" and bank.auftraege[-1][1]["pin"] == tb.PIN
 
     antwort = kasse.get(reverse("bank:schnell_stand", args=[zugang.pk]), **HX)
