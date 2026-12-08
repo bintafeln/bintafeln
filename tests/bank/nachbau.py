@@ -109,6 +109,14 @@ def main() -> int:
             "Decoupled Mode: Waiting for Approval", "Your approval is required."
         ):
             return 5
+        if (ordner / "endlos").exists():
+            # wie eine Bank, die immer weiter „wartet“: Ausgabe ohne Ende, nie fertig
+            import time
+
+            for _ in range(3000):
+                print("Waiting for response to job 1234567890 ...", flush=True)
+                time.sleep(0.1)
+            return 0
         if (ordner / "rueckfrage").exists():
             frage("Something else", "An unknown question.")
             return 6

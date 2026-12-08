@@ -35,7 +35,7 @@ def dienst(tmp_path, monkeypatch):
         (("tool", "aqhbci-tool4"), ("cli", "aqbanking-cli"))
     })  # fmt: skip
     monkeypatch.setattr(modul, "DATEN", tmp_path / "daten")
-    monkeypatch.setattr(modul, "ZEITEN", {"freigabe": 3, "stille": 10})
+    monkeypatch.setattr(modul, "ZEITEN", {"freigabe": 3, "stille": 10, "gesamt": 60})
     modul.Anfrage.schluessel = SCHLUESSEL
     server = ThreadingHTTPServer(("127.0.0.1", 0), modul.Anfrage)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -208,6 +208,35 @@ def test_andere_rueckfrage_bricht_ab(dienst):
     (dienst.DATEN / KENNUNG / "rueckfrage").touch()
     _post(dienst, "/abrufen", kennung=KENNUNG, konten=["2"], ab="20261101", pin=PIN)
     assert "Unerwartete Rückfrage" in _warten(dienst, "fehler")["fehler"]
+
+
+def test_endlose_ausgabe_endet_nach_der_gesamtzeit(dienst):
+    """Gibt das Banking-Programm immer weiter etwas aus, ohne fertig zu werden, endet der Abruf
+    nach ``ZEITEN["gesamt"]`` mit einer Meldung – das Warten auf die Freigabe zählt nicht mit."""
+    _eingerichtet(dienst)
+    _post(dienst, "/freigegeben", kennung=KENNUNG)
+    _warten(dienst, "fertig")
+    dienst.ZEITEN["gesamt"] = 2
+    (dienst.DATEN / KENNUNG / "freigabe").touch()
+    (dienst.DATEN / KENNUNG / "endlos").touch()
+    _post(dienst, "/abrufen", kennung=KENNUNG, konten=["2"], ab="20261101", pin=PIN)
+    _warten(dienst, "warte_auf_freigabe")
+    time.sleep(2.5)  # länger als die Gesamtzeit, zählt aber nicht
+    _post(dienst, "/freigegeben", kennung=KENNUNG)
+    time.sleep(0.5)
+    assert _post(dienst, "/stand", kennung=KENNUNG)[1]["stand"] == "laeuft"
+    stand = _warten(dienst, "fehler")
+    assert "nicht fertig geworden" in stand["fehler"]
+    assert "Waiting for response" in stand["fehler"] and "1234567890" not in stand["fehler"]
+
+
+def test_lastschriften_enden_nie_wegen_der_gesamtzeit(dienst):
+    auftrag = dienst.Auftrag(KENNUNG)
+    auftrag.beginn -= dienst.ZEITEN["gesamt"] + 1
+    auftrag.art = "abrufen"
+    assert auftrag.zu_lange()
+    auftrag.art = "lastschriften"
+    assert not auftrag.zu_lange()
 
 
 def test_nur_ein_auftrag_je_zugang_und_zugaenge_getrennt(dienst):
