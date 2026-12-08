@@ -1,5 +1,10 @@
 # ADR 0261: Modul „Anrufbeantworter“ – Nachrichten der Fritzbox über Home Assistant
 
+**Aufgehoben (Dezember 2026):** Das Modul ist wieder entfernt. Code, Handbuch und Anleitung sind
+gelöscht. Die Tabellen `anrufbeantworter_*` und der Ordner `anrufbeantworter` der privaten Dateien
+bleiben in bestehenden Installationen unangetastet, damit kein Update Daten löscht und ein Wechsel
+auf eine ältere Version weiter funktioniert.
+
 ## Problem
 
 Die Tafel hat einen Anrufbeantworter auf der Fritzbox. Wer ihn abhören will, muss an das Telefon

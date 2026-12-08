@@ -245,15 +245,6 @@ Die Verbindung geht immer von Home Assistant aus: Es meldet sich alle 30 Sekunde
 
 **Wenn nichts mehr ankommt**: bintafeln zeigt „Keine Verbindung zu Home Assistant“, sobald fünf Minuten keine Meldung kam. Dann in Home Assistant nachsehen, ob die Automation „bintafeln: Zustände melden und Schaltaufträge holen“ läuft, und ob der Schlüssel in bintafeln inzwischen ersetzt oder gesperrt wurde.
 
-**Anrufbeantworter der Fritzbox**: Mit dem Modul „Anrufbeantworter“ holt Home Assistant etwa alle fünf Minuten die Nachrichten vom Anrufbeantworter der Fritzbox und schickt sie an bintafeln; dort stehen sie unter Post → Anrufbeantworter zum Anhören. Die Aufnahmen liegen in bintafeln verschlüsselt und werden nach der eingestellten Zahl von Tagen (Vorgabe 90) gelöscht. Auch hier geht die Verbindung nur von Home Assistant nach außen. Einrichten unter Post → Einstellungen → Anrufbeantworter einrichten:
-
-1. In der Fritzbox einen eigenen Benutzer anlegen, der nur Sprachnachrichten darf, und „Zugriff für Anwendungen zulassen“ (TR-064) einschalten.
-2. In bintafeln einen Schlüssel erzeugen. Er hat nichts mit dem Schlüssel des Moduls „Gebäude“ zu tun.
-3. Das Hilfsprogramm `bintafeln_anrufbeantworter.py` und die Angaben `bintafeln_anrufbeantworter.ini` herunterladen und in den Ordner `config` von Home Assistant legen. In der `.ini` die Adresse der Fritzbox, Benutzer, Passwort und Schlüssel eintragen.
-4. Die Konfiguration für Home Assistant herunterladen, in die `configuration.yaml` einfügen und Home Assistant neu starten.
-
-Kommt nichts an, steht das oben auf der Seite Post → Anrufbeantworter. Dann in Home Assistant nachsehen, ob die Automation „bintafeln: Nachrichten vom Anrufbeantworter schicken“ läuft; ihre Meldungen stehen im Protokoll von Home Assistant.
-
 # Module, Monitore und Tablets
 
 **Module** schaltet die Tafel unter Einstellungen → Systemsteuerung → Tafel und Module ein und aus. Ein ausgeschaltetes Modul ist nicht erreichbar; seine Daten bleiben erhalten. Jedes Modul hat ein eigenes Kapitel im Handbuch.
