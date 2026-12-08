@@ -10,6 +10,19 @@
   </table>
   </div>
   <p>{% for name, b in z.kategorien %}{{ name }}: {{ b|floatformat:2 }} €{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  <h3>Einzelne Zahlungen</h3>
+  <div class="tabelle-rahmen">
+  <table class="tabelle kompakt" id="personalkosten-zahlungen">
+    <thead><tr><th>Datum</th><th>Kategorie</th><th>Empfänger</th><th>Verwendungszweck</th><th class="zahl">Betrag</th></tr></thead>
+    <tbody>{% for p in daten.posten %}
+      <tr><td data-titel="Datum"><a href="{% url 'bank:umsatz' p.umsatz.pk %}">{{ p.datum|date:"d.m.Y" }}</a></td>
+        <td data-titel="Kategorie">{{ p.kategorie }}</td>
+        <td data-titel="Empfänger">{{ p.umsatz.name|default:"–" }}</td>
+        <td data-titel="Verwendungszweck">{{ p.umsatz.zweck|default:"–" }}</td>
+        <td class="zahl" data-titel="Betrag">{{ p.kosten|floatformat:2 }} €{% if p.gesamt is not None %}<br><span class="leise">Anteil an {{ p.gesamt|floatformat:2 }} €</span>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
   {% endwith %}{% else %}
   <p class="hinweis">Für {{ jahr }} ist dieser Person noch kein Kontoumsatz zugeordnet.</p>
   {% endif %}
