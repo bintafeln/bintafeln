@@ -191,6 +191,8 @@ class Bankkonto(models.Model):
     )  # fmt: skip
     # DATEV-Export (ADR 0242): Finanzkonto dieses Kontos im Kontenrahmen des Steuerbüros
     datev_konto = models.CharField("DATEV-Konto", max_length=8, blank=True)
+    # Platz der Karte oben auf den Kontoumsätzen (Finanzen → Einstellungen → Kontoumsätze)
+    reihenfolge = models.PositiveSmallIntegerField("Reihenfolge", default=0)
 
     class Meta:
         verbose_name = "Bankkonto"

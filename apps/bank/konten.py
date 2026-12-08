@@ -108,11 +108,19 @@ def differenz(konto: Bankkonto) -> Decimal | None:
     return None if errechnet is None else konto.gezaehlt - errechnet
 
 
+def geordnet():
+    """Alle Konten in der Reihenfolge der Karten (Finanzen → Einstellungen → Kontoumsätze), bei
+    gleichem Platz nach Bank und Bezeichnung."""
+    return Bankkonto.objects.select_related("zugang").order_by(
+        "reihenfolge", "zugang__name", "bezeichnung", "iban", "pk"
+    )
+
+
 def uebersicht(heute: dt.date | None = None) -> list[Stand]:
-    """Alle Konten mit ihrem heutigen Stand, nach Bank und Bezeichnung."""
+    """Alle Konten mit ihrem heutigen Stand, in der eingestellten Reihenfolge, sonst nach Bank und
+    Bezeichnung."""
     heute = heute or timezone.localdate()
-    konten = Bankkonto.objects.select_related("zugang").order_by("zugang__name", "bezeichnung",
-                                                                 "iban", "pk")  # fmt: skip
+    konten = geordnet()
     from apps.bank.models import Abruf
 
     abgerufen = {}  # je Zugang das Ende des letzten erfolgreichen Abrufs

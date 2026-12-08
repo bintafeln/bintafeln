@@ -1213,6 +1213,25 @@ def test_kontostand_und_verlauf(zwei_konten):
     assert konten.gesamt(konten.uebersicht()) == Decimal("1000.00")
 
 
+def test_reihenfolge_der_kontokarten(zwei_konten, kasse):
+    """Die Karten auf den Kontoumsätzen folgen der Reihenfolge aus den Einstellungen; neue
+    Konten kommen ans Ende."""
+    from apps.bank import konten
+
+    giro, spenden = zwei_konten
+    assert giro.reihenfolge < spenden.reihenfolge  # neue Konten ans Ende
+    seite = kasse.get(reverse("bank:einstellungen")).content.decode()
+    assert "Reihenfolge der Konten" in seite
+    assert 'data-reihenfolge-adresse="/reihenfolge/bank.konten/"' in seite
+    adresse = reverse("core:reihenfolge", args=["bank.konten"])
+    assert kasse.post(adresse, {"pk": [spenden.pk, giro.pk]}).status_code == 204
+    assert [s.konto.pk for s in konten.uebersicht()] == [spenden.pk, giro.pk]
+    umsaetze = kasse.get(reverse("bank:umsaetze")).content.decode()
+    assert umsaetze.index("Spendenkonto") < umsaetze.index("Girokonto")
+    barkasse = Bankkonto.objects.create(bezeichnung="Barkasse")
+    assert [s.konto.pk for s in konten.uebersicht()] == [spenden.pk, giro.pk, barkasse.pk]
+
+
 def test_kontokarten_filter_und_zeilen(kasse, zwei_konten):
     giro, spenden = zwei_konten
     seite = reverse("bank:umsaetze")
