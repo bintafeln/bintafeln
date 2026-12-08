@@ -259,6 +259,30 @@ class Kategorie(models.Model):
         return f"{self.ober.name} › {self.name}" if self.ober_id else self.name
 
 
+class Einlesung(models.Model):
+    """Ein Einlesen von Umsätzen aus einer Datei (ADR 0264): als Ganzes rücknehmbar."""
+
+    konto = models.ForeignKey(Bankkonto, null=True, blank=True, on_delete=models.SET_NULL,
+                              related_name="einlesungen")  # fmt: skip
+    konto_name = models.CharField("Konto", max_length=80, blank=True)
+    datei = models.CharField("Datei", max_length=200, blank=True)
+    am = models.DateTimeField("Eingelesen am", auto_now_add=True)
+    von = models.CharField("Eingelesen von", max_length=150, blank=True)
+    anzahl = models.PositiveIntegerField("Neue Umsätze", default=0)
+    # der Bestand des Kontos davor, falls beim Einlesen ein neuer eingetragen wurde
+    anfang_gesetzt = models.BooleanField(default=False)
+    stand_vorher = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    stand_vorher_am = models.DateField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Einlesen aus Datei"
+        verbose_name_plural = "Einlesen aus Datei"
+        ordering = ["-am", "-pk"]
+
+    def __str__(self):
+        return f"{self.datei} ({self.konto_name})"
+
+
 class Umsatz(models.Model):
     """Eine Buchung auf einem gewählten Konto. Bleibt bestehen, auch wenn der Zugang gelöscht
     wird – der Name des Kontos steht deshalb als Text dabei."""
@@ -317,6 +341,9 @@ class Umsatz(models.Model):
     # Ebenso die Abbuchung dafür auf dem Bankkonto. Leer = nicht beurteilt, Nein = von Hand
     # zurückgenommen (wird dann nicht wieder erkannt).
     ausgleich = models.BooleanField(null=True, default=None, editable=False)
+    # aus einer Datei eingelesen (ADR 0264); leer, sobald die Bank denselben Umsatz liefert
+    einlesung = models.ForeignKey(Einlesung, null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name="umsaetze", editable=False)  # fmt: skip
 
     class Meta:
         verbose_name = "Kontoumsatz"
@@ -488,6 +515,7 @@ auditlog.register(BankEinstellungen)
 auditlog.register(Bankzugang, exclude_fields=["pin_verschluesselt", "kennung"])
 auditlog.register(Bankkonto)
 auditlog.register(Umsatz)
+auditlog.register(Einlesung)
 auditlog.register(Kategorie)
 auditlog.register(Beleg)
 

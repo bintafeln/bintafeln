@@ -324,8 +324,9 @@ class BuchungForm(forms.Form):
 class KasseImportForm(forms.Form):
     datei = forms.FileField(
         label="Tabelle (CSV oder Excel)",
-        help_text="Mit den Spalten „Datum“ und „Betrag“ (Ausgaben mit Minus) – oder „Einnahme“ "
-        "und „Ausgabe“ –, dazu nach Wunsch „Von/An“, „Verwendungszweck“ und „Kategorie“.",
+        help_text="Mit den Spalten „Datum“ (oder „Wertstellung“) und „Betrag“ (Ausgaben mit Minus) "
+        "– oder „Einnahme“ und „Ausgabe“ –, dazu nach Wunsch „Empfänger/Auftraggeber“, "
+        "„Verwendungszweck“, „Kategorie“ und „Stand“.",
     )  # fmt: skip
 
     def clean_datei(self):

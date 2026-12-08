@@ -795,13 +795,32 @@ def beleg_weg(request, pk):
 @never_cache
 @mit_umsaetzen
 @mit_kasse
+def einlesen_waehlen(request):
+    """Umsätze aus Datei einlesen: erst das Konto wählen (ADR 0264)."""
+    from apps.bank import konten as bankkonten
+
+    wahl = request.GET.get("konto", "")
+    alle = list(bankkonten.geordnet())
+    konto = next((k for k in alle if str(k.pk) == wahl), None) or (alle[0] if alle else None)
+    if konto is None:
+        messages.error(request, "Es gibt noch kein Konto.")
+        return redirect("bank:umsaetze")
+    return redirect("bank:kasse_import", pk=konto.pk)
+
+
+@never_cache
+@mit_umsaetzen
+@mit_kasse
 def kasse_import(request, pk):
-    """Alten Stand und Buchungen aus einer Tabelle einlesen: erst ansehen, dann übernehmen."""
+    """Umsätze aus einer Tabelle in ein gewähltes Konto einlesen: erst ansehen (mit Abgleich gegen
+    die vorhandenen Umsätze), dann übernehmen (ADR 0204, 0264)."""
     from decimal import Decimal
 
+    from apps.bank import datei
+    from apps.bank import konten as bankkonten
     from apps.kunden import werte
 
-    konto = _kasse(pk)
+    konto = get_object_or_404(Bankkonto, pk=pk)
     merk = f"bank_kasse_import_{konto.pk}"
     form = KasseImportForm()
     vorschau = None
@@ -811,47 +830,100 @@ def kasse_import(request, pk):
             messages.error(request, "Bitte die Datei noch einmal hochladen.")
             return redirect("bank:kasse_import", pk=konto.pk)
         try:
-            text = request.POST.get("anfangsbestand", "").strip()
+            text = request.POST.get("anfangsbestand", "").strip() if konto.ohne_bank else ""
             anfang = werte.betrag(text) if text else None
         except werte.UngueltigerWert:
             messages.error(request, "Der Bestand vor der ersten Buchung ist nicht lesbar.")
             return redirect("bank:kasse_import", pk=konto.pk)
-        neu, doppelt = kasse.uebernehmen(konto, daten["zeilen"], _wer(request))
-        if anfang is not None:
-            kasse.anfang_setzen(konto, anfang, daten["zeilen"])
+        nehmen = {int(n) for n in request.POST.getlist("nehmen") if n.isdigit()}
+        e = datei.uebernehmen(konto, daten["zeilen"], _wer(request), daten.get("datei", ""),
+                              nehmen, anfang)  # fmt: skip
         del request.session[merk]
-        messages.success(
-            request,
-            f"{neu} Buchungen eingelesen, {doppelt} waren schon vorhanden."
-            + (" Der alte Stand ist eingetragen." if anfang is not None else ""),
-        )
+        teile = [f"{e.neu} Umsätze eingelesen", f"{e.vorhanden} waren schon vorhanden"]
+        if e.fast_ausgelassen:
+            teile.append(f"{e.fast_ausgelassen} fast gleiche ausgelassen")
+        text = ", ".join(teile) + "."
+        if e.einlesung and e.einlesung.anfang_gesetzt:
+            text += " Der alte Stand ist eingetragen."
+        if vergleich := datei.stand_vergleich(konto, daten.get("stand_ende", ""),
+                                              daten.get("stand_ende_am", "")):  # fmt: skip
+            am = f"{vergleich['am']:%d.%m.%Y}"
+            if vergleich["differenz"]:
+                text += (f" Achtung: Am {am} steht in der Datei ein Kontostand von "
+                         f"{datei._euro(vergleich['datei'])}, bintafeln errechnet "
+                         f"{datei._euro(vergleich['errechnet'])}.")  # fmt: skip
+            else:
+                text += f" Der Kontostand am {am} stimmt mit der Datei überein."
+        if e.einlesung:
+            text += (
+                " Das Einlesen lässt sich auf der Seite „Umsätze aus Datei einlesen“ zurücknehmen."
+            )
+        messages.success(request, text)
         return redirect(_zur_kasse(konto))
     if request.method == "POST":
         form = KasseImportForm(request.POST, request.FILES)
         if form.is_valid():
-            datei = form.cleaned_data["datei"]
-            v = kasse.lesen(datei.name, datei.read())
-            request.session[merk] = v.als_dict()
+            hochgeladen = form.cleaned_data["datei"]
+            v = kasse.lesen(hochgeladen.name, hochgeladen.read())
+            request.session[merk] = v.als_dict() | {"datei": hochgeladen.name[:200]}
             return redirect("bank:kasse_import", pk=konto.pk)
         request.session.pop(merk, None)  # Fehler am Formular zeigen, nicht die alte Vorschau
     elif "neu" in request.GET:
         request.session.pop(merk, None)
     daten = request.session.get(merk)
     if daten:
-        zeilen = [{**z, "datum": dt.date.fromisoformat(z["datum"]), "betrag": Decimal(z["betrag"])}
-                  for z in daten["zeilen"]]  # fmt: skip
+        zeilen = [{**z, "nr": i, "datum": dt.date.fromisoformat(z["datum"]),
+                   "betrag": Decimal(z["betrag"])}
+                  for i, z in enumerate(daten["zeilen"])]  # fmt: skip
+        treffer = datei.abgleichen(konto, daten["zeilen"])
+        for z, t in zip(zeilen, treffer, strict=True):
+            z["art"], z["treffer"] = t.art, t.umsatz
+        gruppe = {art: [z for z in zeilen if z["art"] == art]
+                  for art in (datei.NEU, datei.FAST, datei.VORHANDEN)}  # fmt: skip
         vorschau = {
-            "zeilen": zeilen[:50],
-            "anzahl": len(zeilen),
+            "neu": gruppe[datei.NEU][:50],
+            "fast": gruppe[datei.FAST][:200],
+            "vorhanden": gruppe[datei.VORHANDEN][:50],
+            "anzahl": {art: len(liste) for art, liste in gruppe.items()},
+            "alle": len(zeilen),
             "fehler": daten["fehler"],
-            "summe": sum((z["betrag"] for z in zeilen), Decimal("0.00")),
+            "summe": sum((z["betrag"] for z in gruppe[datei.NEU]), Decimal("0.00")),
             "unbekannte_kategorien": daten["unbekannte_kategorien"],
             "anfangsbestand": daten["anfangsbestand"].replace(".", ","),
             "erster": min((z["datum"] for z in zeilen), default=None),
+            "stand_ende": Decimal(daten["stand_ende"]) if daten.get("stand_ende") else None,
+            "stand_ende_am": (
+                dt.date.fromisoformat(daten["stand_ende_am"])
+                if daten.get("stand_ende_am")
+                else None
+            ),  # fmt: skip
+            "datei": daten.get("datei", ""),
         }
     return render(request, "bank/kasse_import.html", {
-        "konto": konto, "form": form, "vorschau": vorschau,
+        "konto": konto, "form": form, "vorschau": vorschau, "konten": bankkonten.geordnet(),
+        "einlesungen": datei.letzte(konto), "tage": datei.TAGE,
     })  # fmt: skip
+
+
+@require_POST
+@mit_umsaetzen
+@mit_kasse
+def einlesung_zuruecknehmen(request, pk):
+    """Ein Einlesen als Ganzes zurücknehmen: alle seine Umsätze in den Papierkorb (ADR 0264)."""
+    from apps.bank import datei
+    from apps.bank.models import Einlesung
+
+    einlesung = get_object_or_404(Einlesung, pk=pk)
+    ziel = (reverse("bank:kasse_import", args=[einlesung.konto_id]) if einlesung.konto_id
+            else reverse("bank:umsaetze"))  # fmt: skip
+    try:
+        anzahl = datei.zuruecknehmen(einlesung, request.user)
+    except BankFehler as fehler:
+        messages.error(request, str(fehler))
+        return redirect(ziel)
+    messages.success(request, f"{anzahl} eingelesene Umsätze liegen im Papierkorb; dort lässt sich "
+                              "das Einlesen wiederherstellen.")  # fmt: skip
+    return redirect(ziel)
 
 
 def _zurueck_zur_liste(adresse: str) -> str:
