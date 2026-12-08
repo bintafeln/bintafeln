@@ -4,6 +4,7 @@ from collections import Counter
 from urllib.parse import urlencode
 
 from django.contrib import messages
+from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Q, Sum
@@ -808,6 +809,9 @@ def einlesen_waehlen(request):
     return redirect("bank:kasse_import", pk=konto.pk)
 
 
+VORSCHAU_SEKUNDEN = 2 * 60 * 60  # so lange bleibt eine angesehene Datei zum Übernehmen liegen
+
+
 @never_cache
 @mit_umsaetzen
 @mit_kasse
@@ -821,11 +825,13 @@ def kasse_import(request, pk):
     from apps.kunden import werte
 
     konto = get_object_or_404(Bankkonto, pk=pk)
-    merk = f"bank_kasse_import_{konto.pk}"
+    # Die Vorschau liegt im gemeinsamen Zwischenspeicher, nicht in der Sitzung: eine Datei seit
+    # Kontoeröffnung hat schnell zehntausend Zeilen
+    merk = f"bank-einlesen-{request.user.pk}-{konto.pk}"
     form = KasseImportForm()
     vorschau = None
     if request.method == "POST" and "uebernehmen" in request.POST:
-        daten = request.session.get(merk)
+        daten = cache.get(merk)
         if not daten:
             messages.error(request, "Bitte die Datei noch einmal hochladen.")
             return redirect("bank:kasse_import", pk=konto.pk)
@@ -838,7 +844,7 @@ def kasse_import(request, pk):
         nehmen = {int(n) for n in request.POST.getlist("nehmen") if n.isdigit()}
         e = datei.uebernehmen(konto, daten["zeilen"], _wer(request), daten.get("datei", ""),
                               nehmen, anfang)  # fmt: skip
-        del request.session[merk]
+        cache.delete(merk)
         teile = [f"{e.neu} Umsätze eingelesen", f"{e.vorhanden} waren schon vorhanden"]
         if e.fast_ausgelassen:
             teile.append(f"{e.fast_ausgelassen} fast gleiche ausgelassen")
@@ -865,12 +871,12 @@ def kasse_import(request, pk):
         if form.is_valid():
             hochgeladen = form.cleaned_data["datei"]
             v = kasse.lesen(hochgeladen.name, hochgeladen.read())
-            request.session[merk] = v.als_dict() | {"datei": hochgeladen.name[:200]}
+            cache.set(merk, v.als_dict() | {"datei": hochgeladen.name[:200]}, VORSCHAU_SEKUNDEN)
             return redirect("bank:kasse_import", pk=konto.pk)
-        request.session.pop(merk, None)  # Fehler am Formular zeigen, nicht die alte Vorschau
+        cache.delete(merk)  # Fehler am Formular zeigen, nicht die alte Vorschau
     elif "neu" in request.GET:
-        request.session.pop(merk, None)
-    daten = request.session.get(merk)
+        cache.delete(merk)
+    daten = cache.get(merk)
     if daten:
         zeilen = [{**z, "nr": i, "datum": dt.date.fromisoformat(z["datum"]),
                    "betrag": Decimal(z["betrag"])}
@@ -880,7 +886,13 @@ def kasse_import(request, pk):
             z["art"], z["treffer"] = t.art, t.umsatz
         gruppe = {art: [z for z in zeilen if z["art"] == art]
                   for art in (datei.NEU, datei.FAST, datei.VORHANDEN)}  # fmt: skip
+        jahre: dict[int, dict[str, int]] = {}
+        for z in zeilen:  # zur Kontrolle: was in welchem Jahr neu ist und was schon da
+            jahr = jahre.setdefault(z["datum"].year, {datei.NEU: 0, datei.FAST: 0,
+                                                      datei.VORHANDEN: 0})  # fmt: skip
+            jahr[z["art"]] += 1
         vorschau = {
+            "jahre": sorted(jahre.items()),
             "neu": gruppe[datei.NEU][:50],
             "fast": gruppe[datei.FAST][:200],
             "vorhanden": gruppe[datei.VORHANDEN][:50],

@@ -32,6 +32,10 @@ geliefert hat. Wer falsch einliest, braucht einen Weg zurück.
   (`datei.von_der_bank()` im Abruf, gleiche Regel), wird der eingelesene zum abgerufenen: Angaben
   der Bank, Kategorie und Entscheidungen bleiben, `einlesung` wird leer. Einen Anfangsbestand
   bekommt nur ein Konto ohne Bank; ein Bankkonto rechnet vom Kontostand der Bank zurück.
+- Eine Datei hat bis zu `kasse.HOECHSTENS` (50.000) Zeilen; was darüber liegt, wird mit einem
+  Hinweis weggelassen, nie stillschweigend. Die Vorschau liegt dafür im gemeinsamen Zwischenspeicher
+  (zwei Stunden je Person und Konto), nicht in der Sitzung, und zählt je Jahr neu, schon vorhanden
+  und fast gleich – so fällt auf, wenn ein Zeitraum, den die Bank schon geliefert hat, nicht erkannt wird.
 - Nach dem Übernehmen vergleicht `stand_vergleich()` den letzten Stand der Datei mit dem
   errechneten.
 
