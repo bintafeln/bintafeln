@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titel %}Finanzbericht{% endblock %}
+{% block inhalt %}
+{# Finanzbericht für die Jahreshauptversammlung vorbereiten (ADR 0263): Jahr, Folien, Texte, Kategorien; zeigen als Präsentation oder PDF #}
+<section class="karte">
+  <h1>Finanzbericht</h1>
+  <p class="hinweis">Der Finanzbericht eines Jahres für die Jahreshauptversammlung – nur Summen je Kategorie, keine
+    einzelnen Buchungen oder Namen.</p>
+  <form method="get" class="filter-kompakt" id="finanzbericht-jahr" data-sofort>
+    <div class="filter-feld"><label for="jahr">Jahr</label>
+      <select name="jahr" id="jahr">{% for j in jahre %}<option value="{{ j }}"{% if j == jahr %} selected{% endif %}>{{ j }}</option>{% endfor %}</select></div>
+    <div class="filter-feld"><button type="submit" class="knopf knopf-zweitrangig">Übernehmen</button></div>
+  </form>
+  <p class="aktionsleiste" id="finanzbericht-knoepfe">
+    <a class="knopf" href="{% url 'bank:finanzbericht_zeigen' %}?jahr={{ jahr }}" target="_blank" rel="noopener">Präsentation zeigen</a>
+    <a class="knopf knopf-zweitrangig" href="{% url 'bank:finanzbericht_pdf' %}?jahr={{ jahr }}" target="_blank" rel="noopener">Als PDF</a>
+  </p>
+  {% if bericht.laufend %}<p class="hinweis">{{ jahr }} ist noch nicht abgeschlossen: gezählt bis {{ bericht.bis|date:"d.m.Y" }}.</p>{% endif %}
+
+  <h2>So sieht es aus</h2>
+  {% if bericht.leer %}
+  <p class="hinweis">Für {{ jahr }} sind keine Kontoumsätze gespeichert.</p>
+  {% else %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle" id="finanzbericht-summen">
+    <thead><tr><th>Einnahmen</th><th class="zahl">Betrag</th><th>Ausgaben</th><th class="zahl">Betrag</th></tr></thead>
+    <tbody>
+      {% for paar in bericht.paare %}
+      <tr><td data-titel="Einnahmen">{{ paar.0.name }}</td><td class="zahl" data-titel="Betrag">{% if paar.0 %}{{ paar.0.betrag|floatformat:"2g" }} €{% endif %}</td>
+        <td data-titel="Ausgaben">{{ paar.1.name }}</td><td class="zahl" data-titel="Betrag">{% if paar.1 %}{{ paar.1.betrag|floatformat:"2g" }} €{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><th>Zusammen</th><th class="zahl">{{ bericht.werte.summe_ein|floatformat:"2g" }} €</th>
+      <th>Zusammen</th><th class="zahl">{{ bericht.werte.summe_aus|floatformat:"2g" }} €</th></tr></tfoot>
+  </table>
+  </div>
+  <p class="hinweis">Kategorien mit Unterkategorien bekommen eine eigene Folie{% if bericht.einzeln %}: {% for r, p in bericht.einzeln %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.
+    Umsätze ohne Kategorie stehen als „Nicht zugeordnet“ – ordnen Sie sie vorher unter Finanzen → Konten → Kontoumsätze zu.</p>
+  {% endif %}
+
+  <h2>Vorbereiten</h2>
+  <p class="hinweis">Gilt für jedes Jahr und wird sofort gespeichert.</p>
+  <form method="post" data-autosave id="finanzbericht-form">
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <button type="submit" class="knopf">Speichern</button>
+  </form>
+</section>
+{% endblock %}

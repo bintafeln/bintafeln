@@ -6,7 +6,14 @@ from django.db import models
 from django.utils import timezone
 
 from apps.adressen.models import Adresse
-from apps.bank.models import BankEinstellungen, Bankkonto, Bankzugang, Kategorie
+from apps.bank.models import (
+    BankEinstellungen,
+    Bankkonto,
+    Bankzugang,
+    FinanzberichtEinstellungen,
+    Kategorie,
+)
+from apps.core.forms import Mehrfachauswahl
 from apps.konten.forms import DatumEingabe
 
 
@@ -360,3 +367,43 @@ class NeueAdresseForm(forms.ModelForm):
         if not (daten.get("organisation") or daten.get("nachname")):
             raise forms.ValidationError("Bitte einen Namen eintragen (Organisation oder Nachname).")
         return daten
+
+
+class FinanzberichtForm(forms.ModelForm):
+    """Den Finanzbericht vorbereiten (ADR 0263): Folien, Texte, Kategorien, Konten."""
+
+    folien = forms.MultipleChoiceField(
+        label="Folien zeigen", required=False, widget=forms.CheckboxSelectMultiple,
+        choices=FinanzberichtEinstellungen.FOLIEN,
+        help_text="Die Titelfolie ist immer dabei.",
+    )  # fmt: skip
+    field_order = ["folien", "untertitel", "anmerkung", "dank_titel", "dank_text", "zu_sonstiges",
+                   "ohne_folie", "konten_aus"]  # fmt: skip
+
+    class Meta:
+        model = FinanzberichtEinstellungen
+        fields = ["untertitel", "anmerkung", "dank_titel", "dank_text", "zu_sonstiges",
+                  "ohne_folie", "konten_aus"]  # fmt: skip
+        widgets = {
+            "anmerkung": forms.Textarea(attrs={"rows": 3}),
+            "zu_sonstiges": Mehrfachauswahl(leer="keine"),
+            "ohne_folie": Mehrfachauswahl(leer="keine"),
+            "konten_aus": Mehrfachauswahl(leer="keine"),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial["folien"] = sorted(self.instance.folien)
+        # Nur übergeordnete Kategorien: Unterkategorien zählen ohnehin bei ihnen mit
+        oben = Kategorie.objects.filter(ober__isnull=True).order_by("name")
+        self.fields["zu_sonstiges"].queryset = oben
+        self.fields["ohne_folie"].queryset = oben.filter(unter__isnull=False).distinct()
+        self.fields["konten_aus"].queryset = Bankkonto.objects.order_by(
+            "reihenfolge", "bezeichnung"
+        )
+
+    def save(self, commit=True):
+        gewaehlt = set(self.cleaned_data["folien"])
+        self.instance.folien_aus = [k for k, _ in FinanzberichtEinstellungen.FOLIEN
+                                    if k not in gewaehlt]  # fmt: skip
+        return super().save(commit)

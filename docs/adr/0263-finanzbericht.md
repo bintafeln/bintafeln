@@ -21,6 +21,12 @@ sehen, wofür das Geld ausgegeben wurde – aber nicht, was einzelne Mitarbeiten
 - `static/js/praesentation.js` zeigt eine Folie und baut sie Schritt für Schritt auf
   (`data-schritt`): Pfeiltasten, Leertaste, Klick; F für Vollbild. Ohne JavaScript stehen alle
   Folien untereinander.
+- Vorbereitet wird auf derselben Seite (`views_finanzbericht.vorbereiten`, sofort gespeichert):
+  `FinanzberichtEinstellungen` (für alle Jahre) wählt Folien, Untertitel, Anmerkung und Dank,
+  Kategorien nur unter „Sonstiges“ (`finanzbericht.zusammenfassen()`), Kategorien ohne Folie für
+  Unterkategorien (z. B. Personalkosten mit wenigen Angestellten) und Konten ohne Kontostand. Die
+  Präsentation liegt unter `bank:finanzbericht_zeigen`, das PDF (`finanzbericht.pdf()`, eine Seite
+  je Folie, Querformat) unter `bank:finanzbericht_pdf`; beide werden nicht gespeichert.
 - Die Seite „Jahreshauptversammlung“ (ADR 0262) verlinkt den Bericht des Vorjahres über den Haken
   `Modul.versammlung`.
 

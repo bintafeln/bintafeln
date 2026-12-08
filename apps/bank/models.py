@@ -539,6 +539,72 @@ class Kategorieteil(models.Model):
 auditlog.register(Kategorieteil)
 
 
+class FinanzberichtEinstellungen(models.Model):
+    """Wie der Finanzbericht für die Jahreshauptversammlung aussieht (ADR 0263, Singleton):
+    welche Folien, eigene Texte, welche Kategorien nur unter „Sonstiges“ erscheinen, welche keine
+    eigene Folie mit Unterkategorien bekommen und welche Konten nicht in den Kontoständen stehen."""
+
+    EINZIGE_ID = 1
+    FOLIEN = [
+        ("ueberblick", "Überblick"),
+        ("konten", "Kontostände"),
+        ("einnahmen", "Einnahmen"),
+        ("ausgaben", "Ausgaben"),
+        ("einzeln", "Unterkategorien je Kategorie"),
+        ("vergleich", "Vergleich mit dem Vorjahr"),
+        ("dank", "Dank"),
+    ]
+
+    folien_aus = models.JSONField(default=list, blank=True)
+    untertitel = models.CharField("Untertitel", max_length=120, blank=True,
+                                  default="Jahreshauptversammlung")  # fmt: skip
+    anmerkung = models.TextField(
+        "Anmerkung zum Überblick", blank=True,
+        help_text="Steht auf der Folie „Überblick“ unter dem Ergebnis, z. B. eine kurze Erklärung.",
+    )  # fmt: skip
+    dank_titel = models.CharField("Letzte Folie: Überschrift", max_length=120,
+                                  default="Vielen Dank!")  # fmt: skip
+    dank_text = models.CharField("Letzte Folie: Text", max_length=200, blank=True,
+                                 default="Fragen zum Finanzbericht?")  # fmt: skip
+    zu_sonstiges = models.ManyToManyField(
+        Kategorie, blank=True, related_name="+", verbose_name="Nur unter „Sonstiges“",
+        help_text="Diese Kategorien erscheinen nicht einzeln, sondern zusammen als „Sonstiges“.",
+    )  # fmt: skip
+    ohne_folie = models.ManyToManyField(
+        Kategorie, blank=True, related_name="+", verbose_name="Ohne Folie für Unterkategorien",
+        help_text="Nur die Summe zeigen, z. B. bei Personalkosten mit wenigen Angestellten.",
+    )  # fmt: skip
+    konten_aus = models.ManyToManyField(
+        Bankkonto, blank=True, related_name="+", verbose_name="Konten nicht zeigen",
+        help_text="Diese Konten fehlen auf der Folie „Kontostände“. Ihre Umsätze zählen mit.",
+    )  # fmt: skip
+
+    class Meta:
+        verbose_name = "Einstellungen für den Finanzbericht"
+        verbose_name_plural = "Einstellungen für den Finanzbericht"
+
+    def __str__(self):
+        return "Einstellungen für den Finanzbericht"
+
+    def save(self, *args, **kwargs):
+        self.pk = self.EINZIGE_ID
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def laden(cls):
+        einstellungen, _ = cls.objects.get_or_create(pk=cls.EINZIGE_ID)
+        return einstellungen
+
+    @property
+    def folien(self) -> set[str]:
+        """Die Kennungen der Folien, die gezeigt werden."""
+        return {k for k, _ in self.FOLIEN} - set(self.folien_aus or [])
+
+
+auditlog.register(FinanzberichtEinstellungen, m2m_fields={"zu_sonstiges", "ohne_folie",
+                                                          "konten_aus"})  # fmt: skip
+
+
 class DatevEinstellungen(models.Model):
     """Angaben für den DATEV-Export an das Steuerbüro (ADR 0242, Singleton). Berater- und
     Mandantennummer trägt die Tafel selbst ein; sie stehen nirgends im Programm."""

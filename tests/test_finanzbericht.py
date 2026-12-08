@@ -111,27 +111,104 @@ def test_viele_kleine_kategorien_werden_sonstiges(konto):
 def test_seite_zeigt_nur_summen(client, anmelden, benutzer_mit_rolle, recht_geben, jahr_2026):
     recht_geben(rollen.BUERO, "bank.finanzbericht")
     anmelden(client, benutzer_mit_rolle("karla", rollen.BUERO))
-    antwort = client.get(reverse("bank:finanzbericht") + "?jahr=2026")
+    antwort = client.get(reverse("bank:finanzbericht_zeigen") + "?jahr=2026")
     assert antwort.status_code == 200
     html = antwort.content.decode()
     assert "Finanzbericht 2026" in html and "Personal (Test)" in html and "Gehälter (Test)" in html
     assert "Max Probe" not in html and "Clara Muster" not in html  # nie einzelne Personen
     assert "praesentation.js" in html
     assert "Vergleich mit 2025" in html
-    ohne_vorjahr = client.get(reverse("bank:finanzbericht") + "?jahr=2025").content.decode()
+    ohne_vorjahr = client.get(reverse("bank:finanzbericht_zeigen") + "?jahr=2025").content.decode()
     assert "Vergleich mit" not in ohne_vorjahr
     # unsinniges Jahr → Vorjahr
-    assert client.get(reverse("bank:finanzbericht") + "?jahr=x").status_code == 200
+    assert client.get(reverse("bank:finanzbericht_zeigen") + "?jahr=x").status_code == 200
 
 
 def test_ohne_recht_verboten(client, anmelden, benutzer_mit_rolle, recht_geben):
     recht_geben(rollen.BUERO, "bank.umsaetze")
     anmelden(client, benutzer_mit_rolle("karla", rollen.BUERO))
-    assert client.get(reverse("bank:finanzbericht")).status_code == 403
+    assert client.get(reverse("bank:finanzbericht_zeigen")).status_code == 403
 
 
 def test_abschnitt_auf_der_seite_jahreshauptversammlung(admin_client):
     antwort = admin_client.get(reverse("mitglieder:versammlung") + "?datum=2027-03-20")
     html = antwort.content.decode()
     assert "3. Finanzbericht" in html
-    assert reverse("bank:finanzbericht") + "?jahr=2026" in html
+    assert reverse("bank:finanzbericht_zeigen") + "?jahr=2026" in html
+
+
+@pytest.fixture
+def kasse(client, anmelden, benutzer_mit_rolle, recht_geben):
+    recht_geben(rollen.BUERO, "bank.finanzbericht")
+    anmelden(client, benutzer_mit_rolle("karla", rollen.BUERO))
+    return client
+
+
+def test_vorbereiten_folien_texte_und_kategorien(kasse, jahr_2026, kat, konto):
+    from apps.bank.models import FinanzberichtEinstellungen
+
+    seite = reverse("bank:finanzbericht") + "?jahr=2026"
+    antwort = kasse.get(seite)
+    assert antwort.status_code == 200
+    html = antwort.content.decode()
+    assert "Personal (Test)" in html and "Max Probe" not in html
+    assert reverse("bank:finanzbericht_zeigen") + "?jahr=2026" in html
+    personal = kat["gehalt"].ober
+    antwort = kasse.post(seite, {
+        "folien": ["ueberblick", "einnahmen", "ausgaben", "einzeln", "dank"],
+        "untertitel": "Mitgliederversammlung (Test)", "anmerkung": "Ein gutes Jahr.",
+        "dank_titel": "Danke!", "dank_text": "", "zu_sonstiges": [kat["strom"].pk],
+        "ohne_folie": [personal.pk], "konten_aus": [konto.pk],
+    })  # fmt: skip
+    assert antwort.status_code == 302
+    e = FinanzberichtEinstellungen.laden()
+    assert e.folien_aus == ["konten", "vergleich"]
+    b = finanzbericht.bericht(2026, heute=HEUTE)
+    assert b.konten == [] and b.einzeln == []
+    assert [p.name for p in b.werte.ausgaben] == ["Personal (Test)", finanzbericht.SONSTIGES]
+    html = kasse.get(reverse("bank:finanzbericht_zeigen") + "?jahr=2026").content.decode()
+    assert "Mitgliederversammlung (Test)" in html and "Ein gutes Jahr." in html
+    assert "Danke!" in html and "folie-konten" not in html and "folie-vergleich" not in html
+    assert "Strom (Test)" not in html  # nur noch unter „Sonstiges“, ohne eigene Folie
+
+
+def test_zusammenfassen_loest_sonstiges_auf():
+    a = finanzbericht.Posten("A", D("10"), pk=1)
+    s = finanzbericht.Posten(finanzbericht.SONSTIGES, D("5"), [finanzbericht.Posten("B", D("5"))])
+    c = finanzbericht.Posten("C", D("50"), pk=3)
+    ergebnis = finanzbericht.zusammenfassen([c, a, s], {1})
+    assert [(p.name, p.betrag) for p in ergebnis] == [("C", D("50")), ("Sonstiges", D("15"))]
+    assert [t.name for t in ergebnis[1].teile] == ["A", "B"]
+    assert finanzbericht.zusammenfassen([c], {1}) == [c]
+
+
+def test_pdf_mit_allen_folien(kasse, jahr_2026, pdf_text):
+    text = pdf_text(kasse.get(reverse("bank:finanzbericht_pdf") + "?jahr=2026"))
+    for teil in [
+        "Finanzbericht 2026",
+        "im Überblick",
+        "Kontostände",
+        "Einnahmen 2026",
+        "Ausgaben 2026",
+        "Gehälter (Test)",
+        "Vergleich mit 2025",
+        "1.690 €",
+    ]:
+        assert teil in text, teil
+    assert "Max Probe" not in text
+
+
+def test_pdf_ohne_umsaetze(kasse, pdf_text):
+    text = pdf_text(kasse.get(reverse("bank:finanzbericht_pdf") + "?jahr=2026"))
+    assert "keine Kontoumsätze" in text
+
+
+def test_pdf_ohne_ueberblick(kasse, jahr_2026, pdf_text):
+    from apps.bank.models import FinanzberichtEinstellungen
+
+    e = FinanzberichtEinstellungen.laden()
+    e.folien_aus = ["ueberblick", "konten"]
+    e.save()
+    text = pdf_text(kasse.get(reverse("bank:finanzbericht_pdf") + "?jahr=2026"))
+    assert "im Überblick" not in text and "Kontostände" not in text
+    assert "Einnahmen 2026" in text

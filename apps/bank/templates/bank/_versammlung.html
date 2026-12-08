@@ -1,6 +1,9 @@
 {# Abschnitt auf der Seite „Jahreshauptversammlung“ (Modul Kontoumsätze, ADR 0263) #}
 <h2 id="finanzbericht">3. Finanzbericht</h2>
 <p>Der Finanzbericht {{ jahr }} als Präsentation: Einnahmen und Ausgaben nur als Summen je Kategorie, dazu die
-  Kontostände – keine einzelnen Buchungen oder Namen. Weiter geht es mit Pfeiltaste, Leertaste oder Klick; F schaltet
-  das Vollbild.</p>
-<p class="aktionsleiste"><a class="knopf" href="{% url 'bank:finanzbericht' %}?jahr={{ jahr }}" target="_blank" rel="noopener">Finanzbericht {{ jahr }} zeigen</a></p>
+  Kontostände – keine einzelnen Buchungen oder Namen. Vorher lassen sich Folien, Texte und Kategorien wählen; den
+  Bericht gibt es auch als PDF zum Verteilen.</p>
+<p class="aktionsleiste">
+  <a class="knopf" href="{% url 'bank:finanzbericht_zeigen' %}?jahr={{ jahr }}" target="_blank" rel="noopener">Finanzbericht {{ jahr }} zeigen</a>
+  <a class="knopf knopf-zweitrangig" href="{% url 'bank:finanzbericht' %}?jahr={{ jahr }}">Vorbereiten</a>
+</p>
