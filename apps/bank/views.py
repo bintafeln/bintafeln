@@ -1490,7 +1490,7 @@ def einstellungen(request):
     return render(request, "bank/einstellungen.html", {
         "form": form, "verfuegbar": dienst.verfuegbar(), "darf_schalten": darf_schalten,
         "schalten": update.dienst_stand("bank"), "updater": update.stand().erreichbar,
-        "meine": _meine(request),
+        "meine": _meine(request), "konten": konten.geordnet(),
     })  # fmt: skip
 
 

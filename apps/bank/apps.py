@@ -8,7 +8,8 @@ class BankConfig(AppConfig):
 
     def ready(self):
         # Reihenfolge per Ziehen in der Liste (ADR 0224)
-        from apps.bank.models import Kategorie
+        from apps.bank.models import Bankkonto, Kategorie
         from apps.core import reihenfolge
 
         reihenfolge.registrieren("bank.kategorien", Kategorie, "bank.umsaetze")
+        reihenfolge.registrieren("bank.konten", Bankkonto, "bank.umsaetze")
