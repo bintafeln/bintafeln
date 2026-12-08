@@ -212,3 +212,26 @@ def test_pdf_ohne_ueberblick(kasse, jahr_2026, pdf_text):
     text = pdf_text(kasse.get(reverse("bank:finanzbericht_pdf") + "?jahr=2026"))
     assert "im Überblick" not in text and "Kontostände" not in text
     assert "Einnahmen 2026" in text
+
+
+def test_kategorien_abwaehlen(kasse, jahr_2026, kat):
+    from apps.bank.models import FinanzberichtEinstellungen
+
+    e = FinanzberichtEinstellungen.laden()
+    e.ausgeblendet.set([kat["sv"], kat["zuschuss"]])  # eine Unterkategorie, eine ganze
+    b = finanzbericht.bericht(2026, heute=HEUTE)
+    assert {p.name: p.betrag for p in b.werte.einnahmen} == {
+        "Spenden": D("250.00"),
+        finanzbericht.OHNE_EIN: D("40.00"),
+    }
+    personal = b.werte.ausgaben[0]
+    assert (personal.name, personal.betrag) == ("Personal (Test)", D("2700.00"))
+    assert [t.name for t in personal.teile] == ["Gehälter (Test)"]
+    assert b.vorjahr.summe_ein == D("0.00")  # auch im Vorjahr nicht mitgezählt
+    html = kasse.get(reverse("bank:finanzbericht") + "?jahr=2026").content.decode()
+    assert "Personal (Test) › Sozialversicherung (Test)" in html  # wählbar als Unterkategorie
+    kasse.post(reverse("bank:finanzbericht") + "?jahr=2026", {
+        "folien": ["ueberblick"], "untertitel": "", "anmerkung": "", "dank_titel": "Danke",
+        "dank_text": "", "ausgeblendet": [kat["strom"].pk],
+    })  # fmt: skip
+    assert list(e.ausgeblendet.all()) == [kat["strom"]]

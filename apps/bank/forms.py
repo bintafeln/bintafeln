@@ -377,15 +377,16 @@ class FinanzberichtForm(forms.ModelForm):
         choices=FinanzberichtEinstellungen.FOLIEN,
         help_text="Die Titelfolie ist immer dabei.",
     )  # fmt: skip
-    field_order = ["folien", "untertitel", "anmerkung", "dank_titel", "dank_text", "zu_sonstiges",
-                   "ohne_folie", "konten_aus"]  # fmt: skip
+    field_order = ["folien", "untertitel", "anmerkung", "dank_titel", "dank_text", "ausgeblendet",
+                   "zu_sonstiges", "ohne_folie", "konten_aus"]  # fmt: skip
 
     class Meta:
         model = FinanzberichtEinstellungen
-        fields = ["untertitel", "anmerkung", "dank_titel", "dank_text", "zu_sonstiges",
-                  "ohne_folie", "konten_aus"]  # fmt: skip
+        fields = ["untertitel", "anmerkung", "dank_titel", "dank_text", "ausgeblendet",
+                  "zu_sonstiges", "ohne_folie", "konten_aus"]  # fmt: skip
         widgets = {
             "anmerkung": forms.Textarea(attrs={"rows": 3}),
+            "ausgeblendet": Mehrfachauswahl(leer="keine"),
             "zu_sonstiges": Mehrfachauswahl(leer="keine"),
             "ohne_folie": Mehrfachauswahl(leer="keine"),
             "konten_aus": Mehrfachauswahl(leer="keine"),
@@ -397,6 +398,10 @@ class FinanzberichtForm(forms.ModelForm):
         # Nur übergeordnete Kategorien: Unterkategorien zählen ohnehin bei ihnen mit
         oben = Kategorie.objects.filter(ober__isnull=True).order_by("name")
         self.fields["zu_sonstiges"].queryset = oben
+        # Hier jede Kategorie, auch einzelne Unterkategorien – nach Ober › Unter geordnet
+        alle = sorted(Kategorie.objects.select_related("ober"), key=lambda k: k.voll.lower())
+        self.fields["ausgeblendet"].queryset = Kategorie.objects.filter(pk__in=[k.pk for k in alle])
+        self.fields["ausgeblendet"].choices = [(k.pk, k.voll) for k in alle]
         self.fields["ohne_folie"].queryset = oben.filter(unter__isnull=False).distinct()
         self.fields["konten_aus"].queryset = Bankkonto.objects.order_by(
             "reihenfolge", "bezeichnung"
