@@ -84,9 +84,9 @@
           {% elif s.fremdbeleg == "versendet" %}<span class="status status-fertig">✓ Schon verschickt (WISO MeinVerein)</span>
           {% elif s.verschickt_von_hand %}<span class="status status-fertig">✓ Schon verschickt (von Hand vermerkt)</span>
           {% elif s.sammel %}<span class="status status-offen">Noch nicht verschickt</span>
-            <span class="leise">kommt in die Sammelbestätigung aus bintafeln ({{ s.sammel }} Spenden {{ s.datum.year }})</span>{% if "spenden.bestaetigen" in rechte %} <a href="{% url 'spenden:versenden' s.pk %}">Verschicken</a>{% endif %}
+            <span class="leise">kommt in die Sammelbestätigung aus bintafeln ({{ s.sammel }} Spenden {{ s.datum.year }})</span>{% include "spenden/_bescheinigung_knopf.html" %}
           {% elif s.einzeln %}<span class="status status-offen">Noch nicht verschickt</span>
-            <span class="leise">bintafeln stellt eine Einzelbestätigung aus</span>{% if "spenden.bestaetigen" in rechte %} <a href="{% url 'spenden:versenden' s.pk %}">Verschicken</a>{% endif %}
+            <span class="leise">bintafeln stellt eine Einzelbestätigung aus</span>{% include "spenden/_bescheinigung_knopf.html" %}
           {% else %}<span class="leise">–</span>{% endif %}
           {% if s.beleg %}<a class="beleg-link" href="{% url 'spenden:beleg' s.beleg.pk %}" target="_blank" rel="noopener" title="Beleg aus WISO MeinVerein öffnen">📄 Beleg{% if s.belegnummer %} {{ s.belegnummer }}{% endif %}{% if s.sammel or s.einzeln %} <span class="leise">(wird nicht verschickt)</span>{% endif %}</a>{% endif %}
         </td>{% endif %}
