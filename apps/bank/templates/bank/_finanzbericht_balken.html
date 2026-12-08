@@ -1,0 +1,12 @@
+{# Balken einer Folie des Finanzberichts: je Posten ein Schritt #}
+<div class="fb-balken-liste">
+  {% for p in posten %}
+  <div class="fb-balken" data-schritt>
+    <span class="fb-name">{{ p.name }}</span>
+    <span class="fb-spur"><span class="fb-fuellung fb-{{ art }}" style="width: {{ p.anteil }}%"></span></span>
+    <span class="fb-wert">{{ p.betrag|floatformat:"0g" }} €</span>
+  </div>
+  {% empty %}
+  <p class="fb-hinweis">Keine.</p>
+  {% endfor %}
+</div>

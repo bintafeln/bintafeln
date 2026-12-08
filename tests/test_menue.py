@@ -454,7 +454,7 @@ def test_finanzen_ist_ein_eigener_hauptbereich(admin):
     finanzen = titel(next(x for x in _bereiche(admin) if x["titel"] == "Finanzen"))
     assert list(finanzen) == ["Konten", "Spenden", "Einstellungen"]
     assert finanzen["Konten"] == ["Kontoumsätze", "Personalkosten",
-                                  "Lastschriften", "DATEV-Export"]  # fmt: skip
+                                  "Lastschriften", "DATEV-Export", "Finanzbericht"]  # fmt: skip
     assert finanzen["Spenden"] == [
         "Spendenliste", "Spendenentwicklung", "Spende erfassen", "Zuwendungsbestätigungen",
         "Dankesbriefe", "Spenden importieren", "Belege hochladen", "Aus WISO MeinVerein einlesen",
