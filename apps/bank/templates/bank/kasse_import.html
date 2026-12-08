@@ -105,11 +105,11 @@
     <tbody>{% for e in einlesungen %}
       <tr><td data-titel="Am" class="ohne-umbruch">{{ e.am|date:"d.m.Y, H:i" }}</td><td data-titel="Datei">{{ e.datei|default:"–" }}</td><td data-titel="Von">{{ e.von|default:"–" }}</td><td data-titel="Umsätze" class="zahl">{{ e.noch }}</td>
         <td><form method="post" action="{% url 'bank:einlesung_zuruecknehmen' e.pk %}" onsubmit="return confirm(this.dataset.frage)" data-frage="Alle {{ e.noch }} Umsätze dieses Einlesens in den Papierkorb legen?">{% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig knopf-klein">Zurücknehmen</button></form>
-          <form method="post" action="{% url 'bank:einlesung_doppelte' e.pk %}" onsubmit="return confirm(this.dataset.frage)" data-frage="Die Umsätze dieses Einlesens, die schon anders im Konto stehen, in den Papierkorb legen?">{% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig knopf-klein">Doppelte entfernen</button></form></td></tr>
+          <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:einlesung_pruefen' e.pk %}">Prüfen</a></td></tr>
     {% endfor %}</tbody>
   </table>
   </div>
-  <p class="leise">„Zurücknehmen“ legt alle Umsätze dieses Einlesens als einen Eintrag in den Papierkorb (und stellt einen dabei eingetragenen Bestand wieder her). Umsätze, die die Bank inzwischen selbst geliefert hat, gehören dann zur Bank und bleiben stehen. „Doppelte entfernen“ legt nur die eingelesenen Umsätze in den Papierkorb, die schon anders im Konto stehen – z. B. von der Bank oder von PayPal abgerufen.</p>
+  <p class="leise">„Zurücknehmen“ legt alle Umsätze dieses Einlesens als einen Eintrag in den Papierkorb (und stellt einen dabei eingetragenen Bestand wieder her). Umsätze, die die Bank inzwischen selbst geliefert hat, gehören dann zur Bank und bleiben stehen. „Prüfen“ zeigt, wie viele Umsätze dieses Einlesens schon anders im Konto stehen (z. B. von der Bank oder von PayPal abgerufen) und bei welchen Zahlungen die Gebühr noch im Betrag fehlt – ändern lässt sich danach, was Sie anhaken.</p>
   {% endif %}
 </section>
 {% endblock %}

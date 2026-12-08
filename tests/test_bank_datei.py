@@ -278,17 +278,25 @@ def test_doppelt_eingelesene_entfernen(admin_client, giro, admin_user):
         _umsatz(giro, f"d{i}", dt.date.fromisoformat(z["datum"]), z["betrag"], z["name"],
                 z["zweck"], einlesung=einlesung)  # fmt: skip
     gesperrt = Umsatz.objects.get(einlesung=einlesung, name="Clara Muster")
-    assert [u.name for u in datei.doppelte(einlesung)] == ["Erika Beispiel"]
+    assert [(u.name, da) for u, da in datei.doppelte(einlesung)] == [("Erika Beispiel", erika)]
     html = admin_client.get(reverse("bank:kasse_import", args=[giro.pk])).content.decode()
-    adresse = reverse("bank:einlesung_doppelte", args=[einlesung.pk])
+    adresse = reverse("bank:einlesung_pruefen", args=[einlesung.pk])
     assert adresse in html
-    antwort = admin_client.post(adresse, follow=True)
+    # erst ansehen: Anzahl und Liste, nichts geändert
+    seite = admin_client.get(adresse).content.decode()
+    assert "Doppelt im Konto: 1" in seite and "Gebühr im Verwendungszweck: 3" in seite
+    assert Umsatz.objects.filter(einlesung=einlesung).count() == 3
+    # nichts angehakt: nichts entfernt
+    admin_client.post(adresse, {"aktion": "doppelte"})
+    assert Umsatz.objects.filter(einlesung=einlesung).count() == 3
+    doppelt = Umsatz.objects.get(einlesung=einlesung, name="Erika Beispiel")
+    antwort = admin_client.post(adresse, {"aktion": "doppelte", "umsatz": [doppelt.pk]},
+                                follow=True)  # fmt: skip
     assert "1 doppelt eingelesene Umsätze liegen im Papierkorb" in antwort.content.decode()
     assert Umsatz.objects.filter(pk=erika.pk).exists() and gesperrt.einlesung_id == einlesung.pk
     assert Umsatz.objects.filter(einlesung=einlesung).count() == 2
     assert PapierkorbEintrag.objects.filter(bezeichnung__contains="Doppelt eingelesen").exists()
-    antwort = admin_client.post(adresse, follow=True)
-    assert "kein Umsatz doppelt" in antwort.content.decode()
+    assert "Kein Umsatz dieses Einlesens steht doppelt" in antwort.content.decode()
 
 
 def test_doppelte_mit_zuordnung_bleiben(giro, admin_user, monkeypatch):
@@ -298,6 +306,7 @@ def test_doppelte_mit_zuordnung_bleiben(giro, admin_user, monkeypatch):
             einlesung=einlesung)  # fmt: skip
     monkeypatch.setattr(ablauf, "loeschbar", lambda u: False)
     assert datei.doppelte_entfernen(einlesung, admin_user) == (0, 1)
+    assert datei.doppelte_entfernen(einlesung, admin_user, nur=set()) == (0, 0)
     assert Umsatz.objects.filter(einlesung=einlesung).count() == 1
     einlesung.konto = None
     assert datei.doppelte(einlesung) == []
@@ -312,7 +321,94 @@ def test_paypal_liefert_eingelesene_zahlung(giro):
         {"datum": "05.12.2026", "betrag": "-1.85", "name": "PayPal", "iban": "",
          "zweck": "Gebühr zu PayPal 1AB23456CD789012E"},
     ]}}  # fmt: skip
-    assert ablauf.einlesen(giro.zugang, ergebnis) == (1, 1)
+    # Zahlung und die eingelesene Gebühr werden zu den abgerufenen
+    assert ablauf.einlesen(giro.zugang, ergebnis) == (0, 2)
     erika = Umsatz.objects.get(name="Erika Beispiel")
     assert erika.einlesung is None and erika.betrag == Decimal("100.00")
     assert "PayPal 1AB23456CD789012E" in erika.zweck
+
+
+def test_gebuehr_im_zweck_wird_abgetrennt(giro):
+    assert datei.gebuehr_im_zweck("Tafel e.V.Gebühr: 0,43 EUR") == Decimal("0.43")
+    assert datei.gebuehr_im_zweck("Gebuehr 1.234,50 €") == Decimal("1234.50")
+    assert datei.gebuehr_im_zweck("Gebühr: 0,00 EUR") is None
+    assert datei.gebuehr_im_zweck("Spende") is None
+    Kategorie.objects.get_or_create(kennung="paypal_gebuehr", defaults={"name": "Gebühren"})
+    v = kasse.lesen("paypal.csv", PAYPAL_DATEI.encode())
+    datei.uebernehmen(giro, v.zeilen, "Test", "paypal.csv")
+    clara = Umsatz.objects.get(name="Clara Muster")
+    assert clara.betrag == Decimal("20.00")  # voller Betrag: 19,40 + 0,60
+    gebuehr = Umsatz.objects.get(gebuehr_zu=clara)
+    assert gebuehr.betrag == Decimal("-0.60") and gebuehr.kategorie.kennung == "paypal_gebuehr"
+    assert gebuehr.einlesung_id == clara.einlesung_id
+    # der Kontostand ändert sich dadurch nicht: dieselbe Datei ist danach ganz vorhanden
+    treffer = datei.abgleichen(giro, v.zeilen)
+    assert {t.art for t in treffer} == {datei.VORHANDEN}
+
+
+def test_gebuehren_nachtragen(admin_client, giro):
+    from apps.adressen.models import Adresse
+    from apps.spenden.models import Spende, Zuwendungsbestaetigung
+
+    einlesung = Einlesung.objects.create(konto=giro, konto_name="Girokonto", datei="alt.csv")
+    tag = dt.date(2022, 1, 21)
+    a = Adresse.objects.create(vorname="Anna", nachname="Abel")
+    offen = _umsatz(giro, "a", tag, "4.57", "Anna Abel", "Tafel e.V.Gebühr: 0,43 EUR",
+                    einlesung=einlesung)  # fmt: skip
+    offen.spende = Spende.objects.create(adresse=a, datum=tag, betrag=Decimal("4.57"))
+    offen.save()
+    bestaetigt = _umsatz(giro, "b", tag, "14.42", "Max Probe", "Spende Gebühr: 0,58 EUR",
+                         einlesung=einlesung)  # fmt: skip
+    b = Zuwendungsbestaetigung.objects.create(
+        nummer=3, art="geld", adresse=a, ausgestellt_am=tag, betrag=Decimal("14.42")
+    )
+    bestaetigt.spende = Spende.objects.create(adresse=a, datum=tag, betrag=Decimal("14.42"),
+                                              bestaetigung=b)  # fmt: skip
+    bestaetigt.save()
+    anders = _umsatz(
+        giro, "c", tag, "9.00", "Clara Muster", "Gebühr: 1,00 EUR", einlesung=einlesung
+    )
+    anders.spende = Spende.objects.create(adresse=a, datum=tag, betrag=Decimal("5"))
+    anders.save()
+    ohne = _umsatz(giro, "d", tag, "1.00", "Erika Beispiel", "Gebühr: 0,10 EUR",
+                   einlesung=einlesung)  # fmt: skip
+    faelle = {f.umsatz.name: f for f in datei.gebuehren_offen(einlesung)}
+    assert set(faelle) == {"Anna Abel", "Max Probe", "Clara Muster", "Erika Beispiel"}
+    assert "Nr. 3" in faelle["Max Probe"].hindernis and faelle["Clara Muster"].hindernis
+    adresse = reverse("bank:einlesung_pruefen", args=[einlesung.pk])
+    seite = admin_client.get(adresse).content.decode()
+    assert "Gebühr im Verwendungszweck: 4" in seite and "5,00 €" in seite
+    antwort = admin_client.post(adresse, {"aktion": "gebuehren",
+                                          "umsatz": [offen.pk, bestaetigt.pk, anders.pk]},
+                                follow=True)  # fmt: skip
+    assert "Bei 1 Zahlungen ist die Gebühr jetzt abgetrennt" in antwort.content.decode()
+    offen.refresh_from_db()
+    offen.spende.refresh_from_db()
+    assert offen.betrag == Decimal("5.00") and offen.spende.betrag == Decimal("5.00")
+    assert Umsatz.objects.get(gebuehr_zu=offen).betrag == Decimal("-0.43")
+    bestaetigt.refresh_from_db()
+    assert bestaetigt.betrag == Decimal("14.42")  # bestätigt: bleibt
+    ohne.refresh_from_db()
+    assert ohne.betrag == Decimal("1.00")  # nicht angehakt
+    assert [f.umsatz.name for f in datei.gebuehren_offen(einlesung)] == [
+        "Max Probe", "Clara Muster", "Erika Beispiel"]  # fmt: skip
+
+
+def test_paypal_liefert_eingelesene_zahlung_mit_gebuehr(giro):
+    v = kasse.lesen("paypal.csv", PAYPAL_DATEI.encode())
+    datei.uebernehmen(giro, v.zeilen, "Test", "paypal.csv")
+    erika = Umsatz.objects.get(name="Erika Beispiel")
+    assert erika.betrag == Decimal("100.00")
+    ergebnis = {"umsaetze": {"1": [
+        {"datum": "05.12.2026", "betrag": "100.00", "name": "Erika Beispiel", "iban": "",
+         "zweck": "Frohe Weihnachten, Erika Beispiel · PayPal 1AB23456CD789012E"},
+        {"datum": "05.12.2026", "betrag": "-1.85", "name": "PayPal", "iban": "",
+         "zweck": "Gebühr zu PayPal 1AB23456CD789012E"},
+    ]}}  # fmt: skip
+    assert ablauf.einlesen(giro.zugang, ergebnis) == (0, 2)
+    erika.refresh_from_db()
+    gebuehr = Umsatz.objects.get(gebuehr_zu=erika)
+    assert erika.einlesung is None and gebuehr.einlesung is None
+    assert gebuehr.zweck == "Gebühr zu PayPal 1AB23456CD789012E"
+    assert Umsatz.objects.filter(zweck__startswith="Gebühr zu PayPal").count() == 1
+    assert ablauf.einlesen(giro.zugang, ergebnis) == (0, 2)
