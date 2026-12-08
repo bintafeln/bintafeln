@@ -53,6 +53,10 @@ NUR_HTTPS = True  # Tests schalten das ab
 ZEITEN = {
     "freigabe": 300,  # so lange wartet der Dienst auf die Freigabe in der Banking-App
     "stille": 180,  # so lange darf ein Befehl nichts ausgeben, bevor er als hängend gilt
+    # so lange darf ein Auftrag insgesamt dauern (ohne das Warten auf die Freigabe in der App);
+    # sonst hängt er für immer, wenn das Banking-Programm weiter etwas ausgibt, aber nie fertig
+    # wird. Nicht für Lastschriften: deren Auftrag kann schon bei der Bank angekommen sein.
+    "gesamt": 600,
 }
 
 KENNUNG = re.compile(r"[a-z0-9]{16,64}")
@@ -92,6 +96,8 @@ class Auftrag:
         self.abbrechen = False
         self.allein = False
         self.verlauf: list[str] = []  # die Schritte dieses Auftrags mit Uhrzeit, für die Anzeige
+        self.beginn = time.monotonic()
+        self.gewartet = 0.0  # Sekunden, die der Auftrag auf die Freigabe in der App gewartet hat
 
     @property
     def ordner(self) -> Path:
@@ -107,6 +113,12 @@ class Auftrag:
     def pruefen(self):
         if self.abbrechen:
             raise Abbruch
+
+    def zu_lange(self) -> bool:
+        """Dauert der Auftrag länger als ``ZEITEN["gesamt"]`` (Warten auf die Freigabe zählt
+        nicht mit)? Lastschriften brechen nie deswegen ab (siehe ``ZEITEN``)."""
+        dauer = time.monotonic() - self.beginn - self.gewartet
+        return self.art != "lastschriften" and dauer > ZEITEN["gesamt"]
 
     def als_json(self) -> dict:
         return {
@@ -175,6 +187,15 @@ def _befehl(
                 break
             elif time.monotonic() - zuletzt > ZEITEN["stille"]:
                 raise Hinweis("Die Bank antwortet nicht (Zeit abgelaufen).")
+            if auftrag.zu_lange():
+                zeilen = [z.strip() for z in text.splitlines() if z.strip()]
+                zuletzt_text = ohne_nummern(" ".join(zeilen[-3:]))[:300]
+                raise Hinweis(
+                    f"Die Bank ist nach {ZEITEN['gesamt'] // 60} Minuten nicht fertig geworden; "
+                    "bintafeln hat den Vorgang beendet. Bitte später noch einmal versuchen."
+                    + (f" Zuletzt meldete das Banking-Programm: {zuletzt_text}"
+                       if zuletzt_text else "")
+                )  # fmt: skip
             offen = text[beantwortet:]
             if offen.rstrip().endswith(FRAGE):
                 beantwortet = len(text)
@@ -197,13 +218,15 @@ def _befehl(
                     raise FreigabeNoetig
                 auftrag.freigabe.clear()
                 auftrag.melden("Bitte in der Banking-App freigeben.", "warte_auf_freigabe")
-                ende = time.monotonic() + ZEITEN["freigabe"]
+                warten_ab = time.monotonic()
+                ende = warten_ab + ZEITEN["freigabe"]
                 while not auftrag.freigabe.wait(0.2):
                     if auftrag.abbrechen or time.monotonic() > ende:
                         os.write(haupt, b"2\n")
                         if auftrag.abbrechen:
                             raise Abbruch
                         raise Hinweis("Die Freigabe in der Banking-App kam nicht rechtzeitig.")
+                auftrag.gewartet += time.monotonic() - warten_ab
                 auftrag.melden("Freigabe gemeldet, weiter …", "laeuft")
                 os.write(haupt, b"1\n")
                 zuletzt = time.monotonic()
@@ -801,6 +824,7 @@ def starten(art: str, d: dict) -> tuple[Auftrag | None, str]:
         auftrag.abbrechen, auftrag.allein = False, bool(d.pop("allein", False))
         auftrag.freigabe.clear()
         auftrag.verlauf = []
+        auftrag.beginn, auftrag.gewartet = time.monotonic(), 0.0
         auftrag.melden("Starte …", "laeuft")
     threading.Thread(target=ablauf, args=(auftrag, dict(d)), daemon=True).start()
     return auftrag, ""
