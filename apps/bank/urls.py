@@ -26,7 +26,9 @@ urlpatterns = [
     path("umsatz/<int:pk>/personen/", views.personen_zuordnen, name="personen_zuordnen"),
     path("umsatz/<int:pk>/kategorien/", views.kategorien_aufteilen, name="kategorien_aufteilen"),
     path("personalkosten/", views.personalkosten_liste, name="personalkosten"),
-    path("finanzbericht/", views_finanzbericht.praesentation, name="finanzbericht"),
+    path("finanzbericht/", views_finanzbericht.vorbereiten, name="finanzbericht"),
+    path("finanzbericht/zeigen/", views_finanzbericht.praesentation, name="finanzbericht_zeigen"),
+    path("finanzbericht/pdf/", views_finanzbericht.pdf, name="finanzbericht_pdf"),
     path(
         "umsatz/<int:pk>/sammellastschrift/", views.sammellastschrift, name="sammellastschrift"
     ),  # fmt: skip

@@ -14,7 +14,7 @@ from django.db.models import Q, Sum
 from django.utils import timezone
 
 from apps.bank import kategorien, konten
-from apps.bank.models import Kategorie, Umsatz
+from apps.bank.models import FinanzberichtEinstellungen, Kategorie, Umsatz
 
 NULL = Decimal("0.00")
 SPENDEN = "Spenden"
@@ -22,6 +22,7 @@ OHNE_EIN = "Nicht zugeordnete Einnahmen"
 OHNE_AUS = "Nicht zugeordnete Ausgaben"
 SONSTIGES = "Sonstiges"
 HOECHSTENS = 8  # so viele Balken je Folie, der Rest wird „Sonstiges“
+FOLIEN = FinanzberichtEinstellungen.FOLIEN
 
 
 @dataclass
@@ -30,6 +31,7 @@ class Posten:
     betrag: Decimal  # immer positiv: Einnahme oder Ausgabe
     teile: list["Posten"] = field(default_factory=list)  # Unterkategorien
     anteil: int = 0  # Breite des Balkens in Prozent des größten Postens
+    pk: int | None = None  # die (übergeordnete) Kategorie, sonst leer
 
     @property
     def mit_teilen(self) -> bool:
@@ -68,6 +70,14 @@ class Bericht:
     werte: Jahr
     vorjahr: Jahr
     konten: list[Kontostand]
+    folien: set[str] = field(default_factory=lambda: {k for k, _ in FOLIEN})
+    ohne_folie: set[int] = field(default_factory=set)
+    texte: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def zeigen(self) -> dict[str, bool]:
+        """Je Folie, ob sie gezeigt wird – für die Vorlage."""
+        return {k: k in self.folien for k, _ in FOLIEN}
 
     @property
     def laufend(self) -> bool:
@@ -82,6 +92,13 @@ class Bericht:
         return _kuerzen(self.werte.ausgaben)
 
     @property
+    def paare(self) -> list[tuple[Posten | None, Posten | None]]:
+        """Einnahmen und Ausgaben nebeneinander, wie auf den Folien (für die Übersicht)."""
+        from itertools import zip_longest
+
+        return list(zip_longest(self.einnahmen, self.ausgaben))
+
+    @property
     def seiten(self) -> list[tuple[str, list[Posten], str]]:
         """Die Folien mit allen Einnahmen und allen Ausgaben: (Titel, Posten, Art)."""
         return [("Einnahmen", self.einnahmen, "ein"), ("Ausgaben", self.ausgaben, "aus")]
@@ -89,8 +106,12 @@ class Bericht:
     @property
     def einzeln(self) -> list[tuple[str, Posten]]:
         """Posten mit Unterkategorien für je eine eigene Folie: („Einnahmen“/„Ausgaben“, Posten)."""
-        ein = [("Einnahmen", p) for p in self.werte.einnahmen if p.mit_teilen]
-        aus = [("Ausgaben", p) for p in self.werte.ausgaben if p.mit_teilen]
+
+        def eigene(p):
+            return p.mit_teilen and p.name != SONSTIGES and p.pk not in self.ohne_folie
+
+        ein = [("Einnahmen", p) for p in self.werte.einnahmen if eigene(p)]
+        aus = [("Ausgaben", p) for p in self.werte.ausgaben if eigene(p)]
         for _, p in ein + aus:
             _breiten(p.teile)
         return ein + aus
@@ -145,14 +166,43 @@ def _breiten(posten: list[Posten]) -> list[Posten]:
     return posten
 
 
+def _kopie(p: Posten) -> Posten:
+    return Posten(p.name, p.betrag, [Posten(t.name, t.betrag) for t in p.teile], pk=p.pk)
+
+
+def _sonstiges(posten: list[Posten]) -> Posten:
+    """Mehrere Posten als einer: „Sonstiges“ mit ihnen als Teilen (ein „Sonstiges“ darunter
+    wird aufgelöst)."""
+    teile = []
+    for p in posten:
+        teile += p.teile if p.name == SONSTIGES else [Posten(p.name, p.betrag)]
+    return Posten(SONSTIGES, sum((p.betrag for p in posten), NULL), teile)
+
+
+def _ordnen(posten: list[Posten]) -> list[Posten]:
+    """Größte zuerst; „Sonstiges“ und nicht Zugeordnetes ans Ende."""
+    return sorted(posten, key=lambda p: (p.name in (OHNE_EIN, OHNE_AUS), p.name == SONSTIGES,
+                                         -p.betrag))  # fmt: skip
+
+
 def _kuerzen(posten: list[Posten]) -> list[Posten]:
     """Höchstens ``HOECHSTENS`` Balken: die kleinsten zusammen als „Sonstiges“."""
+    posten = [_kopie(p) for p in posten]
     if len(posten) <= HOECHSTENS:
-        return _breiten(list(posten))
-    oben, rest = posten[: HOECHSTENS - 1], posten[HOECHSTENS - 1 :]
-    sonst = Posten(SONSTIGES, sum((p.betrag for p in rest), NULL),
-                   [Posten(p.name, p.betrag) for p in rest])  # fmt: skip
-    return _breiten([Posten(p.name, p.betrag, p.teile) for p in oben] + [sonst])
+        return _breiten(posten)
+    normal = [p for p in posten if p.name != SONSTIGES]
+    rest = normal[HOECHSTENS - 1 :] + [p for p in posten if p.name == SONSTIGES]
+    return _breiten(normal[: HOECHSTENS - 1] + [_sonstiges(rest)])
+
+
+def zusammenfassen(posten: list[Posten], pks: set[int]) -> list[Posten]:
+    """Die Posten der Kategorien ``pks`` nur als „Sonstiges“."""
+    weg = [p for p in posten if p.pk in pks]
+    if not weg:
+        return posten
+    bleiben = [p for p in posten if p.pk not in pks and p.name != SONSTIGES]
+    weg += [p for p in posten if p.name == SONSTIGES]
+    return _ordnen(bleiben + [_sonstiges(weg)])
 
 
 def _spenden_q() -> Q:
@@ -167,8 +217,8 @@ def jahr_rechnen(von: dt.date, bis: dt.date) -> Jahr:
     spenden_summe = Umsatz.objects.filter(pk__in=spenden.values("pk")).aggregate(s=Sum("betrag"))[
         "s"
     ]
-    gruppen: dict[str, dict[str, Decimal]] = {}  # Gruppe → {Name des Teils: Saldo}
-    folge: dict[str, tuple] = {}
+    gruppen: dict[int, dict[str, Decimal]] = {}  # Kategorie → {Name des Teils: Saldo}
+    namen: dict[int, str] = {}
     ohne_ein = ohne_aus = NULL
     alle = {k.pk: k for k in Kategorie.objects.select_related("ober")}
     for z in kategorien.summen(umsaetze.exclude(pk__in=spenden.values("pk"))):
@@ -178,17 +228,17 @@ def jahr_rechnen(von: dt.date, bis: dt.date) -> Jahr:
             ohne_aus -= z["aus"]
             continue
         oben = k.ober or k
-        teile = gruppen.setdefault(oben.name, {})
+        teile = gruppen.setdefault(oben.pk, {})
         teile[k.name] = teile.get(k.name, NULL) + z["summe"]
-        folge[oben.name] = (oben.reihenfolge, oben.name)
+        namen[oben.pk] = oben.name
     ein, aus = [], []
-    for name, teile in gruppen.items():
+    for pk, teile in gruppen.items():
         saldo = sum(teile.values(), NULL)
         if not saldo:
             continue
         richtung = 1 if saldo > 0 else -1
         unter = [Posten(n, b * richtung) for n, b in teile.items() if b * richtung > 0]
-        posten = Posten(name, abs(saldo), sorted(unter, key=lambda p: -p.betrag))
+        posten = Posten(namen[pk], abs(saldo), sorted(unter, key=lambda p: -p.betrag), pk=pk)
         (ein if saldo > 0 else aus).append(posten)
     if spenden_summe and spenden_summe > 0:
         bisher = next((p for p in ein if p.name == SPENDEN), None)
@@ -201,22 +251,38 @@ def jahr_rechnen(von: dt.date, bis: dt.date) -> Jahr:
         ein.append(Posten(OHNE_EIN, ohne_ein))
     if ohne_aus:
         aus.append(Posten(OHNE_AUS, ohne_aus))
-    ordnen = lambda p: (p.name in (OHNE_EIN, OHNE_AUS), -p.betrag)  # noqa: E731
-    return Jahr(sorted(ein, key=ordnen), sorted(aus, key=ordnen))
+    return Jahr(_ordnen(ein), _ordnen(aus))
 
 
-def bericht(jahr: int, heute: dt.date | None = None) -> Bericht:
+def bericht(jahr: int, heute: dt.date | None = None,
+            einstellungen: FinanzberichtEinstellungen | None = None) -> Bericht:  # fmt: skip
+    """Der Bericht eines Jahres, wie in ``einstellungen`` (Vorgabe: die gespeicherten)
+    vorbereitet."""
+    e = einstellungen or FinanzberichtEinstellungen.laden()
     heute = heute or timezone.localdate()
     bis = min(dt.date(jahr, 12, 31), heute)
     anfang = dt.date(jahr - 1, 12, 31)
+    aus_konten = set(e.konten_aus.values_list("pk", flat=True))
     staende = [Kontostand(str(k), konten.stand_am(k, anfang), konten.stand_am(k, bis))
-               for k in konten.geordnet()]  # fmt: skip
+               for k in konten.geordnet() if k.pk not in aus_konten]  # fmt: skip
+    sonstiges = set(e.zu_sonstiges.values_list("pk", flat=True))
+    werte = jahr_rechnen(dt.date(jahr, 1, 1), bis)
+    werte = Jahr(zusammenfassen(werte.einnahmen, sonstiges),
+                 zusammenfassen(werte.ausgaben, sonstiges))  # fmt: skip
     return Bericht(
         jahr=jahr,
         bis=bis,
-        werte=jahr_rechnen(dt.date(jahr, 1, 1), bis),
+        werte=werte,
         vorjahr=jahr_rechnen(dt.date(jahr - 1, 1, 1), dt.date(jahr - 1, 12, 31)),
         konten=[s for s in staende if s.anfang is not None or s.ende is not None],
+        folien=e.folien,
+        ohne_folie=set(e.ohne_folie.values_list("pk", flat=True)),
+        texte={
+            "untertitel": e.untertitel,
+            "anmerkung": e.anmerkung,
+            "dank_titel": e.dank_titel,
+            "dank_text": e.dank_text,
+        },  # fmt: skip
     )
 
 
@@ -231,3 +297,98 @@ def vorgabe_jahr(heute: dt.date | None = None) -> int:
     """Für die Versammlung zählt meist das abgeschlossene Vorjahr."""
     heute = heute or timezone.localdate()
     return heute.year - 1
+
+
+# --- PDF: eine Seite je Folie, im Querformat ---------------------------------------------------
+
+EIN_FARBE, AUS_FARBE = "#1baf7a", "#eb6834"
+
+
+def _balken(anteil: int, farbe: str, breite: float):
+    from reportlab.graphics.shapes import Drawing, Rect
+    from reportlab.lib import colors
+    from reportlab.lib.units import mm
+
+    zeichnung = Drawing(breite, 5 * mm)
+    if anteil:
+        zeichnung.add(Rect(0, 0.5 * mm, breite * anteil / 100, 4 * mm, strokeColor=None,
+                           fillColor=colors.HexColor(farbe)))  # fmt: skip
+    return zeichnung
+
+
+def _euro(betrag: Decimal, stellen: int = 0) -> str:
+    text = f"{betrag:,.{stellen}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return f"{text} €"
+
+
+def _balken_tabelle(pdf, posten: list[Posten], farbe: str) -> None:
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib.units import mm
+
+    breite = landscape(A4)[0] - 40 * mm
+    if not posten:
+        return pdf.absatz("Keine.")
+    zeilen = [[p.name, _balken(p.anteil, farbe, 0.5 * breite - 4 * mm), _euro(p.betrag)]
+              for p in posten]  # fmt: skip
+    pdf.tabelle(["", "", "Betrag"], zeilen, breiten=[0.33, 0.5, 0.17], rechts=(2,))
+
+
+def pdf(b: Bericht) -> bytes:
+    """Der Bericht als PDF: dieselben Folien wie die Präsentation, je eine Seite."""
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.platypus import PageBreak
+
+    from apps.core.pdf import Pdf
+
+    unter = b.texte.get("untertitel", "")
+    if b.laufend:
+        unter = f"{unter} – Stand {b.bis:%d.%m.%Y}".strip(" –")
+    dok = Pdf(f"Finanzbericht {b.jahr}", unter, landscape(A4))
+
+    seiten = []
+
+    def neue_seite(titel):
+        if seiten:
+            dok.element(PageBreak())
+        seiten.append(titel)
+        dok.ueberschrift(titel)
+
+    if b.leer:
+        dok.absatz(f"Für {b.jahr} sind keine Kontoumsätze gespeichert.")
+        return dok.erzeugen()
+    if b.zeigen["ueberblick"]:
+        neue_seite(f"Das Jahr {b.jahr} im Überblick")
+        ein, aus = b.ueberblick
+        _balken_tabelle(dok, [ein], EIN_FARBE)
+        _balken_tabelle(dok, [aus], AUS_FARBE)
+        dok.abstand()
+        wie = "mehr eingenommen als ausgegeben" if b.werte.ergebnis >= 0 else (
+            "mehr ausgegeben als eingenommen")  # fmt: skip
+        vorzeichen = "+" if b.werte.ergebnis > 0 else ""
+        dok.absatz(f"Ergebnis: {vorzeichen}{_euro(b.werte.ergebnis)} – {wie}")
+        if b.texte.get("anmerkung"):
+            dok.absatz(b.texte["anmerkung"])
+    if b.konten and b.zeigen["konten"]:
+        neue_seite("Kontostände")
+        zeilen = [[k.name, "–" if k.anfang is None else _euro(k.anfang, 2),
+                   "–" if k.ende is None else _euro(k.ende, 2)] for k in b.konten]  # fmt: skip
+        if len(b.konten) > 1:
+            zeilen.append(["Zusammen",
+                           "–" if b.summe_anfang is None else _euro(b.summe_anfang, 2),
+                           "–" if b.summe_ende is None else _euro(b.summe_ende, 2)])  # fmt: skip
+        dok.tabelle(["Konto", f"31.12.{b.jahr - 1}", f"{b.bis:%d.%m.%Y}"], zeilen,
+                    breiten=[0.5, 0.25, 0.25], rechts=(1, 2), summe=len(b.konten) > 1)  # fmt: skip
+    for titel, liste, art in b.seiten:
+        if b.zeigen["einnahmen" if art == "ein" else "ausgaben"]:
+            neue_seite(f"{titel} {b.jahr}")
+            _balken_tabelle(dok, liste, EIN_FARBE if art == "ein" else AUS_FARBE)
+    if b.zeigen["einzeln"]:
+        for richtung, p in b.einzeln:
+            neue_seite(f"{richtung}: {p.name} – {_euro(p.betrag)}")
+            _balken_tabelle(dok, p.teile, EIN_FARBE if richtung == "Einnahmen" else AUS_FARBE)
+    if b.mit_vorjahr and b.zeigen["vergleich"]:
+        neue_seite(f"Vergleich mit {b.jahr - 1}")
+        dok.tabelle(["", str(b.jahr - 1), str(b.jahr)],
+                    [[n, _euro(v), _euro(j)] for n, v, j in b.vergleich],
+                    breiten=[0.4, 0.3, 0.3], rechts=(1, 2))  # fmt: skip
+    return dok.erzeugen()

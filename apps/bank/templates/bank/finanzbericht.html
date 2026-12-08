@@ -16,7 +16,7 @@
       {% if tafel.logo %}<img src="{{ tafel.logo.url }}" alt="" class="fb-logo">{% endif %}
       <p class="fb-oben">{{ tafel.name|default:programm.name }}</p>
       <h1>Finanzbericht {{ bericht.jahr }}</h1>
-      <p class="fb-unter">Jahreshauptversammlung</p>
+      {% if bericht.texte.untertitel %}<p class="fb-unter">{{ bericht.texte.untertitel }}</p>{% endif %}
       {% if bericht.laufend %}<p class="fb-hinweis">Stand {{ bericht.bis|date:"d.m.Y" }} – das Jahr ist noch nicht abgeschlossen.</p>{% endif %}
     </section>
 
@@ -26,6 +26,7 @@
       <p class="fb-hinweis">Für {{ bericht.jahr }} sind keine Kontoumsätze gespeichert.</p>
     </section>
     {% else %}
+    {% if bericht.zeigen.ueberblick %}
     <section class="folie" id="folie-ueberblick">
       <h2>Das Jahr {{ bericht.jahr }} im Überblick</h2>
       <div class="fb-balken-liste">
@@ -41,9 +42,11 @@
         Ergebnis: <strong>{% if bericht.werte.ergebnis > 0 %}+{% endif %}{{ bericht.werte.ergebnis|floatformat:"0g" }} €</strong>
         <span>{% if bericht.werte.ergebnis >= 0 %}mehr eingenommen als ausgegeben{% else %}mehr ausgegeben als eingenommen{% endif %}</span>
       </p>
+      {% if bericht.texte.anmerkung %}<p class="fb-anmerkung" data-schritt>{{ bericht.texte.anmerkung|linebreaksbr }}</p>{% endif %}
     </section>
+    {% endif %}
 
-    {% if bericht.konten %}
+    {% if bericht.konten and bericht.zeigen.konten %}
     <section class="folie" id="folie-konten">
       <h2>Kontostände</h2>
       <table class="fb-tabelle">
@@ -64,22 +67,22 @@
     </section>
     {% endif %}
 
-    {% for titel, liste, art in bericht.seiten %}
+    {% for titel, liste, art in bericht.seiten %}{% if art == "ein" and bericht.zeigen.einnahmen or art == "aus" and bericht.zeigen.ausgaben %}
     <section class="folie" id="folie-{{ art }}">
       <h2>{{ titel }} {{ bericht.jahr }}</h2>
       {% include "bank/_finanzbericht_balken.html" with posten=liste art=art %}
     </section>
-    {% endfor %}
+    {% endif %}{% endfor %}
 
-    {% for richtung, p in bericht.einzeln %}
+    {% if bericht.zeigen.einzeln %}{% for richtung, p in bericht.einzeln %}
     <section class="folie" id="folie-teil-{{ forloop.counter }}">
       <p class="fb-oben">{{ richtung }}</p>
       <h2>{{ p.name }}: {{ p.betrag|floatformat:"0g" }} €</h2>
       {% if richtung == "Einnahmen" %}{% include "bank/_finanzbericht_balken.html" with posten=p.teile art="ein" %}{% else %}{% include "bank/_finanzbericht_balken.html" with posten=p.teile art="aus" %}{% endif %}
     </section>
-    {% endfor %}
+    {% endfor %}{% endif %}
 
-    {% if bericht.mit_vorjahr %}
+    {% if bericht.mit_vorjahr and bericht.zeigen.vergleich %}
     <section class="folie" id="folie-vergleich">
       <h2>Vergleich mit {{ bericht.jahr|add:"-1" }}</h2>
       <div class="fb-balken-liste">
@@ -102,14 +105,16 @@
     {% endif %}
     {% endif %}
 
+    {% if bericht.zeigen.dank %}
     <section class="folie fb-titel" id="folie-dank">
-      <h1>Vielen Dank!</h1>
-      <p class="fb-unter">Fragen zum Finanzbericht?</p>
+      <h1>{{ bericht.texte.dank_titel|default:"Vielen Dank!" }}</h1>
+      {% if bericht.texte.dank_text %}<p class="fb-unter">{{ bericht.texte.dank_text }}</p>{% endif %}
     </section>
+    {% endif %}
   </main>
 
   <nav class="fb-leiste" aria-label="Präsentation steuern">
-    <a href="{% url 'bank:umsaetze' %}" class="fb-schliessen" title="Präsentation verlassen">✕</a>
+    <a href="{% url 'bank:finanzbericht' %}?jahr={{ bericht.jahr }}" class="fb-schliessen" title="Präsentation verlassen">✕</a>
     <form method="get" class="fb-jahr">
       <label for="fb-jahr">Jahr</label>
       <select name="jahr" id="fb-jahr">

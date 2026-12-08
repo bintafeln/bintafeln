@@ -43,7 +43,7 @@ def _daten():
 
 def test_folien_schritt_fuer_schritt(angemeldet, admin):
     _daten()
-    seite = oeffnen(angemeldet, admin, reverse("bank:finanzbericht") + f"?jahr={JAHR}")
+    seite = oeffnen(angemeldet, admin, reverse("bank:finanzbericht_zeigen") + f"?jahr={JAHR}")
     stand = seite.locator("#fb-stand")
     expect(stand).to_have_text("Folie 1 von 7")
     expect(seite.locator("#folie-titel")).to_be_visible()
@@ -72,7 +72,7 @@ def test_folien_schritt_fuer_schritt(angemeldet, admin):
 def test_hilfe_bild_finanzbericht(angemeldet, admin, muster):
     _daten()
     # „#3“: die Kontostände, ganz aufgebaut – weiter geht es mit den Einnahmen
-    seite = oeffnen(angemeldet, admin, reverse("bank:finanzbericht") + f"?jahr={JAHR}#3")
+    seite = oeffnen(angemeldet, admin, reverse("bank:finanzbericht_zeigen") + f"?jahr={JAHR}#3")
     expect(seite.locator("#fb-stand")).to_have_text("Folie 3 von 7")
     folie = seite.locator("#folie-ein")
     for _ in range(3):
@@ -86,4 +86,23 @@ def test_hilfe_bild_finanzbericht(angemeldet, admin, muster):
         seite, "finanzbericht", [folie, seite.locator(".fb-leiste")],
         Marke(zweiter, "rahmen", 1),
         Marke(seite.locator("#fb-weiter"), nummer=2, von="oben"),
+    )  # fmt: skip
+
+
+def test_hilfe_bild_finanzbericht_vorbereiten(angemeldet, admin, muster):
+    from apps.bank.models import FinanzberichtEinstellungen
+
+    _daten()
+    seite = oeffnen(angemeldet, admin, reverse("bank:finanzbericht") + f"?jahr={JAHR}")
+    seite.get_by_role("button", name="Menü einfahren").click()
+    expect(seite.locator("nav.seitenmenue")).to_be_hidden()
+    # Sofort gespeichert: Folie „Vergleich“ abwählen
+    seite.locator("#finanzbericht-form input[value='vergleich']").uncheck()
+    seite.wait_for_timeout(1500)
+    assert "vergleich" in FinanzberichtEinstellungen.laden().folien_aus
+    aufnehmen(
+        seite, "finanzbericht-vorbereiten", seite.locator("section.karte"),
+        Marke(seite.locator("#finanzbericht-jahr"), "rahmen", 1),
+        Marke(seite.locator("#finanzbericht-knoepfe"), "rahmen", 2),
+        Marke(seite.locator("#finanzbericht-form"), "rahmen", 3),
     )  # fmt: skip
