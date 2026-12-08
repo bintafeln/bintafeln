@@ -938,6 +938,31 @@ def einlesung_zuruecknehmen(request, pk):
     return redirect(ziel)
 
 
+@require_POST
+@mit_umsaetzen
+@mit_kasse
+def einlesung_doppelte(request, pk):
+    """Umsätze eines Einlesens, die schon anders im Konto stehen, in den Papierkorb (ADR 0264)."""
+    from apps.bank import datei
+    from apps.bank.models import Einlesung
+
+    einlesung = get_object_or_404(Einlesung, pk=pk)
+    ziel = (reverse("bank:kasse_import", args=[einlesung.konto_id]) if einlesung.konto_id
+            else reverse("bank:umsaetze"))  # fmt: skip
+    weg, bleiben = datei.doppelte_entfernen(einlesung, request.user)
+    if not weg and not bleiben:
+        messages.info(request, "In diesem Einlesen steht kein Umsatz doppelt.")
+        return redirect(ziel)
+    if weg:
+        messages.success(request, f"{weg} doppelt eingelesene Umsätze liegen im Papierkorb; dort "
+                                  "lassen sie sich wiederherstellen.")  # fmt: skip
+    if bleiben:
+        messages.warning(request, f"{bleiben} doppelt eingelesene Umsätze bleiben stehen, weil an "
+                                  "ihnen schon eine Spende oder Zuordnung hängt. Bitte dort erst "
+                                  "die Zuordnung zurücknehmen.")  # fmt: skip
+    return redirect(ziel)
+
+
 def _zurueck_zur_liste(adresse: str) -> str:
     """Eine mitgegebene Rücksprungadresse – nur, wenn sie in die Liste der Kontoumsätze führt."""
     liste = reverse("bank:umsaetze")

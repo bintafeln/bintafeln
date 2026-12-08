@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import F, Q
 
 from apps.bank import kasse
 from apps.bank.dienst import BankFehler
@@ -30,10 +31,18 @@ TAGE = 3  # so weit dürfen Datum in der Datei und bei der Bank auseinanderliege
 NEU, VORHANDEN, FAST = "neu", "vorhanden", "fast"
 
 
+# Was Programme und Zahlungsdienste an den Verwendungszweck hängen, ohne dass er ein anderer wird:
+# die Gebühr („…Gebühr: 1,85 EUR“, oft ohne Leerzeichen angehängt) und die Nummer der Zahlung bei
+# PayPal („· PayPal 2AW27083RW059515R“, ADR 0207); dazu die Punkte zwischen den Teilen.
+ZUSAETZE = re.compile(
+    r"(?i:geb(?:ü|ue)hr)\s*:?\s*-?[\d.,]+\s*(?:EUR|€)?|(?i:paypal)\s+[A-Z0-9]{10,}|·"
+)
+
+
 def _zweck(text: str) -> str:
     from apps.bank.spenden import schreibweise
 
-    return "".join(schreibweise(text).split())
+    return "".join(schreibweise(ZUSAETZE.sub(" ", text or "")).split())
 
 
 def _name(text: str) -> list[str]:
@@ -53,17 +62,36 @@ class Treffer:
     umsatz: Umsatz | None = None
 
 
-def abgleichen(konto: Bankkonto, zeilen: list[dict]) -> list[Treffer]:
-    """Je Zeile, ob sie neu ist, schon im Konto steht oder einem Umsatz fast gleicht."""
+def _mit_angekommen(umsaetze):
+    """Umsätze mit ``angekommen``: Betrag samt zugeordneter Gebühr (PayPal, ADR 0209) – so steht
+    die Zahlung in Dateien, die nur festhalten, was auf dem Konto ankam."""
+    from django.db.models import DecimalField, Sum, Value
+    from django.db.models.functions import Coalesce
+
+    null = Value(Decimal("0"), output_field=DecimalField(max_digits=12, decimal_places=2))
+    return umsaetze.annotate(angekommen=F("betrag") + Coalesce(Sum("gebuehren__betrag"), null))
+
+
+def abgleichen(
+    konto: Bankkonto, zeilen: list[dict], ohne: Einlesung | None = None
+) -> list[Treffer]:
+    """Je Zeile, ob sie neu ist, schon im Konto steht oder einem Umsatz fast gleicht. Der Betrag
+    gilt als gleich, wenn er zum Umsatz passt oder zu dem, was nach Abzug der Gebühr ankam.
+    ``ohne``: die Umsätze dieser Einlesung zählen nicht als vorhanden."""
     if not zeilen:
         return []
     tage = [dt.date.fromisoformat(z["datum"]) for z in zeilen]
     betraege = [Decimal(z["betrag"]) for z in zeilen]
     spanne = dt.timedelta(days=TAGE)
     vorhandene: dict[Decimal, list[Umsatz]] = {}
-    for u in konto.umsaetze.filter(datum__gte=min(tage) - spanne, datum__lte=max(tage) + spanne,
-                                   betrag__in=set(betraege)).order_by("datum", "pk"):  # fmt: skip
-        vorhandene.setdefault(u.betrag, []).append(u)
+    alle = konto.umsaetze.filter(datum__gte=min(tage) - spanne, datum__lte=max(tage) + spanne)
+    if ohne is not None:
+        alle = alle.exclude(einlesung=ohne)
+    gesucht = set(betraege)
+    for u in (_mit_angekommen(alle).filter(Q(betrag__in=gesucht) | Q(angekommen__in=gesucht))
+              .order_by("datum", "pk")):  # fmt: skip
+        for wert in {u.betrag, u.angekommen}:
+            vorhandene.setdefault(wert, []).append(u)
     ergebnis = [Treffer(NEU) for _ in zeilen]
     vergeben: set[int] = set()
 
@@ -188,12 +216,44 @@ def zuruecknehmen(einlesung: Einlesung, benutzer) -> int:
     return len(umsaetze)
 
 
+def doppelte(einlesung: Einlesung) -> list[Umsatz]:
+    """Die Umsätze dieses Einlesens, die schon anders im Konto stehen (gleiche Regel wie beim
+    Einlesen) – z. B. weil der Abgleich sie früher nicht erkannt hat."""
+    if einlesung.konto is None:
+        return []
+    eigene = list(einlesung.umsaetze.order_by("datum", "pk"))
+    zeilen = [{"datum": u.datum.isoformat(), "betrag": str(u.betrag), "name": u.name,
+               "zweck": u.zweck} for u in eigene]  # fmt: skip
+    treffer = abgleichen(einlesung.konto, zeilen, ohne=einlesung)
+    return [u for u, t in zip(eigene, treffer, strict=True) if t.art == VORHANDEN]
+
+
+def doppelte_entfernen(einlesung: Einlesung, benutzer) -> tuple[int, int]:
+    """Legt die doppelt eingelesenen Umsätze als einen Eintrag in den Papierkorb; solche mit Spende
+    oder Zuordnung bleiben stehen. Liefert ``(entfernt, stehen geblieben)``."""
+    from apps.bank import ablauf
+    from apps.core import papierkorb
+
+    gefunden = doppelte(einlesung)
+    weg = [u for u in gefunden if ablauf.loeschbar(u)]
+    if weg:
+        papierkorb.loeschen(
+            benutzer, "Doppelt eingelesen",
+            f"Doppelt eingelesen aus „{einlesung.datei or 'Datei'}“ vom {einlesung.am:%d.%m.%Y} "
+            f"in {einlesung.konto_name}: {len(weg)} Umsätze",
+            Umsatz.objects.filter(pk__in=[u.pk for u in weg]), recht="bank.kasse",
+        )  # fmt: skip
+    return len(weg), len(gefunden) - len(weg)
+
+
 def von_der_bank(konto: Bankkonto, datum: dt.date, betrag: Decimal, name: str,
-                 zweck: str) -> Umsatz | None:  # fmt: skip
+                 zweck: str, gebuehr: Decimal = Decimal("0")) -> Umsatz | None:  # fmt: skip
     """Ein eingelesener Umsatz, den die Bank jetzt selbst liefert (gleiche Regel wie beim
-    Einlesen) – oder ``None``."""
+    Einlesen) – oder ``None``. ``gebuehr`` (negativ): die Gebühr des Zahlungsdienstes zu dieser
+    Zahlung; eingelesen sein kann auch nur, was nach ihrem Abzug ankam."""
     spanne = dt.timedelta(days=TAGE)
-    nah = [u for u in konto.umsaetze.filter(einlesung__isnull=False, betrag=betrag,
+    nah = [u for u in konto.umsaetze.filter(einlesung__isnull=False,
+                                            betrag__in={betrag, betrag + gebuehr},
                                             datum__gte=datum - spanne, datum__lte=datum + spanne)
            if gleich(name, zweck, u)]  # fmt: skip
     return min(nah, key=lambda u: (abs((u.datum - datum).days), u.pk)) if nah else None

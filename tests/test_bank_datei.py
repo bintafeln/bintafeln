@@ -236,3 +236,83 @@ def test_zu_grosse_datei_wird_gemeldet(monkeypatch):
     text = "Datum;Betrag\n01.01.2024;1,00\n02.01.2024;2,00\n03.01.2024;3,00\n"
     v = kasse.lesen("kasse.csv", text.encode())
     assert len(v.zeilen) == 2 and "mehr als 2 Zeilen" in v.fehler[0]
+
+
+# PayPal: Die Datei des anderen Programms hält fest, was ankam (Betrag nach Gebühr) und hängt die
+# Gebühr an den Zweck; PayPal liefert den vollen Betrag, die Gebühr extra und die Nummer im Zweck.
+PAYPAL_DATEI = (
+    "Wertstellung;Empfänger/Auftraggeber;Verwendungszweck;Betrag\n"
+    "05.12.2026;Erika Beispiel;Frohe Weihnachten, Erika BeispielGebühr: 1,85 EUR;98,15\n"
+    "05.12.2026;Max Probe;Gebühr: 1,85 EUR;98,15\n"
+    "06.12.2026;Clara Muster;Gebühr: 0,60 EUR;19,40\n"
+)
+
+
+def _paypal_zahlung(konto, nr, name, zweck, nummer):
+    zahlung = _umsatz(konto, nr, dt.date(2026, 12, 5), "100.00", name,
+                      " · ".join(t for t in (zweck, f"PayPal {nummer}") if t))  # fmt: skip
+    _umsatz(konto, f"{nr}g", dt.date(2026, 12, 5), "-1.85", "PayPal", f"Gebühr zu PayPal {nummer}",
+            gebuehr_zu=zahlung)  # fmt: skip
+    return zahlung
+
+
+def test_paypal_zahlung_mit_gebuehr_ist_schon_vorhanden(giro):
+    erika = _paypal_zahlung(giro, 1, "Erika Beispiel", "Frohe Weihnachten, Erika Beispiel",
+                            "1AB23456CD789012E")  # fmt: skip
+    max_ = _paypal_zahlung(giro, 2, "Max Probe", "", "9ZY87654XW321098V")
+    v = kasse.lesen("paypal.csv", PAYPAL_DATEI.encode())
+    treffer = datei.abgleichen(giro, v.zeilen)
+    assert [t.art for t in treffer] == [datei.VORHANDEN, datei.VORHANDEN, datei.NEU]
+    assert (treffer[0].umsatz, treffer[1].umsatz) == (erika, max_)
+
+
+def test_doppelt_eingelesene_entfernen(admin_client, giro, admin_user):
+    erika = _paypal_zahlung(giro, 1, "Erika Beispiel", "Frohe Weihnachten, Erika Beispiel",
+                            "1AB23456CD789012E")  # fmt: skip
+    v = kasse.lesen("paypal.csv", PAYPAL_DATEI.encode())
+    # so kam es früher hinein: alles als neu, weil Betrag und Zweck nicht erkannt wurden
+    e = datei.uebernehmen(giro, v.zeilen, "Test", "paypal.csv")
+    Umsatz.objects.filter(einlesung=e.einlesung).delete()
+    einlesung = Einlesung.objects.create(konto=giro, konto_name="Girokonto", datei="paypal.csv")
+    for i, z in enumerate(v.zeilen):
+        _umsatz(giro, f"d{i}", dt.date.fromisoformat(z["datum"]), z["betrag"], z["name"],
+                z["zweck"], einlesung=einlesung)  # fmt: skip
+    gesperrt = Umsatz.objects.get(einlesung=einlesung, name="Clara Muster")
+    assert [u.name for u in datei.doppelte(einlesung)] == ["Erika Beispiel"]
+    html = admin_client.get(reverse("bank:kasse_import", args=[giro.pk])).content.decode()
+    adresse = reverse("bank:einlesung_doppelte", args=[einlesung.pk])
+    assert adresse in html
+    antwort = admin_client.post(adresse, follow=True)
+    assert "1 doppelt eingelesene Umsätze liegen im Papierkorb" in antwort.content.decode()
+    assert Umsatz.objects.filter(pk=erika.pk).exists() and gesperrt.einlesung_id == einlesung.pk
+    assert Umsatz.objects.filter(einlesung=einlesung).count() == 2
+    assert PapierkorbEintrag.objects.filter(bezeichnung__contains="Doppelt eingelesen").exists()
+    antwort = admin_client.post(adresse, follow=True)
+    assert "kein Umsatz doppelt" in antwort.content.decode()
+
+
+def test_doppelte_mit_zuordnung_bleiben(giro, admin_user, monkeypatch):
+    _paypal_zahlung(giro, 1, "Max Probe", "", "9ZY87654XW321098V")
+    einlesung = Einlesung.objects.create(konto=giro, konto_name="Girokonto", datei="paypal.csv")
+    _umsatz(giro, "d", dt.date(2026, 12, 6), "98.15", "Max Probe", "Gebühr: 1,85 EUR",
+            einlesung=einlesung)  # fmt: skip
+    monkeypatch.setattr(ablauf, "loeschbar", lambda u: False)
+    assert datei.doppelte_entfernen(einlesung, admin_user) == (0, 1)
+    assert Umsatz.objects.filter(einlesung=einlesung).count() == 1
+    einlesung.konto = None
+    assert datei.doppelte(einlesung) == []
+
+
+def test_paypal_liefert_eingelesene_zahlung(giro):
+    v = kasse.lesen("paypal.csv", PAYPAL_DATEI.encode())
+    datei.uebernehmen(giro, v.zeilen, "Test", "paypal.csv")
+    ergebnis = {"umsaetze": {"1": [
+        {"datum": "05.12.2026", "betrag": "100.00", "name": "Erika Beispiel", "iban": "",
+         "zweck": "Frohe Weihnachten, Erika Beispiel · PayPal 1AB23456CD789012E"},
+        {"datum": "05.12.2026", "betrag": "-1.85", "name": "PayPal", "iban": "",
+         "zweck": "Gebühr zu PayPal 1AB23456CD789012E"},
+    ]}}  # fmt: skip
+    assert ablauf.einlesen(giro.zugang, ergebnis) == (1, 1)
+    erika = Umsatz.objects.get(name="Erika Beispiel")
+    assert erika.einlesung is None and erika.betrag == Decimal("100.00")
+    assert "PayPal 1AB23456CD789012E" in erika.zweck
