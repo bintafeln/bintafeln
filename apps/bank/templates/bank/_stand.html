@@ -1,4 +1,4 @@
-<div{% if aktiv %} hx-get="{% url 'bank:zugang_stand' zugang.pk %}" hx-trigger="every 2s" hx-target="#bank-stand"{% endif %}>
+<div{% if aktiv %} hx-get="{% url 'bank:zugang_stand' zugang.pk %}?k={{ stand_k }}" hx-trigger="every 2s" hx-target="#bank-stand"{% endif %}>
   <h2>Stand</h2>
   {% for m in messages %}<p class="meldung {{ m.tags }}">{{ m }}</p>{% endfor %}
   {% if s.paypal_ok %}<p class="meldung" id="paypal-ok">✔ Die Verbindung zu PayPal steht: Anmeldung bestätigt, die Umsätze sind lesbar.</p>{% endif %}
@@ -17,7 +17,7 @@
 {% endfor %}<span class="bank-zeiger">▍</span></pre>{% endif %}
     {% if lange %}<p class="meldung warnung">Das dauert länger als üblich. Wartet die Bank auf eine Freigabe, sehen Sie in
       Ihrer Banking-App nach. Sonst „Abbrechen“ und noch einmal versuchen.</p>
-    {% else %}<p class="hinweis">Diese Anzeige erneuert sich alle zwei Sekunden von selbst. Ein Abruf dauert meist unter
+    {% else %}<p class="hinweis">Diese Anzeige fragt alle zwei Sekunden nach und ändert sich, sobald es etwas Neues gibt. Ein Abruf dauert meist unter
       einer Minute. Sie müssen nichts tun, außer die Bank bittet in Ihrer Banking-App um eine Freigabe.</p>{% endif %}
   </div>
   {% elif s.stand == "warte_auf_freigabe" %}
