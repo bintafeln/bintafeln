@@ -12,9 +12,17 @@
 <section class="karte breit energie-abschnitt" id="energie-verlauf">
   <div class="liste-kopf"><h2>Leistung über den Tag</h2></div>
   <nav class="energie-tage" aria-label="Tag wählen">
-    {% for t in tage %}<a href="?tag={{ t.datum|date:'Y-m-d' }}#energie-verlauf" class="energie-tag{% if t.datum == tag %} aktiv{% endif %}"{% if t.datum == tag %} aria-current="true"{% endif %}>{{ t.name }}</a>{% endfor %}
+    {% for t in tage %}<a href="?tag={{ t.datum|date:'Y-m-d' }}&amp;ansicht={{ verlauf.ansicht }}#energie-verlauf" class="energie-tag{% if t.datum == tag %} aktiv{% endif %}"{% if t.datum == tag %} aria-current="true"{% endif %}>{{ t.name }}</a>{% endfor %}
   </nav>
+  {% if verlauf.mit_phasen %}
+  <nav class="energie-tage energie-ansicht" aria-label="Was zeigen">
+    {% for kennung, name in ansichten.items %}<a href="?tag={{ tag|date:'Y-m-d' }}&amp;ansicht={{ kennung }}#energie-verlauf" class="energie-tag{% if kennung == verlauf.ansicht %} aktiv{% endif %}"{% if kennung == verlauf.ansicht %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  <div class="energie-verlauf-{{ verlauf.ansicht }}">
   {% include "gebaeude/_energie_diagramm.html" with d=verlauf leer="Für diesen Tag ist keine Leistung gemeldet." %}
+  </div>
+  <p class="hinweis">Mittelwerte über je {{ raster }} Minuten. Beim Überfahren oder Antippen zeigt die Grafik die Werte zu jeder Zeit.</p>
 </section>
 
 <div class="energie-zwei">

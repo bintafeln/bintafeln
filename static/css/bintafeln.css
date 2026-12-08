@@ -3310,6 +3310,14 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
 .energie-abschnitt .diagramm { max-width: 900px; margin: 0 auto; }
 .diagramm .flaeche-gesamt { fill: #8a8f8b; fill-opacity: .18; }
 .diagramm .linie-gesamt { stroke: #6b716d; }
+/* Nur die Gesamtleistung: kräftig in der Farbe der Tafel statt grau */
+.energie-verlauf-gesamt .diagramm .flaeche-gesamt { fill: var(--akzent); fill-opacity: .16; }
+.energie-verlauf-gesamt .diagramm .linie-gesamt { stroke: var(--akzent); }
+/* Leistung über den Tag: dünne Linien, damit die vielen Werte nicht verschwimmen */
+#energie-verlauf .diagramm .linie { stroke-width: 1.25; }
+.energie-ansicht { margin-top: 0; }
+:root[data-nacht] .energie-verlauf-gesamt .diagramm .flaeche-gesamt { fill: var(--akzent); fill-opacity: .2; }
+:root[data-nacht] .energie-verlauf-gesamt .diagramm .linie-gesamt { stroke: var(--akzent); }
 .diagramm .zeige { fill: transparent; }
 .diagramm .zeige:hover { fill: rgba(0, 0, 0, .06); }
 .legende-farbe.legende-gesamt { background: #8a8f8b; }

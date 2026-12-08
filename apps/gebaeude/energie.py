@@ -28,7 +28,7 @@ ABSTAND = dt.timedelta(seconds=30)  # Leistung höchstens so oft speichern
 LEISTUNG_TAGE = 8  # so lange bleibt der Leistungsverlauf
 SPRUNG_KWH = 200  # mehr zwischen zwei Meldungen ist kein Verbrauch, sondern ein neuer Zähler
 VERALTET = dt.timedelta(minutes=15)  # älter gemeldete Werte gelten nicht mehr als „jetzt“
-RASTER_MINUTEN = 5  # Tagesverlauf: Mittel über so viele Minuten
+RASTER_MINUTEN = 15  # Tagesverlauf: Mittel über so viele Minuten (kürzer zappelt die Linie)
 
 _ENERGIE = {"wh": 0.001, "kwh": 1.0, "mwh": 1000.0}
 _LEISTUNG = {"w": 1.0, "kw": 1000.0, "mw": 1_000_000.0}

@@ -172,6 +172,49 @@ def test_seite_zeigt_kacheln_phasen_und_diagramme(admin_client, zaehler):
     assert SEITE in admin_client.get(reverse("core:start")).content.decode()
 
 
+def test_verlauf_gesamt_oder_phasen_und_ohne_leere_zeit(admin_client, zaehler):
+    """Die Leistung zeigt zuerst nur gesamt (in der Farbe der Tafel), auf Wunsch nur die Phasen;
+    Tage und Monate vor Beginn der Erfassung bleiben weg."""
+    from apps.gebaeude import views_energie
+
+    heute = timezone.localdate()
+    Energietag.objects.create(datum=heute, gesamt=10, l1=5, l2=3, l3=2)
+    energie.erfassen()
+    inhalt = admin_client.get(SEITE).content.decode()
+    verlauf = inhalt.split('id="energie-verlauf"')[1].split("</section>")[0]
+    assert "energie-verlauf-gesamt" in verlauf and "flaeche-gesamt" in verlauf
+    assert "linie-0" not in verlauf and 'aria-current="true">Gesamt' in verlauf
+    assert ">kW</text>" in verlauf and "Mittelwerte über je 15 Minuten" in verlauf
+    assert "ansicht=phasen" in verlauf
+    phasen = admin_client.get(f"{SEITE}?ansicht=phasen").content.decode()
+    verlauf = phasen.split('id="energie-verlauf"')[1].split("</section>")[0]
+    assert "energie-verlauf-phasen" in verlauf and "flaeche-gesamt" not in verlauf
+    assert "linie-0" in verlauf and 'aria-current="true">Je Phase' in verlauf
+    assert "ansicht=phasen#energie-verlauf" in verlauf  # Tageswahl behält die Ansicht
+    falsch = admin_client.get(f"{SEITE}?ansicht=kaputt").content.decode()
+    assert "energie-verlauf-gesamt" in falsch
+    # leere Zeit davor bleibt weg, mindestens 7 Tage
+    tage = views_energie._tage(heute)
+    assert len(tage["zeilen"]) == 7
+    monate = views_energie._monate(heute)
+    assert [z[0] for z in monate["zeilen"]] == [energie.MONATE[heute.month - 1]]
+    Energietag.objects.all().delete()
+    assert len(views_energie._tage(heute)["zeilen"]) == 7
+    assert len(views_energie._monate(heute)["zeilen"]) == 1
+    assert views_energie._ab_erstem(5, lambda i: i >= 3, 1) == 3
+    assert views_energie._ab_erstem(5, lambda i: i >= 3, 4) == 1
+
+
+def test_verlauf_ohne_gesamt_zeigt_die_phasen():
+    from apps.gebaeude import views_energie
+
+    tag = timezone.localdate()
+    anfang = timezone.make_aware(dt.datetime.combine(tag, dt.time(8, 0)))
+    Leistungswert.objects.create(zeit=anfang, l1=500)
+    d = views_energie._verlauf(tag, "gesamt")
+    assert d["ansicht"] == "phasen" and not d["mit_phasen"] and "linie-0" in d["svg"]
+
+
 def test_nur_mit_recht(client, benutzer_mit_rolle, anmelden, recht_geben, zaehler):
     b = benutzer_mit_rolle("erna", rollen.AUSGABESTELLE)
     anmelden(client, b)
@@ -231,7 +274,7 @@ def test_tagesverlauf_mittelt_und_laesst_luecken(zaehler):
     Leistungswert.objects.create(zeit=anfang, gesamt=1000, l1=500)
     Leistungswert.objects.create(zeit=anfang + dt.timedelta(minutes=2), gesamt=3000, l1=700)
     zeiten, reihen = energie.tagesverlauf(tag)
-    assert len(zeiten) == 288
+    assert len(zeiten) == 24 * 60 // energie.RASTER_MINUTEN
     gesamt = next(r for r in reihen if r.name == "Gesamt")
     i = 8 * 60 // energie.RASTER_MINUTEN
     assert gesamt.werte[i] == 2000 and gesamt.werte[i + 1] is None
