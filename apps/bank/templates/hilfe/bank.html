@@ -179,15 +179,41 @@
   <li><strong>Kassensturz:</strong> Unter „Bestand und Kassensturz“ tragen Sie ein, was beim Zählen in der Kasse
     war. bintafeln zeigt, ob das zu den Buchungen passt, und wenn nicht, wie viel fehlt oder zu viel ist. Es wird
     nichts von selbst ausgeglichen: Tragen Sie die fehlende Buchung nach.</li>
-  <li><strong>Alten Stand und Buchungen einlesen:</strong> „Buchungen einlesen“ übernimmt ein bisher anders geführtes
-    Kassenbuch aus einer Tabelle (CSV oder Excel) mit einer Zeile je Buchung. Nötig sind die Spalten „Datum“ und
-    „Betrag“ (Ausgaben mit Minus) oder „Einnahme“ und „Ausgabe“; dazu nach Wunsch „Von/An“, „Verwendungszweck“ und
-    „Kategorie“ (wie sie in bintafeln heißt). Sie sehen zuerst eine Vorschau. Dort tragen Sie auch den
-    <strong>Bestand vor der ersten Buchung</strong> ein – steht in der Datei eine Zeile „Anfangsbestand“ oder
-    „Saldovortrag“, ist er schon vorgeschlagen. Dieselbe Datei noch einmal einzulesen legt nichts doppelt an.</li>
+  <li><strong>Alten Stand und Buchungen einlesen:</strong> „Umsätze aus Datei einlesen“ übernimmt ein bisher
+    anders geführtes Kassenbuch – wie im nächsten Abschnitt beschrieben. Bei einem Konto ohne Bank tragen Sie in
+    der Vorschau auch den <strong>Bestand vor der ersten Buchung</strong> ein – steht in der Datei eine Zeile
+    „Anfangsbestand“, „Saldovortrag“ oder „Eröffnungssaldo“, ist er schon vorgeschlagen.</li>
   <li><strong>Konto löschen:</strong> nur solange keine Buchung darin steht (Finanzen → Einstellungen → Konten ohne
     Bank).</li>
 </ul>
+
+<h2 id="aus-datei">Umsätze aus Datei einlesen</h2>
+<p>Finanzen → Konten → Umsätze aus Datei einlesen übernimmt Umsätze aus einer Tabelle (CSV oder Excel) in ein
+  Konto, das Sie oben auswählen – auch in ein Bankkonto, z. B. alle Umsätze seit der Eröffnung aus einem anderen
+  Programm, während die Bank selbst nur die letzten Monate liefert. Dafür braucht es die Rechte „Kontoumsätze
+  sehen und bearbeiten“ und „Konten ohne Bank führen“.</p>
+<ul>
+  <li><strong>Spalten:</strong> „Datum“ (oder „Wertstellung“, „Buchungstag“) und „Betrag“ (Ausgaben mit Minus)
+    oder „Einnahme“ und „Ausgabe“; dazu nach Wunsch „Empfänger/Auftraggeber“ (oder „Von/An“),
+    „Verwendungszweck“, „Kategorie“ (wie sie in bintafeln heißt; „Keine“ heißt ohne Kategorie) und „Stand“.
+    Der Stand wird nicht gebucht, sondern nach dem Einlesen mit dem errechneten Kontostand verglichen.</li>
+  <li><strong>Nichts doppelt:</strong> In der Vorschau vergleicht bintafeln jede Zeile mit den Umsätzen, die schon
+    im Konto stehen. Gleicher Betrag, Datum höchstens drei Tage daneben, gleicher Verwendungszweck und gleicher
+    Auftraggeber/Empfänger heißt <strong>schon vorhanden</strong> – die Zeile wird übersprungen.
+    Groß- und Kleinschreibung, Leerzeichen, ü/ue und die Reihenfolge der Namen („BECKER, GISELA“ und
+    „Gisela Becker“) zählen dabei nicht. Passen nur Betrag und Datum, steht die Zeile unter
+    <strong>fast gleich</strong> neben dem Umsatz, dem sie ähnelt; angelegt wird sie nur, wenn Sie sie anhaken.
+    Zwei gleiche Zahlungen in derselben Woche bleiben zwei.</li>
+  <li><strong>Später von der Bank:</strong> Liefert die Bank einen eingelesenen Umsatz beim Abruf selbst, wird
+    der eingelesene zum abgerufenen – die Kategorie und eine Zuordnung zur Spende bleiben. In der Liste steht
+    bis dahin „aus Datei eingelesen“.</li>
+  <li><strong>Zurücknehmen:</strong> Unter „Zuletzt eingelesen“ legt „Zurücknehmen“ alle Umsätze eines Einlesens
+    als einen Eintrag in den Papierkorb (Wiederherstellen dort). Ein beim Einlesen eingetragener Bestand gilt
+    wieder wie vorher. Hängt an einem Umsatz schon eine Spende oder Zuordnung, nennt bintafeln ihn; nehmen Sie
+    diese zuerst zurück. Vor einem großen Einlesen können Sie zusätzlich unter Einstellungen → Systemsteuerung →
+    Export und Zurücklesen eine Sicherung anlegen.</li>
+</ul>
+{% hilfe_bild "umsaetze-aus-datei" "① das Konto wählen ② die Zahlen: neu, schon vorhanden, fast gleich ③ fast gleiche anhaken, wenn sie trotzdem angelegt werden sollen" %}
 
 <h3>Die Liste der Umsätze</h3>
 <p>Unter Finanzen → Konten → Kontoumsätze stehen <strong>alle</strong> abgeholten Buchungen, immer in derselben

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import re
 import uuid
 from collections import Counter
 from dataclasses import dataclass, field
@@ -86,17 +87,30 @@ def aendern(umsatz: Umsatz, datum: dt.date, betrag: Decimal, name: str, zweck: s
 
 # Spaltenüberschriften, an denen die Spalten erkannt werden (klein, ohne Leerzeichen)
 SPALTEN = {
-    "datum": ("datum", "buchungstag", "buchungsdatum", "tag", "belegdatum"),
+    "datum": ("datum", "buchungstag", "buchungsdatum", "tag", "belegdatum", "wertstellung",
+              "valuta", "valutadatum", "wertstellungsdatum"),
     "betrag": ("betrag", "umsatz", "summe", "betrag(eur)", "betrageur"),
     "einnahme": ("einnahme", "einnahmen", "eingang", "haben"),
     "ausgabe": ("ausgabe", "ausgaben", "ausgang", "soll"),
     "name": ("name", "von/an", "vonan", "empfänger", "empfaenger", "auftraggeber", "wer",
-             "auftraggeber/empfänger"),
+             "auftraggeber/empfänger", "empfänger/auftraggeber", "auftraggeber/empfaenger",
+             "empfaenger/auftraggeber", "zahlungsempfänger", "zahlungspflichtiger"),
     "zweck": ("zweck", "verwendungszweck", "text", "buchungstext", "beschreibung", "bezeichnung",
               "vorgang"),
     "kategorie": ("kategorie", "konto", "art"),
+    "stand": ("stand", "saldo", "kontostand"),  # nur zur Kontrolle, wird nicht gebucht
 }  # fmt: skip
-ANFANG = ("anfangsbestand", "saldovortrag", "vortrag", "anfangssaldo", "übertrag", "uebertrag")
+ANFANG = (
+    "anfangsbestand",
+    "saldovortrag",
+    "vortrag",
+    "anfangssaldo",
+    "übertrag",
+    "uebertrag",
+    "eröffnungssaldo",
+    "eroeffnungssaldo",
+    "anfangsstand",
+)  # erstes Wort im Zweck
 HOECHSTENS = 5000  # so viele Buchungen je Datei (die Vorschau liegt in der Sitzung)
 
 
@@ -109,6 +123,9 @@ class Vorschau:
     anfangsbestand: str = ""  # aus einer Zeile „Anfangsbestand“/„Saldovortrag“
     anfang_am: str = ""
     unbekannte_kategorien: list[str] = field(default_factory=list)
+    # letzter Kontostand laut Datei (Spalte „Stand“) – zum Vergleich nach dem Einlesen
+    stand_ende: str = ""
+    stand_ende_am: str = ""
 
     @property
     def summe(self) -> Decimal:
@@ -117,7 +134,8 @@ class Vorschau:
     def als_dict(self) -> dict:
         return {"zeilen": self.zeilen, "fehler": self.fehler, "anfangsbestand": self.anfangsbestand,
                 "anfang_am": self.anfang_am,
-                "unbekannte_kategorien": self.unbekannte_kategorien}  # fmt: skip
+                "unbekannte_kategorien": self.unbekannte_kategorien,
+                "stand_ende": self.stand_ende, "stand_ende_am": self.stand_ende_am}  # fmt: skip
 
 
 def _kopf(zeile: list[str]) -> dict[str, int]:
@@ -173,9 +191,20 @@ def lesen(name: str, roh: bytes) -> Vorschau:
         except werte.UngueltigerWert:
             betrag = None
         zweck = zelle(zeile, "zweck")
-        if zweck.strip().lower() in ANFANG and betrag is not None:
+        try:
+            stand = werte.betrag(zelle(zeile, "stand")) if zelle(zeile, "stand") else None
+        except werte.UngueltigerWert:
+            stand = None
+        if (
+            datum is not None
+            and stand is not None
+            and (not v.stand_ende_am or datum.isoformat() >= v.stand_ende_am)
+        ):
+            v.stand_ende, v.stand_ende_am = f"{stand:.2f}", datum.isoformat()
+        anfang = stand if stand is not None and not betrag else betrag
+        if re.split(r"[\s,;:.]+", zweck.strip().lower())[0] in ANFANG and anfang is not None:
             # Bestand am Tag davor: die Buchungen ab diesem Tag kommen dazu
-            v.anfangsbestand = f"{betrag:.2f}"
+            v.anfangsbestand = f"{anfang:.2f}"
             v.anfang_am = (datum - dt.timedelta(days=1)).isoformat() if datum else ""
             continue
         if datum is None or not betrag:
@@ -185,6 +214,8 @@ def lesen(name: str, roh: bytes) -> Vorschau:
             v.fehler.append(f"Zeile {nr}: Das Datum liegt in der Zukunft.")
             continue
         kategorie = zelle(zeile, "kategorie")
+        if kategorie.lower() in ("keine", "ohne", "-", "–"):
+            kategorie = ""
         if kategorie and kategorie.lower() not in bekannt:
             unbekannt[kategorie] += 1
         v.zeilen.append({

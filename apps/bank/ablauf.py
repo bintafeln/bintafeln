@@ -262,7 +262,7 @@ def _vorgemerkte_entfernen(konto: Bankkonto, gelesen: set[str], kerne: list[tupl
     beginn = min([k[0] for k in kerne] + ([ab] if ab else []))
     dieses = Q(konto=konto) | Q(konto__isnull=True, konto_name=str(konto)[:80])
     reste = (Umsatz.objects.filter(dieses, datum__gte=beginn, spende__isnull=True,
-                                   teile__isnull=True, bearbeitet_von="")
+                                   teile__isnull=True, bearbeitet_von="", einlesung__isnull=True)
              .exclude(stand=Umsatz.Stand.SPENDE).exclude(schluessel__in=gelesen))  # fmt: skip
     weg = [
         u for u in reste
@@ -311,6 +311,25 @@ def _email(wert) -> str:
     return text if email_im_text(text) == text else ""
 
 
+def _aus_datei_bestaetigen(konto: Bankkonto, kern: tuple, nummer: int, email: str) -> bool:
+    """Liefert die Bank einen Umsatz, der schon aus einer Datei eingelesen ist, wird der
+    eingelesene zum abgerufenen: Angaben der Bank, Kategorie und Entscheidungen bleiben."""
+    from apps.bank import datei
+
+    neu = schluessel(konto, *kern, nummer)
+    if Umsatz.objects.filter(schluessel=neu).exists():
+        return False
+    datum, betrag, name, iban, zweck = kern
+    alt = datei.von_der_bank(konto, datum, betrag, name, zweck)
+    if alt is None:
+        return False
+    Umsatz.objects.filter(pk=alt.pk).update(
+        schluessel=neu, datum=datum, name=name[:200], iban=iban[:34], zweck=zweck,
+        email=alt.email or email, einlesung=None,
+    )  # fmt: skip
+    return True
+
+
 def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> tuple[int, int]:
     """Legt die abgeholten Umsätze an; liefert ``(neu, schon vorhanden)``."""
     nur_eingaenge = BankEinstellungen.laden().nur_eingaenge
@@ -322,6 +341,7 @@ def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> t
             continue
         gleiche: Counter = Counter()
         gelesen, kerne = set(), []
+        aus_datei = konto.umsaetze.filter(einlesung__isnull=False).exists()
         for z in zeilen:
             datum, betrag = datum_lesen(z.get("datum", "")), betrag_lesen(z.get("betrag", ""))
             if datum is None or betrag is None or (nur_eingaenge and betrag <= 0):
@@ -332,6 +352,9 @@ def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> t
             kerne.append(kern)
             gelesen.add(schluessel(konto, *kern, gleiche[kern]))
             email = _email(z.get("email"))
+            if aus_datei and _aus_datei_bestaetigen(konto, kern, gleiche[kern], email):
+                doppelt += 1  # früher aus einer Datei eingelesen, jetzt von der Bank (ADR 0264)
+                continue
             eintrag, angelegt = Umsatz.objects.get_or_create(
                 schluessel=schluessel(konto, *kern, gleiche[kern]),
                 defaults={"konto": konto, "konto_name": str(konto)[:80], "datum": datum,

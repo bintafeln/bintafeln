@@ -97,7 +97,8 @@ def test_nie_in_ein_bankkonto_buchen(admin_client, admin_user):
     zugang = Bankzugang.objects.create(benutzer=admin_user, name="Musterbank", blz="12345678")
     konto = Bankkonto.objects.create(zugang=zugang, aq_id="1", bezeichnung="Giro")
     assert admin_client.get(reverse("bank:kasse_buchung", args=[konto.pk])).status_code == 404
-    assert admin_client.get(reverse("bank:kasse_import", args=[konto.pk])).status_code == 404
+    # Einlesen aus einer Datei geht auch ins Bankkonto (mit Abgleich, ADR 0264)
+    assert admin_client.get(reverse("bank:kasse_import", args=[konto.pk])).status_code == 200
     with pytest.raises(BankFehler):
         kasse.buchen(konto, GESTERN, Decimal("5"), "x", "y", "Test")
     with pytest.raises(BankFehler):

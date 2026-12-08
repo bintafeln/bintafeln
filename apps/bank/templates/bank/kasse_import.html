@@ -1,12 +1,16 @@
 {% extends "base.html" %}
-{% block titel %}Buchungen einlesen{% endblock %}
+{% block titel %}Umsätze aus Datei einlesen{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a class="zurueck-knopf" href="{% url 'bank:kassen' %}">← Konten ohne Bank</a></p>
-  <h1>Buchungen einlesen</h1>
-  <p><strong>{{ konto.bezeichnung }}</strong> · Konto ohne Bank</p>
+  <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}?stand=alle&amp;konto={{ konto.pk }}">← Kontoumsätze</a></p>
+  <h1>Umsätze aus Datei einlesen</h1>
+  <form method="get" action="{% url 'bank:einlesen' %}" class="filter" data-sofort id="einlesen-konto">
+    <div class="filter-feld"><label for="konto">In dieses Konto</label>
+      <select name="konto" id="konto">{% for k in konten %}<option value="{{ k.pk }}"{% if k.pk == konto.pk %} selected{% endif %}>{{ k }}{% if k.ohne_bank %} (ohne Bank){% endif %}</option>{% endfor %}</select></div>
+    <noscript><button type="submit" class="knopf knopf-zweitrangig">Wechseln</button></noscript>
+  </form>
   {% if not vorschau %}
-  <p class="hinweis">Zum Übernehmen eines bisher anders geführten Kassenbuchs: eine Tabelle (CSV oder Excel) mit einer Zeile je Buchung. Steht in einer Zeile als Verwendungszweck „Anfangsbestand“ oder „Saldovortrag“, wird ihr Betrag als alter Stand vorgeschlagen. Es wird erst gespeichert, nachdem Sie die Vorschau gesehen haben; dieselbe Datei noch einmal einzulesen legt nichts doppelt an.</p>
+  <p class="hinweis">Eine Tabelle (CSV oder Excel) mit einer Zeile je Buchung, z. B. die Umsätze eines Kontos seit seiner Eröffnung aus einem anderen Programm. bintafeln vergleicht jede Zeile mit den Umsätzen, die schon im Konto stehen: Gleicher Betrag, Datum höchstens {{ tage }} Tage daneben, gleicher Verwendungszweck und gleicher Auftraggeber/Empfänger gilt als <strong>schon vorhanden</strong> und wird nicht noch einmal angelegt. Gespeichert wird erst, nachdem Sie die Vorschau gesehen haben, und jedes Einlesen lässt sich als Ganzes zurücknehmen. Wer ganz sicher gehen will, legt vorher unter „Einstellungen → Systemsteuerung → Export und Zurücklesen“ eine Sicherung an.</p>
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {% include "includes/formular.html" %}
@@ -14,24 +18,67 @@
   </form>
   {% else %}
   <div id="vorschau">
+  <p><strong>{{ vorschau.datei }}</strong> · {{ vorschau.alle }} Buchungen in der Datei</p>
   {% for f in vorschau.fehler %}{% if forloop.first %}<div class="meldung warnung"><p>Diese Zeilen werden nicht eingelesen:</p><ul>{% endif %}<li>{{ f }}</li>{% if forloop.last %}</ul></div>{% endif %}{% endfor %}
-  {% if vorschau.unbekannte_kategorien %}<p class="meldung warnung">Diese Kategorien gibt es in bintafeln nicht; die Buchungen kommen ohne Kategorie: {{ vorschau.unbekannte_kategorien|join:", " }}. Kategorien legen Sie unter „Finanzen → Einstellungen → Kategorien der Kontoumsätze“ an.</p>{% endif %}
-  {% if vorschau.anzahl %}
-  <p><strong>{{ vorschau.anzahl }} Buchungen</strong>, zusammen {{ vorschau.summe|floatformat:2 }} €{% if vorschau.anzahl > 50 %} (hier die ersten 50){% endif %}.</p>
-  <div class="tabelle-rahmen">
-  <table class="tabelle kompakt" id="bank-kasse-vorschau">
-    <thead><tr><th>Datum</th><th>Von / An</th><th>Verwendungszweck</th><th>Kategorie</th><th class="zahl">Betrag</th></tr></thead>
-    <tbody>{% for z in vorschau.zeilen %}
-      <tr><td data-titel="Datum" class="ohne-umbruch">{{ z.datum|date:"d.m.Y" }}</td><td data-titel="Von / An">{{ z.name|default:"–" }}</td><td data-titel="Verwendungszweck">{{ z.zweck }}</td><td data-titel="Kategorie">{{ z.kategorie|default:"–" }}</td><td data-titel="Betrag" class="zahl ohne-umbruch">{{ z.betrag|floatformat:2 }} €</td></tr>
-    {% endfor %}</tbody>
-  </table>
-  </div>
+  {% if vorschau.unbekannte_kategorien %}<p class="meldung warnung">Diese Kategorien gibt es in bintafeln nicht; die Umsätze kommen ohne Kategorie: {{ vorschau.unbekannte_kategorien|join:", " }}. Kategorien legen Sie unter „Finanzen → Einstellungen → Kategorien der Kontoumsätze“ an.</p>{% endif %}
+  {% if vorschau.alle %}
+  <ul class="einlesen-zahlen" id="einlesen-zahlen">
+    <li><span class="marke-ok">neu</span> <strong>{{ vorschau.anzahl.neu }}</strong> – werden angelegt{% if vorschau.anzahl.neu %}, zusammen {{ vorschau.summe|floatformat:"2g" }} €{% endif %}</li>
+    <li><span class="marke-neutral">schon vorhanden</span> <strong>{{ vorschau.anzahl.vorhanden }}</strong> – werden übersprungen</li>
+    <li><span class="marke-warnung">fast gleich</span> <strong>{{ vorschau.anzahl.fast }}</strong> – Betrag und Datum passen, Name oder Verwendungszweck nicht; nur angehakte werden angelegt</li>
+  </ul>
+  {% if vorschau.stand_ende is not None %}<p class="leise">Letzter Kontostand in der Datei: {{ vorschau.stand_ende|floatformat:"2g" }} € am {{ vorschau.stand_ende_am|date:"d.m.Y" }}. Nach dem Einlesen vergleicht bintafeln ihn mit dem errechneten Stand.</p>{% endif %}
   <form method="post">
     {% csrf_token %}
+    {% if vorschau.fast %}
+    <h2>Fast gleich – bitte prüfen</h2>
+    <div class="tabelle-rahmen">
+    <table class="tabelle kompakt" id="einlesen-fast">
+      <thead><tr><th>Anlegen?</th><th>Datum</th><th>In der Datei</th><th>Schon im Konto</th><th class="zahl">Betrag</th></tr></thead>
+      <tbody>{% for z in vorschau.fast %}
+        <tr><td data-titel="Anlegen?"><input type="checkbox" name="nehmen" value="{{ z.nr }}" aria-label="Zeile vom {{ z.datum|date:'d.m.Y' }} trotzdem anlegen"></td>
+          <td data-titel="Datum" class="ohne-umbruch">{{ z.datum|date:"d.m.Y" }}</td>
+          <td data-titel="In der Datei">{{ z.name|default:"–" }}<br><span class="leise">{{ z.zweck }}</span></td>
+          <td data-titel="Schon im Konto">{{ z.treffer.datum|date:"d.m.Y" }} · {{ z.treffer.name|default:"–" }}<br><span class="leise">{{ z.treffer.zweck }}</span></td>
+          <td data-titel="Betrag" class="zahl ohne-umbruch">{{ z.betrag|floatformat:2 }} €</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    {% if vorschau.anzahl.fast > 200 %}<p class="leise">Hier die ersten 200; weitere fast gleiche werden nicht angelegt.</p>{% endif %}
+    {% endif %}
+    {% if vorschau.neu %}
+    <h2>Neu</h2>
+    <div class="tabelle-rahmen">
+    <table class="tabelle kompakt" id="bank-kasse-vorschau">
+      <thead><tr><th>Datum</th><th>Von / An</th><th>Verwendungszweck</th><th>Kategorie</th><th class="zahl">Betrag</th></tr></thead>
+      <tbody>{% for z in vorschau.neu %}
+        <tr><td data-titel="Datum" class="ohne-umbruch">{{ z.datum|date:"d.m.Y" }}</td><td data-titel="Von / An">{{ z.name|default:"–" }}</td><td data-titel="Verwendungszweck">{{ z.zweck }}</td><td data-titel="Kategorie">{{ z.kategorie|default:"–" }}</td><td data-titel="Betrag" class="zahl ohne-umbruch">{{ z.betrag|floatformat:2 }} €</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    {% if vorschau.anzahl.neu > 50 %}<p class="leise">Hier die ersten 50.</p>{% endif %}
+    {% endif %}
+    {% if vorschau.vorhanden %}
+    <details><summary>Schon vorhanden ({{ vorschau.anzahl.vorhanden }})</summary>
+    <div class="tabelle-rahmen">
+    <table class="tabelle kompakt" id="einlesen-vorhanden">
+      <thead><tr><th>Datum</th><th>Von / An</th><th>Verwendungszweck</th><th class="zahl">Betrag</th><th>Im Konto am</th></tr></thead>
+      <tbody>{% for z in vorschau.vorhanden %}
+        <tr><td data-titel="Datum" class="ohne-umbruch">{{ z.datum|date:"d.m.Y" }}</td><td data-titel="Von / An">{{ z.name|default:"–" }}</td><td data-titel="Verwendungszweck">{{ z.zweck }}</td><td data-titel="Betrag" class="zahl ohne-umbruch">{{ z.betrag|floatformat:2 }} €</td><td data-titel="Im Konto am" class="ohne-umbruch">{{ z.treffer.datum|date:"d.m.Y" }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    {% if vorschau.anzahl.vorhanden > 50 %}<p class="leise">Hier die ersten 50.</p>{% endif %}
+    </details>
+    {% endif %}
+    {% if konto.ohne_bank %}
     <p><label for="anfangsbestand">Bestand vor der ersten Buchung (alter Stand, in Euro)</label>
       <input type="text" name="anfangsbestand" id="anfangsbestand" value="{{ vorschau.anfangsbestand }}" inputmode="decimal">
       <span class="hilfe">Wenn ausgefüllt, gilt dieser Bestand für den Tag vor dem {{ vorschau.erster|date:"d.m.Y" }}, und bintafeln rechnet von dort mit den Buchungen weiter. Leer lassen, wenn der Bestand des Kontos bleiben soll, wie er eingetragen ist.</span></p>
-    <button type="submit" name="uebernehmen" value="1" class="knopf">{{ vorschau.anzahl }} Buchungen übernehmen</button>
+    {% elif vorschau.anfangsbestand %}
+    <p class="leise">Den Eröffnungssaldo aus der Datei ({{ vorschau.anfangsbestand }} €) braucht ein Bankkonto nicht: Den Kontostand liefert die Bank, bintafeln rechnet von dort zurück.</p>
+    {% endif %}
+    <button type="submit" name="uebernehmen" value="1" class="knopf" id="einlesen-uebernehmen">{{ vorschau.anzahl.neu }} neue Umsätze übernehmen{% if vorschau.fast %} (dazu die angehakten){% endif %}</button>
     <a class="knopf knopf-zweitrangig" href="?neu=1">Andere Datei wählen</a>
   </form>
   {% else %}
@@ -39,6 +86,19 @@
   <p><a class="knopf knopf-zweitrangig" href="?neu=1">Andere Datei wählen</a></p>
   {% endif %}
   </div>
+  {% endif %}
+  {% if einlesungen %}
+  <h2>Zuletzt eingelesen</h2>
+  <div class="tabelle-rahmen">
+  <table class="tabelle kompakt" id="einlesungen">
+    <thead><tr><th>Am</th><th>Datei</th><th>Von</th><th class="zahl">Umsätze</th><th></th></tr></thead>
+    <tbody>{% for e in einlesungen %}
+      <tr><td data-titel="Am" class="ohne-umbruch">{{ e.am|date:"d.m.Y, H:i" }}</td><td data-titel="Datei">{{ e.datei|default:"–" }}</td><td data-titel="Von">{{ e.von|default:"–" }}</td><td data-titel="Umsätze" class="zahl">{{ e.noch }}</td>
+        <td><form method="post" action="{% url 'bank:einlesung_zuruecknehmen' e.pk %}" onsubmit="return confirm(this.dataset.frage)" data-frage="Alle {{ e.noch }} Umsätze dieses Einlesens in den Papierkorb legen?">{% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig knopf-klein">Zurücknehmen</button></form></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  <p class="leise">„Zurücknehmen“ legt alle Umsätze dieses Einlesens als einen Eintrag in den Papierkorb (und stellt einen dabei eingetragenen Bestand wieder her). Umsätze, die die Bank inzwischen selbst geliefert hat, gehören dann zur Bank und bleiben stehen.</p>
   {% endif %}
 </section>
 {% endblock %}
