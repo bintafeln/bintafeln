@@ -15,8 +15,8 @@
     {% for t in tage %}<a href="?tag={{ t.datum|date:'Y-m-d' }}&amp;ansicht={{ verlauf.ansicht }}#energie-verlauf" class="energie-tag{% if t.datum == tag %} aktiv{% endif %}"{% if t.datum == tag %} aria-current="true"{% endif %}>{{ t.name }}</a>{% endfor %}
   </nav>
   {% if verlauf.mit_phasen %}
-  <nav class="energie-tage energie-ansicht" aria-label="Was zeigen">
-    {% for kennung, name in ansichten.items %}<a href="?tag={{ tag|date:'Y-m-d' }}&amp;ansicht={{ kennung }}#energie-verlauf" class="energie-tag{% if kennung == verlauf.ansicht %} aktiv{% endif %}"{% if kennung == verlauf.ansicht %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}
+  <nav class="energie-ansicht" aria-label="Was zeigen">
+    {% for kennung, name in ansichten.items %}<a href="?tag={{ tag|date:'Y-m-d' }}&amp;ansicht={{ kennung }}#energie-verlauf" class="energie-ansicht-knopf{% if kennung == verlauf.ansicht %} aktiv{% endif %}"{% if kennung == verlauf.ansicht %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}
   </nav>
   {% endif %}
   <div class="energie-verlauf-{{ verlauf.ansicht }}">

@@ -49,10 +49,12 @@ def _verlauf(tag: dt.date, ansicht: str = "gesamt"):
     zeiten, reihen = energie.tagesverlauf(tag)
     gesamt = [r for r in reihen if r.farbe == "gesamt"]
     phasen = [r for r in reihen if r.farbe != "gesamt"]
-    if ansicht == "phasen" and phasen or not gesamt:
-        reihen, ansicht = phasen, "phasen"
-    else:
-        reihen, ansicht = gesamt, "gesamt"
+    if gesamt and phasen:
+        pass  # beides da: die gewählte Ansicht
+    elif gesamt or phasen:
+        ansicht = "gesamt" if gesamt else "phasen"
+    # ohne Werte an diesem Tag bleibt die gewählte Ansicht (für die Links der anderen Tage)
+    reihen = phasen if ansicht == "phasen" else gesamt
     for r in reihen:
         r.werte = [_kw(w) for w in r.werte]
     namen = [f"{z:%H:%M}" for z in zeiten]

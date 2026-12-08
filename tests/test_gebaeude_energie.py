@@ -213,6 +213,10 @@ def test_verlauf_ohne_gesamt_zeigt_die_phasen():
     Leistungswert.objects.create(zeit=anfang, l1=500)
     d = views_energie._verlauf(tag, "gesamt")
     assert d["ansicht"] == "phasen" and not d["mit_phasen"] and "linie-0" in d["svg"]
+    # ein Tag ohne Werte behält die gewählte Ansicht
+    gestern = tag - dt.timedelta(days=1)
+    assert views_energie._verlauf(gestern, "gesamt")["ansicht"] == "gesamt"
+    assert views_energie._verlauf(gestern, "phasen")["ansicht"] == "phasen"
 
 
 def test_nur_mit_recht(client, benutzer_mit_rolle, anmelden, recht_geben, zaehler):
