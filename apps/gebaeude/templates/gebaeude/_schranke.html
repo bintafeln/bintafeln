@@ -41,7 +41,7 @@
     {% if g.darf_schalten %}
     <form method="post" action="{% url 'gebaeude:schalten' g.pk %}">{% csrf_token %}
       <input type="hidden" name="seite" value="schranke">
-      <button type="submit" name="aktion" value="druecken" class="knopf schranke-knopf"{% if g.schranke == "oeffnet" %} disabled{% endif %} onclick="return confirm('{{ g.name|escapejs }}: Schranke jetzt öffnen?')">Schranke öffnen</button>
+      <button type="submit" name="aktion" value="druecken" class="knopf schranke-knopf"{% if g.schranke == "oeffnet" %} disabled{% endif %}>Schranke öffnen</button>
     </form>
     {% else %}<p class="leise">Nicht zum Öffnen freigegeben{% if darf.einrichten %} – unter Gebäude → Einstellungen → Home Assistant und Geräte „Schaltbar“ anhaken{% endif %}.</p>{% endif %}
   </li>
