@@ -324,7 +324,6 @@ def test_hilfe_bild_gebaeude_schranke(angemeldet, admin, muster):
     seite = oeffnen(angemeldet, admin, reverse("gebaeude:schranke"))
     seite.get_by_role("button", name="Menü einfahren").click()
     expect(seite.locator("nav.seitenmenue")).to_be_hidden()
-    seite.on("dialog", lambda d: d.accept())  # Rückfrage „Schranke jetzt öffnen?“
     seite.get_by_role("button", name="Schranke öffnen").click()
     expect(seite.locator(".schranke--oeffnet")).to_be_visible()
     seite.wait_for_timeout(3200)  # der Baum hebt sich

@@ -73,7 +73,7 @@ def test_menue_nur_wenn_eingerichtet(admin_client):
 def test_seite_bild_knopf_und_rueckleitung(admin_client, schranke):
     html = admin_client.get(SEITE).content.decode()
     assert "schranke--zu" in html and "Geschlossen" in html
-    assert 'value="druecken"' in html and "Hoftor Muster: Schranke jetzt öffnen?" in html
+    assert 'value="druecken"' in html and "Schranke jetzt öffnen?" not in html  # ohne Rückfrage
     daten = {"aktion": "druecken", "seite": "schranke"}
     antwort = admin_client.post(reverse("gebaeude:schalten", args=[schranke.pk]), daten,
                                 follow=True)  # fmt: skip
