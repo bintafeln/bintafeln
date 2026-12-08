@@ -44,6 +44,7 @@ urlpatterns = [
         views.einlesung_zuruecknehmen,
         name="einlesung_zuruecknehmen",
     ),
+    path("einlesen/<int:pk>/doppelte/", views.einlesung_doppelte, name="einlesung_doppelte"),
     path("buchung/<int:pk>/", views.kasse_buchung_aendern, name="kasse_buchung_aendern"),
     path("beleg/<int:pk>/", views.beleg, name="beleg"),
     path("beleg/<int:pk>/entfernen/", views.beleg_weg, name="beleg_weg"),
