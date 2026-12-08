@@ -35,7 +35,7 @@ def _spende():
 def test_verschicken_per_brief(angemeldet, admin, muster):
     s = _spende()
     seite = oeffnen(angemeldet, admin, reverse("spenden:bearbeiten", args=[s.pk]), breite=1250)
-    seite.get_by_role("link", name="Zuwendungsbestätigung erstellen und verschicken").click()
+    seite.get_by_role("link", name="Zuwendungsbestätigung erstellen").click()
     expect(seite.get_by_role("heading", name="Zuwendungsbestätigung verschicken")).to_be_visible()
     expect(seite.get_by_role("radio", name="Ausdrucken und per Post schicken")).to_be_checked()
     seite.get_by_role("button", name="Weiter zur Vorschau").click()

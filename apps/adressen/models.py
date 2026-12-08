@@ -347,6 +347,13 @@ class Adresse(models.Model):
         return self.personenname or self.organisation
 
     @property
+    def anschrift_vollstaendig(self) -> bool:
+        """Ob Name, Straße, PLZ und Ort da sind (im Ausland genügt das Land statt der PLZ) – ohne
+        das gibt es keine Zuwendungsbestätigung und keinen Dankesbrief (``vollstaendig_q()``)."""
+        return bool(self.name.strip() and self.strasse.strip() and self.ort.strip()
+                    and (self.plz.strip() or self.land.strip()))  # fmt: skip
+
+    @property
     def anschrift_zeilen(self) -> list[str]:
         """Anschrift für Briefe und Fensterumschläge."""
         zeilen = []
@@ -367,6 +374,18 @@ class Adresse(models.Model):
             self.land,
         ]
         return [z for z in zeilen if z]
+
+
+def vollstaendig_q(vor: str = "") -> models.Q:
+    """Adressen mit vollständiger Anschrift (wie ``Adresse.anschrift_vollstaendig``); ``vor``
+    z. B. ``"adresse__"``, wenn von einer Spende aus gefiltert wird."""
+    from django.db.models import Q
+
+    def leer(feld):
+        return Q(**{f"{vor}{feld}": ""})
+
+    name = ~leer("nachname") | ~leer("organisation") | ~leer("vorname")
+    return name & ~leer("strasse") & ~leer("ort") & (~leer("plz") | ~leer("land"))
 
 
 def iban_normal(text: str) -> str:

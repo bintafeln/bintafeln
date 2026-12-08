@@ -32,7 +32,7 @@
   <li>„Speichern und nächste Spende“ beschleunigt das Erfassen mehrerer Spenden, z. B. vom Kontoauszug.</li>
   {% if "spenden.bestaetigen" in rechte %}<li>„Speichern und Bestätigung drucken/verschicken“ speichert die Spende und führt gleich weiter zur
     Zuwendungsbestätigung: Dankesbrief wählen, als Brief drucken oder per E-Mail verschicken (wie „Finanzen → Spenden“,
-    Spende öffnen, „Zuwendungsbestätigung erstellen und verschicken“). Die Spende ist dann schon gespeichert:
+    Spende öffnen, „Zuwendungsbestätigung erstellen“). Die Spende ist dann schon gespeichert:
     „Abbrechen, Spende behalten“ oder „← Zurück zur Eingabe der Spende“ führt zurück zur Eingabe, ohne eine Bestätigung auszustellen. Ist keine Bestätigung möglich (z. B. fehlende Angaben der Tafel),
     öffnet sich die Seite der Spende mit dem Grund.</li>{% endif %}
 </ol>
@@ -144,11 +144,15 @@
   von bintafeln“</strong> mit der Nummer als Link, oder <strong>„Noch nicht verschickt“</strong> mit dem Hinweis,
   welche Bescheinigung kommt: eine Sammelbestätigung aus bintafeln (bei mehreren Spenden im Jahr) oder eine
   Einzelbestätigung aus bintafeln – auch dann, wenn der Beleg einer Spende aus WISO MeinVerein kommt und dort noch
-  nicht verschickt ist. Daneben steht dann der Knopf <strong>„Bescheinigung verschicken“</strong>: Er führt direkt in den Vorgang
-  „Zuwendungsbestätigung erstellen und verschicken“. Denselben Knopf hat jede noch nicht bescheinigte Spende auf der
-  Seite des Spenders im Adressbuch. Eingelesene
+  nicht verschickt ist. Daneben steht dann der Link <strong>„Bescheinigung erstellen“</strong>: Er führt direkt in den Vorgang
+  „Zuwendungsbestätigung erstellen“, danach drucken oder per E-Mail senden. Denselben Link hat jede noch nicht bescheinigte
+  Spende auf der Seite des Spenders im Adressbuch. <strong>Ohne vollständige Anschrift</strong> (Name, Straße, PLZ und
+  Ort; im Ausland genügt das Land statt der PLZ) gibt es keine Zuwendungsbestätigung und keinen Dankesbrief – dort
+  steht stattdessen <strong>„Anschrift fehlt“</strong> mit einem Link zur Adresse. Eingelesene
   Belege (z. B. aus dem Modul „Spendenbelege aus WISO MeinVerein“) öffnen sich über „📄 Beleg“. Der Filter
-  „Bescheinigung“ zeigt nur die schon verschickten oder nur die noch offenen; die Erklärung steht auch auf der Seite
+  „Bescheinigung“ zeigt nur die schon verschickten, nur die noch offenen – und davon getrennt die, deren Anschrift
+  vollständig ist (hier lässt sich bescheinigen, auch wenn jemand die Anschrift erst später mitgeteilt hat) und die,
+  bei denen sie noch fehlt; die Erklärung steht auch auf der Seite
   unter „Was bedeutet die Spalte ‚Bescheinigung‘?“.</p>
 
 <h3 id="vermerk">Bescheinigung schon verschickt? Anmerkung zur Spende</h3>

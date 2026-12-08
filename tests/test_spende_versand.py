@@ -99,7 +99,7 @@ def test_senden_per_mail(admin_client, einstellungen, mailserver, vorlage, spend
     seite = admin_client.get(antwort.url).content.decode()
     assert "Verschickt: Zuwendungsbestätigung Nr." in seite
     seite = admin_client.get(reverse("spenden:bearbeiten", args=[spende.pk])).content.decode()
-    assert "Erneut verschicken" in seite and "per E-Mail an erika@example.org" in seite
+    assert "Erneut drucken oder senden" in seite and "per E-Mail an erika@example.org" in seite
 
 
 def test_ohne_vorlage_kurzer_text(admin_client, einstellungen, mailserver, spende):
@@ -228,7 +228,7 @@ def test_mailfehler(admin_client, einstellungen, mailserver, spende, monkeypatch
 
 def test_hindernis_ohne_knopf(admin_client, spende):
     seite = admin_client.get(reverse("spenden:bearbeiten", args=[spende.pk])).content.decode()
-    assert "erstellen und verschicken" not in seite  # Angaben für Bestätigungen fehlen
+    assert "Zuwendungsbestätigung erstellen<" not in seite  # Angaben für Bestätigungen fehlen
     antwort = admin_client.get(reverse("spenden:versand_vorschau", args=[spende.pk]))
     assert antwort.status_code == 302
 

@@ -11,7 +11,7 @@ from pypdf import PdfReader
 from apps.adressen.models import Adresse
 from apps.konten import rollen
 from apps.spenden import bestaetigung as bst
-from apps.spenden import vordruck, worte
+from apps.spenden import dank, vordruck, worte
 from apps.spenden.forms import SpendenEinstellungenForm
 from apps.spenden.models import Spende, SpendenEinstellungen, Zuwendungsbestaetigung
 
@@ -66,7 +66,8 @@ def test_fehlende_angaben_verhindern_bestaetigung(spender):
 
 
 def test_einzel_und_sammelbestaetigung(einstellungen, spender, pdf_text, admin_client):
-    andere = Adresse.objects.create(organisation="Bäckerei Probe", plz="1", ort="X")
+    andere = Adresse.objects.create(organisation="Bäckerei Probe", strasse="Am Markt 2", plz="1",
+                                    ort="X")  # fmt: skip
     geld(spender, dt.date(2026, 1, 5), "50")
     geld(spender, dt.date(2026, 3, 1), "100.50", verzicht_aufwand=True)
     geld(spender, dt.date(2025, 12, 31), "20")  # anderes Jahr
@@ -458,3 +459,22 @@ def test_adresse_zeigt_alle_spenden_und_loescht_angehakte(spender, admin_client)
     assert Spende.objects.filter(pk__in=[bestaetigt.pk, fremd.pk]).count() == 2
     eintrag = PapierkorbEintrag.objects.get(art="Spende")
     assert eintrag.bezeichnung.startswith("2 Spenden von") and "10,00 €" in eintrag.bezeichnung
+
+
+def test_ohne_vollstaendige_anschrift_keine_bestaetigung(einstellungen, spender):
+    ohne = Adresse.objects.create(vorname="Anna", nachname="Abel", plz="12345", ort="Musterstadt")
+    geld(ohne, dt.date(2026, 2, 2), "30")
+    sach = Spende.objects.create(adresse=ohne, datum=dt.date(2026, 2, 3), art=Spende.Art.SACH,
+                                 betrag=D("10"), beschreibung="Kekse")  # fmt: skip
+    assert ohne.name not in [a.name for a, _, _ in bst.jahresliste(2026)]
+    assert bst.ohne_anschrift(2026) == 1
+    with pytest.raises(bst.BestaetigungsFehler, match="vollständige Anschrift"):
+        bst.geld_ausstellen(ohne, 2026, "chefin")
+    with pytest.raises(bst.BestaetigungsFehler, match="vollständige Anschrift"):
+        bst.sach_ausstellen(sach, "chefin")
+    assert not Zuwendungsbestaetigung.objects.filter(adresse=ohne).exists()
+    assert ohne.pk not in [d.adresse.pk for d in dank.auswahl(2026)]
+    ohne.strasse = "Musterweg 3"
+    ohne.save()
+    assert bst.ohne_anschrift(2026) == 0
+    assert bst.geld_ausstellen(ohne, 2026, "chefin").betrag == D("30")

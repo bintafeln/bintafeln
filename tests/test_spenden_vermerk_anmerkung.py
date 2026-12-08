@@ -18,7 +18,8 @@ TAG = dt.date(2026, 11, 20)
 
 @pytest.fixture
 def spende():
-    a = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel")
+    a = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel",
+                               strasse="Musterweg 1", plz="12345", ort="Musterstadt")  # fmt: skip
     return Spende.objects.create(art="geld", adresse=a, datum=TAG, betrag=D("50"))
 
 

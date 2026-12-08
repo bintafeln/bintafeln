@@ -1001,6 +1001,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `apps/statistik/diagramme.py`, Abschnitte wie in der Statistik (`statistik/_abschnitt.html`).
   Jahresvergleich (Anzahl je Monat, Höhe, Spender): `entwicklung.vergleichsjahre()` (höchstens fünf, kommen von
   selbst dazu), im laufenden Jahr immer derselbe Zeitraum; gruppierte Balken `diagramme.balken_gruppen()`.
+  Zuwendungsbestätigungen und Dankesbriefe nur mit vollständiger Anschrift (ADR 0265):
+  `Adresse.anschrift_vollstaendig`/`vollstaendig_q()`, geprüft in `bestaetigung.anschrift_pruefen()` (beim
+  Ausstellen), `jahresliste()`, `versand.planen()` und `dank.auswahl()` – nie nur in der Oberfläche.
   Zuwendungsbestätigung zu einer Spende verschicken (ADR 0236): ein Vorgang von der Seite der Spende
   (Zusammenstellen → Vorschau → Ergebnis), Regeln nur in `apps/spenden/versand.py` (`planen()`,
   `vorschau()` – stellt nur zum Schein aus und rollt zurück, `senden()`, `drucken()`), Ansichten in
