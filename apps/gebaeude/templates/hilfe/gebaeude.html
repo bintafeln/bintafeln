@@ -145,12 +145,14 @@
   Leistung als Balken, Verbrauch heute und Zählerstand. Liegt eine Phase deutlich höher als die anderen, hängen dort
   die meisten Geräte.</p>
 <ul>
-  <li><strong>Leistung über den Tag:</strong> die graue Fläche ist die Leistung gesamt, die farbigen Linien die
-    Phasen, gemittelt über je fünf Minuten. Mit der Maus oder dem Finger über dem Diagramm stehen die Werte des
+  <li><strong>Leistung über den Tag:</strong> zuerst nur die Leistung gesamt als Fläche in der Farbe der Tafel,
+    gemittelt über je 15 Minuten, damit die Linie ruhig bleibt. „Je Phase“ zeigt stattdessen L1, L2 und L3 als
+    farbige Linien, „Gesamt“ wieder die Summe. Mit der Maus oder dem Finger über dem Diagramm stehen die Werte des
     Zeitpunkts. Die Knöpfe darüber wählen einen der letzten acht Tage; länger wird der Verlauf nicht aufbewahrt.</li>
-  <li><strong>Verbrauch der letzten 30 Tage:</strong> eine Säule je Tag, aufgeteilt nach Phasen.</li>
-  <li><strong>Verbrauch je Monat:</strong> die Monate dieses Jahres, mit Daten aus dem Vorjahr auch dieses zum
-    Vergleich.</li>
+  <li><strong>Verbrauch der letzten 30 Tage:</strong> eine Säule je Tag, aufgeteilt nach Phasen; die Tage vor
+    Beginn der Erfassung bleiben weg (es stehen aber immer mindestens sieben Tage da).</li>
+  <li><strong>Verbrauch je Monat:</strong> die Monate dieses Jahres ab dem ersten erfassten Monat, mit Daten aus
+    dem Vorjahr auch dieses zum Vergleich.</li>
 </ul>
 <p>Unter jedem Diagramm stehen die Zahlen unter „Zahlen als Tabelle“. Den Verbrauch rechnet bintafeln aus den
   Zählerständen, die Home Assistant meldet; Tage, bevor der Zähler zugeordnet war, kennt es nicht. Wird ein Zähler

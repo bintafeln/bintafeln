@@ -260,12 +260,13 @@ def linien(beschriftungen: list[str], serien, titel: str, einheit: str = "") -> 
 
 
 def verlauf(zeiten: list[str], serien, titel: str, einheit: str = "", nachkomma: int = 1,
-            jede: int = 1, ab: float = 0) -> str:  # fmt: skip
+            jede: int = 1, ab: float = 0, einheit_achse: bool = False) -> str:  # fmt: skip
     """Dichter Verlauf über einen Tag (z. B. Leistung alle 5 Minuten). Eine Reihe mit der Farbe
     ``"gesamt"`` steht als ruhige graue Fläche dahinter, die übrigen als Linien in ihrer Farbe.
     Werte ``None`` sind Lücken – die Linie setzt dort aus. Beim Überfahren zeigt je Zeitpunkt
     ein unsichtbarer Streifen alle Werte dieses Zeitpunkts; beschriftet wird nur jede ``jede``-te
-    Zeit. ``ab`` ist der Wert am Fuß der Achse (z. B. Temperaturen ab 12 °C statt ab 0)."""
+    Zeit. ``ab`` ist der Wert am Fuß der Achse (z. B. Temperaturen ab 12 °C statt ab 0).
+    ``einheit_achse`` schreibt die Einheit über die Achse."""
     werte = [w for s in serien for w in s.werte if w is not None]
     if not zeiten or not werte:
         return ""
@@ -273,6 +274,9 @@ def verlauf(zeiten: list[str], serien, titel: str, einheit: str = "", nachkomma:
     innen_b, innen_h = BREITE - LINKS - RECHTS, HOEHE - OBEN - UNTEN
     schritt = innen_b / max(1, len(zeiten) - 1)
     teile = _achse_y(obergrenze, gitter, nachkomma, ab)
+    if einheit_achse and einheit.strip():
+        teile.append(f'<text class="skala" x="{LINKS - 6}" y="{OBEN - 6}" text-anchor="end">'
+                     f"{escape(einheit.strip())}</text>")  # fmt: skip
 
     def punkt(i, w):
         return LINKS + schritt * i, OBEN + innen_h - innen_h * max(w - ab, 0) / obergrenze
