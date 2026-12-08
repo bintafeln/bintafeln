@@ -23,7 +23,8 @@ sehen, wofür das Geld ausgegeben wurde – aber nicht, was einzelne Mitarbeiten
   Folien untereinander.
 - Vorbereitet wird auf derselben Seite (`views_finanzbericht.vorbereiten`, sofort gespeichert):
   `FinanzberichtEinstellungen` (für alle Jahre) wählt Folien, Untertitel, Anmerkung und Dank,
-  Kategorien nur unter „Sonstiges“ (`finanzbericht.zusammenfassen()`), Kategorien ohne Folie für
+  abgewählte Kategorien (`ausgeblendet`, auch einzelne Unterkategorien – sie
+  fehlen ganz und zählen in keiner Summe, auch nicht im Vorjahr), Kategorien nur unter „Sonstiges“ (`finanzbericht.zusammenfassen()`), Kategorien ohne Folie für
   Unterkategorien (z. B. Personalkosten mit wenigen Angestellten) und Konten ohne Kontostand. Die
   Präsentation liegt unter `bank:finanzbericht_zeigen`, das PDF (`finanzbericht.pdf()`, eine Seite
   je Folie, Querformat) unter `bank:finanzbericht_pdf`; beide werden nicht gespeichert.

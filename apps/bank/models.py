@@ -574,6 +574,11 @@ class FinanzberichtEinstellungen(models.Model):
         Kategorie, blank=True, related_name="+", verbose_name="Ohne Folie für Unterkategorien",
         help_text="Nur die Summe zeigen, z. B. bei Personalkosten mit wenigen Angestellten.",
     )  # fmt: skip
+    ausgeblendet = models.ManyToManyField(
+        Kategorie, blank=True, related_name="+", verbose_name="Kategorien nicht zeigen",
+        help_text="Diese Kategorien (auch einzelne Unterkategorien) fehlen ganz im Bericht und "
+        "zählen auch in den Summen nicht mit.",
+    )  # fmt: skip
     konten_aus = models.ManyToManyField(
         Bankkonto, blank=True, related_name="+", verbose_name="Konten nicht zeigen",
         help_text="Diese Konten fehlen auf der Folie „Kontostände“. Ihre Umsätze zählen mit.",
@@ -601,8 +606,10 @@ class FinanzberichtEinstellungen(models.Model):
         return {k for k, _ in self.FOLIEN} - set(self.folien_aus or [])
 
 
-auditlog.register(FinanzberichtEinstellungen, m2m_fields={"zu_sonstiges", "ohne_folie",
-                                                          "konten_aus"})  # fmt: skip
+auditlog.register(
+    FinanzberichtEinstellungen,
+    m2m_fields={"zu_sonstiges", "ohne_folie", "ausgeblendet", "konten_aus"},
+)
 
 
 class DatevEinstellungen(models.Model):

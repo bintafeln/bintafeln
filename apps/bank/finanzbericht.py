@@ -211,7 +211,9 @@ def _spenden_q() -> Q:
     )
 
 
-def jahr_rechnen(von: dt.date, bis: dt.date) -> Jahr:
+def jahr_rechnen(von: dt.date, bis: dt.date, ohne: set[int] = frozenset()) -> Jahr:
+    """Einnahmen und Ausgaben im Zeitraum; Kategorien in ``ohne`` (und ihre Unterkategorien)
+    zählen nicht mit."""
     umsaetze = Umsatz.objects.filter(datum__gte=von, datum__lte=bis, umbuchung=False)
     spenden = umsaetze.filter(_spenden_q()).distinct()
     spenden_summe = Umsatz.objects.filter(pk__in=spenden.values("pk")).aggregate(s=Sum("betrag"))[
@@ -228,6 +230,8 @@ def jahr_rechnen(von: dt.date, bis: dt.date) -> Jahr:
             ohne_aus -= z["aus"]
             continue
         oben = k.ober or k
+        if k.pk in ohne or oben.pk in ohne:
+            continue
         teile = gruppen.setdefault(oben.pk, {})
         teile[k.name] = teile.get(k.name, NULL) + z["summe"]
         namen[oben.pk] = oben.name
@@ -266,14 +270,15 @@ def bericht(jahr: int, heute: dt.date | None = None,
     staende = [Kontostand(str(k), konten.stand_am(k, anfang), konten.stand_am(k, bis))
                for k in konten.geordnet() if k.pk not in aus_konten]  # fmt: skip
     sonstiges = set(e.zu_sonstiges.values_list("pk", flat=True))
-    werte = jahr_rechnen(dt.date(jahr, 1, 1), bis)
+    ohne = set(e.ausgeblendet.values_list("pk", flat=True))
+    werte = jahr_rechnen(dt.date(jahr, 1, 1), bis, ohne)
     werte = Jahr(zusammenfassen(werte.einnahmen, sonstiges),
                  zusammenfassen(werte.ausgaben, sonstiges))  # fmt: skip
     return Bericht(
         jahr=jahr,
         bis=bis,
         werte=werte,
-        vorjahr=jahr_rechnen(dt.date(jahr - 1, 1, 1), dt.date(jahr - 1, 12, 31)),
+        vorjahr=jahr_rechnen(dt.date(jahr - 1, 1, 1), dt.date(jahr - 1, 12, 31), ohne),
         konten=[s for s in staende if s.anfang is not None or s.ende is not None],
         folien=e.folien,
         ohne_folie=set(e.ohne_folie.values_list("pk", flat=True)),
