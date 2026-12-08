@@ -70,8 +70,9 @@ def test_laeuft_schon_und_ohne_htmx(kasse, bank):
     bank.setzen(zugang.kennung, stand="laeuft", art="abrufen")
     antwort = kasse.post(reverse("bank:schnell_abrufen", args=[zugang.pk]), **HX)
     assert "bank-balken--klein" in antwort.content.decode()
+    # läuft noch: nichts zurück, Knopf und Balken bleiben stehen (kein Flackern)
     assert kasse.get(reverse("bank:schnell_stand", args=[zugang.pk]),
-                     **HX).status_code == 200  # fmt: skip
+                     **HX).status_code == 204  # fmt: skip
     bank.setzen(zugang.kennung)  # frei, ohne Ergebnis: abgebrochen ist kein Fehler
     antwort = kasse.get(reverse("bank:schnell_stand", args=[zugang.pk]), **HX)
     assert "HX-Redirect" not in antwort and "disabled" not in antwort.content.decode()
@@ -126,3 +127,22 @@ def test_abruf_seite_ueber_die_einstellungen(kasse, bank):
     kasse.post(reverse("bank:schnell_abrufen", args=[zugang.pk]), **HX)
     kasse.get(reverse("bank:schnell_stand", args=[zugang.pk]), **HX)
     assert "letzter Abruf: geklappt" in kasse.get(reverse("bank:einstellungen")).content.decode()
+
+
+def test_stand_nur_bei_aenderung_neu(kasse, bank):
+    """Die Abruf-Seite fragt alle zwei Sekunden nach; solange sich nichts ändert, kommt nichts
+    zurück und die Anzeige bleibt stehen."""
+    import re
+
+    zugang = _mit_pin(kasse, bank)
+    bank.setzen(zugang.kennung, stand="laeuft", art="abrufen", schritt="Konten abrufen")
+    stand = reverse("bank:zugang_stand", args=[zugang.pk])
+    html = kasse.get(reverse("bank:zugang", args=[zugang.pk])).content.decode()
+    k = re.search(re.escape(stand) + r"\?k=([0-9a-f]+)", html).group(1)
+    assert kasse.get(stand, {"k": k}, **HX).status_code == 204
+    # ein neuer Schritt: die Anzeige kommt neu
+    bank.setzen(zugang.kennung, stand="laeuft", art="abrufen", schritt="Umsätze lesen")
+    antwort = kasse.get(stand, {"k": k}, **HX)
+    assert antwort.status_code == 200 and "Umsätze lesen" in antwort.content.decode()
+    # ohne Prüfwert (erster Aufruf) immer die Anzeige
+    assert kasse.get(stand, **HX).status_code == 200

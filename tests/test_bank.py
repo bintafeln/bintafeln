@@ -680,7 +680,7 @@ def test_seite_zeigt_was_gerade_laeuft_und_das_ergebnis(kasse, bank):
     Abruf.objects.update(gestartet_am=timezone.now() - dt.timedelta(seconds=75))
     html = kasse.get(seite).content.decode()
     assert "spricht gerade mit der Bank" in html and "Hole Umsätze …" in html
-    assert "läuft seit 1:15 min" in html and "Abbrechen" in html and "every 2s" in html
+    assert "läuft seit 1 min" in html and "Abbrechen" in html and "every 2s" in html
     assert "länger als üblich" not in html
     assert 'class="bank-konsole"' in html and "17:14:02  Starte …" in html
     Abruf.objects.update(gestartet_am=timezone.now() - dt.timedelta(minutes=5))

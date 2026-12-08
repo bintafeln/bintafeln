@@ -3358,7 +3358,11 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
 .datev-konten .tabelle-rahmen + .aktionsleiste { margin-top: .75rem; }
 
 /* Startseite, Kasten „Barkasse“: Knöpfe mit Abstand, am Handy nebeneinander, wenn Platz ist */
-#start-bar-buchen .knopf-reihe { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+#start-bar-buchen .knopf-reihe, #schnellzugriff .knopf-reihe {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0;
+}
+/* Meldung eines Moduls als eigener Kasten (offene Fenster): ohne Leerraum darüber und darunter */
+#gebaeude-startseite .meldung { margin: 0; }
 
 /* Kalender (ADR 0250): Farbe des Kalenders nur am Rand und als Punkt, Text in Schriftfarbe;
    Farbtöne wie die Reihenfarben der Statistik (reihe-0…7), grau für Termine aus bintafeln. */

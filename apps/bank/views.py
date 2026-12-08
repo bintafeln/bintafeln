@@ -121,18 +121,31 @@ def zugang_neu(request):
 LANGE_SEKUNDEN = 120  # ab dann der Hinweis, dass der Abruf ungewöhnlich lange dauert
 
 
+def _stand_kennung(s, lange: bool, seit: str) -> str:
+    """Prüfwert dessen, was der laufende Abruf anzeigt. Fragt die Seite alle zwei Sekunden nach
+    und hat sich nichts geändert, kommt nichts zurück – sonst tauschte sie jedes Mal den ganzen
+    Bereich aus, der Balken finge neu an und die Seite flackerte."""
+    import hashlib
+
+    teile = (s.get("stand"), s.get("schritt"), list(s.get("verlauf") or []), lange, seit)
+    return hashlib.sha256(repr(teile).encode()).hexdigest()[:16]
+
+
 def _zugang_seite(request, zugang, s, **mehr):
     aktiv = s["stand"] in dienst.AKTIV
     letzter = zugang.abrufe.first()
     sekunden = 0
     if aktiv and letzter and letzter.stand == Abruf.Stand.LAEUFT:
         sekunden = int((timezone.now() - letzter.gestartet_am).total_seconds())
+    lange = sekunden > LANGE_SEKUNDEN
+    # in ganzen Minuten: die Anzeige ändert sich nicht bei jedem Nachfragen (kein Flackern)
+    seit = (f"{sekunden // 60} min" if sekunden >= 60 else "unter 1 min") if sekunden else ""
     return {
+        "stand_k": _stand_kennung(s, lange, seit),
         "ab_vorgabe": ablauf.ab_wann(zugang) if zugang.eingerichtet else None,
         "ab_fruehestens": timezone.localdate() - dt.timedelta(days=ablauf.MAX_ZURUECK_TAGE),
         "heute": timezone.localdate(),
-        "letzter": letzter, "lange": sekunden > LANGE_SEKUNDEN,
-        "seit": f"{sekunden // 60}:{sekunden % 60:02d} min" if sekunden else "",
+        "letzter": letzter, "lange": lange, "seit": seit,
         "zugang": zugang, "s": s, "aktiv": aktiv, "verfuegbar": dienst.verfuegbar(),
         "pin_form": PinForm(zugang=zugang),
         "abrufe": zugang.abrufe.all()[:10],
@@ -235,8 +248,14 @@ def zugang_stand(request, pk):
         except BankFehler as fehler:
             messages.error(request, str(fehler))
     s = ablauf.fortschreiben(eigener)
-    return render(request, "bank/_stand.html",
-                  _zugang_seite(request, eigener, s, nachladen=True))  # fmt: skip
+    kontext = _zugang_seite(request, eigener, s, nachladen=True)
+    meldungen = messages.get_messages(request)
+    offen = bool(list(meldungen))
+    meldungen.used = False  # nur nachgesehen: die Meldungen bleiben für die Anzeige
+    if (request.method == "GET" and s["stand"] in dienst.AKTIV and not offen
+            and request.GET.get("k") == kontext["stand_k"]):  # fmt: skip
+        return HttpResponse(status=204)  # nichts Neues: htmx lässt die Anzeige stehen
+    return render(request, "bank/_stand.html", kontext)
 
 
 # --- Abrufen direkt von den Kontoumsätzen (ADR 0259) -----------------------------------------
@@ -288,7 +307,9 @@ def schnell_stand(request, pk):
     eigener = ablauf.eigener(request.user, pk)
     s = ablauf.fortschreiben(eigener)
     if s["stand"] == "laeuft":
-        return _schnell(request, eigener)
+        # nichts Neues: htmx lässt Knopf und Balken stehen (sonst finge der Balken alle zwei
+        # Sekunden neu an und die Seite flackerte)
+        return HttpResponse(status=204)
     letzter = eigener.abrufe.first()
     if s["stand"] == "frei" and letzter and letzter.stand == Abruf.Stand.EINGELESEN:
         antwort = HttpResponse(status=204)
