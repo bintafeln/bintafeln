@@ -111,7 +111,7 @@ ANFANG = (
     "eroeffnungssaldo",
     "anfangsstand",
 )  # erstes Wort im Zweck
-HOECHSTENS = 5000  # so viele Buchungen je Datei (die Vorschau liegt in der Sitzung)
+HOECHSTENS = 50_000  # so viele Buchungen je Datei (die Vorschau liegt im Zwischenspeicher)
 
 
 @dataclass
@@ -177,6 +177,12 @@ def lesen(name: str, roh: bytes) -> Vorschau:
         i = spalten.get(feld)
         return zeile[i].strip() if i is not None and i < len(zeile) else ""
 
+    if len(tabelle.zeilen) - start - 1 > HOECHSTENS:
+        zahl = f"{HOECHSTENS:,}".replace(",", ".")
+        v.fehler.append(
+            f"Die Datei hat mehr als {zahl} Zeilen; gelesen werden nur die ersten {zahl}. "
+            "Bitte den Rest als eigene Datei einlesen."
+        )
     for nr, zeile in enumerate(tabelle.zeilen[start + 1 : start + 1 + HOECHSTENS], start + 2):
         if not any(zeile):
             continue

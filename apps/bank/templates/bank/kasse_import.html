@@ -27,6 +27,16 @@
     <li><span class="marke-neutral">schon vorhanden</span> <strong>{{ vorschau.anzahl.vorhanden }}</strong> – werden übersprungen</li>
     <li><span class="marke-warnung">fast gleich</span> <strong>{{ vorschau.anzahl.fast }}</strong> – Betrag und Datum passen, Name oder Verwendungszweck nicht; nur angehakte werden angelegt</li>
   </ul>
+  {% if vorschau.jahre|length > 1 %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle kompakt" id="einlesen-jahre">
+    <thead><tr><th>Jahr</th><th class="zahl">neu</th><th class="zahl">schon vorhanden</th><th class="zahl">fast gleich</th></tr></thead>
+    <tbody>{% for jahr, z in vorschau.jahre %}
+      <tr><td data-titel="Jahr">{{ jahr }}</td><td data-titel="neu" class="zahl">{{ z.neu }}</td><td data-titel="schon vorhanden" class="zahl">{{ z.vorhanden }}</td><td data-titel="fast gleich" class="zahl">{{ z.fast }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% endif %}
   {% if vorschau.stand_ende is not None %}<p class="leise">Letzter Kontostand in der Datei: {{ vorschau.stand_ende|floatformat:"2g" }} € am {{ vorschau.stand_ende_am|date:"d.m.Y" }}. Nach dem Einlesen vergleicht bintafeln ihn mit dem errechneten Stand.</p>{% endif %}
   <form method="post">
     {% csrf_token %}

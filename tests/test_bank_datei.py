@@ -210,3 +210,29 @@ def test_ohne_konto_und_ohne_recht(admin_client, client, benutzer_mit_rolle, anm
     anmelden(client, benutzer_mit_rolle("bo", rollen.BUERO))
     assert client.get(reverse("bank:einlesen")).status_code == 403
     assert client.post(reverse("bank:einlesung_zuruecknehmen", args=[1])).status_code == 403
+
+
+def test_grosse_datei_wird_ganz_gelesen(admin_client, giro):
+    """Eine Datei seit Kontoeröffnung hat schnell mehr als 5000 Zeilen: alle werden gelesen und
+    geprüft, auch die jüngsten, die schon von der Bank kamen."""
+    kopf = "Wertstellung;Empfänger/Auftraggeber;Verwendungszweck;Betrag\n"
+    tag = dt.date(2022, 1, 1)
+    zeilen = [f"{tag + dt.timedelta(days=i // 10):%d.%m.%Y};Max Probe;Spende {i};1,00"
+              for i in range(6000)]  # fmt: skip
+    letzter = tag + dt.timedelta(days=5999 // 10)
+    _umsatz(giro, 1, letzter, "1.00", "PROBE, MAX", "SPENDE 5999")
+    v = kasse.lesen("gross.csv", (kopf + "\n".join(zeilen)).encode())
+    assert len(v.zeilen) == 6000 and not v.fehler
+    url = reverse("bank:kasse_import", args=[giro.pk])
+    inhalt = (kopf + "\n".join(zeilen)).encode()
+    admin_client.post(url, {"datei": SimpleUploadedFile("gross.csv", inhalt)})
+    html = admin_client.get(url).content.decode()
+    assert "6000 Buchungen in der Datei" in html and 'id="einlesen-jahre"' in html
+    assert "schon vorhanden</span> <strong>1</strong>" in html
+
+
+def test_zu_grosse_datei_wird_gemeldet(monkeypatch):
+    monkeypatch.setattr(kasse, "HOECHSTENS", 2)
+    text = "Datum;Betrag\n01.01.2024;1,00\n02.01.2024;2,00\n03.01.2024;3,00\n"
+    v = kasse.lesen("kasse.csv", text.encode())
+    assert len(v.zeilen) == 2 and "mehr als 2 Zeilen" in v.fehler[0]
