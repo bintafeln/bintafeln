@@ -266,3 +266,42 @@ def einstellungen(request):
         "form": form, "nummern": nummern, "grenze": grenze,
         "zu_nah": e.naechste_nummer >= grenze,
     })  # fmt: skip
+
+
+# --- Jahreshauptversammlung (ADR 0262) ---------------------------------------------------------
+
+
+def _versammlungstag(request) -> date:
+    from apps.core import datumstext
+
+    return datumstext.lesen(request.GET.get("datum", "")) or timezone.localdate()
+
+
+@never_cache
+@rollen.recht_erforderlich("mitglieder.sehen")
+def versammlung(request):
+    """Ein Ablauf zum Vorbereiten: Einladung als Serienbrief an alle Mitglieder, Teilnehmerliste
+    zum Unterschreiben und die Abschnitte der Module (z. B. der Finanzbericht)."""
+    from apps.core import module
+    from apps.mitglieder import versammlung as jhv
+    from apps.serienbriefe.models import Vorlage
+
+    tag = _versammlungstag(request)
+    darf_briefe = rollen.hat_recht(request.user, "serienbriefe.erstellen")
+    return render(request, "mitglieder/versammlung.html", {
+        "tag": tag, "anzahl": len(jhv.mitglieder_am(tag)),
+        "darf_briefe": darf_briefe,
+        "vorlagen": Vorlage.objects.order_by("name") if darf_briefe else [],
+        "modul_abschnitte": module.versammlung(request, tag),
+    })  # fmt: skip
+
+
+@never_cache
+@rollen.recht_erforderlich("mitglieder.sehen")
+def versammlung_liste(request):
+    """Die Teilnehmerliste als PDF (Anschrift und E-Mail zum Prüfen, Platz für die Unterschrift)."""
+    from apps.core.pdf import pdf_antwort
+    from apps.mitglieder import versammlung as jhv
+
+    tag = _versammlungstag(request)
+    return pdf_antwort(jhv.teilnehmerliste_pdf(tag), f"teilnehmerliste-{tag:%Y-%m-%d}.pdf")

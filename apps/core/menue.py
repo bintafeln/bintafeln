@@ -217,6 +217,7 @@ def menue(request) -> list[dict]:
     dazu("Verein/Mitglieder", [
         ("mitglieder.sehen", mitglieder),
         ("mitglieder.bearbeiten", _eintrag("Neues Mitglied", "mitglieder:neu")),
+        ("mitglieder.sehen", _eintrag("Jahreshauptversammlung", "mitglieder:versammlung")),
     ])  # fmt: skip
     # Spenden vorn, Einträge der Module (z. B. „Aus WISO MeinVerein einlesen“) danach
     dazu("Finanzen/Spenden", [

@@ -149,6 +149,9 @@ class Modul:
     # Abschnitt auf der Seite einer Spende: spende_seite(request, spende) -> HTML oder "" (nur
     # bei eingeschaltetem Modul; Rechte prüft das Modul)
     spende_seite: Callable | None = None
+    # Abschnitt auf „Verein → Mitglieder → Jahreshauptversammlung“ (ADR 0262):
+    # versammlung(request, tag) -> HTML oder "" (das Modul prüft die Rechte selbst)
+    versammlung: Callable | None = None
     # Eigene Hauptbereiche des Menüs, die unter „Einstellungen“ stehen statt nach den
     # Dienstplänen (z. B. „Tickets“: gehört zu keinem Arbeitsbereich)
     menue_unten: tuple[str, ...] = ()
@@ -335,6 +338,12 @@ def spende_seite(request, spende) -> list[str]:
     an = eingeschaltet()
     teile = [m.spende_seite(request, spende) for m in alle()
              if m.kennung in an and m.spende_seite]  # fmt: skip
+    return [t for t in teile if t]
+
+
+def versammlung(request, tag) -> list[str]:
+    an = eingeschaltet()
+    teile = [m.versammlung(request, tag) for m in alle() if m.kennung in an and m.versammlung]
     return [t for t in teile if t]
 
 

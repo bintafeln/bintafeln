@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titel %}Jahreshauptversammlung{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <h1>Jahreshauptversammlung vorbereiten</h1>
+  <form method="get" class="filter-kompakt" id="versammlung-tag">
+    <div class="filter-feld"><label for="datum">Tag der Versammlung</label>
+      <input type="date" name="datum" id="datum" value="{{ tag|date:'Y-m-d' }}"></div>
+    <div class="filter-feld"><button type="submit" class="knopf knopf-zweitrangig">Übernehmen</button></div>
+  </form>
+  <p class="hinweis">Am {{ tag|date:"d.m.Y" }} {{ anzahl|pluralize:"ist,sind" }} {{ anzahl }} Mitglied{{ anzahl|pluralize:"er" }} eingetragen.
+    Ausgetretene und erst später Eingetretene zählen nicht mit.</p>
+
+  <h2 id="einladung">1. Einladung</h2>
+  {% if darf_briefe %}
+  <p>Die Einladung geht als Serienbrief an alle Mitglieder – per Post oder E-Mail, wie im Serienbrief gewählt. Wählen Sie
+    die vorbereitete Vorlage; der Serienbrief öffnet sich mit den Mitgliedern als Empfänger.</p>
+  {% if vorlagen %}
+  <form method="get" action="{% url 'serienbriefe:erstellen' %}" class="filter-kompakt" id="versammlung-einladung">
+    <input type="hidden" name="quelle" value="mitglieder">
+    <div class="filter-feld"><label for="vorlage">Vorlage</label>
+      <select name="vorlage" id="vorlage">{% for v in vorlagen %}<option value="{{ v.pk }}">{{ v.name }}</option>{% endfor %}</select></div>
+    <div class="filter-feld"><button type="submit" class="knopf">Einladung als Serienbrief</button></div>
+  </form>
+  {% else %}
+  <p class="hinweis">Noch keine Vorlage. Legen Sie die Einladung unter Verein → Serienbriefe → Vorlagen und Versände an.</p>
+  {% endif %}
+  {% else %}
+  <p class="hinweis">Die Einladung verschickt, wer Serienbriefe erstellen darf.</p>
+  {% endif %}
+
+  <h2 id="teilnehmerliste">2. Teilnehmerliste</h2>
+  <p>Liste aller Mitglieder zum Unterschreiben am Eingang, im Querformat zum Ausdrucken und Abheften. Neben Name,
+    Anschrift und E-Mail-Adresse ist Platz für Änderungen – so kann jedes Mitglied seine Angaben prüfen und eine fehlende
+    E-Mail-Adresse nachtragen – und für die Unterschrift.</p>
+  <p class="aktionsleiste"><a class="knopf" href="{% url 'mitglieder:versammlung_liste' %}?datum={{ tag|date:'Y-m-d' }}" target="_blank" rel="noopener">Teilnehmerliste (PDF)</a></p>
+
+  {% for abschnitt in modul_abschnitte %}{{ abschnitt }}{% endfor %}
+</section>
+{% endblock %}
