@@ -170,6 +170,7 @@ _SEITE = {
     "adressen:druckliste": "adressbuch",
     "mitglieder:liste": "mitglieder",
     "mitglieder:einstellungen": "mitglieder",
+    "mitglieder:versammlung": "mitglieder",
     "spenden:liste": "spenden",
     "spenden:bestaetigungen": "zuwendungsbestaetigungen",
     "spenden:einstellungen": "zuwendungsbestaetigungen",

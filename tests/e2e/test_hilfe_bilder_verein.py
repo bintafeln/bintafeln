@@ -681,3 +681,24 @@ def test_hilfe_bild_serienbrief_frei(angemeldet, admin, muster):
               Marke(stuecke.nth(2).locator(".frei-griff"), nummer=2, von="rechts", laenge=50),
               Marke(seite.locator(".frei-tabelle"), "rahmen", 3),
               Marke(seite.locator(".frei-hochladen"), "rahmen", 4))  # fmt: skip
+
+
+def test_hilfe_bild_jahreshauptversammlung(angemeldet, admin, muster):
+    from apps.serienbriefe.models import Vorlage
+
+    for nr, (vorname, nachname) in enumerate([("Erika", "Beispiel"), ("Max", "Probe")], start=1):
+        a = Adresse.objects.create(art="person", vorname=vorname, nachname=nachname)
+        Mitglied.objects.create(adresse=a, nummer=f"9{nr}", art="Aktives Mitglied",
+                                eintritt=dt.date(JAHR - 3, 1, 1))  # fmt: skip
+    Vorlage.objects.create(
+        name="Einladung zur Jahreshauptversammlung", text="<p>Liebe Mitglieder</p>"
+    )
+    seite = oeffnen(angemeldet, admin, reverse("mitglieder:versammlung"))
+    _ohne_menue(seite)
+    einladung = seite.get_by_role("button", name="Einladung als Serienbrief")
+    aufnehmen(
+        seite, "mitglieder-versammlung", seite.locator("section.karte"),
+        Marke(seite.locator("#versammlung-tag"), "rahmen", 1),
+        Marke(einladung, nummer=2, von="rechts"),
+        Marke(seite.get_by_role("link", name="Teilnehmerliste (PDF)"), nummer=3, von="rechts"),
+    )  # fmt: skip

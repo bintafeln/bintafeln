@@ -49,3 +49,19 @@
     Darunter die <strong>nächste Adressnummer</strong> für Spender und alle anderen Adressen ohne Mitgliedschaft
     (Vorgabe 2000). Erreicht die nächste Mitgliedsnummer diesen Bereich, warnt die Seite.</li>{% endif %}
 </ul>
+{% if "mitglieder.sehen" in rechte %}
+<h3>Jahreshauptversammlung vorbereiten</h3>
+<p>Unter <strong>Verein → Mitglieder → Jahreshauptversammlung</strong> steht alles, was vor der Versammlung zu tun ist.
+  Oben wählen Sie den Tag der Versammlung; gezählt werden alle, die an diesem Tag Mitglied sind.</p>
+<ol>
+  <li><strong>Einladung:</strong> Vorlage wählen (angelegt unter Verein → Serienbriefe → Vorlagen und Versände) und
+    „Einladung als Serienbrief“ – der Serienbrief öffnet sich mit den Mitgliedern als Empfänger. Wie gewohnt wählen Sie
+    dort Post oder E-Mail und sehen vor dem Versand jeden Empfänger.</li>
+  <li><strong>Teilnehmerliste:</strong> ein PDF im Querformat mit allen Mitgliedern (Nummer, Name, Anschrift,
+    E-Mail-Adresse) und freien Feldern für Änderungen und die Unterschrift. Am Eingang prüft jedes Mitglied seine Angaben,
+    trägt eine fehlende E-Mail-Adresse nach und unterschreibt; danach wird die Liste abgeheftet. Die Liste zeigt die
+    Anschriften aller Mitglieder – legen Sie sie nur am Eingang aus und nehmen Sie sie danach wieder an sich.</li>
+  <li>Ist das Modul „Kontoumsätze“ eingeschaltet, folgt der <strong>Finanzbericht</strong> als Präsentation.</li>
+</ol>
+{% load handbuch %}{% hilfe_bild "mitglieder-versammlung" "① Tag der Versammlung, ② Einladung mit der gewählten Vorlage als Serienbrief, ③ Teilnehmerliste zum Unterschreiben als PDF." %}
+{% endif %}

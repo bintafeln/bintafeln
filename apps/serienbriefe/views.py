@@ -214,6 +214,9 @@ def erstellen(request):
     # Im Adressbuch zusammengestellte Liste: gilt für diese Sitzung, gespeichert wird sie nicht
     liste_ids = sorted(request.session.get(emp.LISTE_SITZUNG) or [])
     initial = {"vorlage": request.GET.get("vorlage")}
+    # Feste Gruppe aus einem Ablauf vorwählen, z. B. „mitglieder“ für die Jahreshauptversammlung
+    if request.GET.get("quelle") in emp.GRUPPEN:
+        initial["quelle"] = [request.GET["quelle"]]
     if liste_ids and request.GET.get("liste"):
         initial["quelle"] = ["liste"]
     form = AuswahlForm(request.POST or None, benutzer=request.user, liste=len(liste_ids),
