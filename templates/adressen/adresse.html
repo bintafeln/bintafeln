@@ -137,7 +137,7 @@
         <td data-titel="Art">{{ s.get_art_display }}{% if s.mitgliedsbeitrag %} (Mitgliedsbeitrag){% endif %}</td>
         <td data-titel="Betrag/Wert" class="zahl" data-wert="{{ s.betrag|default:0|stringformat:'s' }}">{% if s.betrag %}{{ s.betrag|floatformat:2 }} €{% else %}–{% endif %}</td>
         <td data-titel="Bezeichnung">{{ s.beschreibung|default:s.zweck|default:"–" }}{% if s.menge %} ({{ s.menge|floatformat:"-2" }} {{ s.einheit }}){% endif %}</td>
-        <td data-titel="Bestätigung" data-wert="{% if s.bestaetigt %}{{ s.bestaetigung.nummer|stringformat:'08d' }}{% endif %}">{% if s.bestaetigt %}Nr. {{ s.bestaetigung.nummer }}{% else %}–{% endif %}</td>
+        <td data-titel="Bestätigung" data-wert="{% if s.bestaetigt %}{{ s.bestaetigung.nummer|stringformat:'08d' }}{% endif %}">{% if s.bestaetigt %}Nr. {{ s.bestaetigung.nummer }}{% elif s.anderswo_verschickt %}<span class="leise">schon verschickt</span>{% elif "spenden.bestaetigen" in rechte %}{% include "spenden/_bescheinigung_knopf.html" %}{% else %}–{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>

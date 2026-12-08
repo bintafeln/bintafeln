@@ -345,7 +345,9 @@ def _gefiltert(params):
     bank = params.get("bank", "")
     f["bank"] = bank if bank.isdigit() or bank == OHNE else ""
     liste = bankspenden.mit_vermutung(
-        Umsatz.objects.select_related("spende__adresse", "kategorie__ober", "gebuehr_zu")
+        Umsatz.objects.select_related(
+            "spende__adresse", "spende__bestaetigung", "kategorie__ober", "gebuehr_zu"
+        )
     )
     if f["kategorie"] == "ohne":
         liste = liste.filter(kategorie__isnull=True, umbuchung=False)
