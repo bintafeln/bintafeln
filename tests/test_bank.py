@@ -2294,6 +2294,18 @@ def test_personalkosten_zuordnen_vorschlagen_und_auswerten(kasse, recht_geben, p
     assert "Personalkosten 2026" in html and "2200,00" in html
     html = kasse.get(reverse("personal:person", args=[ute.pk]), {"jahr": "2026"}).content.decode()
     assert 'id="personalkosten"' in html and "1900,00" in html
+    # dort auch die einzelnen Zahlungen, die aufgeteilte mit dem Gesamtbetrag
+    zahlungen = html.split('id="personalkosten-zahlungen"')[1].split("</table>")[0]
+    assert "31.03.2026" in zahlungen and "Gehalt März" in zahlungen and "1500,00" in zahlungen
+    assert "15.03.2026" in zahlungen and "AOK Musterland" in zahlungen
+    assert "Anteil an 700,00" in zahlungen and zahlungen.count("Anteil an") == 1
+    assert zahlungen.index("15.03.2026") < zahlungen.index("31.03.2026")
+    assert reverse("bank:umsatz", args=[u1.pk]) in zahlungen
+    assert [p["kosten"] for p in personalkosten.uebersicht(2026, ute)["posten"]] == [
+        Decimal("400"),
+        Decimal("1500"),
+    ]
+    assert personalkosten.uebersicht(2026)["posten"] == []
     # Zuordnung aufheben
     kasse.post(seite_kk, {"aufheben": "1"})
     assert not kk.personalposten.exists()
