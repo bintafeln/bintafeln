@@ -12,6 +12,7 @@ def menue(eintrag):
             ("personal.sehen", eintrag("Personalkosten", "bank:personalkosten")),
             ("bank.lastschriften", eintrag("Lastschriften", "bank:lastschriften")),
             ("bank.datev", eintrag("DATEV-Export", "bank:datev")),
+            ("bank.finanzbericht", eintrag("Finanzbericht", "bank:finanzbericht")),
         ]),
         ("Einstellungen/Finanzen", [
             ("bank.umsaetze", eintrag("Kontoumsätze", "bank:einstellungen")),
@@ -153,6 +154,18 @@ def _hat_zugang(benutzer) -> bool:
     return rollen.hat_recht(benutzer, "bank.zugang")
 
 
+def versammlung(request, tag):
+    """Abschnitt auf der Seite „Jahreshauptversammlung“: der Finanzbericht des Vorjahres als
+    Präsentation (ADR 0263) – nur mit dem Recht dazu."""
+    from django.template.loader import render_to_string
+
+    from apps.konten import rollen
+
+    if not rollen.hat_recht(request.user, "bank.finanzbericht"):
+        return ""
+    return render_to_string("bank/_versammlung.html", {"jahr": tag.year - 1}, request=request)
+
+
 def schnellzugriff(request):
     """Knöpfe im „Schnellzugriff“ der Startseite: „Bar buchen“ in ein Konto ohne Bank (z. B. die
     Barkasse) für alle, die dort buchen dürfen – je Konto ein Knopf; dazu „Spende buchen“ (weiter
@@ -203,10 +216,15 @@ MODUL = Modul(
          "Die Einstellungen für das Steuerbüro (Berater- und Mandantennummer, Konten, Sphären) "
          "ändern und alle Buchungen eines Zeitraums als DATEV-Datei herunterladen. Die Datei "
          "enthält Namen und Verwendungszwecke. Zunächst nur für den Admin."),
+        ("bank.finanzbericht", "Finanzbericht zeigen",
+         "Den Finanzbericht eines Jahres als Präsentation zeigen, z. B. für die "
+         "Jahreshauptversammlung: Einnahmen und Ausgaben nur als Summen je Kategorie, dazu die "
+         "Kontostände – keine einzelnen Buchungen oder Namen. Zunächst nur für den Admin."),
     ),
     hilfe_teil="Finanzen",
     kapitel=(("bank", "Kontoumsätze", ("bank.umsaetze", "bank.zugang", "bank.lastschriften",
-                                      "bank.kasse", "bank.datev")),),  # fmt: skip
+                                      "bank.kasse", "bank.datev",
+                                      "bank.finanzbericht")),),  # fmt: skip
     menue=menue,
     auskunft_mitarbeiter=auskunft_mitarbeiter,
     personal_seite=personal_seite,
@@ -215,6 +233,7 @@ MODUL = Modul(
     auskunft_adresse=auskunft_adresse,
     mein_konto=mein_konto,
     schnellzugriff=schnellzugriff,
+    versammlung=versammlung,
     sicherung_bereich="adressen",
     benachrichtigungen=(
         Art("bank_freigabe", "Kontoumsätze: neue Freigabe in der Banking-App nötig",

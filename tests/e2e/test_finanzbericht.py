@@ -1,0 +1,89 @@
+"""Finanzbericht als Präsentation (ADR 0263): Schritt für Schritt mit Tasten und Klick, dazu das
+Bild fürs Handbuch. Alle Daten erfunden."""
+
+import datetime as dt
+from decimal import Decimal
+
+from django.urls import reverse
+from playwright.sync_api import expect
+
+from apps.bank.models import Bankkonto, Kategorie, Umsatz
+from apps.core.models import TafelEinstellungen
+from tests.e2e.hilfe_bilder import Marke, aufnehmen, oeffnen
+
+JAHR = 2025
+
+
+def _daten():
+    t = TafelEinstellungen.laden()
+    t.module = ["bank"]
+    t.save()
+    konto = Bankkonto.objects.create(bezeichnung="Girokonto Beispiel",
+                                     stand_von_hand=Decimal("8400.00"),
+                                     stand_von_hand_am=dt.date(JAHR - 1, 12, 31))  # fmt: skip
+    personal = Kategorie.objects.create(name="Personal Beispiel")
+    kategorien = {
+        "lohn": Kategorie.objects.create(name="Löhne Beispiel", ober=personal),
+        "sv": Kategorie.objects.create(name="Sozialabgaben Beispiel", ober=personal),
+        "miete": Kategorie.objects.create(name="Miete Beispiel"),
+        "strom": Kategorie.objects.create(name="Strom Beispiel"),
+        "zuschuss": Kategorie.objects.create(name="Zuschüsse Beispiel"),
+    }
+    for nr, (betrag, kat, stand) in enumerate([
+        ("-21000.00", "lohn", None), ("-4200.00", "sv", None), ("-6000.00", "miete", None),
+        ("-1800.00", "strom", None), ("15000.00", "zuschuss", None),
+        ("19500.00", None, Umsatz.Stand.SPENDE),
+    ]):  # fmt: skip
+        Umsatz.objects.create(konto=konto, konto_name=str(konto), schluessel=f"fb-{nr}",
+                              datum=dt.date(JAHR, 3, 1 + nr), betrag=Decimal(betrag),
+                              name="Musterfirma", zweck="Beispiel",
+                              kategorie=kategorien.get(kat),
+                              stand=stand or Umsatz.Stand.UEBERGANGEN)  # fmt: skip
+
+
+def test_folien_schritt_fuer_schritt(angemeldet, admin):
+    _daten()
+    seite = oeffnen(angemeldet, admin, reverse("bank:finanzbericht") + f"?jahr={JAHR}")
+    stand = seite.locator("#fb-stand")
+    expect(stand).to_have_text("Folie 1 von 7")
+    expect(seite.locator("#folie-titel")).to_be_visible()
+    expect(seite.locator("#folie-ueberblick")).to_be_hidden()
+    seite.keyboard.press("ArrowRight")
+    expect(stand).to_have_text("Folie 2 von 7")
+    schritte = seite.locator("#folie-ueberblick [data-schritt]")
+    expect(schritte.nth(0)).not_to_have_class("da")
+    seite.keyboard.press("Space")
+    expect(schritte.nth(0)).to_have_class("fb-balken da")
+    seite.locator("#fb-folien").click()  # ein Klick zeigt den nächsten Wert
+    expect(schritte.nth(1)).to_have_class("fb-balken da")
+    seite.keyboard.press("ArrowLeft")
+    expect(schritte.nth(1)).to_have_class("fb-balken")
+    seite.keyboard.press("End")
+    expect(stand).to_have_text("Folie 7 von 7")
+    expect(seite.locator("#folie-dank")).to_be_visible()
+    seite.keyboard.press("Home")
+    expect(stand).to_have_text("Folie 1 von 7")
+    # Die Personalkosten haben eine eigene Folie mit den Unterkategorien
+    expect(seite.locator(".folie").filter(has_text="Löhne Beispiel")).to_have_count(1)
+    seite.select_option("#fb-jahr", str(JAHR + 1))
+    expect(seite.locator("#folie-titel h1")).to_have_text(f"Finanzbericht {JAHR + 1}")
+
+
+def test_hilfe_bild_finanzbericht(angemeldet, admin, muster):
+    _daten()
+    # „#3“: die Kontostände, ganz aufgebaut – weiter geht es mit den Einnahmen
+    seite = oeffnen(angemeldet, admin, reverse("bank:finanzbericht") + f"?jahr={JAHR}#3")
+    expect(seite.locator("#fb-stand")).to_have_text("Folie 3 von 7")
+    folie = seite.locator("#folie-ein")
+    for _ in range(3):
+        seite.keyboard.press("ArrowRight")
+    expect(folie).to_be_visible()
+    zweiter = folie.locator("[data-schritt]").nth(1)
+    expect(zweiter).to_have_class("fb-balken da")
+    seite.wait_for_timeout(1200)  # Balken fertig gewachsen
+    seite.locator(".fb-leiste").hover()
+    aufnehmen(
+        seite, "finanzbericht", [folie, seite.locator(".fb-leiste")],
+        Marke(zweiter, "rahmen", 1),
+        Marke(seite.locator("#fb-weiter"), nummer=2, von="oben"),
+    )  # fmt: skip

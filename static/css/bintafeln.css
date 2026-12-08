@@ -3039,6 +3039,61 @@ a.heiz-name:hover { color: var(--akzent); }
 .vorschlaege button.vorschlag small { color: var(--leise); margin-left: 0.4rem; }
 .vorschlaege button.vorschlag:hover, .vorschlaege button.vorschlag.aktiv { background: var(--flaeche-2, #edf1ed); }
 
+/* Finanzbericht als Präsentation (ADR 0263): ganze Seite, eine Folie sichtbar, Balken wachsen beim Aufbau */
+body.praesentation { margin: 0; min-height: 100vh; background: var(--flaeche); display: flex; flex-direction: column; }
+.fb-folien { flex: 1; display: flex; flex-direction: column; gap: 3rem; padding: 3vh 6vw 5rem; }
+.folie { display: flex; flex-direction: column; justify-content: center; min-height: 70vh; font-size: clamp(1rem, 2.2vw, 1.6rem); }
+.folie h1 { font-size: clamp(2rem, 6vw, 4.5rem); margin: 0.2em 0; color: var(--akzent-dunkel); }
+.folie h2 { font-size: clamp(1.5rem, 3.6vw, 2.8rem); margin: 0 0 1em; }
+.mit-js .fb-folien { cursor: pointer; }
+.mit-js .folie { display: none; min-height: calc(100vh - 8rem); }
+.mit-js .folie.aktiv { display: flex; animation: fb-herein 0.35s ease-out; }
+@keyframes fb-herein { from { opacity: 0; transform: translateY(0.6rem); } to { opacity: 1; transform: none; } }
+.mit-js .folie [data-schritt] { opacity: 0; transform: translateY(0.4rem); transition: opacity 0.4s, transform 0.4s; }
+.mit-js .folie [data-schritt].da { opacity: 1; transform: none; }
+.fb-titel { align-items: center; text-align: center; }
+.fb-logo { max-height: 18vh; max-width: 50vw; object-fit: contain; }
+.fb-oben { margin: 0; color: var(--leise); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.8em; }
+.fb-unter { margin: 0; font-size: 1.3em; }
+.fb-hinweis { color: var(--leise); }
+.fb-balken-liste { display: grid; gap: 0.7em; }
+.fb-balken { display: grid; grid-template-columns: minmax(8em, 16em) 1fr auto; align-items: center; gap: 1em; }
+.fb-name { overflow-wrap: anywhere; }
+.fb-spur { height: 1.3em; display: block; }
+.fb-fuellung { display: block; height: 100%; border-radius: 0 4px 4px 0; transform-origin: left center; }
+.mit-js .fb-fuellung { transform: scaleX(0); transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s; }
+.mit-js .da .fb-fuellung, .mit-js .da.fb-balken .fb-fuellung { transform: scaleX(1); }
+.fb-ein { background: #1baf7a; }
+.fb-aus { background: #eb6834; }
+.fb-vorher { opacity: 0.5; }
+.fb-wert { font-variant-numeric: tabular-nums; text-align: right; min-width: 7em; font-weight: 600; }
+.fb-gruppe { margin: 0.6em 0 0; font-weight: 600; color: var(--leise); }
+.fb-ergebnis { margin-top: 1.5em; font-size: 1.3em; }
+.fb-ergebnis span { display: block; color: var(--leise); font-size: 0.7em; }
+.fb-ergebnis strong { color: #0f7a54; }
+.fb-ergebnis.fb-minus strong { color: var(--fehler); }
+.fb-tabelle { border-collapse: collapse; width: 100%; max-width: 50em; font-variant-numeric: tabular-nums; }
+.fb-tabelle th, .fb-tabelle td { padding: 0.4em 0.8em; border-bottom: 1px solid var(--rand); text-align: right; }
+.fb-tabelle th:first-child, .fb-tabelle td:first-child { text-align: left; }
+.fb-tabelle tfoot th { border-bottom: 0; border-top: 2px solid var(--text); }
+.fb-tabelle.fb-klein { margin-top: 1.5em; font-size: 0.75em; max-width: 36em; }
+.fb-leiste { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 0.6rem;
+  padding: 0.4rem 1rem; background: var(--flaeche); border-top: 1px solid var(--rand); opacity: 0.35; transition: opacity 0.2s; }
+.fb-leiste:hover, .fb-leiste:focus-within { opacity: 1; }
+.fb-leiste button, .fb-leiste select { font: inherit; padding: 0.2rem 0.6rem; }
+.fb-leiste .fb-schliessen { text-decoration: none; font-size: 1.2rem; }
+.fb-jahr { display: flex; align-items: center; gap: 0.3rem; margin-right: auto; }
+.fb-stand { color: var(--leise); min-width: 8em; text-align: center; }
+@media (max-width: 40rem) {
+  .fb-leiste { flex-wrap: wrap; gap: 0.4rem; padding: 0.4rem 0.6rem; opacity: 1; }
+  .fb-stand { min-width: 0; }
+  #fb-vollbild { display: none; }
+  .fb-balken { grid-template-columns: 1fr auto; }
+  .fb-spur { grid-column: 1 / -1; order: 3; }
+}
+:root[data-nacht] .fb-ergebnis strong { color: #4cd49e; }
+:root[data-nacht] .folie h1 { color: var(--akzent); }
+
 :root[data-nacht] {
   color-scheme: dark;
   --grund: #141715;

@@ -1,0 +1,126 @@
+{% load static %}<!doctype html>
+<html lang="de"{% if user.darstellung == "dunkel" %} data-nacht{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Finanzbericht {{ bericht.jahr }}{% if tafel.name %} – {{ tafel.name }}{% endif %}</title>
+  <link rel="stylesheet" href="{% static 'css/bintafeln.css' %}">
+  {% include "includes/farben.html" %}
+  <script src="{% static 'js/praesentation.js' %}" defer></script>
+</head>
+{# Finanzbericht für die Jahreshauptversammlung (ADR 0263): nur Summen je Kategorie, nie Personen. praesentation.js zeigt eine Folie nach der anderen und baut sie Schritt für Schritt auf (data-schritt) #}
+<body class="praesentation">
+  <main class="fb-folien" id="fb-folien">
+    <section class="folie fb-titel" id="folie-titel">
+      {% if tafel.logo %}<img src="{{ tafel.logo.url }}" alt="" class="fb-logo">{% endif %}
+      <p class="fb-oben">{{ tafel.name|default:programm.name }}</p>
+      <h1>Finanzbericht {{ bericht.jahr }}</h1>
+      <p class="fb-unter">Jahreshauptversammlung</p>
+      {% if bericht.laufend %}<p class="fb-hinweis">Stand {{ bericht.bis|date:"d.m.Y" }} – das Jahr ist noch nicht abgeschlossen.</p>{% endif %}
+    </section>
+
+    {% if bericht.leer %}
+    <section class="folie" id="folie-leer">
+      <h2>Keine Kontoumsätze</h2>
+      <p class="fb-hinweis">Für {{ bericht.jahr }} sind keine Kontoumsätze gespeichert.</p>
+    </section>
+    {% else %}
+    <section class="folie" id="folie-ueberblick">
+      <h2>Das Jahr {{ bericht.jahr }} im Überblick</h2>
+      <div class="fb-balken-liste">
+        {% for p in bericht.ueberblick %}
+        <div class="fb-balken" data-schritt>
+          <span class="fb-name">{{ p.name }}</span>
+          <span class="fb-spur"><span class="fb-fuellung {% if forloop.first %}fb-ein{% else %}fb-aus{% endif %}" style="width: {{ p.anteil }}%"></span></span>
+          <span class="fb-wert">{{ p.betrag|floatformat:"0g" }} €</span>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="fb-ergebnis {% if bericht.werte.ergebnis < 0 %}fb-minus{% endif %}" data-schritt>
+        Ergebnis: <strong>{% if bericht.werte.ergebnis > 0 %}+{% endif %}{{ bericht.werte.ergebnis|floatformat:"0g" }} €</strong>
+        <span>{% if bericht.werte.ergebnis >= 0 %}mehr eingenommen als ausgegeben{% else %}mehr ausgegeben als eingenommen{% endif %}</span>
+      </p>
+    </section>
+
+    {% if bericht.konten %}
+    <section class="folie" id="folie-konten">
+      <h2>Kontostände</h2>
+      <table class="fb-tabelle">
+        <thead><tr><th>Konto</th><th>31.12.{{ bericht.jahr|add:"-1" }}</th><th>{{ bericht.bis|date:"d.m.Y" }}</th></tr></thead>
+        <tbody>
+          {% for k in bericht.konten %}
+          <tr data-schritt><td>{{ k.name }}</td>
+            <td>{% if k.anfang is None %}–{% else %}{{ k.anfang|floatformat:"2g" }} €{% endif %}</td>
+            <td>{% if k.ende is None %}–{% else %}{{ k.ende|floatformat:"2g" }} €{% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+        {% if bericht.konten|length > 1 %}
+        <tfoot><tr data-schritt><th>Zusammen</th>
+          <th>{% if bericht.summe_anfang is None %}–{% else %}{{ bericht.summe_anfang|floatformat:"2g" }} €{% endif %}</th>
+          <th>{% if bericht.summe_ende is None %}–{% else %}{{ bericht.summe_ende|floatformat:"2g" }} €{% endif %}</th></tr></tfoot>
+        {% endif %}
+      </table>
+    </section>
+    {% endif %}
+
+    {% for titel, liste, art in bericht.seiten %}
+    <section class="folie" id="folie-{{ art }}">
+      <h2>{{ titel }} {{ bericht.jahr }}</h2>
+      {% include "bank/_finanzbericht_balken.html" with posten=liste art=art %}
+    </section>
+    {% endfor %}
+
+    {% for richtung, p in bericht.einzeln %}
+    <section class="folie" id="folie-teil-{{ forloop.counter }}">
+      <p class="fb-oben">{{ richtung }}</p>
+      <h2>{{ p.name }}: {{ p.betrag|floatformat:"0g" }} €</h2>
+      {% if richtung == "Einnahmen" %}{% include "bank/_finanzbericht_balken.html" with posten=p.teile art="ein" %}{% else %}{% include "bank/_finanzbericht_balken.html" with posten=p.teile art="aus" %}{% endif %}
+    </section>
+    {% endfor %}
+
+    {% if bericht.mit_vorjahr %}
+    <section class="folie" id="folie-vergleich">
+      <h2>Vergleich mit {{ bericht.jahr|add:"-1" }}</h2>
+      <div class="fb-balken-liste">
+        {% for titel, paar in bericht.vergleich_balken %}
+        <p class="fb-gruppe" data-schritt>{{ titel }}</p>
+        {% for p in paar %}
+        <div class="fb-balken" data-schritt>
+          <span class="fb-name">{{ p.name }}</span>
+          <span class="fb-spur"><span class="fb-fuellung {% if titel == 'Einnahmen' %}fb-ein{% else %}fb-aus{% endif %}{% if forloop.first %} fb-vorher{% endif %}" style="width: {{ p.anteil }}%"></span></span>
+          <span class="fb-wert">{{ p.betrag|floatformat:"0g" }} €</span>
+        </div>
+        {% endfor %}
+        {% endfor %}
+      </div>
+      <table class="fb-tabelle fb-klein" data-schritt>
+        <thead><tr><th></th><th>{{ bericht.jahr|add:"-1" }}</th><th>{{ bericht.jahr }}</th></tr></thead>
+        <tbody>{% for name, vorher, jetzt in bericht.vergleich %}<tr><td>{{ name }}</td><td>{{ vorher|floatformat:"0g" }} €</td><td>{{ jetzt|floatformat:"0g" }} €</td></tr>{% endfor %}</tbody>
+      </table>
+    </section>
+    {% endif %}
+    {% endif %}
+
+    <section class="folie fb-titel" id="folie-dank">
+      <h1>Vielen Dank!</h1>
+      <p class="fb-unter">Fragen zum Finanzbericht?</p>
+    </section>
+  </main>
+
+  <nav class="fb-leiste" aria-label="Präsentation steuern">
+    <a href="{% url 'bank:umsaetze' %}" class="fb-schliessen" title="Präsentation verlassen">✕</a>
+    <form method="get" class="fb-jahr">
+      <label for="fb-jahr">Jahr</label>
+      <select name="jahr" id="fb-jahr">
+        {% for j in jahre %}<option value="{{ j }}"{% if j == bericht.jahr %} selected{% endif %}>{{ j }}</option>{% endfor %}
+      </select>
+      <noscript><button type="submit">Zeigen</button></noscript>
+    </form>
+    <button type="button" id="fb-zurueck" title="Zurück (Pfeil links)">◀</button>
+    <span id="fb-stand" class="fb-stand" aria-live="polite"></span>
+    <button type="button" id="fb-weiter" title="Weiter (Pfeil rechts, Leertaste oder Klick)">▶</button>
+    <button type="button" id="fb-vollbild" title="Vollbild (Taste F)">Vollbild</button>
+  </nav>
+</body>
+</html>
