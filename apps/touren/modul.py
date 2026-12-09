@@ -79,26 +79,40 @@ def datenimport(request):
     return wege
 
 
-def startseite(request):
-    """Wer heute eine Tour fährt, hat sie auf der Startseite: ein Tipp bis zur Navigation. Die
-    Fahrdienstleitung sieht dort die offenen Meldungen zum Fahrzeug (ADR 0155) und Fahrzeuge,
-    deren TÜV naht und für die noch kein Termin bestätigt ist (ADR 0160)."""
+def tour_heute(request):
+    """Wer heute eine Tour fährt, hat sie auf der Startseite gleich unter der Begrüßung, noch vor
+    dem Schnellzugriff: ein Tipp bis zur Navigation."""
     from django.template.loader import render_to_string
     from django.utils import timezone
 
     from apps.konten import rollen
-    from apps.touren import ablauf, meldungen, tuev
+    from apps.touren import ablauf
 
-    touren, offen, tuev_offen = [], [], []
-    if rollen.hat_recht(request.user, "touren.fahren"):
-        touren = ablauf.meine(request.user, timezone.localdate())
+    if not rollen.hat_recht(request.user, "touren.fahren"):
+        return ""
+    touren = ablauf.meine(request.user, timezone.localdate())
+    if not touren:
+        return ""
+    return render_to_string("touren/_tour_heute.html", {"touren": touren}, request=request)
+
+
+def startseite(request):
+    """Die Fahrdienstleitung sieht auf der Startseite die offenen Meldungen zum Fahrzeug
+    (ADR 0155) und Fahrzeuge, deren TÜV naht und für die noch kein Termin bestätigt ist
+    (ADR 0160)."""
+    from django.template.loader import render_to_string
+
+    from apps.konten import rollen
+    from apps.touren import meldungen, tuev
+
+    offen, tuev_offen = [], []
     if rollen.hat_recht(request.user, "touren.fahrten"):  # Fahrdienstleitung
         offen = meldungen.mit_wahl(meldungen.offene()[:20])
         tuev_offen = tuev.offene()
-    if not touren and not offen and not tuev_offen:
+    if not offen and not tuev_offen:
         return ""
     return render_to_string("touren/_startseite.html", {
-        "touren": touren, "meldungen": offen, "tuev": tuev_offen}, request=request)  # fmt: skip
+        "meldungen": offen, "tuev": tuev_offen}, request=request)  # fmt: skip
 
 
 def fristen():
@@ -284,6 +298,7 @@ MODUL = Modul(
     suchen=suchen,
     datenimport=datenimport,
     startseite=startseite,
+    startseite_oben=tour_heute,
     kopfzeile="touren/_heuler_platz.html",
     fristen=fristen,
     regelmaessig=regelmaessig,
