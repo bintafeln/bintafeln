@@ -1360,9 +1360,12 @@ def hinweise(request):
 @mit_umsaetzen
 @rollen.recht_erforderlich("spenden.erfassen")
 def spenden_auswaehlen(request):
-    """Alle offenen Eingänge mit „Spende“ im Verwendungszweck: Spender je Zeile vorgewählt,
+    """Alle offenen Eingänge mit „Spende“ im Verwendungszweck – oder mit ``?angehakt=1`` die in
+    den Kontoumsätzen angehakten (``angehakte_als_spenden``): Spender je Zeile vorgewählt,
     angehakte auf einmal übernehmen (ADR 0197)."""
     darf_anlegen = rollen.hat_recht(request.user, "adressen.bearbeiten")
+    nur = request.session.get(ANGEHAKT_SITZUNG) if request.GET.get("angehakt") else None
+    zusatz = "?angehakt=1" if nur is not None else ""
     if request.method == "POST":
         wahl = {}
         for wert in request.POST.getlist("umsatz"):
@@ -1377,12 +1380,12 @@ def spenden_auswaehlen(request):
             text += (f" {ausgelassen} ausgelassen (inzwischen erledigt, mehrere gleiche Spenden "
                      "oder kein Recht, Adressen anzulegen) – bitte einzeln prüfen.")  # fmt: skip
         messages.success(request, text)
-        return redirect("bank:spenden_auswaehlen")
+        return redirect(reverse("bank:spenden_auswaehlen") + zusatz)
     try:
         seite = max(int(request.GET.get("seite", "1")), 1)
     except ValueError:
         seite = 1
-    zeilen, anzahl, sort = auswahl.zeilen(seite, request.GET.get("sort", ""))
+    zeilen, anzahl, sort = auswahl.zeilen(seite, request.GET.get("sort", ""), nur=nur)
     pruefen = [z for z in zeilen if not z.sicher]
     gruende = Counter(z.hinweis.split(" – ")[0].split(" (")[0] for z in pruefen if z.hinweis)
     return render(request, "bank/spenden_auswaehlen.html", {
@@ -1394,7 +1397,34 @@ def spenden_auswaehlen(request):
         "neu": auswahl.NEU,
         "weiter": seite * auswahl.JE_SEITE < anzahl, "darf_anlegen": darf_anlegen,
         "summe": sum((z.umsatz.betrag for z in zeilen), 0),
+        "angehakt": nur is not None, "angehakt_param": "&angehakt=1" if nur is not None else "",
     })  # fmt: skip
+
+
+ANGEHAKT_SITZUNG = "bank_als_spenden"
+
+
+@require_POST
+@mit_umsaetzen
+@rollen.recht_erforderlich("spenden.erfassen")
+def angehakte_als_spenden(request):
+    """Die in den Kontoumsätzen angehakten Umsätze auf die Seite „Spenden auswählen“ bringen –
+    dort je Zeile mit vorgewähltem Spender, entschieden wird erst dort. Was keine offene Einnahme
+    ist (Ausgabe, Umbuchung, schon zugeordnet), bleibt draußen."""
+    pks = [int(w) for w in request.POST.getlist("id") if w.isdigit()]
+    gueltig = list(auswahl.angehakte(pks).values_list("pk", flat=True))
+    weg = len(set(pks)) - len(gueltig)
+    if not gueltig:
+        messages.error(request, "Unter den angehakten Umsätzen ist kein offener Eingang, der eine "
+                       "Spende werden kann (Ausgaben, Umbuchungen und schon erledigte Umsätze "
+                       "bleiben draußen).")  # fmt: skip
+        return redirect(_zurueck(request))
+    request.session[ANGEHAKT_SITZUNG] = gueltig
+    if weg:
+        messages.info(request, f"{weg} angehakte{'r' if weg == 1 else ''} Umsatz"
+                      f"{'' if weg == 1 else 'e'} ausgelassen: keine offene Einnahme (Ausgabe, "
+                      "Umbuchung oder schon erledigt).")  # fmt: skip
+    return redirect(reverse("bank:spenden_auswaehlen") + "?angehakt=1")
 
 
 @never_cache

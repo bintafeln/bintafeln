@@ -146,7 +146,11 @@
     <label for="kategorie-sammeln-wahl">Angehakte einordnen als</label>
     <select name="kategorie" id="kategorie-sammeln-wahl" data-optionen="bank-kategorien" required><option value="">– Kategorie wählen –</option></select>
     <button type="submit" class="knopf knopf-klein">Kategorie setzen</button>
-  </form>{% endif %}
+  </form>
+  {% if darf_spende %}<form id="als-spenden" class="liste-aktionen" method="post" action="{% url 'bank:angehakte_als_spenden' %}" data-liste-loeschen data-eins="Umsatz" data-viele="Umsätze" data-tun="als Spenden ansehen" data-wofuer="als Spenden übernommen werden sollen" data-hinweis="Danach sehen Sie je Zeile den vorgewählten Spender und entscheiden selbst. Ausgaben, Umbuchungen und schon erledigte Umsätze bleiben draußen.">{% csrf_token %}
+    <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
+    <button type="submit" class="knopf knopf-zweitrangig knopf-klein">Angehakte als Spenden übernehmen …</button>
+  </form>{% endif %}{% endif %}
   {% blaettern seite zusatz="Umsätze" %}
   {% if kategorie_summen %}
   <details class="kategorie-summen" id="bank-kategorie-summen"{% if filter.kategorie %} open{% endif %}>

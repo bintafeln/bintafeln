@@ -5,13 +5,14 @@
 <section class="karte breit">
   <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}">← Kontoumsätze</a></p>
   <h1>Spenden auswählen</h1>
-  <p class="hinweis">Alle offenen Eingänge mit „Spende“ im Verwendungszweck. Oben die, bei denen der Spender feststeht,
+  <p class="hinweis">{% if angehakt %}Die in den Kontoumsätzen angehakten offenen Eingänge – auch ohne „Spende“ im
+    Verwendungszweck.{% else %}Alle offenen Eingänge mit „Spende“ im Verwendungszweck.{% endif %} Oben die, bei denen der Spender feststeht,
     darunter die zu prüfenden. Steht dieselbe Spende schon in der Spendenliste, wird der Umsatz ihr zugeordnet – nichts
     doppelt. Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
   {% if not darf_anlegen %}<p class="meldung warnung">Zum Neuanlegen von Spendern fehlt Ihnen das Recht, Adressen zu bearbeiten; solche Zeilen werden ausgelassen.</p>{% endif %}
   {% if zeilen %}
   <div id="ergebnis">
-  <p class="sortier-zeile leise">Sortieren: {% for k, t in sortierwahl %}<a href="?sort={% if sort == k %}-{% endif %}{{ k }}"{% if sort == k or sort == "-"|add:k %} class="aktiv"{% endif %}>{{ t }}{% if sort == k %} ▲{% elif sort == "-"|add:k %} ▼{% endif %}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  <p class="sortier-zeile leise">Sortieren: {% for k, t in sortierwahl %}<a href="?sort={% if sort == k %}-{% endif %}{{ k }}{{ angehakt_param }}"{% if sort == k or sort == "-"|add:k %} class="aktiv"{% endif %}>{{ t }}{% if sort == k %} ▲{% elif sort == "-"|add:k %} ▼{% endif %}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
   <form method="post" id="auswahl-form">
     {% csrf_token %}
     {% if sicher %}
@@ -58,15 +59,15 @@
     </table>
     </div>
     {% endif %}
-    <p><strong>{{ zeilen|length }} Eingänge auf dieser Seite, zusammen {{ summe|floatformat:2 }} €</strong>{% if anzahl > zeilen|length %} – insgesamt {{ anzahl }} offene Eingänge mit „Spende“{% endif %}.</p>
+    <p><strong>{{ zeilen|length }} Eingänge auf dieser Seite, zusammen {{ summe|floatformat:2 }} €</strong>{% if anzahl > zeilen|length %} – insgesamt {{ anzahl }} {% if angehakt %}angehakte offene Eingänge{% else %}offene Eingänge mit „Spende“{% endif %}{% endif %}.</p>
     <button type="submit" class="knopf">Angehakte als Spenden übernehmen</button>
-    {% if seite > 1 %}<a class="knopf knopf-zweitrangig" href="?seite={{ seite|add:'-1' }}&amp;sort={{ sort }}">Vorige 100</a>{% endif %}
-    {% if weiter %}<a class="knopf knopf-zweitrangig" href="?seite={{ seite|add:'1' }}&amp;sort={{ sort }}">Nächste 100</a>{% endif %}
+    {% if seite > 1 %}<a class="knopf knopf-zweitrangig" href="?seite={{ seite|add:'-1' }}&amp;sort={{ sort }}{{ angehakt_param }}">Vorige 100</a>{% endif %}
+    {% if weiter %}<a class="knopf knopf-zweitrangig" href="?seite={{ seite|add:'1' }}&amp;sort={{ sort }}{{ angehakt_param }}">Nächste 100</a>{% endif %}
     <p class="hinweis">Jede Übernahme lässt sich später unter Finanzen → Konten → Kontoumsätze über „ändern“ zurücknehmen.</p>
   </form>
   </div>
   {% else %}
-  <p>Es gibt keine offenen Eingänge mit „Spende“ im Verwendungszweck.</p>
+  <p>{% if angehakt %}Von den angehakten Umsätzen ist keiner mehr offen – alle sind übernommen oder erledigt.{% else %}Es gibt keine offenen Eingänge mit „Spende“ im Verwendungszweck.{% endif %}</p>
   {% endif %}
 </section>
 <script src="{% static 'js/auswahl.js' %}" defer></script>

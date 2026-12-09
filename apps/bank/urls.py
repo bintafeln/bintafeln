@@ -13,6 +13,9 @@ urlpatterns = [
     path("lastschriften/neu/", views.lastschriften_neu, name="lastschriften_neu"),
     path("lastschriften/<int:pk>/", views.lastschriftlauf, name="lastschriftlauf"),
     path("spenden-auswaehlen/", views.spenden_auswaehlen, name="spenden_auswaehlen"),
+    path(
+        "spenden-auswaehlen/angehakte/", views.angehakte_als_spenden, name="angehakte_als_spenden"
+    ),
     path("kategorien/", views.kategorien_pflegen, name="kategorien"),
     path("kategorien/<int:pk>/", views.kategorie, name="kategorie"),
     path("umsatz/<int:pk>/kategorie/", views.kategorie_setzen, name="kategorie_setzen"),

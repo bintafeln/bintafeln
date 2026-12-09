@@ -26,3 +26,11 @@ Adressbuch steht oder der Name auf mehrere Adressen passt. Jeden einzeln über �
 „Spende“ im Verwendungszweck macht die Spende sicher (Vorgabe der Tafel); offen ist nur, wer sie
 gegeben hat. Die Vorbelegung nimmt die Arbeit ab, die Haken lassen jede Zeile prüfen, und jede
 Übernahme lässt sich über „Zuordnung ändern“ zurücknehmen.
+
+## Nachtrag: angehakte Umsätze (Dezember 2026)
+
+Unter der Liste der Kontoumsätze bringt „Angehakte als Spenden übernehmen …“
+(`views.angehakte_als_spenden`) die angehakten Eingänge auf dieselbe Seite, auch ohne „Spende“ im
+Zweck. Die Auswahl kommt in die Sitzung, die Seite zeigt sie mit `?angehakt=1`
+(`auswahl.angehakte()`, `zeilen(..., nur=…)`): nur offene Eingänge, keine Ausgaben, keine
+Umbuchungen. Vorwahl und Haken wie oben – entschieden wird auf der Seite, nie ungesehen.
