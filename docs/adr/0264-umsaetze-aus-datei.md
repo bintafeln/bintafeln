@@ -36,6 +36,20 @@ geliefert hat. Wer falsch einliest, braucht einen Weg zurück.
   Hinweis weggelassen, nie stillschweigend. Die Vorschau liegt dafür im gemeinsamen Zwischenspeicher
   (zwei Stunden je Person und Konto), nicht in der Sitzung, und zählt je Jahr neu, schon vorhanden
   und fast gleich – so fällt auf, wenn ein Zeitraum, den die Bank schon geliefert hat, nicht erkannt wird.
+- Der Betrag gilt auch als gleich, wenn er zu dem passt, was nach Abzug einer zugeordneten Gebühr
+  ankam (PayPal, ADR 0209). Im Verwendungszweck zählen eine angehängte Gebühr („Gebühr: 1,85 EUR“),
+  die Nummer der PayPal-Zahlung und die Trennpunkte nicht (`datei.ZUSAETZE`). Liefert PayPal eine
+  eingelesene Zahlung später selbst, nimmt der eingelesene Umsatz den vollen Betrag an.
+- Steht „Gebühr: … EUR“ im Verwendungszweck eines Eingangs (`gebuehr_im_zweck()`), ist der Betrag
+  der Datei der nach Abzug: Die Zahlung bekommt den vollen Betrag – über ihn geht die
+  Zuwendungsbestätigung –, die Gebühr eine eigene Buchung an ihr (`gebuehr_zu`, Kategorie der
+  PayPal-Gebühren, ADR 0209). Liefert PayPal die Zahlung später, wird auch die eingelesene Gebühr zur
+  abgerufenen.
+- Jede Einlesung lässt sich prüfen (Seite `bank:einlesung_pruefen`): erst Anzahl und Liste, geändert
+  wird nur Angehaktes. `doppelte_entfernen()` legt eingelesene Umsätze, die nach derselben Regel
+  schon anders im Konto stehen, in den Papierkorb (nie solche mit Spende oder Zuordnung);
+  `gebuehren_nachtragen()` trennt bei früher Eingelesenen die Gebühr ab und setzt eine noch nicht
+  bestätigte Spende auf den vollen Betrag – bestätigte bleiben und werden genannt.
 - Nach dem Übernehmen vergleicht `stand_vergleich()` den letzten Stand der Datei mit dem
   errechneten.
 

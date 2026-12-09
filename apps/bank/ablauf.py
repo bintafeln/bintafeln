@@ -5,6 +5,7 @@ dem er gehört (``eigener()``) – niemand sonst kann damit etwas auslösen.
 
 import datetime as dt
 import hashlib
+import re
 import time
 from collections import Counter
 from decimal import Decimal, InvalidOperation
@@ -311,7 +312,27 @@ def _email(wert) -> str:
     return text if email_im_text(text) == text else ""
 
 
-def _aus_datei_bestaetigen(konto: Bankkonto, kern: tuple, nummer: int, email: str) -> bool:
+def _paypal_nummer(zweck: str) -> str:
+    """Die Nummer einer PayPal-Zahlung am Ende des Verwendungszwecks (ADR 0207) – oder leer."""
+    treffer = re.search(r"PayPal ([A-Z0-9]{10,})$", zweck or "")
+    return treffer.group(1) if treffer else ""
+
+
+def _gebuehren_je_zahlung(zeilen: list[dict]) -> dict[str, tuple]:
+    """Gebühr je Nummer einer PayPal-Zahlung aus den Zeilen „Gebühr zu PayPal …“ (ADR 0209), als
+    ``(datum, betrag, name, iban, zweck)`` wie beim Einlesen."""
+    je: dict[str, tuple] = {}
+    for z in zeilen:
+        zweck = z.get("zweck", "")
+        datum, betrag = datum_lesen(z.get("datum", "")), betrag_lesen(z.get("betrag", ""))
+        if zweck.startswith("Gebühr zu PayPal ") and betrag and datum:
+            je[_paypal_nummer(zweck)] = (datum, betrag, z.get("name", ""), z.get("iban", ""), zweck)
+    return je
+
+
+def _aus_datei_bestaetigen(konto: Bankkonto, kern: tuple, nummer: int, email: str,
+                           gebuehr: Decimal = Decimal("0"),
+                           gebuehr_kern: tuple | None = None) -> bool:  # fmt: skip
     """Liefert die Bank einen Umsatz, der schon aus einer Datei eingelesen ist, wird der
     eingelesene zum abgerufenen: Angaben der Bank, Kategorie und Entscheidungen bleiben."""
     from apps.bank import datei
@@ -320,13 +341,20 @@ def _aus_datei_bestaetigen(konto: Bankkonto, kern: tuple, nummer: int, email: st
     if Umsatz.objects.filter(schluessel=neu).exists():
         return False
     datum, betrag, name, iban, zweck = kern
-    alt = datei.von_der_bank(konto, datum, betrag, name, zweck)
+    alt = datei.von_der_bank(konto, datum, betrag, name, zweck, gebuehr)
     if alt is None:
         return False
     Umsatz.objects.filter(pk=alt.pk).update(
-        schluessel=neu, datum=datum, name=name[:200], iban=iban[:34], zweck=zweck,
+        schluessel=neu, datum=datum, betrag=betrag, name=name[:200], iban=iban[:34], zweck=zweck,
         email=alt.email or email, einlesung=None,
     )  # fmt: skip
+    if gebuehr_kern is not None:
+        # die eingelesene Gebühr wird zu der, die die Bank gleich mitliefert (statt doppelt)
+        g_datum, g_betrag, g_name, g_iban, g_zweck = gebuehr_kern
+        Umsatz.objects.filter(gebuehr_zu=alt, einlesung__isnull=False).update(
+            schluessel=schluessel(konto, *gebuehr_kern, 1), datum=g_datum, betrag=g_betrag,
+            name=g_name[:200], iban=g_iban[:34], zweck=g_zweck, einlesung=None,
+        )  # fmt: skip
     return True
 
 
@@ -342,6 +370,7 @@ def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> t
         gleiche: Counter = Counter()
         gelesen, kerne = set(), []
         aus_datei = konto.umsaetze.filter(einlesung__isnull=False).exists()
+        gebuehren_je = _gebuehren_je_zahlung(zeilen) if aus_datei else {}
         for z in zeilen:
             datum, betrag = datum_lesen(z.get("datum", "")), betrag_lesen(z.get("betrag", ""))
             if datum is None or betrag is None or (nur_eingaenge and betrag <= 0):
@@ -352,7 +381,10 @@ def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> t
             kerne.append(kern)
             gelesen.add(schluessel(konto, *kern, gleiche[kern]))
             email = _email(z.get("email"))
-            if aus_datei and _aus_datei_bestaetigen(konto, kern, gleiche[kern], email):
+            g_kern = gebuehren_je.get(_paypal_nummer(zweck)) if betrag > 0 else None
+            gebuehr = g_kern[1] if g_kern else Decimal("0")
+            if aus_datei and _aus_datei_bestaetigen(konto, kern, gleiche[kern], email, gebuehr,
+                                                    g_kern):  # fmt: skip
                 doppelt += 1  # früher aus einer Datei eingelesen, jetzt von der Bank (ADR 0264)
                 continue
             eintrag, angelegt = Umsatz.objects.get_or_create(

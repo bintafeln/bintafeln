@@ -830,9 +830,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `kasse.beleg_ablegen()`/`beleg_entfernen()`. Kontoumsätze werden nie von selbst gelöscht – keine
   Löschfrist (ADR 0248, Aufbewahrung für Buchhaltung und DATEV).
   Umsätze aus einer Datei in ein gewähltes Konto (auch ein Bankkonto, ADR 0264): Abgleich nur über
-  `apps/bank/datei.py` (`abgleichen()` – gleicher Betrag, ±`TAGE`, gleicher Zweck und Name = schon
-  vorhanden, sonst „fast gleich“ nur angehakt); jedes Einlesen ist eine `Einlesung`
-  (`Umsatz.einlesung`), rücknehmbar über `zuruecknehmen()` (Papierkorb); liefert die Bank denselben
+  `apps/bank/datei.py` (`abgleichen()` – gleicher Betrag oder Betrag nach Gebühr, ±`TAGE`, gleicher
+  Zweck ohne `ZUSAETZE` und Name = schon vorhanden, sonst „fast gleich“ nur angehakt); jedes Einlesen
+  ist eine `Einlesung` (`Umsatz.einlesung`), rücknehmbar über `zuruecknehmen()` (Papierkorb), doppelt
+  Hineingekommenes über `doppelte_entfernen()`, Gebühr im Zweck über `gebuehr_im_zweck()` (eigene
+  Buchung, Zahlung mit vollem Betrag; nachträglich `gebuehren_nachtragen()`), beides nur nach Ansicht
+  auf `views.einlesung_pruefen`; liefert die Bank denselben
   Umsatz, macht ihn `von_der_bank()` im Abruf zum abgerufenen.
   Vorgabe-Kategorie neuer Buchungen je Konto: `Bankkonto.standard_kategorie` (ADR 0210, nie fest im
   Code); „Von / An“ schlägt über `views.kasse_namen` Namen aus dem Adressbuch vor (htmx,

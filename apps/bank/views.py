@@ -938,6 +938,41 @@ def einlesung_zuruecknehmen(request, pk):
     return redirect(ziel)
 
 
+@mit_umsaetzen
+@mit_kasse
+def einlesung_pruefen(request, pk):
+    """Ein Einlesen prüfen (ADR 0264): Doppelte und Zahlungen mit Gebühr im Verwendungszweck –
+    erst mit Anzahl und Liste ansehen, dann die angehakten in den Papierkorb bzw. berichtigen."""
+    from apps.bank import datei
+    from apps.bank.models import Einlesung
+
+    einlesung = get_object_or_404(Einlesung, pk=pk)
+    if request.method == "POST":
+        nur = {int(w) for w in request.POST.getlist("umsatz") if w.isdigit()}
+        if request.POST.get("aktion") == "gebuehren":
+            anzahl = datei.gebuehren_nachtragen(einlesung, request.user.get_username(), nur)
+            messages.success(request, f"Bei {anzahl} Zahlungen ist die Gebühr jetzt abgetrennt; "
+                                      "Zahlung und Spende tragen den vollen Betrag.")  # fmt: skip
+        else:
+            weg, bleiben = datei.doppelte_entfernen(einlesung, request.user, nur)
+            messages.success(request, f"{weg} doppelt eingelesene Umsätze liegen im Papierkorb; "
+                                      "dort lassen sie sich wiederherstellen.")  # fmt: skip
+            if bleiben:
+                messages.warning(request, f"{bleiben} bleiben stehen, weil an ihnen schon eine "
+                                          "Spende oder Zuordnung hängt.")  # fmt: skip
+        return redirect("bank:einlesung_pruefen", pk=einlesung.pk)
+    from apps.bank import ablauf
+
+    doppelte = [(u, da, ablauf.loeschbar(u)) for u, da in datei.doppelte(einlesung)]
+    gebuehren = datei.gebuehren_offen(einlesung)
+    return render(request, "bank/einlesung_pruefen.html", {
+        "e": einlesung, "doppelte": doppelte,
+        "doppelte_moeglich": sum(1 for _, _, ok in doppelte if ok),
+        "gebuehren": gebuehren,
+        "gebuehren_moeglich": sum(1 for f in gebuehren if not f.hindernis),
+    })  # fmt: skip
+
+
 def _zurueck_zur_liste(adresse: str) -> str:
     """Eine mitgegebene Rücksprungadresse – nur, wenn sie in die Liste der Kontoumsätze führt."""
     liste = reverse("bank:umsaetze")
