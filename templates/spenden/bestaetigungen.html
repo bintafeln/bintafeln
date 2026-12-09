@@ -90,8 +90,8 @@
     <button type="submit" name="alle" value="1" class="knopf knopf-zweitrangig"{% if fehlt %} disabled{% endif %} onclick="return confirm('Für alle {{ offen_anzahl }} Spender mit offenen Spenden eine Bestätigung ausstellen?')">Alle {{ offen_anzahl }} offenen ausstellen</button>
   </div>
   {% elif not ohne_anschrift %}<p>Alle Spender haben ihre Bescheinigung.</p>{% endif %}
-  {% if ohne_anschrift %}<p class="hinweis" id="ohne-anschrift">{{ ohne_anschrift }} Spender mit offenen Spenden haben noch keine
-    vollständige Anschrift (Straße, PLZ, Ort) und bekommen keine Bestätigung. Sobald die Anschrift im Adressbuch steht,
+  {% if ohne_anschrift %}<p class="hinweis" id="ohne-anschrift">{{ ohne_anschrift }} Spender mit offenen Spenden {{ ohne_anschrift|pluralize:"hat,haben" }} noch keine
+    vollständige Anschrift (Straße, PLZ, Ort) und {{ ohne_anschrift|pluralize:"bekommt,bekommen" }} keine Bestätigung. Sobald die Anschrift im Adressbuch steht,
     lässt sie sich hier ausstellen – Filter „Bescheinigung: offen, Anschrift fehlt“ zeigt, wer es ist.</p>{% endif %}
   </form>
   {% else %}<p>Keine Geldspenden im Jahr {{ jahr }}.</p>{% endif %}
