@@ -103,6 +103,9 @@ def adresse_pdf(a) -> bytes:
             if s.verschickt_von_hand:
                 doc.absatz(f"Spende vom {s.datum:%d.%m.%Y}: Bescheinigung von Hand als "
                            "verschickt vermerkt.", klein=True)  # fmt: skip
+            if s.ohne_bescheinigung:
+                doc.absatz(f"Spende vom {s.datum:%d.%m.%Y}: keine Bescheinigung gewünscht "
+                           "(vermerkt).", klein=True)  # fmt: skip
             if s.anmerkung:
                 doc.absatz(f"Anmerkung zur Spende vom {s.datum:%d.%m.%Y}: {s.anmerkung}",
                            klein=True)  # fmt: skip

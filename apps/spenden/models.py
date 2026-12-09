@@ -1,5 +1,6 @@
 """Spenden und Zuwendungsbestätigungen (Modul 5, ADR 0045)."""
 
+import re
 from decimal import Decimal
 
 from auditlog.registry import auditlog
@@ -193,6 +194,11 @@ class Spende(models.Model):
     verschickt_von_hand = models.BooleanField(
         "Bescheinigung schon verschickt (von Hand vermerkt)", default=False, editable=False
     )
+    # Der Spender möchte für diese eine Spende keine Bescheinigung (z. B. im Verwendungszweck
+    # geschrieben). Von Hand gesetzt, nie automatisch; gilt nur für diese Spende.
+    ohne_bescheinigung = models.BooleanField(
+        "Keine Bescheinigung gewünscht", default=False, editable=False
+    )
     anmerkung = models.TextField(
         "Anmerkung", blank=True, max_length=2000,
         help_text="Interne Notiz zu dieser Spende, z. B. eine Absprache mit dem Spender. Steht "
@@ -248,6 +254,24 @@ class Spende(models.Model):
         """Die Bescheinigung ist auf anderem Weg schon verschickt: in einem anderen Programm
         (ADR 0128) oder von Hand vermerkt. Dafür stellt bintafeln keine Bestätigung aus."""
         return models.Q(fremdbeleg=Spende.Fremdbeleg.VERSENDET) | models.Q(verschickt_von_hand=True)
+
+    # „keine Spendenbescheinigung“, „ohne Quittung“, „Bestätigung nicht nötig“ … im Zweck oder in
+    # der Anmerkung. Nur ein Hinweis in der Liste – markiert wird von Hand.
+    KEINE_BESCHEINIGUNG_MUSTER = (
+        r"(kein|keine|keinen|ohne)\W+(\w+\W+){0,2}\w*(bescheinigung|quittung|bestätigung|bestaetigung)"
+        r"|\w*(bescheinigung|quittung|bestätigung|bestaetigung)\W+(\w+\W+){0,2}"
+        r"(nicht|unnötig|unnoetig)"
+    )
+
+    @staticmethod
+    def keine_bescheinigung_im_text_q() -> models.Q:
+        muster = Spende.KEINE_BESCHEINIGUNG_MUSTER
+        return models.Q(zweck__iregex=muster) | models.Q(anmerkung__iregex=muster)
+
+    @property
+    def keine_bescheinigung_im_text(self) -> bool:
+        text = f"{self.zweck}\n{self.anmerkung}"
+        return re.search(self.KEINE_BESCHEINIGUNG_MUSTER, text, re.IGNORECASE) is not None
 
     @property
     def anderswo_verschickt(self) -> bool:

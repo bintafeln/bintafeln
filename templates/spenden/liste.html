@@ -22,7 +22,9 @@
         <option value="verschickt"{% if filter.bescheinigung == "verschickt" %} selected{% endif %}>schon verschickt</option>
         <option value="offen"{% if filter.bescheinigung == "offen" %} selected{% endif %}>noch nicht verschickt</option>
         <option value="bereit"{% if filter.bescheinigung == "bereit" %} selected{% endif %}>noch nicht verschickt, Anschrift vollständig</option>
-        <option value="anschrift"{% if filter.bescheinigung == "anschrift" %} selected{% endif %}>noch nicht verschickt, Anschrift fehlt</option></select></div>
+        <option value="anschrift"{% if filter.bescheinigung == "anschrift" %} selected{% endif %}>noch nicht verschickt, Anschrift fehlt</option>
+        <option value="unerwuenscht"{% if filter.bescheinigung == "unerwuenscht" %} selected{% endif %}>keine Bescheinigung gewünscht</option>
+        <option value="im_zweck"{% if filter.bescheinigung == "im_zweck" %} selected{% endif %}>Zweck nennt: keine Bescheinigung (noch nicht vermerkt)</option></select></div>
     {% include "includes/kategorie_filter.html" %}
     <div class="filter-feld filter-suche"><label for="q">Suche</label>
       <input type="search" name="q" id="q" value="{{ filter.q }}" placeholder="Spender, Bezeichnung, Zweck" {% live_suche %}></div>
@@ -54,6 +56,12 @@
             dafür einen Beleg aus WISO MeinVerein gibt, der dort noch nicht verschickt ist, bestätigt bintafeln die
             Spende selbst; der Beleg aus WISO MeinVerein wird dann nicht verschickt.</li>
         </ul></li>
+      <li><span class="status">Keine Bescheinigung gewünscht</span> – Der Spender möchte für diese Spende keine
+        Bescheinigung; vermerkt auf der Seite der Spende. bintafeln stellt dafür keine aus, auch nicht in einer
+        Sammelbestätigung. Ein Dankesbrief bleibt möglich.</li>
+      <li><span class="marke-warnung">Zweck: keine Bescheinigung?</span> – Im Zweck oder in der Anmerkung steht wohl
+        so etwas wie „keine Spendenbescheinigung“. bintafeln entscheidet das nicht selbst: Spende öffnen und, wenn es
+        stimmt, „Keine Bescheinigung gewünscht“ klicken.</li>
       <li>Ein Klick auf das Blatt 📄 öffnet den Beleg aus WISO MeinVerein.</li>
     </ul>
     <p class="hinweis">Mit dem Filter „Bescheinigung“ oben lassen sich nur die schon verschickten oder nur die noch
@@ -85,11 +93,13 @@
             {% if "spenden.bestaetigen" in rechte %}<a href="{% url 'spenden:pdf' %}?nummern={{ s.bestaetigung.nummer }}" target="_blank" rel="noopener">{% if s.bestaetigung.art == "sammel" %}Sammelbestätigung{% else %}Bestätigung{% endif %} Nr. {{ s.bestaetigung.nummer }}</a>{% else %}<span class="leise">Nr. {{ s.bestaetigung.nummer }}</span>{% endif %}
           {% elif s.fremdbeleg == "versendet" %}<span class="status status-fertig">✓ Schon verschickt (WISO MeinVerein)</span>
           {% elif s.verschickt_von_hand %}<span class="status status-fertig">✓ Schon verschickt (von Hand vermerkt)</span>
+          {% elif s.ohne_bescheinigung %}<span class="status">Keine Bescheinigung gewünscht</span>
           {% elif s.sammel %}<span class="status status-offen">Noch nicht verschickt</span>
             <span class="leise">kommt in die Sammelbestätigung aus bintafeln ({{ s.sammel }} Spenden {{ s.datum.year }})</span>{% include "spenden/_bescheinigung_knopf.html" %}
           {% elif s.einzeln %}<span class="status status-offen">Noch nicht verschickt</span>
             <span class="leise">bintafeln stellt eine Einzelbestätigung aus</span>{% include "spenden/_bescheinigung_knopf.html" %}
           {% else %}<span class="leise">–</span>{% endif %}
+          {% if not s.ohne_bescheinigung and not s.bestaetigt and not s.anderswo_verschickt and s.keine_bescheinigung_im_text %}<span class="marke-warnung" title="Im Zweck oder in der Anmerkung steht wohl, dass der Spender keine Bescheinigung möchte. Vermerken auf der Seite der Spende.">Zweck: keine Bescheinigung?</span>{% endif %}
           {% if s.beleg %}<a class="beleg-link" href="{% url 'spenden:beleg' s.beleg.pk %}" target="_blank" rel="noopener" title="Beleg aus WISO MeinVerein öffnen">📄 Beleg{% if s.belegnummer %} {{ s.belegnummer }}{% endif %}{% if s.sammel or s.einzeln %} <span class="leise">(wird nicht verschickt)</span>{% endif %}</a>{% endif %}
         </td>{% endif %}
       </tr>
