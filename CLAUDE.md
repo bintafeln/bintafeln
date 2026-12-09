@@ -883,6 +883,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Lange Listen mit einer Auswahl je Zeile (Kategorie in den Kontoumsätzen): Einträge einmal als
   `<template id>` auf der Seite, das Feld bekommt `data-optionen="<id>"`, gefüllt beim Antippen über
   `static/js/auswahl_nachladen.js`; „alle“ zeigt dort höchstens `views.ALLE_HOECHSTENS` (1.000) Zeilen.
+  Kategorie für viele angehakte Umsätze: `kategorien.viele_setzen()` (lässt aus, was `kategorien.hindernis()`
+  nennt – Spende, Sammelteile, Personalposten), Leiste `#kategorie-sammeln` unter der Liste, `views.kategorien_sammeln`.
   Lädt auf irgendeiner Seite ein Bereich oberhalb des Sichtbaren nach (htmx), gleicht
   `static/js/stehenbleiben.js` die Höhe aus – wer weiter unten ist, dem rutscht die Liste nicht weg
   (gilt überall von selbst; `data-stehenbleiben` erzwingt es auch für halb sichtbare Bereiche).

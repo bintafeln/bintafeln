@@ -37,3 +37,32 @@ def test_kategorie_erst_beim_antippen(angemeldet, admin):
         wahl.select_option(label="Miete Muster")
     u.refresh_from_db()
     assert u.kategorie == miete
+
+
+def test_angehakte_auf_einmal_einordnen(angemeldet, admin):
+    """Alle anhaken, Kategorie unten wählen, nach Rückfrage gesetzt (Kategorie für viele)."""
+    t = TafelEinstellungen.laden()
+    t.module = ["bank"]
+    t.save()
+    netz = Kategorie.objects.create(name="Telefon Muster")
+    for nr in range(1, 4):
+        Umsatz.objects.create(
+            schluessel=f"v{nr}", datum=dt.date.today(), betrag=Decimal("-5.00"),
+            konto_name="Girokonto", name="Netzfirma Muster", zweck=f"Rechnung {nr}",
+            stand="uebergangen",
+        )  # fmt: skip
+    seite = angemeldet(admin)
+    seite.goto(reverse("bank:umsaetze") + "?stand=alle")
+    seite.get_by_label("Alle auf dieser Seite anhaken").check()
+    expect(seite.locator('#bank-umsaetze input[name="id"]:checked')).to_have_count(3)
+    wahl = seite.get_by_label("Angehakte einordnen als")
+    wahl.click()
+    seite.keyboard.press("Escape")
+    wahl.select_option(label="Telefon Muster")
+    fragen = []
+    seite.once("dialog", lambda d: (fragen.append(d.message), d.accept()))
+    with seite.expect_navigation():
+        seite.get_by_role("button", name="Kategorie setzen").click()
+    assert fragen and fragen[0].startswith("3 Umsätze neu einordnen?")
+    expect(seite.get_by_text("3 Umsätze als „Telefon Muster“ eingeordnet.")).to_be_visible()
+    assert Umsatz.objects.filter(kategorie=netz).count() == 3

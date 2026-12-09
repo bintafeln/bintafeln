@@ -105,7 +105,7 @@ def test_kategorien_stehen_nur_einmal_auf_der_seite(admin_client, miete):
     for nr in range(1, 4):
         _umsatz(nr)
     html = admin_client.get(LISTE, {"stand": "alle"}).content.decode()
-    assert html.count('data-optionen="bank-kategorien"') == 3
+    assert html.count('data-optionen="bank-kategorien"') == 4  # drei Zeilen + Leiste unten
     assert html.count(">Miete Muster</option>") == 2  # Filter oben und die Vorlage, nicht je Zeile
     assert '<template id="bank-kategorien">' in html
 

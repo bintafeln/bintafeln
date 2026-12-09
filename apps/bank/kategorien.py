@@ -165,3 +165,38 @@ def summen(umsaetze) -> list[dict]:
             for feld in ("ein", "aus", "summe"):
                 z[feld] += werte[feld]
     return sorted(liste, key=lambda z: (z["pk"] is None, -(z["ein"] - z["aus"])))
+
+
+def hindernis(umsatz: Umsatz) -> str:
+    """Warum dieser Umsatz beim Einordnen vieler auf einmal ausgelassen wird ("" = keiner)."""
+    if umsatz.spende_id or umsatz.stand == Umsatz.Stand.SPENDE:
+        return "mit Spende"
+    if umsatz.teile.exists():
+        return "auf Spenden-Abos aufgeteilt"
+    if umsatz.personalposten.exists():
+        return "mit Personalkosten"
+    return ""
+
+
+def viele_setzen(umsaetze, wahl: Kategorie | str, wer: str) -> tuple[int, dict[str, int]]:
+    """Gibt den angehakten Umsätzen dieselbe Kategorie (oder macht sie mit ``umbuchungen.WAHL``
+    zur Umbuchung). Umsätze mit Spende, Aufteilung auf Spenden-Abos oder Personalkosten bleiben,
+    wie sie sind. Liefert die Zahl der geänderten und die ausgelassenen je Grund."""
+    from apps.bank import umbuchungen
+
+    geaendert, ausgelassen = 0, {}
+    for umsatz in umsaetze:
+        grund = hindernis(umsatz)
+        if grund:
+            ausgelassen[grund] = ausgelassen.get(grund, 0) + 1
+            continue
+        if wahl == umbuchungen.WAHL:
+            if not umsatz.umbuchung:
+                umbuchungen.setzen(umsatz, wer)
+        else:
+            if umsatz.umbuchung:
+                umbuchungen.aufheben(umsatz, wer)  # doch keine Umbuchung
+                umsatz.refresh_from_db()
+            setzen(umsatz, wahl, wer)
+        geaendert += 1
+    return geaendert, ausgelassen

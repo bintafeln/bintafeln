@@ -1190,6 +1190,33 @@ def kategorie_setzen(request, pk):
     return redirect(_zurueck(request))
 
 
+@require_POST
+@mit_umsaetzen
+def kategorien_sammeln(request):
+    """Dieselbe Kategorie für alle angehakten Umsätze der Liste (``kategorien.viele_setzen``)."""
+    wert = request.POST.get("kategorie", "")
+    if wert == umbuchungen.WAHL:
+        wahl, name = umbuchungen.WAHL, "Umbuchung"
+    else:
+        wahl = Kategorie.objects.filter(pk=wert).first() if wert.isdigit() else None
+        if wahl is None:
+            messages.error(request, "Bitte eine Kategorie wählen.")
+            return redirect(_zurueck(request))
+        name = wahl.voll
+    ids = [i for i in request.POST.getlist("id") if i.isdigit()]
+    if not ids:
+        messages.error(request, "Bitte zuerst die Umsätze anhaken.")
+        return redirect(_zurueck(request))
+    umsaetze = Umsatz.objects.filter(pk__in=ids).order_by("pk")
+    geaendert, ausgelassen = kategorien.viele_setzen(umsaetze, wahl, _wer(request))
+    text = f"{geaendert} {'Umsatz' if geaendert == 1 else 'Umsätze'} als „{name}“ eingeordnet."
+    if ausgelassen:
+        gruende = ", ".join(f"{n} {grund}" for grund, n in ausgelassen.items())
+        text += f" Ausgelassen: {gruende} – diese bitte einzeln über „ändern“."
+    messages.success(request, text)
+    return redirect(_zurueck(request))
+
+
 @never_cache
 @mit_umsaetzen
 def kategorien_pflegen(request):
