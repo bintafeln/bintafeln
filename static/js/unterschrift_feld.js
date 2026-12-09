@@ -18,6 +18,7 @@
       // dabei verloren, deshalb nur solange noch nichts gezeichnet ist
       if (gezeichnet) return;
       var kasten = flaeche.getBoundingClientRect();
+      breite = kasten.width;
       var dichte = Math.min(window.devicePixelRatio || 1, 2);
       // auf großen Bildschirmen nicht breiter als nötig: sonst wird das Bild unnötig groß
       if (kasten.width * dichte > MAX_BREITE) dichte = MAX_BREITE / kasten.width;
@@ -70,7 +71,12 @@
         anpassen();
       });
     });
-    window.addEventListener("resize", anpassen);
+    // Nur wenn sich die Breite ändert (Drehen des Geräts): Die Bildschirmtastatur ändert nur die
+    // Höhe des Fensters und soll das Feld nicht neu aufbauen – sonst rutscht die Seite beim Tippen.
+    var breite = 0;
+    window.addEventListener("resize", function () {
+      if (flaeche.getBoundingClientRect().width !== breite) anpassen();
+    });
     anpassen();
   }
 
