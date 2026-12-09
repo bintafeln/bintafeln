@@ -64,8 +64,8 @@
     <tbody>
     {% for z in spender %}{% with a=z.adresse %}
       <tr>
-        <td class="auswahl">{% if z.offen %}<input type="checkbox" name="adresse" value="{{ a.pk }}" aria-label="{{ a.name }} auswählen">{% endif %}</td>
-        <td data-titel="Nachname / Organisation"><a href="{% url 'adressen:adresse' a.pk %}">{{ a.nachname|default:a.organisation|default:a.name }}</a>{% if z.offen and not a.strasse %} <span class="marke-warnung">Anschrift fehlt</span>{% endif %}</td>
+        <td class="auswahl">{% if z.offen and a.anschrift_vollstaendig %}<input type="checkbox" name="adresse" value="{{ a.pk }}" aria-label="{{ a.name }} auswählen">{% endif %}</td>
+        <td data-titel="Nachname / Organisation"><a href="{% url 'adressen:adresse' a.pk %}">{{ a.nachname|default:a.organisation|default:a.name }}</a>{% if z.offen and not a.anschrift_vollstaendig %} <span class="marke-warnung">Anschrift fehlt</span>{% endif %}</td>
         <td data-titel="Vorname">{{ a.vorname }}</td>
         <td data-titel="Spenden" class="zahl">{{ z.anzahl }}</td>
         <td data-titel="Summe" class="zahl" data-wert="{{ z.summe|unlocalize }}">{{ z.summe|floatformat:2 }} €</td>
@@ -75,7 +75,7 @@
           {% if z.offen %}<span class="status status-offen">{{ z.offen }} offen ({{ z.offen_summe|floatformat:2 }} €)</span>
             <span class="leise">{% if z.offen == 1 %}Einzelbestätigung{% else %}Sammelbestätigung{% endif %} aus bintafeln</span>{% endif %}
         </td>
-        <td data-titel="Aktion">{% if z.offen %}<button type="submit" name="einzeln" value="{{ a.pk }}" class="link-knopf"{% if fehlt %} disabled{% endif %}>ausstellen</button>{% endif %}</td>
+        <td data-titel="Aktion">{% if z.offen and a.anschrift_vollstaendig %}<button type="submit" name="einzeln" value="{{ a.pk }}" class="link-knopf"{% if fehlt %} disabled{% endif %}>ausstellen</button>{% elif z.offen %}<span class="leise" title="Ohne vollständige Anschrift gibt es keine Zuwendungsbestätigung">erst Anschrift eintragen</span>{% endif %}</td>
       </tr>
     {% endwith %}{% endfor %}
     </tbody>
@@ -89,7 +89,10 @@
     <button type="submit" name="auswahl" value="1" class="knopf"{% if fehlt %} disabled{% endif %}>Ausgewählte ausstellen</button>
     <button type="submit" name="alle" value="1" class="knopf knopf-zweitrangig"{% if fehlt %} disabled{% endif %} onclick="return confirm('Für alle {{ offen_anzahl }} Spender mit offenen Spenden eine Bestätigung ausstellen?')">Alle {{ offen_anzahl }} offenen ausstellen</button>
   </div>
-  {% else %}<p>Alle Spender haben ihre Bescheinigung.</p>{% endif %}
+  {% elif not ohne_anschrift %}<p>Alle Spender haben ihre Bescheinigung.</p>{% endif %}
+  {% if ohne_anschrift %}<p class="hinweis" id="ohne-anschrift">{{ ohne_anschrift }} Spender mit offenen Spenden {{ ohne_anschrift|pluralize:"hat,haben" }} noch keine
+    vollständige Anschrift (Straße, PLZ, Ort) und {{ ohne_anschrift|pluralize:"bekommt,bekommen" }} keine Bestätigung. Sobald die Anschrift im Adressbuch steht,
+    lässt sie sich hier ausstellen – Filter „Bescheinigung: offen, Anschrift fehlt“ zeigt, wer es ist.</p>{% endif %}
   </form>
   {% else %}<p>Keine Geldspenden im Jahr {{ jahr }}.</p>{% endif %}
 </section>
@@ -101,7 +104,7 @@
   {% for s in sachspenden %}
     <li>{{ s.datum|date:"d.m.Y" }} · <a href="{% url 'adressen:adresse' s.adresse_id %}">{{ s.adresse.name }}</a> · {{ s.beschreibung }}
       {% if s.betrag %}· Wert {{ s.betrag|floatformat:2 }} €
-      <form method="post" action="{% url 'spenden:ausstellen' %}?jahr={{ jahr }}" class="inline">{% csrf_token %}<input type="hidden" name="spende" value="{{ s.pk }}"><button type="submit" class="link-knopf"{% if fehlt %} disabled{% endif %}>Bestätigung ausstellen</button></form>
+      <form method="post" action="{% url 'spenden:ausstellen' %}?jahr={{ jahr }}" class="inline">{% csrf_token %}<input type="hidden" name="spende" value="{{ s.pk }}">{% if s.adresse.anschrift_vollstaendig %}<button type="submit" class="link-knopf"{% if fehlt %} disabled{% endif %}>Bestätigung ausstellen</button>{% else %}<span class="leise">erst Anschrift eintragen</span>{% endif %}</form>
       {% else %}<small class="leise">(ohne Wert keine Bestätigung)</small>{% endif %}</li>
   {% endfor %}
   </ul>

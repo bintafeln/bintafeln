@@ -15,6 +15,7 @@ from django.utils import timezone
 from pypdf import PdfReader, PdfWriter
 from pypdf.errors import PdfReadError
 
+from apps.adressen.models import vollstaendig_q
 from apps.core import privatdateien
 from apps.serienbriefe import empfaenger as emp
 from apps.serienbriefe import gestaltung
@@ -50,6 +51,8 @@ def auswahl(jahr: int, art: str = "alle", nur_offen: bool = True) -> list[Dank]:
     # In einem anderen Programm schon bescheinigt und versendet (ADR 0128): kein Dankesbrief
     # mehr von hier; für „mehrfach“ zählen diese Spenden trotzdem mit.
     gewaehlt = gewaehlt.exclude(Spende.verschickt_q())
+    # Ohne vollständige Anschrift weder Dankesbrief noch Bestätigung
+    gewaehlt = gewaehlt.filter(vollstaendig_q("adresse__"))
     danke: dict[int, Dank] = {}
     for s in gewaehlt.order_by("adresse__organisation", "adresse__nachname", "datum"):
         n = anzahl[s.adresse_id]

@@ -20,7 +20,9 @@
     <div class="filter-feld"><label for="bescheinigung">Bescheinigung</label>
       <select name="bescheinigung" id="bescheinigung" onchange="this.form.submit()"><option value="">alle</option>
         <option value="verschickt"{% if filter.bescheinigung == "verschickt" %} selected{% endif %}>schon verschickt</option>
-        <option value="offen"{% if filter.bescheinigung == "offen" %} selected{% endif %}>noch nicht verschickt</option></select></div>
+        <option value="offen"{% if filter.bescheinigung == "offen" %} selected{% endif %}>noch nicht verschickt</option>
+        <option value="bereit"{% if filter.bescheinigung == "bereit" %} selected{% endif %}>noch nicht verschickt, Anschrift vollständig</option>
+        <option value="anschrift"{% if filter.bescheinigung == "anschrift" %} selected{% endif %}>noch nicht verschickt, Anschrift fehlt</option></select></div>
     {% include "includes/kategorie_filter.html" %}
     <div class="filter-feld filter-suche"><label for="q">Suche</label>
       <input type="search" name="q" id="q" value="{{ filter.q }}" placeholder="Spender, Bezeichnung, Zweck" {% live_suche %}></div>

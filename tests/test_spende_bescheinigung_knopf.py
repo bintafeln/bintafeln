@@ -14,12 +14,13 @@ from apps.spenden.models import Spende, Zuwendungsbestaetigung
 
 pytestmark = pytest.mark.django_db
 TAG = dt.date(2026, 11, 20)
-KNOPF = "Bescheinigung verschicken"
+KNOPF = "Bescheinigung erstellen"
 
 
 @pytest.fixture
 def spende():
-    a = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel")
+    a = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel",
+                               strasse="Musterweg 1", plz="12345", ort="Musterstadt")  # fmt: skip
     return Spende.objects.create(art="geld", adresse=a, datum=TAG, betrag=D("50"))
 
 
@@ -65,3 +66,27 @@ def test_kontoumsatz_zeigt_bescheinigt(admin_client, spende, settings):
     _bestaetigen(spende)
     html = admin_client.get(seite, {"stand": "alle"}).content.decode()
     assert "als Spende übernommen und bescheinigt" in html
+
+
+def test_ohne_anschrift_kein_knopf(admin_client, spende):
+    a = spende.adresse
+    a.strasse = ""
+    a.save()
+    liste = admin_client.get(reverse("spenden:liste"), {"jahr": TAG.year}).content.decode()
+    assert KNOPF not in liste and "Anschrift fehlt" in liste
+    seite = admin_client.get(reverse("spenden:bearbeiten", args=[spende.pk])).content.decode()
+    assert "Zuwendungsbestätigung erstellen<" not in seite and "vollständige Anschrift" in seite
+
+    # Filter: offen mit fehlender Anschrift / bereit
+    def namen(wahl):
+        werte = {"jahr": TAG.year, "bescheinigung": wahl}
+        return admin_client.get(reverse("spenden:liste"), werte).content.decode()
+
+    assert "Beispiel" in namen("anschrift") and "Beispiel" not in namen("bereit")
+    # Anschrift nachgereicht: jetzt bereit
+    a.strasse = "Musterweg 1"
+    a.save()
+    assert "Beispiel" in namen("bereit") and "Beispiel" not in namen("anschrift")
+    a.plz = ""
+    a.land = "Österreich"
+    assert a.anschrift_vollstaendig

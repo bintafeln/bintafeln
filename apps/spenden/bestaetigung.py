@@ -47,6 +47,18 @@ def _bereit(e: SpendenEinstellungen) -> None:
         )
 
 
+def anschrift_pruefen(adresse) -> None:
+    """Ohne vollständige Anschrift keine Zuwendungsbestätigung."""
+    if not adresse.anschrift_vollstaendig:
+        raise BestaetigungsFehler(ANSCHRIFT_FEHLT.format(name=adresse.name or "dem Spender"))
+
+
+ANSCHRIFT_FEHLT = (
+    "Für {name} fehlt die vollständige Anschrift (Straße, PLZ, Ort). Ohne sie stellt "
+    "bintafeln keine Zuwendungsbestätigung aus; bitte erst im Adressbuch eintragen."
+)
+
+
 def offene_geldspenden(adresse, jahr: int):
     """Geldspenden (und abziehbare Mitgliedsbeiträge) eines Jahres ohne gültige Bestätigung."""
     spenden = Spende.objects.filter(
@@ -86,16 +98,26 @@ def spenderuebersicht(jahr: int) -> list[dict]:
 
 
 def jahresliste(jahr: int) -> list[tuple]:
-    """[(Adresse, Summe, Anzahl)] aller Spender mit noch nicht bestätigten Geldspenden."""
-    from apps.adressen.models import Adresse
+    """[(Adresse, Summe, Anzahl)] aller Spender mit noch nicht bestätigten Geldspenden – nur mit
+    vollständiger Anschrift (die anderen nennt ``ohne_anschrift()``)."""
+    from apps.adressen.models import Adresse, vollstaendig_q
 
     ergebnis = []
-    for a in Adresse.objects.filter(spenden__art=Spende.Art.GELD,
+    for a in Adresse.objects.filter(vollstaendig_q(), spenden__art=Spende.Art.GELD,
                                     spenden__datum__year=jahr).distinct():  # fmt: skip
         offen = offene_geldspenden(a, jahr)
         if offen.exists():
             ergebnis.append((a, summe(offen), offen.count()))
     return ergebnis
+
+
+def ohne_anschrift(jahr: int) -> int:
+    """Wie viele Spender mit offenen Geldspenden im Jahr noch keine vollständige Anschrift haben."""
+    from apps.adressen.models import Adresse, vollstaendig_q
+
+    adressen = Adresse.objects.filter(spenden__art=Spende.Art.GELD, spenden__datum__year=jahr)
+    return sum(1 for a in adressen.exclude(vollstaendig_q()).distinct()
+               if offene_geldspenden(a, jahr).exists())  # fmt: skip
 
 
 def eigene_unterschrift(benutzer) -> Unterschrift | None:
@@ -143,6 +165,7 @@ def geld_ausstellen(
     """Eine Spende: Einzelbestätigung; mehrere: Sammelbestätigung für das Jahr. Ohne
     ``ausfertigen`` wird nichts unterschrieben gespeichert (Vorschau, ADR 0236)."""
     _bereit(SpendenEinstellungen.laden())
+    anschrift_pruefen(adresse)
     spenden = list(offene_geldspenden(adresse, jahr).select_for_update(of=("self",)))
     if not spenden:
         raise BestaetigungsFehler(f"{adresse.name} hat {jahr} keine unbestätigten Geldspenden.")
@@ -166,6 +189,7 @@ def sach_ausstellen(
     spende = Spende.objects.select_for_update().get(pk=spende.pk)
     if spende.art != Spende.Art.SACH:
         raise BestaetigungsFehler("Das ist keine Sachspende.")
+    anschrift_pruefen(spende.adresse)
     if spende.bestaetigt:
         raise BestaetigungsFehler("Für diese Sachspende gibt es schon eine Bestätigung.")
     if not spende.betrag:

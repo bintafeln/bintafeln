@@ -18,7 +18,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.adressen.forms import ImportForm
-from apps.adressen.models import Adresse, AdressKategorie, nach_kategorie
+from apps.adressen.models import Adresse, AdressKategorie, nach_kategorie, vollstaendig_q
 from apps.core import (
     anordnung,
     geheimnis,
@@ -96,7 +96,14 @@ def _spalten(benutzer) -> list[tuple[str, str]]:
 _VERSCHICKT = (
     Q(bestaetigung__isnull=False, bestaetigung__storniert_am__isnull=True) | Spende.verschickt_q()
 )
-BESCHEINIGT = {"verschickt": _VERSCHICKT, "offen": ~_VERSCHICKT & Q(art=Spende.Art.GELD)}
+_OFFEN = ~_VERSCHICKT & Q(art=Spende.Art.GELD)
+BESCHEINIGT = {
+    "verschickt": _VERSCHICKT,
+    "offen": _OFFEN,
+    # Bescheinigung nur mit vollständiger Anschrift: wer sie nachgereicht hat, steht unter „bereit“
+    "bereit": _OFFEN & vollstaendig_q("adresse__"),
+    "anschrift": _OFFEN & ~vollstaendig_q("adresse__"),
+}
 
 # Der Name, nach dem sortiert wird: Nachname, bei Organisationen deren Name
 _SORTNAME = Coalesce(NullIf("adresse__nachname", Value("")), "adresse__organisation")
@@ -452,11 +459,13 @@ def _verschicken(request, s: Spende) -> dict | None:
     if not rollen.hat_recht(request.user, "spenden.bestaetigen"):
         return None
     plan = versand.planen(s)
+    if plan.anschrift_fehlt:
+        return {"anschrift_fehlt": plan.hindernis}
     if plan.hindernis and plan.bestaetigung is None:
         return None
     b = plan.bestaetigung
     return {
-        "text": "Erneut verschicken" if b else "Zuwendungsbestätigung erstellen und verschicken",
+        "text": "Erneut drucken oder senden" if b else "Zuwendungsbestätigung erstellen",
         "b": b,
     }
 
@@ -662,7 +671,7 @@ def _spender_filtern(spender: list, stand: str, q: str, sort: str) -> list:
         "offen": lambda z: z["offen"],
         "portal": lambda z: z["im_portal"],
         "bintafeln": lambda z: z["von_hier"],
-        "anschrift": lambda z: z["offen"] and not z["adresse"].strasse,
+        "anschrift": lambda z: z["offen"] and not z["adresse"].anschrift_vollstaendig,
     }.get(stand)
     zeilen = [z for z in spender if pruefen is None or pruefen(z)]
     for wort in q.casefold().split():
@@ -705,7 +714,10 @@ def bestaetigungen(request):
         "spender": _spender_filtern(spender, stand, q, sort),
         "stand": stand, "staende": SPENDER_STAND, "q": q, "sort": sort,
         "zurueck": zurueck.urlencode(),
-        "offen_anzahl": sum(1 for z in spender if z["offen"]),
+        "offen_anzahl": sum(1 for z in spender
+                            if z["offen"] and z["adresse"].anschrift_vollstaendig),
+        "ohne_anschrift": sum(1 for z in spender
+                              if z["offen"] and not z["adresse"].anschrift_vollstaendig),
         "ausgestellt": ausgestellt, "fehlt": e.fehlende_angaben(),
         "sachspenden": Spende.objects.filter(art=Spende.Art.SACH, datum__year=jahr)
         .exclude(bestaetigung__isnull=False, bestaetigung__storniert_am__isnull=True)

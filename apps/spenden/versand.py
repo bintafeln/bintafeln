@@ -39,6 +39,7 @@ class Plan:
     bestaetigung: Zuwendungsbestaetigung | None = None  # schon ausgestellt
     spenden: list = field(default_factory=list)  # kommen auf die Bestätigung
     hindernis: str = ""
+    anschrift_fehlt: bool = False  # Hindernis ist die fehlende Anschrift
 
     @property
     def adresse(self):
@@ -71,6 +72,10 @@ def planen(spende: Spende) -> Plan:
     if spende.anderswo_verschickt:
         p.hindernis = ("Die Bescheinigung für diese Spende ist schon auf anderem Weg verschickt; "
                        "bintafeln stellt dafür keine zweite aus.")  # fmt: skip
+        return p
+    if not spende.adresse.anschrift_vollstaendig:
+        p.hindernis = bst.ANSCHRIFT_FEHLT.format(name=spende.adresse.name or "den Spender")
+        p.anschrift_fehlt = True
         return p
     fehlt = SpendenEinstellungen.laden().fehlende_angaben()
     if fehlt:
