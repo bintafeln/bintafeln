@@ -29,7 +29,7 @@ def _werte(b):
 def test_stand_einer_offenen_geldspende(spende):
     b = _bescheinigung(spende)
     assert b["text"] == "noch nicht verschickt" and b["marke"] == "marke-warnung"
-    assert _werte(b) == ["versendet"]
+    assert _werte(b) == ["versendet", "ohne_bescheinigung"]
     spende.verschickt_von_hand = True
     b = _bescheinigung(spende)
     assert b["marke"] == "marke-ok" and _werte(b) == ["offen"]
@@ -44,9 +44,10 @@ def test_stand_mit_beleg_aus_wiso_meinverein(spende):
     assert "(von Hand gesetzt)" in b["text"] and _werte(b) == ["offen", "auto"]
     spende.fremdbeleg = Spende.Fremdbeleg.OFFEN
     b = _bescheinigung(spende)
-    assert b["marke"] == "marke-warnung" and _werte(b) == ["versendet", "auto"]
+    assert b["marke"] == "marke-warnung"
+    assert _werte(b) == ["versendet", "ohne_bescheinigung", "auto"]
     spende.fremdbeleg_von_hand = False
-    assert _werte(_bescheinigung(spende)) == ["versendet"]
+    assert _werte(_bescheinigung(spende)) == ["versendet", "ohne_bescheinigung"]
 
 
 def test_stand_einer_sachspende(spende):
@@ -55,7 +56,7 @@ def test_stand_einer_sachspende(spende):
     assert b["text"] == "ohne Wert keine Bestätigung" and not _werte(b)
     sach.betrag = D("20")
     b = _bescheinigung(sach)
-    assert b["text"] == "noch nicht bestätigt" and not _werte(b)
+    assert b["text"] == "noch nicht bestätigt" and _werte(b) == ["ohne_bescheinigung"]
 
 
 def test_stand_einer_bestaetigten_spende(spende):

@@ -990,6 +990,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   selbst (eine einzeln, mehrere im Jahr als Sammelbestätigung, dann ohne den fremden Beleg) – die
   Regel steht nur in `bestaetigung.offene_geldspenden()` und `dank._beizulegende()`; Übersicht aller
   Spender eines Jahres in `bestaetigung.spenderuebersicht()`.
+  „Keine Bescheinigung gewünscht“ je Spende (ADR 0266): `Spende.ohne_bescheinigung`, nur von Hand
+  (`views.versand_vermerk`); `offene_geldspenden()` lässt sie weg, Dankesbrief bleibt möglich; der Zweck
+  gibt nur einen Hinweis (`Spende.keine_bescheinigung_im_text`), nie automatisch markieren.
   Eingescannte Unterschrift (ADR 0130): `Unterschrift` je Konto (`apps/spenden/unterschrift.py`),
   nie die eines anderen Kontos anzeigen oder benutzen; `bestaetigung.unterschreiben()` nimmt nur
   die der Person, die ausstellt; das unterschriebene PDF liegt als `Ausfertigung` und wird nicht

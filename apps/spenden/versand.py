@@ -73,6 +73,9 @@ def planen(spende: Spende) -> Plan:
         p.hindernis = ("Die Bescheinigung für diese Spende ist schon auf anderem Weg verschickt; "
                        "bintafeln stellt dafür keine zweite aus.")  # fmt: skip
         return p
+    if spende.ohne_bescheinigung:
+        p.hindernis = bst.OHNE_BESCHEINIGUNG
+        return p
     if not spende.adresse.anschrift_vollstaendig:
         p.hindernis = bst.ANSCHRIFT_FEHLT.format(name=spende.adresse.name or "den Spender")
         p.anschrift_fehlt = True

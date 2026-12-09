@@ -59,6 +59,11 @@ ANSCHRIFT_FEHLT = (
 )
 
 
+OHNE_BESCHEINIGUNG = ("Für diese Spende möchte der Spender keine Bescheinigung (an der Spende "
+                      "vermerkt). Soll doch eine ausgestellt werden, den Vermerk an der Spende "
+                      "zurücknehmen.")  # fmt: skip
+
+
 def offene_geldspenden(adresse, jahr: int):
     """Geldspenden (und abziehbare Mitgliedsbeiträge) eines Jahres ohne gültige Bestätigung."""
     spenden = Spende.objects.filter(
@@ -70,8 +75,9 @@ def offene_geldspenden(adresse, jahr: int):
     # bestätigt bintafeln nie noch einmal. Alles dort noch nicht Versendete bestätigt bintafeln
     # selbst – eine Spende einzeln, mehrere im Jahr als Sammelbestätigung; die Belege aus dem
     # anderen Programm liegen dann nicht bei.
-    # Ebenso, was von Hand als schon verschickt vermerkt ist.
-    return spenden.exclude(Spende.verschickt_q())
+    # Ebenso, was von Hand als schon verschickt vermerkt ist, und Spenden, für die der Spender
+    # keine Bescheinigung möchte.
+    return spenden.exclude(Spende.verschickt_q()).exclude(ohne_bescheinigung=True)
 
 
 def spenderuebersicht(jahr: int) -> list[dict]:
@@ -86,6 +92,7 @@ def spenderuebersicht(jahr: int) -> list[dict]:
         anzahl=Count("pk"), summe=Sum("betrag"),
         im_portal=Count("pk", filter=Q(fremdbeleg=Spende.Fremdbeleg.VERSENDET) & ~gueltig),
         von_hier=Count("pk", filter=gueltig),
+        unerwuenscht=Count("pk", filter=Q(ohne_bescheinigung=True) & ~gueltig),
     )  # fmt: skip
     adressen = Adresse.objects.in_bulk([z["adresse_id"] for z in zahlen])
     zeilen = []
@@ -192,6 +199,8 @@ def sach_ausstellen(
     anschrift_pruefen(spende.adresse)
     if spende.bestaetigt:
         raise BestaetigungsFehler("Für diese Sachspende gibt es schon eine Bestätigung.")
+    if spende.ohne_bescheinigung:
+        raise BestaetigungsFehler(OHNE_BESCHEINIGUNG)
     if not spende.betrag:
         raise BestaetigungsFehler("Ohne Wert der Sachspende ist keine Bestätigung möglich.")
     b = Zuwendungsbestaetigung.objects.create(

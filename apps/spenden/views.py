@@ -96,10 +96,14 @@ def _spalten(benutzer) -> list[tuple[str, str]]:
 _VERSCHICKT = (
     Q(bestaetigung__isnull=False, bestaetigung__storniert_am__isnull=True) | Spende.verschickt_q()
 )
-_OFFEN = ~_VERSCHICKT & Q(art=Spende.Art.GELD)
+_OFFEN = ~_VERSCHICKT & Q(art=Spende.Art.GELD) & Q(ohne_bescheinigung=False)
 BESCHEINIGT = {
     "verschickt": _VERSCHICKT,
     "offen": _OFFEN,
+    # Der Spender möchte keine Bescheinigung (von Hand vermerkt) …
+    "unerwuenscht": Q(ohne_bescheinigung=True),
+    # … oder schreibt das womöglich im Zweck (nur Hinweis; noch nicht vermerkt, nicht bestätigt)
+    "im_zweck": Spende.keine_bescheinigung_im_text_q() & Q(ohne_bescheinigung=False) & ~_VERSCHICKT,
     # Bescheinigung nur mit vollständiger Anschrift: wer sie nachgereicht hat, steht unter „bereit“
     "bereit": _OFFEN & vollstaendig_q("adresse__"),
     "anschrift": _OFFEN & ~vollstaendig_q("adresse__"),
@@ -357,6 +361,9 @@ def anmerkung(request, pk):
     return redirect(reverse("spenden:bearbeiten", args=[s.pk]) + "#anmerkung")
 
 
+VERMERK_OHNE, VERMERK_MIT = "ohne_bescheinigung", "mit_bescheinigung"
+
+
 def _bescheinigung(s: Spende) -> dict:
     """Der Stand der Zuwendungsbestätigung für die Kopfzeile der Spende: kurzer Text, Farbe,
     Erklärung (als Tooltip) und die Knöpfe zum Vermerk „schon verschickt“ (``versand_vermerk``)."""
@@ -364,6 +371,15 @@ def _bescheinigung(s: Spende) -> dict:
         return {"text": f"bestätigt, Nr. {s.bestaetigung.nummer}", "marke": "marke-ok",
                 "erklaerung": "bintafeln hat die Zuwendungsbestätigung ausgestellt.",
                 "link": reverse("spenden:bestaetigungen")}  # fmt: skip
+    if s.ohne_bescheinigung:
+        return {"text": "keine Bescheinigung gewünscht", "marke": "marke-neutral",
+                "erklaerung": "Der Spender möchte für diese Spende keine Bescheinigung; bintafeln "
+                "stellt keine aus. Ein Dankesbrief bleibt möglich.",
+                "knoepfe": [(VERMERK_MIT, "Doch eine Bescheinigung ausstellen",
+                             "Dann gilt die Spende wieder als offen.")]}  # fmt: skip
+    ohne = (VERMERK_OHNE, "Keine Bescheinigung gewünscht",
+            "Der Spender möchte für diese Spende keine Bescheinigung (z. B. im Verwendungszweck "
+            "geschrieben). Gilt nur für diese Spende.")  # fmt: skip
     if s.fremdbeleg:
         von_hand = " (von Hand gesetzt)" if s.fremdbeleg_von_hand else ""
         knoepfe = (
@@ -401,6 +417,7 @@ def _bescheinigung(s: Spende) -> dict:
                     "Doch schon verschickt",
                     "Dann stellt bintafeln keine Bestätigung aus.",
                 ),
+                ohne,
                 *knoepfe,
             ],
         }
@@ -411,7 +428,7 @@ def _bescheinigung(s: Spende) -> dict:
                     "Wert."}  # fmt: skip
         return {"text": "noch nicht bestätigt", "marke": "marke-warnung",
                 "erklaerung": "Bestätigt wird unter Finanzen → Spenden → "
-                "Zuwendungsbestätigungen."}  # fmt: skip
+                "Zuwendungsbestätigungen.", "knoepfe": [ohne]}  # fmt: skip
     if s.verschickt_von_hand:
         return {"text": "schon verschickt (von Hand vermerkt)", "marke": "marke-ok",
                 "erklaerung": "bintafeln stellt keine Bestätigung aus und schreibt keinen "
@@ -428,7 +445,8 @@ def _bescheinigung(s: Spende) -> dict:
                 "versendet",
                 "Schon verschickt",
                 "Die Bescheinigung ist auf anderem Weg ausgestellt und verschickt.",
-            )
+            ),
+            ohne,
         ],
     }
 
@@ -547,6 +565,15 @@ def versand_vermerk(request, pk):
     if s.bestaetigt:
         messages.error(request, "Diese Spende ist schon von bintafeln bestätigt.")
         return ziel
+    if wahl in (VERMERK_OHNE, VERMERK_MIT):
+        # Keine Bescheinigung gewünscht – nur für diese eine Spende, nie automatisch
+        s.ohne_bescheinigung = wahl == VERMERK_OHNE
+        s.save(update_fields=["ohne_bescheinigung"])
+        messages.success(request, "Vermerkt: Der Spender möchte für diese Spende keine "
+                         "Bescheinigung. bintafeln stellt keine aus." if s.ohne_bescheinigung
+                         else "Vermerk zurückgenommen: Für diese Spende stellt bintafeln wieder "
+                         "eine Bescheinigung aus.")  # fmt: skip
+        return ziel
     if not s.fremdbeleg:
         # kein Beleg aus einem anderen Programm: der Vermerk von Hand (nur Geldspenden)
         if s.art != Spende.Art.GELD or wahl not in ("versendet", "offen"):
@@ -626,6 +653,8 @@ def _belege_und_sammel(spenden) -> None:
         s.beleg = belege.get(s.pk)
         s.sammel = s.einzeln = 0
         if s.bestaetigt or s.art != Spende.Art.GELD or s.anderswo_verschickt:
+            continue
+        if s.ohne_bescheinigung:
             continue
         schluessel = (s.adresse_id, s.datum.year)
         if schluessel not in offen:
