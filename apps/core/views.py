@@ -128,6 +128,7 @@ def start(request):
         )
     kontext["schnellzugriff"] = module.schnellzugriff(request)
     kontext["modul_startseite"] = module.startseite(request)
+    kontext["modul_startseite_oben"] = module.startseite_oben(request)
     return render(request, "core/start.html", kontext)
 
 

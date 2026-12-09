@@ -125,6 +125,9 @@ class Modul:
     suchen: Callable | None = None
     # Beitrag zur Startseite unter der Begrüßung: startseite(request) -> HTML (render_to_string)
     startseite: Callable | None = None
+    # Beitrag direkt unter der Begrüßung, noch vor dem Schnellzugriff – nur für das, was die
+    # Person heute als Erstes braucht (z. B. „Ihre Tour heute“): startseite_oben(request) -> HTML
+    startseite_oben: Callable | None = None
     # Knöpfe im Kasten „Schnellzugriff“ der Startseite: schnellzugriff(request) -> [Knopf]
     # (``apps.core.module.Knopf``); nur, was die Person darf
     schnellzugriff: Callable | None = None
@@ -295,6 +298,13 @@ def startseite(request) -> list[str]:
     module = [m for m in alle() if m.kennung in an and m.startseite]
     module.sort(key=lambda m: m.startseite_unten)  # stabil: sonst die Reihenfolge der Module
     teile = [m.startseite(request) for m in module]
+    return [t for t in teile if t]
+
+
+def startseite_oben(request) -> list[str]:
+    """HTML-Beiträge direkt unter der Begrüßung, vor dem Schnellzugriff (leere fallen weg)."""
+    an = eingeschaltet()
+    teile = [m.startseite_oben(request) for m in alle() if m.kennung in an and m.startseite_oben]
     return [t for t in teile if t]
 
 

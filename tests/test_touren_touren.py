@@ -228,6 +228,9 @@ def test_fahrer_sieht_seine_tour_und_navigiert(fahrer):
     fremd = tour_mit(1, name="Andere", datum=heute)
     start = fahrer.get(reverse("core:start")).content.decode()
     assert "Ihre Tour heute" in start and reverse("touren:fahren", args=[t.pk]) in start
+    # direkt unter der Begrüßung, vor dem Schnellzugriff und den übrigen Kästen
+    nach_gruss = start[start.index("Hallo ") :]
+    assert nach_gruss.split('<section class="karte"')[1].lstrip().startswith('id="touren-heute"')
     liste = fahrer.get(reverse("touren:heute")).content.decode()
     assert liste.index("Sonderfahrt") < liste.index("Andere") and "Ihre Tour" in liste
     seite = fahrer.get(reverse("touren:fahren", args=[t.pk])).content.decode()
@@ -1015,3 +1018,20 @@ def test_anfahrplan_einer_station(admin_client):
     assert ">Abholung</th>" not in admin_client.get(reverse("adressen:liste")).content.decode()
     seite = admin_client.get(reverse("adressen:adresse", args=[adresse.pk])).content.decode()
     assert 'id="abholung"' not in seite
+
+
+def test_tour_heute_steht_vor_dem_schnellzugriff(fahrer, monkeypatch):
+    from apps.core import module
+
+    t = tour_mit(1, name="Sonderfahrt", datum=timezone.localdate())
+    t.personen.add(fahrer.person)
+    monkeypatch.setattr(
+        module, "schnellzugriff", lambda request: [{"adresse": "/", "text": "X", "kennung": ""}]
+    )
+    start = fahrer.get(reverse("core:start")).content.decode()
+    assert start.index('id="touren-heute"') < start.index('id="schnellzugriff"')
+
+
+def test_ohne_tour_heute_keine_box_oben(fahrer):
+    start = fahrer.get(reverse("core:start")).content.decode()
+    assert 'id="touren-heute"' not in start

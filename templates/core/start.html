@@ -29,6 +29,7 @@
     <p><a class="knopf" href="{% url 'ausgabe:empfang' %}">Zum Einlass</a></p>
   {% endif %}
 </section>
+{% for teil in modul_startseite_oben %}{{ teil }}{% endfor %}
 {% if schnellzugriff %}<section class="karte" id="schnellzugriff">
   <h2>Schnellzugriff</h2>
   <p class="knopf-reihe">{% for k in schnellzugriff %}<a class="knopf" href="{{ k.adresse }}"{% if k.kennung %} id="{{ k.kennung }}"{% endif %}>{{ k.text }}</a> {% endfor %}</p>

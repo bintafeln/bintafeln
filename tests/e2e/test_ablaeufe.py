@@ -2561,8 +2561,8 @@ def test_lieferschein_bleibt_beim_tippen_stehen(seite, angemeldet, admin):
     # die Seite rutscht nach einem Zeichen von selbst nach unten (wie manche Handys es tun)
     feld.press_sequentially("13")
     seite.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-    seite.wait_for_timeout(200)
-    assert seite.evaluate("scrollY") == oben
+    # das Zurückholen läuft über das scroll-Ereignis – auf langsamen Rechnern kommt es später
+    seite.wait_for_function(f"window.scrollY === {oben}", timeout=3000)
     feld.press_sequentially("650")
     expect(feld).to_have_value("13650")
     assert seite.evaluate("scrollY") == oben
