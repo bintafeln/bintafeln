@@ -103,7 +103,7 @@
   <div class="tabelle-rahmen">
   <template id="bank-kategorien">{% for k in kategorien %}<option value="{{ k.pk }}">{{ k.voll }}</option>{% endfor %}<option value="umbuchung">Umbuchung zwischen eigenen Konten</option></template>
   <table class="tabelle" id="bank-umsaetze">
-    <thead><tr><th class="auswahl"><input type="checkbox" data-alle="id" form="kategorie-sammeln" aria-label="Alle auf dieser Seite anhaken" title="alle / keine"></th>{% sortkopf "Datum" "datum" filter.sort %}{% sortkopf "Konto" "konto" filter.sort %}{% sortkopf "Auftraggeber / Empfänger" "name" filter.sort %}{% sortkopf "Verwendungszweck" "zweck" filter.sort %}{% sortkopf "Betrag" "betrag" filter.sort "zahl" %}{% sortkopf "Kategorie" "kategorie" filter.sort %}{% sortkopf "Stand" "stand" filter.sort %}<th></th></tr></thead>
+    <thead><tr><th class="auswahl">{% if seite.object_list %}<input type="checkbox" data-alle="id" form="kategorie-sammeln" aria-label="Alle auf dieser Seite anhaken" title="alle / keine">{% endif %}</th>{% sortkopf "Datum" "datum" filter.sort %}{% sortkopf "Konto" "konto" filter.sort %}{% sortkopf "Auftraggeber / Empfänger" "name" filter.sort %}{% sortkopf "Verwendungszweck" "zweck" filter.sort %}{% sortkopf "Betrag" "betrag" filter.sort "zahl" %}{% sortkopf "Kategorie" "kategorie" filter.sort %}{% sortkopf "Stand" "stand" filter.sort %}<th></th></tr></thead>
     <tbody>
     {% for u in seite %}
       <tr>
