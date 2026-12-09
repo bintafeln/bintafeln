@@ -2537,6 +2537,48 @@ def test_routenvorschau_in_der_planung(seite, angemeldet, admin):
     expect(seite.get_by_text("Sobald Stationen gewählt sind")).to_be_visible()
 
 
+def test_lieferschein_bleibt_beim_tippen_stehen(seite, angemeldet, admin):
+    """Beim Tippen einer Menge springt die Seite nicht woandershin (static/js/stillhalten.js),
+    und die Tastatur (nur die Höhe ändert sich) baut das Unterschriftsfeld nicht neu auf."""
+    from apps.core.models import TafelEinstellungen
+    from apps.touren import ablauf
+    from apps.touren.models import Station, Tour
+
+    t = TafelEinstellungen.laden()
+    t.module = ["touren"]
+    t.save()
+    station = Station.objects.create(kennung="M-1", name="Beispielmarkt", strasse="Musterweg",
+                                     hausnummer="1", plz="12345", ort="Musterstadt")  # fmt: skip
+    tour = Tour.objects.create(name="Tour 1")
+    ablauf.halt_anhaengen(tour, station)
+    angemeldet(admin)
+    seite.set_viewport_size({"width": 390, "height": 700})
+    seite.goto(reverse("touren:fahren", args=[tour.pk]))
+    seite.get_by_role("link", name="📝 Lieferschein ausfüllen").click()
+    feld = seite.get_by_label("Obst/Gemüse: Menge")
+    feld.click()
+    oben = seite.evaluate("scrollY")
+    # die Seite rutscht nach einem Zeichen von selbst nach unten (wie manche Handys es tun)
+    feld.press_sequentially("13")
+    seite.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    seite.wait_for_timeout(200)
+    assert seite.evaluate("scrollY") == oben
+    feld.press_sequentially("650")
+    expect(feld).to_have_value("13650")
+    assert seite.evaluate("scrollY") == oben
+    # Tastatur geht auf: nur die Höhe ändert sich – das Feld wird nicht neu aufgebaut
+    flaeche = seite.locator("#unterschrift-flaeche")
+    seite.evaluate("document.getElementById('unterschrift-flaeche').width = 5")
+    seite.set_viewport_size({"width": 390, "height": 400})
+    seite.wait_for_timeout(200)
+    expect(flaeche).to_have_js_property("width", 5)
+    # selbst schieben geht weiter
+    seite.wait_for_timeout(1600)
+    seite.mouse.wheel(0, 300)
+    seite.wait_for_timeout(300)
+    assert seite.evaluate("scrollY") > oben
+
+
 def test_lieferschein_am_handy_unterschreiben(seite, angemeldet, admin):
     """Unterwegs: Lieferschein ausfüllen, mit dem Finger unterschreiben, abschicken
     (static/js/unterschrift_feld.js, ADR 0149)."""

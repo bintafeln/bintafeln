@@ -660,7 +660,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   möglich, `Lieferschein.art` Abholung/Abgabe (Abgabe: Spender und Empfänger vertauscht, eigene
   Zahlen in der Statistik, ADR 0165); das PDF ist der
   Lieferschein – einmal erzeugt, verschlüsselt in `Lieferschein.datei`, nie neu berechnet, die
-  Unterschrift (`static/js/unterschrift_feld.js`) wird nicht aufbewahrt; Mailtext über
+  Unterschrift (`static/js/unterschrift_feld.js`) wird nicht aufbewahrt; beim Tippen hält `static/js/stillhalten.js` Lieferschein und Tour still (nichts rollt von selbst); Mailtext über
   `lieferscheine.mail_inhalt()` (Platzhalter `{tafel}`, `{station}`, Text + HTML); Versand nur an die
   Station, Speichern geht vor Senden (`mail_fehler`), Versand je Tafel aus / zum Test nur an
   `test_email` / an (`TourenEinstellungen.versand`, Vorgabe aus); Aussehen wie der bekannte Vordruck, fest
