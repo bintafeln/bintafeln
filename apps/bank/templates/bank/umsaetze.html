@@ -103,10 +103,11 @@
   <div class="tabelle-rahmen">
   <template id="bank-kategorien">{% for k in kategorien %}<option value="{{ k.pk }}">{{ k.voll }}</option>{% endfor %}<option value="umbuchung">Umbuchung zwischen eigenen Konten</option></template>
   <table class="tabelle" id="bank-umsaetze">
-    <thead><tr>{% sortkopf "Datum" "datum" filter.sort %}{% sortkopf "Konto" "konto" filter.sort %}{% sortkopf "Auftraggeber / Empfänger" "name" filter.sort %}{% sortkopf "Verwendungszweck" "zweck" filter.sort %}{% sortkopf "Betrag" "betrag" filter.sort "zahl" %}{% sortkopf "Kategorie" "kategorie" filter.sort %}{% sortkopf "Stand" "stand" filter.sort %}<th></th></tr></thead>
+    <thead><tr><th class="auswahl"><input type="checkbox" data-alle="id" form="kategorie-sammeln" aria-label="Alle auf dieser Seite anhaken" title="alle / keine"></th>{% sortkopf "Datum" "datum" filter.sort %}{% sortkopf "Konto" "konto" filter.sort %}{% sortkopf "Auftraggeber / Empfänger" "name" filter.sort %}{% sortkopf "Verwendungszweck" "zweck" filter.sort %}{% sortkopf "Betrag" "betrag" filter.sort "zahl" %}{% sortkopf "Kategorie" "kategorie" filter.sort %}{% sortkopf "Stand" "stand" filter.sort %}<th></th></tr></thead>
     <tbody>
     {% for u in seite %}
       <tr>
+        <td class="auswahl"><input type="checkbox" name="id" value="{{ u.pk }}" form="kategorie-sammeln" aria-label="Umsatz vom {{ u.datum|date:'d.m.Y' }} anhaken"></td>
         <td data-titel="Datum" class="ohne-umbruch">{{ u.datum|date:"d.m.Y" }}</td>
         <td data-titel="Konto">{{ u.konto_name|default:"–" }}</td>
         <td data-titel="Auftraggeber / Empfänger">{{ u.name|default:"–" }}</td>
@@ -135,11 +136,17 @@
           {% if u.von_hand and darf_kasse %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:kasse_buchung_aendern' u.pk %}">ändern</a> {% elif not u.von_hand %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:umsatz_aendern' u.pk %}?zurueck={{ request.get_full_path|urlencode }}" title="Kategorie ändern, Zuordnung zur Spende ändern, „Keine Spende“ oder eine Gegenbuchung zurücknehmen, Umsatz löschen">ändern</a> {% endif %}</td>
       </tr>
     {% empty %}
-      <tr><td colspan="8">Keine Umsätze gefunden.</td></tr>
+      <tr><td colspan="9">Keine Umsätze gefunden.</td></tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
+  {% if seite.object_list %}<form id="kategorie-sammeln" class="liste-aktionen" method="post" action="{% url 'bank:kategorien_sammeln' %}" data-liste-loeschen data-eins="Umsatz" data-viele="Umsätze" data-tun="neu einordnen" data-wofuer="eine Kategorie bekommen sollen" data-hinweis="Umsätze mit Spende, Aufteilung auf Spenden-Abos oder Personalkosten bleiben, wie sie sind.">{% csrf_token %}
+    <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
+    <label for="kategorie-sammeln-wahl">Angehakte einordnen als</label>
+    <select name="kategorie" id="kategorie-sammeln-wahl" data-optionen="bank-kategorien" required><option value="">– Kategorie wählen –</option></select>
+    <button type="submit" class="knopf knopf-klein">Kategorie setzen</button>
+  </form>{% endif %}
   {% blaettern seite zusatz="Umsätze" %}
   {% if kategorie_summen %}
   <details class="kategorie-summen" id="bank-kategorie-summen"{% if filter.kategorie %} open{% endif %}>
@@ -167,4 +174,6 @@
   {% endif %}
 </section>
 <script src="{% static 'js/auswahl_nachladen.js' %}" defer></script>
+<script src="{% static 'js/auswahl.js' %}" defer></script>
+<script src="{% static 'js/liste_loeschen.js' %}" defer></script>
 {% endblock %}
