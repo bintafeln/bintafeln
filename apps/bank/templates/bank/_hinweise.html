@@ -1,4 +1,4 @@
-<div id="bank-hinweise" data-stehenbleiben>
+<div id="bank-hinweise" data-stehenbleiben{% if nachladen %} hx-get="{% url 'bank:hinweise' %}" hx-trigger="load" hx-swap="outerHTML"{% endif %}>
   {% if doppelte %}
   <p class="meldung warnung" id="bank-doppelte"><strong>{{ doppelte }} Spende{% if doppelte != 1 %}n stehen{% else %} steht{% endif %} doppelt in der Spendenliste</strong>
     – einmal aus dem Kontoumsatz angelegt, einmal aus einem anderen Programm eingelesen.
@@ -18,5 +18,6 @@
     <button type="button" class="knopf knopf-zweitrangig knopf-klein" id="bank-erneut-pruefen"
       hx-get="{% url 'bank:hinweise' %}" hx-target="#bank-hinweise" hx-swap="outerHTML"
       hx-indicator="#bank-hinweise">Erneut prüfen</button>
+    {% if zeit %}<span class="leise" id="bank-hinweise-stand">Stand: {{ zeit|date:"d.m.Y H:i" }} Uhr</span>{% endif %}
     <span class="bank-laedt-nur-waehrend leise" role="status">Prüfe …</span></p>
 </div>

@@ -31,6 +31,7 @@ from apps.bank import (
     sammel,
     umbuchungen,
 )
+from apps.bank import hinweise as hinweise_stand
 from apps.bank import spenden as bankspenden
 from apps.bank.dienst import BankFehler
 from apps.bank.forms import (
@@ -537,6 +538,7 @@ def umsaetze(request):
         "meine": _meine(request),
         "verfuegbar": dienst.verfuegbar(),
         "darf_spende": darf_spende, "darf_personen": darf_personen,
+        "hinweise": hinweise_stand.gemerkt() if darf_spende else None,
         "darf_adresse": rollen.hat_recht(request.user, "adressen.sehen"),
         "darf_kasse": (darf_kasse := rollen.hat_recht(request.user, "bank.kasse")),
         "abrechnungen_offen": len(einnahmen.vorschlaege()) if darf_kasse else 0,
@@ -1320,12 +1322,10 @@ def umsatz_loeschen(request, pk):
 @mit_umsaetzen
 @rollen.recht_erforderlich("spenden.erfassen")
 def hinweise(request):
-    """Die Hinweise auf eindeutige und doppelte Spenden – nachgeladen, weil das Prüfen bei vielen
-    Umsätzen dauert; die Liste steht schon vorher da."""
-    return render(request, "bank/_hinweise.html", {
-        "doppelte": len(doppelte.paare()), "eindeutige": len(bankspenden.eindeutige(200)),
-        "mit_wort": auswahl.offene().count(),
-    })  # fmt: skip
+    """Die Hinweise auf eindeutige und doppelte Spenden neu prüfen – nachgeladen, weil das Prüfen
+    bei vielen Umsätzen dauert; die Liste und das zuletzt gemerkte Ergebnis stehen schon vorher da
+    (``apps/bank/hinweise.py``)."""
+    return render(request, "bank/_hinweise.html", hinweise_stand.pruefen())
 
 
 @never_cache
@@ -1343,6 +1343,7 @@ def spenden_auswaehlen(request):
                 if ziel == auswahl.NEU or ziel.isdigit():
                     wahl[int(wert)] = ziel
         fertig, ausgelassen = auswahl.uebernehmen(wahl, _wer(request), darf_anlegen)
+        hinweise_stand.veraltet()
         text = f"{fertig} Spende{'n' if fertig != 1 else ''} übernommen."
         if ausgelassen:
             text += (f" {ausgelassen} ausgelassen (inzwischen erledigt, mehrere gleiche Spenden "
@@ -1380,6 +1381,7 @@ def doppelte_spenden(request):
         anzahl = doppelte.zusammenfuehren(
             [p for p in paare if f"{p.weg.pk}-{p.bleibt.pk}" in gewaehlt], request.user
         )
+        hinweise_stand.veraltet()
         messages.success(request, f"{anzahl} doppelte Spende{'n' if anzahl != 1 else ''} in den "
                                   "Papierkorb gelegt; die Kontoumsätze bleiben.")  # fmt: skip
         return redirect("bank:doppelte_spenden" if doppelte.paare() else "bank:umsaetze")
@@ -1400,6 +1402,7 @@ def eindeutige(request):
         anzahl = bankspenden.eindeutige_uebernehmen(
             [u for u, _ in paare if u.pk in gewaehlt], _wer(request)
         )
+        hinweise_stand.veraltet()
         messages.success(request, f"{anzahl} Spende{'n' if anzahl != 1 else ''} übernommen.")
         return redirect("bank:eindeutige" if bankspenden.eindeutige(1) else "bank:umsaetze")
     paare, sort = listen.sortieren_liste(paare, request.GET.get("sort", ""), {
