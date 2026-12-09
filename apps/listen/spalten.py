@@ -21,7 +21,9 @@ ALTERSGRUPPEN = [(2, "0–2"), (5, "3–5"), (13, "6–13"), (17, "14–17"), (2
 def altersgruppe(alter: int | None) -> str:
     if alter is None:
         return "unbekannt"
-    return next(titel for bis, titel in ALTERSGRUPPEN if alter <= bis)
+    # die letzte Gruppe ist nach oben offen – auch ein falsch eingetragenes Geburtsdatum
+    # (z. B. Jahr 0019 statt 2019) landet dort, statt die Liste abstürzen zu lassen
+    return next((titel for bis, titel in ALTERSGRUPPEN if alter <= bis), ALTERSGRUPPEN[-1][1])
 
 
 @dataclass(frozen=True)

@@ -161,6 +161,12 @@ def test_personenlisten(admin_client, daten):
     antwort = admin_client.get(reverse("listen:liste", args=["zahl_stellen"]))
     assert antwort.context["e"].gruppen[0]["zahlen"][0] == ("Personen", "4")
     assert "Summe" in antwort.content.decode()
+    # Anzahl je Altersgruppe: ein falsch übernommenes Geburtsdatum (Jahr 0019 statt 2019) ergibt
+    # über 200 Jahre – das zählt zu „ab 67“, statt die Seite abstürzen zu lassen
+    Person.objects.filter(vorname="Lou").update(geburtsdatum=dt.date(19, 5, 4))
+    antwort = admin_client.get(reverse("listen:liste", args=["zahl_alter"]))
+    gruppen = {g["titel"]: g["anzahl"] for g in antwort.context["e"].gruppen}
+    assert antwort.status_code == 200 and gruppen["ab 67"] >= 1
 
 
 def test_sortieren_spalten_und_rechte(admin_client, daten, benutzer_mit_rolle, anmelden):
