@@ -96,3 +96,28 @@ def test_mit_spende_kein_loeschen_angeboten(admin_client):
                               zweck="Spende", stand="spende", spende=s)  # fmt: skip
     seite = admin_client.get(reverse("bank:umsatz_aendern", args=[u.pk])).content.decode()
     assert reverse("bank:umsatz_loeschen", args=[u.pk]) not in seite
+
+
+def test_kategorien_stehen_nur_einmal_auf_der_seite(admin_client, miete):
+    """Die Auswahl je Zeile ist leer; die Kategorien stehen einmal als Vorlage auf der Seite und
+    kommen erst beim Antippen ins Feld (static/js/auswahl_nachladen.js) – sonst wird die Liste bei
+    großen Konten riesig."""
+    for nr in range(1, 4):
+        _umsatz(nr)
+    html = admin_client.get(LISTE, {"stand": "alle"}).content.decode()
+    assert html.count('data-optionen="bank-kategorien"') == 3
+    assert html.count(">Miete Muster</option>") == 2  # Filter oben und die Vorlage, nicht je Zeile
+    assert '<template id="bank-kategorien">' in html
+
+
+def test_alle_zeigt_hoechstens_tausend(admin_client):
+    from apps.bank import views
+
+    assert views.ALLE_HOECHSTENS == 1000
+    Umsatz.objects.bulk_create([
+        Umsatz(schluessel=f"v{nr}", datum=TAG, betrag=D("1.00"), name="Muster",
+               konto_name="Girokonto", stand="uebergangen")
+        for nr in range(1001)
+    ])  # fmt: skip
+    antwort = admin_client.get(LISTE, {"stand": "alle", "zeilen": "alle"})
+    assert len(antwort.context["seite"]) == 1000 and antwort.context["seite"].has_next()

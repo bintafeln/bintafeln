@@ -68,7 +68,8 @@ mit_kasse = rollen.recht_erforderlich("bank.kasse")
 OHNE = "ohne"  # Filter „Bank“: die Konten ohne Bank
 JE_SEITE = 100
 ZEILEN_WAHL = ("25", "50", "100", "500", "alle")
-ALLE_HOECHSTENS = 5000  # „alle“ auf einer Seite; darüber wird doch geblättert
+ALLE_HOECHSTENS = 1000  # „alle“ auf einer Seite; darüber wird doch geblättert (mehr Zeilen
+# machen die Seite bei großen Konten sehr langsam)
 # Den Grund „eindeutig / nicht eindeutig“ gibt es nur bei bis zu so vielen Zeilen je Seite – je
 # Zeile sind es mehrere Abfragen
 GRUND_HOECHSTENS = 100

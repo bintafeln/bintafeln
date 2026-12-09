@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load liste %}
+{% load liste static %}
 {% block titel %}Kontoumsätze{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
@@ -99,6 +99,7 @@
     <a class="knopf knopf-zweitrangig knopf-klein" href="?{{ export }}">Als CSV herunterladen</a></div>
   {% blaettern seite zusatz="Umsätze" %}{# auch oben, damit man nicht erst nach unten muss #}
   <div class="tabelle-rahmen">
+  <template id="bank-kategorien">{% for k in kategorien %}<option value="{{ k.pk }}">{{ k.voll }}</option>{% endfor %}<option value="umbuchung">Umbuchung zwischen eigenen Konten</option></template>
   <table class="tabelle" id="bank-umsaetze">
     <thead><tr>{% sortkopf "Datum" "datum" filter.sort %}{% sortkopf "Konto" "konto" filter.sort %}{% sortkopf "Auftraggeber / Empfänger" "name" filter.sort %}{% sortkopf "Verwendungszweck" "zweck" filter.sort %}{% sortkopf "Betrag" "betrag" filter.sort "zahl" %}{% sortkopf "Kategorie" "kategorie" filter.sort %}{% sortkopf "Stand" "stand" filter.sort %}<th></th></tr></thead>
     <tbody>
@@ -112,10 +113,9 @@
         <td data-titel="Kategorie">{% if u.umbuchung and not u.kategorie_id %}<span class="kategorie-fest" title="Geld zwischen eigenen Konten – zählt weder als Einnahme noch als Ausgabe und ist nie eine Spende. Ändern über „ändern“.">Umbuchung</span>{% elif u.stand == "spende" and not u.kategorie_id %}<span class="leise">Spende</span>{% elif u.kategorie_teile %}{# aufgeteilt (ADR 0247): jeder Teil mit seinem Betrag #}<span class="leise" title="Ändern über „ändern“">aufgeteilt</span>{% for t in u.kategorie_teile %}<br><span class="kategorie-fest">{{ t.kategorie.voll|default:"ohne Kategorie" }}</span> <span class="leise ohne-umbruch">{{ t.betrag|floatformat:2 }} €</span>{% endfor %}{% elif u.kategorie_id %}{# einmal gesetzt steht sie fest da; ändern über „ändern“ #}<span class="kategorie-fest">{{ u.kategorie.voll }}</span>{% if u.kategorie_gelernt %} <span class="leise" title="Vorschlag: so wurde der letzte Umsatz von diesem Konto eingeordnet">gelernt</span>{% endif %}{% else %}
           <form method="post" action="{% url 'bank:kategorie_setzen' u.pk %}" class="kategorie-wahl">{% csrf_token %}
             <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
-            <select name="kategorie" aria-label="Kategorie" onchange="this.form.submit()">
+            {# Kategorien erst beim Antippen (auswahl_nachladen.js) – sonst wird die Seite bei großen Konten riesig #}
+            <select name="kategorie" aria-label="Kategorie" data-optionen="bank-kategorien" onchange="this.form.submit()">
               <option value="">–</option>
-              {% for k in kategorien %}<option value="{{ k.pk }}">{{ k.voll }}</option>{% endfor %}
-              {% if u.stand != "spende" %}<option value="umbuchung">Umbuchung zwischen eigenen Konten</option>{% endif %}
             </select>
             <noscript><button type="submit" class="knopf knopf-klein">Setzen</button></noscript>
           </form>{% endif %}
@@ -164,4 +164,5 @@
   {% endif %}</li>{% endfor %}</ul>
   {% endif %}
 </section>
+<script src="{% static 'js/auswahl_nachladen.js' %}" defer></script>
 {% endblock %}
