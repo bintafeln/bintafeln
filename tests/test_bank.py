@@ -4,6 +4,7 @@ Dienst „bank“ ist hier nachgestellt (``Dienst``); gegen das nachgebaute AqBa
 
 import datetime as dt
 from decimal import Decimal
+from unittest import mock
 
 import pytest
 from django.core import mail
@@ -1826,6 +1827,91 @@ def test_hinweise_erneut_pruefen(kasse, recht_geben):
     recht_geben(rollen.BUERO, "spenden.erfassen")
     html = kasse.get(reverse("bank:hinweise")).content.decode()
     assert 'id="bank-erneut-pruefen"' in html and "Keine eindeutigen oder doppelten" in html
+
+
+def test_hinweise_werden_gemerkt(kasse, stammspender, recht_geben):
+    """Das letzte Ergebnis steht sofort über der Liste, mit Stand; neu geprüft wird erst, wenn
+    neue Umsätze dazukommen, viele auf einmal übernommen wurden oder auf „Erneut prüfen“."""
+    from apps.bank import hinweise
+
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    a = _eingang("g1", "50.00")
+    liste = reverse("bank:umsaetze")
+    # noch nie geprüft: wird nachgeladen
+    html = kasse.get(liste).content.decode()
+    assert "Prüfe eindeutige und doppelte Spenden" in html
+    assert "1 offener Eingang ist eindeutig" in kasse.get(reverse("bank:hinweise")).content.decode()
+    # danach sofort da, ohne neu zu prüfen
+    html = kasse.get(liste).content.decode()
+    assert "1 offener Eingang ist eindeutig" in html and "Stand:" in html
+    assert 'hx-trigger="load"' not in html
+    # eine einzelne Spende von Hand ändert nichts daran – das alte Ergebnis bleibt stehen
+    a.stand = Umsatz.Stand.UEBERGANGEN
+    a.save()
+    html = kasse.get(liste).content.decode()
+    assert "1 offener Eingang ist eindeutig" in html and 'hx-trigger="load"' not in html
+    # ein neuer Umsatz: das alte bleibt sichtbar, daneben wird neu geprüft
+    _eingang("g2", "30.00")
+    html = kasse.get(liste).content.decode()
+    assert "1 offener Eingang ist eindeutig" in html and 'hx-trigger="load"' in html
+    hinweise.pruefen()
+    assert 'hx-trigger="load"' not in kasse.get(liste).content.decode()
+    # viele auf einmal übernommen: beim nächsten Öffnen neu prüfen
+    kasse.post(reverse("bank:eindeutige"), {"umsatz": []})
+    assert 'hx-trigger="load"' in kasse.get(liste).content.decode()
+    # zu alt: neu prüfen
+    hinweise.pruefen()
+    alt = timezone.now() - hinweise.GUELTIG - dt.timedelta(minutes=1)
+    with mock.patch.object(hinweise.timezone, "now", return_value=alt):
+        hinweise.pruefen()
+    assert 'hx-trigger="load"' in kasse.get(liste).content.decode()
+    hinweise.veraltet()  # schadet ohne Ergebnis nicht
+    from django.core.cache import cache
+
+    cache.clear()
+    hinweise.veraltet()
+    assert hinweise.gemerkt() is None
+
+
+def test_vorrat_prueft_wie_einzeln(stammspender):
+    """Beim Prüfen vieler Eingänge (``Vorrat``) kommt dasselbe heraus wie bei der Einzelprüfung."""
+    from apps.adressen.models import Bankverbindung
+
+    max_ = Adresse.objects.create(art="person", vorname="Max", nachname="Probe")
+    Spende.objects.create(art="geld", adresse=max_, datum=dt.date(2025, 3, 1), betrag=Decimal("5"))
+    Adresse.objects.create(art="person", vorname="Clara", nachname="Muster")
+    Adresse.objects.create(art="person", vorname="Clara", nachname="Muster", ort="Anderswo")
+    Adresse.objects.create(art="organisation", organisation="Förderkreis Musterstadt")
+    anna = Adresse.objects.create(art="person", vorname="Anna", nachname="Abel")
+    Bankverbindung.objects.create(adresse=anna, iban="DE02120300000000202051")
+    Bankverbindung.objects.create(
+        adresse=Adresse.objects.create(art="person", vorname="Paul", nachname="Abel"),
+        iban="DE02120300000000202051",
+    )
+    eingaenge = [
+        _eingang("v1"),  # IBAN im Adressbuch, schon gespendet
+        _eingang("v2", iban="", zweck="Danke"),  # Name passt, kein Wort
+        _eingang("v3", iban="DE02120300000000202051"),  # IBAN bei zwei Adressen
+        _eingang("v4", iban="DE75512108001245126199", zweck="Miete"),
+    ]
+    for nr, (name, zweck) in enumerate([
+        ("PROBE, MAX", "Gutschrift"), ("Clara Muster", "Spende"), ("Max Probe", "Spende"),
+        ("Irena und Max Probe", "Spende"), ("Hans Unbekannt", "Spende"),
+        ("Förderkreis Musterstadt e.V.", "Spende"), ("Muster Clara", "Danke"),
+    ]):  # fmt: skip
+        u = _eingang(f"n{nr}", iban="DE44500105175407324931", zweck=zweck)
+        u.name = name
+        u.iban = "" if nr % 2 else u.iban
+        u.save()
+        eingaenge.append(u)
+    # früher als „keine Spende“ übergangen
+    weg = _eingang("v5", iban="DE89370400440532013000", zweck="Rückzahlung")
+    weg.stand = Umsatz.Stand.UEBERGANGEN
+    weg.save()
+    eingaenge.append(_eingang("v6", zweck="Rückzahlung"))
+    vorrat = bankspenden.Vorrat()
+    for u in eingaenge:
+        assert bankspenden.pruefen_eindeutig(u, vorrat) == bankspenden.pruefen_eindeutig(u), u.name
 
 
 def test_umbuchung_von_eigenem_konto_ist_nie_eine_spende(kasse, stammspender, recht_geben):

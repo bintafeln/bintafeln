@@ -5,6 +5,7 @@ eine zweite anzulegen, lässt sich der Umsatz der vorhandenen zuordnen."""
 
 import datetime as dt
 import re
+from collections import defaultdict
 from dataclasses import dataclass
 
 from django.db import transaction
@@ -112,6 +113,18 @@ def _mit_namen(adressen):
     )
 
 
+def _namen_woerter(text: str) -> list[str]:
+    """Die Wörter, nach denen ``nach_namen()`` sucht: ab drei Buchstaben, ohne Füllwörter."""
+    return [schreibweise(w) for w in re.split(r"[\s,;.&+]+", text or "")
+            if len(w) >= 3 and w.lower() not in FUELLWOERTER][:6]  # fmt: skip
+
+
+def _paar_woerter(text: str) -> list[str]:
+    """Die Wörter, nach denen ``nach_paar()`` sucht."""
+    return [schreibweise(w) for w in re.split(r"[\s,;.&+]+", text or "")
+            if len(w) >= 3 and w.lower() != "und"][:8]  # fmt: skip
+
+
 def nach_namen(text: str, grenze: int = 10, anfang: bool = False) -> list[Adresse]:
     """Adressen, in deren Namen alle Wörter von ``text`` vorkommen (ab drei Buchstaben; ß und ss,
     ä, ae und a usw. gelten als gleich).
@@ -119,8 +132,7 @@ def nach_namen(text: str, grenze: int = 10, anfang: bool = False) -> list[Adress
     ``anfang`` (Vorschläge beim Tippen): Sobald ein Wort drei Buchstaben hat, zählen auch kürzere –
     als Anfang eines Namens („Klaus M“ findet Klaus Müller, auch wenn es viele Klaus gibt)."""
     alle = [w for w in re.split(r"[\s,;.&+]+", text or "") if w]
-    woerter = [schreibweise(w) for w in alle
-               if len(w) >= 3 and w.lower() not in FUELLWOERTER][:6]  # fmt: skip
+    woerter = _namen_woerter(text)
     if not woerter:
         return []
     adressen = _mit_namen(Adresse.objects.all())
@@ -143,8 +155,7 @@ def nach_paar(text: str, grenze: int = 10) -> list[Adresse]:
     """Für Gemeinschaftskonten: Der Umsatz nennt zwei Personen („Irena und Horst Mustermann“,
     „Horst Mustermann Irena Schmidt“), im Adressbuch steht nur eine davon – oder umgekehrt. Es
     genügt, wenn ein Wort der Nachname ist und ein anderes im Vornamen vorkommt."""
-    woerter = [schreibweise(w) for w in re.split(r"[\s,;.&+]+", text or "")
-               if len(w) >= 3 and w.lower() != "und"][:8]  # fmt: skip
+    woerter = _paar_woerter(text)
     if len(woerter) < 2:
         return []
     treffer = Q()
@@ -554,7 +565,79 @@ def _namen_liste(pks) -> str:
     return ", ".join(namen) + (" …" if len(pks) > 3 else "")
 
 
-def pruefen_eindeutig(umsatz: Umsatz) -> Pruefung:
+class Vorrat:
+    """Für das Prüfen vieler Eingänge nacheinander (``eindeutige()``): was für alle gleich ist,
+    nur einmal aus der Datenbank holen – die eigenen Konten und die Namen im Adressbuch. Das
+    Ergebnis ist dasselbe wie ohne Vorrat, nur schneller."""
+
+    def __init__(self):
+        from apps.spenden.models import Spende
+
+        self.eigen = eigene()
+        self._namen = None
+        # IBAN → Adressen: aus dem Adressbuch (vergleichbar geschrieben) und aus früheren
+        # Zuordnungen (IBAN so, wie die Bank sie liefert; je Umsatz, damit der geprüfte selbst
+        # nicht zählt)
+        self.iban_adressbuch = defaultdict(set)
+        for iban, pk in (
+            Adresse.objects.exclude(bank__iban="")
+            .filter(bank__isnull=False)
+            .values_list("bank__iban", "pk")
+        ):
+            self.iban_adressbuch[iban].add(pk)
+        self.iban_frueher = defaultdict(list)
+        for iban, upk, apk in Umsatz.objects.filter(spende__isnull=False).values_list(
+            "iban", "pk", "spende__adresse"
+        ):
+            self.iban_frueher[iban].append((upk, apk))
+        self.spender = set(Spende.objects.values_list("adresse_id", flat=True).distinct())
+        self.uebergangen = set(
+            Umsatz.objects.filter(stand=Umsatz.Stand.UEBERGANGEN).values_list("iban", flat=True)
+        )
+
+    def iban_adressen(self, umsatz: Umsatz, iban: str) -> set:
+        """Wie die beiden Abfragen in ``pruefen_eindeutig()``."""
+        return set(self.iban_adressbuch.get(iban, ())) | {
+            apk for upk, apk in self.iban_frueher.get(umsatz.iban, ()) if upk != umsatz.pk
+        }
+
+    def namen(self) -> list:
+        """Je Adresse die Namen in der Vergleichs-Schreibweise wie ``_mit_namen()``."""
+        if self._namen is None:
+            self._namen = [
+                (a, schreibweise(a.organisation), schreibweise(f"{a.vorname} {a.vorname2}"),
+                 schreibweise(a.nachname), schreibweise(a.nachname2))
+                for a in Adresse.objects.order_by("pk")
+            ]  # fmt: skip
+        return self._namen
+
+    def nach_namen(self, text: str, grenze: int) -> list[Adresse]:
+        """Wie ``nach_namen()`` (ohne ``anfang``)."""
+        woerter = _namen_woerter(text)
+        if not woerter:
+            return []
+        treffer = [a for a, *felder in self.namen()
+                   if all(any(w in f for f in felder) for w in woerter)]  # fmt: skip
+        return treffer[:grenze]
+
+    def nach_paar(self, text: str, grenze: int) -> list[Adresse]:
+        """Wie ``nach_paar()``."""
+        woerter = _paar_woerter(text)
+        if len(woerter) < 2:
+            return []
+        treffer = []
+        for a, _org, vor, nach, nach2 in self.namen():
+            if a.art != Adresse.Art.PERSON:
+                continue
+            if any((nach == n or nach2 == n) and any(w in vor for w in woerter if w != n)
+                   for n in woerter):  # fmt: skip
+                treffer.append(a)
+                if len(treffer) >= grenze:
+                    break
+        return treffer
+
+
+def pruefen_eindeutig(umsatz: Umsatz, vorrat: Vorrat | None = None) -> Pruefung:
     """Ob an diesem Eingang nichts zu entscheiden ist – mit Spender oder mit Grund.
 
     Wer es ist, muss feststehen: Im Verwendungszweck steht eine Anschrift, an der genau eine
@@ -577,18 +660,21 @@ def pruefen_eindeutig(umsatz: Umsatz) -> Pruefung:
         return Pruefung(grund="kein offener Eingang")
     if sammel.anzahl(umsatz) is not None:
         return Pruefung(grund="Sammellastschrift – bitte aufteilen")
-    if umbuchung(umsatz):
+    if umbuchung(umsatz, vorrat.eigen if vorrat else None):
         return Pruefung(grund="Umbuchung von einem eigenen Konto der Tafel – keine Spende")
     wort = "spende" in (umsatz.zweck or "").lower()
     iban = iban_normal(umsatz.iban)
     im_zweck = anschrift_im_zweck(umsatz.zweck)
     adresse, ueber_namen = nach_anschrift(umsatz, im_zweck), False
     if adresse is None and iban:
-        adressen = set(Adresse.objects.filter(bank__iban=iban).values_list("pk", flat=True))
-        adressen |= set(
-            Umsatz.objects.filter(iban=umsatz.iban, spende__isnull=False)
-            .exclude(pk=umsatz.pk).values_list("spende__adresse", flat=True)
-        )  # fmt: skip
+        if vorrat:
+            adressen = vorrat.iban_adressen(umsatz, iban)
+        else:
+            adressen = set(Adresse.objects.filter(bank__iban=iban).values_list("pk", flat=True))
+            adressen |= set(
+                Umsatz.objects.filter(iban=umsatz.iban, spende__isnull=False)
+                .exclude(pk=umsatz.pk).values_list("spende__adresse", flat=True)
+            )  # fmt: skip
         if len(adressen) > 1:
             grund = ("Von diesem Konto haben mehrere Adressen gespendet oder es steht bei "
                      f"mehreren im Adressbuch: {_namen_liste(adressen)}")  # fmt: skip
@@ -618,7 +704,10 @@ def pruefen_eindeutig(umsatz: Umsatz) -> Pruefung:
         if adressen:
             adresse, unter_namen = Adresse.objects.get(pk=adressen.pop()), True
     if adresse is None:
-        namen = nach_namen(umsatz.name, 2) or nach_paar(umsatz.name, 2)
+        if vorrat:
+            namen = vorrat.nach_namen(umsatz.name, 2) or vorrat.nach_paar(umsatz.name, 2)
+        else:
+            namen = nach_namen(umsatz.name, 2) or nach_paar(umsatz.name, 2)
         if not namen:
             return Pruefung(grund="Kein passender Spender im Adressbuch – bitte auswählen "
                                   "oder neu anlegen")  # fmt: skip
@@ -627,7 +716,7 @@ def pruefen_eindeutig(umsatz: Umsatz) -> Pruefung:
         adresse, ueber_namen = namen[0], True
     # „Spende“ im Verwendungszweck macht es zur Spende; dann genügt ein Name, der auf genau eine
     # Adresse passt. Ohne das Wort muss die Adresse schon gespendet haben.
-    if not (wort or adresse.spenden.exists()):
+    if not (wort or (adresse.pk in vorrat.spender if vorrat else adresse.spenden.exists())):
         if ueber_namen:
             grund = (f"Nur der Name passt ({adresse.name}), kein „Spende“ im Verwendungszweck und "
                      "noch nie gespendet – bitte bestätigen")  # fmt: skip
@@ -636,7 +725,11 @@ def pruefen_eindeutig(umsatz: Umsatz) -> Pruefung:
     if (
         not wort
         and iban
-        and Umsatz.objects.filter(iban=umsatz.iban, stand=Umsatz.Stand.UEBERGANGEN).exists()
+        and (
+            umsatz.iban in vorrat.uebergangen
+            if vorrat
+            else Umsatz.objects.filter(iban=umsatz.iban, stand=Umsatz.Stand.UEBERGANGEN).exists()
+        )
     ):
         return Pruefung(grund="Von diesem Konto wurde schon einmal „keine Spende“ gewählt")
     if (
@@ -685,10 +778,10 @@ def eindeutige(grenze: int = 500) -> list[tuple[Umsatz, Adresse]]:
         | Q(iban="", konto__zugang__art="paypal")
     )
     offen = Umsatz.objects.filter(bekannt, stand=Umsatz.Stand.OFFEN, betrag__gt=0)
-    paare = []
+    paare, vorrat = [], Vorrat()
     # alle Kandidaten ansehen (nicht nur die ältesten), bis ``grenze`` gefunden sind
     for umsatz in offen.order_by("datum", "pk"):
-        pruefung = pruefen_eindeutig(umsatz)
+        pruefung = pruefen_eindeutig(umsatz, vorrat)
         if pruefung.adresse is not None:
             umsatz.vorhanden = pruefung.vorhanden
             paare.append((umsatz, pruefung.adresse))

@@ -876,7 +876,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   bei bestätigter Spende). Liste: `views._gefiltert()` (Vorgabe: alle Umsätze, feste Reihenfolge nach
   Datum – erledigte bleiben stehen; Suche auch nach Betrag, Zeitraum, Richtung),
   derselbe Filter für den CSV-Export. Teure Prüfungen nicht für die ganze Liste in der Ansicht: die
-  Hinweise kommen über `views.hinweise` nach (htmx, Knopf „Erneut prüfen“), der Grund je Zeile nur bis `GRUND_HOECHSTENS`.
+  Hinweise kommen über `views.hinweise` nach (htmx, Knopf „Erneut prüfen“; das Ergebnis merkt `apps/bank/hinweise.py` und zeigt es sofort, neu geprüft nur bei neuen Umsätzen, nach `hinweise.veraltet()` oder nach einer Stunde; viele Eingänge prüft `spenden.eindeutige()` mit einem `Vorrat`, Ergebnis wie einzeln), der Grund je Zeile nur bis `GRUND_HOECHSTENS`.
   Filter gemerkt über `listen.filter_merken(…, views.FILTER)` – hier ausnahmsweise mit Zeitraum (frei gewählt, kein Jahr).
   Seiten, die von einer Zeile wegführen („Als Spende“), bekommen `?zurueck=<Adresse der Liste>` mit und
   leiten danach genau dorthin (`views._zurueck_zur_liste()`); die Höhe stellt `listen_position.js` her.

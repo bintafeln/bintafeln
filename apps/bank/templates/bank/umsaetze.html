@@ -34,11 +34,13 @@
   </details>
   {% endif %}
   {% endif %}
-  {% if darf_spende %}
+  {% if darf_spende %}{% if hinweise %}
+  {% include "bank/_hinweise.html" with doppelte=hinweise.doppelte eindeutige=hinweise.eindeutige mit_wort=hinweise.mit_wort zeit=hinweise.zeit nachladen=hinweise.veraltet %}
+  {% else %}
   <div id="bank-hinweise" data-stehenbleiben hx-get="{% url 'bank:hinweise' %}" hx-trigger="load" hx-swap="outerHTML">
     <p class="hinweis bank-laedt" role="status">Prüfe eindeutige und doppelte Spenden …</p>
   </div>
-  {% endif %}
+  {% endif %}{% endif %}
   <form class="filter-kompakt filter-eng" method="get">
     {% if kopf.banken|length > 1 %}
     <div class="filter-feld"><label for="bank">Bank</label>
