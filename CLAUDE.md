@@ -880,6 +880,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Filter gemerkt über `listen.filter_merken(…, views.FILTER)` – hier ausnahmsweise mit Zeitraum (frei gewählt, kein Jahr).
   Seiten, die von einer Zeile wegführen („Als Spende“), bekommen `?zurueck=<Adresse der Liste>` mit und
   leiten danach genau dorthin (`views._zurueck_zur_liste()`); die Höhe stellt `listen_position.js` her.
+  Lange Listen mit einer Auswahl je Zeile (Kategorie in den Kontoumsätzen): Einträge einmal als
+  `<template id>` auf der Seite, das Feld bekommt `data-optionen="<id>"`, gefüllt beim Antippen über
+  `static/js/auswahl_nachladen.js`; „alle“ zeigt dort höchstens `views.ALLE_HOECHSTENS` (1.000) Zeilen.
   Lädt auf irgendeiner Seite ein Bereich oberhalb des Sichtbaren nach (htmx), gleicht
   `static/js/stehenbleiben.js` die Höhe aus – wer weiter unten ist, dem rutscht die Liste nicht weg
   (gilt überall von selbst; `data-stehenbleiben` erzwingt es auch für halb sichtbare Bereiche).
