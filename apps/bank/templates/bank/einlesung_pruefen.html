@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titel %}Einlesen prüfen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% if e.konto_id %}{% url 'bank:kasse_import' e.konto_id %}{% else %}{% url 'bank:umsaetze' %}{% endif %}">← Umsätze aus Datei einlesen</a></p>
+  <h1>Einlesen prüfen</h1>
+  <p class="leise">„{{ e.datei|default:"Datei" }}“ vom {{ e.am|date:"d.m.Y, H:i" }} in {{ e.konto_name }}, eingelesen von {{ e.von|default:"–" }}.</p>
+
+  <h2 id="doppelte">Doppelt im Konto: {{ doppelte|length }}</h2>
+  {% if doppelte %}
+  <p class="hinweis">Diese eingelesenen Umsätze stehen schon anders im Konto (rechts der vorhandene, z. B. von der Bank oder von PayPal abgerufen). Angehakte kommen als ein Eintrag in den Papierkorb, samt ihrer Gebühr; der vorhandene bleibt. Nichts geschieht, bevor Sie auf den Knopf klicken.</p>
+  <form method="post" id="doppelte-form">{% csrf_token %}<input type="hidden" name="aktion" value="doppelte">
+  <div class="tabelle-rahmen">
+  <table class="tabelle kompakt" id="doppelte-tabelle">
+    <thead><tr><th class="auswahl"><input type="checkbox" data-alle="umsatz" checked aria-label="Alle auswählen" title="alle / keine"></th><th>Datum</th><th>Name</th><th>Verwendungszweck</th><th class="zahl">Betrag</th><th>Schon vorhanden</th></tr></thead>
+    <tbody>{% for u, da, ok in doppelte %}
+      <tr><td class="auswahl">{% if ok %}<input type="checkbox" name="umsatz" value="{{ u.pk }}" checked aria-label="auswählen">{% endif %}</td>
+        <td data-titel="Datum" class="ohne-umbruch">{{ u.datum|date:"d.m.Y" }}</td><td data-titel="Name">{{ u.name }}</td><td data-titel="Verwendungszweck">{{ u.zweck|truncatechars:80 }}</td>
+        <td data-titel="Betrag" class="zahl">{{ u.betrag|floatformat:2 }} €</td>
+        <td data-titel="Schon vorhanden">{{ da.datum|date:"d.m.Y" }} · {{ da.betrag|floatformat:2 }} € · {{ da.zweck|truncatechars:50 }}{% if not ok %}<br><span class="leise">bleibt: an ihm hängt eine Spende oder Zuordnung</span>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% if doppelte_moeglich %}<button type="submit" class="knopf" onclick="return confirm('Die angehakten Umsätze in den Papierkorb legen?')">Angehakte in den Papierkorb</button>{% endif %}
+  </form>
+  {% else %}<p>Kein Umsatz dieses Einlesens steht doppelt im Konto.</p>{% endif %}
+
+  <h2 id="gebuehren">Gebühr im Verwendungszweck: {{ gebuehren|length }}</h2>
+  {% if gebuehren %}
+  <p class="hinweis">Bei diesen Zahlungen steht in der Datei nur der Betrag nach Abzug der Gebühr; die Gebühr steht im Verwendungszweck. Angehakte bekommen den vollen Betrag (eine noch nicht bestätigte Spende daran ebenso – über ihn geht die Zuwendungsbestätigung), die Gebühr wird eine eigene Buchung an der Zahlung. Der Kontostand bleibt gleich.</p>
+  <form method="post" id="gebuehren-form">{% csrf_token %}<input type="hidden" name="aktion" value="gebuehren">
+  <div class="tabelle-rahmen">
+  <table class="tabelle kompakt" id="gebuehren-tabelle">
+    <thead><tr><th class="auswahl"><input type="checkbox" data-alle="umsatz" checked aria-label="Alle auswählen" title="alle / keine"></th><th>Datum</th><th>Name</th><th class="zahl">Jetzt</th><th class="zahl">Gebühr</th><th class="zahl">Voller Betrag</th><th>Spende</th></tr></thead>
+    <tbody>{% for f in gebuehren %}
+      <tr><td class="auswahl">{% if not f.hindernis %}<input type="checkbox" name="umsatz" value="{{ f.umsatz.pk }}" checked aria-label="auswählen">{% endif %}</td>
+        <td data-titel="Datum" class="ohne-umbruch">{{ f.umsatz.datum|date:"d.m.Y" }}</td><td data-titel="Name">{{ f.umsatz.name }}</td>
+        <td data-titel="Jetzt" class="zahl">{{ f.umsatz.betrag|floatformat:2 }} €</td><td data-titel="Gebühr" class="zahl">{{ f.gebuehr|floatformat:2 }} €</td>
+        <td data-titel="Voller Betrag" class="zahl">{{ f.voll|floatformat:2 }} €</td>
+        <td data-titel="Spende">{% if f.hindernis %}<span class="marke-warnung">{{ f.hindernis }}</span>{% elif f.umsatz.spende_id %}wird mit berichtigt{% else %}–{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% if gebuehren_moeglich %}<button type="submit" class="knopf" onclick="return confirm('Bei den angehakten Zahlungen die Gebühr abtrennen und den vollen Betrag eintragen?')">Angehakte berichtigen</button>{% endif %}
+  </form>
+  {% else %}<p>Keine Zahlung dieses Einlesens hat noch eine Gebühr im Verwendungszweck offen.</p>{% endif %}
+</section>
+{% endblock %}

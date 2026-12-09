@@ -318,18 +318,21 @@ def _paypal_nummer(zweck: str) -> str:
     return treffer.group(1) if treffer else ""
 
 
-def _gebuehren_je_zahlung(zeilen: list[dict]) -> dict[str, Decimal]:
-    """Gebühr je Nummer einer PayPal-Zahlung aus den Zeilen „Gebühr zu PayPal …“ (ADR 0209)."""
-    je: dict[str, Decimal] = {}
+def _gebuehren_je_zahlung(zeilen: list[dict]) -> dict[str, tuple]:
+    """Gebühr je Nummer einer PayPal-Zahlung aus den Zeilen „Gebühr zu PayPal …“ (ADR 0209), als
+    ``(datum, betrag, name, iban, zweck)`` wie beim Einlesen."""
+    je: dict[str, tuple] = {}
     for z in zeilen:
         zweck = z.get("zweck", "")
-        if zweck.startswith("Gebühr zu PayPal ") and (b := betrag_lesen(z.get("betrag", ""))):
-            je[_paypal_nummer(zweck)] = je.get(_paypal_nummer(zweck), Decimal("0")) + b
+        datum, betrag = datum_lesen(z.get("datum", "")), betrag_lesen(z.get("betrag", ""))
+        if zweck.startswith("Gebühr zu PayPal ") and betrag and datum:
+            je[_paypal_nummer(zweck)] = (datum, betrag, z.get("name", ""), z.get("iban", ""), zweck)
     return je
 
 
 def _aus_datei_bestaetigen(konto: Bankkonto, kern: tuple, nummer: int, email: str,
-                           gebuehr: Decimal = Decimal("0")) -> bool:  # fmt: skip
+                           gebuehr: Decimal = Decimal("0"),
+                           gebuehr_kern: tuple | None = None) -> bool:  # fmt: skip
     """Liefert die Bank einen Umsatz, der schon aus einer Datei eingelesen ist, wird der
     eingelesene zum abgerufenen: Angaben der Bank, Kategorie und Entscheidungen bleiben."""
     from apps.bank import datei
@@ -345,6 +348,13 @@ def _aus_datei_bestaetigen(konto: Bankkonto, kern: tuple, nummer: int, email: st
         schluessel=neu, datum=datum, betrag=betrag, name=name[:200], iban=iban[:34], zweck=zweck,
         email=alt.email or email, einlesung=None,
     )  # fmt: skip
+    if gebuehr_kern is not None:
+        # die eingelesene Gebühr wird zu der, die die Bank gleich mitliefert (statt doppelt)
+        g_datum, g_betrag, g_name, g_iban, g_zweck = gebuehr_kern
+        Umsatz.objects.filter(gebuehr_zu=alt, einlesung__isnull=False).update(
+            schluessel=schluessel(konto, *gebuehr_kern, 1), datum=g_datum, betrag=g_betrag,
+            name=g_name[:200], iban=g_iban[:34], zweck=g_zweck, einlesung=None,
+        )  # fmt: skip
     return True
 
 
@@ -371,8 +381,10 @@ def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> t
             kerne.append(kern)
             gelesen.add(schluessel(konto, *kern, gleiche[kern]))
             email = _email(z.get("email"))
-            gebuehr = gebuehren_je.get(_paypal_nummer(zweck), Decimal("0"))
-            if aus_datei and _aus_datei_bestaetigen(konto, kern, gleiche[kern], email, gebuehr):
+            g_kern = gebuehren_je.get(_paypal_nummer(zweck)) if betrag > 0 else None
+            gebuehr = g_kern[1] if g_kern else Decimal("0")
+            if aus_datei and _aus_datei_bestaetigen(konto, kern, gleiche[kern], email, gebuehr,
+                                                    g_kern):  # fmt: skip
                 doppelt += 1  # früher aus einer Datei eingelesen, jetzt von der Bank (ADR 0264)
                 continue
             eintrag, angelegt = Umsatz.objects.get_or_create(

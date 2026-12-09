@@ -206,7 +206,10 @@
     Zwei gleiche Zahlungen in derselben Woche bleiben zwei.
     Bei PayPal hält die Datei oft nur fest, was nach Abzug der Gebühr ankam, und hängt „Gebühr: 1,85 EUR“ an
     den Verwendungszweck; PayPal selbst liefert den vollen Betrag, die Gebühr extra und die Nummer der Zahlung im
-    Verwendungszweck. Das alles zählt beim Vergleich nicht als Unterschied.</li>
+    Verwendungszweck. Das alles zählt beim Vergleich nicht als Unterschied. Beim Einlesen schlägt bintafeln eine
+    solche Gebühr auf den Betrag auf: Die Zahlung – und eine Spende daraus – trägt den vollen Betrag (z. B. 4,57 € +
+    0,43 € = 5,00 €), die Gebühr wird eine eigene Buchung an der Zahlung, wie bei den von PayPal abgerufenen. Der
+    Kontostand bleibt gleich.</li>
   <li><strong>Je Jahr:</strong> Reicht die Datei über mehrere Jahre, zeigt die Vorschau je Jahr, wie viele Zeilen
     neu, schon vorhanden und fast gleich sind. So sehen Sie auf einen Blick, ob die Jahre, die die Bank schon
     geliefert hat, als „schon vorhanden“ erkannt werden. Gelesen werden bis zu 50.000 Zeilen; hat die Datei
@@ -219,10 +222,13 @@
     wieder wie vorher. Hängt an einem Umsatz schon eine Spende oder Zuordnung, nennt bintafeln ihn; nehmen Sie
     diese zuerst zurück. Vor einem großen Einlesen können Sie zusätzlich unter Einstellungen → Systemsteuerung →
     Export und Zurücklesen eine Sicherung anlegen.</li>
-  <li><strong>Doppelte entfernen:</strong> Stehen nach einem Einlesen Umsätze doppelt im Konto (einmal
-    eingelesen, einmal von der Bank oder von PayPal abgerufen), legt „Doppelte entfernen“ unter „Zuletzt
-    eingelesen“ nur die eingelesenen davon in den Papierkorb – nach derselben Regel wie oben. Die übrigen
-    eingelesenen Umsätze bleiben stehen. An einem Umsatz mit Spende oder Zuordnung ändert sich nichts.</li>
+  <li><strong>Prüfen:</strong> Unter „Zuletzt eingelesen“ öffnet „Prüfen“ eine Seite zu diesem Einlesen. Sie nennt
+    zuerst, wie viele Umsätze schon anders im Konto stehen (einmal eingelesen, einmal von der Bank oder von PayPal
+    abgerufen), und listet sie mit dem vorhandenen daneben. Nur die angehakten kommen in den Papierkorb, samt ihrer
+    Gebühr; Umsätze mit Spende oder Zuordnung bleiben. Darunter stehen Zahlungen, bei denen die Gebühr noch im
+    Verwendungszweck steht und im Betrag fehlt (eingelesen vor dieser Berichtigung). Angehakt bekommen sie den vollen
+    Betrag – eine noch nicht bestätigte Spende daran ebenso –, die Gebühr wird eine eigene Buchung. Schon bestätigte
+    Spenden bleiben unverändert und stehen mit der Nummer der Bestätigung da.</li>
 </ul>
 {% hilfe_bild "umsaetze-aus-datei" "① das Konto wählen ② die Zahlen: neu, schon vorhanden, fast gleich ③ fast gleiche anhaken, wenn sie trotzdem angelegt werden sollen" %}
 
