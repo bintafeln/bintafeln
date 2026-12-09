@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from django.db import transaction
+from django.db import models, transaction
 from django.db.models.functions import Lower
 from django.utils import timezone
 
@@ -54,13 +54,24 @@ SORTIERUNG = {
 }
 
 
-def zeilen(seite: int = 1, sort: str = "") -> tuple[list[Zeile], int, str]:
+def angehakte(pks) -> models.QuerySet:
+    """In den Kontoumsätzen angehakte Umsätze, die noch als Spende übernommen werden können:
+    offene Eingänge, keine Umbuchung von eigenen Konten – auch ohne „Spende“ im Zweck."""
+    ibans, _ = bs.eigene()
+    return (Umsatz.objects.filter(pk__in=pks, stand=Umsatz.Stand.OFFEN, betrag__gt=0,
+                                  umbuchung=False)
+            .exclude(iban__in=ibans).order_by("datum", "pk"))  # fmt: skip
+
+
+def zeilen(seite: int = 1, sort: str = "", nur=None) -> tuple[list[Zeile], int, str]:
     """Die Zeilen einer Seite (ohne Sammellastschriften), die Zahl aller offenen Eingänge und die
-    verwendete Sortierung."""
+    verwendete Sortierung. Mit ``nur`` (Umsatz-pks) nur diese, angehakt in den Kontoumsätzen
+    (``angehakte()``) statt aller mit „Spende“ im Zweck."""
     from apps.core import listen
 
     nach_spender = sort.lstrip("-") == "spender"
-    alle, sort_db = listen.sortieren(offene(), "" if nach_spender else sort, SORTIERUNG, "datum")
+    menge = offene() if nur is None else angehakte(nur)
+    alle, sort_db = listen.sortieren(menge, "" if nach_spender else sort, SORTIERUNG, "datum")
     anzahl = alle.count()
     start = (max(seite, 1) - 1) * JE_SEITE
     ergebnis = []

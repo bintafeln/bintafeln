@@ -861,7 +861,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   schreiben „MUELLER“ oder „MULLER“; in Filtern `_mit_namen()`).
   Viele Spenden auf einmal (ADR 0197): `apps/bank/auswahl.py` (`zeilen()` – offene Eingänge mit
   „Spende“, Vorwahl und Haken je Zeile; `uebernehmen()` – neu anlegen nur mit `adressen.bearbeiten`,
-  vorhandene gleiche Spende zuordnen). „Nachname, Vorname“ der Bank liest `spenden.namensteile()`.
+  vorhandene gleiche Spende zuordnen; angehakte Umsätze der Liste über `views.angehakte_als_spenden` →
+  `?angehakt=1`, `auswahl.angehakte()` – auch ohne „Spende“). „Nachname, Vorname“ der Bank liest `spenden.namensteile()`.
   Kategorien anderer Zahlungen (ADR 0195): `Kategorie` (pflegbar, Vorgaben per Datenmigration),
   setzen und lernen nur über `apps/bank/kategorien.py` (`setzen()`, `gleiche_setzen()`, `lernen()`
   nach jedem Abruf – erledigt, nur Eingänge mit „Spende“ bleiben offen; von Hand gesetzt gilt sie
