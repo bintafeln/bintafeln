@@ -84,7 +84,7 @@
     <form method="post" action="{% url 'antraege:nachweis_hinzufuegen' a.pk %}" enctype="multipart/form-data">
       {% csrf_token %}
       <div class="feld">
-        <label for="dateien">Dateien (Foto oder PDF, je höchstens 10 MB; zusammen höchstens 5 Nachweise)</label>
+        <label for="dateien">Dateien (Foto oder PDF, je höchstens 10 MB; zusammen höchstens {{ max_nachweise }} Nachweise)</label>
         <input type="file" name="dateien" id="dateien" multiple
                accept="image/jpeg,image/png,application/pdf" required>
       </div>

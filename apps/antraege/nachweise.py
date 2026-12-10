@@ -10,7 +10,7 @@ import datetime as dt
 
 from django.utils import timezone
 
-from apps.antraege.forms import ANHANG_TYPEN, MAX_ANHAENGE, MAX_MB
+from apps.antraege.forms import ANHANG_TYPEN, MAX_ANHAENGE, MAX_ANHAENGE_VIELE, MAX_MB
 from apps.antraege.models import ANHANG_ORDNER, AntragAnhang, AntragEntwurfNachweis
 from apps.core import privatdateien
 
@@ -77,15 +77,25 @@ def anhaengen(request, antrag) -> None:
     entwuerfe.delete()  # nur die Entwurf-Zeilen, nicht die Dateien
 
 
-def anhang_hinzufuegen(antrag, dateien) -> list[str]:
+def hoechstzahl(benutzer) -> int:
+    """Wie viele Nachweise jemand in der Verwaltung an einen Antrag hängen darf: sonst wie im
+    öffentlichen Formular, mit dem Recht „antraege.nachweise_viele“ (Admin) mehr."""
+    from apps.konten import rollen
+
+    if rollen.hat_recht(benutzer, "antraege.nachweise_viele"):
+        return MAX_ANHAENGE_VIELE
+    return MAX_ANHAENGE
+
+
+def anhang_hinzufuegen(antrag, dateien, hoechstens: int = MAX_ANHAENGE) -> list[str]:
     """Fügt einem bestehenden Antrag nachträglich Nachweise hinzu (Admin/Büro) und legt sie
     verschlüsselt ab. Liefert Fehlermeldungen (Typ, Größe, Höchstzahl); schon vorhandene Nachweise
-    zählen zur Höchstzahl mit."""
+    zählen zur Höchstzahl mit (``hoechstens`` aus ``hoechstzahl()``)."""
     fehler = []
     vorhanden = antrag.anhaenge.count()
     for datei in dateien:
-        if vorhanden >= MAX_ANHAENGE:
-            fehler.append(f"Höchstens {MAX_ANHAENGE} Nachweise je Antrag.")
+        if vorhanden >= hoechstens:
+            fehler.append(f"Höchstens {hoechstens} Nachweise je Antrag.")
             break
         try:
             name = privatdateien.speichern(ANHANG_ORDNER, datei, typen=ANHANG_TYPEN, max_mb=MAX_MB)

@@ -639,9 +639,32 @@ def test_nachweis_nachtraeglich_hinzufuegen(admin_client, antrag):
     txt = SimpleUploadedFile("x.txt", b"x", content_type="text/plain")
     admin_client.post(url, {"dateien": [txt]})
     assert antrag.anhaenge.count() == 2
-    # Höchstens fünf je Antrag
+    # Der Admin darf mehr als fünf (Recht „antraege.nachweise_viele“)
     admin_client.post(url, {"dateien": [pdf("c.pdf"), pdf("d.pdf"), pdf("e.pdf"), pdf("f.pdf")]})
+    assert antrag.anhaenge.count() == 6
+    seite = admin_client.get(reverse("antraege:antrag", args=[antrag.pk])).content.decode()
+    assert "zusammen höchstens 30 Nachweise" in seite
+
+
+def test_nachweise_hoechstens_fuenf_ohne_recht(client, antrag, benutzer_mit_rolle, anmelden):
+    """Ohne das Recht „antraege.nachweise_viele“ (z. B. Büro) bleibt es bei fünf je Antrag."""
+    anmelden(client, benutzer_mit_rolle("buero1", "Büro"))
+    url = reverse("antraege:nachweis_hinzufuegen", args=[antrag.pk])
+    antwort = client.post(url, {"dateien": [pdf(f"{n}.pdf") for n in "abcdef"]}, follow=True)
     assert antrag.anhaenge.count() == 5
+    assert "Höchstens 5 Nachweise je Antrag." in antwort.content.decode()
+    seite = client.get(reverse("antraege:antrag", args=[antrag.pk])).content.decode()
+    assert "zusammen höchstens 5 Nachweise" in seite
+
+
+def test_nachweise_viele_auch_als_recht(client, antrag, benutzer_mit_rolle, anmelden,
+                                        recht_geben):  # fmt: skip
+    """Das Recht lässt sich auch einer anderen Rolle geben; die Obergrenze ist dann 30."""
+    recht_geben("Büro", "antraege.nachweise_viele")
+    anmelden(client, benutzer_mit_rolle("buero2", "Büro"))
+    url = reverse("antraege:nachweis_hinzufuegen", args=[antrag.pk])
+    client.post(url, {"dateien": [pdf(f"{n}.pdf") for n in "abcdefg"]})
+    assert antrag.anhaenge.count() == 7
 
 
 def test_nachweis_entfernen_in_papierkorb(admin_client, antrag):
