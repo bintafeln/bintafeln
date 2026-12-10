@@ -336,6 +336,14 @@ class Umsatz(models.Model):
     # Geld zwischen eigenen Konten (z. B. Einzahlung der Barkasse aufs Bankkonto): weder Spende
     # noch Einnahme oder Ausgabe
     umbuchung = models.BooleanField("Umbuchung zwischen eigenen Konten", default=False)
+    # Die andere Hälfte der Umbuchung im anderen eigenen Konto (beide verweisen aufeinander,
+    # nur über apps/bank/umbuchungen.py). „Extern“: die Gegenbuchung liegt in keinem Konto, das
+    # bintafeln führt – von Hand bestätigt, damit die Umbuchung nicht als „ohne Gegenbuchung“ gilt.
+    gegenbuchung = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        editable=False,
+    )  # fmt: skip
+    gegenbuchung_extern = models.BooleanField(default=False, editable=False)
     # Von bintafeln erkannt: Gegenbuchung zu einer eigenen Zahlung beim Zahlungsdienst (PayPal holt
     # das Geld vom Bankkonto und bucht es als Eingang, ADR 0215). Gilt als Umbuchung, nie Spende.
     # Ebenso die Abbuchung dafür auf dem Bankkonto. Leer = nicht beurteilt, Nein = von Hand

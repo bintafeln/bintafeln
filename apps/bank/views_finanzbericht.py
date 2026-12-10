@@ -1,12 +1,14 @@
 """Finanzbericht für die Jahreshauptversammlung (ADR 0263): vorbereiten, als Präsentation im
 Browser zeigen und als PDF."""
 
+import datetime as dt
+
 from django.contrib import messages
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 
-from apps.bank import finanzbericht
+from apps.bank import finanzbericht, umbuchungen
 from apps.bank.forms import FinanzberichtForm
 from apps.bank.models import FinanzberichtEinstellungen
 from apps.core.pdf import pdf_antwort
@@ -33,8 +35,20 @@ def vorbereiten(request):
         return redirect(reverse("bank:finanzbericht") + f"?jahr={jahr}")
     return render(request, "bank/finanzbericht_vorbereiten.html", {
         "form": form, "jahr": jahr, "jahre": finanzbericht.jahre(),
-        "bericht": finanzbericht.bericht(jahr),
+        "bericht": finanzbericht.bericht(jahr), **_umbuchungen_pruefen(jahr),
     })  # fmt: skip
+
+
+def _umbuchungen_pruefen(jahr: int) -> dict:
+    """Was den Bericht verfälschen kann: Umbuchungen ohne Gegenbuchung (die andere Hälfte zählt als
+    Einnahme oder Ausgabe) und Paare, die nach einer Umbuchung aussehen, aber nicht gekennzeichnet
+    sind (beide Hälften zählen). Nur ein Hinweis – gekennzeichnet wird nichts von selbst."""
+    von, bis = dt.date(jahr, 1, 1), dt.date(jahr, 12, 31)
+    return {
+        "umbuchungen_ohne": umbuchungen.ohne_gegenbuchung().filter(datum__range=(von, bis)).count(),
+        "umbuchungen_moeglich": umbuchungen.moegliche(von, bis),
+        "umbuchung_von": von, "umbuchung_bis": bis,
+    }  # fmt: skip
 
 
 @never_cache

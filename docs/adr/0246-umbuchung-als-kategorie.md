@@ -27,3 +27,21 @@ Entscheidung von Hand).
 Eine Umbuchung ist für die Tafel eine Art Kategorie; wer sie so wählt, erwartet sie im anderen
 Konto ebenso. Als Merkmal am Umsatz statt als Kategorie bleibt alles, was Umbuchungen schon
 ausnimmt (Summen, Spenden, DATEV), ohne Umbau gültig.
+
+## Nachtrag: Gegenbuchung verknüpft
+
+Problem: Jede Hälfte trug nur für sich die Marke „Umbuchung“. Ist nur eine Hälfte gekennzeichnet,
+zählt die andere im Finanzbericht als Einnahme oder Ausgabe; ist keine gekennzeichnet (Bargeld zur
+Bank ohne IBAN), zählen beide – Einnahmen und Ausgaben sind dann zu hoch.
+
+Entscheidung:
+
+- `Umsatz.gegenbuchung` verknüpft beide Hälften (gegenseitig, `SET_NULL`), `gegenbuchung_extern`
+  hält fest, dass die andere Hälfte in keinem Konto von bintafeln liegt. Bestehende Umbuchungen
+  verknüpft die Migration `bank/0032` einmal nach denselben Regeln; nach jedem Abruf `paaren()`.
+- Regeln weiter nur in `apps/bank/umbuchungen.py`: `setzen()`/`anbinden()` verknüpfen (auch beim
+  Buchen in der Barkasse), `aufheben()` löst beide, `kandidaten()`/`verknuepfen()` für die Wahl von
+  Hand (anderes Konto, Gegenbetrag, bis 31 Tage, auch mit Kategorie, keine Spende), `extern()`.
+- Filter „Umbuchungen ohne Gegenbuchung“ (`ohne_gegenbuchung_q()`), in der Liste „↔ Konto, Datum“.
+- Der Finanzbericht warnt beim Vorbereiten vor Umbuchungen ohne Gegenbuchung und vor möglichen,
+  nicht gekennzeichneten Umbuchungen (`moegliche()`); gekennzeichnet wird nie von selbst.

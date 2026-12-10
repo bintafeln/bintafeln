@@ -328,6 +328,14 @@
   oder mit dem Namen der Tafel bekommen die Kategorie beim Abruf von selbst. Umbuchungen zählen weder als Einnahme
   noch als Ausgabe; der Filter „Kategorie“ zeigt sie gesammelt. Über „ändern“ eine andere Kategorie (oder „– keine –“)
   wählen nimmt es zurück, auch an der Gegenbuchung.</p>
+<p><strong>Gegenbuchung einer Umbuchung:</strong> Die beiden Hälften einer Umbuchung sind miteinander verknüpft. In der
+  Liste steht unter „Umbuchung“, wohin das Geld ging oder woher es kam, z. B. „↔ Sparkonto, 12.03.2026“ – ein Klick
+  öffnet die andere Hälfte. Findet bintafeln keine, steht dort <strong>„ohne Gegenbuchung“</strong>; der Filter
+  „Kategorie: Umbuchungen ohne Gegenbuchung“ sammelt diese Fälle. Über „ändern“ wählen Sie im Abschnitt „Gegenbuchung
+  der Umbuchung“ die passende Buchung aus (Buchungen in anderen Konten über denselben Betrag mit umgekehrtem
+  Vorzeichen, bis zu einem Monat auseinander – auch mit anderer Kategorie; sie gilt danach ebenfalls als Umbuchung) –
+  oder Sie bestätigen „Gegenbuchung liegt außerhalb von bintafeln“, etwa bei einem Konto, das bintafeln nicht führt.
+  Umbuchungen, die es schon vor dem Update gab, hat bintafeln einmal nach denselben Regeln verknüpft.</p>
 <p>Die Hinweise oben auf der Seite (eindeutige und doppelte Spenden) merkt sich bintafeln: Sie stehen sofort da, mit
   „Stand“ und der Uhrzeit der letzten Prüfung. Neu geprüft wird nur, wenn neue Umsätze dazugekommen sind (Abruf, Datei,
   Barkasse), nachdem Sie viele auf einmal übernommen oder zusammengeführt haben, oder wenn der Stand älter als eine Stunde
@@ -685,6 +693,11 @@
   <li><strong>Nur Summen:</strong> Gezählt wird je Kategorie; Unterkategorien zählen bei ihrer übergeordneten Kategorie
     mit und stehen auf deren eigener Folie. Einzelne Buchungen, Namen oder Beträge einzelner Mitarbeitender erscheinen
     nie – auch nicht bei Gehältern. Umbuchungen zwischen eigenen Konten zählen nicht.</li>
+  <li><strong>Umbuchungen prüfen:</strong> Stehen im gewählten Jahr Umbuchungen ohne Gegenbuchung, oder Paare, die
+    nach einer Umbuchung aussehen, aber nicht so gekennzeichnet sind (gleicher Betrag mit umgekehrtem Vorzeichen in
+    zwei eigenen Konten, höchstens fünf Tage auseinander), zeigt die Seite oben einen Hinweis mit Links. Sonst zählt
+    dasselbe Geld womöglich einmal als Einnahme und einmal als Ausgabe. Gekennzeichnet wird nichts von selbst: Ist es
+    eine Umbuchung, wählen Sie bei einer Hälfte die Kategorie „Umbuchung“ – die andere kommt mit.</li>
   <li><strong>Spenden und Nicht Zugeordnetes:</strong> Als Spende übernommene Eingänge ohne Kategorie stehen als
     „Spenden“; andere Umsätze ohne Kategorie als „Nicht zugeordnete Einnahmen“ bzw. „… Ausgaben“. Ordnen Sie sie vor
     der Versammlung zu, damit der Bericht aussagekräftig ist. Mehr als acht Posten fasst der Bericht zu

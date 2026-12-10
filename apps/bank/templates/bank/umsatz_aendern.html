@@ -42,6 +42,7 @@
   {% elif u.stand == "spende" %}
   {% if darf_loesen %}{% include "bank/_zuordnung.html" %}{% else %}<p>Dieser Eingang ist als Spende übernommen.</p>{% endif %}
   {% endif %}
+  {% if gegen_zeigen %}{% include "bank/_gegenbuchung.html" %}{% endif %}
   {% if u.ausgleich and not u.eingang %}
   <h2 id="gegenbuchung">Gegenbuchung</h2>
   <p>bintafeln hat diese Abbuchung als <strong>Gegenbuchung</strong> erkannt: PayPal hat damit eine Zahlung der Tafel vom Bankkonto geholt. Die Ausgabe selbst steht beim PayPal-Konto; hier zählt sie deshalb in keiner Summe. Stimmt das nicht, nehmen Sie es zurück – die Abbuchung zählt dann wieder als Ausgabe.</p>

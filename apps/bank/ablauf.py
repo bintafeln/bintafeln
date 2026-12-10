@@ -418,6 +418,7 @@ def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> t
     from apps.bank import umbuchungen
 
     umbuchungen.erkennen()  # Geld von einem eigenen Konto: Umbuchung, samt Gegenbuchung
+    umbuchungen.paaren()  # schon gekennzeichnete Hälften (z. B. PayPal) miteinander verknüpfen
     return neu, doppelt
 
 
@@ -575,6 +576,10 @@ def bearbeiten(umsatz: Umsatz, stand: str, wer: str) -> None:
         # von bintafeln als Gegenbuchung einer eigenen Zahlung erkannt – von Hand zurückgenommen;
         # „Nein“ bleibt stehen, damit der nächste Abruf es nicht wieder erkennt
         umsatz.ausgleich = umsatz.umbuchung = False
+        if umsatz.gegenbuchung_id:
+            from apps.bank import umbuchungen
+
+            umbuchungen._loesen(umsatz)  # die andere Hälfte steht dann allein
     umsatz.save(
         update_fields=["stand", "bearbeitet_von", "bearbeitet_am", "ausgleich", "umbuchung"]
     )

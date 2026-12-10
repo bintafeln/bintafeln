@@ -15,6 +15,27 @@
     <a class="knopf" href="{% url 'bank:finanzbericht_zeigen' %}?jahr={{ jahr }}" target="_blank" rel="noopener">Präsentation zeigen</a>
     <a class="knopf knopf-zweitrangig" href="{% url 'bank:finanzbericht_pdf' %}?jahr={{ jahr }}" target="_blank" rel="noopener">Als PDF</a>
   </p>
+  {% if umbuchungen_ohne or umbuchungen_moeglich %}
+  <div class="meldung warnung" id="finanzbericht-umbuchungen">
+    <p><strong>Umbuchungen prüfen:</strong> Eine Umbuchung zwischen eigenen Konten ist weder Einnahme noch
+      Ausgabe. Was hier steht, kann den Bericht für {{ jahr }} verfälschen.</p>
+    <ul>
+      {% if umbuchungen_ohne %}<li>{{ umbuchungen_ohne }} Umbuchung{{ umbuchungen_ohne|pluralize:",en" }} ohne Gegenbuchung –
+        die andere Hälfte zählt womöglich als Einnahme oder Ausgabe.
+        <a href="{% url 'bank:umsaetze' %}?kategorie=umbuchung_ohne&amp;von={{ umbuchung_von|date:'Y-m-d' }}&amp;bis={{ umbuchung_bis|date:'Y-m-d' }}">Ansehen</a></li>{% endif %}
+      {% if umbuchungen_moeglich %}<li>{{ umbuchungen_moeglich|length }} mögliche Umbuchung{{ umbuchungen_moeglich|length|pluralize:",en" }}, die nicht gekennzeichnet
+        {{ umbuchungen_moeglich|length|pluralize:"ist,sind" }} (gleicher Betrag in zwei eigenen Konten, höchstens 5 Tage auseinander) – beide Hälften zählen mit:
+        <ul id="finanzbericht-moegliche">
+          {% for aus, ein in umbuchungen_moeglich|slice:":20" %}
+          <li>{{ aus.betrag|floatformat:"2g" }} €: <a href="{% url 'bank:umsatz_aendern' aus.pk %}">{{ aus.konto_name|default:aus.konto }}, {{ aus.datum|date:"d.m.Y" }}</a>
+            ↔ <a href="{% url 'bank:umsatz_aendern' ein.pk %}">{{ ein.konto_name|default:ein.konto }}, {{ ein.datum|date:"d.m.Y" }}</a></li>
+          {% endfor %}
+          {% if umbuchungen_moeglich|length > 20 %}<li>… und {{ umbuchungen_moeglich|length|add:"-20" }} weitere</li>{% endif %}
+        </ul>
+        Ist es eine Umbuchung, wählen Sie bei einer Hälfte die Kategorie „Umbuchung“ – die andere wird dann mitgekennzeichnet.</li>{% endif %}
+    </ul>
+  </div>
+  {% endif %}
   {% if bericht.laufend %}<p class="hinweis">{{ jahr }} ist noch nicht abgeschlossen: gezählt bis {{ bericht.bis|date:"d.m.Y" }}.</p>{% endif %}
 
   <h2>So sieht es aus</h2>
