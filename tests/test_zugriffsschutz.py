@@ -57,6 +57,8 @@ OEFFENTLICH = {
     "aufruf:anzeige_abfrage",
     "aufruf:anzeige_layout",
     "aufruf:anzeige_datei",
+    "aufruf:uebernahme_anzeige",
+    "aufruf:uebernahme_stand",
     "aufruf:homepage",  # nur die aufgerufenen Nummern, eigener Schlüssel (ADR 0181)
     # Aushang-Monitor ohne Anmeldung, nur mit dem Schlüssel im Link (ADR 0080)
     "aushang:anzeige",

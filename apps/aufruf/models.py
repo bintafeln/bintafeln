@@ -7,8 +7,10 @@ heute dran sind) und liegt als JSON in ``AufrufTag.stand``; Regeln in ``apps/auf
 import secrets
 
 from auditlog.registry import auditlog
+from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils import timezone
 
 from apps.kunden.models import Ausgabestelle, AusgabestelleZeit, Zusatzfeld
 
@@ -333,3 +335,34 @@ class HandyCode(models.Model):
 auditlog.register(AufrufEinstellungen)
 auditlog.register(HandyEinstellungen)
 auditlog.register(AufrufInfo)
+
+
+class MonitorUebernahme(models.Model):
+    """Der Kundenmonitor einer Ausgabestelle zeigt vorübergehend eine andere Seite (ADR 0269), z. B.
+    den Finanzbericht bei der Jahreshauptversammlung. Der Monitor behält seine Adresse; solange
+    ``bis`` nicht vorbei ist, zeigt er ``inhalt`` und folgt Folie und Schritt der Person, die
+    steuert. Vorübergehend, nicht in der Datensicherung; eine je Ausgabestelle."""
+
+    ausgabestelle = models.OneToOneField(Ausgabestelle, on_delete=models.CASCADE,
+                                         related_name="monitor_uebernahme")  # fmt: skip
+    inhalt = models.CharField("Inhalt", max_length=80)  # Kennung eines Monitorinhalts
+    titel = models.CharField("Titel", max_length=120)
+    daten = models.JSONField(default=dict, blank=True)  # z. B. {"jahr": "2026"}
+    von = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                            on_delete=models.SET_NULL, related_name="+")  # fmt: skip
+    beginn = models.DateTimeField("Beginn")
+    bis = models.DateTimeField("Bis")
+    folie = models.PositiveSmallIntegerField(default=0)
+    schritt = models.PositiveSmallIntegerField(default=0)
+    geaendert_am = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Monitor vorübergehend übernommen"
+        verbose_name_plural = "Monitore vorübergehend übernommen"
+
+    def __str__(self):
+        return f"{self.titel} auf dem Monitor {self.ausgabestelle}"
+
+    @property
+    def aktiv(self) -> bool:
+        return self.bis > timezone.now()

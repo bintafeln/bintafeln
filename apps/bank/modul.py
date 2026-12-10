@@ -155,6 +155,21 @@ def _hat_zugang(benutzer) -> bool:
     return rollen.hat_recht(benutzer, "bank.zugang")
 
 
+def monitorinhalte():
+    """Der Finanzbericht kann vorübergehend auf einem Kundenmonitor laufen (ADR 0269)."""
+    from django.urls import reverse
+
+    from apps.bank import views_finanzbericht
+    from apps.core.module import Monitorinhalt
+
+    return [Monitorinhalt(
+        kennung="bank.finanzbericht", titel="Finanzbericht", recht="bank.finanzbericht",
+        seite=views_finanzbericht.auf_monitor, parameter=("jahr",),
+        zurueck=lambda daten: reverse("bank:finanzbericht_zeigen") + (
+            f"?jahr={daten['jahr']}" if daten.get("jahr") else ""),
+    )]  # fmt: skip
+
+
 def versammlung(request, tag):
     """Abschnitt auf der Seite „Jahreshauptversammlung“: der Finanzbericht des Vorjahres als
     Präsentation (ADR 0263) – nur mit dem Recht dazu."""
@@ -235,6 +250,7 @@ MODUL = Modul(
     mein_konto=mein_konto,
     schnellzugriff=schnellzugriff,
     versammlung=versammlung,
+    monitorinhalte=monitorinhalte,
     sicherung_bereich="adressen",
     benachrichtigungen=(
         Art("bank_freigabe", "Kontoumsätze: neue Freigabe in der Banking-App nötig",

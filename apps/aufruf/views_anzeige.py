@@ -8,14 +8,14 @@ import json
 
 from django.db.models import Q
 from django.http import FileResponse, Http404, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_http_methods
 
-from apps.aufruf import ablauf
+from apps.aufruf import ablauf, uebernahme
 from apps.aufruf.models import LAYOUT_GRENZEN, LAYOUT_STANDARD, AufrufEinstellungen, AufrufInfo
 from apps.aufruf.views import plaetze
 
@@ -73,7 +73,10 @@ def anzeige(request, schluessel):
 
 @never_cache
 def monitor(request, schluessel):
-    return monitor_antwort(request, _einstellungen(schluessel))
+    e = _einstellungen(schluessel)
+    if uebernahme.von_stelle(e.ausgabestelle):  # zeigt gerade eine andere Seite (ADR 0269)
+        return redirect("aufruf:uebernahme_anzeige", schluessel)
+    return monitor_antwort(request, e)
 
 
 def monitor_antwort(request, e, urls=None, vorschau=False):
@@ -111,7 +114,11 @@ def kiosk(request, schluessel):
 
 @never_cache
 def stand(request, schluessel):
-    return stand_antwort(request, _einstellungen(schluessel))
+    e = _einstellungen(schluessel)
+    # Der große Monitor wechselt zur übernommenen Seite, sobald er das hier liest (ADR 0269)
+    if request.GET.get("monitor") == "1" and uebernahme.von_stelle(e.ausgabestelle):
+        return JsonResponse({"uebernahme": True})
+    return stand_antwort(request, e)
 
 
 def stand_antwort(request, e):

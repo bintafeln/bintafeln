@@ -60,6 +60,23 @@ class Bildschirm:
 
 
 @dataclass(frozen=True)
+class Monitorinhalt:
+    """Eine Seite eines Moduls, die vorübergehend auf einem Monitor eines anderen Moduls laufen
+    kann (ADR 0269), z. B. der Finanzbericht auf dem Kundenmonitor. Der Monitor ist nicht
+    angemeldet: ``seite`` zeigt nur, was ohnehin öffentlich sein darf (Summen, keine Namen)."""
+
+    kennung: str  # eindeutig über alle Module, z. B. "bank.finanzbericht"
+    titel: str  # z. B. „Finanzbericht“
+    recht: str  # wer die Seite auf einen Monitor legen und dort steuern darf
+    # seite(request, daten, folgen) -> HttpResponse: die Seite für den Monitor; ``folgen`` ist die
+    # Adresse, von der sie Folie und Schritt holt (oder "" für eine Seite ohne Schritte)
+    seite: Callable
+    # zurueck(daten) -> Adresse der Seite zum Steuern (dorthin geht es nach dem Starten)
+    zurueck: Callable
+    parameter: tuple[str, ...] = ()  # erlaubte Angaben aus der Adresse, z. B. ("jahr",)
+
+
+@dataclass(frozen=True)
 class Modul:
     kennung: str
     titel: str
@@ -164,6 +181,12 @@ class Modul:
     meine_einsaetze: Callable | None = None
     # Monitore für kleine Vorschauen auf anderen Seiten (ADR 0230): bildschirme() -> [Bildschirm]
     bildschirme: Callable | None = None
+    # Seiten, die vorübergehend auf einem fremden Monitor laufen können (ADR 0269):
+    # monitorinhalte() -> [Monitorinhalt]
+    monitorinhalte: Callable | None = None
+    # Ein Modul mit Monitoren bietet an, Monitorinhalte dort zu zeigen (ADR 0269):
+    # auf_monitor(request, inhalt, daten) -> HTML (Knopf bzw. Stand mit „Monitor zurückgeben“)
+    auf_monitor: Callable | None = None
     einsaetze_recht: str = ""
     # Abschnitt auf der Antragsseite (apps/antraege): antrag(request, antrag) -> HTML oder "".
     # So zeigt z. B. die Warteliste ihre Aktionen (Status, Einladen, Anmerkungen) direkt auf der
@@ -218,6 +241,27 @@ def bildschirme() -> list[Bildschirm]:
     """Alle Monitore der eingeschalteten Module, die sich als Vorschau zeigen lassen."""
     an = eingeschaltet()
     return [b for m in alle() if m.kennung in an and m.bildschirme for b in m.bildschirme()]
+
+
+def monitorinhalte() -> dict[str, Monitorinhalt]:
+    """Alle Monitorinhalte der eingeschalteten Module nach Kennung (ADR 0269)."""
+    an = eingeschaltet()
+    return {i.kennung: i for m in alle() if m.kennung in an and m.monitorinhalte
+            for i in m.monitorinhalte()}  # fmt: skip
+
+
+def auf_monitor(request, kennung: str, daten: dict) -> str:
+    """Knopf „Auf Monitor zeigen“ bzw. der laufende Stand für einen Monitorinhalt, wenn ein
+    eingeschaltetes Modul Monitore anbietet und die Person das Recht des Inhalts hat; sonst ""."""
+    from apps.konten import rollen
+
+    inhalt = monitorinhalte().get(kennung)
+    if inhalt is None or not rollen.hat_recht(request.user, inhalt.recht):
+        return ""
+    an = eingeschaltet()
+    teile = [m.auf_monitor(request, inhalt, daten) for m in alle()
+             if m.kennung in an and m.auf_monitor]  # fmt: skip
+    return "".join(t for t in teile if t)
 
 
 def ausgeschaltete_rechte() -> set[str]:

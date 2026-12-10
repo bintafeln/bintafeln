@@ -156,6 +156,7 @@
         <div class="header">
             <h1>🎯 Aufruf · {{ stelle.name }}</h1>
         </div>
+        {% include "aufruf/_monitor_belegt.html" %}
 
         <div class="current-day-info">
             <div class="date-display">{{ heute|date:"d.m.Y" }}</div>

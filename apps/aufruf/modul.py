@@ -43,6 +43,12 @@ def bildschirme():
     return views_vorschau.bildschirme()
 
 
+def auf_monitor(request, inhalt, daten):
+    from apps.aufruf import uebernahme
+
+    return uebernahme.steuer_html(request, inhalt, daten)
+
+
 def menue(eintrag):
     return [
         ("Einstellungen/Monitore", [
@@ -68,6 +74,10 @@ MODUL = Modul(
         ("aufruf.steuern", "Kunden aufrufen (Steuerung, Handy), zu spät Gekommene einsortieren",
          "Sieht nur Kundennummern, keine Namen."),
         ("einstellungen.aufruf", "Aufruf einstellen: Monitor, Infos, Anzeige-Links", ""),
+        ("aufruf.monitor_uebernehmen",
+         "Kundenmonitor vorübergehend für etwas anderes nutzen (z. B. Finanzbericht)",
+         "Die Kunden sehen dann statt des Aufrufs die andere Seite – nur außerhalb der Ausgabe. "
+         "Zunächst nur der Admin."),
         ("aufruf.vorschau", "Kundenmonitore als kleine Vorschau sehen",
          "Z. B. neben dem Schalter des Monitors unter „Gebäude → Kundenmonitore“; "
          "zeigt nur Kundennummern, ohne den Schlüssel des Monitors."),
@@ -81,8 +91,9 @@ MODUL = Modul(
     einlass=einlass,
     ausweis_qr=ausweis_qr,
     bildschirme=bildschirme,
+    auf_monitor=auf_monitor,
     auskunft_haushalt=auskunft_haushalt,
     seitenleiste="aufruf/_leiste_platz.html",
     sicherung_bereich="kunden",
-    sicherung_ausgenommen=("aufruf.aufruftag", "aufruf.kioskmeldung"),
+    sicherung_ausgenommen=("aufruf.aufruftag", "aufruf.kioskmeldung", "aufruf.monitoruebernahme"),
 )  # fmt: skip
