@@ -17,7 +17,7 @@ Rechner und waren nicht wiederzufinden. Serienbriefe standen unter „Verein“,
 - Neues Recht `formulare.drucken` („Formulare ausdrucken“). Die mitgelieferten Rollen Büro,
   Ausgabestelle und Verteilung bekommen es (Datenmigration `konten/0058`), der Admin hat es
   ohnehin. Ein Formular kann zusätzlich ein eigenes Recht verlangen (`Formular.recht`).
-- Erstes Formular „Karte vergessen“: vier gleiche Zettel auf einer A4-Seite zum Abschneiden, mit
+- Erstes Formular „Karte vergessen“: drei gleiche Zettel auf einer A4-Seite zum Abschneiden, groß genug zum Hineinschreiben, mit
   Logo und Namen der Tafel und Feldern für Datum, Ausgabestelle, Kundennummer, Personen gesamt,
   davon Erwachsene, davon Kinder und Kürzel des Einlasses.
 

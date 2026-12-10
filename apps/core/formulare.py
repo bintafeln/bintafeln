@@ -49,9 +49,9 @@ def _logo(tafel):
     return ImageReader(puffer)
 
 
-# „Karte vergessen“: vier gleiche Zettel auf einer A4-Seite, zum Abschneiden
-ZETTEL = 4
-RAND = 12 * mm
+# „Karte vergessen“: drei gleiche Zettel auf einer A4-Seite, zum Abschneiden
+ZETTEL = 3
+RAND = 10 * mm
 ZEILEN = [
     ("Datum", "Ausgabestelle"),
     ("Kundennummer", ""),
@@ -64,28 +64,28 @@ ZEILEN = [
 def _zettel(leinwand, oben: float, hoehe: float, tafel, logo) -> None:
     breite = A4[0] - 2 * RAND
     links = RAND
-    y = oben - 9 * mm
+    y = oben - 10 * mm
     name = zeichen.bereinigen(tafel.name or "")
     if logo:
-        leinwand.drawImage(logo, links, y - 3 * mm, width=22 * mm, height=11 * mm,
+        leinwand.drawImage(logo, links, y - 3 * mm, width=26 * mm, height=13 * mm,
                            preserveAspectRatio=True, anchor="w", mask="auto")  # fmt: skip
-        text_links = links + 25 * mm
+        text_links = links + 29 * mm
     else:
         text_links = links
-    leinwand.setFont("Helvetica-Bold", 14)
+    leinwand.setFont("Helvetica-Bold", 18)
     leinwand.drawString(text_links, y, "Karte vergessen")
-    leinwand.setFont("Helvetica", 9)
+    leinwand.setFont("Helvetica", 11)
     if name:
         leinwand.drawRightString(links + breite, y, name)
-    leinwand.setFont("Helvetica", 8.5)
+    leinwand.setFont("Helvetica", 10)
     leinwand.setFillColor(colors.grey)
-    leinwand.drawString(text_links, y - 5 * mm,
+    leinwand.drawString(text_links, y - 6 * mm,
                         "Vom Einlass ausgefüllt – bitte bei der Ausgabe vorzeigen.")  # fmt: skip
     leinwand.setFillColor(colors.black)
-    abstand = (hoehe - 30 * mm) / len(ZEILEN)
-    y -= 13 * mm
+    abstand = (hoehe - 29 * mm) / len(ZEILEN)
+    y -= 10 * mm
     halbe = breite / 2
-    leinwand.setFont("Helvetica", 10)
+    leinwand.setFont("Helvetica", 13)
     leinwand.setStrokeColor(colors.black)
     for links_text, rechts_text in ZEILEN:
         y -= abstand
@@ -94,7 +94,7 @@ def _zettel(leinwand, oben: float, hoehe: float, tafel, logo) -> None:
             teile.append((links + halbe, rechts_text, halbe))
         for x, beschriftung, spalte in teile:
             leinwand.drawString(x, y, f"{beschriftung}:")
-            start = x + leinwand.stringWidth(f"{beschriftung}: ", "Helvetica", 10)
+            start = x + leinwand.stringWidth(f"{beschriftung}: ", "Helvetica", 13)
             leinwand.line(start, y - 1, x + spalte, y - 1)
 
 
@@ -129,7 +129,7 @@ FORMULARE = [
         "karte-vergessen", "Karte vergessen",
         "Zettel für den Einlass, wenn jemand den Kundenausweis vergessen hat: Kundennummer, "
         "Personen, Erwachsene und Kinder eintragen – der Kunde zeigt ihn bei der Ausgabe vor. "
-        "Vier Zettel auf einer A4-Seite.",
+        "Drei große Zettel auf einer A4-Seite.",
         karte_vergessen,
     ),
 ]  # fmt: skip
