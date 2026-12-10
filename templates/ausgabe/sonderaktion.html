@@ -9,6 +9,7 @@
       <input type="hidden" name="sort" value="{{ sort }}">
       <div class="filter-feld"><span class="feld-titel">Ausgabestellen</span>{% mehrfach "stelle" stellen gewaehlt "alle Ausgabestellen" %}</div>
       <div class="filter-feld"><span class="feld-titel">Kundengruppen</span>{% mehrfach "gruppe" gruppen gruppen_gewaehlt "alle Kundengruppen" %}</div>
+      <div class="filter-feld"><span class="feld-titel">Ausgabetage</span>{% mehrfach "tag" tage tage_gewaehlt "alle Ausgabetage" %}</div>
       <button type="submit" class="knopf">Anzeigen</button>
       {% filter_zuruecksetzen "sort" %}
     </form>
@@ -78,7 +79,7 @@
     </tbody>
   </table>
   </div>
-  {% elif gefiltert_an %}<p class="hinweis">Keine bei den gewählten Ausgabestellen und Kundengruppen.</p>
+  {% elif gefiltert_an %}<p class="hinweis">Keine bei der gewählten Auswahl.</p>
   {% else %}<p class="hinweis">Noch keine.</p>{% endif %}
   </div>
   <form method="post" action="{% url 'ausgabe:sonderaktion_loeschen' aktion.pk %}" class="abseits"

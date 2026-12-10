@@ -66,14 +66,14 @@ def test_zusammen_mit_ausgabestelle(admin_client, aktion):
     html = _seite(admin_client, a, stelle=nord.pk, gruppe=[di_a.pk, fr.pk])
     assert "<strong>1</strong> von 4 Haushalten" in html  # nur Haushalt 1
     html = _seite(admin_client, a, stelle=nord.pk, gruppe=fr.pk)
-    assert "Keine bei den gewählten Ausgabestellen und Kundengruppen." in html
+    assert "Keine bei der gewählten Auswahl." in html
 
 
 def test_heutige_gruppe_zaehlt(admin_client, aktion):
     a, _, di_a, _, fr = aktion
     Haushalt.objects.filter(kundennummer="1").update(kundengruppe=fr)
     html = _seite(admin_client, a, gruppe=di_a.pk)
-    assert "Keine bei den gewählten Ausgabestellen und Kundengruppen." in html
+    assert "Keine bei der gewählten Auswahl." in html
 
 
 def test_unbekannte_gruppe_wird_ignoriert(admin_client, aktion):

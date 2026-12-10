@@ -27,3 +27,9 @@ Neben den Ausgabestellen lässt sich die Seite der Aktion nach Kundengruppen fil
 zugleich, beide Filter gelten zusammen). An der Teilnahme ist keine Kundengruppe gespeichert; es
 zählt deshalb die Kundengruppe, in der der Haushalt heute ist, und „ohne Kundengruppe“ für
 Haushalte ohne Gruppe. Die Tabelle „Nach Ausgabestellen“ zeigt weiter alle Ausgabestellen.
+
+## Nachtrag: Ausgabetage
+
+Dazu kommt ein Filter nach Ausgabetagen (mehrere zugleich). Zur Wahl stehen die Tage, an denen
+Teilnahmen eingetragen wurden; es zählt der Tag des Eintrags in Ortszeit. Alle drei Filter gelten
+zusammen.

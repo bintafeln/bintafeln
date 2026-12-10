@@ -160,7 +160,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   mit Link auf der Startseite: `apps/ausgabe/schliesszeiten.py` (`kommende()`, `pdf()`);
   Sonderaktionen: Regeln in `apps/ausgabe/sonderaktionen.py`, `Teilnahme` an der Kundennummer,
   ADR 0032; nur mit gültigem Ausweis und ohne rote Ampel (`sonderaktionen.ausgeschlossen()`, in
-  `fuer_haushalt()` und `eintragen()`; Ampel über `ampel.bewerten(…, vor_abholung=True)`, ADR 0235); Seite der Aktion: Zahlen folgen den angehakten Ausgabestellen und Kundengruppen (heutige Gruppe des Haushalts, `views_sonderaktionen._gruppen_filtern()`), ADR 0240; nachtragen für viele Haushalte über `apps/ausgabe/sonderaktion_nachtragen.py`, Gründe aus `sonderaktionen.hinderungsgrund()`, ADR 0241); aktuelle Ausgabestelle nur über `apps/ausgabe/stelle.py` (`aktuelle()`, Auswahl oben
+  `fuer_haushalt()` und `eintragen()`; Ampel über `ampel.bewerten(…, vor_abholung=True)`, ADR 0235); Seite der Aktion: Zahlen folgen den angehakten Ausgabestellen, Kundengruppen (heutige Gruppe des Haushalts, `views_sonderaktionen._gruppen_filtern()`) und Ausgabetagen (Tag der Teilnahme, `_tage_filtern()`), ADR 0240; nachtragen für viele Haushalte über `apps/ausgabe/sonderaktion_nachtragen.py`, Gründe aus `sonderaktionen.hinderungsgrund()`, ADR 0241); aktuelle Ausgabestelle nur über `apps/ausgabe/stelle.py` (`aktuelle()`, Auswahl oben
   im Menü, `Benutzer.gewaehlte_stelle`, Fortschritt in der Kopfzeile, ADR 0067); wer an einem
   Tag dran ist (auch Sonderausgaben) nur über `apps/ausgabe/ausgabetag.py` (ADR 0072).
   Merkmale (Ja/Nein-Zusatzfelder am Einlass und auf dem Ausweis) in `apps/kunden/merkmale.py`,

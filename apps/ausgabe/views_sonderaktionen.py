@@ -1,8 +1,10 @@
 """Sonderaktionen verwalten (Admin, Büro). Eingetragen wird am Einlass (views.py)."""
 
+import datetime as dt
+
 from django.contrib import messages
 from django.db.models import Count, Q, Sum
-from django.db.models.functions import Length
+from django.db.models.functions import Length, TruncDate
 from django.http import HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -122,16 +124,43 @@ def _gruppen_wahl(alle, gewaehlt) -> list[tuple]:
     return wahl
 
 
+WOCHENTAGE = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+
+
+def _tage_filtern(teilnahmen, werte):
+    """Nur Teilnahmen an den gewählten Ausgabetagen (Tag des Eintrags, Ortszeit)."""
+    tage = set()
+    for w in werte:
+        try:
+            tage.add(dt.date.fromisoformat(w))
+        except ValueError:
+            continue
+    if not tage:
+        return teilnahmen, []
+    return teilnahmen.filter(zeitpunkt__date__in=tage), [t.isoformat() for t in sorted(tage)]
+
+
+def _tage_wahl(alle, gewaehlt) -> list[tuple]:
+    """Alle Tage, an denen jemand teilgenommen hat, dazu gewählte – neueste zuerst."""
+    tage = set(alle.annotate(tag=TruncDate("zeitpunkt")).values_list("tag", flat=True))
+    tage |= {dt.date.fromisoformat(w) for w in gewaehlt}
+    return [
+        (t.isoformat(), f"{WOCHENTAGE[t.weekday()]} {t:%d.%m.%Y}")
+        for t in sorted(tage, reverse=True)
+    ]
+
+
 @never_cache
 @buero
 def ansehen(request, pk):
-    gemerkt = listen.filter_merken(request, "sonderaktion", ("stelle", "gruppe", "sort"))
+    gemerkt = listen.filter_merken(request, "sonderaktion", ("stelle", "gruppe", "tag", "sort"))
     if gemerkt:
         return gemerkt
     aktion = get_object_or_404(Sonderaktion, pk=pk)
     alle = aktion.teilnahmen.select_related("auswahl", "ausgabestelle")
     teilnahmen, gewaehlt = _stellen_filtern(alle, request.GET.getlist("stelle"))
     teilnahmen, gruppen_gewaehlt = _gruppen_filtern(teilnahmen, request.GET.getlist("gruppe"))
+    teilnahmen, tage_gewaehlt = _tage_filtern(teilnahmen, request.GET.getlist("tag"))
     teilnahmen, sort = listen.sortieren(teilnahmen, request.GET.get("sort"), SORTIERUNG,
                                         "-zeitpunkt")  # fmt: skip
     if request.GET.get("format") == "csv":
@@ -156,9 +185,12 @@ def ansehen(request, pk):
     namen = dict((str(w), n) for w, n in stellen)
     gruppen = _gruppen_wahl(alle, gruppen_gewaehlt)
     gruppen_namen = dict((str(w), n) for w, n in gruppen)
+    tage = _tage_wahl(alle, tage_gewaehlt)
+    tage_namen = dict(tage)
     abfrage = QueryDict(mutable=True)
     abfrage.setlist("stelle", gewaehlt)
     abfrage.setlist("gruppe", gruppen_gewaehlt)
+    abfrage.setlist("tag", tage_gewaehlt)
     abfrage["sort"] = sort
     abfrage["format"] = "csv"
     stellen_zeilen, stellen_summe = sonderaktionen.nach_stellen(aktion)
@@ -176,9 +208,12 @@ def ansehen(request, pk):
             "gewaehlt": gewaehlt,
             "gruppen": gruppen,
             "gruppen_gewaehlt": gruppen_gewaehlt,
-            "gefiltert_an": bool(gewaehlt or gruppen_gewaehlt),
+            "tage": tage,
+            "tage_gewaehlt": tage_gewaehlt,
+            "gefiltert_an": bool(gewaehlt or gruppen_gewaehlt or tage_gewaehlt),
             "gewaehlt_namen": [namen[w] for w in gewaehlt if w in namen]
-            + [gruppen_namen[w] for w in gruppen_gewaehlt if w in gruppen_namen],
+            + [gruppen_namen[w] for w in gruppen_gewaehlt if w in gruppen_namen]
+            + [tage_namen[w] for w in tage_gewaehlt if w in tage_namen],
             "csv_adresse": "?" + abfrage.urlencode(),
             "sort": sort,
             "stellen_zeilen": stellen_zeilen,
