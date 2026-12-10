@@ -45,11 +45,11 @@ def test_folien_schritt_fuer_schritt(angemeldet, admin):
     _daten()
     seite = oeffnen(angemeldet, admin, reverse("bank:finanzbericht_zeigen") + f"?jahr={JAHR}")
     stand = seite.locator("#fb-stand")
-    expect(stand).to_have_text("Folie 1 von 7")
+    expect(stand).to_have_text("Folie 1 von 8")
     expect(seite.locator("#folie-titel")).to_be_visible()
     expect(seite.locator("#folie-ueberblick")).to_be_hidden()
     seite.keyboard.press("ArrowRight")
-    expect(stand).to_have_text("Folie 2 von 7")
+    expect(stand).to_have_text("Folie 2 von 8")
     schritte = seite.locator("#folie-ueberblick [data-schritt]")
     expect(schritte.nth(0)).not_to_have_class("da")
     seite.keyboard.press("Space")
@@ -59,21 +59,42 @@ def test_folien_schritt_fuer_schritt(angemeldet, admin):
     seite.keyboard.press("ArrowLeft")
     expect(schritte.nth(1)).to_have_class("fb-balken")
     seite.keyboard.press("End")
-    expect(stand).to_have_text("Folie 7 von 7")
+    expect(stand).to_have_text("Folie 8 von 8")
     expect(seite.locator("#folie-dank")).to_be_visible()
     seite.keyboard.press("Home")
-    expect(stand).to_have_text("Folie 1 von 7")
+    expect(stand).to_have_text("Folie 1 von 8")
     # Die Personalkosten haben eine eigene Folie mit den Unterkategorien
     expect(seite.locator(".folie").filter(has_text="Löhne Beispiel")).to_have_count(1)
     seite.select_option("#fb-jahr", str(JAHR + 1))
     expect(seite.locator("#folie-titel h1")).to_have_text(f"Finanzbericht {JAHR + 1}")
 
 
+def test_budget_folie(angemeldet, admin):
+    _daten()
+    seite = oeffnen(angemeldet, admin, reverse("bank:finanzbericht_zeigen") + f"?jahr={JAHR}#7")
+    folie = seite.locator("#folie-budget")
+    expect(folie).to_be_visible()
+    expect(folie.locator("h2")).to_have_text(f"Ausblick: Budget {JAHR + 1}")
+    schritte = folie.locator("[data-schritt]")
+    expect(schritte).to_have_count(3)  # Einnahmen, Ausgaben, Ergebnis
+    for _ in range(3):
+        if "da" not in (schritte.nth(2).get_attribute("class") or ""):
+            seite.keyboard.press("Space")
+    expect(schritte.nth(2)).to_have_class("da")
+    expect(seite.locator("#fb-stand")).to_have_text("Folie 7 von 8")
+    # 21.000 + 4.200 = 25.200 € Personal, plus 3 % = 25.956 € → aufgerundet 26.000 €
+    expect(folie).to_contain_text("26.000 €")
+    import os
+
+    if os.environ.get("BINTAFELN_BILD_ABLAGE"):
+        seite.screenshot(path=os.path.join(os.environ["BINTAFELN_BILD_ABLAGE"], "budget.png"))
+
+
 def test_hilfe_bild_finanzbericht(angemeldet, admin, muster):
     _daten()
     # „#3“: die Kontostände, ganz aufgebaut – weiter geht es mit den Einnahmen
     seite = oeffnen(angemeldet, admin, reverse("bank:finanzbericht_zeigen") + f"?jahr={JAHR}#3")
-    expect(seite.locator("#fb-stand")).to_have_text("Folie 3 von 7")
+    expect(seite.locator("#fb-stand")).to_have_text("Folie 3 von 8")
     folie = seite.locator("#folie-ein")
     for _ in range(3):
         seite.keyboard.press("ArrowRight")

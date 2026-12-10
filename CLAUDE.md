@@ -866,6 +866,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `Umsatz.gegenbuchung` verknüpft (oder `gegenbuchung_extern`), nur über `apps/bank/umbuchungen.py` (`setzen()`,
   `anbinden()`, `verknuepfen()`, `extern()`, `paaren()`); der Finanzbericht warnt über `ohne_gegenbuchung()` und
   `moegliche()` (ADR 0246, Nachtrag).
+  Finanzbericht für die Jahreshauptversammlung (ADR 0263): `apps/bank/finanzbericht.py` – nur Summen je
+  Kategorie, nie Personen; Budget fürs nächste Jahr nur über `finanzbericht.budget()` (Aufschlag,
+  aufrunden, `budget_von_hand` geht vor), nie einen errechneten Plan speichern.
   Namen und Straßen vergleicht `spenden.schreibweise()` (ß=ss, ä=ae=a, ö=oe=o, ü=ue=u – Banken
   schreiben „MUELLER“ oder „MULLER“; in Filtern `_mit_namen()`).
   Viele Spenden auf einmal (ADR 0197): `apps/bank/auswahl.py` (`zeilen()` – offene Eingänge mit

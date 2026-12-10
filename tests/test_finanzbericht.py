@@ -155,7 +155,7 @@ def test_vorbereiten_folien_texte_und_kategorien(kasse, jahr_2026, kat, konto):
     assert reverse("bank:finanzbericht_zeigen") + "?jahr=2026" in html
     personal = kat["gehalt"].ober
     antwort = kasse.post(seite, {
-        "folien": ["ueberblick", "einnahmen", "ausgaben", "einzeln", "dank"],
+        "folien": ["ueberblick", "einnahmen", "ausgaben", "einzeln", "budget", "dank"],
         "untertitel": "Mitgliederversammlung (Test)", "anmerkung": "Ein gutes Jahr.",
         "dank_titel": "Danke!", "dank_text": "", "zu_sonstiges": [kat["strom"].pk],
         "ohne_folie": [personal.pk], "konten_aus": [konto.pk],
@@ -235,3 +235,93 @@ def test_kategorien_abwaehlen(kasse, jahr_2026, kat):
         "dank_text": "", "ausgeblendet": [kat["strom"].pk],
     })  # fmt: skip
     assert list(e.ausgeblendet.all()) == [kat["strom"]]
+
+
+# --- Ausblick: Budget fürs nächste Jahr (ADR 0263, Nachtrag) ---------------------------------
+
+
+@pytest.mark.parametrize("betrag, prozent, runden, plan", [
+    ("3300", "3", 100, "3400"),    # 3.399 → 3.400
+    ("300", "3", 100, "400"),      # 309 → 400 (immer aufrunden)
+    ("5000", "2", 100, "5100"),    # genau 5.100 bleibt
+    ("257.50", "3", 10, "270"),
+    ("41.20", "0", 1, "42"),
+    ("0", "3", 100, "0"),
+])  # fmt: skip
+def test_aufrunden(betrag, prozent, runden, plan):
+    assert finanzbericht.aufrunden(D(betrag), D(prozent), runden) == D(plan)
+
+
+@pytest.mark.parametrize("text, wert", [
+    ("1200", "1200"), ("1.200", "1200"), ("1.200,50", "1200.50"), ("1200,5", "1200.5"),
+    (" 300 € ", "300"), ("", None), ("viel", None), ("-5", None), (None, None),
+])  # fmt: skip
+def test_betrag_lesen(text, wert):
+    assert finanzbericht.betrag_lesen(text) == (None if wert is None else D(wert))
+
+
+def test_budget_mit_aufschlag_und_von_hand(jahr_2026):
+    from apps.bank.models import FinanzberichtEinstellungen
+
+    plan = finanzbericht.bericht(2026, heute=HEUTE).budget
+    assert plan.jahr == 2027
+    assert [(z.name, z.plan) for z in plan.ausgaben] == [("Personal (Test)", D("3400")),
+                                                        ("Strom (Test)", D("400"))]  # fmt: skip
+    assert plan.plan_ein == D("5200") + D("300") + D("100")  # Zuschüsse, Spenden, nicht zugeordnet
+    assert plan.ist_aus == D("3600.00") and plan.plan_aus == D("3800")
+    assert plan.plan_ergebnis == plan.plan_ein - plan.plan_aus
+
+    e = FinanzberichtEinstellungen.laden()
+    e.budget_aufschlag, e.budget_runden, e.budget_nur_ausgaben = D("10"), 50, True
+    e.budget_von_hand = {"aus:Strom (Test)": "250"}
+    e.save()
+    plan = finanzbericht.bericht(2026, heute=HEUTE).budget
+    zuschuss = next(z for z in plan.einnahmen if z.name == "Zuschüsse (Test)")
+    assert zuschuss.plan == D("5000")  # Einnahmen ohne Aufschlag
+    assert [z.plan for z in plan.ausgaben] == [D("3650"), D("250")]  # 3.630 → 3.650; von Hand
+    assert "von Hand" in plan.erklaerung and "die Ausgaben" in plan.erklaerung
+
+
+def test_budget_folie_und_pdf(kasse, jahr_2026, pdf_text):
+    html = kasse.get(reverse("bank:finanzbericht_zeigen") + "?jahr=2026").content.decode()
+    assert "folie-budget" in html and "Ausblick: Budget 2027" in html and "Plan 2027" in html
+    assert "Max Probe" not in html
+    text = pdf_text(kasse.get(reverse("bank:finanzbericht_pdf") + "?jahr=2026"))
+    assert "Ausblick: Budget 2027" in text and "3.400 €" in text and "Max Probe" not in text
+
+
+def test_budget_folie_abwaehlen(kasse, jahr_2026):
+    from apps.bank.models import FinanzberichtEinstellungen
+
+    e = FinanzberichtEinstellungen.laden()
+    e.folien_aus = ["budget"]
+    e.save()
+    html = kasse.get(reverse("bank:finanzbericht_zeigen") + "?jahr=2026").content.decode()
+    assert "folie-budget" not in html
+
+
+def test_budget_beim_vorbereiten_speichern(kasse, jahr_2026):
+    from apps.bank.models import FinanzberichtEinstellungen
+
+    seite = reverse("bank:finanzbericht") + "?jahr=2026"
+    html = kasse.get(seite).content.decode()
+    assert 'id="budget-form"' in html and "Berechnet für 2027" in html
+    namen = [z.name for z in finanzbericht.bericht(2026).budget.zeilen]
+    i = namen.index("Strom (Test)")
+    daten = {"teil": "budget", "budget_aufschlag": "2", "budget_runden": "10"}
+    daten |= {f"plan_{n}": "" for n in range(len(namen))}
+    daten[f"plan_{i}"] = "1.250"
+    antwort = kasse.post(seite, daten)
+    assert antwort.status_code == 302
+    e = FinanzberichtEinstellungen.laden()
+    assert e.budget_aufschlag == D("2") and e.budget_runden == 10 and not e.budget_nur_ausgaben
+    assert e.budget_von_hand == {"aus:Strom (Test)": "1250"}
+    assert e.untertitel == "Jahreshauptversammlung"  # das andere Formular bleibt unberührt
+    # unlesbarer Betrag: Fehler am Feld, nichts gespeichert
+    daten[f"plan_{i}"] = "viel"
+    antwort = kasse.post(seite, daten)
+    assert antwort.status_code == 200 and "Bitte einen Betrag eintragen" in antwort.content.decode()
+    # leer = wieder berechnet
+    daten[f"plan_{i}"] = ""
+    kasse.post(seite, daten)
+    assert FinanzberichtEinstellungen.laden().budget_von_hand == {}

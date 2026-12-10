@@ -8,7 +8,7 @@ Spende übernommen wurden und keine Kategorie haben, stehen als „Spenden“.
 
 import datetime as dt
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import ROUND_CEILING, Decimal, InvalidOperation
 
 from django.db.models import Q, Sum
 from django.utils import timezone
@@ -63,6 +63,111 @@ class Jahr:
         return self.summe_ein - self.summe_aus
 
 
+def aufrunden(betrag: Decimal, aufschlag: Decimal, runden: int) -> Decimal:
+    """Betrag plus ``aufschlag`` Prozent, aufgerundet auf ein Vielfaches von ``runden`` Euro."""
+    if betrag <= 0:
+        return NULL
+    wert = betrag * (1 + aufschlag / 100)
+    stufe = Decimal(max(runden, 1))
+    return (wert / stufe).to_integral_value(rounding=ROUND_CEILING) * stufe
+
+
+def betrag_lesen(text) -> Decimal | None:
+    """Ein von Hand eingetragener Planbetrag („1.200“, „1200,50“); leer oder unlesbar → None."""
+    text = str(text or "").strip().replace("€", "").replace(" ", "")
+    if not text:
+        return None
+    if "," in text:
+        text = text.replace(".", "").replace(",", ".")
+    elif text.count(".") == 1 and len(text.split(".")[1]) == 3:
+        text = text.replace(".", "")  # „1.200“ = tausendzweihundert
+    try:
+        wert = Decimal(text)
+    except InvalidOperation:
+        return None
+    return wert if wert >= 0 else None
+
+
+@dataclass
+class Planzeile:
+    art: str  # "ein" oder "aus"
+    name: str
+    ist: Decimal  # Betrag im Berichtsjahr
+    berechnet: Decimal  # mit Aufschlag, aufgerundet
+    von_hand: Decimal | None = None
+
+    @property
+    def schluessel(self) -> str:
+        return f"{self.art}:{self.name}"
+
+    @property
+    def plan(self) -> Decimal:
+        return self.berechnet if self.von_hand is None else self.von_hand
+
+
+@dataclass
+class Budget:
+    """Ausblick: Plan fürs nächste Jahr aus den Beträgen des Berichtsjahres (ADR 0263, Nachtrag)."""
+
+    jahr: int  # das geplante Jahr
+    einnahmen: list[Planzeile]
+    ausgaben: list[Planzeile]
+    aufschlag: Decimal
+    runden: int
+    nur_ausgaben: bool
+
+    @property
+    def zeilen(self) -> list[Planzeile]:
+        return self.einnahmen + self.ausgaben
+
+    @property
+    def ist_ein(self) -> Decimal:
+        return sum((z.ist for z in self.einnahmen), NULL)
+
+    @property
+    def ist_aus(self) -> Decimal:
+        return sum((z.ist for z in self.ausgaben), NULL)
+
+    @property
+    def plan_ein(self) -> Decimal:
+        return sum((z.plan for z in self.einnahmen), NULL)
+
+    @property
+    def plan_aus(self) -> Decimal:
+        return sum((z.plan for z in self.ausgaben), NULL)
+
+    @property
+    def ist_ergebnis(self) -> Decimal:
+        return self.ist_ein - self.ist_aus
+
+    @property
+    def plan_ergebnis(self) -> Decimal:
+        return self.plan_ein - self.plan_aus
+
+    @property
+    def erklaerung(self) -> str:
+        return _budget_erklaerung(self)
+
+
+def budget(jahr: int, einnahmen: list["Posten"], ausgaben: list["Posten"],
+           e: FinanzberichtEinstellungen) -> Budget:  # fmt: skip
+    """Je Posten: Betrag + Aufschlag, aufgerundet; von Hand eingetragene Beträge gehen vor.
+    Mit „nur Ausgaben“ werden die Einnahmen ohne Aufschlag geplant (nur aufgerundet)."""
+    von_hand = e.budget_von_hand or {}
+
+    def zeilen(posten, art):
+        prozent = Decimal(0) if art == "ein" and e.budget_nur_ausgaben else e.budget_aufschlag
+        liste = []
+        for p in posten:
+            z = Planzeile(art, p.name, p.betrag, aufrunden(p.betrag, prozent, e.budget_runden))
+            z.von_hand = betrag_lesen(von_hand.get(z.schluessel))
+            liste.append(z)
+        return liste
+
+    return Budget(jahr + 1, zeilen(einnahmen, "ein"), zeilen(ausgaben, "aus"),
+                  e.budget_aufschlag, e.budget_runden, e.budget_nur_ausgaben)  # fmt: skip
+
+
 @dataclass
 class Bericht:
     jahr: int
@@ -73,6 +178,7 @@ class Bericht:
     folien: set[str] = field(default_factory=lambda: {k for k, _ in FOLIEN})
     ohne_folie: set[int] = field(default_factory=set)
     texte: dict[str, str] = field(default_factory=dict)
+    budget: Budget | None = None
 
     @property
     def zeigen(self) -> dict[str, bool]:
@@ -274,6 +380,8 @@ def bericht(jahr: int, heute: dt.date | None = None,
     werte = jahr_rechnen(dt.date(jahr, 1, 1), bis, ohne)
     werte = Jahr(zusammenfassen(werte.einnahmen, sonstiges),
                  zusammenfassen(werte.ausgaben, sonstiges))  # fmt: skip
+    # Geplant wird mit denselben Posten wie auf den Folien „Einnahmen“ und „Ausgaben“
+    plan = budget(jahr, _kuerzen(werte.einnahmen), _kuerzen(werte.ausgaben), e)
     return Bericht(
         jahr=jahr,
         bis=bis,
@@ -288,6 +396,7 @@ def bericht(jahr: int, heute: dt.date | None = None,
             "dank_titel": e.dank_titel,
             "dank_text": e.dank_text,
         },  # fmt: skip
+        budget=plan,
     )
 
 
@@ -396,4 +505,36 @@ def pdf(b: Bericht) -> bytes:
         dok.tabelle(["", str(b.jahr - 1), str(b.jahr)],
                     [[n, _euro(v), _euro(j)] for n, v, j in b.vergleich],
                     breiten=[0.4, 0.3, 0.3], rechts=(1, 2))  # fmt: skip
+    if b.budget and b.zeigen["budget"]:
+        plan = b.budget
+        neue_seite(f"Ausblick: Budget {plan.jahr}")
+        for titel, zeilen, ist, soll in (
+            ("Einnahmen", plan.einnahmen, plan.ist_ein, plan.plan_ein),
+            ("Ausgaben", plan.ausgaben, plan.ist_aus, plan.plan_aus),
+        ):
+            reihen = [[z.name, _euro(z.ist), _euro(z.plan)] for z in zeilen]
+            reihen.append(["Zusammen", _euro(ist), _euro(soll)])
+            dok.tabelle(
+                [titel, str(b.jahr), f"Plan {plan.jahr}"],
+                reihen,
+                breiten=[0.5, 0.25, 0.25],
+                rechts=(1, 2),
+                summe=True,
+            )
+            dok.abstand()
+        dok.tabelle(["", str(b.jahr), f"Plan {plan.jahr}"],
+                    [["Ergebnis", _euro(plan.ist_ergebnis), _euro(plan.plan_ergebnis)]],
+                    breiten=[0.5, 0.25, 0.25], rechts=(1, 2))  # fmt: skip
+        dok.absatz(_budget_erklaerung(plan), klein=True)
     return dok.erzeugen()
+
+
+def _budget_erklaerung(plan: Budget) -> str:
+    """Wie die Planbeträge entstanden sind – steht unter der Folie und im PDF."""
+    stufe = dict(FinanzberichtEinstellungen.RUNDEN).get(plan.runden, f"auf {plan.runden} €")
+    prozent = f"{plan.aufschlag.normalize():f}".replace(".", ",")
+    wo = "die Ausgaben" if plan.nur_ausgaben else "alle Beträge"
+    satz = f"Plan: {wo} dieses Jahres plus {prozent} %, aufgerundet {stufe}."
+    if any(z.von_hand is not None for z in plan.zeilen):
+        satz += " Einzelne Beträge wurden von Hand festgelegt."
+    return satz

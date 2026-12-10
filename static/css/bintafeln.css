@@ -3082,6 +3082,13 @@ body.praesentation { margin: 0; min-height: 100vh; background: var(--flaeche); d
 .fb-tabelle th:first-child, .fb-tabelle td:first-child { text-align: left; }
 .fb-tabelle tfoot th { border-bottom: 0; border-top: 2px solid var(--text); }
 .fb-tabelle.fb-klein { margin-top: 1.5em; font-size: 0.75em; max-width: 36em; }
+/* Ausblick: Budget fürs nächste Jahr */
+.fb-budget { font-size: 0.8em; max-width: 40em; }
+.fb-budget th, .fb-budget td { padding: 0.2em 0.8em; }
+.fb-budget td:last-child, .fb-budget th:last-child { color: var(--akzent); }
+.fb-budget .fb-budget-gruppe th { padding-top: 0.8em; text-align: left; color: var(--leise); font-weight: 600; }
+.fb-budget .fb-budget-summe td { font-weight: 600; border-bottom: 1px solid var(--text); }
+.fb-klein-text { margin-top: 1em; max-width: 40em; font-size: 0.7em; color: var(--leise); }
 .fb-leiste { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 0.6rem;
   padding: 0.4rem 1rem; background: var(--flaeche); border-top: 1px solid var(--rand); opacity: 0.35; transition: opacity 0.2s; }
 .fb-leiste:hover, .fb-leiste:focus-within { opacity: 1; }
