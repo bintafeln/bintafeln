@@ -190,8 +190,11 @@ def antrag(request, pk):
                    .order_by("-laufnummer").first())  # fmt: skip
         naechster = (Antrag.objects.filter(laufnummer__gt=a.laufnummer)
                      .order_by("laufnummer").first())  # fmt: skip
+    from apps.antraege import nachweise
+
     kontext = {
         "a": a,
+        "max_nachweise": nachweise.hoechstzahl(request.user),
         "sprache": sprachen.sprache(a.sprache),
         "platz": davor.count() + 1 if a.status in Antrag.OFFEN else None,
         "gebiet_grund": gebiet.grund(e, a),
@@ -308,7 +311,7 @@ def nachweis_hinzufuegen(request, pk):
         messages.error(request, "Bitte mindestens eine Datei auswählen.")
         return redirect("antraege:antrag", pk=a.pk)
     vorher = a.anhaenge.count()
-    for meldung in nachweise.anhang_hinzufuegen(a, dateien):
+    for meldung in nachweise.anhang_hinzufuegen(a, dateien, nachweise.hoechstzahl(request.user)):
         messages.error(request, meldung)
     neu = a.anhaenge.count() - vorher
     if neu == 1:

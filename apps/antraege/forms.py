@@ -32,6 +32,7 @@ from apps.kunden.models import Ausgabestelle
 
 MAX_PERSONEN = 8
 MAX_ANHAENGE = 5
+MAX_ANHAENGE_VIELE = 30  # mit dem Recht „antraege.nachweise_viele“ (in der Verwaltung)
 MAX_MB = 10
 ANHANG_TYPEN = {"image/jpeg", "image/png", "application/pdf"}
 TAGE = WOCHENTAGE[:6]  # Mo–Sa

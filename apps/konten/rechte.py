@@ -103,6 +103,8 @@ KATALOG = [
     Recht("antraege.bearbeiten", ANTRAEGE, "Anträge bearbeiten, Status, Anmerkungen, Papierkorb"),
     Recht("antraege.aufnehmen", ANTRAEGE, "Anträge in den Kundenstamm aufnehmen"),
     Recht("antraege.loeschen", ANTRAEGE, "Anträge endgültig löschen"),
+    Recht("antraege.nachweise_viele", ANTRAEGE,
+          "Mehr Nachweise je Antrag hochladen (bis 30 statt 5)"),  # fmt: skip
     # Statistik und Daten
     Recht("statistik.sehen", STATISTIK, "Statistik ansehen und als CSV herunterladen",
           "Nur Summen, keine Personendaten. Wer einer Ausgabestelle zugeordnet ist, sieht nur "
