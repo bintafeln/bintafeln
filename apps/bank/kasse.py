@@ -50,12 +50,22 @@ def buchen(konto: Bankkonto, datum: dt.date, betrag: Decimal, name: str, zweck: 
            kategorie: Kategorie | None = None, umbuchung: bool = False) -> Umsatz:  # fmt: skip
     """Trägt eine Buchung ein. ``betrag`` mit Vorzeichen: Einnahme positiv, Ausgabe negativ."""
     _pruefen(konto, datum, betrag)
-    return Umsatz.objects.create(
+    umsatz = Umsatz.objects.create(
         konto=konto, konto_name=str(konto)[:80], schluessel=f"hand-{uuid.uuid4().hex}",
         datum=datum, betrag=betrag, name=name.strip()[:200], zweck=zweck.strip(),
         kategorie=kategorie, umbuchung=umbuchung, stand=_stand(betrag, kategorie, umbuchung),
         von_hand=True, eingetragen_von=wer[:150],
     )  # fmt: skip
+    if umbuchung:
+        _gegenbuchung(umsatz, wer)
+    return umsatz
+
+
+def _gegenbuchung(umsatz: Umsatz, wer: str) -> None:
+    """Eine Umbuchung sucht ihre Gegenbuchung im anderen Konto und verknüpft sich mit ihr."""
+    from apps.bank import umbuchungen
+
+    umbuchungen.anbinden(umsatz, wer)
 
 
 def aendern(umsatz: Umsatz, datum: dt.date, betrag: Decimal, name: str, zweck: str, wer: str,
@@ -80,7 +90,14 @@ def aendern(umsatz: Umsatz, datum: dt.date, betrag: Decimal, name: str, zweck: s
     if umsatz.stand != Umsatz.Stand.SPENDE:
         umsatz.stand = _stand(betrag, kategorie, umbuchung)
     umsatz.bearbeitet_von, umsatz.bearbeitet_am = wer[:150], timezone.now()
+    if not umbuchung and umsatz.gegenbuchung_id:
+        from apps.bank import umbuchungen
+
+        umbuchungen._loesen(umsatz)  # keine Umbuchung mehr: die andere Hälfte steht allein
+    umsatz.gegenbuchung_extern = umsatz.gegenbuchung_extern and umbuchung
     umsatz.save()
+    if umbuchung and not umsatz.gegenbuchung_id:
+        _gegenbuchung(umsatz, wer)
 
 
 # --- Einlesen aus einer Tabelle (CSV oder Excel) ---------------------------------------------

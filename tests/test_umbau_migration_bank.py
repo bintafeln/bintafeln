@@ -71,3 +71,39 @@ def _mit_vorhandenen_buchungen():
     assert models.Umsatz.objects.get(pk=fahrt.pk).kategorie.name == "Fahrgeld"
     assert models.Bankkonto.objects.get(pk=kasse.pk).standard_kategorie.name == "Fahrgeld"
     assert models.Bankkonto.objects.get(pk=paypal.pk).standard_kategorie is None
+
+
+def test_migration_paart_vorhandene_umbuchungen():
+    try:
+        _umbuchungen_paaren()
+    finally:
+        _migriere(MigrationExecutor(connection).loader.graph.leaf_nodes())
+
+
+def _umbuchungen_paaren():
+    vorher = _ziele("0030_einlesen_aus_datei")
+    _migriere(vorher)
+    apps = MigrationExecutor(connection).loader.project_state(vorher).apps
+    Bankkonto = apps.get_model("bank", "Bankkonto")
+    Umsatz = apps.get_model("bank", "Umsatz")
+    giro = Bankkonto.objects.create(bezeichnung="Girokonto Muster")
+    bar = Bankkonto.objects.create(bezeichnung="Barkasse Muster")
+    tag = dt.date(2026, 11, 2)
+    aus = Umsatz.objects.create(konto=giro, datum=tag, betrag="-300.00", schluessel="m1",
+                                umbuchung=True, stand="uebergangen")  # fmt: skip
+    ein = Umsatz.objects.create(konto=bar, datum=tag + dt.timedelta(days=1), betrag="300.00",
+                                schluessel="m2", umbuchung=True, stand="uebergangen")  # fmt: skip
+    allein = Umsatz.objects.create(konto=giro, datum=tag, betrag="-12.00", schluessel="m3",
+                                   umbuchung=True, stand="uebergangen")  # fmt: skip
+
+    _migriere(MigrationExecutor(connection).loader.graph.leaf_nodes())
+
+    from apps.bank import models
+
+    assert models.Umsatz.objects.get(pk=aus.pk).gegenbuchung_id == ein.pk
+    assert models.Umsatz.objects.get(pk=ein.pk).gegenbuchung_id == aus.pk
+    assert models.Umsatz.objects.get(pk=allein.pk).gegenbuchung_id is None
+
+    # rückwärts und wieder vorwärts (Update auf eine ältere Version)
+    _migriere(vorher)
+    _migriere(MigrationExecutor(connection).loader.graph.leaf_nodes())

@@ -349,7 +349,11 @@ def _gefiltert(params):
     f["bank"] = bank if bank.isdigit() or bank == OHNE else ""
     liste = bankspenden.mit_vermutung(
         Umsatz.objects.select_related(
-            "spende__adresse", "spende__bestaetigung", "kategorie__ober", "gebuehr_zu"
+            "spende__adresse",
+            "spende__bestaetigung",
+            "kategorie__ober",
+            "gebuehr_zu",
+            "gegenbuchung",
         )
     )
     if f["kategorie"] == "ohne":
@@ -361,6 +365,8 @@ def _gefiltert(params):
         )
     elif f["kategorie"] == umbuchungen.WAHL:
         liste = liste.filter(umbuchung=True)
+    elif f["kategorie"] == umbuchungen.OHNE_WAHL:
+        liste = liste.filter(umbuchungen.ohne_gegenbuchung_q())
     elif f["kategorie"].isdigit():
         # eine übergeordnete Kategorie zeigt auch ihre Unterkategorien
         # … und aufgeteilte Umsätze, von denen ein Teil dort steht (ADR 0247)
@@ -747,6 +753,7 @@ def kasse_buchung_aendern(request, pk):
         "teile": (teile := aufteilen.teile(eintrag)), "aufteilbar": aufteilen.aufteilbar(eintrag),
         "a": _aufteilen_maske(eintrag, teile, request.path),
         **_personen_kontext(request, eintrag, request.path),
+        **_gegenbuchung_kontext(eintrag, request.path),
     })  # fmt: skip
 
 
@@ -1166,6 +1173,47 @@ def personalkosten_liste(request):
     })  # fmt: skip
 
 
+def _gegenbuchung_kontext(eintrag, zurueck: str) -> dict:
+    """Was der Abschnitt „Gegenbuchung“ einer Umbuchung braucht (ADR 0246)."""
+    if not eintrag.umbuchung:
+        return {}
+    return {
+        "gegen_zeigen": True, "gegen_zurueck": zurueck,
+        "gegen_wahl": [] if eintrag.gegenbuchung_id else umbuchungen.kandidaten(eintrag),
+    }  # fmt: skip
+
+
+@require_POST
+@mit_umsaetzen
+def gegenbuchung(request, pk):
+    """Gegenbuchung einer Umbuchung von Hand wählen oder bestätigen, dass sie außerhalb von
+    bintafeln liegt (ADR 0246)."""
+    eintrag = get_object_or_404(Umsatz, pk=pk)
+    zurueck = request.POST.get("zurueck", "")
+    erlaubt = (reverse("bank:umsatz_aendern", args=[eintrag.pk]),
+               reverse("bank:kasse_buchung_aendern", args=[eintrag.pk]))  # fmt: skip
+    if not zurueck.startswith(erlaubt):
+        zurueck = erlaubt[0]
+    aktion = request.POST.get("aktion", "")
+    try:
+        if aktion == "waehlen":
+            wert = request.POST.get("anderer", "")
+            anderer = Umsatz.objects.filter(pk=wert).first() if wert.isdigit() else None
+            if anderer is None:
+                raise ValueError("Bitte eine Gegenbuchung wählen.")
+            umbuchungen.verknuepfen(eintrag, anderer, _wer(request))
+            messages.success(request, f"Mit der Buchung vom {anderer.datum:%d.%m.%Y} im Konto "
+                                      f"„{anderer.konto_name}“ verknüpft.")  # fmt: skip
+        elif aktion in ("extern", "nicht_extern"):
+            umbuchungen.extern(eintrag, aktion == "extern", _wer(request))
+            messages.success(request, "Gespeichert.")
+        else:
+            raise ValueError("Unbekannte Aktion.")
+    except ValueError as fehler:
+        messages.error(request, str(fehler))
+    return redirect(zurueck)
+
+
 @require_POST
 @mit_umsaetzen
 def kategorie_setzen(request, pk):
@@ -1309,6 +1357,7 @@ def umsatz_aendern(request, pk):
         "datev_umsatz": eintrag,
         # nur die geprüfte Rückkehr-Adresse weiterreichen, nie die Abfrage aus dem Aufruf
         "datev_zurueck": f"{request.path}?{urlencode({'zurueck': zurueck})}",
+        **_gegenbuchung_kontext(eintrag, f"{request.path}?{urlencode({'zurueck': zurueck})}"),
     })  # fmt: skip
 
 

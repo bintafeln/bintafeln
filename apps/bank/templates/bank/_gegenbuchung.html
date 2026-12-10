@@ -1,0 +1,46 @@
+{# Abschnitt „Gegenbuchung“ einer Umbuchung (ADR 0246): verknüpfte andere Hälfte, Wahl von Hand oder „außerhalb von bintafeln“ #}
+<h2 id="gegenbuchung-umbuchung">Gegenbuchung der Umbuchung</h2>
+{% if u.gegenbuchung_id %}
+<p>Das Geld ging {% if u.betrag < 0 %}an{% else %}von{% endif %}: <a href="{% url 'bank:umsatz_aendern' u.gegenbuchung_id %}">{{ u.gegenbuchung.konto_name|default:"anderes Konto" }}, {{ u.gegenbuchung.datum|date:"d.m.Y" }}, {{ u.gegenbuchung.betrag|floatformat:2 }} €</a>. Beide Hälften zählen weder als Einnahme noch als Ausgabe.</p>
+<p class="hinweis">Falsch verknüpft? Wählen Sie unten in der Kategorie „– keine –“ oder eine andere Kategorie: Dann ist es auf beiden Seiten keine Umbuchung mehr.</p>
+{% elif u.gegenbuchung_extern %}
+<p>Von Hand bestätigt: Die Gegenbuchung steht in einem Konto, das bintafeln nicht führt.</p>
+<form method="post" action="{% url 'bank:gegenbuchung' u.pk %}" class="aktionsleiste">
+  {% csrf_token %}
+  <input type="hidden" name="zurueck" value="{{ gegen_zurueck }}">
+  <button type="submit" name="aktion" value="nicht_extern" class="knopf knopf-zweitrangig">Doch in bintafeln suchen</button>
+</form>
+{% else %}
+<p><span class="marke-warnung">ohne Gegenbuchung</span> bintafeln kennt keine Buchung im anderen Konto dazu. Bitte wählen Sie sie aus – oder bestätigen Sie, dass sie in einem Konto außerhalb von bintafeln liegt.</p>
+{% if gegen_wahl %}
+<form method="post" action="{% url 'bank:gegenbuchung' u.pk %}">
+  {% csrf_token %}
+  <input type="hidden" name="zurueck" value="{{ gegen_zurueck }}">
+  <input type="hidden" name="aktion" value="waehlen">
+  <div class="tabelle-rahmen"><table class="tabelle kompakt">
+    <thead><tr><th></th><th>Konto</th><th>Datum</th><th>Betrag</th><th>Von / An</th><th>Kategorie</th></tr></thead>
+    <tbody>
+    {% for k in gegen_wahl %}
+      <tr>
+        <td><input type="radio" name="anderer" value="{{ k.pk }}" id="gegen-{{ k.pk }}" aria-label="Diese Buchung wählen"{% if forloop.first %} checked{% endif %}></td>
+        <td><label for="gegen-{{ k.pk }}">{{ k.konto_name|default:"–" }}</label></td>
+        <td>{{ k.datum|date:"d.m.Y" }}</td>
+        <td class="zahl ohne-umbruch{% if k.betrag < 0 %} betrag-minus{% endif %}">{{ k.betrag|floatformat:2 }} €</td>
+        <td>{{ k.name|default:"–" }}</td>
+        <td>{% if k.umbuchung %}Umbuchung{% elif k.kategorie_id %}{{ k.kategorie.voll }}{% else %}<span class="leise">–</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="aktionsleiste"><button type="submit" class="knopf">Als Gegenbuchung verknüpfen</button></p>
+  <p class="hinweis">Zur Wahl stehen Buchungen in anderen Konten über denselben Betrag mit umgekehrtem Vorzeichen, bis zu einem Monat auseinander. Die gewählte gilt danach ebenfalls als Umbuchung; eine Kategorie fällt dort weg.</p>
+</form>
+{% else %}
+<p class="leise">In den anderen Konten steht keine Buchung über {{ u.betrag|floatformat:2 }} € mit umgekehrtem Vorzeichen in der Zeit um den {{ u.datum|date:"d.m.Y" }}.</p>
+{% endif %}
+<form method="post" action="{% url 'bank:gegenbuchung' u.pk %}" class="aktionsleiste">
+  {% csrf_token %}
+  <input type="hidden" name="zurueck" value="{{ gegen_zurueck }}">
+  <button type="submit" name="aktion" value="extern" class="knopf knopf-zweitrangig">Gegenbuchung liegt außerhalb von bintafeln</button>
+</form>
+{% endif %}

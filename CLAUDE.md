@@ -862,7 +862,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   zugeordnet, die andere in den Papierkorb; nie bei bestätigter). Der Finanzexport von WISO
   MeinVerein hängt Belege an eine gleiche Spende ohne Beleg (`einlesen._gleiche_ohne_beleg()`).
   Umbuchungen von eigenen Konten (`spenden.umbuchung()`, `eigene()`: IBAN eines `Bankkonto` oder Name der Tafel)
-  sind nie eine Spende – nie eindeutig, nie vermutlich, nie in der Auswahl.
+  sind nie eine Spende – nie eindeutig, nie vermutlich, nie in der Auswahl. Beide Hälften einer Umbuchung sind über
+  `Umsatz.gegenbuchung` verknüpft (oder `gegenbuchung_extern`), nur über `apps/bank/umbuchungen.py` (`setzen()`,
+  `anbinden()`, `verknuepfen()`, `extern()`, `paaren()`); der Finanzbericht warnt über `ohne_gegenbuchung()` und
+  `moegliche()` (ADR 0246, Nachtrag).
   Namen und Straßen vergleicht `spenden.schreibweise()` (ß=ss, ä=ae=a, ö=oe=o, ü=ue=u – Banken
   schreiben „MUELLER“ oder „MULLER“; in Filtern `_mit_namen()`).
   Viele Spenden auf einmal (ADR 0197): `apps/bank/auswahl.py` (`zeilen()` – offene Eingänge mit

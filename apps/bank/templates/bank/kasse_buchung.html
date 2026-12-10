@@ -92,6 +92,7 @@
   </div>{% endif %}
   <div id="beleg-weg-formulare" data-autosave-aktualisieren>{% for b in belege %}<form id="beleg-weg-{{ b.pk }}" method="post" action="{% url 'bank:beleg_weg' b.pk %}" hidden>{% csrf_token %}</form>{% endfor %}</div>
 
+  {% if gegen_zeigen %}{% include "bank/_gegenbuchung.html" with u=umsatz %}{% endif %}
   {% if doch_offen or loeschbar %}
   <div class="buchung-weiteres">
     {% if doch_offen %}{% include "bank/_doch_offen.html" with u=umsatz %}{% endif %}
