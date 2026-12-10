@@ -413,3 +413,53 @@ class FinanzberichtForm(forms.ModelForm):
         self.instance.folien_aus = [k for k, _ in FinanzberichtEinstellungen.FOLIEN
                                     if k not in gewaehlt]  # fmt: skip
         return super().save(commit)
+
+
+class BudgetForm(forms.ModelForm):
+    """Ausblick: Budget fürs nächste Jahr (ADR 0263, Nachtrag). Aufschlag, Rundung und je Posten
+    ein Betrag von Hand (leer = berechnet). ``zeilen`` sind die Planzeilen des gezeigten Jahres;
+    Beträge anderer Posten bleiben beim Speichern stehen."""
+
+    class Meta:
+        model = FinanzberichtEinstellungen
+        fields = ["budget_aufschlag", "budget_runden", "budget_nur_ausgaben"]
+
+    def __init__(self, *args, zeilen=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.zeilen = list(zeilen)
+        for i, z in enumerate(self.zeilen):
+            self.fields[f"plan_{i}"] = forms.CharField(
+                label=z.name, required=False, max_length=20,
+                widget=forms.TextInput(attrs={"inputmode": "decimal", "size": 8,
+                                              "placeholder": f"{z.berechnet:.0f}"}),
+            )  # fmt: skip
+            if z.von_hand is not None:
+                self.initial[f"plan_{i}"] = format(z.von_hand.normalize(), "f").replace(".", ",")
+
+    @property
+    def plan_felder(self):
+        """(Planzeile, Feld) für die Tabelle."""
+        return [(z, self[f"plan_{i}"]) for i, z in enumerate(self.zeilen)]
+
+    def clean(self):
+        from apps.bank.finanzbericht import betrag_lesen
+
+        daten = super().clean()
+        for i in range(len(self.zeilen)):
+            text = (daten.get(f"plan_{i}") or "").strip()
+            if text and betrag_lesen(text) is None:
+                self.add_error(f"plan_{i}", "Bitte einen Betrag eintragen, z. B. 1200.")
+        return daten
+
+    def save(self, commit=True):
+        from apps.bank.finanzbericht import betrag_lesen
+
+        von_hand = dict(self.instance.budget_von_hand or {})
+        for i, z in enumerate(self.zeilen):
+            wert = betrag_lesen(self.cleaned_data.get(f"plan_{i}"))
+            if wert is None:
+                von_hand.pop(z.schluessel, None)
+            else:
+                von_hand[z.schluessel] = str(wert)
+        self.instance.budget_von_hand = von_hand
+        return super().save(commit)

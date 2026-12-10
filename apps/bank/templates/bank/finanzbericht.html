@@ -103,6 +103,27 @@
       </table>
     </section>
     {% endif %}
+
+    {% if bericht.budget and bericht.zeigen.budget %}{% with plan=bericht.budget %}
+    <section class="folie" id="folie-budget">
+      <h2>Ausblick: Budget {{ plan.jahr }}</h2>
+      <table class="fb-tabelle fb-budget">
+        <thead><tr><th></th><th>{{ bericht.jahr }}</th><th>Plan {{ plan.jahr }}</th></tr></thead>
+        <tbody data-schritt>
+          <tr class="fb-budget-gruppe"><th colspan="3">Einnahmen</th></tr>
+          {% for z in plan.einnahmen %}<tr><td>{{ z.name }}</td><td>{{ z.ist|floatformat:"0g" }} €</td><td>{{ z.plan|floatformat:"0g" }} €</td></tr>{% endfor %}
+          <tr class="fb-budget-summe"><td>Zusammen</td><td>{{ plan.ist_ein|floatformat:"0g" }} €</td><td>{{ plan.plan_ein|floatformat:"0g" }} €</td></tr>
+        </tbody>
+        <tbody data-schritt>
+          <tr class="fb-budget-gruppe"><th colspan="3">Ausgaben</th></tr>
+          {% for z in plan.ausgaben %}<tr><td>{{ z.name }}</td><td>{{ z.ist|floatformat:"0g" }} €</td><td>{{ z.plan|floatformat:"0g" }} €</td></tr>{% endfor %}
+          <tr class="fb-budget-summe"><td>Zusammen</td><td>{{ plan.ist_aus|floatformat:"0g" }} €</td><td>{{ plan.plan_aus|floatformat:"0g" }} €</td></tr>
+        </tbody>
+        <tfoot data-schritt><tr><th>Ergebnis</th><th>{{ plan.ist_ergebnis|floatformat:"0g" }} €</th><th>{{ plan.plan_ergebnis|floatformat:"0g" }} €</th></tr></tfoot>
+      </table>
+      <p class="fb-klein-text">{{ plan.erklaerung }}</p>
+    </section>
+    {% endwith %}{% endif %}
     {% endif %}
 
     {% if bericht.zeigen.dank %}

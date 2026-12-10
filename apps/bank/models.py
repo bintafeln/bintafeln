@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from auditlog.registry import auditlog
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from apps.core.auswahl import SPHAEREN
@@ -588,8 +589,11 @@ class FinanzberichtEinstellungen(models.Model):
         ("ausgaben", "Ausgaben"),
         ("einzeln", "Unterkategorien je Kategorie"),
         ("vergleich", "Vergleich mit dem Vorjahr"),
+        ("budget", "Ausblick: Budget fürs nächste Jahr"),
         ("dank", "Dank"),
     ]
+    RUNDEN = [(1, "auf volle Euro"), (10, "auf 10 €"), (50, "auf 50 €"), (100, "auf 100 €"),
+              (500, "auf 500 €"), (1000, "auf 1.000 €")]  # fmt: skip
 
     folien_aus = models.JSONField(default=list, blank=True)
     untertitel = models.CharField("Untertitel", max_length=120, blank=True,
@@ -619,6 +623,21 @@ class FinanzberichtEinstellungen(models.Model):
         Bankkonto, blank=True, related_name="+", verbose_name="Konten nicht zeigen",
         help_text="Diese Konten fehlen auf der Folie „Kontostände“. Ihre Umsätze zählen mit.",
     )  # fmt: skip
+    # Ausblick: Budget fürs nächste Jahr (ADR 0263, Nachtrag)
+    budget_aufschlag = models.DecimalField(
+        "Aufschlag in %", max_digits=4, decimal_places=1, default=Decimal("3"),
+        validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))],
+        help_text="So viel kommt auf die Beträge dieses Jahres drauf, z. B. 2 oder 3.",
+    )  # fmt: skip
+    budget_runden = models.PositiveIntegerField(
+        "Aufrunden", choices=RUNDEN, default=100,
+        help_text="Jeder Planbetrag wird nach dem Aufschlag auf diesen Betrag aufgerundet.",
+    )  # fmt: skip
+    budget_nur_ausgaben = models.BooleanField(
+        "Aufschlag nur auf Ausgaben", default=False,
+        help_text="Die Einnahmen werden dann ohne Aufschlag geplant (nur aufgerundet).",
+    )  # fmt: skip
+    budget_von_hand = models.JSONField(default=dict, blank=True)  # „ein:Name“ → Betrag als Text
 
     class Meta:
         verbose_name = "Einstellungen für den Finanzbericht"

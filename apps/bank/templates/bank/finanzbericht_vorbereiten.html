@@ -66,5 +66,47 @@
     {% include "includes/formular.html" %}
     <button type="submit" class="knopf">Speichern</button>
   </form>
+
+  {% if bericht.budget and not bericht.leer %}{% with plan=bericht.budget %}
+  <h2 id="budget">Ausblick: Budget {{ plan.jahr }}</h2>
+  <p class="hinweis">Die Folie „Ausblick: Budget fürs nächste Jahr“ plant jeden Posten mit dem Betrag von {{ jahr }}
+    plus Aufschlag und rundet auf. Wo Sie einen Betrag von Hand eintragen, gilt dieser. Leer = berechnet.
+    {% if bericht.laufend %}<strong>{{ jahr }} ist noch nicht abgeschlossen</strong> – die Beträge sind erst ein Zwischenstand.{% endif %}</p>
+  <form method="post" data-autosave id="budget-form">
+    {% csrf_token %}
+    <input type="hidden" name="teil" value="budget">
+    {% for fehler in budget_form.non_field_errors %}<p class="fehler">{{ fehler }}</p>{% endfor %}
+    <div class="formular-raster">
+      {% for feld in budget_form %}{% if not feld.name|slice:":5" == "plan_" %}
+      {% if feld.widget_type == "checkbox" %}
+      <div class="feld feld-haken"><label for="{{ feld.id_for_label }}">{{ feld }} {{ feld.label }}</label>
+        {% if feld.help_text %}<small class="hilfe">{{ feld.help_text }}</small>{% endif %}
+        {% for fehler in feld.errors %}<small class="fehler">{{ fehler }}</small>{% endfor %}</div>
+      {% else %}
+      <div class="feld{% if feld.errors %} hat-fehler{% endif %}"><label for="{{ feld.id_for_label }}">{{ feld.label }}</label>{{ feld }}
+        {% if feld.help_text %}<small class="hilfe">{{ feld.help_text }}</small>{% endif %}
+        {% for fehler in feld.errors %}<small class="fehler">{{ fehler }}</small>{% endfor %}</div>
+      {% endif %}
+      {% endif %}{% endfor %}
+    </div>
+    <div class="tabelle-rahmen">
+    <table class="tabelle" id="budget-tabelle">
+      <thead><tr><th>Posten</th><th class="zahl">{{ jahr }}</th><th class="zahl">Berechnet für {{ plan.jahr }}</th><th class="zahl">Plan von Hand</th></tr></thead>
+      <tbody>
+        {% for z, feld in budget_form.plan_felder %}
+        {% ifchanged z.art %}<tr><th colspan="4">{% if z.art == "ein" %}Einnahmen{% else %}Ausgaben{% endif %}</th></tr>{% endifchanged %}
+        <tr><td data-titel="Posten">{{ z.name }}</td>
+          <td class="zahl" data-titel="{{ jahr }}">{{ z.ist|floatformat:"2g" }} €</td>
+          <td class="zahl" data-titel="Berechnet"><span id="budget-berechnet-{{ forloop.counter }}" data-autosave-aktualisieren>{{ z.berechnet|floatformat:"0g" }} €</span></td>
+          <td class="zahl{% if feld.errors %} hat-fehler{% endif %}" data-titel="Plan von Hand">{{ feld }}{% for fehler in feld.errors %}<small class="fehler">{{ fehler }}</small>{% endfor %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p id="budget-summen" data-autosave-aktualisieren>Geplant {{ plan.jahr }}: Einnahmen {{ plan.plan_ein|floatformat:"0g" }} €, Ausgaben {{ plan.plan_aus|floatformat:"0g" }} €,
+      Ergebnis <strong>{{ plan.plan_ergebnis|floatformat:"0g" }} €</strong>.</p>
+    <button type="submit" class="knopf">Speichern</button>
+  </form>
+  {% endwith %}{% endif %}
 </section>
 {% endblock %}
