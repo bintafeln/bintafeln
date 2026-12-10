@@ -18,7 +18,7 @@
       <div class="feld">
         <label for="uebernahme-stelle">Monitor</label>
         <select name="stelle" id="uebernahme-stelle" required>
-          {% for s, belegt in stellen %}<option value="{{ s.pk }}">Kundenmonitor {{ s.name }}{% if belegt %} (zeigt gerade „{{ belegt.titel }}“){% endif %}</option>{% endfor %}
+          {% for s, belegt, laeuft in stellen %}<option value="{{ s.pk }}"{% if s == gewaehlt %} selected{% endif %}>Kundenmonitor {{ s.name }}{% if belegt %} (zeigt gerade „{{ belegt.titel }}“){% endif %}{% if laeuft %} – ⚠ Aufruf läuft gerade{% endif %}</option>{% endfor %}
         </select>
       </div>
       <div class="feld">
@@ -28,8 +28,20 @@
         </select>
       </div>
     </div>
+    <div class="meldung error monitor-warnung" role="note">
+      <p><strong>Achtung:</strong> Der Monitor zeigt den Kunden dann <strong>nicht mehr die aufgerufenen
+        Nummern</strong>, sondern „{{ inhalt.titel }}“. Schalten Sie nur um, wenn an dieser Ausgabestelle
+        gerade <strong>keine Ausgabe läuft</strong> und keine Kunden vor dem Monitor warten.</p>
+      <label><input type="checkbox" name="geprueft" value="ja" id="uebernahme-geprueft" required>
+        Ich habe geprüft: An dieser Ausgabestelle läuft gerade keine Ausgabe.</label>
+      {% if laeuft_irgendwo %}
+      <p><strong>⚠ Der Aufruf ist heute gestartet und noch nicht zu Ende</strong> (siehe Auswahl oben).</p>
+      <label><input type="checkbox" name="trotzdem" value="ja" id="uebernahme-trotzdem">
+        Trotzdem umschalten – wartende Kunden sehen dann ihre Nummern nicht mehr.</label>
+      {% endif %}
+    </div>
     <div class="aktionsleiste">
-      <button type="submit" class="knopf">Auf Monitor zeigen</button>
+      <button type="submit" class="knopf">Weiter …</button>
       <a href="{{ zurueck }}">Abbrechen</a>
     </div>
   </form>

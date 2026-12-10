@@ -21,16 +21,15 @@ from apps.aufruf.models import MonitorUebernahme
 from apps.aufruf.views import stellen_fuer
 from apps.aufruf.views_anzeige import _einstellungen
 from apps.core import module
-from apps.konten import rollen
 
 
 def _darf(ansicht):
-    """Nur wer wenigstens einen Monitorinhalt zeigen darf – geprüft vor jeder Suche."""
+    """Nur mit dem Recht zum Umschalten und dem Recht wenigstens eines Monitorinhalts – geprüft
+    vor jeder Suche."""
 
     @wraps(ansicht)
     def pruefen(request, *args, **kwargs):
-        if not any(rollen.hat_recht(request.user, i.recht)
-                   for i in module.monitorinhalte().values()):  # fmt: skip
+        if not any(uebernahme.darf(request.user, i) for i in module.monitorinhalte().values()):
             raise PermissionDenied("Dafür fehlt Ihnen das Recht.")
         return ansicht(request, *args, **kwargs)
 
@@ -42,7 +41,7 @@ def _inhalt(request, kennung):
     inhalt = module.monitorinhalte().get(kennung or "")
     if inhalt is None:
         raise Http404
-    if not rollen.hat_recht(request.user, inhalt.recht):
+    if not uebernahme.darf(request.user, inhalt):
         raise PermissionDenied("Dafür fehlt Ihnen das Recht.")
     return inhalt
 
@@ -51,22 +50,39 @@ def _inhalt(request, kennung):
 @login_required
 @_darf
 def neu(request):
-    """Monitor wählen und Dauer: dann zeigt er die Seite, bis die Zeit um ist."""
+    """Monitor wählen und Dauer – und zweimal ausdrücklich bestätigen, dass gerade keine Ausgabe
+    läuft: erst das Häkchen im Formular, dann die Rückfrage auf einer eigenen Seite. Erst danach
+    zeigt der Monitor die Seite, bis die Zeit um ist."""
     quelle = request.POST if request.method == "POST" else request.GET
     inhalt = _inhalt(request, quelle.get("inhalt"))
     daten = uebernahme.daten_lesen(inhalt, quelle)
     stellen = list(stellen_fuer(request.user).order_by("name"))
-    fehler = ""
+    fehler, stelle, minuten = "", None, uebernahme.VORGABE_DAUER
     if request.method == "POST":
         stelle = next((s for s in stellen if str(s.pk) == request.POST.get("stelle")), None)
         try:
             minuten = int(request.POST.get("dauer", ""))
         except ValueError:
             minuten = 0
+        laeuft = stelle is not None and uebernahme.ausgabe_laeuft(stelle)
         if stelle is None:
             fehler = "Bitte einen Monitor wählen."
         elif minuten not in dict(uebernahme.DAUERN):
             fehler = "Bitte eine Dauer wählen."
+        elif request.POST.get("geprueft") != "ja":
+            fehler = (
+                "Bitte bestätigen Sie, dass an dieser Ausgabestelle gerade keine Ausgabe läuft."
+            )
+        elif laeuft and request.POST.get("trotzdem") != "ja":
+            fehler = (f"An der Ausgabestelle „{stelle.name}“ läuft gerade der Aufruf. Die Kunden "
+                      "sähen statt ihrer Nummern diese Seite. Umschalten geht nur, wenn Sie das "
+                      "unten ausdrücklich bestätigen.")  # fmt: skip
+        elif request.POST.get("sicher") != "ja":
+            return render(request, "aufruf/uebernahme_sicher.html", {
+                "inhalt": inhalt, "daten": daten, "stelle": stelle, "minuten": minuten,
+                "dauer": dict(uebernahme.DAUERN)[minuten], "laeuft": laeuft,
+                "zurueck": inhalt.zurueck(daten),
+            })  # fmt: skip
         else:
             u = uebernahme.starten(stelle, inhalt, daten, minuten, request.user)
             messages.success(request, f"Der Monitor „{stelle.name}“ zeigt gleich „{inhalt.titel}“ "
@@ -74,9 +90,10 @@ def neu(request):
             return redirect(inhalt.zurueck(daten))
     belegt = {u.ausgabestelle_id: u for u in uebernahme.laufend()}
     return render(request, "aufruf/uebernahme_neu.html", {
-        "inhalt": inhalt, "daten": daten, "stellen": [(s, belegt.get(s.pk)) for s in stellen],
-        "dauern": uebernahme.DAUERN, "vorgabe": uebernahme.VORGABE_DAUER, "fehler": fehler,
-        "zurueck": inhalt.zurueck(daten),
+        "inhalt": inhalt, "daten": daten, "dauern": uebernahme.DAUERN, "vorgabe": minuten,
+        "stellen": [(s, belegt.get(s.pk), uebernahme.ausgabe_laeuft(s)) for s in stellen],
+        "gewaehlt": stelle, "fehler": fehler, "zurueck": inhalt.zurueck(daten),
+        "laeuft_irgendwo": any(uebernahme.ausgabe_laeuft(s) for s in stellen),
     })  # fmt: skip
 
 

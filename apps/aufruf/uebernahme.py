@@ -22,6 +22,32 @@ DAUERN = [(30, "30 Minuten"), (60, "1 Stunde"), (120, "2 Stunden"), (180, "3 Stu
 VORGABE_DAUER = 120
 
 
+RECHT = "aufruf.monitor_uebernehmen"
+
+
+def darf(benutzer, inhalt) -> bool:
+    """Umschalten, steuern und zurückgeben: nur mit dem eigenen Recht (zunächst nur der Admin)
+    und dem Recht des Inhalts."""
+    from apps.konten import rollen
+
+    return rollen.hat_recht(benutzer, RECHT) and rollen.hat_recht(benutzer, inhalt.recht)
+
+
+def ausgabe_laeuft(stelle) -> bool:
+    """True, wenn der Aufruf an dieser Ausgabestelle heute gestartet und noch nicht zu Ende ist –
+    dann sähen die wartenden Kunden statt ihrer Nummern die andere Seite."""
+    from apps.aufruf import ablauf
+    from apps.aufruf.models import AufrufEinstellungen
+
+    heute = timezone.localdate()
+    tag = ablauf.tag_holen(stelle, heute)
+    if tag is None or tag.gestartet_am is None:
+        return False
+    if ablauf.beendet_durch_inaktivitaet(tag, AufrufEinstellungen.laden(stelle), heute):
+        return False
+    return tag.stand.get("index", 0) < len(tag.stand.get("gruppen", []))
+
+
 def laufend():
     return MonitorUebernahme.objects.filter(bis__gt=timezone.now())
 
@@ -82,7 +108,7 @@ def steuer_html(request, inhalt, daten: dict) -> str:
 
     from apps.aufruf.views import stellen_fuer
 
-    if not stellen_fuer(request.user).exists():
+    if not darf(request.user, inhalt) or not stellen_fuer(request.user).exists():
         return ""
     laufende = zum_inhalt(inhalt, daten)
     neu = reverse("aufruf:uebernahme_neu") + "?" + urlencode({"inhalt": inhalt.kennung, **daten})

@@ -53,9 +53,10 @@ def _schluessel(stelle) -> str:
     return AufrufEinstellungen.laden(stelle).schluessel
 
 
-def _starten(client, stelle, dauer=120):
+def _starten(client, stelle, dauer=120, **mehr):
     return client.post(reverse("aufruf:uebernahme_neu"), {
         "inhalt": INHALT, "jahr": "2026", "stelle": stelle.pk, "dauer": dauer,
+        "geprueft": "ja", "sicher": "ja", **mehr,
     })  # fmt: skip
 
 
@@ -71,6 +72,17 @@ def test_knopf_nur_mit_recht_und_modul(admin_client, client, anmelden, benutzer_
     assert client.get(reverse("aufruf:uebernahme_neu") + f"?inhalt={INHALT}").status_code == 403
     assert client.post(reverse("aufruf:uebernahme_folgen"), json.dumps({"inhalt": INHALT}),
                        content_type="application/json").status_code == 403  # fmt: skip
+    # Mit dem Recht des Finanzberichts, aber ohne das Recht zum Umschalten: ebenso nichts
+    recht_geben(rollen.BUERO, "bank.finanzbericht")
+    assert "Auf Monitor zeigen" not in client.get(
+        reverse("bank:finanzbericht_zeigen") + "?jahr=2026").content.decode()  # fmt: skip
+    assert client.get(reverse("aufruf:uebernahme_neu") + f"?inhalt={INHALT}").status_code == 403
+    assert _starten(client, mitte).status_code == 403
+    assert not MonitorUebernahme.objects.exists()
+    # Erst mit dem eigenen Recht (zunächst hat es nur der Admin)
+    recht_geben(rollen.BUERO, "aufruf.monitor_uebernehmen")
+    assert "Auf Monitor zeigen" in client.get(
+        reverse("bank:finanzbericht_zeigen") + "?jahr=2026").content.decode()  # fmt: skip
     # Ohne Modul Aufruf: kein Knopf
     t = TafelEinstellungen.laden()
     t.module = ["bank"]
@@ -181,3 +193,39 @@ def test_restzeit_und_datensicherung(mitte):
     u.bis = timezone.now() + dt.timedelta(minutes=12, seconds=30)
     assert uebernahme.rest(u) == "12 min"
     assert "aufruf.monitoruebernahme" in datensicherung.AUSGENOMMEN
+
+
+def test_zweimal_ausdruecklich_bestaetigen(admin_client, mitte):
+    adresse = reverse("aufruf:uebernahme_neu")
+    angaben = {"inhalt": INHALT, "jahr": "2026", "stelle": mitte.pk, "dauer": 120}
+    seite = admin_client.get(adresse + f"?inhalt={INHALT}&jahr=2026").content.decode()
+    assert "keine Ausgabe läuft" in seite and 'name="geprueft"' in seite
+    # Ohne das Häkchen geht es nicht weiter
+    antwort = admin_client.post(adresse, angaben)
+    assert "Bitte bestätigen Sie, dass an dieser Ausgabestelle" in antwort.content.decode()
+    # Mit Häkchen kommt erst die zweite Rückfrage – umgeschaltet ist noch nichts
+    antwort = admin_client.post(adresse, {**angaben, "geprueft": "ja"})
+    html = antwort.content.decode()
+    assert antwort.status_code == 200 and "wirklich umschalten?" in html
+    assert "Ja, es läuft keine Ausgabe – jetzt umschalten" in html and 'name="sicher"' in html
+    assert not MonitorUebernahme.objects.exists()
+    # Erst die zweite Bestätigung schaltet um
+    assert (
+        admin_client.post(adresse, {**angaben, "geprueft": "ja", "sicher": "ja"}).status_code == 302
+    )
+    assert MonitorUebernahme.objects.get().aktiv
+
+
+def test_laufender_aufruf_braucht_eigene_bestaetigung(admin_client, mitte, monkeypatch):
+    assert uebernahme.ausgabe_laeuft(mitte) is False
+    monkeypatch.setattr(uebernahme, "ausgabe_laeuft", lambda stelle: True)
+    adresse = reverse("aufruf:uebernahme_neu")
+    seite = admin_client.get(adresse + f"?inhalt={INHALT}&jahr=2026").content.decode()
+    assert "Aufruf läuft gerade" in seite and 'name="trotzdem"' in seite
+    antwort = _starten(admin_client, mitte)
+    assert "läuft gerade der Aufruf" in antwort.content.decode()
+    assert not MonitorUebernahme.objects.exists()
+    html = _starten(admin_client, mitte, sicher="", trotzdem="ja").content.decode()
+    assert "heute gestartet und noch nicht zu Ende" in html
+    assert _starten(admin_client, mitte, trotzdem="ja").status_code == 302
+    assert MonitorUebernahme.objects.get().aktiv

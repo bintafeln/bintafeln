@@ -23,8 +23,14 @@ Tastatur und keinen Touchbildschirm. Gesteuert wird von einem Laptop im Saal.
   (angemeldet, Recht des Inhalts); alle laufenden Übernahmen mit demselben Inhalt und denselben
   Angaben übernehmen ihn. Der Monitor holt ihn alle 0,7 Sekunden über `aufruf:uebernahme_stand`;
   ist die Übernahme vorbei, geht er zurück zu seinem Link.
-- Wer darf: das Recht des Inhalts (beim Finanzbericht „Finanzbericht zeigen“), dazu nur Monitore
-  der Ausgabestellen, denen die Person zugeordnet ist (`views.stellen_fuer()`).
+- Wer darf (`uebernahme.darf()`): das eigene Recht `aufruf.monitor_uebernehmen` (keine Rolle
+  bekommt es von selbst, also zunächst nur der Admin) und das Recht des Inhalts (beim
+  Finanzbericht „Finanzbericht zeigen“), dazu nur Monitore der Ausgabestellen, denen die Person
+  zugeordnet ist (`views.stellen_fuer()`).
+- Umgeschaltet wird erst nach zwei ausdrücklichen Bestätigungen, dass dort gerade keine Ausgabe
+  läuft: das Häkchen im Formular und eine eigene Rückfrage-Seite; beides prüft der Server. Ist der
+  Aufruf heute gestartet und nicht zu Ende (`uebernahme.ausgabe_laeuft()`), warnt die Seite und
+  verlangt ein weiteres Häkchen – die Kunden sähen sonst statt ihrer Nummern die andere Seite.
 - Solange eine Übernahme läuft, lässt sich der Aufruf dort nicht starten (`ablauf.starten()`); am
   Handy und beim Starten steht ein Hinweis mit „Monitor zurückgeben“.
 - Die Übernahme ist vorübergehend und nicht in der Datensicherung.

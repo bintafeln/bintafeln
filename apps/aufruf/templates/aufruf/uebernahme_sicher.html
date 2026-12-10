@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titel %}Monitor wirklich umschalten?{% endblock %}
+{% block inhalt %}
+{# Zweite, ausdrückliche Rückfrage vor dem Umschalten des Kundenmonitors (ADR 0269) #}
+<section class="karte breit">
+  <h1>Kundenmonitor „{{ stelle.name }}“ wirklich umschalten?</h1>
+  <div class="meldung error monitor-warnung" role="alert">
+    <p>Der Kundenmonitor der Ausgabestelle <strong>{{ stelle.name }}</strong> zeigt gleich für
+      <strong>{{ dauer }}</strong> „{{ inhalt.titel }}“ statt des Aufrufs.</p>
+    <p><strong>Ist es wirklich richtig, dass dort gerade keine Ausgabe läuft?</strong> Sonst sehen die
+      wartenden Kunden ihre Nummern nicht mehr, sondern diese Seite.</p>
+    {% if laeuft %}<p><strong>⚠ Der Aufruf ist dort heute gestartet und noch nicht zu Ende.</strong></p>{% endif %}
+  </div>
+  <form method="post" action="{% url 'aufruf:uebernahme_neu' %}" id="uebernahme-sicher">
+    {% csrf_token %}
+    <input type="hidden" name="inhalt" value="{{ inhalt.kennung }}">
+    {% for k, v in daten.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <input type="hidden" name="stelle" value="{{ stelle.pk }}">
+    <input type="hidden" name="dauer" value="{{ minuten }}">
+    <input type="hidden" name="geprueft" value="ja">
+    {% if laeuft %}<input type="hidden" name="trotzdem" value="ja">{% endif %}
+    <input type="hidden" name="sicher" value="ja">
+    <div class="aktionsleiste">
+      <button type="submit" class="knopf">Ja, es läuft keine Ausgabe – jetzt umschalten</button>
+      <a class="knopf knopf-zweitrangig" href="{{ zurueck }}">Abbrechen</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
