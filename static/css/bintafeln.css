@@ -1482,6 +1482,17 @@ body:has(.hintergrund) .fuss { background: var(--flaeche); }
 .filter-feld .mehrfach-liste { left: 0; right: auto; min-width: 100%; width: max-content; max-width: min(22rem, 90vw); }
 .filter-feld .mehrfach-eintrag { font-size: .95rem; font-weight: 400; color: var(--text); margin: 0; }
 .filter-feld .mehrfach-eintrag input { width: auto; min-height: 0; padding: 0; flex: none; }
+/* Filterzeilen am Handy: nie breiter als die Seite. Safari rechnet sonst die aufklappbare Liste der
+   Mehrfachauswahl (und lange gewählte Namen) in die Breite des Felds ein – Feld und Knöpfe ragten
+   über den Rand. Unter 40rem nimmt jedes Feld eine eigene Zeile in voller Breite. */
+.filter-kompakt, .filter-feld, .filter-kompakt .mehrfach { max-width: 100%; }
+.filter-kompakt .mehrfach-kopf { max-width: 100%; overflow: hidden; }
+@media (max-width: 40rem) {
+  .liste-kopf > .filter-kompakt { flex: 1 1 100%; min-width: 0; margin-left: 0; }
+  .filter-kompakt > .filter-feld { flex: 1 1 100%; }
+  .filter-kompakt > .filter-feld .mehrfach { width: 100%; min-width: 0; }
+  .filter-feld .mehrfach-liste { width: auto; right: 0; max-width: none; }
+}
 .listen-filter .formular-raster.listen-felder { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0 .6rem; margin-bottom: .1rem; }
 .listen-filter .listen-felder .feld { margin-bottom: .35rem; }
 .listen-filter .listen-haken, .listen-filter .feld-haken label { font-size: .88rem; font-weight: 600; }
