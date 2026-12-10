@@ -15,6 +15,7 @@ from apps.ausgabe.models import Ausgabestelle, Sonderaktion
 from apps.core import listen, listenexport, papierkorb
 from apps.core.pdf import pdf_antwort
 from apps.konten import rollen
+from apps.kunden.models import Haushalt, Kundengruppe
 
 buero = rollen.recht_erforderlich("sonderaktionen.verwalten")
 
@@ -63,6 +64,7 @@ SORTIERUNG = {
     "von": ("eingetragen_von", "zeitpunkt"),
 }
 OHNE_STELLE = "ohne"
+OHNE_GRUPPE = "ohne"
 
 
 def _stellen_filtern(teilnahmen, werte):
@@ -79,20 +81,62 @@ def _stellen_filtern(teilnahmen, werte):
     return teilnahmen.filter(bedingung), [str(p) for p in sorted(pks)] + ([OHNE_STELLE] * ohne)
 
 
+def _gruppen_filtern(teilnahmen, werte):
+    """Nur die Teilnahmen von Haushalten der gewählten Kundengruppen (mehrere möglich; ``ohne`` =
+    Haushalte ohne Kundengruppe, nichts gewählt = alle). Es zählt die Kundengruppe, in der der
+    Haushalt heute ist – an der Teilnahme steht keine. Gibt die Teilnahmen und die gültigen
+    Werte zurück."""
+    pks = {int(w) for w in werte if w.isdigit()}
+    pks &= set(Kundengruppe.objects.filter(pk__in=pks).values_list("pk", flat=True))
+    ohne = OHNE_GRUPPE in werte
+    if not pks and not ohne:
+        return teilnahmen, []
+    bedingung = Q(kundennummer__in=Haushalt.objects.filter(kundengruppe__in=pks)
+                  .values("kundennummer"))  # fmt: skip
+    if ohne:
+        mit_gruppe = Haushalt.objects.filter(kundengruppe__isnull=False).values("kundennummer")
+        bedingung |= ~Q(kundennummer__in=mit_gruppe)
+    return teilnahmen.filter(bedingung), [str(p) for p in sorted(pks)] + ([OHNE_GRUPPE] * ohne)
+
+
+def _gruppen_wahl(alle, gewaehlt) -> list[tuple]:
+    """Kundengruppen für den Filter: aktive, dazu die der teilnehmenden Haushalte und gewählte;
+    mit Ausgabestelle im Namen, nach Ausgabestelle geordnet."""
+    nummern = alle.values("kundennummer")
+    mit_teilnahme = Haushalt.objects.filter(kundennummer__in=nummern).values("kundengruppe")
+    gruppen = Kundengruppe.objects.filter(
+        Q(aktiv=True) | Q(pk__in=mit_teilnahme) | Q(pk__in=[int(w) for w in gewaehlt
+                                                          if w.isdigit()])
+    ).select_related("ausgabestelle")  # fmt: skip
+    wahl = [
+        (g.pk, f"{g.name} ({g.ausgabestelle.name})" if g.ausgabestelle else g.name)
+        for g in sorted(
+            gruppen,
+            key=lambda g: (g.ausgabestelle.name if g.ausgabestelle else "~", g.name.casefold()),
+        )  # fmt: skip
+    ]
+    ohne = alle.exclude(kundennummer__in=Haushalt.objects.filter(kundengruppe__isnull=False)
+                        .values("kundennummer"))  # fmt: skip
+    if OHNE_GRUPPE in gewaehlt or ohne.exists():
+        wahl.append((OHNE_GRUPPE, "ohne Kundengruppe"))
+    return wahl
+
+
 @never_cache
 @buero
 def ansehen(request, pk):
-    gemerkt = listen.filter_merken(request, "sonderaktion", ("stelle", "sort"))
+    gemerkt = listen.filter_merken(request, "sonderaktion", ("stelle", "gruppe", "sort"))
     if gemerkt:
         return gemerkt
     aktion = get_object_or_404(Sonderaktion, pk=pk)
     alle = aktion.teilnahmen.select_related("auswahl", "ausgabestelle")
     teilnahmen, gewaehlt = _stellen_filtern(alle, request.GET.getlist("stelle"))
+    teilnahmen, gruppen_gewaehlt = _gruppen_filtern(teilnahmen, request.GET.getlist("gruppe"))
     teilnahmen, sort = listen.sortieren(teilnahmen, request.GET.get("sort"), SORTIERUNG,
                                         "-zeitpunkt")  # fmt: skip
     if request.GET.get("format") == "csv":
         return _csv(aktion, teilnahmen)
-    # Alle Zahlen folgen der Auswahl der Ausgabestellen
+    # Alle Zahlen folgen der Auswahl der Ausgabestellen und Kundengruppen
     je_auswahl = [
         (a, teilnahmen.filter(auswahl=a).aggregate(anzahl=Count("pk"), summe=Sum("menge")))
         for a in aktion.auswahl.all()
@@ -110,8 +154,11 @@ def ansehen(request, pk):
     if alle.filter(ausgabestelle__isnull=True).exists() or OHNE_STELLE in gewaehlt:
         stellen.append((OHNE_STELLE, "ohne Ausgabestelle"))
     namen = dict((str(w), n) for w, n in stellen)
+    gruppen = _gruppen_wahl(alle, gruppen_gewaehlt)
+    gruppen_namen = dict((str(w), n) for w, n in gruppen)
     abfrage = QueryDict(mutable=True)
     abfrage.setlist("stelle", gewaehlt)
+    abfrage.setlist("gruppe", gruppen_gewaehlt)
     abfrage["sort"] = sort
     abfrage["format"] = "csv"
     stellen_zeilen, stellen_summe = sonderaktionen.nach_stellen(aktion)
@@ -127,7 +174,11 @@ def ansehen(request, pk):
             "gefiltert": teilnahmen.aggregate(anzahl=Count("pk"), summe=Sum("menge")),
             "stellen": stellen,
             "gewaehlt": gewaehlt,
-            "gewaehlt_namen": [namen[w] for w in gewaehlt if w in namen],
+            "gruppen": gruppen,
+            "gruppen_gewaehlt": gruppen_gewaehlt,
+            "gefiltert_an": bool(gewaehlt or gruppen_gewaehlt),
+            "gewaehlt_namen": [namen[w] for w in gewaehlt if w in namen]
+            + [gruppen_namen[w] for w in gruppen_gewaehlt if w in gruppen_namen],
             "csv_adresse": "?" + abfrage.urlencode(),
             "sort": sort,
             "stellen_zeilen": stellen_zeilen,

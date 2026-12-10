@@ -8,6 +8,7 @@
     <form method="get" class="filter-kompakt" data-sofort>
       <input type="hidden" name="sort" value="{{ sort }}">
       <div class="filter-feld"><span class="feld-titel">Ausgabestellen</span>{% mehrfach "stelle" stellen gewaehlt "alle Ausgabestellen" %}</div>
+      <div class="filter-feld"><span class="feld-titel">Kundengruppen</span>{% mehrfach "gruppe" gruppen gruppen_gewaehlt "alle Kundengruppen" %}</div>
       <button type="submit" class="knopf">Anzeigen</button>
       {% filter_zuruecksetzen "sort" %}
     </form>
@@ -22,11 +23,11 @@
       <dt>Zeitraum</dt><dd>{{ aktion.von|date:"d.m.Y" }} – {{ aktion.bis|date:"d.m.Y" }}</dd>
       <dt>Wie viel</dt><dd>{{ aktion.get_menge_display }}{% if aktion.nur_mit_kindern %}, nur Haushalte mit Kindern{% endif %}</dd>
       {% if aktion.beschreibung %}<dt>Hinweis für den Einlass</dt><dd>{{ aktion.beschreibung }}</dd>{% endif %}
-      <dt>Teilnahmen</dt><dd>{% if gewaehlt %}<strong>{{ gefiltert.anzahl }}</strong> von {{ gesamt.anzahl }} Haushalt{{ gesamt.anzahl|pluralize:"en" }}, {{ gefiltert.summe|default:0 }} Stück – {{ gewaehlt_namen|join:", " }}{% else %}{{ gesamt.anzahl }} Haushalt{{ gesamt.anzahl|pluralize:"e" }}, {{ gesamt.summe|default:0 }} Stück{% endif %}</dd>
+      <dt>Teilnahmen</dt><dd>{% if gefiltert_an %}<strong>{{ gefiltert.anzahl }}</strong> von {{ gesamt.anzahl }} Haushalt{{ gesamt.anzahl|pluralize:"en" }}, {{ gefiltert.summe|default:0 }} Stück – {{ gewaehlt_namen|join:", " }}{% else %}{{ gesamt.anzahl }} Haushalt{{ gesamt.anzahl|pluralize:"e" }}, {{ gesamt.summe|default:0 }} Stück{% endif %}</dd>
     </dl>
     {% if je_auswahl %}
     <div>
-      <h2>Nach Auswahl{% if gewaehlt %} <small class="hinweis">({{ gewaehlt_namen|join:", " }})</small>{% endif %}</h2>
+      <h2>Nach Auswahl{% if gefiltert_an %} <small class="hinweis">({{ gewaehlt_namen|join:", " }})</small>{% endif %}</h2>
       <table class="tabelle kompakt">
         <thead><tr><th>Auswahl</th><th class="zahl">Haushalte</th><th class="zahl">Stück</th></tr></thead>
         <tbody>
@@ -77,7 +78,7 @@
     </tbody>
   </table>
   </div>
-  {% elif gewaehlt %}<p class="hinweis">Keine bei den gewählten Ausgabestellen.</p>
+  {% elif gefiltert_an %}<p class="hinweis">Keine bei den gewählten Ausgabestellen und Kundengruppen.</p>
   {% else %}<p class="hinweis">Noch keine.</p>{% endif %}
   </div>
   <form method="post" action="{% url 'ausgabe:sonderaktion_loeschen' aktion.pk %}" class="abseits"
