@@ -396,8 +396,11 @@ def _gefiltert(params):
 
 
 def _csv_kategorie(u) -> str:
-    """Kategorie für den Export; als Spende übernommene Eingänge ohne Kategorie heißen „Spende“."""
+    """Kategorie für den Export wie in der Liste: ohne eigene Kategorie heißen Umbuchungen
+    „Umbuchung“ und als Spende übernommene Eingänge „Spende“."""
     text = aufteilen.text(u) or (u.kategorie.voll if u.kategorie_id else "")
+    if not text and u.umbuchung:
+        return "Umbuchung"
     if not text and (u.spende_id or u.stand == Umsatz.Stand.SPENDE):
         return "Spende"
     return text
