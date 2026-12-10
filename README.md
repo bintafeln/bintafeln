@@ -1186,7 +1186,9 @@ Weihnachtsgutscheine oder Schulranzen.
   je Aktion einmal teilnehmen. Danach zeigt die Karte „✓ Erhalten am …“. Zurücknehmen wie bei
   Abholungen nur mit Recht, sonst per Korrekturwunsch.
 - **Auswertung:** Die Seite einer Aktion zeigt Teilnahmen und Stückzahlen je Auswahl, mit
-  CSV-Export (nur Kundennummern, keine Namen).
+  CSV-Export (nur Kundennummern, keine Namen). Filtern lässt sie sich nach Ausgabestellen und
+  Kundengruppen (jeweils mehrere zugleich, beide zusammen; es zählt die heutige Kundengruppe des
+  Haushalts).
 - Teilnahmen hängen an der Kundennummer, überstehen den Import, stehen in der Auskunft nach
   Art. 15 und werden nach derselben Frist gelöscht wie Abholungen (ADR 0032).
 

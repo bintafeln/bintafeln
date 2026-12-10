@@ -20,3 +20,10 @@ breite Bildschirm blieb rechts leer.
 
 Eine Zahl, die der Auswahl nicht folgt, wird falsch gelesen. Die Mehrfachauswahl ist im Programm
 schon bekannt und braucht kein neues JavaScript.
+
+## Nachtrag: Kundengruppen
+
+Neben den Ausgabestellen lässt sich die Seite der Aktion nach Kundengruppen filtern (mehrere
+zugleich, beide Filter gelten zusammen). An der Teilnahme ist keine Kundengruppe gespeichert; es
+zählt deshalb die Kundengruppe, in der der Haushalt heute ist, und „ohne Kundengruppe“ für
+Haushalte ohne Gruppe. Die Tabelle „Nach Ausgabestellen“ zeigt weiter alle Ausgabestellen.

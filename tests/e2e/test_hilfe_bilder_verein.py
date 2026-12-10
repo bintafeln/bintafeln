@@ -198,7 +198,7 @@ def test_hilfe_bild_sonderaktion(angemeldet, admin, muster):
     seite.goto(reverse("ausgabe:sonderaktion", args=[aktion.pk]))
     aufnehmen(seite, "sonderaktionen-ergebnis", seite.locator("section.karte").first,
               Marke(seite.locator(".sonderaktion-uebersicht table.kompakt"), "rahmen", 1),
-              Marke(seite.locator("#stelle"), "rahmen", 2),
+              Marke(seite.locator("#stelle").locator("xpath=ancestor::form[1]"), "rahmen", 2),
               Marke(seite.locator("table.tabelle").last, "rahmen", 3),
               Marke(seite.get_by_role("link", name="CSV-Export"), "rahmen", 4),
               Marke(seite.locator("table.sonderaktion-stellen"), "rahmen", 5),
