@@ -106,3 +106,48 @@ def test_hilfe_bild_finanzbericht_vorbereiten(angemeldet, admin, muster):
         Marke(seite.locator("#finanzbericht-knoepfe"), "rahmen", 2),
         Marke(seite.locator("#finanzbericht-form"), "rahmen", 3),
     )  # fmt: skip
+
+
+def test_auf_monitor_zeigen_und_steuern(angemeldet, admin, browser, live_server):
+    """Laptop steuert, der Kundenmonitor folgt unter seiner gewohnten Adresse (ADR 0269)."""
+    from apps.aufruf.models import AufrufEinstellungen
+    from apps.kunden.models import Ausgabestelle
+
+    _daten()
+    t = TafelEinstellungen.laden()
+    t.module = ["aufruf", "bank"]
+    t.save()
+    stelle = Ausgabestelle.objects.create(name="Mitte Beispiel")
+    adresse = reverse("aufruf:monitor", args=[AufrufEinstellungen.laden(stelle).schluessel])
+
+    # Der Monitor läuft schon (ohne Anmeldung) und wartet auf den Aufruf
+    kontext = browser.new_context(base_url=live_server.url, viewport={"width": 1280, "height": 720})
+    monitor = kontext.new_page()
+    fehler = []
+    monitor.on("pageerror", lambda e: fehler.append(str(e)))
+    monitor.goto(adresse)
+
+    laptop = oeffnen(angemeldet, admin, reverse("bank:finanzbericht_zeigen") + f"?jahr={JAHR}")
+    laptop.get_by_role("link", name="📺 Auf Monitor zeigen").click()
+    laptop.select_option("#uebernahme-stelle", label="Kundenmonitor Mitte Beispiel")
+    laptop.get_by_role("button", name="Auf Monitor zeigen").click()
+    expect(laptop.locator(".auf-monitor-stand")).to_contain_text("Mitte Beispiel")
+    expect(laptop.locator(".auf-monitor-stand")).to_contain_text("noch 1:5")
+
+    # Der Monitor merkt es beim nächsten Nachfragen (höchstens 10 Sekunden)
+    expect(monitor.locator("#folie-titel")).to_be_visible(timeout=15_000)
+    expect(monitor.locator(".fb-leiste")).to_have_count(0)
+
+    laptop.keyboard.press("ArrowRight")
+    expect(monitor.locator("#folie-ueberblick")).to_be_visible()
+    laptop.keyboard.press("Space")
+    expect(monitor.locator("#folie-ueberblick [data-schritt]").nth(0)).to_have_class("fb-balken da")
+    laptop.keyboard.press("ArrowLeft")
+    expect(monitor.locator("#folie-ueberblick [data-schritt]").nth(0)).to_have_class("fb-balken")
+
+    laptop.get_by_role("button", name="Monitor zurückgeben").click()
+    expect(laptop.get_by_role("link", name="📺 Auf Monitor zeigen")).to_be_visible()
+    monitor.wait_for_url(f"**{adresse}")
+    expect(monitor.locator("#folie-titel")).to_have_count(0)
+    kontext.close()
+    assert not fehler, fehler

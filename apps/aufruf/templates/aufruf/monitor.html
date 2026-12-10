@@ -1434,6 +1434,7 @@
                 if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('Response ist kein JSON');
                 return response.json();
             }).then(data => {
+                if (data.uebernahme) { location.reload(); return; }  // zeigt vorübergehend eine andere Seite
                 if (data.error) { return; }
                 if (data.finished) { location.reload(); return; }
                 audioManager.onCustomerChange(data.current_numbers);

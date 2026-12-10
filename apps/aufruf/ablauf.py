@@ -339,7 +339,16 @@ def beendet_durch_inaktivitaet(tag, einstellungen, datum) -> bool:
 
 
 def starten(stelle, datum) -> AufrufTag:
-    """Tag starten; eine vorhandene Vorschau bleibt (die vorab genannten Plätze stimmen dann)."""
+    """Tag starten; eine vorhandene Vorschau bleibt (die vorab genannten Plätze stimmen dann).
+    Nicht, solange der Monitor eine andere Seite zeigt (ADR 0269)."""
+    from apps.aufruf import uebernahme
+
+    belegt = uebernahme.von_stelle(stelle)
+    if belegt:
+        bis = f"{timezone.localtime(belegt.bis):%H:%M}"
+        raise AufrufFehler(f"Der Kundenmonitor zeigt gerade „{belegt.titel}“ (bis {bis} Uhr). "
+                           "Der Aufruf lässt sich erst danach starten – oder geben Sie den "
+                           "Monitor vorher zurück.")  # fmt: skip
     einstellungen = AufrufEinstellungen.laden(stelle)
     with transaction.atomic():
         _alte_loeschen(datum)

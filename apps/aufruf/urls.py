@@ -1,6 +1,13 @@
 from django.urls import path
 
-from apps.aufruf import views, views_anzeige, views_einstellungen, views_homepage, views_vorschau
+from apps.aufruf import (
+    views,
+    views_anzeige,
+    views_einstellungen,
+    views_homepage,
+    views_uebernahme,
+    views_vorschau,
+)
 
 app_name = "aufruf"
 
@@ -32,6 +39,14 @@ urlpatterns = [
          name="anzeige_abfrage"),
     path("anzeige/<str:schluessel>/layout/", views_anzeige.layout, name="anzeige_layout"),
     path("anzeige/<str:schluessel>/info/<int:pk>/", views_anzeige.datei, name="anzeige_datei"),
+    # Monitor vorübergehend für eine andere Seite (ADR 0269)
+    path("monitor-uebernehmen/", views_uebernahme.neu, name="uebernahme_neu"),
+    path("monitor-uebernehmen/folgen/", views_uebernahme.folgen, name="uebernahme_folgen"),
+    path("monitor-uebernehmen/<int:pk>/ende/", views_uebernahme.ende, name="uebernahme_ende"),
+    path("anzeige/<str:schluessel>/uebernahme/", views_uebernahme.anzeige,
+         name="uebernahme_anzeige"),
+    path("anzeige/<str:schluessel>/uebernahme/stand/", views_uebernahme.stand,
+         name="uebernahme_stand"),
     # Aufgerufene Nummern für die Homepage der Tafel: eigener Schlüssel, nur lesen (ADR 0181)
     path("homepage/<str:schluessel>/", views_homepage.anzeige, name="homepage"),
     path("einstellungen/<int:pk>/homepage-schluessel/", views_homepage.schluessel_neu,

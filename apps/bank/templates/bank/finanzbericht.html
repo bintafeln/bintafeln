@@ -10,7 +10,7 @@
   <script src="{% static 'js/praesentation.js' %}" defer></script>
 </head>
 {# Finanzbericht für die Jahreshauptversammlung (ADR 0263): nur Summen je Kategorie, nie Personen. praesentation.js zeigt eine Folie nach der anderen und baut sie Schritt für Schritt auf (data-schritt) #}
-<body class="praesentation">
+<body class="praesentation{% if monitor %} fb-monitor{% endif %}"{% if folgen %} data-folgen="{{ folgen }}"{% endif %}>
   <main class="fb-folien" id="fb-folien">
     <section class="folie fb-titel" id="folie-titel">
       {% if tafel.logo %}<img src="{{ tafel.logo.url }}" alt="" class="fb-logo">{% endif %}
@@ -113,6 +113,7 @@
     {% endif %}
   </main>
 
+  {% if not monitor %}
   <nav class="fb-leiste" aria-label="Präsentation steuern">
     <a href="{% url 'bank:finanzbericht' %}?jahr={{ bericht.jahr }}" class="fb-schliessen" title="Präsentation verlassen">✕</a>
     <form method="get" class="fb-jahr">
@@ -126,6 +127,8 @@
     <span id="fb-stand" class="fb-stand" aria-live="polite"></span>
     <button type="button" id="fb-weiter" title="Weiter (Pfeil rechts, Leertaste oder Klick)">▶</button>
     <button type="button" id="fb-vollbild" title="Vollbild (Taste F)">Vollbild</button>
+    {{ auf_monitor|safe }}
   </nav>
+  {% endif %}
 </body>
 </html>

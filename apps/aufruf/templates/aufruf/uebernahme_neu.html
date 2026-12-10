@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titel %}Auf Monitor zeigen{% endblock %}
+{% block inhalt %}
+{# Kundenmonitor vorübergehend für eine andere Seite (ADR 0269) #}
+<section class="karte breit">
+  <h1>„{{ inhalt.titel }}“ auf einem Monitor zeigen</h1>
+  <p>Der gewählte Kundenmonitor zeigt die Seite unter seiner gewohnten Adresse, ohne dass dort jemand etwas
+    tun muss – innerhalb weniger Sekunden. Sie steuern hier am Gerät weiter wie gewohnt (Pfeiltasten,
+    Leertaste, Klick); der Monitor folgt. Nach der gewählten Dauer, oder mit „Monitor zurückgeben“, zeigt er
+    wieder den Aufruf. Solange lässt sich der Aufruf an dieser Ausgabestelle nicht starten.</p>
+  {% if fehler %}<p class="fehler" role="alert">{{ fehler }}</p>{% endif %}
+  {% if stellen %}
+  <form method="post" id="uebernahme-form">
+    {% csrf_token %}
+    <input type="hidden" name="inhalt" value="{{ inhalt.kennung }}">
+    {% for k, v in daten.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <div class="formular-raster">
+      <div class="feld">
+        <label for="uebernahme-stelle">Monitor</label>
+        <select name="stelle" id="uebernahme-stelle" required>
+          {% for s, belegt in stellen %}<option value="{{ s.pk }}">Kundenmonitor {{ s.name }}{% if belegt %} (zeigt gerade „{{ belegt.titel }}“){% endif %}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="feld">
+        <label for="uebernahme-dauer">Wie lange</label>
+        <select name="dauer" id="uebernahme-dauer">
+          {% for m, text in dauern %}<option value="{{ m }}"{% if m == vorgabe %} selected{% endif %}>{{ text }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="aktionsleiste">
+      <button type="submit" class="knopf">Auf Monitor zeigen</button>
+      <a href="{{ zurueck }}">Abbrechen</a>
+    </div>
+  </form>
+  {% else %}
+  <p class="hinweis">Keine Ausgabestelle mit Aufruf, die Ihnen zugeordnet ist.</p>
+  <p><a href="{{ zurueck }}">Zurück</a></p>
+  {% endif %}
+</section>
+{% endblock %}

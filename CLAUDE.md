@@ -551,7 +551,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `apps/aufruf/push.py` (wann wer was bekommt; Technik in `apps/core/push.py`), ausgelöst nach
   `ablauf.weiter()`/`starten()`, ADR 0134; aufgerufene Nummern für die Homepage der Tafel über
   `apps/aufruf/homepage.py` – eigener Schlüssel, liest nur, einbettbar nur von
-  `AufrufEinstellungen.homepage_adresse`, ADR 0181; den Geräte-Schlüssel nie öffentlich verwenden). `warteliste` (ADR 0051, Regeln in `apps/warteliste/ablauf.py`,
+  `AufrufEinstellungen.homepage_adresse`, ADR 0181; den Geräte-Schlüssel nie öffentlich verwenden; Kundenmonitor vorübergehend für eine andere Seite (`MonitorUebernahme`, Regeln nur in `apps/aufruf/uebernahme.py`, Inhalte über `Modul.monitorinhalte`, Knopf über `module.auf_monitor()`; währenddessen sperrt `ablauf.starten()` den Aufruf), ADR 0269). `warteliste` (ADR 0051, Regeln in `apps/warteliste/ablauf.py`,
   `Wartestand` je Antrag; Mails deutsch + Sprache aus `sprachen.mail_sprachen()`, Texte je
   Sprache in `apps/warteliste/uebersetzungen/` bzw. `WartelisteText`). `wetter` (ADR 0053, Abruf bei Open-Meteo nur im Server in
   `apps/wetter/wetter.py`, in Tests `wetter._json` ersetzen). `wochenuebersicht` (ADR 0054,
@@ -793,7 +793,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   zeigen nur den Stand und verweisen dorthin), `Modul.datenimport` (eigene Übernahmen auf der Seite
   „Daten importieren“ statt eigener Menüpunkte), `Modul.nach_aufnahme` (Weg zurück nach dem
   Aufnahme-Assistenten, z. B. zur Terminliste der Warteliste), `Modul.antrag_status` (der eine Status
-  oben auf der Antragsseite, ADR 0139), `Modul.meine_einsaetze` (eigene Einsätze eines Dienstplans als
+  oben auf der Antragsseite, ADR 0139), `Modul.monitorinhalte`/`Modul.auf_monitor` (Seite vorübergehend auf einem Kundenmonitor, ADR 0269), `Modul.meine_einsaetze` (eigene Einsätze eines Dienstplans als
   Abschnitt der einen Seite „Dienstpläne → Meine Einsätze“ – kein eigener Menüpunkt je Modul). Programmname nur in
   `bintafeln/programm.py`; die Kopfzeile kürzt `static/js/kopfzeile.js` über `.kuerz-1…5`.
   Übersicht der übernommenen Altprogramme: `docs/altprogramme.md`.

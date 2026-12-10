@@ -2,6 +2,8 @@
 // für Schritt auf (Elemente mit data-schritt). Weiter mit Pfeil rechts/unten, Leertaste, Bild ab,
 // Eingabe oder Klick; zurück mit Pfeil links/oben, Bild auf oder Rücktaste; Pos1/Ende springen;
 // F schaltet das Vollbild. Die Folie steht in der Adresse (#3), damit Neuladen dort bleibt.
+// Auf einem Kundenmonitor (ADR 0269): Die steuernde Seite meldet jeden Schritt an den Server
+// ([data-monitor-folgen]), der Monitor (body[data-folgen]) holt ihn sich alle 0,7 Sekunden ab.
 (function () {
   "use strict";
   var folien = Array.prototype.slice.call(document.querySelectorAll(".folie"));
@@ -33,13 +35,67 @@
     try {
       history.replaceState(null, "", "#" + (nr + 1));
     } catch (fehler) { /* ohne Verlauf: dann eben nicht */ }
+    anMonitor();
   }
+
+  // Folie und Schritt direkt setzen (für den Monitor)
+  function setzen(folie, schritt) {
+    if (folie !== nr) zeigen(folie, false);
+    var liste = schritte(folien[nr]);
+    gezeigt = Math.max(0, Math.min(liste.length, schritt));
+    liste.forEach(function (el, i) {
+      el.classList.toggle("da", i < gezeigt);
+    });
+  }
+
+  // --- Steuern: jeden Schritt an den Monitor melden --------------------------------------------
+  var steuer = document.querySelector("[data-monitor-folgen]");
+  var gemeldet = "";
+
+  function csrf() {
+    var feld = document.querySelector(".auf-monitor input[name=csrfmiddlewaretoken]");
+    return feld ? feld.value : "";
+  }
+
+  function anMonitor() {
+    if (!steuer) return;
+    var jetzt = nr + ":" + gezeigt;
+    if (jetzt === gemeldet) return;
+    gemeldet = jetzt;
+    var daten = {};
+    try {
+      daten = JSON.parse(steuer.getAttribute("data-monitor-daten") || "{}");
+    } catch (fehler) { /* dann ohne Angaben */ }
+    fetch(steuer.getAttribute("data-monitor-folgen"), {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+      body: JSON.stringify({ inhalt: steuer.getAttribute("data-monitor-inhalt"), daten: daten,
+                             folie: nr, schritt: gezeigt }),
+    }).catch(function () { gemeldet = ""; });  // beim nächsten Schritt erneut versuchen
+  }
+
+  // Restzeit neben „Monitor zurückgeben“; ist sie um, zeigt die Seite wieder den Knopf
+  Array.prototype.forEach.call(document.querySelectorAll("[data-monitor-bis]"), function (el) {
+    var bis = new Date(el.getAttribute("data-monitor-bis")).getTime();
+    var rest = el.querySelector(".auf-monitor-rest");
+    function zaehlen() {
+      var minuten = Math.floor((bis - Date.now()) / 60000);
+      if (minuten < 0) { location.reload(); return; }
+      if (rest) {
+        rest.textContent = minuten >= 60
+          ? Math.floor(minuten / 60) + ":" + ("0" + (minuten % 60)).slice(-2) + " h"
+          : minuten + " min";
+      }
+    }
+    setInterval(zaehlen, 20000);
+  });
 
   function weiter() {
     var liste = schritte(folien[nr]);
     if (gezeigt < liste.length) {
       liste[gezeigt].classList.add("da");
       gezeigt += 1;
+      anMonitor();
     } else if (nr < folien.length - 1) {
       zeigen(nr + 1, false);
     }
@@ -50,6 +106,7 @@
     if (gezeigt > 0) {
       gezeigt -= 1;
       liste[gezeigt].classList.remove("da");
+      anMonitor();
     } else if (nr > 0) {
       zeigen(nr - 1, true);
     }
@@ -63,8 +120,11 @@
     }
   }
 
+  // --- Folgen: der Monitor zeigt, was die steuernde Seite gemeldet hat --------------------------
+  var folgen = document.body.getAttribute("data-folgen");
+
   document.addEventListener("keydown", function (e) {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (folgen || e.altKey || e.ctrlKey || e.metaKey) return;
     var ziel = e.target;
     if (ziel && /^(INPUT|SELECT|TEXTAREA)$/.test(ziel.tagName)) return;
     var taste = e.key;
@@ -86,12 +146,13 @@
   });
 
   document.getElementById("fb-folien").addEventListener("click", function (e) {
-    if (e.target.closest("a, button, select, input")) return;
+    if (folgen || e.target.closest("a, button, select, input")) return;
     weiter();
   });
-  document.getElementById("fb-weiter").addEventListener("click", weiter);
-  document.getElementById("fb-zurueck").addEventListener("click", zurueck);
-  document.getElementById("fb-vollbild").addEventListener("click", vollbild);
+  [["fb-weiter", weiter], ["fb-zurueck", zurueck], ["fb-vollbild", vollbild]].forEach(function (k) {
+    var knopf = document.getElementById(k[0]);
+    if (knopf) knopf.addEventListener("click", k[1]);  // auf dem Monitor gibt es keine Leiste
+  });
   var jahr = document.getElementById("fb-jahr");
   if (jahr) {
     jahr.addEventListener("change", function () {
@@ -104,6 +165,20 @@
     if (start - 1 !== nr) zeigen(start > 0 ? start - 1 : 0, start > 1);
   }
   nr = -1;
-  ausAdresse();
-  window.addEventListener("hashchange", ausAdresse);
+  if (folgen) {
+    zeigen(0, false);
+    var holen = function () {
+      fetch(folgen, { cache: "no-store" }).then(function (antwort) {
+        return antwort.json();
+      }).then(function (d) {
+        if (!d.aktiv) { location.replace(d.zurueck); return; }
+        setzen(Math.max(0, Math.min(folien.length - 1, d.folie)), d.schritt);
+      }).catch(function () { /* Verbindung kurz weg: beim nächsten Mal */ });
+    };
+    holen();
+    setInterval(holen, 700);
+  } else {
+    ausAdresse();
+    window.addEventListener("hashchange", ausAdresse);
+  }
 })();

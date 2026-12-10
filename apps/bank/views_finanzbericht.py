@@ -11,6 +11,7 @@ from django.views.decorators.cache import never_cache
 from apps.bank import finanzbericht, umbuchungen
 from apps.bank.forms import FinanzberichtForm
 from apps.bank.models import FinanzberichtEinstellungen
+from apps.core import module
 from apps.core.pdf import pdf_antwort
 from apps.konten import rollen
 
@@ -58,6 +59,21 @@ def praesentation(request):
     return render(request, "bank/finanzbericht.html", {
         "bericht": finanzbericht.bericht(jahr),
         "jahre": finanzbericht.jahre(),
+        # „Auf Monitor zeigen“ bzw. der laufende Stand, wenn ein Modul Monitore anbietet (ADR 0269)
+        "auf_monitor": module.auf_monitor(request, "bank.finanzbericht", {"jahr": str(jahr)}),
+    })  # fmt: skip
+
+
+def auf_monitor(request, daten, folgen):
+    """Die Präsentation auf einem Kundenmonitor (ADR 0269): ohne Anmeldung und ohne Leiste; sie
+    holt Folie und Schritt von ``folgen``. Aufgerufen nur vom Aufruf, solange die Übernahme läuft
+    – dieselben Summen wie die Präsentation, nie Namen."""
+    try:
+        jahr = int(daten.get("jahr", ""))
+    except ValueError:
+        jahr = finanzbericht.vorgabe_jahr()
+    return render(request, "bank/finanzbericht.html", {
+        "bericht": finanzbericht.bericht(jahr), "monitor": True, "folgen": folgen,
     })  # fmt: skip
 
 

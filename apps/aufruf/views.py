@@ -16,7 +16,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from apps.aufruf import ablauf, reihenfolge
+from apps.aufruf import ablauf, reihenfolge, uebernahme
 from apps.aufruf.models import AufrufEinstellungen
 from apps.core import listenexport
 from apps.konten import rollen
@@ -102,7 +102,8 @@ def steuerung(request, kennung):
     tag = ablauf.aktualisieren(stelle, heute)
     d = ablauf.stand_fuer_anzeige(tag, e, heute)
     kontext = {"stelle": stelle, "urls": _urls(stelle, e), "anzahl": e.anzahl, "heute": heute,
-               "current_day": ablauf.tagname(stelle, heute)}  # fmt: skip
+               "current_day": ablauf.tagname(stelle, heute),
+               "monitor_belegt": uebernahme.von_stelle(stelle)}  # fmt: skip
     if "error" in d:
         gruppen = ablauf.gruppen_heute(stelle, heute)
         return render(request, "aufruf/tag_starten.html", {
@@ -136,6 +137,7 @@ def mobil(request, kennung):
     return render(request, "aufruf/mobil.html", {
         "stelle": stelle, "urls": _urls(stelle, e), "anzahl": e.anzahl,
         "spaetzuender_versatz": e.spaetzuender_versatz,
+        "monitor_belegt": uebernahme.von_stelle(stelle),
     })  # fmt: skip
 
 
