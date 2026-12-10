@@ -3593,3 +3593,8 @@ a.kal-termin:hover { background: color-mix(in srgb, var(--kal, var(--leise)) 28%
 .fb-leiste .aufmon-knopf { text-decoration: none; white-space: nowrap; }
 .fb-leiste .aufmon-stand { font-size: 0.85rem; white-space: nowrap; }
 .fb-leiste .aufmon-ende { margin: 0; }
+/* Link für einen anderen Bildschirm (ADR 0271) */
+.bildschirm-adresse { font-size: 1.4rem; font-weight: 600; overflow-wrap: anywhere; }
+.bildschirm-qr { max-width: 16rem; margin: 1rem 0; padding: .5rem; background: #fff; }
+.bildschirm-qr svg { display: block; width: 100%; height: auto; }
+.bildschirm-ende { display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 2rem; text-align: center; }

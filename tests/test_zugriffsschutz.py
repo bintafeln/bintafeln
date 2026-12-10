@@ -60,6 +60,9 @@ OEFFENTLICH = {
     "aufruf:uebernahme_anzeige",
     "aufruf:uebernahme_stand",
     "aufruf:homepage",  # nur die aufgerufenen Nummern, eigener Schlüssel (ADR 0181)
+    # Seite auf einem anderen Bildschirm, nur mit dem Code im Link und nur auf Zeit (ADR 0271)
+    "core:bildschirm",
+    "core:bildschirm_stand",
     # Aushang-Monitor ohne Anmeldung, nur mit dem Schlüssel im Link (ADR 0080)
     "aushang:anzeige",
     "aushang:platz",  # Ändern nur mit persönlicher PIN

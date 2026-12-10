@@ -1,0 +1,18 @@
+{% load static %}<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Beendet</title>
+  <link rel="stylesheet" href="{% static 'css/bintafeln.css' %}">
+  {% include "includes/farben.html" %}
+</head>
+{# Der Link für einen anderen Bildschirm gilt nicht (mehr) (ADR 0271): nichts zeigen außer diesem Hinweis #}
+<body class="bildschirm-ende">
+  <main>
+    <h1>Die Präsentation ist beendet.</h1>
+    <p>Dieser Link gilt nicht mehr. Für eine neue Präsentation wird ein neuer Link erzeugt.</p>
+  </main>
+</body>
+</html>

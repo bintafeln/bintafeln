@@ -2,8 +2,9 @@
 // für Schritt auf (Elemente mit data-schritt). Weiter mit Pfeil rechts/unten, Leertaste, Bild ab,
 // Eingabe oder Klick; zurück mit Pfeil links/oben, Bild auf oder Rücktaste; Pos1/Ende springen;
 // F schaltet das Vollbild. Die Folie steht in der Adresse (#3), damit Neuladen dort bleibt.
-// Auf einem Kundenmonitor (ADR 0269): Die steuernde Seite meldet jeden Schritt an den Server
-// ([data-monitor-folgen]), der Monitor (body[data-folgen]) holt ihn sich alle 0,7 Sekunden ab.
+// Auf einem Kundenmonitor (ADR 0269) oder einem anderen Bildschirm per Link (ADR 0271): Die
+// steuernde Seite meldet jeden Schritt an den Server (an jedes [data-monitor-folgen]), der
+// Bildschirm (body[data-folgen]) holt ihn sich alle 0,7 Sekunden ab.
 (function () {
   "use strict";
   var folien = Array.prototype.slice.call(document.querySelectorAll(".folie"));
@@ -49,7 +50,7 @@
   }
 
   // --- Steuern: jeden Schritt an den Monitor melden --------------------------------------------
-  var steuer = document.querySelector("[data-monitor-folgen]");
+  var steuer = Array.prototype.slice.call(document.querySelectorAll("[data-monitor-folgen]"));
   var gemeldet = "";
 
   function csrf() {
@@ -58,20 +59,22 @@
   }
 
   function anMonitor() {
-    if (!steuer) return;
+    if (!steuer.length) return;
     var jetzt = nr + ":" + gezeigt;
     if (jetzt === gemeldet) return;
     gemeldet = jetzt;
-    var daten = {};
-    try {
-      daten = JSON.parse(steuer.getAttribute("data-monitor-daten") || "{}");
-    } catch (fehler) { /* dann ohne Angaben */ }
-    fetch(steuer.getAttribute("data-monitor-folgen"), {
-      method: "POST", credentials: "same-origin",
-      headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
-      body: JSON.stringify({ inhalt: steuer.getAttribute("data-monitor-inhalt"), daten: daten,
-                             folie: nr, schritt: gezeigt }),
-    }).catch(function () { gemeldet = ""; });  // beim nächsten Schritt erneut versuchen
+    steuer.forEach(function (el) {
+      var daten = {};
+      try {
+        daten = JSON.parse(el.getAttribute("data-monitor-daten") || "{}");
+      } catch (fehler) { /* dann ohne Angaben */ }
+      fetch(el.getAttribute("data-monitor-folgen"), {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+        body: JSON.stringify({ inhalt: el.getAttribute("data-monitor-inhalt"), daten: daten,
+                               folie: nr, schritt: gezeigt }),
+      }).catch(function () { gemeldet = ""; });  // beim nächsten Schritt erneut versuchen
+    });
   }
 
   // Restzeit neben „Monitor zurückgeben“; ist sie um, zeigt die Seite wieder den Knopf

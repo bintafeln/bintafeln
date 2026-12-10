@@ -54,7 +54,7 @@ AUSGENOMMEN = {"kunden.importvorbereitung", "antraege.antragversuch", "core.sich
                "konten.vertrautesgeraet", "datenimport.importsitzung", "core.meldung",
                "antraege.antragentwurfnachweis",
                "core.gesendetemail", "core.pushabo", "konten.geburtstaggruss",
-               "konten.geburtstagmail"}  # fmt: skip
+               "konten.geburtstagmail", "core.bildschirmlink"}  # fmt: skip
 EINSTELLUNGS_MODELLE = {
     "core.tafeleinstellungen", "core.maileinstellungen", "core.fotoeinstellungen",
     "kunden.kundeneinstellungen",

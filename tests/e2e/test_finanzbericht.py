@@ -174,3 +174,40 @@ def test_auf_monitor_zeigen_und_steuern(angemeldet, admin, browser, live_server)
     expect(monitor.locator("#folie-titel")).to_have_count(0)
     kontext.close()
     assert not fehler, fehler
+
+
+def test_auf_anderem_bildschirm_zeigen_und_steuern(angemeldet, admin, browser, live_server):
+    """Laptop steuert, ein anderer Bildschirm folgt über den Link – ohne Anmeldung (ADR 0271)."""
+    _daten()
+    laptop = oeffnen(angemeldet, admin, reverse("bank:finanzbericht_zeigen") + f"?jahr={JAHR}")
+    laptop.get_by_role("link", name="🔗 Auf anderem Bildschirm zeigen").click()
+    laptop.get_by_role("button", name="Link erzeugen").click()
+    adresse = laptop.locator("#bildschirm-adresse").inner_text()
+    assert "/bildschirm/" in adresse
+    expect(laptop.locator(".bildschirm-qr svg")).to_be_visible()
+
+    # Der andere Bildschirm öffnet den Link einmal, ohne Anmeldung
+    kontext = browser.new_context(viewport={"width": 1280, "height": 720})
+    schirm = kontext.new_page()
+    fehler = []
+    schirm.on("pageerror", lambda e: fehler.append(str(e)))
+    schirm.goto(adresse)
+    expect(schirm.locator("#folie-titel")).to_be_visible()
+    expect(schirm.locator(".fb-leiste")).to_have_count(0)
+
+    laptop.get_by_role("link", name="Zur Präsentation").click()
+    expect(laptop.locator(".aufmon-stand")).to_contain_text("Läuft auf anderem Bildschirm")
+    expect(laptop.locator(".aufmon-stand")).to_contain_text("noch 1:5")
+    laptop.keyboard.press("ArrowRight")
+    expect(schirm.locator("#folie-ueberblick")).to_be_visible()
+    laptop.keyboard.press("Space")
+    expect(schirm.locator("#folie-ueberblick [data-schritt]").nth(0)).to_have_class("fb-balken da")
+    laptop.keyboard.press("ArrowLeft")
+    expect(schirm.locator("#folie-ueberblick [data-schritt]").nth(0)).to_have_class("fb-balken")
+
+    laptop.get_by_role("button", name="Link beenden").click()
+    expect(laptop.get_by_role("link", name="🔗 Auf anderem Bildschirm zeigen")).to_be_visible()
+    expect(schirm.get_by_role("heading", name="Die Präsentation ist beendet.")).to_be_visible()
+    expect(schirm.locator("#folie-titel")).to_have_count(0)
+    kontext.close()
+    assert not fehler, fehler

@@ -251,16 +251,21 @@ def monitorinhalte() -> dict[str, Monitorinhalt]:
 
 
 def auf_monitor(request, kennung: str, daten: dict) -> str:
-    """Knopf „Auf Monitor zeigen“ bzw. der laufende Stand für einen Monitorinhalt, wenn ein
-    eingeschaltetes Modul Monitore anbietet und die Person das Recht des Inhalts hat; sonst ""."""
+    """Knöpfe „Auf Monitor zeigen“ (wenn ein eingeschaltetes Modul Monitore anbietet) und „Auf
+    anderem Bildschirm zeigen“ (Link, ADR 0271) bzw. der laufende Stand für einen Monitorinhalt –
+    nur mit dem Recht des Inhalts, sonst ""."""
     from apps.konten import rollen
 
     inhalt = monitorinhalte().get(kennung)
     if inhalt is None or not rollen.hat_recht(request.user, inhalt.recht):
         return ""
+    from apps.core import bildschirmlink
+
     an = eingeschaltet()
     teile = [m.auf_monitor(request, inhalt, daten) for m in alle()
              if m.kennung in an and m.auf_monitor]  # fmt: skip
+    # Immer dabei, auch ohne ein Modul mit Monitoren: Link für einen anderen Bildschirm (ADR 0271)
+    teile.append(bildschirmlink.steuer_html(request, inhalt, daten))
     return "".join(t for t in teile if t)
 
 
