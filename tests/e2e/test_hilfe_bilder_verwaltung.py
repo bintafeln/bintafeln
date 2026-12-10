@@ -109,6 +109,26 @@ def test_hilfe_bild_formulare(angemeldet, admin, muster):
                     laenge=40))  # fmt: skip
 
 
+def test_hilfe_bild_formular_hochladen(angemeldet, admin, muster):
+    from django.contrib.auth.models import Group
+
+    from apps.core.models import FormularDatei
+
+    FormularDatei.objects.create(titel="Aufnahmeantrag", gruppe="Verein", datei="x.bin",
+                                 dateiname="aufnahmeantrag.pdf", typ="application/pdf")  # fmt: skip
+    neu = FormularDatei.objects.create(titel="Fahrtenbuch", gruppe="Touren", datei="y.bin",
+                                       dateiname="fahrtenbuch.pdf", typ="application/pdf",
+                                       beschreibung="Vordruck für die Autos")  # fmt: skip
+    neu.rollen.set([Group.objects.get(name=rollen.BUERO)])
+    seite = oeffnen(angemeldet, admin, reverse("core:formular_bearbeiten", args=[neu.pk]))
+    formular = seite.locator("form[data-autosave]")
+    rollen_feld = formular.locator(".feld", has=seite.locator("#id_rollen"))
+    aufnehmen(seite, "formular-hochladen", formular.locator(".abschnitte"),
+              Marke(seite.locator("#id_gruppe"), nummer=1, von="rechts", laenge=40),
+              Marke(seite.locator("#id_hochladen"), nummer=2, von="rechts", laenge=40),
+              Marke(rollen_feld, "rahmen", 3))  # fmt: skip
+
+
 # --- Mitarbeitende ----------------------------------------------------------------------------
 
 

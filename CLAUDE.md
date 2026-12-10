@@ -235,7 +235,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `eulenpost.Filter` (`gesendet()`, `postfach()`).
   Formulare zum Ausdrucken (ADR 0267): `apps/core/formulare.py` (`FORMULARE`, je `Formular` ein PDF
   aus `erzeugen()`, nie Personendaten), Seite `views_formulare.liste` unter „Post und Formulare →
-  Formulare“; Recht `formulare.drucken`, einzelne Formulare zusätzlich `Formular.recht`.
+  Formulare“; Recht `formulare.drucken`, einzelne Formulare zusätzlich `Formular.recht`. Eigene
+  hochgeladene Formulare (ADR 0268): `FormularDatei` (verschlüsselt über `privatdateien`), wer sie
+  bekommt nur über `formulare.darf_datei()` (angehakte Rollen), pflegen mit `formulare.verwalten`.
 - Statische Dateien laufen im Betrieb über `ManifestStaticFilesStorage` (Dateinamen mit
   Prüfsumme), weil Caddy sie einen Tag zwischenspeichern lässt. Tests nutzen die einfache
   Ablage.

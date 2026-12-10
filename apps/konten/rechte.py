@@ -152,6 +152,10 @@ KATALOG = [
     Recht("formulare.drucken", POST, "Formulare ausdrucken",
           "Vordrucke unter „Post und Formulare → Formulare“, z. B. „Karte vergessen“. Einzelne "
           "Formulare können zusätzlich ein eigenes Recht verlangen."),
+    Recht("formulare.verwalten", POST, "Formulare hochladen und pflegen",
+          "Eigene Vordrucke (z. B. Aufnahmeantrag, Fahrtenbuch) unter „Post und Formulare → "
+          "Formulare“ hochladen, ändern, ersetzen und löschen; festlegen, wer sie herunterladen "
+          "darf."),
     # Finanzen: Spenden (Konten und Buchungen bringt das Modul „Kontoumsätze“ mit)
     Recht("spenden.sehen", FINANZEN, "Spenden ansehen und exportieren"),
     Recht("spenden.erfassen", FINANZEN, "Spenden erfassen, ändern und löschen",
@@ -228,6 +232,7 @@ VORGABEN = {
         "statistik.sehen", "adressen.sehen", "adressen.bearbeiten", "adressen.importieren",
         "spenden.sehen", "spenden.erfassen", "spenden.bestaetigen", "mitglieder.sehen",
         "mitglieder.bearbeiten", "serienbriefe.erstellen", "formulare.drucken",
+        "formulare.verwalten",
     ],
     # Neuaufnahmen: Anträge ansehen/bearbeiten und in den Kundenstamm aufnehmen, dazu Kunden
     # suchen/ansehen (Dublettenprüfung) und den Kundenausweis drucken.

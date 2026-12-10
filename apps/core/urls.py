@@ -25,7 +25,15 @@ urlpatterns = [
     path("anordnung/<str:seite>/", views_anordnung.speichern, name="anordnung"),
     path("einrichtung/", views.einrichtung, name="einrichtung"),
     path("formulare/", views_formulare.liste, name="formulare"),
+    path("formulare/neu/", views_formulare.hochladen, name="formular_neu"),
     path("formulare/<slug:kennung>/", views_formulare.pdf, name="formular_pdf"),
+    path("formulare/datei/<int:pk>/", views_formulare.datei, name="formular_datei"),
+    path(
+        "formulare/datei/<int:pk>/bearbeiten/",
+        views_formulare.bearbeiten,
+        name="formular_bearbeiten",
+    ),
+    path("formulare/datei/<int:pk>/loeschen/", views_formulare.loeschen, name="formular_loeschen"),
     path("einstellungen/", views.einstellungen, name="einstellungen"),
     path("einstellungen/rechtstexte/", views.rechtstexte, name="rechtstexte"),
     path(

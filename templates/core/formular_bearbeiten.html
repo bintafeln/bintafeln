@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titel %}{% if eintrag.pk %}Formular „{{ eintrag.titel }}“{% else %}Formular hochladen{% endif %}{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'core:formulare' %}">← Formulare</a></p>
+  <h1>{% if eintrag.pk %}Formular „{{ eintrag.titel }}“{% else %}Formular hochladen{% endif %}</h1>
+  <p class="hinweis">Eigene Vordrucke, z. B. ein Aufnahmeantrag oder ein Fahrtenbuch zum Ausfüllen. Sie liegen
+    verschlüsselt in bintafeln; herunterladen darf, wer Formulare ausdrucken darf – oder nur die angehakten Rollen.
+    Keine Personendaten hochladen.</p>
+  {% if eintrag.pk %}
+  <p>Datei: <a href="{% url 'core:formular_datei' eintrag.pk %}" target="_blank" rel="noopener">{{ eintrag.dateiname }}</a>
+    <span class="hinweis">({{ eintrag.groesse|filesizeformat }}, hochgeladen am {{ eintrag.hochgeladen_am|date:"d.m.Y" }}{% if eintrag.hochgeladen_von %} von {{ eintrag.hochgeladen_von }}{% endif %})</span></p>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data"{% if eintrag.pk %} data-autosave{% endif %}>
+    {% csrf_token %}
+    {% include "includes/formular_abschnitte.html" %}
+    <datalist id="formular-ueberschriften">{% for u in ueberschriften %}<option value="{{ u }}">{% endfor %}</datalist>
+    <div class="aktionsleiste">
+      <button type="submit" class="knopf">{% if eintrag.pk %}Speichern{% else %}Hochladen{% endif %}</button>
+      <a class="knopf knopf-abbrechen" href="{% url 'core:formulare' %}">{% if eintrag.pk %}Zurück{% else %}Abbrechen{% endif %}</a>
+    </div>
+  </form>
+  {% if eintrag.pk %}
+  <form method="post" action="{% url 'core:formular_loeschen' eintrag.pk %}" class="abseits" onsubmit="return confirm('Formular in den Papierkorb legen?')">
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Formular löschen</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

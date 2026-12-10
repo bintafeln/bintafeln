@@ -10,6 +10,7 @@ import io
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from django.utils import timezone
 from PIL import Image as PilImage
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -17,7 +18,7 @@ from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
-from apps.core import zeichen
+from apps.core import privatdateien, zeichen
 from apps.core.models import TafelEinstellungen
 from apps.konten import rollen
 
@@ -144,3 +145,76 @@ def sichtbare(benutzer) -> list[Formular]:
 
 def finden(kennung: str) -> Formular | None:
     return next((f for f in FORMULARE if f.kennung == kennung), None)
+
+
+# --- Hochgeladene Formulare (ADR 0268) ------------------------------------------------------
+
+VERWALTEN = "formulare.verwalten"
+MAX_MB = 20
+WEITERE = "Weitere Formulare"  # Überschrift für Formulare ohne eigene
+EINGEBAUT = "Von bintafeln erstellt"
+# erlaubte Dateien: Endung → Medientyp (der Typ des Browsers ist nicht verlässlich)
+ENDUNGEN = {
+    "pdf": "application/pdf",
+    "doc": "application/msword",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "xls": "application/vnd.ms-excel",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "odt": "application/vnd.oasis.opendocument.text",
+    "ods": "application/vnd.oasis.opendocument.spreadsheet",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "png": "image/png",
+}
+
+
+def endung(dateiname: str) -> str:
+    return dateiname.rsplit(".", 1)[-1].lower() if "." in dateiname else ""
+
+
+def darf_datei(benutzer, datei) -> bool:
+    """Herunterladen: Recht „Formulare ausdrucken“ und – wenn Rollen angehakt sind – eine davon
+    (Admin immer). Wer Formulare pflegt, sieht alle."""
+    if not rollen.hat_recht(benutzer, RECHT):
+        return False
+    if rollen.hat_recht(benutzer, VERWALTEN):
+        return True
+    fuer = {g.name for g in datei.rollen.all()}
+    meine = rollen.rollen_von(benutzer)
+    return not fuer or rollen.ADMIN in meine or bool(fuer & meine)
+
+
+def hochgeladene(benutzer) -> list[tuple[str, list]]:
+    """[(Überschrift, Formulare)] für ``benutzer``, Überschriften alphabetisch, „Weitere
+    Formulare“ zuletzt."""
+    from apps.core.models import FormularDatei
+
+    gruppen: dict[str, list] = {}
+    for datei in FormularDatei.objects.prefetch_related("rollen"):
+        if darf_datei(benutzer, datei):
+            gruppen.setdefault(datei.gruppe or WEITERE, []).append(datei)
+    return sorted(gruppen.items(), key=lambda g: (g[0] == WEITERE, g[0].casefold()))
+
+
+def ueberschriften() -> list[str]:
+    """Schon vergebene Überschriften als Vorschlag beim Hochladen."""
+    from apps.core.models import FormularDatei
+
+    werte = FormularDatei.objects.exclude(gruppe="").values_list("gruppe", flat=True)
+    return sorted(set(werte), key=str.casefold)
+
+
+def datei_ablegen(datei, hochgeladen, von: str) -> None:
+    """Legt die hochgeladene Datei verschlüsselt ab (ersetzt eine vorhandene) und füllt die
+    Angaben dazu; gespeichert wird ``datei`` danach vom Aufrufer."""
+    from apps.core.models import FormularDatei
+
+    alt = datei.datei
+    datei.datei = privatdateien.ablegen(FormularDatei.ORDNER, hochgeladen.read())
+    datei.dateiname = hochgeladen.name[-200:]
+    datei.typ = ENDUNGEN[endung(hochgeladen.name)]
+    datei.groesse = hochgeladen.size
+    datei.hochgeladen_am = timezone.now()
+    datei.hochgeladen_von = von[:150]
+    if alt:
+        privatdateien.loeschen(FormularDatei.ORDNER, alt)
