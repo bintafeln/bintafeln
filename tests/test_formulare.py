@@ -31,7 +31,7 @@ def test_liste_zeigt_karte_vergessen(admin_client):
 def test_pdf_karte_vergessen(admin_client, pdf_text):
     text = pdf_text(admin_client.get(KARTE))
     assert text.count("(Kundennummer:)") == formulare.ZETTEL
-    for feld in ("Kundennummer", "Personen gesamt", "davon Erwachsene", "davon Kinder"):
+    for feld in ("Datum", "Kundennummer", "Personen gesamt", "Erwachsene", "Kinder"):
         assert feld in text
 
 
