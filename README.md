@@ -862,7 +862,7 @@ Dokumente, Historie.
   „Post und Formulare → Nachricht an die Verwaltung“. Alles, was die Ausgabestellen schreiben, kommt per E-Mail
   und bleibt unter „Post und Formulare → Post an uns“ zum Nachlesen stehen.
 - **Formulare** (ADR 0267): Vordrucke, die man öfter braucht, unter „Post und Formulare →
-  Formulare“ als PDF, z. B. „Karte vergessen“ (drei große Zettel je A4-Seite: Datum, Ausgabestelle,
+  Formulare“ als PDF, z. B. „Karte vergessen“ (drei große Zettel je A4-Seite: Datum,
   Kundennummer, Personen, davon Erwachsene und Kinder, Kürzel des Einlasses). Drucken dürfen alle
   mit dem Recht „Formulare ausdrucken“ (Vorgabe: Büro, Ausgabestelle, Verteilung); einzelne
   Formulare können ein weiteres Recht verlangen.

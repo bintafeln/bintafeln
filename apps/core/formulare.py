@@ -53,7 +53,7 @@ def _logo(tafel):
 ZETTEL = 3
 RAND = 10 * mm
 ZEILEN = [
-    ("Datum", "Ausgabestelle"),
+    ("Datum", ""),
     ("Kundennummer", ""),
     ("Personen gesamt", ""),
     ("davon Erwachsene", "davon Kinder"),
