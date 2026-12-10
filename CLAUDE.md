@@ -226,13 +226,16 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `apps/kunden/an_verwaltung.py` (ADR 0140).
   Post der Verwaltung an Ausgabestellen (`Rundschreiben`/`PostEmpfang`, Eule in der Kopfzeile über
   `templates/kunden/_eulenpost.html` und `static/js/eulenpost.js`) in `apps/kunden/eulenpost.py` (ADR 0142).
-  Alles zur Post steht im Hauptbereich „Post“ (ADR 0216): Ausgabestellen antworten an der Post
+  Alles zur Post steht im Hauptbereich „Post und Formulare“ (ADR 0216, ADR 0267; dort auch Serienbriefe und Formulare): Ausgabestellen antworten an der Post
   (`eulenpost.antworten()` → `StellenNachricht.rundschreiben`), die Verwaltung liest alles unter
   „Post an uns“ (`views_post.eingang`, `an_verwaltung.eingang()`); „Kunden → Nachrichten der
   Ausgabestellen“ zeigt nur Nachrichten zu Kunden. Die Post an die Ausgabestellen hat eine Seite
   (`views_post.postfach`, ADR 0226): mit `kunden.nachrichten` „Post von uns“ (schreiben, alles
   Gesendete), sonst „Post der Verwaltung“ der eigenen Stelle; Filter und Sortierung nur über
   `eulenpost.Filter` (`gesendet()`, `postfach()`).
+  Formulare zum Ausdrucken (ADR 0267): `apps/core/formulare.py` (`FORMULARE`, je `Formular` ein PDF
+  aus `erzeugen()`, nie Personendaten), Seite `views_formulare.liste` unter „Post und Formulare →
+  Formulare“; Recht `formulare.drucken`, einzelne Formulare zusätzlich `Formular.recht`.
 - Statische Dateien laufen im Betrieb über `ManifestStaticFilesStorage` (Dateinamen mit
   Prüfsumme), weil Caddy sie einen Tag zwischenspeichern lässt. Tests nutzen die einfache
   Ablage.
@@ -346,7 +349,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   abweichende Namen); die des Teams (Rollen und Rechte,
   Fristen, Arbeitszeit) unter „Verein → Einstellungen“; unter dem Hauptbereich
   „Einstellungen“ bleibt nur Tafel, Monitore, Protokolle, Systemsteuerung; alles zu Mails
-  (E-Mail, Mail-Empfänger, Gesendete Mails) unter „Post → Einstellungen“. Jede Adresse
+  (E-Mail, Mail-Empfänger, Gesendete Mails) unter „Post und Formulare → Einstellungen“. Jede Adresse
   nur einmal (`tests/test_menue.py`). Klick-Folgen in Texten immer vollständig, wie man sie
   klickt: „Verein → Einstellungen → Adresskategorien“, nie „Einstellungen → Adresskategorien“
   (derselbe Test prüft Vorlagen, Handbuch und Meldungen gegen das Menü); das laufende Verwalten der Ausgabe (Sonderaktionen,

@@ -180,7 +180,8 @@ erfundenen Haushalten; wie man eine eigene einrichtet, steht in
 - **Menü links** mit wenigen, aufklappbaren Bereichen: Start, **Ausgabestelle** (Einlass, Kasse,
   Kundenliste, Abrechnung, Wochenübersicht, Sonderaktionen, Korrekturwünsche, alle
   Ausgabestellen), **Kunden** (mit Anträgen und Warteliste), **Verein** (Mitglieder,
-  Adressen, Serienbriefe, Team), **Finanzen** (Konten: Kontoumsätze, Personalkosten, Lastschriften;
+  Adressen, Team), **Post und Formulare** (Post an und von den Ausgabestellen, Serienbriefe,
+  Formulare), **Finanzen** (Konten: Kontoumsätze, Personalkosten, Lastschriften;
   Spenden), **Auswertungen** (Statistik, Listen), Einstellungen, Hilfe.
   „Meine Arbeitszeit“ steht nur bei Mitarbeitenden, die stempeln, unter „Dienstpläne“ (ohne Dienstplan-Module direkt im Menü); „Mein
   Konto“ öffnet der eigene Name oben rechts. Module hängen sich in die passenden Bereiche ein
@@ -522,7 +523,7 @@ bearbeitet nur ein Admin. Rollen, die man nicht vergeben darf, bleiben beim Bear
   Sicherheitsupdate, Tickets) sofort, stündlich/täglich/wöchentlich gesammelt oder nie, dazu
   Uhrzeit und Wochentag. Vor dem Versand fällt Erledigtes weg; der App-Container verschickt
   gesammelte Mails alle fünf Minuten (`benachrichtigungen_senden` in `docker/entrypoint.sh`).
-- **Wer bekommt welche Mail** (ADR 0125): „Post → Einstellungen → Mail-Empfänger“ zeigt jede
+- **Wer bekommt welche Mail** (ADR 0125): „Post und Formulare → Einstellungen → Mail-Empfänger“ zeigt jede
   Mail des Programms mit Anlass und Empfängern. Bei Mails an eine Gruppe (Korrekturwunsch,
   Sicherheitsupdate, neuer Antrag, Ausfall im Fahrdienst) wählt die Tafel dort die Personen aus;
   ohne Auswahl gilt die Vorgabe (alle mit dem passenden Recht, beim neuen Antrag niemand).
@@ -614,7 +615,7 @@ nimmt Meldungen mit `BINTAFELN_VERZEICHNIS_EMPFANG=true` an und zeigt sie unter
 
 ## E-Mail
 
-Unter „Post → Einstellungen → E-Mail“ trägt ein Admin den Mailserver der Tafel ein: Server, Port,
+Unter „Post und Formulare → Einstellungen → E-Mail“ trägt ein Admin den Mailserver der Tafel ein: Server, Port,
 Verschlüsselung, Benutzer, Passwort und Absender. Die Angaben gibt es beim Mail-Anbieter unter
 dem Stichwort „SMTP“ – gemeint ist der Server zum **Senden** (z. B. `smtp.strato.de`, nicht
 `imap.…`). Nach dem Speichern im Bereich **„Testen“**:
@@ -855,11 +856,16 @@ Dokumente, Historie.
   geht das Fenster auch bei eigenen Kunden; jede Nachricht hat ein **Anliegen** (Liste in
   `apps/core/auswahl.py`), die Startseite zählt die offenen je Anliegen.
 - **Post** (ADR 0142, 0216, 0226): eigener Hauptbereich im Menü. Die Verwaltung schreibt unter
-  „Post → Post von uns“ und sieht dort alles Geschriebene mit Lesestand und Antworten, filter- und
+  „Post und Formulare → Post von uns“ und sieht dort alles Geschriebene mit Lesestand und Antworten, filter- und
   sortierbar (bei der Ausgabestelle bringt eine Eule die Post in die Kopfzeile, dort steht sie unter
   „Post der Verwaltung“); die Ausgabestelle antwortet direkt an der Post oder schreibt unter
-  „Post → Nachricht an die Verwaltung“. Alles, was die Ausgabestellen schreiben, kommt per E-Mail
-  und bleibt unter „Post → Post an uns“ zum Nachlesen stehen.
+  „Post und Formulare → Nachricht an die Verwaltung“. Alles, was die Ausgabestellen schreiben, kommt per E-Mail
+  und bleibt unter „Post und Formulare → Post an uns“ zum Nachlesen stehen.
+- **Formulare** (ADR 0267): Vordrucke, die man öfter braucht, unter „Post und Formulare →
+  Formulare“ als PDF, z. B. „Karte vergessen“ (vier Zettel je A4-Seite: Datum, Ausgabestelle,
+  Kundennummer, Personen, davon Erwachsene und Kinder, Kürzel des Einlasses). Drucken dürfen alle
+  mit dem Recht „Formulare ausdrucken“ (Vorgabe: Büro, Ausgabestelle, Verteilung); einzelne
+  Formulare können ein weiteres Recht verlangen.
 - **Ausweise zusammen verlängern** (ADR 0068): Meldet eine Ausgabestelle „Bescheid geprüft –
   Ausweis verlängern“ (Nachrichten-Fenster oder ein Notiz-Knopf mit „Meldet der Verwaltung“ unter
   „Kunden → Einstellungen → Notiz-Vorlagen“), steht der Haushalt unter „Kunden → Ausweise verlängern“ (Recht „Haushalte

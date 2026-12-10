@@ -10,7 +10,9 @@ from django.urls import reverse
 from apps.datenimport.ziele import ZIELE
 from apps.konten import rollen
 
-VEREIN_FOLGE = ("Mitglieder", "Adressen", "Serienbriefe", "Team")
+VEREIN_FOLGE = ("Mitglieder", "Adressen", "Team")
+# Post, Serienbriefe und Formulare stehen zusammen (ADR 0216, ADR 0267)
+POST = "Post und Formulare"
 # Alles, was mit Geld zu tun hat, steht im eigenen Hauptbereich „Finanzen“ (ADR 0208)
 FINANZEN_FOLGE = ("Konten", "Spenden")
 # Die Einstellungen eines Bereichs stehen in seinem Abschnitt „Einstellungen“ (ADR 0218). Gruppen
@@ -74,9 +76,10 @@ def menue(request) -> list[dict]:
         # „Anträge und Warteliste“ ist ein eigener Hauptbereich (direkt unter „Kunden“); sein
         # Abzeichen zeigt nur die Zahl der aktuellen Anträge, nicht zusätzlich die Abgleich-Fälle.
         "Anträge und Warteliste": {"": []},
-        # Alles, was mit Post zwischen Verwaltung und Ausgabestellen zu tun hat (ADR 0216)
-        "Post": {"": []},
-        "Verein": {"Mitglieder": [], "Adressen": [], "Serienbriefe": [], "Team": []},
+        # Post zwischen Verwaltung und Ausgabestellen (ADR 0216), Serienbriefe und Formulare
+        # zum Ausdrucken (ADR 0267)
+        POST: {"": [], "Serienbriefe": [], "Formulare": []},
+        "Verein": {"Mitglieder": [], "Adressen": [], "Team": []},
         "Finanzen": {"Konten": [], "Spenden": []},
         "Auswertungen": {"": []},
     }  # fmt: skip
@@ -143,7 +146,7 @@ def menue(request) -> list[dict]:
 
         eingang["zahl"] = an_verwaltung.offene_anzahl() or None
         eingang["zahl_titel"] = "offene Post von Ausgabestellen"
-    dazu("Post", [
+    dazu(POST, [
         ("kunden.nachrichten", eingang),
         # Eine Seite für die Post an die Ausgabestellen (ADR 0226): die Verwaltung sieht dort
         # alles, was sie geschrieben hat, eine Ausgabestelle die Post an sie
@@ -236,10 +239,13 @@ def menue(request) -> list[dict]:
         ("adressen.bearbeiten", _eintrag("Neue Adresse", "adressen:neu")),
         ("adressen.sehen", _eintrag("Liste drucken", "adressen:druckliste")),
     ])  # fmt: skip
-    dazu("Verein/Serienbriefe", [
+    dazu(f"{POST}/Serienbriefe", [
         ("serienbriefe.erstellen", _eintrag("Serienbrief erstellen", "serienbriefe:erstellen",
                                             genau=True)),
         ("serienbriefe.erstellen", _eintrag("Vorlagen und Versände", "serienbriefe:vorlagen")),
+    ])  # fmt: skip
+    dazu(f"{POST}/Formulare", [
+        ("formulare.drucken", _eintrag("Formulare", "core:formulare")),
     ])  # fmt: skip
     # „Verträge & Zeiten“ ist ein Unterpunkt von „Angestellte“ (eine Ebene tiefer). Wer nur
     # „Verträge & Zeiten“ darf (Rolle Angestellte ohne Mitarbeitenden-Verwaltung), bekommt es
@@ -288,8 +294,8 @@ def menue(request) -> list[dict]:
             *([("einstellungen.tafel", _eintrag("Gemeldete Tafeln", "core:verzeichnis_liste"))]
               if settings.VERZEICHNIS_EMPFANG else []),
         ],
-        # Alles zu Mails steht bei der Post: „Post → Einstellungen → E-Mail“
-        "Post": [
+        # Alles zu Mails steht bei der Post: „Post und Formulare → Einstellungen → E-Mail“
+        POST: [
             ("einstellungen.mail", _eintrag("E-Mail", "core:mail_einstellungen", genau=True)),
             ("einstellungen.mail", _eintrag("Mail-Empfänger", "core:mail_empfaenger")),
             ("system.mails", _eintrag("Gesendete Mails", "core:mails")),

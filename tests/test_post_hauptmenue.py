@@ -1,4 +1,4 @@
-"""Hauptbereich „Post“ (ADR 0216): Antworten der Ausgabestellen direkt an der Post der
+"""Hauptbereich „Post und Formulare“ (ADR 0216): Antworten der Ausgabestellen direkt an der Post der
 Verwaltung, Posteingang der Verwaltung zum Nachlesen. Alle Daten sind erfunden."""
 
 import pytest
@@ -48,11 +48,17 @@ def test_menue_post_fuer_verwaltung_und_ausgabestelle(lage, admin):
     c, *_ = lage
     # Die Verwaltung liest die Post an die Ausgabestellen nur einmal (ADR 0226)
     verwaltung = ["Post an uns", "Post von uns", "Nachricht an die Verwaltung",
+                  # Serienbriefe und Formulare stehen mit unter der Post (ADR 0267)
+                  "Serienbrief erstellen", "Vorlagen und Versände", "Formulare",
                   # darunter „Einstellungen“ mit allem zu Mails
                   "E-Mail", "Mail-Empfänger", "Gesendete Mails"]  # fmt: skip
-    assert _bereiche(admin)["Post"] == verwaltung
+    assert _bereiche(admin)["Post und Formulare"] == verwaltung
     anton = c.get("/").wsgi_request.user
-    assert _bereiche(anton)["Post"] == ["Post der Verwaltung", "Nachricht an die Verwaltung"]
+    assert _bereiche(anton)["Post und Formulare"] == [
+        "Post der Verwaltung",
+        "Nachricht an die Verwaltung",
+        "Formulare",
+    ]
 
 
 def test_ausgabestelle_antwortet_auf_post(lage, admin, admin_client,
@@ -113,7 +119,7 @@ def test_posteingang_nur_fuer_die_verwaltung_und_zahl_im_menue(lage, admin, admi
     StellenNachricht.objects.create(stelle=mitte, von="anton", betreff="Schlüssel", text="Wo?")
     anfrage = RequestFactory().get("/")
     anfrage.user = admin
-    post = next(b for b in menue(anfrage) if b["titel"] == "Post")
+    post = next(b for b in menue(anfrage) if b["titel"] == "Post und Formulare")
     assert post["zahl"] == 1 and post["eintraege"][0]["zahl"] == 1
     # Nachrichten ohne Kunden stehen nicht mehr bei den Nachrichten zu Kunden; alte Links aus
     # Mails führen in den Posteingang

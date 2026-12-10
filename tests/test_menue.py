@@ -123,7 +123,8 @@ def alle_bereiche(benutzer, module=()):
 def test_neue_ordnung_fuer_die_verwaltung(admin):
     """Start, Ausgabestelle, Kunden, Verein, Finanzen, Auswertungen, Einstellungen, Hilfe."""
     b = alle_bereiche(admin, ["abrechnung", "wochenuebersicht", "listen", "warteliste"])
-    assert list(b) == ["Start", "Ausgabestelle", "Kunden", "Anträge und Warteliste", "Post",
+    assert list(b) == ["Start", "Ausgabestelle", "Kunden", "Anträge und Warteliste",
+                       "Post und Formulare",
                        "Verein", "Finanzen", "Auswertungen", "Einstellungen", "Hilfe"]  # fmt: skip
     abschnitte = {a["titel"]: [e["titel"] for e in a["eintraege"]]
                   for a in b["Ausgabestelle"]["abschnitte"]}  # fmt: skip
@@ -142,8 +143,7 @@ def test_neue_ordnung_fuer_die_verwaltung(admin):
     aw = titel(b["Anträge und Warteliste"])
     assert "Anträge" in aw[""] and "Warteliste" in aw[""]
     assert aw["Einstellungen"] == ["Anträge", "Warteliste und Einladungen"]
-    assert [g["titel"] for g in b["Verein"]["gruppen"]] == ["Mitglieder", "Adressen",
-                                                            "Serienbriefe", "Team",
+    assert [g["titel"] for g in b["Verein"]["gruppen"]] == ["Mitglieder", "Adressen", "Team",
                                                             "Einstellungen"]  # fmt: skip
     assert [g["titel"] for g in b["Finanzen"]["gruppen"]] == ["Spenden", "Einstellungen"]
     assert titel(b["Auswertungen"]) == {
@@ -460,7 +460,7 @@ def test_finanzen_ist_ein_eigener_hauptbereich(admin):
         "Dankesbriefe", "Spenden importieren", "Belege hochladen", "Aus WISO MeinVerein einlesen",
     ]  # fmt: skip
     verein = titel(next(x for x in _bereiche(admin) if x["titel"] == "Verein"))
-    assert list(verein) == ["Mitglieder", "Adressen", "Serienbriefe", "Team", "Einstellungen"]
+    assert list(verein) == ["Mitglieder", "Adressen", "Team", "Einstellungen"]
     assert "Finanzen" not in titel(einstellungen(admin))
     assert finanzen["Einstellungen"] == [
         "Spenden und Zuwendungsbestätigungen", "WISO MeinVerein", "Kontoumsätze",
