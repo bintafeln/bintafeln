@@ -13,6 +13,15 @@
     <noscript><button type="submit" class="knopf">Zeigen</button></noscript>
     {% filter_zuruecksetzen %}
   </form>
+  <details id="melden">
+    <summary><strong>+ Neue Meldung zu einem Fahrzeug</strong></summary>
+    <form method="post" action="{% url 'touren:meldung_neu' %}">{% csrf_token %}
+      <div class="feld"><label for="melden_fahrzeug">Fahrzeug</label>
+        <select name="fahrzeug" id="melden_fahrzeug" required><option value="">– bitte wählen –</option>{% for fz in zur_wahl %}<option value="{{ fz.pk }}"{% if filter.fahrzeug == fz.pk|stringformat:"s" %} selected{% endif %}>{{ fz }}</option>{% endfor %}</select></div>
+      {% include "touren/_meldung_felder.html" with nr="neu" %}
+      <button type="submit" class="knopf">Meldung eintragen</button>
+    </form>
+  </details>
   {% if zeilen %}{% include "touren/_meldungen.html" with meldungen=zeilen %}
   {% else %}<p class="hinweis">Keine Meldungen.</p>{% endif %}
   {% blaettern seite zusatz="Meldungen" %}

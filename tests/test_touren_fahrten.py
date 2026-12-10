@@ -351,8 +351,8 @@ def test_fahrdienstleitung_sieht_meldungen_auf_der_startseite(client, anmelden, 
     start = client.get(reverse("core:start")).content.decode()
     assert "Abblendlicht" not in start and "1 offen" in start
     # die Liste: offen / alle, nach Fahrzeug; wieder öffnen
-    offen = client.get(reverse("touren:meldungen")).content.decode()
-    assert "52 Liter" in offen and "Abblendlicht" not in offen
+    offen = [m.text for m in client.get(reverse("touren:meldungen")).context["zeilen"]]
+    assert "52 Liter" in offen and "Abblendlicht links defekt" not in offen
     alle = client.get(reverse("touren:meldungen"),
                       {"stand": "alle", "fahrzeug": lage["wagen"].pk}).content.decode()  # fmt: skip
     assert "Abblendlicht" in alle and "Birne getauscht" in alle and "wieder öffnen" in alle
@@ -610,3 +610,43 @@ def test_touren_einrichten_listen_speichern_sofort(admin_client):
     for name in ("warengruppen", "umstaende", "meldestaende", "kurztexte"):
         assert f'action="#{name}" data-autosave' in seite
         assert f'id="{name}-zeilen" data-reihenfolge data-autosave-zeilen' in seite
+
+
+def test_fahrdienstleitung_meldet_ohne_tour(client, anmelden, lage, recht_geben):
+    from apps.touren.models import Fahrzeugmeldung
+
+    wagen = lage["wagen"]
+    neu = reverse("touren:meldung_neu")
+    # ohne Recht: nichts
+    anmelden(client, lage["fritz"])
+    assert client.post(neu, {"fahrzeug": wagen.pk, "meldung": "Reifen"}).status_code == 403
+    assert not Fahrzeugmeldung.objects.exists()
+
+    recht_geben("Fahrer", "touren.fahrten")
+    liste = client.get(reverse("touren:meldungen")).content.decode()
+    assert "+ Neue Meldung zu einem Fahrzeug" in liste and "Meldung eintragen" in liste
+    antwort = client.post(neu, {"fahrzeug": wagen.pk, "meldung_art": "mangel",
+                                "meldung": " Bremse  quietscht "}, follow=True)  # fmt: skip
+    assert "Meldung zu" in antwort.content.decode()
+    m = Fahrzeugmeldung.objects.get()
+    assert (m.fahrzeug, m.art, m.text, m.fahrt, m.tour_name) == (
+        wagen,
+        "mangel",
+        "Bremse quietscht",
+        None,
+        "",
+    )
+    assert m.gemeldet_von == lage["fritz"] and m.offen
+
+    # von der Seite des Fahrzeugs, zurück dorthin
+    seite = client.get(reverse("touren:fahrzeug", args=[wagen.pk])).content.decode()
+    assert "Etwas zum Fahrzeug melden" in seite and "Bremse quietscht" in seite
+    antwort = client.post(neu, {"fahrzeug": wagen.pk, "meldung_art": "getankt",
+                                "meldung": "vollgetankt", "zurueck": "fahrzeug"})  # fmt: skip
+    assert antwort["Location"] == reverse("touren:fahrzeug", args=[wagen.pk]) + "#melden"
+    assert Fahrzeugmeldung.objects.count() == 2
+
+    # ohne Fahrzeug oder ohne Text: Fehler, nichts gespeichert
+    client.post(neu, {"fahrzeug": "", "meldung": "Reifen"})
+    client.post(neu, {"fahrzeug": wagen.pk, "meldung": "  "})
+    assert Fahrzeugmeldung.objects.count() == 2
