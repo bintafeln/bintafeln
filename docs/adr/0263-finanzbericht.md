@@ -36,3 +36,14 @@ sehen, wofür das Geld ausgegeben wurde – aber nicht, was einzelne Mitarbeiten
 Die Kategorien sind schon gepflegt (ADR 0195, 0247); daraus entsteht der Bericht ohne Abschreiben.
 Eine Seite im Browser braucht kein Präsentationsprogramm und keine Datei mit Finanzdaten auf einem
 fremden Rechner. Summen je Kategorie reichen für die Versammlung und schützen die Personaldaten.
+
+## Nachtrag: Ausblick mit Budget fürs nächste Jahr
+
+Für die Versammlung braucht es einen Plan fürs nächste Jahr. Die Folie „Ausblick: Budget fürs
+nächste Jahr“ (`budget` in `FinanzberichtEinstellungen.FOLIEN`) rechnet ihn aus den Posten der
+Folien „Einnahmen“ und „Ausgaben“: Betrag des Jahres plus `budget_aufschlag` Prozent, aufgerundet auf
+ein Vielfaches von `budget_runden` (`finanzbericht.aufrunden()`, `budget()`); mit
+`budget_nur_ausgaben` bleiben die Einnahmen ohne Aufschlag. Einzelne Planbeträge trägt die Tafel von
+Hand ein (`budget_von_hand`, Schlüssel „ein:Name“/„aus:Name“, leer = berechnet; Formular
+`BudgetForm` auf der Seite „Vorbereiten“). Gespeichert wird nur diese Einstellung, nie ein
+errechneter Plan. Die Folie zeigt wie alle anderen nur Summen je Kategorie.

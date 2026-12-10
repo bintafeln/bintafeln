@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 
 from apps.bank import finanzbericht, umbuchungen
-from apps.bank.forms import FinanzberichtForm
+from apps.bank.forms import BudgetForm, FinanzberichtForm
 from apps.bank.models import FinanzberichtEinstellungen
 from apps.core.pdf import pdf_antwort
 from apps.konten import rollen
@@ -28,14 +28,22 @@ def _jahr(request) -> int:
 @rollen.recht_erforderlich("bank.finanzbericht")
 def vorbereiten(request):
     jahr = _jahr(request)
-    form = FinanzberichtForm(request.POST or None, instance=FinanzberichtEinstellungen.laden())
-    if request.method == "POST" and form.is_valid():
-        form.save()
+    einstellungen = FinanzberichtEinstellungen.laden()
+    bericht = finanzbericht.bericht(jahr, einstellungen=einstellungen)
+    zeilen = bericht.budget.zeilen if bericht.budget else []
+    # Zwei Formulare auf der Seite: „Vorbereiten“ und „Ausblick: Budget“ (Feld „teil“)
+    budget_teil = request.method == "POST" and request.POST.get("teil") == "budget"
+    daten = request.POST if request.method == "POST" else None
+    form = FinanzberichtForm(None if budget_teil else daten, instance=einstellungen)
+    budget_form = BudgetForm(daten if budget_teil else None, instance=einstellungen, zeilen=zeilen)
+    gesendet = budget_form if budget_teil else form
+    if request.method == "POST" and gesendet.is_valid():
+        gesendet.save()
         messages.success(request, "Gespeichert.")
         return redirect(reverse("bank:finanzbericht") + f"?jahr={jahr}")
     return render(request, "bank/finanzbericht_vorbereiten.html", {
-        "form": form, "jahr": jahr, "jahre": finanzbericht.jahre(),
-        "bericht": finanzbericht.bericht(jahr), **_umbuchungen_pruefen(jahr),
+        "form": form, "budget_form": budget_form, "jahr": jahr, "jahre": finanzbericht.jahre(),
+        "bericht": bericht, **_umbuchungen_pruefen(jahr),
     })  # fmt: skip
 
 
