@@ -77,7 +77,7 @@
   // Restzeit neben „Monitor zurückgeben“; ist sie um, zeigt die Seite wieder den Knopf
   Array.prototype.forEach.call(document.querySelectorAll("[data-monitor-bis]"), function (el) {
     var bis = new Date(el.getAttribute("data-monitor-bis")).getTime();
-    var rest = el.querySelector(".auf-monitor-rest");
+    var rest = el.querySelector(".aufmon-rest");
     function zaehlen() {
       var minuten = Math.floor((bis - Date.now()) / 60000);
       if (minuten < 0) { location.reload(); return; }
