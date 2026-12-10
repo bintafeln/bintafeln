@@ -119,3 +119,14 @@ def test_nur_mit_recht(client, benutzer_mit_rolle, anmelden, internet):
     assert client.post(SAMMELN, {"id": [u.pk], "kategorie": internet.pk}).status_code == 403
     u.refresh_from_db()
     assert u.kategorie is None
+
+
+def test_csv_spende_hat_kategorie_spende(admin_client, internet):
+    _umsatz(1, betrag=D("20.00"), stand="spende", name="Erika Beispiel")
+    _umsatz(2, kategorie=internet, name="Netz Muster")
+    _umsatz(3, name="Offen Muster", stand="offen", betrag=D("7.00"))
+    csv = admin_client.get(LISTE, {"stand": "alle", "export": "csv"}).content.decode("utf-8-sig")
+    zeilen = {z.split(";")[2]: z.split(";")[6] for z in csv.splitlines()[1:]}
+    assert zeilen["Erika Beispiel"] == "Spende"
+    assert zeilen["Netz Muster"] == "Telefon Muster"
+    assert zeilen["Offen Muster"] == ""

@@ -395,6 +395,14 @@ def _gefiltert(params):
     return liste, f
 
 
+def _csv_kategorie(u) -> str:
+    """Kategorie für den Export; als Spende übernommene Eingänge ohne Kategorie heißen „Spende“."""
+    text = aufteilen.text(u) or (u.kategorie.voll if u.kategorie_id else "")
+    if not text and (u.spende_id or u.stand == Umsatz.Stand.SPENDE):
+        return "Spende"
+    return text
+
+
 def _als_csv(liste) -> HttpResponse:
     puffer = io.StringIO()
     w = listenexport.schreiber(puffer)
@@ -405,7 +413,7 @@ def _als_csv(liste) -> HttpResponse:
         w.writerow([
             f"{u.datum:%d.%m.%Y}", u.konto_name, u.name, u.iban, " ".join(u.zweck.split()),
             f"{u.betrag:.2f}".replace(".", ","),
-            aufteilen.text(u) or (u.kategorie.voll if u.kategorie_id else ""),
+            _csv_kategorie(u),
             u.get_stand_display(),
             u.spende.adresse.name if u.spende_id else "", u.bearbeitet_von,
             f"{timezone.localtime(u.bearbeitet_am):%d.%m.%Y}" if u.bearbeitet_am else "",
