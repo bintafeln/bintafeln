@@ -692,10 +692,13 @@ inzwischen eingetragen wurde, geht dann verloren. Eingelesen wird, was ab jetzt 
 EOF2
     nachfragen "Wieder zur Notfall-Kopie machen?" || exit 1
     env_setzen BINTAFELN_SPIEGEL true
-    # Als echte Installation hat sie sich selbst gesichert: eingelesen wird nur, was ab jetzt
-    # von der Hauptinstallation ankommt
+    # Als echte Installation hat sie sich selbst gesichert: eingelesen wird nur, was neuer ist
+    # als alles, was jetzt im Sicherungsordner liegt
     env_setzen BINTAFELN_SPIEGEL_EINGELESEN ""
-    env_setzen BINTAFELN_SPIEGEL_AB "$(date '+%Y-%m-%d_%H%M%S')"
+    # Marke = Name der neuesten vorhandenen Sicherung, nicht die Uhrzeit dieses Rechners: Die
+    # Namen entstehen in der Zeitzone des Sicherungsdienstes.
+    env_setzen BINTAFELN_SPIEGEL_AB "$(find "$(sicherungspfad)" -mindepth 1 -maxdepth 1 -type d 2>/dev/null \
+        | sed 's#.*/##' | grep -E "$NAMENSMUSTER" | sort | tail -n 1 || true)"
     hinweis "Dienste neu starten"
     docker compose up -d --wait
     echo
