@@ -119,3 +119,16 @@ def test_nur_mit_recht(client, benutzer_mit_rolle, anmelden, internet):
     assert client.post(SAMMELN, {"id": [u.pk], "kategorie": internet.pk}).status_code == 403
     u.refresh_from_db()
     assert u.kategorie is None
+
+
+def test_filter_ohne_kategorie_ohne_spenden(admin_client):
+    frei = _umsatz(1, name="Firma Ohne Muster")
+    _umsatz(2, betrag=D("20.00"), stand="spende", name="Erika Beispiel")
+    sammel = _umsatz(3, betrag=D("30.00"), name="Sammel Muster")
+    Sammelteil.objects.create(umsatz=sammel, name="Max Probe", betrag=D("30.00"))
+    _umsatz(4, umbuchung=True, name="Umbuchung Muster")
+    html = admin_client.get(LISTE, {"stand": "alle", "kategorie": "ohne"}).content.decode()
+    assert "Firma Ohne Muster" in html
+    for name in ("Erika Beispiel", "Sammel Muster", "Umbuchung Muster"):
+        assert name not in html
+    assert frei.kategorie is None
