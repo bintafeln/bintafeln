@@ -41,6 +41,7 @@ urlpatterns = [
     path("fahrten/", views_fahrten.liste, name="fahrten"),
     path("mein-fahrzeug/", views_fahrten.mein_fahrzeug, name="mein_fahrzeug"),
     path("fahrten/meldungen/", views_fahrten.meldungen_liste, name="meldungen"),
+    path("fahrten/meldungen/neu/", views_fahrten.meldung_neu, name="meldung_neu"),
     path("fahrten/meldungen/<int:pk>/", views_fahrten.meldung_erledigen, name="meldung_erledigen"),
     path("fahrten/<int:pk>/melden/", views_fahrten.melden, name="fahrt_melden"),
     path("fahrten/<int:pk>/", views_fahrten.bearbeiten, name="fahrt"),

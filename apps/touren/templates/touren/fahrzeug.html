@@ -27,6 +27,17 @@
   {% endif %}
 </section>
 {% if fahrzeug and tuev_zeigen %}{% include "touren/_tuev.html" %}{% endif %}
+{% if fahrzeug and darf_melden %}
+<section class="karte" id="melden">
+  <h2>Etwas zum Fahrzeug melden</h2>
+  <form method="post" action="{% url 'touren:meldung_neu' %}">{% csrf_token %}
+    <input type="hidden" name="fahrzeug" value="{{ fahrzeug.pk }}"><input type="hidden" name="zurueck" value="fahrzeug">
+    {% include "touren/_meldung_felder.html" with nr="fz" %}
+    <button type="submit" class="knopf knopf-zweitrangig">Meldung eintragen</button>
+  </form>
+  <p class="hinweis"><a href="{% url 'touren:meldungen' %}?fahrzeug={{ fahrzeug.pk }}&amp;stand=alle">Alle Meldungen zu diesem Fahrzeug</a></p>
+</section>
+{% endif %}
 {% if fahrzeug %}
 <section class="karte" id="papiere">
   <h2>📄 Papiere</h2>

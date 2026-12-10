@@ -30,3 +30,10 @@ ohnehin der Kilometerstand eingetragen wird, ist der richtige Moment, es festzuh
   abgeschafft oder die Tour umbenannt wird.
 - „Getankt“ ist bewusst nur eine Art der Meldung, kein eigenes Tankbuch mit Litern und Preisen –
   das käme erst, wenn jemand es auswerten will.
+
+## Nachtrag: Meldung ohne Tour
+
+Die Fahrdienstleitung (Recht `touren.fahrten`) trägt jederzeit eine Meldung zu jedem Fahrzeug ein,
+ohne Tour und ohne Fahrt: auf der Seite „Meldungen zum Fahrzeug“ und auf der Seite des Fahrzeugs
+(`meldungen.melden_ohne_fahrt()`, Ansicht `views_fahrten.meldung_neu`). Fahrer melden weiter nur
+über ihre Tour am selben Tag.

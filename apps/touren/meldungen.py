@@ -37,6 +37,22 @@ def melden(fahrt: Fahrt, benutzer, art: str, text: str) -> Fahrzeugmeldung:
     )  # fmt: skip
 
 
+def melden_ohne_fahrt(fahrzeug, benutzer, art: str, text: str) -> Fahrzeugmeldung:
+    """Die Fahrdienstleitung meldet zu einem beliebigen Fahrzeug, jederzeit und ohne Tour (wer
+    darf, prüft die Ansicht: Recht ``touren.fahrten``)."""
+    text = " ".join((text or "").split())[:500]
+    if not text:
+        raise MeldungFehler("Bitte kurz beschreiben, was zu melden ist.")
+    if fahrzeug is None:
+        raise MeldungFehler("Bitte das Fahrzeug wählen.")
+    if art not in Fahrzeugmeldung.Art.values:
+        art = Fahrzeugmeldung.Art.SONSTIGES
+    return Fahrzeugmeldung.objects.create(
+        fahrzeug=fahrzeug, fahrzeug_name=fahrzeug.name[:80], art=art, text=text,
+        gemeldet_von=benutzer, gemeldet_von_name=_name(benutzer),
+    )  # fmt: skip
+
+
 def offene():
     return Fahrzeugmeldung.objects.filter(erledigt_am__isnull=True).select_related("fahrzeug")
 

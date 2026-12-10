@@ -116,7 +116,26 @@ def meldungen_liste(request):
         "staende_filter": sorted(vorkommend | {m.name for m in meldungen.staende()},
                                  key=str.casefold),
         "fahrzeuge": Fahrzeug.objects.all(), "offen": meldungen.offene().count(),
+        "zur_wahl": Fahrzeug.objects.filter(aktiv=True, verkauft_am__isnull=True),
     })  # fmt: skip
+
+
+@require_POST
+@buch
+def meldung_neu(request):
+    """Die Fahrdienstleitung meldet zu einem beliebigen Fahrzeug – jederzeit, ohne Tour."""
+    nr = request.POST.get("fahrzeug", "")
+    wagen = Fahrzeug.objects.filter(pk=int(nr)).first() if nr.isdigit() else None
+    try:
+        meldungen.melden_ohne_fahrt(wagen, request.user, request.POST.get("meldung_art", ""),
+                                    request.POST.get("meldung", ""))  # fmt: skip
+    except meldungen.MeldungFehler as grund:
+        messages.error(request, str(grund))
+    else:
+        messages.success(request, f"Meldung zu {wagen.name} eingetragen.")
+    if request.POST.get("zurueck") == "fahrzeug" and wagen is not None:
+        return redirect(f"{reverse('touren:fahrzeug', args=[wagen.pk])}#melden")
+    return redirect("touren:meldungen")
 
 
 @require_POST
@@ -314,6 +333,9 @@ def fahrzeug(request, pk):
         "tuev_zeigen": bool(wagen.tuev_bis) and (
             wagen.tuev_vereinbart or tuev.stufe(wagen, timezone.localdate()) > 0),
         "darf_tuev": _darf_tuev(request.user),
+        "darf_melden": rollen.hat_recht(request.user, "touren.fahrten"),
+        "fahrzeug_meldungen": Fahrzeugmeldung.objects.filter(fahrzeug=wagen,
+                                                             erledigt_am__isnull=True),
     })  # fmt: skip
 
 
