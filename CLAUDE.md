@@ -799,7 +799,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   zeigen nur den Stand und verweisen dorthin), `Modul.datenimport` (eigene Übernahmen auf der Seite
   „Daten importieren“ statt eigener Menüpunkte), `Modul.nach_aufnahme` (Weg zurück nach dem
   Aufnahme-Assistenten, z. B. zur Terminliste der Warteliste), `Modul.antrag_status` (der eine Status
-  oben auf der Antragsseite, ADR 0139), `Modul.monitorinhalte`/`Modul.auf_monitor` (Seite vorübergehend auf einem Kundenmonitor, ADR 0269), `Modul.meine_einsaetze` (eigene Einsätze eines Dienstplans als
+  oben auf der Antragsseite, ADR 0139), `Modul.monitorinhalte`/`Modul.auf_monitor` (Seite vorübergehend auf einem Kundenmonitor, ADR 0269; dieselben Inhalte per Link auf einem anderen Bildschirm ohne Anmeldung: `apps/core/bildschirmlink.py`, `BildschirmLink` mit Code und Dauer, nur mit dem Recht des Inhalts, ADR 0271), `Modul.meine_einsaetze` (eigene Einsätze eines Dienstplans als
   Abschnitt der einen Seite „Dienstpläne → Meine Einsätze“ – kein eigener Menüpunkt je Modul). Programmname nur in
   `bintafeln/programm.py`; die Kopfzeile kürzt `static/js/kopfzeile.js` über `.kuerz-1…5`.
   Übersicht der übernommenen Altprogramme: `docs/altprogramme.md`.

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titel %}Auf anderem Bildschirm zeigen{% endblock %}
+{% block inhalt %}
+{# Eine Seite auf einem anderen Bildschirm zeigen (ADR 0271) #}
+<section class="karte breit">
+  <h1>„{{ inhalt.titel }}“ auf einem anderen Bildschirm zeigen</h1>
+  <p>Sie bekommen einen Link. Öffnen Sie ihn einmal im Browser des anderen Geräts – Fernseher, Rechner am
+    Beamer oder Tablet. Eine Anmeldung ist dort nicht nötig. Der Bildschirm zeigt die Seite ohne Leiste und
+    folgt Ihnen: Sie steuern hier am Gerät wie gewohnt (Pfeiltasten, Leertaste, Klick).</p>
+  <p>Der Link gilt nur für die gewählte Dauer oder bis Sie auf „Link beenden“ klicken. Die Kundenmonitore
+    bleiben unberührt.</p>
+  {% if laeuft %}<p class="hinweis">Es läuft schon ein Link für diese Seite. Ein neuer Link ersetzt ihn – der
+    alte zeigt dann nichts mehr.</p>{% endif %}
+  {% if fehler %}<p class="fehler" role="alert">{{ fehler }}</p>{% endif %}
+  <form method="post" id="bildschirm-form">
+    {% csrf_token %}
+    <input type="hidden" name="inhalt" value="{{ inhalt.kennung }}">
+    {% for k, v in daten.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <div class="formular-raster">
+      <div class="feld">
+        <label for="bildschirm-dauer">Wie lange</label>
+        <select name="dauer" id="bildschirm-dauer">
+          {% for m, text in dauern %}<option value="{{ m }}"{% if m == vorgabe %} selected{% endif %}>{{ text }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <p class="hinweis">Wer den Link kennt, sieht die Seite, solange er gilt – dieselben Zahlen wie in der
+      Präsentation, keine Namen.</p>
+    <div class="aktionsleiste">
+      <button type="submit" class="knopf">Link erzeugen</button>
+      <a href="{{ zurueck }}">Abbrechen</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

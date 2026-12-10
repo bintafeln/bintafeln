@@ -1,0 +1,13 @@
+{# Auf der steuernden Seite (ADR 0271): Knopf oder laufender Link für einen anderen Bildschirm #}
+<span class="auf-monitor"{% if folgen %} data-monitor-folgen="{{ folgen }}" data-monitor-inhalt="{{ inhalt.kennung }}" data-monitor-daten="{{ daten_json }}"{% endif %}>
+  {% for b, rest in laufende %}
+  <span class="aufmon-stand" data-monitor-bis="{{ b.bis|date:'c' }}">🔗 Läuft auf anderem Bildschirm – noch <span class="aufmon-rest">{{ rest }}</span></span>
+  <a href="{% url 'core:bildschirm_link' b.pk %}" class="aufmon-knopf" title="Link und QR-Code noch einmal zeigen">Link zeigen</a>
+  <form method="post" action="{% url 'core:bildschirm_ende' b.pk %}" class="aufmon-ende">
+    {% csrf_token %}<input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
+    <button type="submit">Link beenden</button>
+  </form>
+  {% empty %}
+  <a href="{{ neu }}" class="aufmon-knopf" title="Auf einem Fernseher, Beamer-PC oder Tablet zeigen und von hier steuern">🔗 Auf anderem Bildschirm zeigen</a>
+  {% endfor %}
+</span>

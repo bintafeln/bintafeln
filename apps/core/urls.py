@@ -5,6 +5,7 @@ from apps.core import (
     views_anleitung,
     views_anordnung,
     views_app,
+    views_bildschirm,
     views_datensicherung,
     views_druck,
     views_formulare,
@@ -24,6 +25,13 @@ app_name = "core"
 urlpatterns = [
     path("", views.start, name="start"),
     path("anordnung/<str:seite>/", views_anordnung.speichern, name="anordnung"),
+    # Eine Seite auf einem anderen Bildschirm zeigen (ADR 0271)
+    path("bildschirm-link/neu/", views_bildschirm.neu, name="bildschirm_neu"),
+    path("bildschirm-link/folgen/", views_bildschirm.folgen, name="bildschirm_folgen"),
+    path("bildschirm-link/<int:pk>/", views_bildschirm.link, name="bildschirm_link"),
+    path("bildschirm-link/<int:pk>/ende/", views_bildschirm.ende, name="bildschirm_ende"),
+    path("bildschirm/<str:code>/", views_bildschirm.anzeige, name="bildschirm"),
+    path("bildschirm/<str:code>/stand/", views_bildschirm.stand, name="bildschirm_stand"),
     path("einrichtung/", views.einrichtung, name="einrichtung"),
     path("formulare/", views_formulare.liste, name="formulare"),
     path("formulare/neu/", views_formulare.hochladen, name="formular_neu"),

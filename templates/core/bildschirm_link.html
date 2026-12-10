@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titel %}Link für den anderen Bildschirm{% endblock %}
+{% block inhalt %}
+{# Link und QR-Code zum Öffnen auf dem anderen Bildschirm (ADR 0271) #}
+<section class="karte breit">
+  <h1>Link für den anderen Bildschirm</h1>
+  <p>Öffnen Sie diesen Link im Browser des anderen Geräts. Er zeigt „{{ inhalt.titel }}“ und folgt Ihnen,
+    sobald Sie hier die Präsentation steuern. Er gilt noch <strong>{{ rest }}</strong>
+    (bis {{ b.bis|date:"H:i" }} Uhr).</p>
+  <p class="bildschirm-adresse"><a href="{{ adresse }}" id="bildschirm-adresse" target="_blank" rel="noopener">{{ adresse }}</a></p>
+  <div class="bildschirm-qr" aria-hidden="true">{{ qr|safe }}</div>
+  <p class="hinweis">Mit Tablet oder Handy genügt der QR-Code. Am Fernseher tippen Sie die Adresse ein – der
+    Code am Ende besteht nur aus Kleinbuchstaben und Ziffern.</p>
+  <div class="aktionsleiste">
+    <a href="{{ zurueck }}" class="knopf">Zur Präsentation</a>
+    <form method="post" action="{% url 'core:bildschirm_ende' b.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="knopf knopf-zweitrangig">Link beenden</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

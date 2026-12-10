@@ -820,3 +820,33 @@ class FormularDatei(models.Model):
 
 
 auditlog.register(FormularDatei, m2m_fields={"rollen"})
+
+
+class BildschirmLink(models.Model):
+    """Link, unter dem ein beliebiger Bildschirm eine Seite eines Moduls zeigt und der Person
+    folgt, die steuert (ADR 0271), z. B. den Finanzbericht bei der Jahreshauptversammlung auf
+    einem Fernseher. Ohne Anmeldung, nur mit dem Code im Link und nur bis ``bis``.
+    Vorübergehend, nicht in der Datensicherung."""
+
+    code = models.CharField("Code", max_length=12, unique=True)
+    inhalt = models.CharField("Inhalt", max_length=80)  # Kennung eines Monitorinhalts
+    titel = models.CharField("Titel", max_length=120)
+    daten = models.JSONField(default=dict, blank=True)  # z. B. {"jahr": "2026"}
+    von = models.ForeignKey("konten.Benutzer", null=True, blank=True,
+                            on_delete=models.SET_NULL, related_name="+")  # fmt: skip
+    beginn = models.DateTimeField("Beginn")
+    bis = models.DateTimeField("Bis")
+    folie = models.PositiveSmallIntegerField(default=0)
+    schritt = models.PositiveSmallIntegerField(default=0)
+    geaendert_am = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Link für einen anderen Bildschirm"
+        verbose_name_plural = "Links für andere Bildschirme"
+
+    def __str__(self):
+        return f"{self.titel} auf einem anderen Bildschirm"
+
+    @property
+    def aktiv(self) -> bool:
+        return self.bis > timezone.now()
