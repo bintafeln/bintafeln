@@ -27,6 +27,8 @@
 #   dienst_auftrag.txt von bintafeln: dienst=bank, aktion=an|aus, von=… (Zusatzdienst schalten)
 #   dienst_status.txt  zustand (laeuft|ok|fehler), dienst, aktion, beginn, ende, meldung
 #   dienst_protokoll.txt Ausgabe des letzten Schaltens
+#   spiegel_tag.txt    Tag des letzten nächtlichen Einlesens der Notfall-Kopie (ADR 0270)
+#   spiegel_protokoll.txt Ausgabe des letzten Einlesens
 set -eu
 
 PROJEKT=/projekt
@@ -224,7 +226,9 @@ auftrag_annehmen() {
 
 # Zusatzdienste, die sich aus bintafeln ein- und ausschalten lassen. Der Auftrag nennt nur einen
 # dieser Namen und „an“ oder „aus“; ausgeführt wird der feste Befehl ./betrieb NAME [aus].
-ZUSATZDIENSTE="bank"
+# „spiegel“ ist kein Dienst, sondern die Notfall-Kopie (ADR 0270): an = wieder Kopie
+# (./betrieb spiegel an), aus = zur echten Installation machen (./betrieb spiegel aus).
+ZUSATZDIENSTE="bank spiegel"
 
 dienst_status() {
     {
@@ -278,12 +282,46 @@ dienst_auftrag_annehmen() {
 # Läuft im eigenen Container im Projektordner (wie das Update): ./betrieb bank [aus]
 schalten() {
     if [ "$SCHALT_AKTION" = aus ]; then set -- "$SCHALT_DIENST" aus; else set -- "$SCHALT_DIENST"; fi
+    if [ "$SCHALT_DIENST" = spiegel ]; then set -- spiegel "$SCHALT_AKTION"; fi
     if BINTAFELN_JA=1 ./betrieb "$@" > /betrieb/dienst_protokoll.txt 2>&1; then
         dienst_status ok "$SCHALT_DIENST" "$SCHALT_AKTION" "$BEGINN" "$(zeit)" "Erledigt."
     else
         dienst_status fehler "$SCHALT_DIENST" "$SCHALT_AKTION" "$BEGINN" "$(zeit)" \
             "Das hat nicht geklappt. Details im Protokoll."
     fi
+}
+
+# --- Notfall-Kopie (ADR 0270): jede Nacht die neueste angekommene Sicherung einlesen ----------
+spiegel_name() {
+    echo "$(eigenes '{{index .Config.Labels "com.docker.compose.project"}}')-spiegel"
+}
+
+spiegel_aktiv() {
+    [ -n "$(docker ps -q -f "name=^$(spiegel_name)$")" ]
+}
+
+# Einmal am Tag ab der eingestellten Uhrzeit; der Tag steht in spiegel_tag.txt
+spiegel_faellig() {
+    [ "${SPIEGEL:-false}" = true ] || return 1
+    [ "$(date +%H%M)" -ge "$(echo "${SPIEGEL_UHRZEIT:-04:00}" | tr -d ':')" ] || return 1
+    [ "$(cat "$BETRIEB/spiegel_tag.txt" 2>/dev/null || true)" != "$(date +%F)" ]
+}
+
+spiegel_starten() {
+    spiegel_faellig || return 0
+    if lauf_aktiv || schalten_aktiv || spiegel_aktiv; then return 0; fi
+    date +%F | schreiben spiegel_tag.txt
+    volume=$(eigenes '{{range .Mounts}}{{if eq .Destination "/betrieb"}}{{.Name}}{{end}}{{end}}')
+    image=$(eigenes '{{.Config.Image}}')
+    docker rm -f "$(spiegel_name)" > /dev/null 2>&1 || true
+    rm -f "$BETRIEB/spiegel_protokoll.txt"  # schreibt der Lauf als Besitzer neu
+    als_besitzer -d --name "$(spiegel_name)" -v "$volume:/betrieb" "$image" spiegel > /dev/null
+    log "Notfall-Kopie: Einlesen der neuesten Sicherung gestartet."
+}
+
+# Läuft im eigenen Container im Projektordner (wie das Update)
+spiegel() {
+    BINTAFELN_JA=1 ./betrieb spiegel einlesen > /betrieb/spiegel_protokoll.txt 2>&1 || true
 }
 
 dienst() {
@@ -308,6 +346,7 @@ dienst() {
         fi
         auftrag_annehmen || log "Auftrag konnte nicht angenommen werden."
         dienst_auftrag_annehmen || log "Dienst-Auftrag konnte nicht angenommen werden."
+        spiegel_starten || log "Notfall-Kopie: Einlesen konnte nicht gestartet werden."
         sleep 5
     done
 }
@@ -326,5 +365,6 @@ case "${1:-dienst}" in
     dienst) dienst ;;
     lauf) lauf ;;
     schalten) schalten ;;
+    spiegel) spiegel ;;
     *) echo "Unbekannter Befehl '$1'." >&2; exit 2 ;;
 esac

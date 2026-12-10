@@ -7,6 +7,8 @@ import urllib.request
 
 from django.conf import settings
 
+from apps.core import spiegel
+
 AKTIV = ("laeuft", "warte_auf_freigabe")
 
 
@@ -20,6 +22,8 @@ def verfuegbar() -> bool:
 
 
 def _anfrage(pfad: str, daten: dict) -> dict:
+    if spiegel.aktiv():  # Notfall-Kopie (ADR 0270): kein Abruf, keine Lastschrift
+        raise BankFehler(spiegel.STILL)
     anfrage = urllib.request.Request(  # noqa: S310 – feste Adresse des eigenen Dienstes
         settings.BANK_URL + pfad,
         data=json.dumps(daten).encode(),

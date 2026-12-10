@@ -539,6 +539,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   dem PR-Label (`sicherheit`, `wichtig`, `neue-funktion`) als `stufe=…` im Tag, später bekannte
   Lücken in `docs/sicherheitshinweise.txt`. **Beim Anlegen eines PR die passende Stufe als Label
   vorschlagen.**
+- Notfall-Kopie auf einem zweiten Server (ADR 0270): `./betrieb spiegel einrichten|einlesen|aus|an`
+  (`BINTAFELN_SPIEGEL`), nachts gestartet vom Dienst `updater`; im Programm nur
+  `apps/core/spiegel.py` – `aktiv()` = diese Installation ist gerade Kopie und bleibt still. **Wer
+  etwas Neues nach außen schickt oder abruft (Mail, Push, fremde Dienste, Hintergrundläufe), fragt
+  dort `spiegel.aktiv()` ab.** Umstellen aus der Oberfläche nur über `spiegel.schalten()` (Seite
+  `views_spiegel`, zweimal bestätigen), nie eine gewöhnliche Installation zur Kopie machen.
 - Zuschaltbare Module (ADR 0049): eigene App mit `modul.py` (`apps.core.module.Modul`: Rechte,
   Vorgaben, Menü, Hilfe-Kapitel mit Vorlage in der App, Pfade, Bereich der Datensicherung),
   eingetragen in `settings.BINTAFELN_MODULE`; jede Tafel schaltet sie in den Tafel-Einstellungen

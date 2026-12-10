@@ -1,6 +1,6 @@
 from django.conf import settings
 
-from apps.core import module
+from apps.core import module, spiegel
 from apps.core.auswahl import NACHRICHT_ANLIEGEN_WAEHLBAR
 from apps.core.menue import menue
 from apps.core.models import TafelEinstellungen
@@ -88,6 +88,7 @@ def tafel(request):
         "arbeitszeit_eingabe": angemeldet and not offen and _eingabe_melden(request),
         "hilfe_kennung": _hilfe_kennung(request) if angemeldet and not offen else "",
         "demo": settings.DEMO,
+        "spiegel": spiegel.stand() if spiegel.aktiv() else None,
         "heimnetz_https": settings.HEIMNETZ_ADRESSE,
         "version": version(),
         "programm": {

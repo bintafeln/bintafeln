@@ -381,9 +381,13 @@ zeitplan() {
     while true; do
         if tabelle_da; then
             dienst_melden || log "Lebenszeichen konnte nicht gemeldet werden."
-            for zeile in $(faellige || true); do
-                ausfuehren "${zeile%%|*}" "${zeile#*|}" || true
-            done
+            # Eine Notfall-Kopie (ADR 0270) führt die eingelesenen Aufträge der
+            # Hauptinstallation nicht aus – sie sichert sich nicht selbst.
+            if [ "${SICHERUNG_SPIEGEL:-false}" != true ]; then
+                for zeile in $(faellige || true); do
+                    ausfuehren "${zeile%%|*}" "${zeile#*|}" || true
+                done
+            fi
             # Alle 10 Minuten Stände und Platz aller Ziele melden (z. B. neu angesteckte Platten)
             if [ $((runde % 40)) -eq 0 ]; then
                 alle_bestaende_melden || true

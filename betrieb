@@ -389,7 +389,11 @@ befehl_update() {
     fi
     echo "Ziel: $ziel"
     hinweis "Sicherung vor dem Update"
-    if schluessel_eingetragen; then
+    if spiegel_an; then
+        # Notfall-Kopie (ADR 0270): ihr Bestand kommt jede Nacht neu; eine eigene Sicherung läge
+        # zwischen denen der Hauptinstallation und gälte in der nächsten Nacht als die neueste.
+        echo "Notfall-Kopie: vor dem Update wird nicht gesichert."
+    elif schluessel_eingetragen; then
         befehl_sichern
     else
         echo "Es ist noch kein Sicherungsschlüssel eingetragen, vor dem Update wird nicht gesichert."
@@ -467,6 +471,28 @@ auf_vorigen_stand_zurueck() {
     fehler "Das Update ist fehlgeschlagen und der vorige Stand ließ sich nicht automatisch wiederherstellen. Bitte auf dem Server prüfen; die Sicherung von vor dem Update enthält alles."
 }
 
+# zurueckspielen NAME SCHLUESSELDATEI: Datenbank und Dateien durch die Sicherung ersetzen
+zurueckspielen() {
+    local name="$1" schluessel="$2"
+    hinweis "Anwendung anhalten"
+    docker compose stop app proxy
+
+    hinweis "Datenbank wiederherstellen"
+    docker compose run --rm --no-deps -T -v "$schluessel:/schluessel:ro" backup entschluesseln "$name" datenbank \
+        | docker compose exec -T db sh -c '
+            export PGOPTIONS="-c client_min_messages=warning"
+            { echo "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"; pg_restore --no-owner --no-privileges -f -; } \
+              | psql -q -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB" > /dev/null'
+
+    hinweis "Hochgeladene Dateien wiederherstellen"
+    docker compose run --rm --no-deps -T -v "$schluessel:/schluessel:ro" backup entschluesseln "$name" medien \
+        | docker compose run --rm --no-deps -T --entrypoint sh app -c \
+            'find /app/data/media -mindepth 1 -delete && tar -xf - -C /app/data/media'
+
+    hinweis "Anwendung starten (Migrationen laufen automatisch)"
+    docker compose up -d --wait
+}
+
 befehl_wiederherstellen() {
     local name="" schluessel=""
     while [[ $# -gt 0 ]]; do
@@ -503,25 +529,197 @@ EOF
             || exit 1
     fi
 
-    hinweis "Anwendung anhalten"
-    docker compose stop app proxy
-
-    hinweis "Datenbank wiederherstellen"
-    docker compose run --rm --no-deps -T -v "$schluessel:/schluessel:ro" backup entschluesseln "$name" datenbank \
-        | docker compose exec -T db sh -c '
-            export PGOPTIONS="-c client_min_messages=warning"
-            { echo "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"; pg_restore --no-owner --no-privileges -f -; } \
-              | psql -q -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB" > /dev/null'
-
-    hinweis "Hochgeladene Dateien wiederherstellen"
-    docker compose run --rm --no-deps -T -v "$schluessel:/schluessel:ro" backup entschluesseln "$name" medien \
-        | docker compose run --rm --no-deps -T --entrypoint sh app -c \
-            'find /app/data/media -mindepth 1 -delete && tar -xf - -C /app/data/media'
-
-    hinweis "Anwendung starten (Migrationen laufen automatisch)"
-    docker compose up -d --wait
+    zurueckspielen "$name" "$schluessel"
     echo
     echo "Sicherung $name wurde wiederhergestellt."
+}
+
+# --- Notfall-Kopie (ADR 0270) ---------------------------------------------------------------
+# Eine zweite Installation, die jede Nacht die neueste Sicherung der Hauptinstallation einliest.
+# Die Sicherungen legt die Hauptinstallation selbst hier ab (Fernablage per SFTP in den
+# Sicherungsordner dieser Installation); geholt wird nichts.
+
+spiegel_an() { [[ "$(env_wert BINTAFELN_SPIEGEL false)" == true ]]; }
+
+# Neueste vollständig angekommene Sicherung im Sicherungsordner (Größen laut info.txt), sonst leer
+spiegel_neueste() {
+    local pfad name db medien ab
+    pfad=$(sicherungspfad)
+    [[ -d "$pfad" ]] || return 0
+    # Nach "spiegel an": nur was seitdem angekommen ist – ältere können eigene Sicherungen sein
+    ab=$(env_wert BINTAFELN_SPIEGEL_AB)
+    while read -r name; do
+        [[ -z "$ab" || "$name" > "$ab" ]] || continue
+        [[ -f "$pfad/$name/info.txt" && -f "$pfad/$name/datenbank.dump.age" \
+            && -f "$pfad/$name/medien.tar.age" ]] || continue
+        db=$(sed -n 's/^groesse_datenbank=//p' "$pfad/$name/info.txt" | head -n 1)
+        medien=$(sed -n 's/^groesse_medien=//p' "$pfad/$name/info.txt" | head -n 1)
+        [[ "$db" == "$(wc -c < "$pfad/$name/datenbank.dump.age" | tr -d ' ')" \
+            && "$medien" == "$(wc -c < "$pfad/$name/medien.tar.age" | tr -d ' ')" ]] || continue
+        printf '%s' "$name"
+        return 0
+    done < <(find "$pfad" -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' \
+        | grep -E "$NAMENSMUSTER" | sort -r)
+}
+
+# Stand der Kopie für den Balken im Programm festhalten (steht in der Datenbank der Kopie)
+spiegel_melden() {
+    docker compose exec -T app python manage.py spiegel_stand "$@" > /dev/null 2>&1 || true
+}
+
+spiegel_einrichten() {
+    local schluessel="" uhrzeit="04:00" geheim=""
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --schluessel) schluessel="${2:-}"; shift 2 ;;
+            --uhrzeit) uhrzeit="${2:-}"; shift 2 ;;
+            *) fehler "Unbekannte Angabe '$1'. Aufruf: ./betrieb spiegel einrichten --schluessel DATEI [--uhrzeit 04:00]" ;;
+        esac
+    done
+    [[ -f .env ]] || fehler "Keine .env gefunden. Zuerst die Installation laut README durchführen."
+    [[ -n "$schluessel" ]] || read -r -p "Pfad zur Datei mit dem privaten Schlüssel der Sicherungen: " schluessel
+    [[ -f "$schluessel" ]] || fehler "Schlüsseldatei '$schluessel' nicht gefunden."
+    schluessel=$(readlink -f "$schluessel")
+    [[ "$uhrzeit" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || fehler "Uhrzeit bitte als HH:MM, z. B. 04:00."
+    cat <<'EOF2'
+
+Damit die Kopie verschlüsselte Angaben und Dokumente der Hauptinstallation lesen kann, braucht
+sie denselben Wert DJANGO_SECRET_KEY wie die Hauptinstallation (steht dort in der Datei .env).
+Die Eingabe wird nicht angezeigt. Leer lassen, wenn er hier schon eingetragen ist.
+EOF2
+    if [[ -t 0 && "${BINTAFELN_JA:-}" != 1 ]]; then
+        read -r -s -p "DJANGO_SECRET_KEY der Hauptinstallation: " geheim || true
+        echo
+    fi
+    cat <<'EOF2'
+
+ACHTUNG: Diese Installation wird zur Notfall-Kopie. Ihr Datenbestand wird jede Nacht vollständig
+durch die neueste Sicherung der Hauptinstallation ersetzt. Sie verschickt keine Mails und
+Push-Nachrichten und ruft keine Bank ab.
+EOF2
+    nachfragen "Notfall-Kopie einrichten?" || exit 1
+    if [[ -n "$geheim" ]]; then
+        [[ "$geheim" != *"|"* && "$geheim" != *$'\n'* ]] || fehler "Der Wert enthält unzulässige Zeichen."
+        env_setzen DJANGO_SECRET_KEY "$geheim"
+    fi
+    env_setzen BINTAFELN_SPIEGEL true
+    env_setzen BINTAFELN_SPIEGEL_SCHLUESSEL "$schluessel"
+    env_setzen BINTAFELN_SPIEGEL_UHRZEIT "$uhrzeit"
+    env_setzen BINTAFELN_SPIEGEL_AB ""
+    env_setzen BINTAFELN_SPIEGEL_EINGELESEN ""
+    hinweis "Dienste neu starten"
+    docker compose up -d --wait
+    echo
+    echo "Die Notfall-Kopie ist eingerichtet. Jede Nacht um $uhrzeit Uhr liest sie die neueste"
+    echo "Sicherung aus $(sicherungspfad) ein. Sofort einlesen: ./betrieb spiegel einlesen"
+}
+
+spiegel_einlesen() {
+    local ohne_update="" name pfad schluessel neueste installiert
+    [[ "${1:-}" == --ohne-update ]] && ohne_update=1
+    spiegel_an || fehler "Diese Installation ist keine Notfall-Kopie (./betrieb spiegel einrichten)."
+    pfad=$(sicherungspfad)
+    schluessel=$(env_wert BINTAFELN_SPIEGEL_SCHLUESSEL)
+    [[ -f "$schluessel" ]] || { spiegel_melden --fehler "Die Schlüsseldatei fehlt auf dem Server."; fehler "Schlüsseldatei '$schluessel' nicht gefunden."; }
+    name=$(spiegel_neueste)
+    if [[ -z "$name" ]]; then
+        spiegel_melden --fehler "Es ist keine vollständige Sicherung angekommen."
+        fehler "Keine vollständige Sicherung in $pfad gefunden."
+    fi
+    if [[ "$name" == "$(env_wert BINTAFELN_SPIEGEL_EINGELESEN)" ]]; then
+        spiegel_melden --fehler "Seit dem letzten Einlesen ist keine neue Sicherung angekommen."
+        echo "Sicherung $name ist schon eingelesen; seitdem ist keine neue angekommen."
+        return 0
+    fi
+    # Die Kopie darf nie älter sein als die Hauptinstallation: erst auf die neueste Version
+    if [[ -z "$ohne_update" && -d .git ]]; then
+        git fetch --quiet --tags --force origin || true
+        neueste=$(versionen | head -n 1)
+        installiert=$(installierte_version)
+        if [[ -n "$neueste" && "$neueste" != "$installiert" ]] \
+            && git merge-base --is-ancestor HEAD "$neueste" 2>/dev/null; then
+            hinweis "Erst auf Version $neueste aktualisieren"
+            BINTAFELN_JA=1 ./betrieb update "$neueste" \
+                || { spiegel_melden --fehler "Das Update auf $neueste ist fehlgeschlagen."; fehler "Update fehlgeschlagen."; }
+            exec ./betrieb spiegel einlesen --ohne-update
+        fi
+    fi
+    hinweis "Sicherung $name prüfen"
+    if ! docker compose run --rm --no-deps -T -v "$schluessel:/schluessel:ro" backup pruefen "$name"; then
+        spiegel_melden --fehler "Die Sicherung $name lässt sich nicht lesen."
+        fehler "Sicherung $name lässt sich nicht entschlüsseln oder lesen."
+    fi
+    if ! BINTAFELN_JA=1 zurueckspielen "$name" "$schluessel"; then
+        docker compose up -d --wait || true
+        spiegel_melden --fehler "Das Einlesen der Sicherung $name ist fehlgeschlagen."
+        fehler "Einlesen fehlgeschlagen."
+    fi
+    env_setzen BINTAFELN_SPIEGEL_EINGELESEN "$name"
+    spiegel_melden --sicherung "$name"
+    echo
+    echo "Notfall-Kopie: Sicherung $name ist eingelesen."
+}
+
+spiegel_aus() {
+    spiegel_an || { echo "Diese Installation ist keine Notfall-Kopie."; return 0; }
+    cat <<'EOF2'
+
+ACHTUNG: Diese Notfall-Kopie wird zur echten Installation. Sie liest keine Sicherungen mehr ein,
+verschickt wieder Mails und Push-Nachrichten und sichert sich selbst. Die Hauptinstallation
+sollte dann nicht mehr benutzt werden, sonst gibt es zwei verschiedene Datenbestände.
+EOF2
+    nachfragen "Zur echten Installation machen?" || exit 1
+    env_setzen BINTAFELN_SPIEGEL false
+    hinweis "Dienste neu starten"
+    docker compose up -d --wait
+    echo
+    echo "Diese Installation ist jetzt eine normale Installation."
+}
+
+# Zurück zur Notfall-Kopie (nach "spiegel aus"): die Einrichtung steht noch in der .env
+spiegel_wieder() {
+    local schluessel
+    spiegel_an && { echo "Diese Installation ist schon eine Notfall-Kopie."; return 0; }
+    schluessel=$(env_wert BINTAFELN_SPIEGEL_SCHLUESSEL)
+    [[ -n "$schluessel" ]] \
+        || fehler "Hier war noch keine Notfall-Kopie eingerichtet: ./betrieb spiegel einrichten"
+    [[ -f "$schluessel" ]] || fehler "Schlüsseldatei '$schluessel' nicht gefunden."
+    cat <<'EOF2'
+
+ACHTUNG: Diese Installation wird wieder zur Notfall-Kopie. Ihr Datenbestand wird in der nächsten
+Nacht vollständig durch die neueste Sicherung der Hauptinstallation ersetzt – alles, was hier
+inzwischen eingetragen wurde, geht dann verloren. Eingelesen wird, was ab jetzt ankommt.
+EOF2
+    nachfragen "Wieder zur Notfall-Kopie machen?" || exit 1
+    env_setzen BINTAFELN_SPIEGEL true
+    # Als echte Installation hat sie sich selbst gesichert: eingelesen wird nur, was ab jetzt
+    # von der Hauptinstallation ankommt
+    env_setzen BINTAFELN_SPIEGEL_EINGELESEN ""
+    env_setzen BINTAFELN_SPIEGEL_AB "$(date '+%Y-%m-%d_%H%M%S')"
+    hinweis "Dienste neu starten"
+    docker compose up -d --wait
+    echo
+    echo "Diese Installation ist wieder eine Notfall-Kopie."
+}
+
+befehl_spiegel() {
+    local was="${1:-status}"
+    shift || true
+    case "$was" in
+        einrichten) spiegel_einrichten "$@" ;;
+        einlesen) spiegel_einlesen "$@" ;;
+        aus) spiegel_aus ;;
+        an) spiegel_wieder ;;
+        status)
+            if spiegel_an; then
+                echo "Notfall-Kopie: ja, liest täglich um $(env_wert BINTAFELN_SPIEGEL_UHRZEIT 04:00) Uhr ein."
+                echo "Zuletzt eingelesen: $(env_wert BINTAFELN_SPIEGEL_EINGELESEN 'noch nichts')"
+                echo "Neueste angekommene Sicherung: $(n=$(spiegel_neueste); echo "${n:-keine}")"
+            else
+                echo "Notfall-Kopie: nein (normale Installation)."
+            fi ;;
+        *) fehler "Unbekannt: ./betrieb spiegel [einrichten|einlesen|aus|an|status]" ;;
+    esac
 }
 
 befehl_status() {
@@ -564,6 +762,13 @@ Betriebswerkzeug für bintafeln
   ./betrieb wiederherstellen NAME [--schluessel DATEI] [--ja]
                                          eine Sicherung zurückspielen
   ./betrieb status                     Dienste, letzte Sicherung und vorhandene Stände
+  ./betrieb spiegel einrichten --schluessel DATEI [--uhrzeit 04:00]
+                                         diese Installation zur Notfall-Kopie machen: liest jede
+                                         Nacht die neueste angekommene Sicherung ein
+  ./betrieb spiegel einlesen           die neueste angekommene Sicherung sofort einlesen
+  ./betrieb spiegel aus                aus der Notfall-Kopie die echte Installation machen
+  ./betrieb spiegel an                 danach wieder zur Notfall-Kopie machen
+  ./betrieb spiegel status             Stand der Notfall-Kopie
 EOF
 }
 
@@ -580,6 +785,7 @@ main() {
         bank) befehl_bank "$@" ;;
         wiederherstellen) befehl_wiederherstellen "$@" ;;
         status) befehl_status ;;
+        spiegel) befehl_spiegel "$@" ;;
         hilfe|-h|--help) befehl_hilfe ;;
         *) befehl_hilfe; exit 2 ;;
     esac

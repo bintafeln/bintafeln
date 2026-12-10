@@ -7,6 +7,7 @@ ein Bereich ohne Einträge fehlt ganz.
 from django.conf import settings
 from django.urls import reverse
 
+from apps.core import spiegel
 from apps.datenimport.ziele import ZIELE
 from apps.konten import rollen
 
@@ -354,6 +355,8 @@ def menue(request) -> list[dict]:
             ("system.sicherung", _eintrag("Sicherungen", "core:sicherungen")),
             (export, _eintrag("Export und Zurücklesen", "core:datensicherung")),
             ("system.update", _eintrag("Update", "core:update")),
+            *([("system.update", _eintrag("Notfall-Kopie", "core:spiegel"))]
+              if spiegel.bereit() else []),
             ("system.anleitung",
              _eintrag("Betriebsanleitung und Übergabe", "core:anleitung")),
             *([(None, _eintrag("Daten importieren (CSV, Excel)", "datenimport:start"))]

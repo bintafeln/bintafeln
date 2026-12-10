@@ -150,6 +150,35 @@ Das Werkzeug sichert vorher den aktuellen Stand und ersetzt dann Datenbank und D
 
 Unabhängig davon gibt es Einstellungen → Systemsteuerung → Export und Zurücklesen: ein Export einzelner Bereiche mit eigenem Passwort, zum Beispiel um Daten in eine Testinstallation zu bringen. Er ersetzt die Sicherung nicht.
 
+# Notfall-Kopie auf einem zweiten Server
+
+Eine zweite Installation kann jede Nacht von selbst die neueste Sicherung der Hauptinstallation einlesen. Fällt der Hauptserver aus, steht dort ein Stand bereit, der höchstens einen Tag alt ist. Was am Tag des Ausfalls eingetragen wurde, fehlt.
+
+Einrichten, einmalig:
+
+1. Auf dem zweiten Server bintafeln installieren (siehe „Neu installieren“).
+2. Auf der Hauptinstallation unter Einstellungen → Systemsteuerung → Sicherungen eine Fernablage (SFTP) zum zweiten Server einrichten. Als Ordner den Sicherungsordner der zweiten Installation angeben. Dazu einen Sicherungsauftrag mit diesem Ziel anlegen, der kurz nach der nächtlichen Sicherung läuft.
+3. Auf dem zweiten Server den privaten Sicherungsschlüssel der Hauptinstallation in eine Datei legen, die nur der Betreiber lesen kann. Diese Datei bleibt dort liegen; die Kopie braucht sie jede Nacht.
+4. Die Kopie einrichten. Dabei wird der Wert DJANGO_SECRET_KEY der Hauptinstallation abgefragt (steht dort in der Datei .env); ohne ihn kann die Kopie verschlüsselte Angaben und Dokumente nicht lesen:
+
+    ./betrieb spiegel einrichten --schluessel /pfad/zur/schluesseldatei --uhrzeit 04:00
+
+5. Ausprobieren und den Stand ansehen:
+
+    ./betrieb spiegel einlesen
+    ./betrieb spiegel status
+
+Was die Kopie tut und lässt:
+
+- Über jeder Seite steht „Notfall-Kopie – Stand: …“. Schlägt das Einlesen fehl, steht der Grund daneben; die genaue Ursache zeigt ein Lauf von Hand mit `./betrieb spiegel einlesen`.
+- Sie verschickt keine Mails, Push- und Telegram-Nachrichten, ruft keine Bank und keinen Kalender ab, reicht keine Lastschriften ein und sichert sich nicht selbst.
+- Vor dem Einlesen aktualisiert sie sich auf die neueste Version. Sie ist damit nie älter als die Hauptinstallation.
+- Was auf der Kopie geändert wird, ist in der nächsten Nacht wieder weg.
+
+**Im Notfall**: Ein Admin meldet sich auf der Kopie an und wählt Einstellungen → Systemsteuerung → Notfall-Kopie → „Diese Kopie zur echten Installation machen …“. Auf dem Server geht dasselbe mit `./betrieb spiegel aus`. Danach arbeitet die Installation normal und sichert sich selbst. Die Domain auf den zweiten Server zeigen lassen oder dessen eigene Adresse bekannt geben. Bankzugang und PayPal müssen dort neu verbunden werden (siehe „Bank und PayPal“). Die Hauptinstallation nicht weiter benutzen.
+
+**Zurück**: Zuerst den Stand der Kopie auf den Hauptserver bringen (auf der Kopie sichern, auf dem Hauptserver wiederherstellen, siehe „Umziehen“). Danach auf der Kopie am selben Ort „Wieder zur Notfall-Kopie machen …“ oder `./betrieb spiegel an`. Eingelesen wird dann nur, was ab diesem Zeitpunkt von der Hauptinstallation ankommt.
+
 # Umziehen auf einen anderen Server
 
 1. Auf dem alten Server frisch sichern: `./betrieb sichern`. Den Namen der Sicherung zeigt `./betrieb status`.

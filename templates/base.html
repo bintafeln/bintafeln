@@ -75,6 +75,7 @@
   </header>
 
   {% if demo %}<p class="demo-hinweis">Öffentliche Demo – alle Besucher teilen sich diese Installation und sehen dieselben Daten. Bitte keine echten personenbezogenen Daten eingeben. Alle Daten sind erfunden und werden jede Nacht zurückgesetzt. {{ programm.name }} ist freie Software: Quelltext und Anleitung zum Selbst-Betreiben stehen auf <a href="{{ programm.quelltext }}" target="_blank" rel="noopener">GitHub</a>.</p>{% endif %}
+  {% if spiegel %}<p class="demo-hinweis spiegel-hinweis">Notfall-Kopie – {% if spiegel.stand_von %}Stand: {{ spiegel.stand_von|date:"d.m.Y H:i" }} Uhr{% else %}noch keine Sicherung eingelesen{% endif %}. Was hier geändert wird, geht in der nächsten Nacht verloren.{% if spiegel.fehler %} <strong>Letzter Versuch: {{ spiegel.fehler }}</strong>{% endif %}</p>{% endif %}
   <div class="rahmen">
   {% if menue %}
   <button type="button" class="menue-ausfahren" data-menue-ausfahren aria-controls="seitenmenue" aria-expanded="false" title="Menü ausfahren">»<span class="unsichtbar"> Menü ausfahren</span></button>

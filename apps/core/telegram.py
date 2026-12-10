@@ -10,7 +10,7 @@ import logging
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from apps.core import geheimnis
+from apps.core import geheimnis, spiegel
 
 log = logging.getLogger(__name__)
 ADRESSE = "https://api.telegram.org/bot{schluessel}/{methode}"
@@ -23,6 +23,8 @@ class TelegramFehler(Exception):
 
 def _aufruf(schluessel: str, methode: str, daten: dict | None = None) -> dict:
     """Ruft die Telegram-Schnittstelle auf (nur diese feste https-Adresse)."""
+    if spiegel.aktiv():  # Notfall-Kopie (ADR 0270) bleibt still
+        raise TelegramFehler(spiegel.STILL)
     anfrage = Request(ADRESSE.format(schluessel=schluessel, methode=methode),  # noqa: S310
                       data=json.dumps(daten or {}).encode(),
                       headers={"Content-Type": "application/json"})  # fmt: skip

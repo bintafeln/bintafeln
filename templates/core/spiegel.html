@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titel %}Notfall-Kopie{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Notfall-Kopie</h1>
+  {% if kopie %}
+  <p>Diese Installation ist eine <strong>Notfall-Kopie</strong>. Sie liest jede Nacht die neueste Sicherung der
+    Hauptinstallation ein, verschickt keine Mails und Push-Nachrichten und ruft keine Bank ab.</p>
+  <p>{% if s.stand_von %}Stand der Daten: <strong>{{ s.stand_von|date:"d.m.Y H:i" }} Uhr</strong>{% if s.eingelesen %}
+    (eingelesen am {{ s.eingelesen|date:"d.m.Y H:i" }} Uhr){% endif %}.{% else %}Bisher ist noch keine Sicherung
+    eingelesen.{% endif %}</p>
+  {% if s.fehler %}<p class="meldung error">Letzter Versuch: {{ s.fehler }}</p>{% endif %}
+  {% else %}
+  <p>Diese Installation war eine Notfall-Kopie und läuft jetzt als <strong>echte Installation</strong>: Sie liest
+    keine Sicherungen mehr ein, verschickt Mails und sichert sich selbst.</p>
+  {% endif %}
+</section>
+
+{% if auftrag.beschaeftigt %}
+<section class="karte breit">
+  <p class="meldung">Der Auftrag läuft. Die Dienste starten neu; bitte laden Sie diese Seite in ein bis zwei
+    Minuten neu.</p>
+</section>
+{% else %}
+{% if auftrag.zustand == "fehler" %}
+<section class="karte breit">
+  <p class="meldung error">Das Umstellen hat zuletzt nicht geklappt. {{ auftrag.meldung }}</p>
+  {% if auftrag.protokoll %}<pre class="protokoll">{{ auftrag.protokoll }}</pre>{% endif %}
+</section>
+{% endif %}
+<section class="karte breit">
+  {% if kopie %}
+  <h2>Im Notfall: diese Kopie zur echten Installation machen</h2>
+  <p>Fällt die Hauptinstallation aus, arbeiten Sie hier weiter. Danach liest diese Installation keine Sicherungen
+    mehr ein, verschickt wieder Mails und Push-Nachrichten, ruft die Bank ab und sichert sich selbst.</p>
+  <div class="meldung error">
+    <p><strong>Achtung:</strong> Die Hauptinstallation darf danach nicht weiter benutzt werden. Sonst gibt es zwei
+      verschiedene Datenbestände, die sich nicht wieder zusammenführen lassen. Was dort seit dem Stand oben
+      eingetragen wurde, fehlt hier.</p>
+  </div>
+  {% else %}
+  <h2>Wieder zur Notfall-Kopie machen</h2>
+  <p>Läuft die Hauptinstallation wieder, wird diese Installation erneut zur Kopie.</p>
+  <div class="meldung error">
+    <p><strong>Achtung:</strong> In der nächsten Nacht wird der gesamte Datenbestand dieser Installation durch die
+      neueste Sicherung der Hauptinstallation ersetzt. Alles, was hier inzwischen eingetragen wurde, geht verloren,
+      wenn es nicht vorher in die Hauptinstallation übernommen wurde (Sicherung von hier dort einlesen).</p>
+  </div>
+  {% endif %}
+  {% if updater %}
+  <form method="post" action="{% url 'core:spiegel_schalten' %}">
+    {% csrf_token %}
+    <p><label><input type="checkbox" name="geprueft" value="ja" id="spiegel-geprueft" required> {{ satz }}</label></p>
+    <button type="submit" class="knopf">{% if kopie %}Diese Kopie zur echten Installation machen …{% else %}Wieder zur Notfall-Kopie machen …{% endif %}</button>
+  </form>
+  {% else %}
+  <p class="hinweis">Der Update-Dienst läuft nicht. Dann geht das Umstellen nur auf dem Server, siehe
+    Betriebsanleitung.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

@@ -208,6 +208,7 @@ _SEITE = {
     "core:sicherungen": "sicherungen",
     "core:datensicherung": "datensicherung",
     "core:update": "update",
+    "core:spiegel": "sicherungen",
     "core:anleitung": "anleitung",
     "core:verzeichnis": "betrieb",
 }

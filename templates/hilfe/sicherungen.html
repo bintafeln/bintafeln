@@ -77,6 +77,29 @@
     Sicherung läuft (z. B. das Hochladen auf die Fernablage), erscheint die Meldung nicht – der Dienst arbeitet dann.</li>
   <li><strong>Kein Sicherungsschlüssel</strong>: Auf dem Server einmal <code>./betrieb schluessel</code> ausführen.</li>
 </ul>
+<h3 id="notfall-kopie">Notfall-Kopie auf einem zweiten Server</h3>
+<p>Wer einen zweiten Server hat, kann dort eine <strong>Notfall-Kopie</strong> laufen lassen: eine zweite Installation,
+  die jede Nacht von selbst die neueste Sicherung einliest. Fällt der Hauptserver aus, steht dort ein Stand bereit, der
+  höchstens einen Tag alt ist.</p>
+<ul>
+  <li><strong>Einrichten</strong> (einmalig, auf dem Server): Die Hauptinstallation legt ihre Sicherungen über eine
+    Fernablage (SFTP) im Sicherungsordner des zweiten Servers ab; dort richtet die technisch verantwortliche Person die
+    Kopie mit <code>./betrieb spiegel einrichten</code> ein. Die Schritte stehen in der Betriebsanleitung.</li>
+  <li><strong>Erkennbar:</strong> Auf der Kopie steht über jeder Seite ein Balken „Notfall-Kopie – Stand: …“. Klappt
+    das Einlesen einmal nicht, steht der Grund daneben.</li>
+  <li><strong>Die Kopie bleibt still:</strong> Sie verschickt keine Mails und Push-Nachrichten, ruft keine Bank ab,
+    reicht keine Lastschriften ein und sichert sich nicht selbst. Was man dort ändert, ist in der nächsten Nacht
+    wieder weg.</li>
+  <li><strong>Im Notfall</strong> meldet sich ein Admin auf der Kopie an: Einstellungen → Systemsteuerung →
+    Notfall-Kopie → „Diese Kopie zur echten Installation machen …“. Nach einem Häkchen und einer zweiten Rückfrage
+    stellt sich die Installation in ein bis zwei Minuten um und arbeitet dann wie die Hauptinstallation. Die
+    Hauptinstallation darf danach nicht weiter benutzt werden – sonst gibt es zwei verschiedene Datenbestände.</li>
+  <li><strong>Zurück:</strong> Läuft der Hauptserver wieder, bringen Sie zuerst den Stand der Kopie dorthin (dort
+    sichern, auf dem Hauptserver wiederherstellen). Danach auf der Kopie am selben Ort „Wieder zur Notfall-Kopie
+    machen …“. Ab der nächsten Nacht liest sie wieder die Sicherungen der Hauptinstallation ein.</li>
+</ul>
+<p class="tipp">Den Menüpunkt „Notfall-Kopie“ gibt es nur auf einer Installation, auf der eine Kopie eingerichtet ist.
+  Eine gewöhnliche Installation lässt sich aus dem Programm nie zur Kopie machen.</p>
 <h3>Wiederherstellen</h3>
 <p>Wiederherstellen erledigt die technisch verantwortliche Person auf dem Server mit
   <code>./betrieb wiederherstellen NAME</code> und dem privaten Schlüssel. Stände von einem externen Medium vorher in den

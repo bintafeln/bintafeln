@@ -21,7 +21,7 @@ from django.core.cache import cache
 from django.db.models import Sum
 from django.utils import timezone
 
-from apps.core import geheimnis
+from apps.core import geheimnis, spiegel
 from apps.vereinsportal import einlesen
 from apps.vereinsportal.models import Abruf, PortalEinstellungen, Zugang
 
@@ -42,6 +42,8 @@ def verfuegbar() -> bool:
 def _anfrage(pfad: str, daten: dict | None = None, ziel=None):
     """Spricht den Dienst an. Liefert das JSON der Antwort; mit ``ziel`` (Datei) wird der Inhalt
     dorthin geschrieben."""
+    if spiegel.aktiv():  # Notfall-Kopie (ADR 0270): kein Abruf in fremdem Namen
+        raise AbrufFehler(spiegel.STILL)
     anfrage = urllib.request.Request(  # noqa: S310 – feste Adresse des eigenen Dienstes
         settings.ABRUF_URL + pfad,
         data=None if daten is None else json.dumps(daten).encode(),

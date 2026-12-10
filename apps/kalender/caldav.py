@@ -26,6 +26,8 @@ from xml.sax.saxutils import escape
 
 from django.conf import settings
 
+from apps.core import spiegel
+
 ZEIT = 20
 GRENZE = 10 * 1024 * 1024
 DAV = "{DAV:}"
@@ -117,6 +119,8 @@ class _Weiterleitung(urllib.request.HTTPRedirectHandler):
 
 
 def _anfrage(methode, adresse, benutzer, passwort, daten=None, kopf=None) -> Antwort:
+    if spiegel.aktiv():  # Notfall-Kopie (ADR 0270): nichts in fremde Kalender schreiben
+        raise CalDavFehler(spiegel.STILL)
     pruefen(adresse)
     zugang = base64.b64encode(f"{benutzer}:{passwort}".encode()).decode()
     alle = {
