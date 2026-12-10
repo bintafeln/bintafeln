@@ -353,7 +353,12 @@ def _gefiltert(params):
         )
     )
     if f["kategorie"] == "ohne":
-        liste = liste.filter(kategorie__isnull=True, umbuchung=False)
+        # Spenden (auch aufgeteilte Sammellastschriften) sind eingeordnet, nur ohne Kategorie
+        liste = liste.filter(kategorie__isnull=True, umbuchung=False).exclude(
+            Q(stand=Umsatz.Stand.SPENDE)
+            | Q(spende__isnull=False)
+            | Q(pk__in=Sammelteil.objects.values("umsatz_id"))
+        )
     elif f["kategorie"] == umbuchungen.WAHL:
         liste = liste.filter(umbuchung=True)
     elif f["kategorie"].isdigit():

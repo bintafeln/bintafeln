@@ -132,3 +132,16 @@ def test_csv_spende_und_umbuchung_haben_kategorie(admin_client, internet):
     assert zeilen["Netz Muster"] == "Telefon Muster"
     assert zeilen["Offen Muster"] == ""
     assert zeilen["Umbuchung Muster"] == "Umbuchung"
+
+
+def test_filter_ohne_kategorie_ohne_spenden(admin_client):
+    frei = _umsatz(1, name="Firma Ohne Muster")
+    _umsatz(2, betrag=D("20.00"), stand="spende", name="Erika Beispiel")
+    sammel = _umsatz(3, betrag=D("30.00"), name="Sammel Muster")
+    Sammelteil.objects.create(umsatz=sammel, name="Max Probe", betrag=D("30.00"))
+    _umsatz(4, umbuchung=True, name="Umbuchung Muster")
+    html = admin_client.get(LISTE, {"stand": "alle", "kategorie": "ohne"}).content.decode()
+    assert "Firma Ohne Muster" in html
+    for name in ("Erika Beispiel", "Sammel Muster", "Umbuchung Muster"):
+        assert name not in html
+    assert frei.kategorie is None
