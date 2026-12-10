@@ -14,6 +14,7 @@ from apps.core import (
     views_reihenfolge,
     views_sicherung,
     views_speicher,
+    views_spiegel,
     views_update,
     views_verzeichnis,
 )
@@ -87,6 +88,8 @@ urlpatterns = [
     path("update/automatik/", views_update.automatik, name="update_automatik"),
     path("update/abrufen/", views_update.abrufen, name="update_abrufen"),
     path("update/spaeter/", views_update.spaeter, name="update_spaeter"),
+    path("notfall-kopie/", views_spiegel.seite, name="spiegel"),
+    path("notfall-kopie/schalten/", views_spiegel.schalten, name="spiegel_schalten"),
     path("sicherungen/", views_sicherung.seite, name="sicherungen"),
     path("sicherungen/fernablage/", views_sicherung.fernablage, name="sicherung_fernablage"),
     path("sicherungen/neu/", views_sicherung.auftrag, name="sicherungsauftrag_neu"),

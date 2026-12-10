@@ -2134,6 +2134,39 @@ Danach startet die Anwendung wieder, Migrationen laufen automatisch.
 
 Auf einem **neuen Server** siehe [Umzug auf einen eigenen Server](#umzug-auf-einen-eigenen-server).
 
+### Notfall-Kopie auf einem zweiten Server
+
+Eine zweite Installation kann jede Nacht von selbst die neueste Sicherung der Hauptinstallation
+einlesen (ADR 0270). Fällt der Hauptserver aus, steht dort ein Stand bereit, der höchstens einen
+Tag alt ist.
+
+1. Auf dem zweiten Server bintafeln ganz normal installieren.
+2. Auf der **Hauptinstallation** unter „Einstellungen → Systemsteuerung → Sicherungen“ eine
+   Fernablage (SFTP) zum zweiten Server einrichten und einen Sicherungsauftrag dorthin anlegen,
+   der kurz nach der nächtlichen Sicherung läuft. Als Ordner den Sicherungsordner der zweiten
+   Installation angeben (Vorgabe `sicherungen/` im Programmordner). Die Sicherungen sind
+   verschlüsselt.
+3. Auf dem **zweiten Server** den privaten Sicherungsschlüssel der Hauptinstallation in eine
+   Datei legen, die nur der Betreiber lesen kann, und die Kopie einrichten:
+
+   ```bash
+   ./betrieb spiegel einrichten --schluessel /pfad/zur/schluesseldatei --uhrzeit 04:00
+   ```
+
+   Dabei wird nach dem Wert `DJANGO_SECRET_KEY` der Hauptinstallation gefragt (steht dort in der
+   `.env`). Ohne ihn kann die Kopie verschlüsselte Angaben und Dokumente nicht lesen.
+4. Sofort ausprobieren: `./betrieb spiegel einlesen`, Stand ansehen: `./betrieb spiegel status`.
+
+Die Kopie zeigt über jeder Seite „Notfall-Kopie – Stand: …“, verschickt keine Mails und
+Push-Nachrichten, ruft keine Bank ab und sichert sich nicht selbst. Vor dem Einlesen bringt sie
+sich auf die neueste Version, damit sie nie älter ist als die Hauptinstallation.
+
+**Im Notfall** macht ein Admin die Kopie im Programm zur echten Installation: „Einstellungen →
+Systemsteuerung → Notfall-Kopie“ (auf dem Server: `./betrieb spiegel aus`). Zurück geht es am
+selben Ort (`./betrieb spiegel an`); eingelesen wird dann nur, was danach von der
+Hauptinstallation ankommt. Die Domain muss im Notfall auf den zweiten Server zeigen, oder die
+Mitarbeitenden rufen dessen eigene Adresse auf.
+
 ### Umzug auf einen eigenen Server
 
 So zieht eine Tafel von einer bestehenden Installation (z. B. der Demo oder einem anderen Hoster)

@@ -47,6 +47,9 @@ services:
       BINTAFELN_ZEITZONE: ${BINTAFELN_ZEITZONE:-Europe/Berlin}
       BINTAFELN_LOGLEVEL: ${BINTAFELN_LOGLEVEL:-INFO}
       BINTAFELN_DEMO: ${BINTAFELN_DEMO:-false}
+      # Notfall-Kopie (ADR 0270): liest nachts die neueste Sicherung ein und bleibt still
+      BINTAFELN_SPIEGEL: ${BINTAFELN_SPIEGEL:-false}
+      BINTAFELN_SPIEGEL_BEREIT: ${BINTAFELN_SPIEGEL_SCHLUESSEL:+true}
       BINTAFELN_DEMO_PASSWORT: ${BINTAFELN_DEMO_PASSWORT:-}
       BINTAFELN_VERZEICHNIS_URL: ${BINTAFELN_VERZEICHNIS_URL:-}
       BINTAFELN_VERZEICHNIS_EMPFANG: ${BINTAFELN_VERZEICHNIS_EMPFANG:-false}
@@ -88,6 +91,8 @@ services:
       SICHERUNG_SCHLUESSEL: ${BINTAFELN_SICHERUNG_SCHLUESSEL:-}
       SICHERUNG_UHRZEIT: ${BINTAFELN_SICHERUNG_UHRZEIT:-02:30}
       SICHERUNG_ANZAHL: ${BINTAFELN_SICHERUNG_ANZAHL:-14}
+      # Notfall-Kopie (ADR 0270): führt keine Sicherungsaufträge aus
+      SICHERUNG_SPIEGEL: ${BINTAFELN_SPIEGEL:-false}
     volumes:
       - media:/daten/media:ro
       - ${BINTAFELN_SICHERUNG_PFAD:-./sicherungen}:/sicherungen
@@ -139,6 +144,11 @@ services:
     image: ${COMPOSE_PROJECT_NAME:-bintafeln}-updater:lokal
     restart: unless-stopped
     mem_limit: 512m  # Speicherobergrenze (ADR 0111); beim Update wird kurz mehr gebraucht
+    environment:
+      TZ: ${BINTAFELN_ZEITZONE:-Europe/Berlin}
+      # Notfall-Kopie (ADR 0270): täglich ab dieser Uhrzeit die neueste Sicherung einlesen
+      SPIEGEL: ${BINTAFELN_SPIEGEL:-false}
+      SPIEGEL_UHRZEIT: ${BINTAFELN_SPIEGEL_UHRZEIT:-04:00}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - .:/projekt

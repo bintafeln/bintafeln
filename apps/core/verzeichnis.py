@@ -19,6 +19,7 @@ from urllib.request import Request, urlopen
 from django.conf import settings
 from django.utils import timezone
 
+from apps.core import spiegel
 from apps.core.models import TafelEinstellungen, VerzeichnisEintrag, VerzeichnisMeldung
 from bintafeln import programm
 from bintafeln.version import version
@@ -47,6 +48,8 @@ def angaben(meldung: VerzeichnisMeldung | None = None) -> dict:
 
 
 def _senden(daten: dict) -> None:
+    if spiegel.aktiv():  # Notfall-Kopie (ADR 0270) meldet sich nicht als eigene Tafel
+        raise VerzeichnisFehler(spiegel.STILL)
     anfrage = Request(  # noqa: S310 – Adresse aus der Konfiguration, nur https/http
         settings.VERZEICHNIS_URL,
         data=json.dumps(daten).encode(),

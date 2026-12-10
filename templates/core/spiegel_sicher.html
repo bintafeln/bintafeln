@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titel %}Notfall-Kopie{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  {% if zur_kopie %}
+  <h1>Wirklich wieder zur Notfall-Kopie machen?</h1>
+  <div class="meldung error">
+    <p>In der nächsten Nacht wird <strong>alles</strong>, was auf dieser Installation steht, durch die neueste
+      Sicherung der Hauptinstallation ersetzt.</p>
+  </div>
+  {% else %}
+  <h1>Wirklich zur echten Installation machen?</h1>
+  <div class="meldung error">
+    <p>Ab dann ist <strong>diese</strong> Installation die echte. Die Hauptinstallation darf nicht weiter benutzt
+      werden.</p>
+  </div>
+  {% endif %}
+  <form method="post" action="{% url 'core:spiegel_schalten' %}" id="spiegel-sicher">
+    {% csrf_token %}
+    <input type="hidden" name="geprueft" value="ja">
+    <input type="hidden" name="sicher" value="ja">
+    <button type="submit" class="knopf">{% if zur_kopie %}Ja, wieder zur Notfall-Kopie machen{% else %}Ja, zur echten Installation machen{% endif %}</button>
+    <a class="knopf knopf-zweitrangig" href="{% url 'core:spiegel' %}">Abbrechen</a>
+  </form>
+</section>
+{% endblock %}

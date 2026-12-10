@@ -251,7 +251,8 @@ def anfordern(version: str, von: str) -> None:
 
 # Zusatzdienste, die der Dienst updater auf Wunsch ein- und ausschaltet (er kennt dieselbe Liste
 # und führt nur den festen Befehl ./betrieb NAME [aus] aus) – z. B. der Bank-Dienst (ADR 0186).
-ZUSATZDIENSTE = ("bank",)
+# „spiegel“: Notfall-Kopie ↔ echte Installation (ADR 0270, nur über apps.core.spiegel)
+ZUSATZDIENSTE = ("bank", "spiegel")
 
 
 @dataclass

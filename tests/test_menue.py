@@ -397,7 +397,7 @@ def _tuerfreigabe_zuordnen():
     e.save()
 
 
-def test_klickfolgen_in_texten_stimmen_mit_dem_menue(admin):
+def test_klickfolgen_in_texten_stimmen_mit_dem_menue(admin, monkeypatch):
     """Steht irgendwo „Einstellungen → Adresskategorien“, findet man es nicht: Im Menü heißt der
     Weg „Verein → Einstellungen → Adresskategorien“. Jede Klick-Folge in Vorlagen, Handbuch und
     Meldungen muss deshalb – ab dem Hauptbereich – ein Weg durchs Menü sein. Hinter dem Eintrag
@@ -408,6 +408,8 @@ def test_klickfolgen_in_texten_stimmen_mit_dem_menue(admin):
 
     from django.conf import settings
 
+    # „Notfall-Kopie“ steht nur im Menü, wo eine eingerichtet ist (ADR 0270)
+    monkeypatch.setattr(settings, "SPIEGEL_BEREIT", True)
     t = TafelEinstellungen.laden()
     t.module = [m.rsplit(".", 1)[-1] for m in settings.BINTAFELN_MODULE]
     t.save()

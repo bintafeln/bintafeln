@@ -136,5 +136,38 @@ docker compose exec -T app sh -c 'printf "version=2099.1.1\nvon=e2e\n" > /app/da
 for _ in $(seq 1 30); do betrieb_datei status.txt | grep -q '^zustand=fehler' && break; sleep 1; done
 betrieb_datei status.txt | grep -q '^meldung=Die Version 2099.1.1 gibt es nicht.'
 
+pruefe "Notfall-Kopie: liest die neueste Sicherung ein und lässt sich umstellen (ADR 0270)"
+TAFEL="from apps.core.models import TafelEinstellungen as T"
+SPIEGEL="from apps.core import spiegel"
+python_in_app "$TAFEL; t=T.laden(); t.name='Haupt-Tafel'; t.save()"
+sleep 1
+./betrieb sichern > /dev/null
+python_in_app "$TAFEL; t=T.laden(); t.name='Alter-Stand'; t.save()"
+BINTAFELN_JA=1 ./betrieb spiegel einrichten --schluessel "$SCHLUESSELDATEI" < /dev/null
+grep -q '^BINTAFELN_SPIEGEL=true' .env
+[[ "$(python_in_app "$SPIEGEL; print('ja' if spiegel.aktiv() and spiegel.bereit() else 'nein')")" == ja ]]
+./betrieb spiegel einlesen --ohne-update
+[[ "$(python_in_app "$TAFEL; print(T.laden().name)")" == "Haupt-Tafel" ]]
+[[ "$(python_in_app "$SPIEGEL; s=spiegel.stand(); print('ja' if s.sicherung and not s.fehler else 'nein')")" == ja ]]
+anzahl=$(find sicherungen-e2e -mindepth 1 -maxdepth 1 -type d | wc -l)
+ausgabe=$(./betrieb spiegel einlesen --ohne-update)
+grep -q 'schon eingelesen' <<< "$ausgabe"
+# Die Kopie legt selbst keine Sicherungen an (auch nicht vor dem Einlesen)
+[[ $(find sicherungen-e2e -mindepth 1 -maxdepth 1 -type d | wc -l) -eq "$anzahl" ]]
+
+pruefe "Notfall-Kopie: zur echten Installation machen und zurück"
+BINTAFELN_JA=1 ./betrieb spiegel aus > /dev/null
+grep -q '^BINTAFELN_SPIEGEL=false' .env
+[[ "$(python_in_app "$SPIEGEL; print('ja' if not spiegel.aktiv() and spiegel.bereit() else 'nein')")" == ja ]]
+if ./betrieb spiegel einlesen --ohne-update > /dev/null 2>&1; then echo "Einlesen ohne Kopie hätte scheitern müssen"; exit 1; fi
+sleep 1
+./betrieb sichern > /dev/null
+BINTAFELN_JA=1 ./betrieb spiegel an > /dev/null
+grep -q '^BINTAFELN_SPIEGEL=true' .env
+# Die eigene Sicherung aus der Zeit als echte Installation wird nie eingelesen
+if ./betrieb spiegel einlesen --ohne-update > /dev/null 2>&1; then echo "Eigene Sicherung hätte nicht eingelesen werden dürfen"; exit 1; fi
+[[ "$(python_in_app "$SPIEGEL; print('ja' if 'keine vollständige' in spiegel.stand().fehler else 'nein')")" == ja ]]
+BINTAFELN_JA=1 ./betrieb spiegel aus > /dev/null
+
 sudo_rm sicherungen-e2e
 echo "Alle Prüfungen bestanden."

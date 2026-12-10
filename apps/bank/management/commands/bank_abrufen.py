@@ -4,14 +4,14 @@ noch fällig ist; von Hand: python manage.py bank_abrufen"""
 
 from django.core.management.base import BaseCommand
 
-from apps.core import module
+from apps.core import module, spiegel
 
 
 class Command(BaseCommand):
     help = "Kontoumsätze der Zugänge mit automatischem Abruf holen, wenn sie heute fällig sind."
 
     def handle(self, *args, **options):
-        if not module.aktiv("bank"):
+        if not module.aktiv("bank") or spiegel.aktiv():  # Notfall-Kopie ruft nie ab (ADR 0270)
             return
         from apps.bank import ablauf
 

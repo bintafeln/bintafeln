@@ -8,7 +8,7 @@ from email.mime.image import MIMEImage
 from django.core.mail import EmailMultiAlternatives, get_connection
 from django.core.mail.message import SafeMIMEMultipart
 
-from apps.core import geheimnis
+from apps.core import geheimnis, spiegel
 from apps.core.models import MailEinstellungen
 
 
@@ -145,6 +145,8 @@ def senden(betreff: str, text: str, an: list[str], html: str | None = None,
     ``ARTEN``) ordnet die Mail im Archiv ein; ``vertraulich`` bei Zugangsdaten (Link zum
     Passwort): Dann steht sie ohne Inhalt im Archiv. Auch ein Fehlschlag wird festgehalten.
     """
+    if spiegel.aktiv():  # Notfall-Kopie (ADR 0270): sonst bekäme jeder alles doppelt
+        raise MailFehler(spiegel.STILL)
     anhaenge = list(anhaenge)
     e = MailEinstellungen.laden()
     try:

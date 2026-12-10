@@ -31,7 +31,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from django.conf import settings
 from django.db import connections, transaction
 
-from apps.core import geheimnis
+from apps.core import geheimnis, spiegel
 
 log = logging.getLogger(__name__)
 LEBENSDAUER = 15 * 60  # Sekunden: eine verspätete Nachricht nützt niemandem mehr
@@ -134,6 +134,8 @@ def verschluesseln(nachricht: bytes, p256dh: str, auth: str) -> bytes:
 
 def _senden(adresse: str, daten: bytes, kopf: dict) -> int:
     """HTTP-POST an den Push-Dienst; Statuscode (0 bei Netzfehler)."""
+    if spiegel.aktiv():  # Notfall-Kopie (ADR 0270) bleibt still
+        return 0
     anfrage = urllib.request.Request(adresse, data=daten, method="POST", headers=kopf)  # noqa: S310
     try:
         with urllib.request.urlopen(anfrage, timeout=10) as antwort:  # noqa: S310

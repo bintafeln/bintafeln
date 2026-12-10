@@ -20,6 +20,11 @@ PRODUKTION = bool(DOMAIN)
 # Öffentliche Demo mit erfundenen Daten (ADR 0022): Hinweis auf jeder Seite, Zugangsdaten auf
 # der Anmeldeseite, `manage.py demo_zuruecksetzen` erlaubt.
 DEMO = umgebung.schalter("BINTAFELN_DEMO", False)
+# Notfall-Kopie (ADR 0270): liest jede Nacht die Sicherung der Hauptinstallation ein und bleibt
+# still (keine Mails, kein Push, kein Bankabruf). BEREIT = hier ist eine Kopie eingerichtet,
+# auch wenn sie gerade als echte Installation läuft.
+SPIEGEL = umgebung.schalter("BINTAFELN_SPIEGEL", False)
+SPIEGEL_BEREIT = umgebung.schalter("BINTAFELN_SPIEGEL_BEREIT", False)
 # Entwicklungsmodus im Heimnetz: zusätzlich https://ADRESSE mit eigenem Zertifikat (ADR 0041)
 HEIMNETZ_ADRESSE = "" if PRODUKTION else umgebung.text("BINTAFELN_HEIMNETZ_ADRESSE", "")
 DEMO_PASSWORT = umgebung.text("BINTAFELN_DEMO_PASSWORT", "")

@@ -10,6 +10,10 @@ class Command(BaseCommand):
     help = "Fällige gesammelte Benachrichtigungen per Mail verschicken."
 
     def handle(self, *args, **options):
+        from apps.core import spiegel
+
+        if spiegel.aktiv():  # Notfall-Kopie (ADR 0270): nichts von selbst tun
+            return
         # Bei der Gelegenheit: Wird die Festplatte voll? Dann einmal je Stufe eine Mail (ADR 0169)
         from apps.core import speicherplatz
 
