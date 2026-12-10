@@ -1,5 +1,5 @@
-"""Alles zu Mails steht bei der Post: „Post → Einstellungen → E-Mail“ usw., nicht mehr in der
-Systemsteuerung."""
+"""Alles zu Mails steht bei der Post: „Post und Formulare → Einstellungen → E-Mail“ usw., nicht
+mehr in der Systemsteuerung."""
 
 import pytest
 from django.test import RequestFactory
@@ -15,7 +15,7 @@ def _teile(benutzer):
     b = {x["titel"]: x for x in menue(anfrage)}
     teile = lambda x: {t["titel"]: [e["titel"] for e in t["eintraege"]]  # noqa: E731
                        for t in (x.get("gruppen") or x.get("abschnitte") or [])}  # fmt: skip
-    return teile(b["Post"]), teile(b["Einstellungen"])
+    return teile(b["Post und Formulare"]), teile(b["Einstellungen"])
 
 
 def test_mails_unter_post(admin):

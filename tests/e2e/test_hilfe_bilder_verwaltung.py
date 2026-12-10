@@ -99,6 +99,16 @@ def test_hilfe_bild_rollen(angemeldet, admin, muster):
               Marke(zuruecknehmen, nummer=4, von="links", laenge=45))  # fmt: skip
 
 
+def test_hilfe_bild_formulare(angemeldet, admin, muster):
+    seite = oeffnen(angemeldet, admin, reverse("core:formulare"))
+    karte = seite.locator("section.karte").first
+    eintrag = seite.locator("#formular-karte-vergessen")
+    aufnehmen(seite, "formulare", karte,
+              Marke(eintrag.locator("strong"), nummer=1, von="rechts", laenge=40),
+              Marke(eintrag.get_by_role("link", name="Drucken"), nummer=2, von="rechts",
+                    laenge=40))  # fmt: skip
+
+
 # --- Mitarbeitende ----------------------------------------------------------------------------
 
 

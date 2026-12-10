@@ -8,6 +8,7 @@ from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.core.menue import POST
 from apps.konten import rollen
 from apps.kunden import eulenpost
 from apps.kunden.models import Ausgabestelle, PostEmpfang, Rundschreiben, alte_nachrichten_loeschen
@@ -127,6 +128,6 @@ def test_post_im_menue_im_bereich_post(admin):
     anfrage.user = admin
     bereiche = {b["titel"]: str(b) for b in menue(anfrage)}
     ziel = reverse("kunden:postfach")
-    # Alles zur Post steht im eigenen Hauptbereich „Post“ (ADR 0216), nirgends sonst
-    assert ziel in bereiche["Post"]
+    # Alles zur Post steht im eigenen Hauptbereich „Post und Formulare“ (ADR 0216), nirgends sonst
+    assert ziel in bereiche[POST]
     assert ziel not in bereiche["Einstellungen"] and ziel not in bereiche["Ausgabestelle"]

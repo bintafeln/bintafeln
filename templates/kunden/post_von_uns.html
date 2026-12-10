@@ -6,7 +6,7 @@
   <p class="hinweis">Alles, was wir an die Ausgabestellen schreiben – mit Lesestand je Ausgabestelle und ihren Antworten.
     Bei der Ausgabestelle fliegt eine Eule mit dem Brief oben rechts in die Kopfzeile und bleibt dort, bis jemand
     die Post gelesen hat – auch am Einlass, ohne dass die Seite neu geladen werden muss. Antworten der Ausgabestellen
-    stehen hier unter der Post und unter <a href="{% url 'kunden:post_eingang' %}">„Post → Post an uns“</a>,
+    stehen hier unter der Post und unter <a href="{% url 'kunden:post_eingang' %}">„Post und Formulare → Post an uns“</a>,
     dort antworten Sie auch zurück.</p>
   {% if stelle %}<p class="aktionen"><button type="button" class="knopf knopf-zweitrangig" data-eulenton>🔔 Ton auf diesem Gerät</button></p>{% endif %}
   <details class="post-schreiben"{% if form.errors or not gesendet and not filter.aktiv %} open{% endif %}>

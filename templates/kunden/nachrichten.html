@@ -5,7 +5,7 @@
   <h1>Nachrichten der Ausgabestellen</h1>
   <p class="hinweis">Ausgabestellen schreiben hier an die Verwaltung zu einem Kunden, mit einem Anliegen und auf Wunsch einem Text. Erledigte
     werden nach {{ tage }} Tagen gelöscht. Nachrichten ohne Kunden und Antworten auf Ihre Post stehen unter
-    <a href="{% url 'kunden:post_eingang' %}">„Post → Post an uns“</a>.</p>
+    <a href="{% url 'kunden:post_eingang' %}">„Post und Formulare → Post an uns“</a>.</p>
   {% if darf_verlaengern or ausweise_gemeldet %}<div class="aktionen">
     {% if darf_verlaengern %}<a class="knopf" href="{% url 'kunden:verlaengern' %}">Gemeldete Ausweise zusammen prüfen und verlängern</a>{% endif %}
     {% if ausweise_gemeldet and not ausweise_besondere %}<a class="knopf" href="{% url 'kunden:ausweise_auswahl' %}?gemeldet=1" target="_blank" rel="noopener"

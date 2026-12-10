@@ -7,6 +7,7 @@ from apps.core import (
     views_app,
     views_datensicherung,
     views_druck,
+    views_formulare,
     views_mails,
     views_papierkorb,
     views_push,
@@ -23,6 +24,8 @@ urlpatterns = [
     path("", views.start, name="start"),
     path("anordnung/<str:seite>/", views_anordnung.speichern, name="anordnung"),
     path("einrichtung/", views.einrichtung, name="einrichtung"),
+    path("formulare/", views_formulare.liste, name="formulare"),
+    path("formulare/<slug:kennung>/", views_formulare.pdf, name="formular_pdf"),
     path("einstellungen/", views.einstellungen, name="einstellungen"),
     path("einstellungen/rechtstexte/", views.rechtstexte, name="rechtstexte"),
     path(

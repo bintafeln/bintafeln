@@ -26,6 +26,7 @@ STATISTIK = "Statistik und Daten"
 TEAM = "Team (Ehrenamtliche und Angestellte)"
 ADRESSEN = "Adressen und Verein"
 FINANZEN = "Finanzen"
+POST = "Post und Formulare"
 EINSTELLUNGEN = "Einstellungen"
 
 KATALOG = [
@@ -147,6 +148,10 @@ KATALOG = [
           "und Spender", "Vorlagen pflegen, Empfänger wählen, PDF erzeugen, E-Mails senden."),
     Recht("serienbriefe.kunden", ADRESSEN, "Serienbriefe auch an Kunden",
           "Zusätzlich zu „Serienbriefe …“; Kunden aus den eigenen Ausgabestellen."),
+    # Post und Formulare (ADR 0267)
+    Recht("formulare.drucken", POST, "Formulare ausdrucken",
+          "Vordrucke unter „Post und Formulare → Formulare“, z. B. „Karte vergessen“. Einzelne "
+          "Formulare können zusätzlich ein eigenes Recht verlangen."),
     # Finanzen: Spenden (Konten und Buchungen bringt das Modul „Kontoumsätze“ mit)
     Recht("spenden.sehen", FINANZEN, "Spenden ansehen und exportieren"),
     Recht("spenden.erfassen", FINANZEN, "Spenden erfassen, ändern und löschen",
@@ -222,7 +227,7 @@ VORGABEN = {
         "kunden.importieren", "antraege.sehen", "antraege.bearbeiten", "antraege.aufnehmen",
         "statistik.sehen", "adressen.sehen", "adressen.bearbeiten", "adressen.importieren",
         "spenden.sehen", "spenden.erfassen", "spenden.bestaetigen", "mitglieder.sehen",
-        "mitglieder.bearbeiten", "serienbriefe.erstellen",
+        "mitglieder.bearbeiten", "serienbriefe.erstellen", "formulare.drucken",
     ],
     # Neuaufnahmen: Anträge ansehen/bearbeiten und in den Kundenstamm aufnehmen, dazu Kunden
     # suchen/ansehen (Dublettenprüfung) und den Kundenausweis drucken.
@@ -230,8 +235,8 @@ VORGABEN = {
         "antraege.sehen", "antraege.bearbeiten", "antraege.aufnehmen",
         "kunden.liste", "kunden.ansehen", "kunden.ausweis",
     ],
-    "Ausgabestelle": list(_EINLASS),
-    "Verteilung": [],  # nur, was Module mitbringen (Dienstplan sehen)
+    "Ausgabestelle": [*_EINLASS, "formulare.drucken"],
+    "Verteilung": ["formulare.drucken"],  # sonst nur, was Module mitbringen (Dienstplan sehen)
     "Kiosk": [],
     "Fahrer": [],
     "Beifahrer": [],

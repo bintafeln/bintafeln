@@ -302,7 +302,7 @@ def test_mail_ohne_mailserver(admin_client, vorlage, spender):
     daten = {"vorlage": vorlage.pk, "jahr": JAHR, "art": "alle", "nur_offen": "on", "mail": "on",
              "schritt": "vorschau"}  # fmt: skip
     seite = admin_client.post(reverse("spenden:dank"), daten).content.decode()
-    assert "zuerst unter „Post → Einstellungen → E-Mail“" in seite
+    assert "zuerst unter „Post und Formulare → Einstellungen → E-Mail“" in seite
 
 
 def test_rechte(admin, benutzer_mit_rolle, anmelden):

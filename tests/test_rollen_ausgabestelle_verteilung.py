@@ -65,12 +65,14 @@ def _umstellung():
     assert not G.objects.filter(name="Ausgabe").exists()
     stelle, verteilung = G.objects.get(name="Ausgabestelle"), G.objects.get(name="Verteilung")
     # die Ausgabestelle kann alles wie vorher, mit denselben Pflichten
-    assert stelle.rolle.rechte == eigene
+    # (dazu „Formulare drucken“ aus konten/0058)
+    assert stelle.rolle.rechte == [*eigene, "formulare.drucken"]
     assert not stelle.rolle.zwei_faktor_pflicht and stelle.rolle.braucht_belehrung
     # die Verteilung gibt Einlass, Kasse, Kunden und Aufruf ab
-    # (dazu „Mein Kalender“ aus kalender/0007, das jede Rolle von Personen bekommt)
+    # (dazu „Mein Kalender“ aus kalender/0007, das jede Rolle von Personen bekommt,
+    # und „Formulare drucken“ aus konten/0058)
     assert verteilung.rolle.rechte == [
-        "dienstplan.sehen", "mitarbeitende.geburtstage", "kalender.mein"
+        "dienstplan.sehen", "mitarbeitende.geburtstage", "kalender.mein", "formulare.drucken"
     ]  # fmt: skip
     assert stelle.rolle.reihenfolge < verteilung.rolle.reihenfolge
     # das Konto der Ausgabestelle wechselt, die Helferin bleibt in der Verteilung
