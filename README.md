@@ -865,7 +865,10 @@ Dokumente, Historie.
   Formulare“ als PDF, z. B. „Karte vergessen“ (drei große Zettel je A4-Seite: Datum,
   Kundennummer, Personen, davon Erwachsene und Kinder, Kürzel des Einlasses). Drucken dürfen alle
   mit dem Recht „Formulare ausdrucken“ (Vorgabe: Büro, Ausgabestelle, Verteilung); einzelne
-  Formulare können ein weiteres Recht verlangen.
+  Formulare können ein weiteres Recht verlangen. Eigene Vordrucke (ADR 0268, z. B. Aufnahmeantrag,
+  Lieferschein, Fahrtenbuch) lädt hoch, wer Formulare pflegen darf (Vorgabe Büro): PDF, Word, Excel,
+  OpenOffice, JPG oder PNG bis 20 MB, verschlüsselt abgelegt, mit Überschrift zum Ordnen und auf
+  Wunsch nur für bestimmte Rollen.
 - **Ausweise zusammen verlängern** (ADR 0068): Meldet eine Ausgabestelle „Bescheid geprüft –
   Ausweis verlängern“ (Nachrichten-Fenster oder ein Notiz-Knopf mit „Meldet der Verwaltung“ unter
   „Kunden → Einstellungen → Notiz-Vorlagen“), steht der Haushalt unter „Kunden → Ausweise verlängern“ (Recht „Haushalte

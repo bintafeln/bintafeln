@@ -3,16 +3,31 @@
 {% block inhalt %}
 <section class="karte breit">
   <h1>Formulare</h1>
-  <p class="hinweis">Vordrucke, die man öfter braucht – zum Ausdrucken als PDF. Mehr dazu im
+  <p class="hinweis">Vordrucke, die man öfter braucht – zum Herunterladen und Ausdrucken. Mehr dazu im
     <a href="{% url 'core:hilfe' %}#formulare">Handbuch</a>.</p>
+  {% if "formulare.verwalten" in rechte %}
+  <p><a class="knopf" href="{% url 'core:formular_neu' %}">+ Formular hochladen</a></p>
+  {% endif %}
+  {% for ueberschrift, dateien in hochgeladene %}
+  <h2>{{ ueberschrift }}</h2>
+  <ul class="listen-katalog">
+    {% for d in dateien %}
+    <li id="formular-datei-{{ d.pk }}"><strong>{{ d.titel }}</strong>{% if d.beschreibung %}<br><span class="hinweis">{{ d.beschreibung }}</span>{% endif %}<br>
+      <a class="knopf knopf-klein" href="{% url 'core:formular_datei' d.pk %}" target="_blank" rel="noopener">{% if d.typ == "application/pdf" %}Drucken{% else %}Herunterladen{% endif %}</a>
+      {% if "formulare.verwalten" in rechte %}<a class="knopf knopf-klein knopf-zweitrangig" href="{% url 'core:formular_bearbeiten' d.pk %}">Ändern</a>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endfor %}
   {% if formulare %}
+  <h2>{{ eingebaut }}</h2>
   <ul class="listen-katalog">
     {% for f in formulare %}
     <li id="formular-{{ f.kennung }}"><strong>{{ f.titel }}</strong><br><span class="hinweis">{{ f.beschreibung }}</span><br>
       <a class="knopf knopf-klein" href="{% url 'core:formular_pdf' f.kennung %}" target="_blank" rel="noopener">Drucken</a></li>
     {% endfor %}
   </ul>
-  {% else %}
+  {% endif %}
+  {% if not formulare and not hochgeladene %}
   <p>Für Sie gibt es hier noch kein Formular.</p>
   {% endif %}
 </section>

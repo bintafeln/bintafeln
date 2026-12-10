@@ -781,3 +781,42 @@ class UebergabeNotiz(models.Model):
 
 
 auditlog.register(UebergabeNotiz, exclude_fields=["text_verschluesselt"])
+
+
+class FormularDatei(models.Model):
+    """Hochgeladenes Formular zum Herunterladen und Ausdrucken (ADR 0268), z. B. ein
+    Aufnahmeantrag oder ein Fahrtenbuch-Vordruck. Liegt verschlüsselt unter MEDIA_ROOT/privat/."""
+
+    ORDNER = "formulare"
+    PRIVATDATEI = (ORDNER, "datei")  # Papierkorb (ADR 0073)
+
+    titel = models.CharField("Titel", max_length=200)
+    beschreibung = models.CharField("Beschreibung", max_length=500, blank=True)
+    gruppe = models.CharField(
+        "Überschrift", max_length=100, blank=True,
+        help_text="Formulare mit derselben Überschrift stehen zusammen, z. B. „Verein“ oder "
+        "„Touren“. Leer = „Weitere Formulare“.",
+    )  # fmt: skip
+    rollen = models.ManyToManyField(
+        "auth.Group", verbose_name="Herunterladen dürfen", blank=True, related_name="+",
+        help_text="Nichts angehakt = alle, die Formulare ausdrucken dürfen; sonst nur, wer eine "
+        "der Rollen hat. Admins sehen immer alle Formulare.",
+    )  # fmt: skip
+    datei = models.CharField(max_length=200, editable=False)
+    dateiname = models.CharField("Dateiname", max_length=200, editable=False)
+    typ = models.CharField(max_length=100, editable=False)
+    groesse = models.PositiveIntegerField("Größe (Bytes)", default=0, editable=False)
+    hochgeladen_am = models.DateTimeField("Hochgeladen am", default=timezone.now, editable=False)
+    hochgeladen_von = models.CharField("Hochgeladen von", max_length=150, blank=True,
+                                       editable=False)  # fmt: skip
+
+    class Meta:
+        verbose_name = "Formular (hochgeladen)"
+        verbose_name_plural = "Formulare (hochgeladen)"
+        ordering = ["gruppe", "titel"]
+
+    def __str__(self):
+        return self.titel
+
+
+auditlog.register(FormularDatei, m2m_fields={"rollen"})
