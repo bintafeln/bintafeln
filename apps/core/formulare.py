@@ -53,11 +53,9 @@ def _logo(tafel):
 ZETTEL = 3
 RAND = 10 * mm
 ZEILEN = [
-    ("Datum", ""),
-    ("Kundennummer", ""),
-    ("Personen gesamt", ""),
-    ("davon Erwachsene", "davon Kinder"),
-    ("Kürzel Einlass", ""),
+    ("Datum", "Kundennummer"),
+    ("Personen gesamt", "Erwachsene", "Kinder"),
+    ("Kürzel Einlass",),
 ]
 
 
@@ -84,18 +82,17 @@ def _zettel(leinwand, oben: float, hoehe: float, tafel, logo) -> None:
     leinwand.setFillColor(colors.black)
     abstand = (hoehe - 29 * mm) / len(ZEILEN)
     y -= 10 * mm
-    halbe = breite / 2
     leinwand.setFont("Helvetica", 13)
     leinwand.setStrokeColor(colors.black)
-    for links_text, rechts_text in ZEILEN:
+    for felder in ZEILEN:
         y -= abstand
-        teile = [(links, links_text, halbe - 6 * mm if rechts_text else breite)]
-        if rechts_text:
-            teile.append((links + halbe, rechts_text, halbe))
-        for x, beschriftung, spalte in teile:
+        spalte = breite / len(felder)
+        for i, beschriftung in enumerate(felder):
+            x = links + i * spalte
+            ende = x + spalte - (6 * mm if i < len(felder) - 1 else 0)
             leinwand.drawString(x, y, f"{beschriftung}:")
             start = x + leinwand.stringWidth(f"{beschriftung}: ", "Helvetica", 13)
-            leinwand.line(start, y - 1, x + spalte, y - 1)
+            leinwand.line(start, y - 1, ende, y - 1)
 
 
 def karte_vergessen() -> bytes:
