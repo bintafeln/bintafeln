@@ -542,7 +542,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
 - Notfall-Kopie auf einem zweiten Server (ADR 0270): `./betrieb spiegel ablage|einrichten|einlesen|aus|an`
   (`BINTAFELN_SPIEGEL`; `ablage` legt als root das SFTP-Konto an, das nur in seinen Ordner schreiben
   kann – nie ein vorhandenes Konto umstellen), nachts gestartet vom Dienst `updater` (sieht nur
-  Projekt- und Heimatordner; Ankunftsordner und Schlüsseldatei hängt `spiegel_starten` eigens ein); im Programm nur
+  Projekt- und Heimatordner; Ankunftsordner und Schlüsseldatei hängt `spiegel_starten` eigens ein); statt der Ablage kann die Kopie
+  die Sicherungen selbst von einer Fernablage holen – `spiegel einrichten --von-fernablage`, `spiegel_holen`,
+  nur lesend, eigene Zugangsdatei `.spiegel-fernablage.conf`); im Programm nur
   `apps/core/spiegel.py` – `aktiv()` = diese Installation ist gerade Kopie und bleibt still. **Wer
   etwas Neues nach außen schickt oder abruft (Mail, Push, fremde Dienste, Hintergrundläufe), fragt
   dort `spiegel.aktiv()` ab.** Umstellen aus der Oberfläche nur über `spiegel.schalten()` (Seite

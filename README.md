@@ -2168,6 +2168,21 @@ Tag alt ist.
    `.env`). Ohne ihn kann die Kopie verschlüsselte Angaben und Dokumente nicht lesen.
 5. Sofort ausprobieren: `./betrieb spiegel einlesen`, Stand ansehen: `./betrieb spiegel status`.
 
+**Einfacher, wenn die Hauptinstallation schon auf eine Fernablage sichert** (z. B. eine
+Nextcloud): Die Kopie holt sich die neueste Sicherung selbst von dort. Die Schritte 2 und 3
+entfallen, am zweiten Server muss von außen nichts erreichbar sein, und die Hauptinstallation
+behält ihre Fernablage:
+
+```bash
+./betrieb spiegel einrichten --schluessel /pfad/zur/schluesseldatei --von-fernablage --uhrzeit 23:00
+```
+
+Gefragt wird nach WebDAV-Adresse, Anmeldename und einem App-Passwort (am besten ein eigenes nur
+für die Kopie) und nach dem Ordner der Sicherungen dort. Die Kopie liest auf der Fernablage nur;
+eine Sicherung, deren Hochladen abgebrochen ist, überspringt sie und nimmt die davor. Für andere
+Arten von Fernablage: `--fernablage-konfig DATEI` mit einer rclone-Konfiguration, deren Abschnitt
+`[fern]` heißt.
+
 Die Kopie zeigt über jeder Seite „Notfall-Kopie – Stand: …“, verschickt keine Mails und
 Push-Nachrichten, ruft keine Bank ab und sichert sich nicht selbst. Vor dem Einlesen bringt sie
 sich auf die neueste Version, damit sie nie älter ist als die Hauptinstallation.

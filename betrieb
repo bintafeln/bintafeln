@@ -766,6 +766,7 @@ EOF2
             fehler "Die Fernablage ist nicht erreichbar, die Zugangsdaten stimmen nicht oder den Ordner gibt es dort nicht."
         fi
         echo "Verbindung steht: $(grep -c . <<< "$liste" || true) Sicherungen im Ordner ${fernordner:-bintafeln}."
+        [[ -n "$liste" ]] || echo "Hinweis: Dort liegt noch keine Sicherung. Stimmt der Ordner (--fernordner)?"
     else
         env_setzen BINTAFELN_SPIEGEL_FERNABLAGE ""
     fi

@@ -71,3 +71,25 @@ Heimatordner seines Besitzers.
 Begründung: Der Schlüssel, den die Hauptinstallation für die Ablage hat, darf auf dem zweiten
 Server nichts weiter können. Ein Konto mit Konsole oder mit Zugriff auf die Installation der Kopie
 gäbe jedem, der den Hauptserver übernimmt, auch den zweiten.
+
+## Nachtrag: Die Kopie holt von der Fernablage
+
+Der Weg über SFTP verlangt, dass die Hauptinstallation den zweiten Server erreicht (im Heimnetz
+eine Portweiterleitung), und er belegt die eine Fernablage, die bintafeln je Installation kennt.
+Wer schon auf eine Nextcloud sichert, müsste sie dafür aufgeben.
+
+- **`spiegel einrichten --von-fernablage`** fragt nach WebDAV-Adresse, Anmeldename und
+  App-Passwort und legt eine eigene rclone-Konfiguration mit dem Abschnitt `[fern]` an
+  (`.spiegel-fernablage.conf` im Projektordner, nur für den Besitzer lesbar, nicht im Repository;
+  `BINTAFELN_SPIEGEL_FERNABLAGE`, Ordner in `BINTAFELN_SPIEGEL_FERNORDNER`). Andere Arten von
+  Fernablage über `--fernablage-konfig DATEI`.
+- **Vor jedem Einlesen** holt `spiegel_holen` die neueste vollständige Sicherung in den
+  Sicherungsordner, mit dem rclone aus dem Image des Dienstes `backup`. Vollständig heißt: Die
+  Größen auf der Fernablage stimmen mit `info.txt` überein. Eine abgebrochene Sicherung wird
+  übersprungen. Geholte Stände sind mit `.geholt` gekennzeichnet; die zwei neuesten bleiben.
+- **Nur lesen:** Die Kopie ändert und löscht auf der Fernablage nichts. Aufräumen bleibt Sache der
+  Hauptinstallation.
+
+Begründung: Der zweite Server braucht so nur ausgehende Verbindungen, es gibt kein zusätzliches
+Konto, und die Sicherung liegt an drei Orten. Die Zugangsdaten der Kopie sind ein eigenes
+App-Passwort, das sich widerrufen lässt, ohne die Hauptinstallation zu berühren.
