@@ -20,7 +20,11 @@
   </form>
   <p><strong>{{ anzahl }}</strong> Dauerspender im {{ monatsname }} {{ monat.year }}.
     <a href="{% url 'adressen:dauerspender_einlesen' %}">Liste aus Excel einlesen</a></p>
-  {% include "includes/herunterladen.html" %}
+  {# Die Knöpfe schicken das Filterformular oben ab (id="auswahl") – Monat und Jahr gehen so mit. #}
+  <details class="listen-werkzeuge">
+    <summary class="knopf knopf-zweitrangig">⬇ Herunterladen</summary>
+    <div class="listen-werkzeuge-inhalt">{% include "includes/listen_export.html" %}</div>
+  </details>
 </section>
 {% for g in gruppen %}
 <section class="karte">

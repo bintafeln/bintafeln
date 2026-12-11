@@ -239,6 +239,8 @@ def test_seiten(anmelden, client, recht_geben, recht_nehmen, benutzer_mit_rolle)
     april = client.get(seite, {"monat": 4, "jahr": 2026})
     inhalt = april.content.decode()
     assert "Probe" in inhalt and "Monatlich" in inhalt and "Je Halbjahr" in inhalt
+    # die Knöpfe hinter „Herunterladen“ brauchen das Formular „auswahl“ auf der Seite
+    assert 'id="auswahl"' in inhalt and 'form="auswahl" name="aktion" value="csv"' in inhalt
     csv = client.get(seite, {"monat": 4, "jahr": 2026, "aktion": "csv"}).content.decode()
     assert "Monatlich;" in csv and "Probe" in csv and "10,00" in csv
     # eine verfälschte Vorschau wird abgewiesen
