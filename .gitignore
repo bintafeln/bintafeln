@@ -222,6 +222,8 @@ __marimo__/
 # bintafeln: lokale Laufzeitdaten
 /data/
 /sicherungen/
+# Zugang der Notfall-Kopie zur Fernablage (ADR 0270), nur auf dem Server
+/.spiegel-fernablage.conf
 schluessel.txt
 
 # bintafeln: von ./betrieb update geschrieben
