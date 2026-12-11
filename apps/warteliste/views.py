@@ -512,17 +512,25 @@ def abgleich(request):
 @bearbeiten
 def abgleich_ergebnis(request):
     """Nur die Treffer des Abgleichs, per htmx nachgeladen. Das Ergebnis kommt vorberechnet aus dem
-    Cache (ADR 0109), ist also sofort da; hat sich etwas geändert, wird im Hintergrund aufgefrischt
-    und dieser Block lädt sich kurz darauf noch einmal nach."""
+    Cache (ADR 0109), ist also sofort da; hat sich etwas geändert, wird im Hintergrund aufgefrischt.
+    Die Seite fragt währenddessen mit ``?warten=1`` nach und tauscht den Block erst aus, wenn das
+    neue Ergebnis da ist."""
     alle, antraege = _abzugleichende(request)
     ergebnis, frisch, _ = vorberechnung.abgleich_daten()  # alle offenen Anträge
     bereit = ergebnis is not None
+    if request.GET.get("warten") and not frisch:
+        # Die Seite fragt nur nach, ob die Rechnung im Hintergrund fertig ist. Solange nicht,
+        # bleibt stehen, was da steht (204 tauscht nichts aus) – sonst blitzt die Liste alle paar
+        # Sekunden auf, und Regler und Position gehen verloren.
+        return HttpResponse(status=204)
     pks = set(antraege.values_list("pk", flat=True))
     gefiltert = [e for e in (ergebnis or []) if e["antrag_pk"] in pks]
     # „Zurück zu“ muss die echte Seite sein, nicht dieser Fragment-Endpunkt (sonst landet man nach
     # dem Bestätigen auf der Trefferliste ohne Layout, weil sie ohne base.html gerendert wird).
     weiter = reverse("warteliste:abgleich") + ("?alle=1" if alle else "")
-    nachladen = reverse("warteliste:abgleich_ergebnis") + ("?alle=1" if alle else "")
+    nachladen = reverse("warteliste:abgleich_ergebnis") + (
+        "?warten=1&alle=1" if alle else "?warten=1"
+    )
     return render(request, "warteliste/_abgleich_ergebnis.html",
                   {"ergebnis": gefiltert, "bereit": bereit, "weiter": weiter,
                    "aktualisiert": not frisch, "nachladen": nachladen,

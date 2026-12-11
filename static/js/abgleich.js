@@ -4,9 +4,12 @@
 (function () {
   "use strict";
 
+  var gemerkt = null; // gewählte Übereinstimmung: bleibt, wenn die Treffer neu geladen werden
+
   function verdrahten() {
     var regler = document.querySelector("[data-abgleich-regler] input[type=range]");
     if (!regler) return;
+    if (gemerkt !== null) regler.value = gemerkt;
     var wert = document.getElementById("min-score-wert");
     var zahl = document.querySelector("[data-abgleich-zahl]");
     var leer = document.querySelector("[data-abgleich-leer]");
@@ -14,6 +17,7 @@
 
     function anwenden() {
       var schwelle = parseInt(regler.value, 10);
+      gemerkt = regler.value;
       if (wert) wert.textContent = schwelle;
       var sichtbareBloecke = 0;
       bloecke.forEach(function (block) {

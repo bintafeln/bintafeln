@@ -1415,3 +1415,41 @@ def test_kalendereintrag_nur_mit_recht(client, admin, modul_an, benutzer_mit_rol
     t = termin()
     c = anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     assert c.get(reverse("warteliste:termin_kalender", args=[t.pk])).status_code == 403
+
+
+def test_abgleich_fragt_still_nach_bis_das_neue_ergebnis_da_ist(
+    admin_client, modul_an, monkeypatch
+):
+    """Solange im Hintergrund gerechnet wird, tauscht das Nachfragen nichts aus (204) – die Liste
+    blitzt nicht alle paar Sekunden auf. Erst das fertige Ergebnis kommt als Inhalt."""
+    from apps.warteliste import vorberechnung
+
+    adresse = reverse("warteliste:abgleich_ergebnis")
+    laufend = []  # die Rechnungen „laufen“, bis der Test sie zu Ende bringt
+
+    def fertig_rechnen():
+        while laufend:
+            laufend.pop(0)()
+
+    monkeypatch.setattr(vorberechnung, "_im_hintergrund", laufend.append)
+    antrag(geburtsdatum=dt.date(1980, 2, 3))
+    erstes = admin_client.get(adresse).content.decode()
+    assert "im Hintergrund vorbereitet" in erstes
+    assert 'hx-trigger="every 3s"' in erstes and f"{adresse}?warten=1" in erstes
+    assert admin_client.get(adresse + "?warten=1").status_code == 204  # noch nichts da
+    assert admin_client.get(adresse + "?warten=1&alle=1").status_code == 204
+
+    fertig_rechnen()  # jetzt ist die Rechnung fertig
+    fertig = admin_client.get(adresse + "?warten=1")
+    assert fertig.status_code == 200 and "hx-trigger" not in fertig.content.decode()
+
+    # Neuer Antrag → Stand veraltet: die Liste steht sofort da und fragt still nach
+    antrag("Max", "Probe", geburtsdatum=dt.date(1975, 5, 6))
+    veraltet = admin_client.get(adresse + "?alle=1").content.decode()
+    assert "Wird im Hintergrund aktualisiert" in veraltet
+    assert 'hx-trigger="every 4s"' in veraltet and "?warten=1&amp;alle=1" in veraltet
+    assert admin_client.get(adresse + "?warten=1&alle=1").status_code == 204
+
+    fertig_rechnen()  # fertig: einmal wird ausgetauscht, danach fragt nichts mehr nach
+    neu = admin_client.get(adresse + "?warten=1&alle=1")
+    assert neu.status_code == 200 and "hx-trigger" not in neu.content.decode()
