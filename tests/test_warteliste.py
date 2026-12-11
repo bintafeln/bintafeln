@@ -352,6 +352,42 @@ def test_dubletten_und_zusammenfuehren(admin):
     assert c in (paar["a"], paar["b"])
 
 
+def test_mehrfach_angemeldet_wird_blauer(admin_client, modul_an):
+    """Je öfter sich jemand zusätzlich angemeldet hat, desto blauer der Satz dazu – nur der Satz."""
+    from apps.antraege import mehrfach
+
+    a = antrag("Erika", "Beispiel")
+    ablauf.anmerken(a, "Ruft nächste Woche an.", "Büro")
+    seiten = (reverse("warteliste:liste"), reverse("antraege:antrag", args=[a.pk]))
+    for mal, klasse in ((1, "mehrfach-1"), (2, "mehrfach-2"), (3, "mehrfach-3"), (4, "mehrfach-3")):
+        ablauf.zusammenfuehren(a, antrag("Erika", "Beispiel"), "Büro")
+        assert mehrfach.stufe(a.anmerkungen.all()) == min(mal, 3)
+        for seite in seiten:
+            html = admin_client.get(seite).content.decode()
+            # jede dieser Anmerkungen, nicht die gewöhnliche – und nur um den Text
+            assert html.count(f'<span class="{klasse}">Hatte sich am') == mal
+    ohne = antrag("Max", "Probe")
+    ablauf.anmerken(ohne, "Kommt mit Begleitung.", "Büro")
+    html = admin_client.get(reverse("antraege:antrag", args=[ohne.pk])).content.decode()
+    assert "mehrfach-" not in html
+
+
+def test_zeilen_der_warteliste_gruen_und_rot(admin_client, modul_an):
+    """Wer jetzt dran wäre, ist grün hinterlegt, wer in der Wartezeit ist, rot; sonst nichts."""
+    heute = timezone.localdate()
+    dran, sperrzeit, vorbei, geladen = (antrag("Erika", n) for n in ("Dran", "Sperre", "Um", "Da"))
+    ablauf.automatik()  # legt die Wartestände an
+    Wartestand.objects.filter(antrag=sperrzeit).update(
+        status=S.WARTEZEIT, wartezeit_bis=heute + dt.timedelta(days=30))  # fmt: skip
+    Wartestand.objects.filter(antrag=vorbei).update(
+        status=S.WARTEZEIT, wartezeit_bis=heute - dt.timedelta(days=1))  # fmt: skip
+    Wartestand.objects.filter(antrag=geladen).update(status=S.EINGELADEN)
+    assert [ws(x).zeilenfarbe for x in (dran, sperrzeit, vorbei, geladen)] == [
+        "gruen", "rot", "gruen", ""]  # fmt: skip
+    html = admin_client.get(reverse("warteliste:liste")).content.decode()
+    assert html.count('class="wl-zeile-gruen"') == 2 and html.count('class="wl-zeile-rot"') == 1
+
+
 def test_abgleich_und_dubletten_laden_ergebnis_nach(admin_client, modul_an, monkeypatch):
     """Beide Seiten erscheinen sofort und laden ihr Ergebnis per htmx nach, damit sie bei großem
     Kundenstamm nicht hängen."""

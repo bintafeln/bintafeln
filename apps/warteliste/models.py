@@ -184,6 +184,19 @@ class Wartestand(models.Model):
     def __str__(self):
         return f"Antrag {self.antrag.nummer}: {self.get_status_display()}"
 
+    # Wer jetzt eingeladen werden kann (grün hinterlegt in der Warteliste)
+    DRAN = (Status.NEU, Status.WARTEND, Status.WARTEZEIT_UM, Status.WIEDER_BEREIT)
+
+    @property
+    def zeilenfarbe(self) -> str:
+        """Hinterlegung der Zeile in der Warteliste: „rot“ in der Wartezeit (Sperrzeit), „gruen“,
+        wenn der Antrag jetzt dran wäre, sonst leer (eingeladen, erschienen, abgeschlossen …).
+        Eine noch ungeprüfte mögliche Sperrzeit färbt die Zeile erst im Browser rot."""
+        if self.status == self.Status.WARTEZEIT:
+            noch = not self.wartezeit_bis or self.wartezeit_bis >= timezone.localdate()
+            return "rot" if noch else "gruen"
+        return "gruen" if self.status in self.DRAN else ""
+
 
 class Einladung(models.Model):
     """Verlauf: Einladungen und Absagen je Antrag (auch ohne Mail, z. B. per Telefon)."""

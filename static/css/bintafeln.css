@@ -3612,3 +3612,19 @@ a.kal-termin:hover { background: color-mix(in srgb, var(--kal, var(--leise)) 28%
 .bildschirm-qr { max-width: 16rem; margin: 1rem 0; padding: .5rem; background: #fff; }
 .bildschirm-qr svg { display: block; width: 100%; height: auto; }
 .bildschirm-ende { display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 2rem; text-align: center; }
+
+/* Mehrfach angemeldet (Anmerkung „hatte sich zusätzlich … angemeldet“): nur dieser Satz, je öfter,
+   desto blauer – die Zeile selbst gehört Rot und Grün */
+.mehrfach-1, .mehrfach-2, .mehrfach-3 { padding: .05rem .3rem; border-radius: .25rem;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.mehrfach-1 { background: rgba(40, 110, 200, .10); }
+.mehrfach-2 { background: rgba(40, 110, 200, .22); }
+.mehrfach-3 { background: rgba(40, 110, 200, .38); }
+/* Warteliste: Wartezeit oder mögliche Sperrzeit dezent rot, wer jetzt dran wäre dezent grün */
+.tabelle tr.wl-zeile-gruen > td { background: rgba(40, 150, 70, .10); }
+.tabelle tr.wl-zeile-rot > td, .tabelle tr:has(.sperr-hinweis) > td { background: rgba(200, 40, 40, .10); }
+@media (max-width: 40rem) {
+  .tabelle tr.wl-zeile-gruen { background: rgba(40, 150, 70, .10); }
+  .tabelle tr.wl-zeile-rot, .tabelle tr:has(.sperr-hinweis) { background: rgba(200, 40, 40, .10); }
+  .tabelle tr[class*="wl-zeile-"] > td, .tabelle tr:has(.sperr-hinweis) > td { background: none; }
+}
