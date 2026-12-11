@@ -228,6 +228,8 @@ def test_seiten(anmelden, client, recht_geben, recht_nehmen, benutzer_mit_rolle)
     text = antwort.content.decode()
     assert "Januar bis Dezember 2026" in text and "Nicht im Adressbuch" in text
     assert f'name="kein_abo" value="{alt.pk}"' in text and "endet April" not in text
+    # ein Haken im Tabellenkopf setzt oder entfernt alle „Streichen“-Haken auf einmal
+    assert 'data-alle="kein_abo" checked' in text and "js/auswahl.js" in text
     antwort = client.post(einlesen, {"daten": antwort.context["daten"], "einzugstag": "27",
                                      "adresse_0": str(max_.pk)})  # fmt: skip
     assert antwort.status_code == 302 and "monat=12&jahr=2026" in antwort["Location"]

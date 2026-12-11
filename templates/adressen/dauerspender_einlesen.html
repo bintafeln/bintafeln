@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titel %}Dauerspender einlesen{% endblock %}
 {% block inhalt %}
 <section class="karte">
@@ -59,10 +60,14 @@
     <h2>Nicht in dieser Liste</h2>
     <p>Diese Spenden-Abos stehen bisher für {{ zeitraum }} in bintafeln, in der Liste aber nicht. Mit Haken wird
       für diesen Zeitraum „kein Abo“ eingetragen; ist die Liste die jüngste, ist das Abo damit gestrichen. Nehmen
-      Sie den Haken heraus, wo das Abo bleiben soll. Wer oben einer Zeile zugeordnet ist, bleibt ohnehin.</p>
+      Sie den Haken heraus, wo das Abo bleiben soll; der Haken „Alle streichen“ im Tabellenkopf setzt oder entfernt
+      alle auf einmal. Wer oben einer Zeile zugeordnet ist, bleibt ohnehin.</p>
     <div class="tabelle-rahmen">
     <table class="tabelle">
-      <thead><tr><th>Streichen</th><th>Name</th><th>Bisher</th></tr></thead>
+      <thead><tr>
+        <th><label><input type="checkbox" data-alle="kein_abo"{% if alle_streichen %} checked{% endif %}
+                          title="alle / keine"> Alle streichen</label></th>
+        <th>Name</th><th>Bisher</th></tr></thead>
       <tbody>
       {% for b in fehlen %}
         <tr>
@@ -80,4 +85,5 @@
   </form>
   {% endif %}
 </section>
+<script src="{% static 'js/auswahl.js' %}" defer></script>
 {% endblock %}

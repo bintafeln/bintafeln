@@ -131,6 +131,7 @@ def _vorschau(request, liste: abos.Liste, einzugstag: int, wahl=None, kein_abo=N
         b.stand_text = f"{abos.NAMEN.get(b.stand[0], b.stand[0])}, {_euro(b.stand[1])}"
     return render(request, "adressen/dauerspender_einlesen.html", {
         "liste": liste, "daten": _packen(liste), "fehlen": fehlen, "einzugstag": einzugstag,
+        "alle_streichen": all(b.haken for b in fehlen),
         "zeitraum": _spanne(liste.von, liste.bis),
         "offen": sum(1 for z in liste.zeilen if not z.gewaehlt),
         "blaetter": [(abos.NAMEN[r], sum(1 for z in liste.zeilen if z.rhythmus == r))
