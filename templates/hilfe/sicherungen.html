@@ -28,6 +28,9 @@
   (<code>rclone</code>) wissen: Oben <strong>die Art wählen</strong>, dann erscheinen genau die passenden Felder, und
   bintafeln setzt den Rest selbst zusammen. Die Zugangsdaten werden verschlüsselt gespeichert und aus Sicherheitsgründen
   nicht wieder angezeigt – ein <strong>leeres</strong> Passwort-Feld beim späteren Bearbeiten heißt „unverändert“.</p>
+<p>Im Feld <strong>„Ordner auf der Fernablage“</strong> steht, wohin die Sicherungen dort kommen (Vorgabe
+  „bintafeln“, je Stand ein Unterordner). Ändern Sie den Ordner später, sichern die vorhandenen Aufträge von da an in
+  den neuen; was im alten liegt, bleibt dort.</p>
 <p>Was in die Felder gehört, je nach Art:</p>
 <ul>
   <li><strong>SFTP (SSH-Server / Storage Box):</strong> Sichern über eine SSH-Verbindung, z. B. auf eine Hetzner
@@ -83,7 +86,8 @@
   höchstens einen Tag alt ist.</p>
 <ul>
   <li><strong>Einrichten</strong> (einmalig, auf dem Server): Die Hauptinstallation legt ihre Sicherungen über eine
-    Fernablage (SFTP) im Sicherungsordner des zweiten Servers ab; dort richtet die technisch verantwortliche Person die
+    Fernablage (SFTP) auf dem zweiten Server ab. Dort legt die technisch verantwortliche Person mit
+    <code>sudo ./betrieb spiegel ablage</code> ein Konto an, das nur Dateien übertragen kann, und richtet die
     Kopie mit <code>./betrieb spiegel einrichten</code> ein. Die Schritte stehen in der Betriebsanleitung.</li>
   <li><strong>Erkennbar:</strong> Auf der Kopie steht über jeder Seite ein Balken „Notfall-Kopie – Stand: …“. Klappt
     das Einlesen einmal nicht, steht der Grund daneben.</li>

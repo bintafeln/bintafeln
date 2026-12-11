@@ -315,8 +315,23 @@ spiegel_starten() {
     image=$(eigenes '{{.Config.Image}}')
     docker rm -f "$(spiegel_name)" > /dev/null 2>&1 || true
     rm -f "$BETRIEB/spiegel_protokoll.txt"  # schreibt der Lauf als Besitzer neu
-    als_besitzer -d --name "$(spiegel_name)" -v "$volume:/betrieb" "$image" spiegel > /dev/null
-    log "Notfall-Kopie: Einlesen der neuesten Sicherung gestartet."
+    # Der Lauf sieht nur den Projektordner und den Heimatordner des Besitzers. Liegen der Ordner
+    # mit den angekommenen Sicherungen oder die Schlüsseldatei woanders, kommen sie eigens dazu.
+    # --mount (nicht -v): ein fehlender Pfad wird so nicht stillschweigend als Ordner angelegt.
+    set --
+    case "${SPIEGEL_ORDNER:-}" in
+        /*) set -- "$@" --mount "type=bind,source=$SPIEGEL_ORDNER,target=$SPIEGEL_ORDNER" ;;
+    esac
+    case "${SPIEGEL_SCHLUESSEL:-}" in
+        /*) set -- "$@" --mount "type=bind,source=$SPIEGEL_SCHLUESSEL,target=$SPIEGEL_SCHLUESSEL,readonly" ;;
+    esac
+    if als_besitzer -d --name "$(spiegel_name)" -v "$volume:/betrieb" "$@" "$image" spiegel \
+        > /dev/null 2> "$BETRIEB/spiegel_start.txt"; then
+        log "Notfall-Kopie: Einlesen der neuesten Sicherung gestartet."
+    else
+        log "Notfall-Kopie: Der Lauf konnte nicht starten: $(tr '\n' ' ' < "$BETRIEB/spiegel_start.txt")"
+        cp "$BETRIEB/spiegel_start.txt" "$BETRIEB/spiegel_protokoll.txt" 2>/dev/null || true
+    fi
 }
 
 # Läuft im eigenen Container im Projektordner (wie das Update)

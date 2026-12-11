@@ -154,19 +154,35 @@ Unabhängig davon gibt es Einstellungen → Systemsteuerung → Export und Zurü
 
 Eine zweite Installation kann jede Nacht von selbst die neueste Sicherung der Hauptinstallation einlesen. Fällt der Hauptserver aus, steht dort ein Stand bereit, der höchstens einen Tag alt ist. Was am Tag des Ausfalls eingetragen wurde, fehlt.
 
+Dafür braucht es zwei verschiedene Schlüssel:
+
+- **SFTP-Schlüssel**: Mit ihm darf die Hauptinstallation Dateien auf den zweiten Server legen. Er wird neu erzeugt (Schritt 2). Der private Teil kommt in die Hauptinstallation, der öffentliche Teil (Endung .pub) auf den zweiten Server.
+- **Sicherungsschlüssel**: Mit ihm werden die Sicherungen gelesen. Es ist die Zeile, die `./betrieb schluessel` auf dem Hauptserver einmal angezeigt hat und die getrennt aufbewahrt wird (siehe „Sicherung“). Die Kopie braucht sie als Datei.
+
 Einrichten, einmalig:
 
-1. Auf dem zweiten Server bintafeln installieren (siehe „Neu installieren“).
-2. Auf der Hauptinstallation unter Einstellungen → Systemsteuerung → Sicherungen eine Fernablage (SFTP) zum zweiten Server einrichten. Als Ordner den Sicherungsordner der zweiten Installation angeben. Dazu einen Sicherungsauftrag mit diesem Ziel anlegen, der kurz nach der nächtlichen Sicherung läuft.
-3. Auf dem zweiten Server den privaten Sicherungsschlüssel der Hauptinstallation in eine Datei legen, die nur der Betreiber lesen kann. Diese Datei bleibt dort liegen; die Kopie braucht sie jede Nacht.
-4. Die Kopie einrichten. Dabei wird der Wert DJANGO_SECRET_KEY der Hauptinstallation abgefragt (steht dort in der Datei .env); ohne ihn kann die Kopie verschlüsselte Angaben und Dokumente nicht lesen:
+1. Auf dem zweiten Server bintafeln installieren (siehe „Neu installieren“). Läuft dort schon etwas auf den Ports 80 und 443, die Installation hinter dem vorhandenen Proxy betreiben.
+2. Auf dem eigenen Rechner ein Schlüsselpaar für SFTP erzeugen, ohne Passphrase, und den öffentlichen Teil auf den zweiten Server kopieren:
 
-    ./betrieb spiegel einrichten --schluessel /pfad/zur/schluesseldatei --uhrzeit 04:00
+    ssh-keygen -t ed25519 -f tafelsicherung -N ""
 
-5. Ausprobieren und den Stand ansehen:
+3. Auf dem zweiten Server die Ablage anlegen. Der Befehl legt ein Konto an, das nur Dateien übertragen kann (keine Konsole, kein Passwort) und nur seinen Ordner sieht, und sagt am Ende, was wo einzutragen ist:
+
+    sudo ./betrieb spiegel ablage --oeffentlich tafelsicherung.pub
+
+4. Der SSH-Zugang des zweiten Servers muss von der Hauptinstallation aus erreichbar sein. Steht er in einem Heimnetz, im Router den SSH-Port an ihn weiterleiten.
+5. Auf der Hauptinstallation unter Einstellungen → Systemsteuerung → Sicherungen die Fernablage eintragen: Art SFTP, Adresse des zweiten Servers, das Konto aus Schritt 3, als Schlüsseldatei den privaten Teil aus Schritt 2, Ordner „bintafeln“. Dann einen Sicherungsauftrag mit diesem Ziel anlegen, der kurz nach der nächtlichen Sicherung läuft, und einmal sofort ausführen. Auf dem zweiten Server liegt danach unter /srv/tafelsicherung/bintafeln ein Ordner mit dem Datum.
+6. Auf dem zweiten Server den Sicherungsschlüssel der Hauptinstallation in eine Datei legen, die nur der Betreiber lesen kann. Diese Datei bleibt dort liegen; die Kopie braucht sie jede Nacht.
+7. Die Kopie einrichten, als das Konto, dem die Installation gehört (ohne sudo). Dabei wird der Wert DJANGO_SECRET_KEY der Hauptinstallation abgefragt (steht dort in der Datei .env); ohne ihn kann die Kopie verschlüsselte Angaben und Dokumente nicht lesen:
+
+    ./betrieb spiegel einrichten --schluessel /pfad/zur/schluesseldatei --ordner /srv/tafelsicherung/bintafeln
+
+8. Ausprobieren und den Stand ansehen:
 
     ./betrieb spiegel einlesen
     ./betrieb spiegel status
+
+Die Sicherungen sind verschlüsselt. Wer den SFTP-Schlüssel hat, kann in der Ablage Dateien ablegen und löschen, aber nichts lesen und den zweiten Server sonst nicht erreichen.
 
 Was die Kopie tut und lässt:
 

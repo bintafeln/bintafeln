@@ -50,3 +50,24 @@ einen Tag alt ist – und ihn im Notfall ohne Konsole in Betrieb nehmen.
 - Der Rückweg überträgt keine Daten: Wer auf der Kopie weitergearbeitet hat, bringt deren Stand
   selbst zur Hauptinstallation (sichern und dort wiederherstellen), bevor sie wieder Kopie wird.
 - Bankzugänge sind an den Server gebunden und müssen nach dem Umstellen neu verbunden werden.
+
+## Nachtrag: Ablage für die Sicherungen
+
+Die erste Fassung ließ offen, wie die Sicherungen auf dem zweiten Server ankommen, und stimmte in
+zwei Punkten nicht: Die Fernablage kannte keinen wählbaren Ordner (immer `bintafeln` im
+Anmeldeordner des Zugangs), und der nächtliche Lauf sieht nur den Projektordner und den
+Heimatordner seines Besitzers.
+
+- **`sudo ./betrieb spiegel ablage --oeffentlich DATEI.pub`** legt auf dem zweiten Server ein
+  eigenes Konto an: ohne Passwort und Konsole, nur SFTP (`ForceCommand internal-sftp`), eingesperrt
+  in `/srv/tafelsicherung` (`ChrootDirectory`), mit einer eigenen Regel unter
+  `/etc/ssh/sshd_config.d/`. Ein schon vorhandenes Konto wird nie umgestellt; nimmt der SSH-Server
+  die Regel nicht an, wird sie zurückgenommen.
+- **`spiegel einrichten --ordner`** trägt diesen Ordner als `BINTAFELN_SICHERUNG_PFAD` ein. Der
+  Dienst `updater` hängt ihn und die Schlüsseldatei eigens in den nächtlichen Lauf ein.
+- **Ordner der Fernablage** (`Fernsicherung.ordner`, Vorgabe `bintafeln`) ist in der Oberfläche
+  wählbar; Aufträge dorthin ziehen beim Ändern mit um.
+
+Begründung: Der Schlüssel, den die Hauptinstallation für die Ablage hat, darf auf dem zweiten
+Server nichts weiter können. Ein Konto mit Konsole oder mit Zugriff auf die Installation der Kopie
+gäbe jedem, der den Hauptserver übernimmt, auch den zweiten.

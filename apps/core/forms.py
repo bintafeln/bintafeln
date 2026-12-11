@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model, password_validation
+from django.core.validators import RegexValidator
 from django.db.models import Max
 from django.template.defaultfilters import filesizeformat
 
@@ -322,9 +323,12 @@ class SicherungsAuftragForm(forms.ModelForm):
         for pfad, frei, _gesamt in ziele:
             auswahl.append((pfad, f"{pfad} (frei: {filesizeformat(frei)})"))
         # Fernablagen (rclone, ADR 0106) als Ziel anbieten, wenn eingerichtet
-        self.remotes = Fernsicherung.laden().remotes()
+        fern = Fernsicherung.laden()
+        self.remotes = fern.remotes()
         for name in self.remotes:
-            auswahl.append((f"{name}:bintafeln", f"Fernablage außer Haus „{name}“"))
+            auswahl.append(
+                (fern.ziel(name), f"Fernablage außer Haus „{name}“, Ordner {fern.ordner}")
+            )
         gespeichert = self.instance.ziel
         if gespeichert and gespeichert not in {p for p, _ in auswahl}:
             hinweis = "Fernablage fehlt" if ":" in gespeichert else "zurzeit nicht angeschlossen"
@@ -383,6 +387,14 @@ class FernsicherungForm(forms.Form):
         ("block", "Experten: rclone-Block selbst einfügen"),
     ]
     art = forms.ChoiceField(label="Art der Fernablage", choices=ART, required=False)
+    ordner = forms.CharField(
+        label="Ordner auf der Fernablage", required=False, max_length=200,
+        validators=[RegexValidator(
+            r"^/?[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$",
+            "Bitte nur Buchstaben, Ziffern, Punkt, - und _, Unterordner mit / getrennt.")],
+        help_text="Dorthin kommen die Sicherungen, je Stand ein Unterordner. Vorgabe „bintafeln“. "
+        "Den Ordner sieht man vom Anmeldeordner des Zugangs aus.",
+    )  # fmt: skip
 
     # SFTP
     sftp_host = forms.CharField(label="Server (Host)", required=False,
@@ -453,8 +465,26 @@ class FernsicherungForm(forms.Form):
 
         self.instanz = instanz or Fernsicherung.laden()
         super().__init__(*args, **kwargs)
+        self.fields["ordner"].initial = self.instanz.ordner
         if not self.is_bound:
             self._vorbelegen()
+
+    def clean_ordner(self):
+        ordner = (self.cleaned_data.get("ordner") or "").strip() or "bintafeln"
+        if ".." in ordner.split("/"):
+            raise forms.ValidationError("„..“ ist im Ordner nicht erlaubt.")
+        return ordner
+
+    def _ordner_setzen(self, obj) -> None:
+        """Den Ordner übernehmen; Aufträge, die in den bisherigen sichern, ziehen mit um."""
+        from apps.core.models import SicherungsAuftrag
+
+        neu = self.cleaned_data.get("ordner") or "bintafeln"
+        if neu == obj.ordner:
+            return
+        for name in obj.remotes() or [self.NAME]:
+            SicherungsAuftrag.objects.filter(ziel=obj.ziel(name)).update(ziel=f"{name}:{neu}")
+        obj.ordner = neu
 
     def _vorbelegen(self):
         """Die nicht-geheimen Werte der gespeicherten Konfig in die Felder übernehmen."""
@@ -519,12 +549,14 @@ class FernsicherungForm(forms.Form):
             obj.schluessel_setzen("")
             obj.save()
             return
+        self._ordner_setzen(obj)
         if not art:
-            return  # nichts gewählt, nicht entfernt: unverändert
+            obj.save()  # nichts gewählt, nicht entfernt: nur der Ordner kann sich geändert haben
+            return
         if art == "block":
             if d.get("konfig", "").strip():
                 obj.konfig_setzen(d["konfig"])
-                obj.save()
+            obj.save()
             return
         alt = rclone.block_parsen(obj.konfig)
         passt = alt.get("type") == art  # gleiche Art wie gespeichert → Geheimnis wiederverwendbar
