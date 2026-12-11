@@ -160,7 +160,7 @@ def test_maske(buero, konto, kat):
     antwort = buero.get(adresse, {"zurueck": liste})
     html = antwort.content.decode()
     # die bisherige Kategorie mit dem ganzen Betrag, der Rechner rechnet mit
-    assert antwort.context["a"]["zeilen"][0] == (essen.pk, D("393.60"))
+    assert antwort.context["a"]["zeilen"][0] == (essen.pk, D("393.60"), None)
     assert "data-aufteilen" in html and "data-auto" in html and "aufteilen_rechner.js" in html
     # Summe stimmt nicht: Meldung, die Eingaben bleiben
     antwort = buero.post(adresse, {"zurueck": liste, "kategorie_0": essen.pk, "betrag_0": "300",
@@ -173,13 +173,15 @@ def test_maske(buero, konto, kat):
     # gespeichert: die Teile stehen da, nichts rechnet vor
     antwort = buero.get(adresse)
     assert not antwort.context["a"]["auto"]
-    assert antwort.context["a"]["zeilen"][:2] == [(essen.pk, D("300")), (putzen.pk, D("93.60"))]
+    assert antwort.context["a"]["zeilen"][:2] == [
+        (essen.pk, D("300"), None), (putzen.pk, D("93.60"), None)]  # fmt: skip
     # die Seite „ändern“ enthält das Formular mit den gespeicherten Teilen
     aendern = reverse("bank:umsatz_aendern", args=[u.pk])
     antwort = buero.get(aendern, {"zurueck": liste})
     html = antwort.content.decode()
     assert "Aufgeteilt auf 2 Kategorien" in html and "data-aufteilen" in html
-    assert antwort.context["a"]["zeilen"][:2] == [(essen.pk, D("300")), (putzen.pk, D("93.60"))]
+    assert antwort.context["a"]["zeilen"][:2] == [
+        (essen.pk, D("300"), None), (putzen.pk, D("93.60"), None)]  # fmt: skip
     assert "aufteilen_rechner.js" in html
     # Speichern von dort führt dorthin zurück
     zurueck = antwort.context["a"]["zurueck"]

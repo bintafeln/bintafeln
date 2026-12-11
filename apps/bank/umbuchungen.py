@@ -53,6 +53,10 @@ def gegenstueck(umsatz: Umsatz, gekennzeichnet: bool = False) -> Umsatz | None:
 
 
 def _kennzeichnen(umsatz: Umsatz, wer: str) -> None:
+    from apps.bank import aufteilen
+
+    if aufteilen.mit_spende(umsatz):
+        raise ValueError(aufteilen.SPERRE)
     for teil in umsatz.kategorieteile.all():  # eine Umbuchung hat keine Kategorien
         teil.delete()
     umsatz.umbuchung, umsatz.kategorie, umsatz.kategorie_gelernt = True, None, False

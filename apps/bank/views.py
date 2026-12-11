@@ -423,13 +423,16 @@ def _als_csv(liste) -> HttpResponse:
     w.writerow(["Datum", "Konto", "Auftraggeber / Empfänger", "IBAN", "Verwendungszweck",
                 "Betrag", "Kategorie", "Stand", "Spender", "Bearbeitet von",
                 "Bearbeitet am"])  # fmt: skip
-    for u in liste.prefetch_related("kategorieteile__kategorie__ober").iterator(chunk_size=2000):
+    vorab = ("kategorieteile__kategorie__ober", "kategorieteile__spende__adresse")
+    for u in liste.prefetch_related(*vorab).iterator(chunk_size=2000):
         w.writerow([
             f"{u.datum:%d.%m.%Y}", u.konto_name, u.name, u.iban, " ".join(u.zweck.split()),
             f"{u.betrag:.2f}".replace(".", ","),
             _csv_kategorie(u),
             u.get_stand_display(),
-            u.spende.adresse.name if u.spende_id else "", u.bearbeitet_von,
+            u.spende.adresse.name if u.spende_id else "; ".join(
+                t.spende.adresse.name for t in u.kategorieteile.all() if t.spende_id),
+            u.bearbeitet_von,
             f"{timezone.localtime(u.bearbeitet_am):%d.%m.%Y}" if u.bearbeitet_am else "",
         ])  # fmt: skip
     antwort = HttpResponse("\ufeff" + puffer.getvalue(), content_type="text/csv; charset=utf-8")
@@ -526,7 +529,7 @@ def umsaetze(request):
     )
     kat_teile: dict[int, list] = {}
     for t in Kategorieteil.objects.filter(umsatz__in=[u.pk for u in seite]).select_related(
-            "kategorie__ober"):  # fmt: skip
+            "kategorie__ober", "spende__adresse"):  # fmt: skip
         kat_teile.setdefault(t.umsatz_id, []).append(t)
     belege: dict[int, list] = {}
     for b in Beleg.objects.filter(umsatz__in=[u.pk for u in seite]):
@@ -759,7 +762,7 @@ def kasse_buchung_aendern(request, pk):
         "datev_wahl": _datev_wahl(request, eintrag), "datev_umsatz": eintrag,
         "datev_zurueck": request.path,
         "teile": (teile := aufteilen.teile(eintrag)), "aufteilbar": aufteilen.aufteilbar(eintrag),
-        "a": _aufteilen_maske(eintrag, teile, request.path),
+        "a": _aufteilen_maske(request, eintrag, teile, request.path),
         **_personen_kontext(request, eintrag, request.path),
         **_gegenbuchung_kontext(eintrag, request.path),
     })  # fmt: skip
@@ -1097,30 +1100,45 @@ def _kategorie_zeilen(post) -> list[tuple[int, object]]:
             betrag = werte.betrag(text)
         except werte.UngueltigerWert:
             raise BankFehler(f"„{text}“ ist kein Betrag.") from None
-        zeilen.append((int(kategorie) if kategorie.isdigit() else 0, betrag))
+        wahl = aufteilen.SPENDE if kategorie == aufteilen.SPENDE else (
+            int(kategorie) if kategorie.isdigit() else 0)  # fmt: skip
+        zeilen.append((wahl, betrag))
     return zeilen
 
 
 @never_cache
 @mit_umsaetzen
 def kategorien_aufteilen(request, pk):
-    """Einen Umsatz auf mehrere Kategorien aufteilen (ADR 0247)."""
+    """Einen Umsatz auf mehrere Kategorien aufteilen (ADR 0247) – ein Teil kann eine Spende sein."""
     umsatz = get_object_or_404(Umsatz.objects.select_related("kategorie__ober"), pk=pk)
     vorhanden = aufteilen.teile(umsatz)
     zurueck = _zurueck_zum_umsatz(
         request.GET.get("zurueck") or request.POST.get("zurueck", ""), umsatz
     )
+    darf_spende = rollen.hat_recht(request.user, "spenden.erfassen")
     if request.method == "POST":
         zeilen: list = []
         try:
-            if request.POST.get("aufheben"):
-                aufteilen.aufheben(umsatz)
-            else:
+            if not request.POST.get("aufheben"):
                 zeilen = _kategorie_zeilen(request.POST)
-                aufteilen.aufteilen(umsatz, zeilen, _wer(request))
+            # Spendenteile anlegen, ändern oder wegnehmen darf nur, wer Spenden erfassen darf
+            mit_spende = any(t.ist_spende for t in vorhanden) or any(
+                k == aufteilen.SPENDE for k, _ in zeilen)  # fmt: skip
+            if mit_spende and not darf_spende:
+                raise BankFehler("Ein Teil dieses Umsatzes ist eine Spende. Das ändert nur, wer "
+                                 "Spenden erfassen darf.")  # fmt: skip
+            if zeilen:
+                aufteilen.aufteilen(umsatz, zeilen, _wer(request), request.user)
+            else:
+                aufteilen.aufheben(umsatz, request.user)
         except BankFehler as fehler:
             messages.error(request, str(fehler))
         else:
+            offen = aufteilen.offener_spendenteil(umsatz) if zeilen else None
+            if offen is not None:
+                messages.success(request, "Aufteilung gespeichert. Bitte wählen Sie jetzt, wer "
+                                 "gespendet hat.")  # fmt: skip
+                return redirect(_spender_waehlen(offen))
             messages.success(request, "Aufteilung gespeichert." if zeilen else
                              f"Aufteilung aufgehoben – der Umsatz steht jetzt nur in "
                              f"„{umsatz.kategorie}“.")  # fmt: skip
@@ -1130,8 +1148,14 @@ def kategorien_aufteilen(request, pk):
         wahl = None  # die gespeicherten Teile oder die bisherige Kategorie mit dem ganzen Betrag
     return render(request, "bank/kategorien_aufteilen.html", {
         "u": umsatz, "zurueck": zurueck, "aufteilbar": aufteilen.aufteilbar(umsatz),
-        "a": _aufteilen_maske(umsatz, vorhanden, zurueck, wahl, auto=request.method != "POST"),
+        "a": _aufteilen_maske(request, umsatz, vorhanden, zurueck, wahl,
+                              auto=request.method != "POST"),
     })  # fmt: skip
+
+
+def _spender_waehlen(teil) -> str:
+    """Die Seite „Als Spende“ für einen Spendenteil eines aufgeteilten Umsatzes."""
+    return f"{reverse('bank:spende', args=[teil.umsatz_id])}?{urlencode({'teil': teil.pk})}"
 
 
 def _personen_kontext(request, umsatz, zurueck: str) -> dict:
@@ -1147,21 +1171,35 @@ def _personen_kontext(request, umsatz, zurueck: str) -> dict:
     }
 
 
-def _aufteilen_maske(umsatz, vorhanden, zurueck, wahl=None, auto=True) -> dict:
+def _aufteilen_maske(request, umsatz, vorhanden, zurueck, wahl=None, auto=True) -> dict:
     """Was das Formular „Auf Kategorien aufteilen“ braucht – auf der eigenen Seite und auf den
     Seiten „ändern“. Ohne ``wahl``: die gespeicherten Teile, sonst die bisherige Kategorie mit dem
-    ganzen Betrag."""
+    ganzen Betrag. Jede Zeile: (Kategorie oder ``aufteilen.SPENDE``, Betrag, gespeicherter
+    Spendenteil oder None)."""
     if wahl is None:
-        wahl = ([(t.kategorie_id, abs(t.betrag)) for t in vorhanden] if vorhanden
-                else [(umsatz.kategorie_id, abs(umsatz.betrag))])  # fmt: skip
-    leer = max(3, len(wahl) + 2)
-    zeilen = [*wahl, *[(None, None)] * (min(leer, aufteilen.ZEILEN_MAX) - len(wahl))]
+        zeilen = ([(aufteilen.SPENDE if t.ist_spende else t.kategorie_id, abs(t.betrag),
+                    t if t.ist_spende else None) for t in vorhanden] if vorhanden
+                  else [(umsatz.kategorie_id, abs(umsatz.betrag), None)])  # fmt: skip
+    else:
+        zeilen = [(k, b, None) for k, b in wahl]
+    leer = max(3, len(zeilen) + 2)
+    zeilen += [(None, None, None)] * (min(leer, aufteilen.ZEILEN_MAX) - len(zeilen))
     dazu = [t.kategorie for t in vorhanden if t.kategorie]
     waehlbar_liste = kategorien.waehlbar()
     waehlbar_liste += [k for k in dazu if k not in waehlbar_liste]
+    hat_spende = any(t.ist_spende for t in vorhanden)
+    darf_spende = rollen.hat_recht(request.user, "spenden.erfassen")
+    for t in vorhanden:
+        if t.ist_spende and t.spende_id is None:
+            t.waehlen = _spender_waehlen(t)
     # nur der vorbelegte ganze Betrag rechnet mit; Gespeichertes bleibt, wie es ist
     return {"zeilen": zeilen, "vorhanden": vorhanden, "kategorien": waehlbar_liste,
-            "auto": auto and not vorhanden, "zurueck": zurueck}  # fmt: skip
+            "auto": auto and not vorhanden, "zurueck": zurueck,
+            # „Spende“ als Wahl: nur bei Eingängen und nur für die, die Spenden erfassen dürfen
+            "spende_wahl": hat_spende or (darf_spende and umsatz.betrag > 0),
+            "spende_gesperrt": hat_spende and not darf_spende,
+            "spendenteile": [t for t in vorhanden if t.ist_spende], "darf_spende": darf_spende,
+            "SPENDE": aufteilen.SPENDE}  # fmt: skip
 
 
 @mit_umsaetzen
@@ -1234,6 +1272,9 @@ def kategorie_setzen(request, pk):
                          "eingeordnet.")  # fmt: skip
         return redirect(_zurueck(request))
     wert = request.POST.get("kategorie", "")
+    if aufteilen.mit_spende(eintrag):
+        messages.error(request, aufteilen.SPERRE)
+        return redirect(_zurueck(request))
     if wert == umbuchungen.WAHL:
         if eintrag.stand == Umsatz.Stand.SPENDE:
             messages.error(request, "Ein als Spende übernommener Umsatz ist keine Umbuchung.")
@@ -1372,7 +1413,8 @@ def umsatz_aendern(request, pk):
         "kategorie_waehlbar": not (eintrag.stand == Umsatz.Stand.SPENDE
                                    and not eintrag.kategorie_id),
         "teile": (teile := aufteilen.teile(eintrag)), "aufteilbar": aufteilen.aufteilbar(eintrag),
-        "a": _aufteilen_maske(eintrag, teile, f"{request.path}?{urlencode({'zurueck': zurueck})}"),
+        "a": _aufteilen_maske(request, eintrag, teile,
+                              f"{request.path}?{urlencode({'zurueck': zurueck})}"),
         **_personen_kontext(request, eintrag, f"{request.path}?{urlencode({'zurueck': zurueck})}"),
         "datev": _datev(request, eintrag), "datev_wahl": _datev_wahl(request, eintrag),
         "datev_umsatz": eintrag,
@@ -1671,9 +1713,26 @@ def spende(request, pk):
     # zurück genau dorthin, wo man in der Liste war (Filter, Seite) – dort stellt der Browser die
     # Höhe wieder her; fällt die Zeile durch den neuen Stand weg, steht da die nächste
     zurueck = _zurueck_zur_liste(request.GET.get("zurueck", ""))
-    if not bankspenden.moeglich(eintrag):
+    # ein Spendenteil eines aufgeteilten Umsatzes (ADR 0247): nur dessen Betrag wird Spende
+    teil = None
+    if request.GET.get("teil"):
+        teil = get_object_or_404(Kategorieteil, pk=request.GET["teil"] if
+                                 request.GET["teil"].isdigit() else 0, umsatz=eintrag,
+                                 ist_spende=True)  # fmt: skip
+        zurueck = reverse("bank:kategorien_aufteilen", args=[eintrag.pk])
+        if teil.spende_id:
+            messages.error(request, "Zu diesem Teil ist schon ein Spender gewählt.")
+            return redirect(zurueck)
+    elif not bankspenden.moeglich(eintrag):
         messages.error(request, "Dieser Umsatz lässt sich nicht als Spende übernehmen.")
         return redirect(zurueck)
+    betrag = teil.betrag if teil else eintrag.betrag
+
+    def fertig():
+        """Nach einem Spendenteil: zum nächsten ohne Spender, sonst zurück zur Aufteilung."""
+        offen = aufteilen.offener_spendenteil(eintrag) if teil else None
+        return redirect(_spender_waehlen(offen) if offen else zurueck)
+
     darf_anlegen = rollen.hat_recht(request.user, "adressen.bearbeiten")
     im_zweck = bankspenden.anschrift_im_zweck(eintrag.zweck)
     neu = NeueAdresseForm(
@@ -1688,9 +1747,12 @@ def spende(request, pk):
             aktion = request.POST.get("aktion")
             if aktion == "zuordnen":
                 vorhandene = get_object_or_404(Spende, pk=request.POST.get("spende") or 0)
-                bankspenden.zuordnen(eintrag, vorhandene, _wer(request))
+                if teil:
+                    bankspenden.teil_zuordnen(teil, vorhandene, _wer(request))
+                else:
+                    bankspenden.zuordnen(eintrag, vorhandene, _wer(request))
                 messages.success(request, "Der Umsatz ist der vorhandenen Spende zugeordnet.")
-                return redirect(zurueck)
+                return fertig()
             if aktion == "neu":
                 if not darf_anlegen:
                     raise PermissionDenied
@@ -1717,17 +1779,19 @@ def spende(request, pk):
                     gewaehlt = None
             if gewaehlt:
                 doppelt = (
-                    [] if "trotzdem" in request.POST else bankspenden.aehnliche(eintrag, gewaehlt)
+                    []
+                    if "trotzdem" in request.POST
+                    else bankspenden.aehnliche(eintrag, gewaehlt, betrag)
                 )
                 if not doppelt:
                     hatte_email = bool(gewaehlt.email)
-                    bankspenden.uebernehmen(eintrag, gewaehlt, _wer(request),
-                                            email=aktion != "neu")  # fmt: skip
+                    uebernehmen = bankspenden.teil_uebernehmen if teil else bankspenden.uebernehmen
+                    uebernehmen(teil or eintrag, gewaehlt, _wer(request), email=aktion != "neu")
                     text = f"Als Spende von {gewaehlt.name} übernommen."
                     if gewaehlt.email and not hatte_email and aktion != "neu":
                         text += f" Die E-Mail-Adresse {gewaehlt.email} steht jetzt im Adressbuch."
                     messages.success(request, text)
-                    return redirect(zurueck)
+                    return fertig()
         except BankFehler as fehler:
             messages.error(request, str(fehler))
             return redirect(zurueck)
@@ -1738,7 +1802,7 @@ def spende(request, pk):
         "neu": neu, "titel_bank": bankspenden.titel_laut_bank(eintrag.name),
         "darf_anlegen": darf_anlegen, "doppelt": doppelt,
         "gewaehlt": gewaehlt or gewaehlt_frage,
-        "anschrift_frage": anschrift_frage, "zurueck": zurueck,
+        "anschrift_frage": anschrift_frage, "zurueck": zurueck, "teil": teil, "betrag": betrag,
     })  # fmt: skip
 
 

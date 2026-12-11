@@ -43,7 +43,10 @@ def paare() -> list[Paar]:
     frei = defaultdict(list)
     # Spenden ohne Geldfluss (Verzicht) gehören zu keinem Umsatz und sind deshalb nie doppelt
     ohne_umsatz = Spende.objects.filter(
-        art=Spende.Art.GELD, kontoumsaetze__isnull=True, sammelteile__isnull=True
+        art=Spende.Art.GELD,
+        kontoumsaetze__isnull=True,
+        sammelteile__isnull=True,
+        umsatzteile__isnull=True,
     ).exclude(Spende.ohne_geld_q())
     for s in ohne_umsatz.select_related("adresse"):
         frei[(s.adresse_id, s.betrag)].append(s)
@@ -82,7 +85,8 @@ def zusammenfuehren(gewaehlt: list[Paar], benutzer) -> int:
         with transaction.atomic():
             weg = Spende.objects.select_for_update().get(pk=p.weg.pk)
             bleibt = Spende.objects.select_for_update().get(pk=p.bleibt.pk)
-            if bleibt.kontoumsaetze.exists() or bleibt.sammelteile.exists():
+            if (bleibt.kontoumsaetze.exists() or bleibt.sammelteile.exists()
+                    or bleibt.umsatzteile.exists()):  # fmt: skip
                 continue  # inzwischen anders zugeordnet
             if p.umsatz is not None:
                 Umsatz.objects.filter(pk=p.umsatz.pk, spende=weg).update(spende=bleibt)

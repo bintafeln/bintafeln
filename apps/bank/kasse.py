@@ -81,6 +81,10 @@ def aendern(umsatz: Umsatz, datum: dt.date, betrag: Decimal, name: str, zweck: s
                          "und Betrag lassen sich erst ändern, wenn sie zurückgenommen ist."
                          )  # fmt: skip
     if betrag != umsatz.betrag or umbuchung or kategorie != umsatz.kategorie:
+        from apps.bank import aufteilen
+
+        if aufteilen.mit_spende(umsatz):
+            raise BankFehler(aufteilen.SPERRE)
         for teil in umsatz.kategorieteile.all():  # passt nicht mehr: Aufteilung aufheben
             teil.delete()
     umsatz.datum, umsatz.betrag = datum, betrag

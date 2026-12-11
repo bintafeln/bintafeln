@@ -563,6 +563,14 @@ class Kategorieteil(models.Model):
     kategorie = models.ForeignKey(Kategorie, null=True, blank=True, on_delete=models.SET_NULL,
                                   related_name="teile", verbose_name="Kategorie")  # fmt: skip
     betrag = models.DecimalField("Betrag", max_digits=12, decimal_places=2)
+    # Ein Teil kann statt einer Kategorie eine Spende sein (ADR 0247, Nachtrag): 100 € Spende und
+    # 50 € Mitgliedsbeitrag in einer Überweisung. Die Spende hat genau den Betrag des Teils;
+    # ``spende`` ist leer, solange der Spender noch nicht gewählt ist (oder die Spende gelöscht).
+    ist_spende = models.BooleanField("ist eine Spende", default=False)
+    spende = models.ForeignKey("spenden.Spende", null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name="umsatzteile", verbose_name="Spende")  # fmt: skip
+    # beim Aufteilen angelegt (geht beim Aufheben in den Papierkorb) – nicht nur zugeordnet
+    spende_angelegt = models.BooleanField("Spende beim Aufteilen angelegt", default=False)
 
     class Meta:
         verbose_name = "Teil eines Umsatzes nach Kategorie"
@@ -570,6 +578,8 @@ class Kategorieteil(models.Model):
         ordering = ["umsatz", "pk"]
 
     def __str__(self):
+        if self.ist_spende:
+            return f"Spende {self.betrag}"
         return f"{self.kategorie or 'ohne Kategorie'} {self.betrag}"
 
 
