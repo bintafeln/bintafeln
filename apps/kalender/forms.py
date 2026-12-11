@@ -125,8 +125,11 @@ BEHALTEN = "behalten"
 class TerminForm(forms.ModelForm):
     tag = forms.DateField(label="Tag", widget=DatumEingabe)
     von = forms.TimeField(label="Von", required=False, widget=ZEIT)
-    bis_tag = forms.DateField(label="Bis Tag", required=False, widget=DatumEingabe,
-                              help_text="Nur bei mehrtägigen Terminen.")  # fmt: skip
+    # data-nicht-vor: der Kalender öffnet im Monat des Beginns, „Bis“ rückt mit „Tag“ mit
+    bis_tag = forms.DateField(
+        label="Bis Tag", required=False, help_text="Nur bei mehrtägigen Terminen.",
+        widget=DatumEingabe(attrs={"data-nicht-vor": "id_tag"}),
+    )  # fmt: skip
     bis = forms.TimeField(label="Bis", required=False, widget=ZEIT)
     wiederholen = forms.ChoiceField(label="Wiederholen", choices=termine.WIEDERHOLUNGEN,
                                     required=False)  # fmt: skip

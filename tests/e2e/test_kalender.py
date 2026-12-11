@@ -78,3 +78,26 @@ def test_farbe_einer_quelle_waehlen(angemeldet, admin):
     expect(eintrag).to_have_attribute("style", "--kal: #ff00aa")
     admin.refresh_from_db()
     assert termine.eigene_farben(admin) == {f"k{k.pk}": "#ff00aa"}
+
+
+def test_bis_tag_oeffnet_im_monat_des_beginns(angemeldet, admin):
+    """Der Kalender von „Bis Tag“ zeigt den Monat des Beginns, nicht den heutigen."""
+    t = TafelEinstellungen.laden()
+    t.module = [*t.module, "kalender"]
+    t.save()
+    Kalender.objects.create(name="Allgemein")
+    seite = angemeldet(admin)
+    seite.goto(reverse("kalender:termin_neu") + "?tag=2027-02-25")
+    expect(seite.locator("#id_tag")).to_have_value("25.02.2027")
+    bis = seite.locator("#id_bis_tag")
+    pick = bis.locator("xpath=ancestor::span[contains(@class,'datum-feld')]").locator(".datum-pick")
+    pick.dispatch_event("pointerdown")  # der Tipp auf den Kalender-Knopf, ohne Kalenderfenster
+    expect(pick).to_have_value("2027-02-25")
+    expect(bis).to_have_value("")  # eingetragen ist damit noch nichts
+    # ein eigenes Ende geht vor; rückt der Beginn später dahinter, rückt „Bis“ mit
+    bis.fill("02.03.2027")
+    pick.dispatch_event("pointerdown")
+    expect(pick).to_have_value("2027-03-02")
+    seite.locator("#id_tag").fill("05.03.2027")
+    seite.locator("#id_tag").press("Tab")
+    expect(bis).to_have_value("05.03.2027")

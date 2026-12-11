@@ -182,11 +182,16 @@
       pick: huelle && huelle.querySelector(".datum-pick"),
     };
   }
-  // Vor dem Öffnen das getippte Datum in den Kalender übernehmen
+  // Vor dem Öffnen das getippte Datum in den Kalender übernehmen. Ist ein „Bis“-Feld noch leer
+  // (data-nicht-vor nennt sein „Von“-Feld), öffnet der Kalender im Monat des Beginns statt im
+  // heutigen – ein Termin ab 25.02. endet nicht im laufenden Monat.
   function abgleichen(pick) {
     var t = teile(pick);
     var iso = t.feld ? ausDeutsch(t.feld.value) : "";
+    var von = t.feld && t.feld.dataset.nichtVor && document.getElementById(t.feld.dataset.nichtVor);
+    var ab = von ? ausDeutsch(von.value) : "";
     if (iso) pick.value = iso;
+    else if (ab) pick.value = ab;
   }
   ["pointerdown", "focusin"].forEach(function (art) {
     document.addEventListener(art, function (e) {
