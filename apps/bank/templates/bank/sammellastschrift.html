@@ -28,6 +28,7 @@
   </div>
   <form method="post" class="aktionsleiste" onsubmit="return confirm('Die Aufteilung zurücknehmen? Die dabei angelegten Spenden gehen in den Papierkorb.')">
     {% csrf_token %}
+    <a class="knopf" href="{% url 'bank:umsaetze' %}">← Zurück zu den Kontoumsätzen</a>
     <button type="submit" class="knopf knopf-gefahr">Aufteilung zurücknehmen</button>
   </form>
 

@@ -1043,6 +1043,9 @@ def test_sammellastschrift_aufteilen_und_zuruecknehmen(admin, anmelden, abos, ka
     u.refresh_from_db()
     assert u.stand == "spende" and u.teile.count() == 3
     assert Spende.objects.count() == 3 and Spende.objects.filter(adresse=cora).get() == vorhanden
+    # nach dem Aufteilen steht unten ein Knopf zurück zur Liste, vorher nicht
+    assert "Zurück zu den Kontoumsätzen" in chefin.get(seite).content.decode()
+    assert "Zurück zu den Kontoumsätzen" not in html
     neu = Spende.objects.get(adresse=abos["Abel"].adresse)
     assert (neu.betrag, neu.datum, neu.zahlungsweg) == (Decimal("10.00"), u.datum, "Lastschrift")
     # der Umsatz gilt als erledigt: weder „Als Spende“ noch „Wieder offen“
