@@ -108,7 +108,7 @@ def _vorhandene(adresse, betrag: Decimal, datum: dt.date) -> Spende | None:
     return Spende.objects.filter(
         adresse=adresse, art=Spende.Art.GELD, betrag=betrag,
         datum__range=(datum - spanne, datum + spanne), kontoumsaetze__isnull=True,
-        sammelteile__isnull=True,
+        sammelteile__isnull=True, umsatzteile__isnull=True,
     ).exclude(Spende.ohne_geld_q()).order_by("datum", "pk").first()  # fmt: skip
 
 

@@ -7,6 +7,7 @@ import datetime as dt
 import re
 from collections import defaultdict
 from dataclasses import dataclass
+from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import BooleanField, Case, Count, Exists, OuterRef, Q, Value, When
@@ -64,10 +65,11 @@ def umbuchung(umsatz: Umsatz, eigen: tuple[set[str], set[str]] | None = None) ->
 
 
 def moeglich(umsatz: Umsatz) -> bool:
-    """Nur ein Eingang, der noch nicht als Spende übernommen ist."""
+    """Nur ein Eingang, der noch nicht als Spende übernommen ist – auch nicht zum Teil (ein
+    aufgeteilter Umsatz mit Spendenteil, ADR 0247)."""
     if umsatz.stand == Umsatz.Stand.SPENDE and (umsatz.spende_id or umsatz.teile.exists()):
         return False
-    return umsatz.betrag > 0
+    return umsatz.betrag > 0 and not umsatz.kategorieteile.filter(ist_spende=True).exists()
 
 
 def _pruefen(umsatz: Umsatz) -> None:
@@ -408,14 +410,16 @@ def anschrift_setzen(adresse: Adresse, angaben: dict, wer: str) -> None:
     adresse.save()
 
 
-def aehnliche(umsatz: Umsatz, adresse: Adresse) -> list[Spende]:
+def aehnliche(umsatz: Umsatz, adresse: Adresse, betrag: Decimal | None = None) -> list[Spende]:
     """Spenden dieses Spenders mit demselben Betrag um denselben Tag, die noch keinem Umsatz
-    zugeordnet sind – vermutlich dieselbe Spende. Nie eine Spende ohne Geldfluss (Verzicht)."""
+    zugeordnet sind – vermutlich dieselbe Spende. Nie eine Spende ohne Geldfluss (Verzicht).
+    ``betrag``: der Teil des Umsatzes, der Spende ist (sonst der ganze)."""
     spanne = dt.timedelta(days=TAGE)
     return list(Spende.objects.filter(
-        adresse=adresse, art=Spende.Art.GELD, betrag=umsatz.betrag,
+        adresse=adresse, art=Spende.Art.GELD,
+        betrag=umsatz.betrag if betrag is None else betrag,
         datum__range=(umsatz.datum - spanne, umsatz.datum + spanne), kontoumsaetze__isnull=True,
-        sammelteile__isnull=True,
+        sammelteile__isnull=True, umsatzteile__isnull=True,
     ).exclude(Spende.ohne_geld_q()))  # fmt: skip
 
 
@@ -489,9 +493,56 @@ def zuordnen(umsatz: Umsatz, spende: Spende, wer: str) -> None:
     _pruefen(umsatz)
     if spende.art != Spende.Art.GELD or spende.betrag != umsatz.betrag:
         raise BankFehler("Die Spende passt nicht zu diesem Umsatz (Betrag).")
-    if spende.kontoumsaetze.exists() or spende.sammelteile.exists():
+    if _vergeben(spende):
         raise BankFehler("Dieser Spende ist schon ein Umsatz zugeordnet.")
     _abschliessen(umsatz, spende, wer)
+
+
+def _vergeben(spende: Spende) -> bool:
+    return (spende.kontoumsaetze.exists() or spende.sammelteile.exists()
+            or spende.umsatzteile.exists())  # fmt: skip
+
+
+# --- Spende als Teil eines aufgeteilten Umsatzes (ADR 0247, Nachtrag) ---------------------------
+
+
+def _teil_sperren(teil):
+    from apps.bank.models import Kategorieteil
+
+    teil = Kategorieteil.objects.select_for_update().select_related("umsatz").get(pk=teil.pk)
+    if not teil.ist_spende or teil.spende_id:
+        raise BankFehler("Zu diesem Teil ist schon ein Spender gewählt.")
+    return teil
+
+
+@transaction.atomic
+def teil_uebernehmen(teil, adresse: Adresse, wer: str, email: bool = True) -> Spende:
+    """Legt für einen Spendenteil die Geldspende an – über genau den Betrag des Teils, mit dem
+    Datum des Umsatzes."""
+    teil = _teil_sperren(teil)
+    umsatz = teil.umsatz
+    spende = Spende.objects.create(
+        art=Spende.Art.GELD, adresse=adresse, datum=umsatz.datum, betrag=teil.betrag,
+        zahlungsweg=ZAHLUNGSWEG, zweck=zweck_kurz(umsatz.zweck),
+        eingetragen_von=wer[:150],
+    )  # fmt: skip
+    teil.spende, teil.spende_angelegt = spende, True
+    teil.save(update_fields=["spende", "spende_angelegt"])
+    if email:
+        email_eintragen(umsatz, adresse, wer)
+    return spende
+
+
+@transaction.atomic
+def teil_zuordnen(teil, spende: Spende, wer: str) -> None:
+    """Ordnet den Spendenteil einer vorhandenen Spende zu, statt eine zweite anzulegen."""
+    teil = _teil_sperren(teil)
+    if spende.art != Spende.Art.GELD or spende.betrag != teil.betrag:
+        raise BankFehler("Die Spende passt nicht zu diesem Teil (Betrag).")
+    if _vergeben(spende):
+        raise BankFehler("Dieser Spende ist schon ein Umsatz zugeordnet.")
+    teil.spende, teil.spende_angelegt = spende, False
+    teil.save(update_fields=["spende", "spende_angelegt"])
 
 
 def loesbar(umsatz: Umsatz) -> bool:

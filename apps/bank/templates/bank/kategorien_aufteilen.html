@@ -20,7 +20,7 @@
   {% else %}
   <p class="hinweis">Gehört ein Umsatz zu mehreren Kategorien, z. B. eine Rechnung über Lebensmittel und
     Reinigungsmittel, verteilen Sie den Betrag hier. Jeder Teil zählt in den Summen je Kategorie und im DATEV-Export
-    bei seiner Kategorie. Gespeichert wird erst, wenn mindestens zwei Kategorien gewählt sind und die Beträge zusammen
+    bei seiner Kategorie; ein Teil eines Eingangs kann auch eine Spende sein. Gespeichert wird erst, wenn mindestens zwei Kategorien gewählt sind und die Beträge zusammen
     genau {{ u.betrag|floatformat:2 }} € ergeben (ohne Vorzeichen).</p>
   {% include "bank/_kategorien_aufteilen.html" %}
   {% endif %}

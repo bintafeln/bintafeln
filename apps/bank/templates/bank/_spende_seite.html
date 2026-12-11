@@ -5,7 +5,7 @@
   <table class="tabelle kompakt">
     <thead class="unsichtbar"><tr><th>Angabe</th><th>Wert</th></tr></thead>
     <tbody>
-      <tr><th>Gebucht</th><td>{{ u.datum|date:"d.m.Y" }}, {{ u.betrag|floatformat:2 }} €{% if u.konto_name %} · {{ u.konto_name }}{% endif %}</td></tr>
+      <tr><th>Gebucht</th><td>{{ u.datum|date:"d.m.Y" }}, {{ u.betrag|floatformat:2 }} €{% if u.davon %} (davon diese Spende {{ u.davon|floatformat:2 }} €){% endif %}{% if u.konto_name %} · {{ u.konto_name }}{% endif %}</td></tr>
       <tr><th>Laut Bank von</th><td>{{ u.name|default:"–" }}</td></tr>
       <tr><th>Verwendungszweck</th><td>{{ u.zweck|default:"–" }}</td></tr>
     </tbody>

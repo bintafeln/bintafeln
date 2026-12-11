@@ -13,7 +13,7 @@ from decimal import ROUND_CEILING, Decimal, InvalidOperation
 from django.db.models import Q, Sum
 from django.utils import timezone
 
-from apps.bank import kategorien, konten
+from apps.bank import aufteilen, kategorien, konten
 from apps.bank.models import FinanzberichtEinstellungen, Kategorie, Umsatz
 
 NULL = Decimal("0.00")
@@ -325,11 +325,13 @@ def jahr_rechnen(von: dt.date, bis: dt.date, ohne: set[int] = frozenset()) -> Ja
     spenden_summe = Umsatz.objects.filter(pk__in=spenden.values("pk")).aggregate(s=Sum("betrag"))[
         "s"
     ]
+    # dazu, was in aufgeteilten Umsätzen als Teil Spende ist (ADR 0247, Nachtrag)
+    spenden_summe = (spenden_summe or NULL) + aufteilen.spenden_summe(umsaetze)
     gruppen: dict[int, dict[str, Decimal]] = {}  # Kategorie → {Name des Teils: Saldo}
     namen: dict[int, str] = {}
     ohne_ein = ohne_aus = NULL
     alle = {k.pk: k for k in Kategorie.objects.select_related("ober")}
-    for z in kategorien.summen(umsaetze.exclude(pk__in=spenden.values("pk"))):
+    for z in kategorien.summen(umsaetze.exclude(pk__in=spenden.values("pk")), spendenteile=False):
         k = alle.get(z["pk"])
         if k is None:
             ohne_ein += z["ein"]

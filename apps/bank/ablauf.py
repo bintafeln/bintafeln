@@ -283,7 +283,8 @@ def _vorgemerkte_entfernen(konto: Bankkonto, gelesen: set[str], kerne: list[tupl
 
 def loeschbar(umsatz: Umsatz) -> bool:
     """Ob sich der Umsatz von Hand in den Papierkorb legen lässt (siehe ``loeschen_umsatz()``)."""
-    return not (umsatz.spende_id or umsatz.teile.exists() or umsatz.personalposten.exists())
+    return not (umsatz.spende_id or umsatz.teile.exists() or umsatz.personalposten.exists()
+                or umsatz.kategorieteile.filter(ist_spende=True).exists())  # fmt: skip
 
 
 def loeschen_umsatz(umsatz: Umsatz, benutzer) -> None:

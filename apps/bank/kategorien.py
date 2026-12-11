@@ -92,11 +92,19 @@ def gleiche(umsatz: Umsatz):
             .exclude(pk=umsatz.pk).exclude(betrag__gt=0, zweck__icontains="spende"))  # fmt: skip
 
 
-def setzen(umsatz: Umsatz, kategorie: Kategorie | None, wer: str) -> None:
+def setzen(umsatz: Umsatz, kategorie: Kategorie | None, wer: str,
+           teile_lassen: bool = False) -> None:  # fmt: skip
     """Setzt (oder löscht) die Kategorie von Hand. Ein offener Umsatz mit Kategorie ist keine
-    Spende und verschwindet aus der Liste der offenen („übergangen“)."""
-    for teil in umsatz.kategorieteile.all():  # eine einzige Kategorie hebt die Aufteilung auf
-        teil.delete()
+    Spende und verschwindet aus der Liste der offenen („übergangen“). Ist ein Teil des Umsatzes
+    eine Spende, geht das nur über ``aufteilen`` (das ``teile_lassen`` setzt)."""
+    if not teile_lassen:
+        from apps.bank import aufteilen
+        from apps.bank.dienst import BankFehler
+
+        if aufteilen.mit_spende(umsatz):
+            raise BankFehler(aufteilen.SPERRE)
+        for teil in umsatz.kategorieteile.all():  # eine einzige Kategorie hebt die Aufteilung auf
+            teil.delete()
     felder = ["kategorie", "kategorie_gelernt", "bearbeitet_von", "bearbeitet_am"]
     umsatz.kategorie, umsatz.kategorie_gelernt = kategorie, False
     umsatz.bearbeitet_von, umsatz.bearbeitet_am = wer[:150], timezone.now()
@@ -153,7 +161,7 @@ def _voll(z: dict) -> str:
     return f"{ober} › {z['kategorie__name']}" if ober else z["kategorie__name"]
 
 
-def summen(umsaetze) -> list[dict]:
+def summen(umsaetze, spendenteile: bool = True) -> list[dict]:
     """Eingänge, Ausgänge und Saldo je Kategorie (ohne Kategorie zuletzt), größte Bewegung oben.
     Umbuchungen zwischen eigenen Konten zählen nicht mit; aufgeteilte Umsätze zählen mit jedem
     Teil bei dessen Kategorie (ADR 0247)."""
@@ -172,7 +180,7 @@ def summen(umsaetze) -> list[dict]:
     liste = [{"pk": z["kategorie"], "name": _voll(z),
               "ein": z["ein"] or 0, "aus": z["aus"] or 0, "summe": z["summe"] or 0}
              for z in zeilen]  # fmt: skip
-    teile = aufteilen.summen(umsaetze)
+    teile = aufteilen.summen(umsaetze, spendenteile)
     if teile:
         je_pk = {z["pk"]: z for z in liste}
         namen = {k.pk: k.voll for k in Kategorie.objects.filter(pk__in=[p for p in teile if p])
@@ -194,6 +202,8 @@ def hindernis(umsatz: Umsatz) -> str:
         return "mit Spende"
     if umsatz.teile.exists():
         return "auf Spenden-Abos aufgeteilt"
+    if umsatz.kategorieteile.filter(ist_spende=True).exists():
+        return "mit Spende"
     if umsatz.personalposten.exists():
         return "mit Personalkosten"
     return ""

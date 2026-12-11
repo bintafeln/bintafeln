@@ -3,12 +3,12 @@
 {% block titel %}Umsatz als Spende übernehmen{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a class="zurueck-knopf" href="{{ zurueck }}">← Kontoumsätze</a></p>
-  <h1>Umsatz als Spende übernehmen</h1>
+  <p><a class="zurueck-knopf" href="{{ zurueck }}">← {% if teil %}Aufteilung{% else %}Kontoumsätze{% endif %}</a></p>
+  <h1>{% if teil %}Teil des Umsatzes als Spende übernehmen{% else %}Umsatz als Spende übernehmen{% endif %}</h1>
   <table class="tabelle kompakt">
     <tbody>
       <tr><th>Datum</th><td>{{ u.datum|date:"d.m.Y" }}</td></tr>
-      <tr><th>Betrag</th><td><strong>{{ u.betrag|floatformat:2 }} €</strong></td></tr>
+      <tr><th>Betrag</th><td>{% if teil %}<strong id="spende-teilbetrag">{{ betrag|floatformat:2 }} €</strong> <span class="leise">Spende – von {{ u.betrag|floatformat:2 }} €, die eingegangen sind</span>{% else %}<strong>{{ u.betrag|floatformat:2 }} €</strong>{% endif %}</td></tr>
       <tr><th>Auftraggeber</th><td>{{ u.name|default:"–" }}</td></tr>
       <tr><th>Verwendungszweck</th><td>{{ u.zweck|default:"–" }}</td></tr>
       <tr><th>Konto</th><td>{{ u.konto_name|default:"–" }}</td></tr>
@@ -79,7 +79,7 @@
 
   <h2>Im Adressbuch suchen</h2>
   <form method="get" class="filter-kompakt">
-    <input type="hidden" name="zurueck" value="{{ zurueck }}">
+    {% if teil %}<input type="hidden" name="teil" value="{{ teil.pk }}">{% else %}<input type="hidden" name="zurueck" value="{{ zurueck }}">{% endif %}
     <div class="filter-feld filter-suche"><label for="q">Name</label><input type="search" name="q" id="q" value="{{ q }}" placeholder="ab drei Buchstaben – sucht beim Tippen" {% live_suche 3 %}></div>
     <button type="submit" class="knopf knopf-zweitrangig">Suchen</button>
   </form>

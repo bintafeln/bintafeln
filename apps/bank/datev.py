@@ -208,7 +208,10 @@ def _kategorieteile(u: Umsatz, e: DatevEinstellungen, konto: str) -> list[Zeile]
         return None
     zeilen = []
     for i, t in enumerate(teile, 1):
-        gegen, sphaere, fehlt, grund, quelle = _nach_kategorie(u, t.kategorie, e)
+        if t.ist_spende:  # dieser Teil ist eine Spende (Nachtrag zu ADR 0247)
+            gegen, sphaere, fehlt, grund, quelle = _spendenteil(t, e)
+        else:
+            gegen, sphaere, fehlt, grund, quelle = _nach_kategorie(u, t.kategorie, e)
         zeilen.append(Zeile(
             u.datum, t.betrag, konto, gegen, f"U{u.pk}-{i}", _text(u.name, u.zweck),
             e.kostenstelle(sphaere), "Kontoumsatz, aufgeteilt", u, fehlt,
@@ -217,6 +220,18 @@ def _kategorieteile(u: Umsatz, e: DatevEinstellungen, konto: str) -> list[Zeile]
     if sum((z.betrag for z in zeilen), NULL) != u.betrag:
         return None  # passt nicht mehr: dann wie ein gewöhnlicher Umsatz
     return zeilen
+
+
+def _spendenteil(t, e: DatevEinstellungen) -> tuple[str, str, list[str], str, str]:
+    """Gegenkonto für einen Teil, der Spende ist – wie bei einer ganz übernommenen Spende."""
+    if t.spende_id and t.spende.mitgliedsbeitrag:
+        konto = e.konto_beitraege or e.konto_spenden
+        return (konto, "ideell", [] if konto else ["Gegenkonto für Mitgliedsbeiträge"],
+                "Teil als Mitgliedsbeitrag übernommen → Gegenkonto für Mitgliedsbeiträge",
+                "e:konto_beitraege" if e.konto_beitraege else "e:konto_spenden")  # fmt: skip
+    return (e.konto_spenden, "ideell", [] if e.konto_spenden else ["Gegenkonto für Geldspenden"],
+            "Teil als Spende übernommen → Gegenkonto für Geldspenden",
+            "e:konto_spenden")  # fmt: skip
 
 
 def _text(*teile) -> str:
@@ -313,7 +328,8 @@ def zusammenstellen(von: dt.date, bis: dt.date) -> Ergebnis:
                           "teilen.")  # fmt: skip
     umsaetze = (Umsatz.objects.filter(datum__range=(von, bis))
                 .select_related("konto", "kategorie__ober", "spende")
-                .prefetch_related(Prefetch("teile"), "kategorieteile__kategorie__ober")
+                .prefetch_related(Prefetch("teile"), "kategorieteile__kategorie__ober",
+                                  "kategorieteile__spende")
                 .order_by("datum", "pk"))  # fmt: skip
     zeilen, hinweise = [], []
     offen = 0

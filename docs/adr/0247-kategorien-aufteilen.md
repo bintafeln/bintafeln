@@ -26,3 +26,30 @@ Weil `Umsatz.kategorie` gefüllt bleibt, arbeitet alles, was nur eine Kategorie 
 weiter: das Lernen der Kategorien, die Personalkosten und die Spalte in der Liste. Nur Summen,
 Filter und Exporte müssen die Teile kennen. Spenden und Umbuchungen haben eigene Regeln für die
 Buchhaltung; dort wäre eine zweite Aufteilung widersprüchlich.
+
+## Nachtrag: Ein Teil kann eine Spende sein
+
+Eine Überweisung über 150 € kann 100 € Spende und 50 € Mitgliedsbeitrag sein. Bisher war ein
+Umsatz entweder ganz Spende oder nach Kategorien aufgeteilt.
+
+- `Kategorieteil` bekommt `ist_spende`, `spende` und `spende_angelegt`. Ein Spendenteil hat keine
+  Kategorie; die Spende lautet über genau den Betrag des Teils und trägt das Datum des Umsatzes.
+- In der Maske steht „Spende“ neben den Kategorien, nur bei Eingängen und nur mit dem Recht
+  `spenden.erfassen`. Jede Zeile „Spende“ ist ein eigener Teil (mehrere Spender in einer
+  Überweisung). Mindestens ein Teil braucht eine Kategorie, damit `Umsatz.kategorie` gefüllt bleibt.
+- Den Spender wählt man danach auf der vorhandenen Seite „Als Spende“ (`?teil=<pk>`):
+  `spenden.teil_uebernehmen()` legt die Spende an, `teil_zuordnen()` ordnet eine vorhandene gleiche
+  zu. Nichts entsteht von selbst.
+- Der Umsatz selbst wird nicht „als Spende übernommen“ (`Umsatz.spende` bleibt leer); wer nach
+  Spenden ohne Kontoumsatz sucht, schließt auch `umsatzteile` aus.
+- Solange ein Teil Spende ist, hebt nichts die Aufteilung nebenbei auf: einzelne Kategorie,
+  Umbuchung, geänderter Betrag und Löschen des Umsatzes werden abgewiesen.
+- Beim Ändern behält ein Spendenteil mit gleichem Betrag seine Spende. Fällt er weg, geht eine
+  beim Aufteilen angelegte Spende in den Papierkorb, eine nur zugeordnete bleibt. Eine bestätigte
+  Spende sperrt beides, bis die Bestätigung storniert ist.
+- Die Summen je Kategorie führen Spendenteile wie ganz übernommene Spenden ohne Kategorie, der
+  Finanzbericht zählt sie bei den Spenden, der DATEV-Export bucht sie auf das Gegenkonto für
+  Geldspenden (Mitgliedsbeiträge auf deren Gegenkonto).
+
+Die Seite „Als Spende“ wird wiederverwendet, weil dort Vorschläge, Suche, neue Adresse, Anschrift
+aus dem Verwendungszweck und die Prüfung auf doppelte Spenden schon stehen.

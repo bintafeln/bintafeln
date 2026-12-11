@@ -100,6 +100,10 @@ def spende_seite(request, spende):
     if not rollen.hat_recht(request.user, "bank.umsaetze"):
         return ""
     umsaetze = list(spende.kontoumsaetze.select_related("konto").order_by("datum", "pk"))
+    # Spende als Teil eines aufgeteilten Umsatzes (ADR 0247): der Umsatz mit seinem ganzen Betrag
+    for teil in spende.umsatzteile.select_related("umsatz__konto"):
+        teil.umsatz.davon = teil.betrag
+        umsaetze.append(teil.umsatz)
     if not umsaetze:
         return ""
     for u in umsaetze:

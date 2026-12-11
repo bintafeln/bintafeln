@@ -927,7 +927,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `apps/bank/aufteilen.py` (`aufteilen()` – mindestens zwei Kategorien, Summe auf den Cent, `Umsatz.kategorie`
   = größter Teil; `aufheben()`); eine einzige Kategorie (`kategorien.setzen()`), Umbuchung oder ein
   geänderter Betrag hebt die Aufteilung auf. Filter, `kategorien.summen()`, CSV und DATEV (eine Buchung
-  je Teil, Belegfeld `U<pk>-<n>`) zählen die Teile.
+  je Teil, Belegfeld `U<pk>-<n>`) zählen die Teile. Ein Teil kann eine Spende sein (Nachtrag):
+  `Kategorieteil.ist_spende`/`spende`, Spender über `views.spende` mit `?teil=` (`spenden.teil_uebernehmen()`/
+  `teil_zuordnen()`); solange `aufteilen.mit_spende()`, ändert nur `aufteilen.aufteilen()`/`aufheben()` den
+  Umsatz; „Spende ohne Kontoumsatz“ heißt auch `umsatzteile__isnull=True`.
   PayPal (ADR 0207, ersetzt ADR 0200): `Bankzugang.art = paypal`, über die REST-API von PayPal im
   Dienst (`_paypal*` in `docker/bank/bank.py`, nur lesen) – die einzige Ausnahme von „Banking nur
   über AqBanking“, weil PayPal die alte Schnittstelle einstellt. Client-ID in `anmeldename`, Secret
