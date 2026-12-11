@@ -87,6 +87,33 @@ def test_von_hand_verknuepfen_und_ablehnen(konten):
     assert ein.umbuchung and ein.kategorie_id is None and ein.gegenbuchung_id == aus.pk
 
 
+def test_eingang_mit_geloeschter_spende_steht_zur_wahl(konten):
+    """„Als Spende übernommen“, die Spende aber gelöscht: der Eingang ist die Gegenbuchung."""
+    giro, spar, _bar = konten
+    aus = umsatz(giro, 1, "-10000.00", umbuchung=True)
+    ein = umsatz(spar, 2, "10000.00", tage=-2, stand="spende")  # Spende inzwischen gelöscht
+    spaeter = umsatz(spar, 3, "10000.00", tage=31, stand="uebergangen")
+    assert umbuchungen.kandidaten(aus) == [ein, spaeter]  # die nächstliegende zuerst
+    umbuchungen.verknuepfen(aus, ein, "Admin")
+    ein = neu(ein)
+    assert ein.umbuchung and ein.stand == "uebergangen" and ein.gegenbuchung_id == aus.pk
+    assert neu(aus).gegenbuchung_id == ein.pk
+
+
+def test_echte_spende_steht_nicht_zur_wahl(konten):
+    from apps.adressen.models import Adresse
+    from apps.spenden.models import Spende
+
+    giro, spar, _bar = konten
+    aus = umsatz(giro, 1, "-50.00", umbuchung=True)
+    adresse = Adresse.objects.create(nachname="Beispiel", vorname="Erika")
+    spende = Spende.objects.create(adresse=adresse, betrag=D("50.00"), datum=TAG)
+    ein = umsatz(spar, 2, "50.00", stand="spende", spende=spende)
+    assert umbuchungen.kandidaten(aus) == []
+    with pytest.raises(ValueError):
+        umbuchungen.verknuepfen(aus, ein, "Admin")
+
+
 def test_extern_und_zurueck(konten):
     giro, _, _ = konten
     aus = umsatz(giro, 1, "-50.00", umbuchung=True)

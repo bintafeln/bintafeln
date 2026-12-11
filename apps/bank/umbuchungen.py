@@ -56,7 +56,9 @@ def _kennzeichnen(umsatz: Umsatz, wer: str) -> None:
     for teil in umsatz.kategorieteile.all():  # eine Umbuchung hat keine Kategorien
         teil.delete()
     umsatz.umbuchung, umsatz.kategorie, umsatz.kategorie_gelernt = True, None, False
-    if umsatz.stand == Umsatz.Stand.OFFEN:
+    # „Spende“ ohne Spende (die Spende wurde gelöscht) ist keine mehr
+    if umsatz.stand == Umsatz.Stand.OFFEN or (
+            umsatz.stand == Umsatz.Stand.SPENDE and not umsatz.spende_id):  # fmt: skip
         umsatz.stand = Umsatz.Stand.UEBERGANGEN
     umsatz.bearbeitet_von, umsatz.bearbeitet_am = wer[:150], timezone.now()
     umsatz.save(update_fields=["umbuchung", "kategorie", "kategorie_gelernt", "stand",
@@ -157,7 +159,10 @@ def ohne_gegenbuchung():
 def kandidaten(umsatz: Umsatz, anzahl: int = 20) -> list[Umsatz]:
     """Zur Wahl von Hand: Buchungen in anderen Konten über denselben Betrag mit umgekehrtem
     Vorzeichen, höchstens ``WAHL_TAGE`` auseinander, auch mit Kategorie; keine Spenden und keine,
-    die schon mit einer anderen Buchung verknüpft ist. Die nächstliegenden zuerst."""
+    die schon mit einer anderen Buchung verknüpft ist. Die nächstliegenden zuerst.
+
+    Ein Eingang, der einmal als Spende übernommen wurde, dessen Spende es aber nicht mehr gibt
+    („Spende inzwischen gelöscht“), ist keine Spende mehr und steht deshalb zur Wahl."""
     spanne = dt.timedelta(days=WAHL_TAGE)
     liste = (
         Umsatz.objects.filter(
@@ -167,7 +172,8 @@ def kandidaten(umsatz: Umsatz, anzahl: int = 20) -> list[Umsatz]:
         .filter(Q(gegenbuchung__isnull=True) | Q(gegenbuchung=umsatz))
         .exclude(konto_id=umsatz.konto_id)
         .exclude(pk=umsatz.pk)
-        .exclude(stand=Umsatz.Stand.SPENDE)
+        .exclude(spende__isnull=False)
+        .exclude(teile__isnull=False)  # aufgeteilte Sammellastschrift
         .select_related("konto", "kategorie")
     )  # fmt: skip
     return sorted(liste, key=lambda u: (abs((u.datum - umsatz.datum).days), u.pk))[:anzahl]
@@ -181,10 +187,11 @@ def verknuepfen(umsatz: Umsatz, anderer: Umsatz, wer: str) -> None:
                          "Konto stehen, denselben Betrag mit umgekehrtem Vorzeichen haben und "
                          "darf keine Spende sein.")  # fmt: skip
     for u in (umsatz, anderer):
-        if u.stand == Umsatz.Stand.SPENDE:
+        if u.spende_id or u.teile.exists():
             raise ValueError("Ein als Spende übernommener Umsatz ist keine Umbuchung.")
     for u in (umsatz, anderer):
-        if not u.umbuchung or u.kategorie_id or u.kategorieteile.exists():
+        if (not u.umbuchung or u.kategorie_id or u.stand == Umsatz.Stand.SPENDE
+                or u.kategorieteile.exists()):  # fmt: skip
             _kennzeichnen(u, wer)
     _verbinden(umsatz, anderer)
 
