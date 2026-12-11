@@ -518,6 +518,12 @@ def umsaetze(request):
         for p in Personalposten.objects.filter(umsatz__in=[u.pk for u in seite]).select_related(
                 "person"):  # fmt: skip
             posten.setdefault(p.umsatz_id, []).append(p)
+    from apps.bank.models import Personalposten as _Posten
+
+    # nur ob es welche gibt – für den Knopf „aufteilen“, auch ohne das Recht auf die Namen
+    mit_personen = set(
+        _Posten.objects.filter(umsatz__in=[u.pk for u in seite]).values_list("umsatz_id", flat=True)
+    )
     kat_teile: dict[int, list] = {}
     for t in Kategorieteil.objects.filter(umsatz__in=[u.pk for u in seite]).select_related(
             "kategorie__ober"):  # fmt: skip
@@ -539,6 +545,8 @@ def umsaetze(request):
         u.kategorie_teile = kat_teile.get(u.pk, [])
         u.teile_anzahl = teile.get(u.pk, 0)
         u.sammel = darf_sammel and (u.teile_anzahl or sammel.anzahl(u))
+        u.aufteilbar = not u.kategorie_teile and aufteilen.aufteilbar(
+            u, sammelteile=bool(u.teile_anzahl), personen=u.pk in mit_personen)  # fmt: skip
         # bei vermutlichen Spenden: eindeutig – oder warum nicht
         if (darf_spende and len(seite) <= GRUND_HOECHSTENS and u.vermutlich
                 and u.stand == Umsatz.Stand.OFFEN and not u.sammel):  # fmt: skip

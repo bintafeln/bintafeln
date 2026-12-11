@@ -134,6 +134,7 @@
           {% elif not u.eingang %}{# Ausgänge sind nie Spenden – nichts zu entscheiden #}
           {% elif u.stand == "offen" %}<button type="submit" name="stand" value="uebergangen" class="knopf knopf-zweitrangig knopf-klein" title="Dieser Eingang ist keine Spende (z. B. Erstattung, Rückzahlung) – aus den offenen nehmen">Keine Spende</button>{% endif %}
         </form>{% endif %}{% endif %}
+          {% if u.aufteilbar %}{% if u.von_hand and darf_kasse %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:kasse_buchung_aendern' u.pk %}?aufteilen=1#aufteilen" title="Diesen Betrag auf mehrere Kategorien aufteilen">aufteilen</a> {% elif not u.von_hand %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:umsatz_aendern' u.pk %}?zurueck={{ request.get_full_path|urlencode }}&amp;aufteilen=1#aufteilen" title="Diesen Betrag auf mehrere Kategorien aufteilen">aufteilen</a> {% endif %}{% endif %}
           {% if u.von_hand and darf_kasse %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:kasse_buchung_aendern' u.pk %}">ändern</a> {% elif not u.von_hand %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:umsatz_aendern' u.pk %}?zurueck={{ request.get_full_path|urlencode }}" title="Kategorie ändern, Zuordnung zur Spende ändern, „Keine Spende“ oder eine Gegenbuchung zurücknehmen, Umsatz löschen">ändern</a> {% endif %}</td>
       </tr>
     {% empty %}

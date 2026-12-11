@@ -127,8 +127,8 @@ def test_summen_filter_und_export(buero, konto, kat):
     assert [u.pk for u in antwort.context["seite"]] == [geteilt.pk]
     html = antwort.content.decode()
     assert "aufgeteilt" in html and "Seife (Test)" in html
-    # in der Liste kein Link zum Aufteilen – das geht über „ändern“
-    assert reverse("bank:kategorien_aufteilen", args=[geteilt.pk]) not in html
+    # schon aufgeteilt: kein Knopf „aufteilen“ mehr – ändern geht über „ändern“
+    assert "aufteilen=1" not in html
     antwort = buero.get(reverse("bank:umsaetze"), {"kategorie": essen.pk, "stand": "alle"})
     assert len(antwort.context["seite"]) == 2
     # Export: alle Teile in der Spalte Kategorie
@@ -222,3 +222,18 @@ def test_barkasse_aendern_enthaelt_das_formular(admin, anmelden, kat):
         "kategorie_1": putzen.pk, "betrag_1": "93,60"})  # fmt: skip
     assert antwort.url == seite and u.kategorieteile.count() == 2
     assert "Aufgeteilt auf 2 Kategorien" in chefin.get(seite).content.decode()
+
+
+def test_knopf_aufteilen_in_der_liste(buero, konto, kat):
+    """Der Knopf steht nur bei Umsätzen, die sich aufteilen lassen, und klappt die Stelle auf."""
+    essen, _putzen, _unter = kat
+    offen = _umsatz(konto, kategorie=essen)
+    umbuchung = _umsatz(konto, "-50.00", umbuchung=True)
+    html = buero.get(reverse("bank:umsaetze"), {"stand": "alle"}).content.decode()
+    ziel = reverse("bank:umsatz_aendern", args=[offen.pk])
+    assert f'href="{ziel}?zurueck=' in html and "aufteilen=1#aufteilen" in html
+    assert html.count("aufteilen=1#aufteilen") == 1
+    assert reverse("bank:umsatz_aendern", args=[umbuchung.pk]) + "?zurueck=" in html  # „ändern“
+    # über den Knopf ist die Stelle aufgeklappt, über „ändern“ nicht
+    assert 'id="aufteilen" open' in buero.get(ziel, {"aufteilen": "1"}).content.decode()
+    assert 'id="aufteilen">' in buero.get(ziel).content.decode()
