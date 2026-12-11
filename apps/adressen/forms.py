@@ -359,12 +359,13 @@ class BankverbindungForm(forms.ModelForm):
         model = Bankverbindung
         fields = ["iban", "zahlungsart", "mandat_art", "mandatsreferenz", "mandat_erteilt_am",
                   "mandat_gueltig_bis", "abo", "abo_betrag", "abo_betrag_neu", "abo_betrag_ab",
-                  "abo_naechster_einzug", "abo_letzte_zahlung"]  # fmt: skip
+                  "abo_naechster_einzug", "abo_erste_zahlung", "abo_letzte_zahlung"]  # fmt: skip
         localized_fields = ["abo_betrag", "abo_betrag_neu"]  # „10,00“ wie gewohnt
         widgets = {
             "mandat_erteilt_am": DatumEingabe(),
             "mandat_gueltig_bis": DatumEingabe(),
             "abo_naechster_einzug": DatumEingabe(),
+            "abo_erste_zahlung": DatumEingabe(),
             "abo_letzte_zahlung": DatumEingabe(),
             "abo_betrag_ab": DatumEingabe(),
             "iban": forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
@@ -384,6 +385,7 @@ class BankverbindungForm(forms.ModelForm):
             "abo_betrag_neu",
             "abo_betrag_ab",
             "abo_naechster_einzug",
+            "abo_erste_zahlung",
             "abo_letzte_zahlung",
         ):
             self.fields[feld].widget.attrs["data-zeigen-bei"] = "abo=" + " ".join(

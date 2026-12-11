@@ -37,17 +37,15 @@ def anzahl(umsatz: Umsatz) -> int | None:
 
 
 def abos(am: dt.date | None = None) -> list[Bankverbindung]:
-    """Alle Spenden-Abos mit Betrag, nach Namen. ``betrag`` ist der Betrag im Monat von ``am``
-    (neuer Betrag ab dem Stichtag, ``Bankverbindung.abo_betrag_am()``)."""
-    monat = (am or timezone.localdate()).replace(day=1)
-    liste = Bankverbindung.objects.exclude(abo="").filter(abo_betrag__gt=0)
-    # beendete Abos, deren letzte Zahlung vor diesem Monat lag, stehen nicht mehr zur Wahl –
-    # im Monat der letzten Zahlung selbst sind sie noch dabei
-    liste = [b for b in liste.select_related("adresse") if not b.abo_beendet(monat)]
-    liste.sort(key=lambda b: b.adresse.name.lower())
+    """Alle Spenden-Abos, die im Monat von ``am`` (Vorgabe: heute) laufen, nach Namen. ``betrag``
+    und ``abo`` sind Betrag und Rhythmus dieses Monats: Für Monate, die eine eingelesene
+    Dauerspender-Liste abdeckt, gilt deren Stand, sonst das Abo zwischen erster und letzter
+    Zahlung (``Bankverbindung.abo_im_monat()``, ADR 0272). Wer in dem Monat nicht spendet – noch
+    nicht begonnen oder schon beendet –, steht nicht zur Wahl."""
+    from apps.adressen import abos as dauerspender
+
+    liste = dauerspender.im_monat(am or timezone.localdate())
     for b in liste:
-        b.betrag = b.abo_betrag_am(monat)
-        # zum Sortieren nach Rhythmus: monatlich, Quartal, Halbjahr, Jahr
         b.rhythmus_folge = RHYTHMEN.index(b.abo) if b.abo in RHYTHMEN else len(RHYTHMEN)
     return liste
 

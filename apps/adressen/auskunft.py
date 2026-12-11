@@ -82,6 +82,7 @@ def adresse_pdf(a) -> bytes:
             ("Mandat gültig bis", _datum(bank.mandat_gueltig_bis)),
             ("Spenden-Abo", bank.abo_anzeige),
             ("Nächster Einzug am", _datum(bank.abo_naechster_einzug)),
+            ("Erste Zahlung am", _datum(bank.abo_erste_zahlung)),
             ("Letzte Zahlung am", _datum(bank.abo_letzte_zahlung)),
             ("Betrag des Spenden-Abos",
              f"{bank.abo_betrag:.2f} €".replace(".", ",") if bank.abo_betrag else ""),
@@ -89,6 +90,14 @@ def adresse_pdf(a) -> bytes:
              f"{bank.abo_betrag_neu:.2f} €".replace(".", ",") if bank.abo_betrag_neu else ""),
             ("Neuer Betrag gilt ab", _datum(bank.abo_betrag_ab)),
         ])  # fmt: skip
+        abschnitte = list(bank.abo_abschnitte.all())
+        if abschnitte:
+            doc.ueberschrift("Spenden-Abo nach den eingelesenen Dauerspender-Listen")
+            doc.tabelle(["Von", "Bis", "Rhythmus", "Betrag"], [
+                [f"{x.von:%m.%Y}", f"{x.bis:%m.%Y}", x.rhythmus or "kein Abo",
+                 f"{x.betrag:.2f} €".replace(".", ",") if x.betrag else ""]
+                for x in abschnitte
+            ])  # fmt: skip
     spenden = list(a.spenden.select_related("bestaetigung").order_by("datum"))
     if spenden:
         doc.ueberschrift("Spenden")

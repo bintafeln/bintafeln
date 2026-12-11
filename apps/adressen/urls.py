@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apps.adressen import views
+from apps.adressen import views, views_abos
 
 app_name = "adressen"
 
@@ -17,6 +17,8 @@ urlpatterns = [
     path("zusammenfuehren/", views.zusammenfuehren, name="zusammenfuehren"),
     path("neu/", views.bearbeiten, name="neu"),
     path("importieren/", views.importieren_ansicht, name="importieren"),
+    path("dauerspender/", views_abos.uebersicht, name="dauerspender"),
+    path("dauerspender/einlesen/", views_abos.einlesen, name="dauerspender_einlesen"),
     path("<int:pk>/", views.adresse, name="adresse"),
     path("<int:pk>/bearbeiten/", views.bearbeiten, name="bearbeiten"),
     path("<int:pk>/loeschen/", views.loeschen, name="loeschen"),

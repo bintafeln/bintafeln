@@ -112,8 +112,15 @@
     {% if bank.mandat_gueltig_bis %}<dt>Mandat gültig bis</dt><dd>{{ bank.mandat_gueltig_bis|date:"d.m.Y" }}</dd>{% endif %}
     <dt>Spenden-Abo</dt><dd>{% if bank.abo %}{{ bank.abo_anzeige }}, {{ bank.abo_betrag_heute|floatformat:2 }} €{% if bank.abo_betrag_neu and bank.abo_betrag_ab > heute %}, <strong>ab {{ bank.abo_betrag_ab|date:"d.m.Y" }} {{ bank.abo_betrag_neu|floatformat:2 }} €</strong>{% endif %}{% else %}<span class="leise">kein Spenden-Abo eingetragen</span>{% endif %}</dd>
     {% if bank.abo %}<dt>Nächster Einzug</dt><dd>{% with tag=bank.naechster_einzug %}{{ tag|date:"d.m.Y"|default:"–" }}{% if tag and tag < heute %} <span class="marke-warnung">überfällig</span>{% endif %}{% if not tag and bank.abo_letzte_zahlung %}<span class="leise">kein Einzug mehr (gekündigt)</span>{% elif not bank.abo_naechster_einzug %} <span class="leise">(nach dem Rhythmus; kein Tag eingetragen)</span>{% endif %}{% endwith %}</dd>{% endif %}
+    {% if bank.abo and bank.abo_erste_zahlung %}<dt>Erste Zahlung</dt><dd>{{ bank.abo_erste_zahlung|date:"d.m.Y" }}</dd>{% endif %}
     {% if bank.abo and bank.abo_letzte_zahlung %}<dt>Letzte Zahlung</dt><dd>{{ bank.abo_letzte_zahlung|date:"d.m.Y" }} <span class="marke-warnung">gekündigt</span></dd>{% endif %}
   </dl>
+  {% with abschnitte=bank.abo_abschnitte.all %}{% if abschnitte %}
+  <details><summary>Spenden-Abo nach den eingelesenen Dauerspender-Listen</summary>
+    <ul>{% for x in abschnitte %}<li>{{ x.von|date:"m.Y" }} bis {{ x.bis|date:"m.Y" }}:
+      {% if x.betrag %}{{ x.betrag|floatformat:2 }} € ({{ x.rhythmus }}){% else %}kein Abo{% endif %}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}{% endwith %}
   {% else %}<p>Keine Bankverbindung und kein Spenden-Abo eingetragen.</p>{% endif %}
   <p class="hinweis">Diesen Abschnitt sieht nur, wer das Recht dafür hat (Verein → Einstellungen → Rollen und Rechte).</p>
   <div class="aktionsleiste"><a class="knopf knopf-zweitrangig" href="{% url 'adressen:bankdaten' a.pk %}">{% if bank %}Ändern{% else %}Eintragen{% endif %}</a></div>

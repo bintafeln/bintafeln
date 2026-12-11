@@ -459,7 +459,8 @@ def test_finanzen_ist_ein_eigener_hauptbereich(admin):
                                   "Lastschriften", "DATEV-Export", "Finanzbericht"]  # fmt: skip
     assert finanzen["Spenden"] == [
         "Spendenliste", "Spendenentwicklung", "Spende erfassen", "Zuwendungsbestätigungen",
-        "Dankesbriefe", "Spenden importieren", "Belege hochladen", "Aus WISO MeinVerein einlesen",
+        "Dankesbriefe", "Spenden importieren", "Dauerspender", "Dauerspender einlesen",
+        "Belege hochladen", "Aus WISO MeinVerein einlesen",
     ]  # fmt: skip
     verein = titel(next(x for x in _bereiche(admin) if x["titel"] == "Verein"))
     assert list(verein) == ["Mitglieder", "Adressen", "Team", "Einstellungen"]

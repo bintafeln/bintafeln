@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block titel %}Dauerspender einlesen{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a class="zurueck-knopf" href="{% url 'adressen:dauerspender' %}">← Dauerspender</a></p>
+  <h1>Dauerspender einlesen</h1>
+  {% if not liste %}
+  <p>Für die Excel-Liste, in der die Tafel ihre Spenden-Abos führt: je Rhythmus ein Blatt („Monat“, „Quartal“,
+    „Halbjahr“, „Jahr“), über den Spalten das Jahr, je Zeile ein Name („Nachname, Vorname“) und je Abbuchung ein
+    Betrag. Jede Liste trägt nur ihren eigenen Zeitraum ein – Listen aus anderen Jahren bleiben daneben bestehen,
+    in welcher Reihenfolge Sie sie auch einlesen.</p>
+  <p class="hinweis">Zuerst sehen Sie, was eingetragen würde, und ordnen die Namen den Adressen zu. Geändert wird
+    erst danach.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="feld"><label for="datei">Excel-Datei (.xlsx)</label>
+      <input type="file" name="datei" id="datei" accept=".xlsx" required></div>
+    <div class="feld"><label for="einzugstag">Abgebucht wird am … des Monats</label>
+      <input type="number" name="einzugstag" id="einzugstag" min="1" max="28" value="{{ einzugstag }}" required>
+      <small>Mit diesem Tag werden erste und letzte Zahlung eingetragen. bintafeln merkt sich die Angabe.</small></div>
+    <button type="submit" class="knopf">Ansehen</button>
+  </form>
+  {% else %}
+  <p>Die Liste gilt für <strong>{{ zeitraum }}</strong>:
+    {% for name, zahl in blaetter %}{{ zahl }} {{ name|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+    Für diesen Zeitraum ersetzt sie, was bisher über die Spenden-Abos bekannt war; frühere und spätere Zeiträume
+    bleiben, wie sie sind.</p>
+  {% if offen %}<p class="hinweis"><strong>{{ offen }}</strong> Zeile{{ offen|pluralize:"n" }} noch ohne Adresse – bitte
+    wählen. Zeilen ohne Adresse werden nicht eingetragen.</p>{% endif %}
+  <form method="post" id="eintragen">
+    {% csrf_token %}
+    <input type="hidden" name="daten" value="{{ daten }}">
+    <input type="hidden" name="einzugstag" value="{{ einzugstag }}">
+    <div class="tabelle-rahmen">
+    <table class="tabelle">
+      <thead><tr><th>Name in der Liste</th><th>Rhythmus</th><th>Abgebucht</th><th>Auffällig</th><th>Adresse im Adressbuch</th></tr></thead>
+      <tbody>
+      {% for z in liste.zeilen %}
+        <tr>
+          <td>{{ z.name }}</td>
+          <td>{{ z.rhythmus_name }}</td>
+          <td>{% for text in z.verlauf %}{{ text }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+          <td>{{ z.merkmale|join:", "|default:"–" }}</td>
+          <td>
+            {% if z.kandidaten %}
+            <select name="adresse_{{ z.nummer }}" aria-label="Adresse für {{ z.name }}">
+              <option value="">– nicht eintragen –</option>
+              {% for a in z.kandidaten %}<option value="{{ a.pk }}"{% if a.pk == z.gewaehlt %} selected{% endif %}>{{ a.name }}{% if a.ort %}, {{ a.ort }}{% endif %} ({{ a.nummer_anzeige }})</option>{% endfor %}
+            </select>
+            {% if not z.genau %}<br><small>Kein gleicher Name – ähnliche zur Wahl.</small>{% elif not z.gewaehlt %}<br><small>Mehrere mögliche Adressen.</small>{% endif %}
+            {% else %}<small>Nicht im Adressbuch. Bitte dort anlegen und die Liste noch einmal einlesen.</small>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if fehlen %}
+    <h2>Nicht in dieser Liste</h2>
+    <p>Diese Spenden-Abos stehen bisher für {{ zeitraum }} in bintafeln, in der Liste aber nicht. Mit Haken wird
+      für diesen Zeitraum „kein Abo“ eingetragen; ist die Liste die jüngste, ist das Abo damit gestrichen. Nehmen
+      Sie den Haken heraus, wo das Abo bleiben soll. Wer oben einer Zeile zugeordnet ist, bleibt ohnehin.</p>
+    <div class="tabelle-rahmen">
+    <table class="tabelle">
+      <thead><tr><th>Streichen</th><th>Name</th><th>Bisher</th></tr></thead>
+      <tbody>
+      {% for b in fehlen %}
+        <tr>
+          <td><input type="checkbox" name="kein_abo" value="{{ b.pk }}" id="kein_{{ b.pk }}"{% if b.haken %} checked{% endif %}></td>
+          <td><label for="kein_{{ b.pk }}">{{ b.adresse.name }} ({{ b.adresse.nummer_anzeige }})</label></td>
+          <td>{{ b.stand_text }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% endif %}
+    <p><button type="submit" class="knopf">Eintragen</button>
+      <a class="knopf knopf-zweitrangig" href="{% url 'adressen:dauerspender_einlesen' %}">Abbrechen</a></p>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

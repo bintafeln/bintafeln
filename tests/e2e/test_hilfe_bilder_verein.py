@@ -282,6 +282,26 @@ def test_hilfe_bild_kategorien_zusammenfuehren(angemeldet, admin, muster):
     )
 
 
+def test_hilfe_bild_dauerspender(angemeldet, admin, muster):
+    from apps.adressen.models import Bankverbindung
+
+    for vorname, nachname, abo, betrag in (("Erika", "Beispiel", "monat", "10.00"),
+                                           ("Max", "Probe", "monat", "25.00"),
+                                           ("Ida", "Muster", "quartal", "30.00"),
+                                           ("Karl", "Erfunden", "jahr", "120.00")):  # fmt: skip
+        adresse = Adresse.objects.create(art="person", vorname=vorname, nachname=nachname)
+        Bankverbindung.objects.create(adresse=adresse, abo=abo, abo_betrag=Decimal(betrag))
+    seite = oeffnen(angemeldet, admin, reverse("adressen:dauerspender"))
+    aufnehmen(
+        seite,
+        "adressbuch-dauerspender",
+        seite.locator("main"),
+        Marke(seite.locator("#monat"), "rahmen", 1),
+        Marke(seite.get_by_role("link", name="Liste aus Excel einlesen"), nummer=2, von="rechts"),
+        Marke(seite.get_by_role("heading", name=re.compile("Monatlich")), nummer=3, von="rechts"),
+    )
+
+
 def test_hilfe_bild_mitglied_aufnehmen(angemeldet, admin, muster):
     seite = oeffnen(angemeldet, admin, reverse("adressen:neu") + "?mitglied=1")
     _ohne_menue(seite)
