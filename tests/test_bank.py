@@ -959,6 +959,37 @@ def test_sammellastschrift_ohne_gekuendigte_abos(abos):
     assert v.passt and v.gewaehlt == {abos[n].pk for n in ("Abel", "Bauer")}
 
 
+def test_sammellastschrift_beendetes_abo_steht_nicht_zur_wahl(abos):
+    """Ein beendetes Abo wird nur bis zum Monat der letzten Zahlung angeboten."""
+    import datetime as dt
+
+    import pytest
+
+    from apps.bank import sammel
+    from apps.bank.dienst import BankFehler
+
+    abos["Conrad"].abo_letzte_zahlung = dt.date(2026, 4, 27)
+    abos["Conrad"].save()
+    april = {b.adresse.nachname for b in sammel.abos(dt.date(2026, 4, 27))}
+    oktober = {b.adresse.nachname for b in sammel.abos(dt.date(2026, 10, 27))}
+    anfang = {b.adresse.nachname for b in sammel.abos(dt.date(2026, 4, 2))}
+    assert "Conrad" in april and "Conrad" in anfang
+    assert "Conrad" not in oktober and {"Abel", "Bauer"} <= oktober
+    assert "Conrad" not in {b.adresse.nachname for b in sammel.abos(dt.date(2026, 5, 2))}
+    # auch von Hand angehakt wird es für einen späteren Monat nicht mehr aufgeteilt
+    u = _lastschrift("50.00", schluessel="s20")
+    u.datum = dt.date(2026, 10, 27)
+    u.save()
+    with pytest.raises(BankFehler):
+        sammel.aufteilen(u, {abos[n].pk for n in ("Abel", "Bauer", "Conrad")}, "Test")
+    assert not u.teile.exists()
+    # im Monat der letzten Zahlung geht es noch
+    u.datum = dt.date(2026, 4, 27)
+    u.save()
+    neu, _ = sammel.aufteilen(u, {abos[n].pk for n in ("Abel", "Bauer", "Conrad")}, "Test")
+    assert neu == 3
+
+
 def test_sammellastschrift_mit_neuem_betrag(abos, admin_client):
     """Ab dem Monat des Stichtags rechnet die Aufteilung mit dem neuen Betrag."""
     import datetime as dt

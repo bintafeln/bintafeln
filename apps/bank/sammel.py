@@ -39,9 +39,12 @@ def anzahl(umsatz: Umsatz) -> int | None:
 def abos(am: dt.date | None = None) -> list[Bankverbindung]:
     """Alle Spenden-Abos mit Betrag, nach Namen. ``betrag`` ist der Betrag im Monat von ``am``
     (neuer Betrag ab dem Stichtag, ``Bankverbindung.abo_betrag_am()``)."""
-    liste = Bankverbindung.objects.exclude(abo="").filter(abo_betrag__gt=0)
-    liste = sorted(liste.select_related("adresse"), key=lambda b: b.adresse.name.lower())
     monat = (am or timezone.localdate()).replace(day=1)
+    liste = Bankverbindung.objects.exclude(abo="").filter(abo_betrag__gt=0)
+    # beendete Abos, deren letzte Zahlung vor diesem Monat lag, stehen nicht mehr zur Wahl –
+    # im Monat der letzten Zahlung selbst sind sie noch dabei
+    liste = [b for b in liste.select_related("adresse") if not b.abo_beendet(monat)]
+    liste.sort(key=lambda b: b.adresse.name.lower())
     for b in liste:
         b.betrag = b.abo_betrag_am(monat)
         # zum Sortieren nach Rhythmus: monatlich, Quartal, Halbjahr, Jahr
@@ -61,7 +64,8 @@ def vorschlagen(umsatz: Umsatz, liste: list[Bankverbindung]) -> Vorschlag:
     vierteljährlichen, halbjährlichen und jährlichen in jeder Zusammenstellung. Passt nichts
     genau, bleiben die monatlichen angehakt und der Mensch wählt selbst."""
     soll_anzahl = anzahl(umsatz)
-    # gekündigte Abos, deren letzte Zahlung vor dem Monat des Eingangs lag, sind nicht mehr dabei
+    # beendete Abos lässt schon abos() weg; hier noch einmal, falls die Liste für einen anderen
+    # Monat geholt wurde
     liste = [b for b in liste if not b.abo_beendet(umsatz.datum.replace(day=1))]
     gruppen = {art: [b for b in liste if b.abo == art] for art in ("monat", *SELTEN)}
     for n in range(len(SELTEN) + 1):
