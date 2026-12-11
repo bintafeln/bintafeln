@@ -490,7 +490,9 @@ zurueckspielen() {
             'find /app/data/media -mindepth 1 -delete && tar -xf - -C /app/data/media'
 
     hinweis "Anwendung starten (Migrationen laufen automatisch)"
-    docker compose up -d --wait
+    # Kurz nach dem Anhalten gibt Docker den Port des Proxys manchmal noch nicht frei
+    # ("port is already allocated"); die Daten sind dann schon zurückgespielt. Einmal neu versuchen.
+    docker compose up -d --wait || { sleep 5; docker compose up -d --wait; }
 }
 
 befehl_wiederherstellen() {
