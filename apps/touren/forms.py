@@ -328,8 +328,8 @@ class EinrichtenForm(forms.ModelForm):
 
     class Meta:
         model = TourenEinstellungen
-        fields = ["zentrale", "zentrale_aus", "kiste_kg", "mail_text"]
-        localized_fields = ["kiste_kg"]  # „8,5“ mit Komma
+        fields = ["zentrale", "zentrale_aus", "kiste_kg", "palette_kg", "karton_kg", "mail_text"]
+        localized_fields = ["kiste_kg", "palette_kg", "karton_kg"]  # „8,5“ mit Komma
         widgets = {"mail_text": forms.Textarea(attrs={"rows": 5})}
 
 

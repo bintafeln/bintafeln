@@ -79,6 +79,10 @@ def test_positionen_lesen():
         ("Obst/Gemüse", Decimal("12.0"), "kisten"),
         ("Backwaren", Decimal("3.5"), "kg"),
     ]
+    brot = gruppe("Backwaren").pk
+    for einheit in ("paletten", "kartons"):
+        gelesen = lieferscheine.positionen_lesen({f"menge_{brot}": "2", f"einheit_{brot}": einheit})
+        assert gelesen == [("Backwaren", Decimal("2"), einheit)]
     for falsch in ({f"menge_{gruppe('Backwaren').pk}": "viel"}, {},
                    {f"menge_{gruppe('Backwaren').pk}": "-2"},
                    {f"menge_{gruppe('Backwaren').pk}": "0"}):  # fmt: skip

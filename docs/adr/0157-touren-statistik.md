@@ -33,3 +33,13 @@ sie nicht.
   unterschrieben wurde, bleibt) und lässt das Durchschnittsgewicht nachträglich verbessern.
 - Ein Gewicht je Warengruppe ist die einfachste Verfeinerung, die spürbar genauer ist: Eine
   Kiste Brot wiegt deutlich weniger als eine Kiste Gemüse.
+
+## Nachtrag: Paletten und Kartons
+
+Lieferscheine kennen neben Kisten und kg auch **Paletten** und **Kartons** (ADR 0149, Nachtrag).
+Die Statistik rechnet sie mit `TourenEinstellungen.palette_kg` bzw. `karton_kg` um („Touren →
+Einrichten“), für alle Warengruppen gleich. Beide Werte sind von Haus aus leer: Ein festes Gewicht
+im Programm gibt es nicht, weil Paletten je Tafel und Lieferung sehr verschieden sind. Ohne Wert
+zählen sie in den Kilogramm nicht mit (`Gewichte.kg()` liefert `None`), und die Seite nennt oben,
+wie viele Paletten und Kartons deshalb fehlen (`Daten.ohne_gewicht`). Die Tabellen bekommen die
+Spalten „Paletten“ und „Kartons“ nur, wenn es im Jahr welche gibt (`Daten.spalten`).

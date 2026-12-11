@@ -74,3 +74,10 @@ Datenschutzerklärung – der Link dorthin. Kein fremdes Logo, keine Fußzeile e
 
 Wer den früheren Vorgabetext nie geändert hat, bekommt den neuen (Migration `touren/0021`); eigene
 Texte bleiben. Texte ohne `{tafel}` bekommen wie bisher den Namen der Tafel darunter.
+
+## Nachtrag: Paletten und Kartons
+
+Als Einheit je Zeile stehen jetzt **Kisten** (Vorgabe), **kg**, **Paletten** und **Kartons** zur
+Wahl (`Position.Einheit`). Große und kleine Paletten werden nicht unterschieden. Der Lieferschein
+druckt die Menge mit ihrer Einheit; schon ausgestellte Lieferscheine bleiben unverändert. Wie die
+Statistik umrechnet, steht in ADR 0157 (Nachtrag).

@@ -145,3 +145,55 @@ def test_kg_je_kiste_einrichten(admin_client):
     admin_client.post(reverse("touren:einrichten"), {
         "einrichten": "1", "mail_text": "Hallo", "zentrale": "", "kiste_kg": "8,5"})  # fmt: skip
     assert TourenEinstellungen.laden().kiste_kg == Decimal("8.5")
+
+
+def test_paletten_und_kartons(admin, client, anmelden, pdf_text):
+    """Paletten und Kartons stehen auf dem Lieferschein; in den Kilogramm zählen sie erst mit
+    einem eingetragenen Gewicht – bis dahin sagt die Statistik, wie viele fehlen."""
+    wo, tour = station(1), Tour.objects.create(name="Nordtour")
+    zeilen = [("Obst/Gemüse", Decimal("2"), "paletten"), ("Backwaren", Decimal("3"), "kartons"),
+              ("Molkerei", Decimal("1"), "kisten")]  # fmt: skip
+    ls = schein(admin, wo, tour, dt.date(JAHR, 5, 4), *zeilen)
+    texte = [p.menge_text for p in ls.positionen.all()]
+    assert "2 Paletten" in texte and "3 Kartons" in texte
+
+    d = statistik.Daten(JAHR)
+    assert d.ohne_gewicht == {"paletten": Decimal("2"), "kartons": Decimal("3")}
+    assert d.spalten == ["paletten", "kartons"]
+    assert d.monat[5]["kg"] == Decimal("10")  # nur die Kiste
+    k = statistik.kennzahlen(d)
+    assert (k["paletten"], k["kartons"]) == ("2", "3")
+    assert k["ohne_gewicht"] == {"paletten": "2", "kartons": "3"}
+    kopf = ["Lieferscheine", "Kisten", "Paletten", "Kartons", "kg gewogen", "kg gesamt"]
+    assert statistik.mengen_kopf(d) == kopf
+    mengen = statistik.abschnitt_mengen(d)
+    assert mengen["kopf"][1:7] == kopf
+    assert mengen["zeilen"][4][:7] == ["Mai", 1, "1", "2", "3", "0", "10"]
+
+    anmelden(client, admin)
+    seite = client.get(reverse("touren:statistik"), {"jahr": JAHR}).content.decode()
+    assert 'id="ohne-gewicht"' in seite and "2 Palette(n) und 3 Karton(s)" in seite
+
+    e = TourenEinstellungen.laden()
+    e.palette_kg, e.karton_kg = Decimal("300"), Decimal("7.5")
+    e.save()
+    d = statistik.Daten(JAHR)
+    assert not any(d.ohne_gewicht.values())
+    assert d.monat[5]["kg"] == Decimal("632.5")  # 2 × 300 + 3 × 7,5 + 10
+    assert statistik.kennzahlen(d)["ohne_gewicht"] == {}
+    seite = client.get(reverse("touren:statistik"), {"jahr": JAHR}).content.decode()
+    assert 'id="ohne-gewicht"' not in seite and "2 Paletten" in seite
+
+
+def test_ohne_paletten_keine_zusaetzlichen_spalten(lage):
+    d = statistik.Daten(JAHR)
+    assert d.spalten == []
+    assert statistik.abschnitt_mengen(d)["kopf"][1:5] == statistik.mengen_kopf(d)
+    assert statistik.mengen_kopf(d) == ["Lieferscheine", "Kisten", "kg gewogen", "kg gesamt"]
+
+
+def test_gewichte_unter_einrichten(admin, client, anmelden):
+    anmelden(client, admin)
+    seite = client.get(reverse("touren:einrichten")).content.decode()
+    assert "Durchschnittsgewicht einer Palette" in seite
+    assert "Durchschnittsgewicht eines Kartons" in seite
