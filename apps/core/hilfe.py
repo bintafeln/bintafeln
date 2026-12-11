@@ -171,6 +171,8 @@ _SEITE = {
     "antraege:einstellungen": "einstellungen",
     "adressen:liste": "adressbuch",
     "adressen:druckliste": "adressbuch",
+    "adressen:dauerspender": "adressbuch",
+    "adressen:dauerspender_einlesen": "adressbuch",
     "mitglieder:liste": "mitglieder",
     "mitglieder:einstellungen": "mitglieder",
     "mitglieder:versammlung": "mitglieder",

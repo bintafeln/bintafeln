@@ -380,6 +380,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `apps/adressen/zusammenfuehren.py` (`hindernisse()`, `unterschiede()`, `doppelte_spenden()`,
   `zusammenfuehren()` – hängt alles über `Adresse._meta.related_objects` um, die anderen in den
   Papierkorb); ein neues Modell mit 1:1-Verweis auf `Adresse` ist dort von selbst ein Hindernis.
+- Dauerspender (ADR 0272): Was ein Spenden-Abo in einem Monat ist, sagt nur
+  `Bankverbindung.abo_im_monat()` – zuerst der `AboAbschnitt` einer eingelesenen Liste (auch „kein
+  Abo“), sonst das Abo zwischen `abo_erste_zahlung` und `abo_letzte_zahlung`; Listen mit
+  `abos.im_monat()` (so auch `sammel.abos()`). Excel-Listen einlesen nur über `apps/adressen/abos.py`
+  (`lesen()`, `zuordnen()`, `uebernehmen()` – ersetzt nur den Zeitraum der Liste, die Angaben am Abo
+  setzt nur die jüngste Liste, nie Adressen anlegen); Seiten in `views_abos.py`.
 - Adressnummern (ADR 0133): `Adresse.nummer` vergibt `Adresse.save()` über
   `adressen.models.naechste_adressnummer()` (Zähler `AdressEinstellungen`, Vorgabe 2000, überspringt
   gleich lautende Mitgliedsnummern); wer als Mitglied angelegt wird, setzt vorher

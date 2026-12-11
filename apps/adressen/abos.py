@@ -1,0 +1,416 @@
+"""Dauerspender: Spenden-Abos aus den Excel-Listen der Tafel einlesen und nach Rhythmus zeigen
+(ADR 0272).
+
+Eine Liste hat je Rhythmus ein Blatt („Monat“, „Quartal“, „Halbjahr“, „Jahr“), in der ersten Zeile
+das Jahr, je Zeile einen Namen und je Abbuchung einen Betrag. Jede Liste sagt nur etwas über
+**ihren** Zeitraum (vom Januar ihres Jahres bis zur letzten Abbuchung, die in ihr steht). Was sie
+sagt, steht danach als ``AboAbschnitt`` an der Bankverbindung – Listen aus anderen Jahren
+überschreiben einander deshalb nicht, in welcher Reihenfolge sie auch eingelesen werden. Die
+Angaben am Abo selbst (Rhythmus, Betrag, letzte Zahlung) setzt nur die Liste mit dem jüngsten
+Zeitraum.
+"""
+
+from __future__ import annotations
+
+import calendar
+import datetime as dt
+import io
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+
+from django.db import transaction
+
+from apps.adressen import doppelte
+from apps.adressen.models import AboAbschnitt, Adresse, AdressEinstellungen, Bankverbindung
+
+RHYTHMEN = ("monat", "quartal", "halbjahr", "jahr")
+NAMEN = {"monat": "Monatlich", "quartal": "Je Quartal", "halbjahr": "Je Halbjahr",
+         "jahr": "Jährlich"}  # fmt: skip
+MONATE_JE = {"monat": 1, "quartal": 3, "halbjahr": 6, "jahr": 12}
+HOECHSTENS = 5 * 1024 * 1024
+ZEILEN_HOECHSTENS = 2000
+
+
+class Fehler(Exception):
+    """Meldung für die Oberfläche; es wurde nichts geändert."""
+
+
+def monatsende(tag: dt.date) -> dt.date:
+    return tag.replace(day=calendar.monthrange(tag.year, tag.month)[1])
+
+
+def _rhythmus(blatt: str) -> str:
+    name = blatt.strip().lower()
+    for wort, r in (("halbjahr", "halbjahr"), ("quartal", "quartal"), ("monat", "monat"),
+                    ("jahr", "jahr"), ("jähr", "jahr")):  # fmt: skip
+        if wort in name:
+            return r
+    return ""
+
+
+def _betrag(wert) -> Decimal | None:
+    if wert is None or isinstance(wert, bool) or wert == "":
+        return None
+    try:
+        if isinstance(wert, str):
+            wert = wert.replace("€", "").replace(" ", "").replace(".", "").replace(",", ".")
+        zahl = Decimal(str(wert)).quantize(Decimal("0.01"))
+    except (InvalidOperation, ValueError):
+        return None
+    return zahl if zahl > 0 else None
+
+
+def _betragsspalten(zeile) -> list[int]:
+    return [i for i, c in enumerate(zeile) if str(c or "").strip().lower() == "betrag"]
+
+
+@dataclass
+class Zeile:
+    """Eine Person aus der Liste: was in welchem Zeitraum abgebucht wurde."""
+
+    blatt: str
+    rhythmus: str
+    name: str
+    # (von, bis, Betrag oder None) – lückenlos über den Zeitraum des Blatts
+    stuecke: list[tuple[dt.date, dt.date, Decimal | None]] = field(default_factory=list)
+    laeuft: bool = True  # bei der letzten Abbuchung des Blatts noch dabei
+
+    @property
+    def mit_betrag(self):
+        return [s for s in self.stuecke if s[2]]
+
+    @property
+    def betrag(self) -> Decimal:
+        return self.mit_betrag[-1][2]
+
+    @property
+    def erste(self) -> dt.date:
+        return self.mit_betrag[0][0]
+
+    @property
+    def letzte(self) -> dt.date:
+        return self.mit_betrag[-1][1]
+
+    @property
+    def spaeter_begonnen(self) -> bool:
+        return self.erste > self.stuecke[0][0]
+
+    @property
+    def wechsel(self) -> bool:
+        return len({s[2] for s in self.mit_betrag}) > 1
+
+    @property
+    def luecke(self) -> bool:
+        innen = [s for s in self.stuecke if self.erste <= s[0] and s[1] <= self.letzte]
+        return any(not s[2] for s in innen)
+
+
+@dataclass
+class Liste:
+    jahr: int
+    zeilen: list[Zeile]
+    hinweise: list[str]
+
+    @property
+    def von(self) -> dt.date:
+        return dt.date(self.jahr, 1, 1)
+
+    @property
+    def bis(self) -> dt.date:
+        """Ende des jüngsten Zeitraums, über den irgendein Blatt etwas sagt."""
+        return max(z.stuecke[-1][1] for z in self.zeilen)
+
+
+def _zusammen(stuecke):
+    """Benachbarte Stücke mit demselben Betrag zu einem."""
+    fertig: list[list] = []
+    for von, bis, betrag in stuecke:
+        if fertig and fertig[-1][2] == betrag:
+            fertig[-1][1] = bis
+        else:
+            fertig.append([von, bis, betrag])
+    return [tuple(s) for s in fertig]
+
+
+def lesen(daten: bytes) -> Liste:
+    """Liest die Excel-Datei. Als abgebucht gilt eine Spalte nur, wenn in ihr bei irgendwem ein
+    Betrag steht – leere Spalten am Ende (kommende Monate) sagen nichts über ein Ende."""
+    import openpyxl
+
+    if len(daten) > HOECHSTENS:
+        raise Fehler("Die Datei ist zu groß (höchstens 5 MB).")
+    try:
+        mappe = openpyxl.load_workbook(io.BytesIO(daten), data_only=True, read_only=True)
+    except Exception as fehler:  # noqa: BLE001 – alles, was keine lesbare Excel-Datei ist
+        raise Fehler("Die Datei lässt sich nicht lesen. Bitte eine Excel-Datei (.xlsx) "
+                     "wählen.") from fehler  # fmt: skip
+    zeilen: list[Zeile] = []
+    hinweise: list[str] = []
+    jahre: set[int] = set()
+    for blatt in mappe.worksheets:
+        rhythmus = _rhythmus(blatt.title)
+        if not rhythmus:
+            hinweise.append(f"Blatt „{blatt.title}“ übersprungen: Der Name nennt keinen Rhythmus "
+                            "(Monat, Quartal, Halbjahr, Jahr).")  # fmt: skip
+            continue
+        inhalt = list(blatt.iter_rows(max_row=ZEILEN_HOECHSTENS, values_only=True))
+        kopf = next((i for i, z in enumerate(inhalt[:10]) if _betragsspalten(z)), None)
+        if kopf is None:
+            hinweise.append(f"Blatt „{blatt.title}“ übersprungen: keine Spalten „Betrag“.")
+            continue
+        jahr = next((int(c) for z in inhalt[:kopf + 1] for c in z
+                     if isinstance(c, (int, float)) and not isinstance(c, bool)
+                     and 2000 <= c <= 2100 and c == int(c)), None)  # fmt: skip
+        if jahr is None:
+            hinweise.append(f"Blatt „{blatt.title}“ übersprungen: Über den Spalten steht kein "
+                            "Jahr.")  # fmt: skip
+            continue
+        jahre.add(jahr)
+        spalten = _betragsspalten(inhalt[kopf])[: 12 // MONATE_JE[rhythmus]]
+        namenspalte = max(spalten[0] - 1, 0)
+        roh = []
+        for z in inhalt[kopf + 1 :]:
+            z = list(z) + [None] * (spalten[-1] + 1 - len(z))
+            name = " ".join(str(z[namenspalte] or "").split())
+            if not name or isinstance(z[namenspalte], (int, float)):
+                continue
+            roh.append((name, [_betrag(z[i]) for i in spalten]))
+        gelaufen = max((i for _, werte in roh for i, w in enumerate(werte) if w), default=-1)
+        if gelaufen < 0:
+            hinweise.append(f"Blatt „{blatt.title}“: keine Beträge.")
+            continue
+        je = MONATE_JE[rhythmus]
+        for name, werte in roh:
+            werte = werte[: gelaufen + 1]
+            if not any(werte):
+                hinweise.append(f"{name} (Blatt „{blatt.title}“): kein Betrag, übersprungen.")
+                continue
+            stuecke = [(dt.date(jahr, n * je + 1, 1), monatsende(dt.date(jahr, n * je + je, 1)), w)
+                       for n, w in enumerate(werte)]  # fmt: skip
+            zeilen.append(Zeile(blatt.title, rhythmus, name, _zusammen(stuecke),
+                                laeuft=bool(werte[-1])))  # fmt: skip
+    if len(jahre) > 1:
+        raise Fehler("Die Blätter nennen verschiedene Jahre. Bitte je Jahr eine eigene Datei.")
+    if not zeilen:
+        raise Fehler("In der Datei stehen keine Dauerspender. " + " ".join(hinweise))
+    return Liste(jahre.pop(), zeilen, hinweise)
+
+
+# --- Namen im Adressbuch finden -------------------------------------------------------------------
+
+
+def _verzeichnis() -> dict[str, list[int]]:
+    """Namensschlüssel → Adressen (auch über die zweite Person einer Adresse)."""
+    buch: dict[str, list[int]] = {}
+    for pk, vor, nach, org, vor2, nach2 in Adresse.objects.values_list(
+        "pk", "vorname", "nachname", "organisation", "vorname2", "nachname2"
+    ):
+        schluessel = {doppelte.schluessel(vor, nach, org)}
+        if vor2 or nach2:
+            schluessel.add(doppelte.schluessel(vor2, nach2 or nach))
+        for s in schluessel - {""}:
+            buch.setdefault(s, []).append(pk)
+    return buch
+
+
+def zuordnen(liste: Liste) -> None:
+    """Hängt an jede Zeile ``kandidaten`` (Adressen mit diesem Namen, sonst mit einem der
+    Namenswörter im Nachnamen) und ``vorwahl`` – nur bei genau einem Treffer, der in der Datei
+    nicht noch einmal vorkommt."""
+    buch = _verzeichnis()
+    treffer = {id(z): buch.get(doppelte.schluessel("", z.name), []) for z in liste.zeilen}
+    oft: dict[int, int] = {}
+    for pks in treffer.values():
+        if len(pks) == 1:
+            oft[pks[0]] = oft.get(pks[0], 0) + 1
+    alle: set[int] = set()
+    for z in liste.zeilen:
+        pks = list(treffer[id(z)])
+        z.genau = bool(pks)
+        if not pks:
+            woerter = [w for w in doppelte.schluessel("", z.name).split() if len(w) > 2]
+            for wort in woerter[:3]:
+                pks += list(Adresse.objects.filter(nachname__icontains=wort)
+                            .values_list("pk", flat=True)[:15])  # fmt: skip
+            pks = list(dict.fromkeys(pks))[:30]
+        z.kandidaten_pks = pks
+        z.vorwahl = pks[0] if z.genau and len(pks) == 1 and oft.get(pks[0]) == 1 else None
+        alle.update(pks)
+    adressen = Adresse.objects.in_bulk(alle)
+    for z in liste.zeilen:
+        z.kandidaten = sorted((adressen[pk] for pk in z.kandidaten_pks if pk in adressen),
+                              key=lambda a: a.name.lower())  # fmt: skip
+
+
+def nicht_in_der_liste(liste: Liste, gewaehlt: set[int]) -> list[Bankverbindung]:
+    """Wer für den Zeitraum der Liste ein Spenden-Abo hat, aber nicht in ihr steht."""
+    monate = _monate(liste.von, liste.bis)
+    banken = Bankverbindung.objects.select_related("adresse").prefetch_related("abo_abschnitte")
+    fehlen = [
+        b for b in banken.exclude(adresse_id__in=gewaehlt)
+        if (b.abo or b.abo_abschnitte.all()) and any(b.abo_im_monat(m) for m in monate)
+    ]  # fmt: skip
+    return sorted(fehlen, key=lambda b: b.adresse.name.lower())
+
+
+def _monate(von: dt.date, bis: dt.date) -> list[dt.date]:
+    monate, tag = [], von.replace(day=1)
+    while tag <= bis:
+        monate.append(tag)
+        tag = (tag + dt.timedelta(days=32)).replace(day=1)
+    return monate
+
+
+# --- Eintragen ------------------------------------------------------------------------------------
+
+
+def _einsetzen(bank: Bankverbindung, von: dt.date, bis: dt.date, stuecke) -> None:
+    """Ersetzt, was über ``von``–``bis`` bekannt war, durch ``stuecke`` (Rhythmus, von, bis,
+    Betrag); was davor und danach bekannt ist, bleibt."""
+    tag = dt.timedelta(days=1)
+    for a in list(bank.abo_abschnitte.filter(von__lte=bis, bis__gte=von)):
+        davor = a.von < von
+        danach = a.bis > bis
+        if davor and danach:
+            AboAbschnitt.objects.create(bankverbindung=bank, von=bis + tag, bis=a.bis,
+                                        rhythmus=a.rhythmus, betrag=a.betrag)  # fmt: skip
+        if davor:
+            a.bis = von - tag
+            a.save()
+        elif danach:
+            a.von = bis + tag
+            a.save()
+        else:
+            a.delete()
+    for rhythmus, s_von, s_bis, betrag in stuecke:
+        AboAbschnitt.objects.create(bankverbindung=bank, von=s_von, bis=s_bis,
+                                    rhythmus=rhythmus if betrag else "", betrag=betrag)  # fmt: skip
+
+
+def _juengster(bank: Bankverbindung, bis: dt.date) -> bool:
+    """Ob über die Zeit nach ``bis`` noch nichts eingelesen ist – nur dann setzt die Liste auch
+    die Angaben am Abo selbst."""
+    return not bank.abo_abschnitte.filter(bis__gt=bis).exists()
+
+
+def _tag(monat: dt.date, einzugstag: int) -> dt.date:
+    return monat.replace(day=min(einzugstag, calendar.monthrange(monat.year, monat.month)[1]))
+
+
+@transaction.atomic
+def uebernehmen(liste: Liste, wahl: dict[int, int], kein_abo: set[int], wer: str,
+                einzugstag: int | None = None) -> dict[str, int]:  # fmt: skip
+    """Trägt die Liste ein. ``wahl``: Nummer der Zeile → Adresse; ``kein_abo``: Bankverbindungen
+    (pk), die nicht in der Liste stehen und für ihren Zeitraum kein Abo haben sollen. Liefert
+    Zahlen für die Meldung."""
+    if len(set(wahl.values())) != len(wahl):
+        raise Fehler("Dieselbe Adresse ist bei mehreren Zeilen gewählt. Je Adresse gibt es ein "
+                     "Spenden-Abo – bitte bei einer der Zeilen eine andere wählen.")  # fmt: skip
+    if einzugstag is None:
+        einzugstag = AdressEinstellungen.laden().abo_einzugstag
+    zahlen = {"eingetragen": 0, "neu": 0, "kein_abo": 0, "gestrichen": 0}
+    adressen = Adresse.objects.in_bulk(wahl.values())
+    for nummer, pk in wahl.items():
+        z, adresse = liste.zeilen[nummer], adressen.get(pk)
+        if adresse is None:
+            raise Fehler("Eine gewählte Adresse gibt es nicht mehr. Bitte neu einlesen.")
+        bank, neu = Bankverbindung.objects.select_for_update().get_or_create(adresse=adresse)
+        # bisher kein Abo bekannt: dann beginnt es mit der ersten Zahlung dieser Liste
+        unbekannt = not bank.abo and not bank.abo_abschnitte.exists()
+        erste = _tag(z.erste, einzugstag)
+        blatt_von, blatt_bis = z.stuecke[0][0], z.stuecke[-1][1]
+        # für den Rest des Listenzeitraums (ein Blatt mit seltenerem Rhythmus endet früher)
+        # sagt die Liste über diese Person nichts
+        _einsetzen(bank, blatt_von, blatt_bis, [(z.rhythmus, *s) for s in z.stuecke])
+        if _juengster(bank, blatt_bis):
+            bank.abo, bank.abo_betrag = z.rhythmus, z.betrag
+            bank.abo_betrag_neu = bank.abo_betrag_ab = None
+            if z.spaeter_begonnen or unbekannt:
+                bank.abo_erste_zahlung = erste
+            bank.abo_letzte_zahlung = None if z.laeuft else _tag(z.letzte, einzugstag)
+            if not z.laeuft:
+                bank.abo_naechster_einzug = None
+        if bank.abo_erste_zahlung and erste < bank.abo_erste_zahlung:
+            bank.abo_erste_zahlung = erste  # eine ältere Liste kennt schon frühere Zahlungen
+        bank.geaendert_von = wer
+        bank.save()
+        zahlen["eingetragen"] += 1
+        zahlen["neu"] += neu
+    if kein_abo:
+        banken = Bankverbindung.objects.select_for_update().filter(pk__in=kein_abo)
+        for bank in banken.exclude(adresse_id__in=wahl.values()):
+            _einsetzen(bank, liste.von, liste.bis, [("", liste.von, liste.bis, None)])
+            zahlen["kein_abo"] += 1
+            if bank.abo and _juengster(bank, liste.bis):
+                # die jüngste Liste kennt das Abo nicht mehr: es ist gestrichen
+                bank.abo, bank.abo_betrag = "", None
+                bank.abo_betrag_neu = bank.abo_betrag_ab = None
+                bank.abo_naechster_einzug = None
+                bank.abo_erste_zahlung = bank.abo_letzte_zahlung = None
+                zahlen["gestrichen"] += 1
+            bank.geaendert_von = wer
+            bank.save()
+    return zahlen
+
+
+# --- Übersicht ------------------------------------------------------------------------------------
+
+
+def im_monat(monat: dt.date) -> list[Bankverbindung]:
+    """Alle Spenden-Abos, die im Monat von ``monat`` laufen, nach Namen; ``abo`` und ``betrag``
+    sind Rhythmus und Betrag dieses Monats (nur im Speicher – nie so speichern)."""
+    monat = monat.replace(day=1)
+    banken = (Bankverbindung.objects.select_related("adresse")
+              .prefetch_related("abo_abschnitte"))  # fmt: skip
+    liste = []
+    for b in banken:
+        if not (b.abo or b.abo_abschnitte.all()):
+            continue
+        stand = b.abo_im_monat(monat)
+        if stand and stand[1] and stand[1] > 0:
+            b.abo, b.betrag = stand
+            liste.append(b)
+    liste.sort(key=lambda b: b.adresse.name.lower())
+    return liste
+
+
+def seit_bis(bank: Bankverbindung, monat: dt.date) -> tuple[dt.date | None, dt.date | None]:
+    """Seit wann und bis wann das Abo, das im ``monat`` läuft, ohne Unterbrechung läuft – so
+    weit bekannt (``None`` = unbekannt bzw. läuft weiter)."""
+    monat = monat.replace(day=1)
+    mit = [a for a in bank.abo_abschnitte.all() if a.betrag]
+    tag = dt.timedelta(days=1)
+    hier = next((a for a in mit if a.von <= monat <= a.bis), None)
+    if hier is None:
+        return bank.abo_erste_zahlung, bank.abo_letzte_zahlung
+    von, bis = hier.von, hier.bis
+    for a in sorted(mit, key=lambda a: a.von, reverse=True):
+        if a.bis + tag == von:
+            von = a.von
+    for a in sorted(mit, key=lambda a: a.von):
+        if a.von == bis + tag:
+            bis = a.bis
+    alle = list(bank.abo_abschnitte.all())
+    erste = bank.abo_erste_zahlung
+    if any(a.bis + tag == von for a in alle):
+        seit: dt.date | None = von  # davor ist „kein Abo“ eingelesen: hier hat es begonnen
+    else:
+        seit = min(erste, von) if erste else None
+    letzte: dt.date | None = bis
+    if not any(a.von == bis + tag for a in alle):
+        # danach ist nichts eingelesen: es gilt, was am Abo steht
+        letzte = bank.abo_letzte_zahlung if bank.abo else bis
+    return seit, letzte
+
+
+def uebersicht(monat: dt.date) -> list[dict]:
+    """Je Rhythmus die Dauerspender des Monats mit Summe je Abbuchung."""
+    alle = im_monat(monat)
+    gruppen = []
+    for r in RHYTHMEN:
+        zeilen = [b for b in alle if b.abo == r]
+        for b in zeilen:
+            b.seit, b.bis = seit_bis(b, monat)
+        gruppen.append({"rhythmus": r, "name": NAMEN[r], "zeilen": zeilen,
+                        "summe": sum((b.betrag for b in zeilen), Decimal("0.00"))})  # fmt: skip
+    return gruppen

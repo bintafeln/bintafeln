@@ -231,6 +231,9 @@ def menue(request) -> list[dict]:
         ("spenden.bestaetigen", _eintrag("Zuwendungsbestätigungen", "spenden:bestaetigungen")),
         ("spenden.bestaetigen", _eintrag("Dankesbriefe", "spenden:dank")),
         ("spenden.erfassen", _eintrag("Spenden importieren", "spenden:importieren")),
+        ("adressen.bankdaten", _eintrag("Dauerspender", "adressen:dauerspender", genau=True)),
+        ("adressen.bankdaten",
+         _eintrag("Dauerspender einlesen", "adressen:dauerspender_einlesen")),
     ] + ([("spenden.bestaetigen", _eintrag("Belege hochladen", "spenden:belege"))]
          if _belege_hochladen() else []), vorn=True)  # fmt: skip
     adressbuch = _eintrag("Adressbuch", "adressen:liste", genau=True)

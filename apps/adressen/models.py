@@ -8,6 +8,7 @@ import re
 
 from auditlog.registry import auditlog
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.utils import timezone
 
@@ -25,6 +26,14 @@ class AdressEinstellungen(models.Model):
         help_text="Für Spender und alle anderen Adressen ohne Mitgliedschaft. Mitglieder haben "
         "ihre Mitgliedsnummer. Wählen Sie die Zahl so, dass Mitgliedsnummern sie nie erreichen.",
     )  # fmt: skip
+
+    abo_einzugstag = models.PositiveSmallIntegerField(
+        "Tag der Abbuchung der Spenden-Abos",
+        default=1,
+        validators=[MinValueValidator(1), MaxValueValidator(28)],
+        help_text="An welchem Tag des Monats die Spenden-Abos abgebucht werden (1 bis 28). Mit "
+        "diesem Tag trägt das Einlesen einer Dauerspender-Liste erste und letzte Zahlung ein.",
+    )
 
     class Meta:
         verbose_name = "Einstellungen für Adressnummern"
@@ -446,6 +455,12 @@ class Bankverbindung(models.Model):
         "eingereichten Lastschriftlauf von selbst weiter. Leer = nach dem Rhythmus zum nächsten "
         "Monatsersten (je Quartal 1.1./1.4./1.7./1.10., je Halbjahr 1.1./1.7., jährlich 1.1.).",
     )  # fmt: skip
+    abo_erste_zahlung = models.DateField(
+        "Erste Zahlung am", null=True, blank=True,
+        help_text="Wenn das Spenden-Abo erst später beginnt: der Tag der ersten Zahlung. In den "
+        "Monaten davor wird es beim Aufteilen einer Sammellastschrift nicht angeboten. Leer = "
+        "läuft schon.",
+    )  # fmt: skip
     abo_letzte_zahlung = models.DateField(
         "Letzte Zahlung am", null=True, blank=True,
         help_text="Bei einer Kündigung: der Tag der letzten Zahlung (z. B. 30.09.). Danach wird "
@@ -492,8 +507,11 @@ class Bankverbindung(models.Model):
             raise ValidationError({"abo_betrag": "Bitte den Betrag des Spenden-Abos angeben."})
         if not self.abo:
             self.abo_naechster_einzug = None  # ohne Abo kein Einzug
-            self.abo_letzte_zahlung = None
+            self.abo_erste_zahlung = self.abo_letzte_zahlung = None
             self.abo_betrag_neu = self.abo_betrag_ab = None
+        if (self.abo_erste_zahlung and self.abo_letzte_zahlung
+                and self.abo_letzte_zahlung < self.abo_erste_zahlung):  # fmt: skip
+            raise ValidationError({"abo_letzte_zahlung": "Liegt vor der ersten Zahlung."})
         if self.abo_betrag_neu is not None and self.abo_betrag_neu <= 0:
             raise ValidationError({"abo_betrag_neu": "Der neue Betrag muss größer als 0 sein."})
         if self.abo_betrag_neu and not self.abo_betrag_ab:
@@ -540,6 +558,27 @@ class Bankverbindung(models.Model):
         der Tag liegt nach der letzten Zahlung."""
         return bool(self.abo_letzte_zahlung and am > self.abo_letzte_zahlung)
 
+    def abo_begonnen(self, monat) -> bool:
+        """Ob das Spenden-Abo im Monat von ``monat`` schon läuft (erste Zahlung in diesem Monat
+        oder früher)."""
+        erste = self.abo_erste_zahlung
+        return not erste or (erste.year, erste.month) <= (monat.year, monat.month)
+
+    def abo_im_monat(self, monat):
+        """Was im Monat von ``monat`` abgebucht wurde oder wird: ``(Rhythmus, Betrag)`` oder
+        ``None``. Für Monate, die eine eingelesene Dauerspender-Liste abdeckt, gilt deren Stand
+        (``AboAbschnitt`` – auch „in diesem Zeitraum kein Abo“); sonst die Angaben am Abo: läuft
+        zwischen erster und letzter Zahlung."""
+        monat = monat.replace(day=1)
+        for a in self.abo_abschnitte.all() if self.pk else ():
+            if a.von <= monat <= a.bis:
+                return (a.rhythmus, a.betrag) if a.betrag else None
+        if not self.abo or not self.abo_betrag or self.abo_beendet(monat):
+            return None
+        if not self.abo_begonnen(monat):
+            return None
+        return self.abo, self.abo_betrag_am(monat)
+
     def abo_betrag_am(self, am):
         """Der Betrag des Spenden-Abos an diesem Tag: ab dem Stichtag der neue Betrag, vorher
         der bisherige (``None`` ohne Betrag)."""
@@ -581,7 +620,33 @@ class Bankverbindung(models.Model):
         return dict(SPENDER_ZAHLUNGSARTEN).get(self.zahlungsart, self.zahlungsart)
 
 
+class AboAbschnitt(models.Model):
+    """Was eine eingelesene Dauerspender-Liste für einen Zeitraum über ein Spenden-Abo sagt
+    (ADR 0272): von Monat bis Monat dieser Betrag in diesem Rhythmus – oder, ohne Betrag, „in
+    diesem Zeitraum kein Abo“. Abschnitte einer Bankverbindung überschneiden sich nie; ändern nur
+    über ``apps.adressen.abos``."""
+
+    bankverbindung = models.ForeignKey(
+        Bankverbindung, on_delete=models.CASCADE, related_name="abo_abschnitte"
+    )
+    von = models.DateField("Von (Monatserster)")
+    bis = models.DateField("Bis (Monatsletzter)")
+    rhythmus = models.CharField("Rhythmus", max_length=10, blank=True)
+    betrag = models.DecimalField(
+        "Betrag je Abbuchung", max_digits=10, decimal_places=2, null=True, blank=True
+    )
+
+    class Meta:
+        verbose_name = "Abschnitt eines Spenden-Abos"
+        verbose_name_plural = "Abschnitte der Spenden-Abos"
+        ordering = ["von"]
+
+    def __str__(self):
+        return f"{self.von:%m.%Y}–{self.bis:%m.%Y}"
+
+
 auditlog.register(Bankverbindung, exclude_fields=["geaendert_am"])
+auditlog.register(AboAbschnitt)
 auditlog.register(Adresse, m2m_fields={"kategorien"}, exclude_fields=["geaendert_am"])
 auditlog.register(AdressKategorie)
 auditlog.register(AdressEinstellungen)

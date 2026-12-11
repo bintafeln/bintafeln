@@ -194,6 +194,9 @@
   1.1., 1.4., 1.7., 1.10.; je Halbjahr 1.1. und 1.7.; jährlich 1.1.) – tragen Sie den Tag ein, wenn ein Abo zu einem
   anderen Termin läuft. Nach jedem eingereichten Lastschriftlauf (Finanzen → Konten → Lastschriften) rückt der Tag von
   selbst um einen Abstand weiter; liegt er in der Vergangenheit, steht „überfällig“ dabei.</p>
+<p><strong>Späterer Beginn:</strong> Beginnt ein Spenden-Abo erst in einem späteren Monat, tragen Sie unter
+  „Bankverbindung“ bei <strong>„Erste Zahlung am“</strong> den Tag der ersten Abbuchung ein. In den Monaten davor wird
+  das Abo beim Aufteilen einer Sammellastschrift nicht angeboten.</p>
 <p><strong>Kündigung eines Spenden-Abos:</strong> Tragen Sie unter „Bankverbindung“ bei <strong>„Letzte Zahlung
   am“</strong> den Tag der letzten Zahlung ein (z. B. 30.09.). Danach wird das Abo nicht mehr eingezogen: Es steht nicht
   mehr in der Liste „Neue Lastschriften“ (Finanzen → Konten → Lastschriften), ein Lastschriftlauf mit einem späteren
@@ -211,6 +214,39 @@
   Referenz übernehmen, nicht neu vergeben. Jede Referenz darf es nur einmal geben; erlaubt sind Buchstaben ohne Umlaute,
   Ziffern, Leerzeichen und + ? / - : ( ) . , ' (höchstens 35 Zeichen). Beim Einlesen aus WISO MeinVerein oder einer
   Tabelle wird eine Spalte „Mandatsreferenz“ mit übernommen.</p>
+<h3>Dauerspender: Übersicht und Einlesen aus Excel</h3>
+<p>Unter <strong>Finanzen → Spenden → Dauerspender</strong> steht, wer im gewählten Monat ein Spenden-Abo hat –
+  getrennt nach <strong>monatlich, je Quartal, je Halbjahr und jährlich</strong>, je Gruppe mit der Summe einer
+  Abbuchung. Oben wählen Sie Monat und Jahr; die Liste zeigt genau die, die beim Aufteilen einer Sammellastschrift
+  dieses Monats angeboten werden. Über „Herunterladen“ gibt es sie als CSV und PDF.</p>
+{% hilfe_bild "adressbuch-dauerspender" "① Monat und Jahr wählen, ② die Excel-Liste einlesen, ③ je Rhythmus eine eigene Liste mit Summe." %}
+<p>Unter <strong>Finanzen → Spenden → Dauerspender einlesen</strong> übernehmen Sie die Excel-Liste, in der die Tafel
+  ihre Spenden-Abos führt. So muss sie aussehen: je Rhythmus ein Blatt („Monat“, „Quartal“, „Halbjahr“, „Jahr“), in der
+  ersten Zeile das Jahr, darunter eine Zeile mit „Betrag“ über jeder Abbuchung, dann je Zeile ein Name („Nachname,
+  Vorname“) und die Beträge. Eine IBAN braucht die Liste nicht.</p>
+<ol>
+  <li><strong>Ansehen:</strong> Datei wählen und den Tag der Abbuchung angeben (z. B. 27). bintafeln zeigt je Zeile,
+    was eingetragen würde: Rhythmus, Beträge mit Zeitraum und was auffällt („endet April“, „beginnt März“, „Betrag
+    wechselt“).</li>
+  <li><strong>Zuordnen:</strong> Zu jedem Namen steht die Adresse aus dem Adressbuch. Gibt es genau eine mit diesem
+    Namen, ist sie vorgewählt; bei mehreren wählen Sie selbst. Wer nicht im Adressbuch steht, wird nicht eingetragen –
+    legen Sie die Adresse an und lesen Sie die Liste noch einmal ein. Neue Adressen legt das Einlesen nie an.</li>
+  <li><strong>Nicht in der Liste:</strong> Darunter stehen die Spenden-Abos, die bintafeln für diesen Zeitraum kennt,
+    die in der Liste aber fehlen. Mit Haken werden sie gestrichen; nehmen Sie den Haken heraus, wo das Abo bleiben
+    soll.</li>
+  <li><strong>Eintragen:</strong> Erst dieser Knopf ändert etwas. IBAN, Mandat und Mandatsreferenz bleiben
+    unberührt.</li>
+</ol>
+<p><strong>Was eine Liste einträgt:</strong> Ein leeres Feld nach dem letzten Betrag ist ein Ende, wenn in diesem Monat
+  bei anderen noch abgebucht wurde – kommende, noch leere Monate sind kein Ende. Wer erst später im Jahr einen Betrag
+  hat, beginnt dort. Wechselt der Betrag, gilt für jeden Monat der Betrag, der in der Liste steht.</p>
+<p><strong>Mehrere Listen, auch rückwirkend:</strong> Jede Liste gilt nur für ihren eigenen Zeitraum, vom Januar ihres
+  Jahres bis zur letzten Abbuchung, die in ihr steht. Sie können deshalb die Listen früherer Jahre nachträglich
+  einlesen, in beliebiger Reihenfolge: Eine ältere Liste ändert nichts an dem, was eine neuere eingetragen hat, und
+  umgekehrt. Dieselbe Liste noch einmal einzulesen (z. B. nach zwei weiteren Monaten) ersetzt ihren Zeitraum. Was am
+  Abo selbst steht – Rhythmus, Betrag, letzte Zahlung –, kommt immer aus der jüngsten Liste und gilt für die Zeit
+  danach. Auf der Seite der Adresse zeigt „Spenden-Abo nach den eingelesenen Dauerspender-Listen“, was für welchen
+  Zeitraum eingelesen ist.</p>
 <p>Diesen Abschnitt sieht und ändert nur, wer das Recht „Bankverbindung, Lastschriftmandat und Spenden-Abo einer Adresse
   sehen und ändern“ hat (Verein → Einstellungen → Rollen und Rechte); zunächst hat es nur der Admin. Die Angaben stehen
   auch in der Auskunft (PDF) der Adresse.</p>

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block titel %}Dauerspender{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <h1>Dauerspender</h1>
+  <p class="hinweis">Wer im gewählten Monat ein Spenden-Abo hat, getrennt nach Rhythmus – so, wie es beim Aufteilen
+    einer Sammellastschrift dieses Monats angeboten wird. Geändert wird ein einzelnes Abo im Adressbuch unter
+    „Bankverbindung und Spenden-Abo“.</p>
+  <form method="get" id="auswahl" class="filter">
+    <div class="feld"><label for="monat">Monat</label>
+      <select name="monat" id="monat">
+        {% for nummer, name in monate %}<option value="{{ nummer }}"{% if nummer == monat.month %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select></div>
+    <div class="feld"><label for="jahr">Jahr</label>
+      <select name="jahr" id="jahr">
+        {% for j in jahre %}<option value="{{ j }}"{% if j == monat.year %} selected{% endif %}>{{ j }}</option>{% endfor %}
+      </select></div>
+    <button type="submit" class="knopf knopf-zweitrangig">Anzeigen</button>
+    <a class="knopf knopf-zweitrangig" href="{% url 'adressen:dauerspender' %}">Zurücksetzen</a>
+  </form>
+  <p><strong>{{ anzahl }}</strong> Dauerspender im {{ monatsname }} {{ monat.year }}.
+    <a href="{% url 'adressen:dauerspender_einlesen' %}">Liste aus Excel einlesen</a></p>
+  {# Die Knöpfe schicken das Filterformular oben ab (id="auswahl") – Monat und Jahr gehen so mit. #}
+  <details class="listen-werkzeuge">
+    <summary class="knopf knopf-zweitrangig">⬇ Herunterladen</summary>
+    <div class="listen-werkzeuge-inhalt">{% include "includes/listen_export.html" %}</div>
+  </details>
+</section>
+{% for g in gruppen %}
+<section class="karte">
+  <h2>{{ g.name }} <small>({{ g.zeilen|length }})</small></h2>
+  {% if g.zeilen %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle">
+    <thead><tr><th>Nummer</th><th>Name</th><th class="zahl">Betrag</th><th>Seit</th><th>Letzte Zahlung</th></tr></thead>
+    <tbody>
+    {% for b in g.zeilen %}
+      <tr>
+        <td>{{ b.adresse.nummer_anzeige }}</td>
+        <td><a href="{% url 'adressen:adresse' b.adresse.pk %}#bankdaten">{{ b.adresse.name }}</a></td>
+        <td class="zahl">{{ b.betrag|floatformat:2 }} €</td>
+        <td>{{ b.seit|date:"m.Y"|default:"–" }}</td>
+        <td>{{ b.bis|date:"m.Y"|default:"läuft" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td></td><th>Summe je Abbuchung</th><th class="zahl">{{ g.summe|floatformat:2 }} €</th><td></td><td></td></tr></tfoot>
+  </table>
+  </div>
+  {% else %}<p class="hinweis">Niemand.</p>{% endif %}
+</section>
+{% endfor %}
+{% endblock %}
