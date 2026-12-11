@@ -121,3 +121,30 @@ def test_alle_zeigt_hoechstens_tausend(admin_client):
     ])  # fmt: skip
     antwort = admin_client.get(LISTE, {"stand": "alle", "zeilen": "alle"})
     assert len(antwort.context["seite"]) == 1000 and antwort.context["seite"].has_next()
+
+
+def test_neue_kategorie_aus_der_auswahl(admin_client):
+    """``bank:kategorie_neu`` legt an, was im Suchfeld getippt wurde, und antwortet mit Wert und
+    Text für das Auswahlfeld; „Ober › Unter“ wird eine Unterkategorie. Fehler kommen als Satz."""
+    adresse = reverse("bank:kategorie_neu")
+    assert admin_client.get(adresse).status_code == 405
+    antwort = admin_client.post(adresse, {"name": "  Reifen   Muster "})
+    neu = Kategorie.objects.get(name="Reifen Muster")
+    assert antwort.json() == {"wert": str(neu.pk), "text": "Reifen Muster"}
+    assert neu.aktiv and neu.ober is None
+
+    for text in ("reifen muster › Winter", "REIFEN MUSTER > Sommer"):
+        antwort = admin_client.post(adresse, {"name": text})
+        assert antwort.status_code == 200 and antwort.json()["text"].startswith("Reifen Muster › ")
+    assert set(neu.unter.values_list("name", flat=True)) == {"Winter", "Sommer"}
+
+    for text, grund in (
+        ("reifen muster", "gibt es schon"),
+        ("", "Bitte einen Namen"),
+        ("a > b > c", "Bitte einen Namen"),
+        ("Unbekannt > Neu", "„Unbekannt“ gibt es nicht"),
+        ("Winter > Unter", "gibt es nicht"),  # eine Unterkategorie hat selbst keine
+    ):
+        antwort = admin_client.post(adresse, {"name": text})
+        assert "wert" not in antwort.json() and grund in antwort.json()["fehler"], text
+    assert Kategorie.objects.filter(name__in=["Neu", "Unter", "c"]).count() == 0
