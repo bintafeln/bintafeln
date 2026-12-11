@@ -478,3 +478,38 @@ def test_ohne_vollstaendige_anschrift_keine_bestaetigung(einstellungen, spender)
     ohne.save()
     assert bst.ohne_anschrift(2026) == 0
     assert bst.geld_ausstellen(ohne, 2026, "chefin").betrag == D("30")
+
+
+def test_vordruck_werte_stehen_mittig_im_kasten(monkeypatch):
+    """Der Wert klebt nicht unter der Beschriftung: über und unter ihm ist im Kasten gleich viel
+    Platz (bis auf einen Punkt); langer Text lässt den Kasten wachsen statt herauszuragen."""
+    v = vordruck.Vordruck("Test", "Test")
+    gesetzt = []  # (Oberkante, Unterkante) jedes Werts
+    absatz = v.absatz
+
+    def merken(inhalt, t, stil=vordruck.TEXT, **kw):
+        unten = absatz(inhalt, t, stil, **kw)
+        if stil is vordruck.WERT:
+            gesetzt.append((t, unten))
+        return unten
+
+    monkeypatch.setattr(v, "absatz", merken)
+
+    def luft(oben, unten, beschriftung=9 - 2.5):
+        """(Platz über dem Wert ab der Beschriftung, Platz darunter)."""
+        return gesetzt[0][0] - (oben + beschriftung), unten - gesetzt[-1][1]
+
+    unten = v.feldkasten(100, "Aussteller", ["Tafel Musterstadt e. V. | Musterweg 1"], 41)
+    assert unten == 141
+    ueber, unter = luft(100, unten)
+    assert ueber > 5 and abs(unter - ueber) <= 2.5  # vorher: 0 darüber, alles darunter
+
+    gesetzt.clear()
+    unten = v.betragskasten(200, [("in Ziffern", "500,00"), ("in Buchstaben", "fünf-null-null"),
+                                  ("Tag", "01.12.2026")], 41)  # fmt: skip
+    assert unten == 241 and len(gesetzt) == 3 and len({o for o, _ in gesetzt}) == 1
+    assert gesetzt[0][0] > 200 + 9 + 5  # deutlich unter der Beschriftung
+
+    gesetzt.clear()
+    unten = v.feldkasten(300, "Sachzuwendung", ["sehr langer Text " * 60], 30)
+    assert unten > 330 and gesetzt[-1][1] <= unten - 4  # Kasten wächst, Text bleibt drin
