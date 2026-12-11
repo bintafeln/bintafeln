@@ -132,12 +132,26 @@ class Vordruck:
         self.c.setFont("Helvetica-Bold" if fett else "Helvetica", 6.9)
         self.c.drawString(x, HOEHE - t - 6.5, inhalt)
 
+    def _hoehe(self, inhalt: str, stil, breite: float) -> float:
+        return Paragraph(inhalt, stil).wrapOn(self.c, breite, HOEHE)[1]
+
+    def _werte_mittig(self, t: float, zeilen, unten: float, x=TX, rechts=TR) -> None:
+        """Werte unter der Beschriftung (Unterkante ``t``) in die Mitte des freien Platzes bis
+        zur Unterkante des Kastens setzen – nicht dicht unter die Beschriftung."""
+        hoehe = sum(self._hoehe(z, WERT, rechts - x) for z in zeilen)
+        frei = unten - t - hoehe
+        # Die Schrift sitzt optisch etwas tiefer; unten bleiben immer mindestens 4 Punkt.
+        t += max(0.0, min(frei - 4, frei / 2 - 1))
+        for z in zeilen:
+            t = self.absatz(z, t, WERT, x=x, rechts=rechts)
+
     def feldkasten(self, oben: float, beschriftung: str, wert_zeilen, mindestens=37) -> float:
         """Kasten mit kleiner Beschriftung und Wert darunter; Ergebnis: Unterkante."""
+        zeilen = [text(z) for z in wert_zeilen]
         t = self.absatz(text(beschriftung), oben + 0.1) - 2.5
-        for z in wert_zeilen:
-            t = self.absatz(text(z), t, WERT)
-        unten = max(oben + mindestens, t + 4)
+        hoehe = sum(self._hoehe(z, WERT, TR - TX) for z in zeilen)
+        unten = max(oben + mindestens, t + hoehe + 4)
+        self._werte_mittig(t, zeilen, unten)
         self.kasten(oben, unten)
         return unten
 
@@ -145,13 +159,14 @@ class Vordruck:
         """Drei gleich breite Felder nebeneinander (Betrag in Ziffern | in Buchstaben | Tag)."""
         breite = (RECHTS - LINKS) / 3
         unten = oben + mindestens
+        spalten = []
         for i, (beschriftung, wert) in enumerate(felder):
             x = LINKS + i * breite
-            t = self.absatz(text(beschriftung), oben + 0.1, x=x + 3, rechts=x + breite - 3)
-            t = self.absatz(text(wert), t - 1.5, WERT, x=x + 3, rechts=x + breite - 3)
-            unten = max(unten, t + 4)
-        for i in range(3):
-            x = LINKS + i * breite
+            t = self.absatz(text(beschriftung), oben + 0.1, x=x + 3, rechts=x + breite - 3) - 1.5
+            unten = max(unten, t + self._hoehe(text(wert), WERT, breite - 6) + 4)
+            spalten.append((x, t, text(wert)))
+        for x, t, wert in spalten:
+            self._werte_mittig(t, [wert], unten, x=x + 3, rechts=x + breite - 3)
             self.kasten(oben, unten, x, x + breite)
         return unten
 
