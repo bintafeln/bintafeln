@@ -352,6 +352,27 @@ def test_dubletten_und_zusammenfuehren(admin):
     assert c in (paar["a"], paar["b"])
 
 
+def test_mehrfach_angemeldet_wird_roeter(admin_client, modul_an):
+    """Je öfter sich jemand zusätzlich angemeldet hat, desto röter die Anmerkungen dazu."""
+    from apps.antraege import mehrfach
+
+    a = antrag("Erika", "Beispiel")
+    ablauf.anmerken(a, "Ruft nächste Woche an.", "Büro")
+    seiten = (reverse("warteliste:liste"), reverse("antraege:antrag", args=[a.pk]))
+    for mal, klasse in ((1, "mehrfach-1"), (2, "mehrfach-2"), (3, "mehrfach-3"), (4, "mehrfach-3")):
+        ablauf.zusammenfuehren(a, antrag("Erika", "Beispiel"), "Büro")
+        assert mehrfach.stufe(a.anmerkungen.all()) == min(mal, 3)
+        for seite in seiten:
+            html = admin_client.get(seite).content.decode()
+            assert html.count(klasse) == mal  # jede dieser Anmerkungen, nicht die gewöhnliche
+    ohne = antrag("Max", "Probe")
+    ablauf.anmerken(ohne, "Kommt mit Begleitung.", "Büro")
+    assert (
+        "mehrfach-"
+        not in admin_client.get(reverse("antraege:antrag", args=[ohne.pk])).content.decode()
+    )
+
+
 def test_abgleich_und_dubletten_laden_ergebnis_nach(admin_client, modul_an, monkeypatch):
     """Beide Seiten erscheinen sofort und laden ihr Ergebnis per htmx nach, damit sie bei großem
     Kundenstamm nicht hängen."""

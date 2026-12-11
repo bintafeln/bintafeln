@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load mehrfach_anzeige %}
 {% block titel %}Antrag {{ a.nummer }}{% endblock %}
 {% block inhalt %}
 <section class="karte kunden-kopf">
@@ -59,7 +60,7 @@
   <h2 id="anmerkungen">Anmerkungen</h2>
   {# Jede Anmerkung als eigenes, dezent gerahmtes Kärtchen #}
   <div class="anmerkungen-liste">
-  {% for x in a.anmerkungen.all %}<div class="bemerkung"><p class="vorformatiert">{{ x.text }}</p><p class="hinweis">{{ x.zeitpunkt|date:"d.m.Y H:i" }} · {{ x.von }}</p>
+  {% with stufe=a.anmerkungen.all|mehrfach_stufe %}{% for x in a.anmerkungen.all %}<div class="bemerkung {{ x|mehrfach_klasse:stufe }}"><p class="vorformatiert">{{ x.text }}</p><p class="hinweis">{{ x.zeitpunkt|date:"d.m.Y H:i" }} · {{ x.von }}</p>
     {% if "antraege.bearbeiten" in rechte %}
     <details class="anmerkung-aendern">
       <summary>Ändern</summary>
@@ -69,7 +70,7 @@
         <button type="submit" class="knopf knopf-zweitrangig">Änderung speichern</button>
       </form>
     </details>
-    {% endif %}</div>{% empty %}<p>Noch keine.</p>{% endfor %}
+    {% endif %}</div>{% empty %}<p>Noch keine.</p>{% endfor %}{% endwith %}
   </div>
   <form method="post" action="{% url 'antraege:anmerkung' a.pk %}">
     {% csrf_token %}

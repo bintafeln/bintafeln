@@ -447,8 +447,10 @@ def ignorieren(a, b, benutzer) -> None:
 @transaction.atomic
 def zusammenfuehren(behalten, weg, von: str) -> None:
     """Den doppelten Antrag streichen und beim anderen vermerken."""
-    anmerken(behalten, f"Hatte sich am {timezone.localtime(weg.eingegangen_am):%d.%m.%Y} "
-             f"zusätzlich mit Antrag {weg.nummer} angemeldet.", von)  # fmt: skip
+    from apps.antraege import mehrfach
+
+    anmerken(behalten, mehrfach.text(f"{timezone.localtime(weg.eingegangen_am):%d.%m.%Y}",
+                                     weg.nummer), von)  # fmt: skip
     ws, _ = Wartestand.objects.get_or_create(antrag=weg)
     streichen(ws, von, Streichung.Weg.DUBLETTE)
 
