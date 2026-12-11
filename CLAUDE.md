@@ -539,8 +539,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   dem PR-Label (`sicherheit`, `wichtig`, `neue-funktion`) als `stufe=…` im Tag, später bekannte
   Lücken in `docs/sicherheitshinweise.txt`. **Beim Anlegen eines PR die passende Stufe als Label
   vorschlagen.**
-- Notfall-Kopie auf einem zweiten Server (ADR 0270): `./betrieb spiegel einrichten|einlesen|aus|an`
-  (`BINTAFELN_SPIEGEL`), nachts gestartet vom Dienst `updater`; im Programm nur
+- Notfall-Kopie auf einem zweiten Server (ADR 0270): `./betrieb spiegel ablage|einrichten|einlesen|aus|an`
+  (`BINTAFELN_SPIEGEL`; `ablage` legt als root das SFTP-Konto an, das nur in seinen Ordner schreiben
+  kann – nie ein vorhandenes Konto umstellen), nachts gestartet vom Dienst `updater` (sieht nur
+  Projekt- und Heimatordner; Ankunftsordner und Schlüsseldatei hängt `spiegel_starten` eigens ein); im Programm nur
   `apps/core/spiegel.py` – `aktiv()` = diese Installation ist gerade Kopie und bleibt still. **Wer
   etwas Neues nach außen schickt oder abruft (Mail, Push, fremde Dienste, Hintergrundläufe), fragt
   dort `spiegel.aktiv()` ab.** Umstellen aus der Oberfläche nur über `spiegel.schalten()` (Seite

@@ -320,3 +320,40 @@ def test_fernablage_als_sicherungsziel_waehlbar(admin_client):
         "wochentage": ["1"], "uhrzeit": "02:30", "anzahl": "14",
     })  # fmt: skip
     assert SicherungsAuftrag.objects.get(name="Außer Haus").ziel == "fern:bintafeln"
+
+
+def test_fernablage_ordner(admin_client, tmp_path, monkeypatch):
+    """Der Ordner auf der Fernablage ist wählbar; Aufträge dorthin ziehen beim Ändern mit um."""
+    from apps.core import fernsicherung
+    from apps.core.models import Fernsicherung
+
+    monkeypatch.setattr(fernsicherung, "KONFIG_PFAD", tmp_path)
+    url = reverse("core:sicherung_fernablage")
+    daten = {"art": "sftp", "sftp_host": "ablage.example.org", "sftp_user": "tafelsicherung",
+             "sftp_pass": "geheim"}  # fmt: skip
+    assert admin_client.post(url, daten).status_code == 302
+    fern = Fernsicherung.laden()
+    assert fern.ordner == "bintafeln" and fern.ziel("fern") == "fern:bintafeln"
+    auftrag = SicherungsAuftrag.objects.create(name="Außer Haus", ziel="fern:bintafeln",
+                                               uhrzeit="03:15")  # fmt: skip
+
+    assert admin_client.post(url, {**daten, "ordner": "tafel/kopie"}).status_code == 302
+    assert Fernsicherung.laden().ordner == "tafel/kopie"
+    auftrag.refresh_from_db()
+    assert auftrag.ziel == "fern:tafel/kopie"
+    seite = admin_client.get(reverse("core:sicherungen")).content.decode()
+    assert 'value="tafel/kopie"' in seite
+    neu = admin_client.get(reverse("core:sicherungsauftrag_neu")).content.decode()
+    assert "fern:tafel/kopie" in neu and "Ordner tafel/kopie" in neu
+
+    # nur den Ordner ändern, ohne die Art neu zu wählen: Zugang bleibt
+    assert admin_client.post(url, {"ordner": "anders"}).status_code == 302
+    fern = Fernsicherung.laden()
+    assert fern.ordner == "anders" and "ablage.example.org" in fern.konfig
+    auftrag.refresh_from_db()
+    assert auftrag.ziel == "fern:anders"
+
+    for falsch in ("../oben", "mit leer", "a//b", "x;rm"):
+        antwort = admin_client.post(url, {**daten, "ordner": falsch})
+        assert antwort.status_code == 200, falsch
+    assert Fernsicherung.laden().ordner == "anders"

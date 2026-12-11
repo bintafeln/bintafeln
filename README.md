@@ -2141,21 +2141,32 @@ einlesen (ADR 0270). Fällt der Hauptserver aus, steht dort ein Stand bereit, de
 Tag alt ist.
 
 1. Auf dem zweiten Server bintafeln ganz normal installieren.
-2. Auf der **Hauptinstallation** unter „Einstellungen → Systemsteuerung → Sicherungen“ eine
-   Fernablage (SFTP) zum zweiten Server einrichten und einen Sicherungsauftrag dorthin anlegen,
-   der kurz nach der nächtlichen Sicherung läuft. Als Ordner den Sicherungsordner der zweiten
-   Installation angeben (Vorgabe `sicherungen/` im Programmordner). Die Sicherungen sind
-   verschlüsselt.
-3. Auf dem **zweiten Server** den privaten Sicherungsschlüssel der Hauptinstallation in eine
+2. Auf dem eigenen Rechner ein Schlüsselpaar für SFTP erzeugen
+   (`ssh-keygen -t ed25519 -f tafelsicherung -N ""`) und auf dem **zweiten Server** die Ablage
+   anlegen:
+
+   ```bash
+   sudo ./betrieb spiegel ablage --oeffentlich tafelsicherung.pub
+   ```
+
+   Das legt ein Konto an, das nur Dateien übertragen kann (keine Konsole, kein Passwort) und
+   nur den Ordner `/srv/tafelsicherung` sieht. Der SSH-Zugang des zweiten Servers muss von der
+   Hauptinstallation aus erreichbar sein.
+3. Auf der **Hauptinstallation** unter „Einstellungen → Systemsteuerung → Sicherungen“ die
+   Fernablage eintragen (SFTP, dieses Konto, der private Teil des Schlüssels, Ordner
+   `bintafeln`) und einen Sicherungsauftrag dorthin anlegen, der kurz nach der nächtlichen
+   Sicherung läuft. Die Sicherungen sind verschlüsselt.
+4. Auf dem **zweiten Server** den privaten Sicherungsschlüssel der Hauptinstallation in eine
    Datei legen, die nur der Betreiber lesen kann, und die Kopie einrichten:
 
    ```bash
-   ./betrieb spiegel einrichten --schluessel /pfad/zur/schluesseldatei --uhrzeit 04:00
+   ./betrieb spiegel einrichten --schluessel /pfad/zur/schluesseldatei \
+       --ordner /srv/tafelsicherung/bintafeln
    ```
 
    Dabei wird nach dem Wert `DJANGO_SECRET_KEY` der Hauptinstallation gefragt (steht dort in der
    `.env`). Ohne ihn kann die Kopie verschlüsselte Angaben und Dokumente nicht lesen.
-4. Sofort ausprobieren: `./betrieb spiegel einlesen`, Stand ansehen: `./betrieb spiegel status`.
+5. Sofort ausprobieren: `./betrieb spiegel einlesen`, Stand ansehen: `./betrieb spiegel status`.
 
 Die Kopie zeigt über jeder Seite „Notfall-Kopie – Stand: …“, verschickt keine Mails und
 Push-Nachrichten, ruft keine Bank ab und sichert sich nicht selbst. Vor dem Einlesen bringt sie

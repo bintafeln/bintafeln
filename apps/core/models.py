@@ -469,6 +469,8 @@ class Fernsicherung(models.Model):
     # Optionaler privater SSH-Schlüssel für SFTP (statt Passwort), verschlüsselt. Der Dienst app
     # schreibt ihn entschlüsselt neben die rclone.conf; die Konfig verweist mit key_file darauf.
     schluessel_verschluesselt = models.TextField(blank=True, editable=False)
+    # Ordner auf der Fernablage, in den die Sicherungen kommen (je Stand ein Unterordner)
+    ordner = models.CharField("Ordner auf der Fernablage", max_length=200, default="bintafeln")
 
     class Meta:
         verbose_name = "Fernsicherung"
@@ -523,6 +525,10 @@ class Fernsicherung(models.Model):
         import re
 
         return re.findall(r"(?m)^\[([^\]]+)\]", self.konfig)
+
+    def ziel(self, name: str) -> str:
+        """Ziel eines Sicherungsauftrags auf dieser Fernablage, z. B. „fern:bintafeln“."""
+        return f"{name}:{self.ordner or 'bintafeln'}"
 
 
 class FotoEinstellungen(models.Model):

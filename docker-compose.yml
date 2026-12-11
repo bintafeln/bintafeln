@@ -149,6 +149,9 @@ services:
       # Notfall-Kopie (ADR 0270): täglich ab dieser Uhrzeit die neueste Sicherung einlesen
       SPIEGEL: ${BINTAFELN_SPIEGEL:-false}
       SPIEGEL_UHRZEIT: ${BINTAFELN_SPIEGEL_UHRZEIT:-04:00}
+      # Liegen außerhalb des Projektordners: für den nächtlichen Lauf eigens einhängen
+      SPIEGEL_ORDNER: ${BINTAFELN_SICHERUNG_PFAD:-}
+      SPIEGEL_SCHLUESSEL: ${BINTAFELN_SPIEGEL_SCHLUESSEL:-}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - .:/projekt

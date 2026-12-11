@@ -143,7 +143,9 @@ python_in_app "$TAFEL; t=T.laden(); t.name='Haupt-Tafel'; t.save()"
 sleep 1
 ./betrieb sichern > /dev/null
 python_in_app "$TAFEL; t=T.laden(); t.name='Alter-Stand'; t.save()"
-BINTAFELN_JA=1 ./betrieb spiegel einrichten --schluessel "$SCHLUESSELDATEI" < /dev/null
+# Späte Uhrzeit: Sonst startet der Update-Dienst mitten im Test selbst das nächtliche Einlesen
+# und hält dabei Anwendung und Proxy an (der Port ist dann für den Test noch belegt).
+BINTAFELN_JA=1 ./betrieb spiegel einrichten --schluessel "$SCHLUESSELDATEI" --uhrzeit 23:59 < /dev/null
 grep -q '^BINTAFELN_SPIEGEL=true' .env
 [[ "$(python_in_app "$SPIEGEL; print('ja' if spiegel.aktiv() and spiegel.bereit() else 'nein')")" == ja ]]
 ./betrieb spiegel einlesen --ohne-update

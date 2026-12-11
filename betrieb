@@ -490,7 +490,9 @@ zurueckspielen() {
             'find /app/data/media -mindepth 1 -delete && tar -xf - -C /app/data/media'
 
     hinweis "Anwendung starten (Migrationen laufen automatisch)"
-    docker compose up -d --wait
+    # Kurz nach dem Anhalten gibt Docker den Port des Proxys manchmal noch nicht frei
+    # ("port is already allocated"); die Daten sind dann schon zurückgespielt. Einmal neu versuchen.
+    docker compose up -d --wait || { sleep 5; docker compose up -d --wait; }
 }
 
 befehl_wiederherstellen() {
@@ -568,15 +570,21 @@ spiegel_melden() {
 }
 
 spiegel_einrichten() {
-    local schluessel="" uhrzeit="04:00" geheim=""
+    local schluessel="" uhrzeit="04:00" geheim="" ordner=""
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --schluessel) schluessel="${2:-}"; shift 2 ;;
             --uhrzeit) uhrzeit="${2:-}"; shift 2 ;;
-            *) fehler "Unbekannte Angabe '$1'. Aufruf: ./betrieb spiegel einrichten --schluessel DATEI [--uhrzeit 04:00]" ;;
+            --ordner) ordner="${2:-}"; shift 2 ;;
+            *) fehler "Unbekannte Angabe '$1'. Aufruf: ./betrieb spiegel einrichten --schluessel DATEI [--ordner ORDNER] [--uhrzeit 04:00]" ;;
         esac
     done
     [[ -f .env ]] || fehler "Keine .env gefunden. Zuerst die Installation laut README durchführen."
+    if [[ -n "$ordner" ]]; then
+        [[ -d "$ordner" ]] || fehler "Ordner '$ordner' nicht gefunden (anlegen mit: sudo ./betrieb spiegel ablage …)."
+        ordner=$(readlink -f "$ordner")
+        [[ -r "$ordner" && -x "$ordner" ]] || fehler "Ordner '$ordner' ist für dieses Konto nicht lesbar."
+    fi
     [[ -n "$schluessel" ]] || read -r -p "Pfad zur Datei mit dem privaten Schlüssel der Sicherungen: " schluessel
     [[ -f "$schluessel" ]] || fehler "Schlüsseldatei '$schluessel' nicht gefunden."
     schluessel=$(readlink -f "$schluessel")
@@ -602,6 +610,8 @@ EOF2
         [[ "$geheim" != *"|"* && "$geheim" != *$'\n'* ]] || fehler "Der Wert enthält unzulässige Zeichen."
         env_setzen DJANGO_SECRET_KEY "$geheim"
     fi
+    # Hier kommen die Sicherungen der Hauptinstallation an (sonst: der eigene Sicherungsordner)
+    [[ -z "$ordner" ]] || env_setzen BINTAFELN_SICHERUNG_PFAD "$ordner"
     env_setzen BINTAFELN_SPIEGEL true
     env_setzen BINTAFELN_SPIEGEL_SCHLUESSEL "$schluessel"
     env_setzen BINTAFELN_SPIEGEL_UHRZEIT "$uhrzeit"
@@ -660,6 +670,104 @@ spiegel_einlesen() {
     echo "Notfall-Kopie: Sicherung $name ist eingelesen."
 }
 
+# Eingeschränktes Konto, über das die Hauptinstallation ihre Sicherungen per SFTP ablegt: kein
+# Passwort, keine Konsole, nur Dateiübertragung, eingesperrt in einen Ordner (ChrootDirectory).
+# Ändert die Einstellungen des SSH-Servers und läuft deshalb nur als root.
+ABLAGE_SSH=/etc/ssh/bintafeln-ablage
+
+spiegel_ablage() {
+    local oeffentlich="" benutzer="tafelsicherung" ordner="/srv/tafelsicherung" besitzer konf
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --oeffentlich) oeffentlich="${2:-}"; shift 2 ;;
+            --benutzer) benutzer="${2:-}"; shift 2 ;;
+            --ordner) ordner="${2:-}"; shift 2 ;;
+            *) fehler "Unbekannte Angabe '$1'. Aufruf: sudo ./betrieb spiegel ablage --oeffentlich DATEI.pub [--benutzer tafelsicherung] [--ordner /srv/tafelsicherung]" ;;
+        esac
+    done
+    [[ "$(id -u)" == 0 ]] || fehler "Das ändert den SSH-Server des Rechners. Bitte mit sudo aufrufen: sudo ./betrieb spiegel ablage …"
+    command -v sshd > /dev/null || fehler "Auf diesem Rechner läuft kein SSH-Server (Paket openssh-server)."
+    [[ "$benutzer" =~ ^[a-z][a-z0-9_-]{2,30}$ ]] || fehler "Benutzername bitte nur aus Kleinbuchstaben, Ziffern, - und _."
+    [[ "$ordner" == /* && "$ordner" != *[[:space:]]* && "$ordner" != / ]] || fehler "Ordner bitte als vollen Pfad ohne Leerzeichen, z. B. /srv/tafelsicherung."
+    [[ -n "$oeffentlich" ]] || fehler "Es fehlt --oeffentlich DATEI.pub (der öffentliche Teil des SFTP-Schlüssels)."
+    [[ -f "$oeffentlich" ]] || fehler "Datei '$oeffentlich' nicht gefunden."
+    ssh-keygen -l -f "$oeffentlich" > /dev/null 2>&1 || fehler "'$oeffentlich' ist kein öffentlicher SSH-Schlüssel."
+    if grep -q "PRIVATE KEY" "$oeffentlich"; then
+        fehler "'$oeffentlich' ist der private Schlüssel. Hierher gehört die Datei mit der Endung .pub."
+    fi
+    grep -qE '^[[:space:]]*Include[[:space:]]+/etc/ssh/sshd_config\.d/' /etc/ssh/sshd_config \
+        || fehler "Der SSH-Server liest /etc/ssh/sshd_config.d/ nicht ein (Zeile Include fehlt in /etc/ssh/sshd_config)."
+    # Nie ein vorhandenes Konto einsperren (das könnte das eigene sein): nur eines, das hier
+    # schon als Ablage angelegt wurde – ohne Konsole und ohne eigenen Heimatordner
+    if id "$benutzer" > /dev/null 2>&1 \
+        && [[ "$(getent passwd "$benutzer" | cut -d: -f6,7)" != "/:/usr/sbin/nologin" ]]; then
+        fehler "Das Konto '$benutzer' gibt es auf diesem Rechner schon. Bitte mit --benutzer einen anderen Namen wählen."
+    fi
+    cat <<EOF2
+
+Es wird eingerichtet:
+  * ein Konto $benutzer ohne Passwort und ohne Konsole – es kann nur Dateien übertragen
+  * der Ordner $ordner; das Konto sieht nur ihn und schreibt nach $ordner/bintafeln
+  * eine eigene Regel für dieses Konto im SSH-Server (/etc/ssh/sshd_config.d/bintafeln-ablage.conf)
+EOF2
+    nachfragen "Einrichten?" || exit 1
+
+    id "$benutzer" > /dev/null 2>&1 \
+        || useradd --system --home-dir / --no-create-home --shell /usr/sbin/nologin "$benutzer"
+    # Der Ordner selbst muss root gehören (verlangt der SSH-Server für das Einsperren)
+    mkdir -p "$ordner/bintafeln"
+    chown root:root "$ordner"
+    chmod 755 "$ordner"
+    chown "$benutzer" "$ordner/bintafeln"
+    chmod 755 "$ordner/bintafeln"
+    mkdir -p "$ABLAGE_SSH"
+    chmod 755 "$ABLAGE_SSH"
+    install -m 644 -o root -g root "$oeffentlich" "$ABLAGE_SSH/$benutzer"
+    konf=/etc/ssh/sshd_config.d/bintafeln-ablage.conf
+    cat > "$konf.neu" <<EOF2
+# Von bintafeln angelegt (./betrieb spiegel ablage): Ablage für die Sicherungen der
+# Hauptinstallation. Das Konto kann nur Dateien übertragen und sieht nur seinen Ordner.
+Match User $benutzer
+    ChrootDirectory $ordner
+    ForceCommand internal-sftp -u 0022
+    AuthorizedKeysFile $ABLAGE_SSH/%u
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+    AllowTcpForwarding no
+    AllowAgentForwarding no
+    X11Forwarding no
+    PermitTTY no
+EOF2
+    [[ -f "$konf" ]] && cp -p "$konf" "$konf.alt"
+    mv "$konf.neu" "$konf"
+    if ! sshd -t; then
+        # Nie einen SSH-Server mit kaputter Einstellung zurücklassen
+        if [[ -f "$konf.alt" ]]; then mv "$konf.alt" "$konf"; else rm -f "$konf"; fi
+        fehler "Der SSH-Server nimmt die Einstellung nicht an. Es wurde nichts geändert."
+    fi
+    rm -f "$konf.alt"
+    if systemctl reload ssh 2>/dev/null || systemctl reload sshd 2>/dev/null; then
+        echo "Der SSH-Server hat die neue Regel übernommen."
+    else
+        echo "Bitte den SSH-Server neu laden, damit die Regel gilt: sudo systemctl reload ssh"
+    fi
+    besitzer=$(stat -c %U .)
+    cat <<EOF2
+
+Die Ablage ist eingerichtet.
+
+In der Hauptinstallation unter Einstellungen → Systemsteuerung → Sicherungen als Fernablage eintragen:
+  Art:           SFTP
+  Server (Host): die Adresse, unter der dieser Rechner von dort erreichbar ist
+  Benutzername:  $benutzer
+  Schlüsseldatei: der private Teil des Schlüssels (die Datei ohne .pub)
+  Ordner:        bintafeln
+
+Danach hier die Kopie einrichten, als Konto $besitzer (ohne sudo):
+  ./betrieb spiegel einrichten --schluessel DATEI --ordner $ordner/bintafeln
+EOF2
+}
+
 spiegel_aus() {
     spiegel_an || { echo "Diese Installation ist keine Notfall-Kopie."; return 0; }
     cat <<'EOF2'
@@ -710,6 +818,7 @@ befehl_spiegel() {
     shift || true
     case "$was" in
         einrichten) spiegel_einrichten "$@" ;;
+        ablage) spiegel_ablage "$@" ;;
         einlesen) spiegel_einlesen "$@" ;;
         aus) spiegel_aus ;;
         an) spiegel_wieder ;;
@@ -721,7 +830,7 @@ befehl_spiegel() {
             else
                 echo "Notfall-Kopie: nein (normale Installation)."
             fi ;;
-        *) fehler "Unbekannt: ./betrieb spiegel [einrichten|einlesen|aus|an|status]" ;;
+        *) fehler "Unbekannt: ./betrieb spiegel [ablage|einrichten|einlesen|aus|an|status]" ;;
     esac
 }
 
@@ -765,7 +874,10 @@ Betriebswerkzeug für bintafeln
   ./betrieb wiederherstellen NAME [--schluessel DATEI] [--ja]
                                          eine Sicherung zurückspielen
   ./betrieb status                     Dienste, letzte Sicherung und vorhandene Stände
-  ./betrieb spiegel einrichten --schluessel DATEI [--uhrzeit 04:00]
+  sudo ./betrieb spiegel ablage --oeffentlich DATEI.pub
+                                         Konto und Ordner anlegen, in den die Hauptinstallation
+                                         ihre Sicherungen per SFTP legt (nur Dateiübertragung)
+  ./betrieb spiegel einrichten --schluessel DATEI [--ordner ORDNER] [--uhrzeit 04:00]
                                          diese Installation zur Notfall-Kopie machen: liest jede
                                          Nacht die neueste angekommene Sicherung ein
   ./betrieb spiegel einlesen           die neueste angekommene Sicherung sofort einlesen
