@@ -185,8 +185,9 @@ python_in_app "$TAFEL; t=T.laden(); t.name='Stand-der-Kopie'; t.save()"
 printf '[fern]\ntype = alias\nremote = /sicherungen/quelle\n' > holen-e2e.conf
 BINTAFELN_JA=1 ./betrieb spiegel einrichten --schluessel "$SCHLUESSELDATEI" --uhrzeit 23:59 \
     --fernablage-konfig holen-e2e.conf < /dev/null
-ausgabe=$(./betrieb spiegel einlesen --ohne-update)
-grep -q '2099-01-01_000000 ist auf der Fernablage unvollständig' <<< "$ausgabe"
+./betrieb spiegel einlesen --ohne-update | tee holen-e2e.txt
+grep -q '2099-01-01_000000 ist auf der Fernablage unvollständig' holen-e2e.txt
+grep -q "Sicherung $geholt wird geholt" holen-e2e.txt
 [[ "$(python_in_app "$TAFEL; print(T.laden().name)")" == "Von-der-Fernablage" ]]
 [[ -f "sicherungen-e2e/$geholt/.geholt" ]]
 # Auf der Fernablage ändert die Kopie nichts
@@ -194,7 +195,7 @@ grep -q '2099-01-01_000000 ist auf der Fernablage unvollständig' <<< "$ausgabe"
 ausgabe=$(./betrieb spiegel einlesen --ohne-update)
 grep -q 'nichts Neueres' <<< "$ausgabe"
 BINTAFELN_JA=1 ./betrieb spiegel aus > /dev/null
-rm -f holen-e2e.conf .spiegel-fernablage.conf
+rm -f holen-e2e.conf holen-e2e.txt .spiegel-fernablage.conf
 
 sudo_rm sicherungen-e2e
 echo "Alle Prüfungen bestanden."

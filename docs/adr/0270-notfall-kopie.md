@@ -86,7 +86,8 @@ Wer schon auf eine Nextcloud sichert, müsste sie dafür aufgeben.
 - **Vor jedem Einlesen** holt `spiegel_holen` die neueste vollständige Sicherung in den
   Sicherungsordner, mit dem rclone aus dem Image des Dienstes `backup`. Vollständig heißt: Die
   Größen auf der Fernablage stimmen mit `info.txt` überein. Eine abgebrochene Sicherung wird
-  übersprungen. Geholte Stände sind mit `.geholt` gekennzeichnet; die zwei neuesten bleiben.
+  übersprungen. Geholte Stände sind mit `.geholt` gekennzeichnet, nur sie liest die Kopie dann ein; die zwei
+  neuesten bleiben.
 - **Nur lesen:** Die Kopie ändert und löscht auf der Fernablage nichts. Aufräumen bleibt Sache der
   Hauptinstallation.
 

@@ -564,6 +564,9 @@ spiegel_neueste() {
     ab=$(env_wert BINTAFELN_SPIEGEL_AB)
     while read -r name; do
         [[ -z "$ab" || "$name" > "$ab" ]] || continue
+        # Holt die Kopie selbst, zählt nur Geholtes – nie eine eigene Sicherung aus der Zeit
+        # als echte Installation
+        if holen_an; then [[ -f "$pfad/$name/.geholt" ]] || continue; fi
         sicherung_vollstaendig "$pfad" "$name" || continue
         printf '%s' "$name"
         return 0
@@ -583,16 +586,17 @@ holen_an() { [[ -n "$(holen_konfig)" ]]; }
 
 # rclone aus dem Image des Dienstes backup, mit der Konfig der Kopie; der Sicherungsordner
 # liegt dort unter /sicherungen
+# (< /dev/null: docker reicht sonst die Eingabe weiter und verschluckt die Liste einer Schleife)
 holen_rc() {
     docker compose run --rm --no-deps -T --entrypoint rclone \
-        -v "$(holen_konfig):/holen.conf:ro" backup --config /holen.conf "$@"
+        -v "$(holen_konfig):/holen.conf:ro" backup --config /holen.conf "$@" < /dev/null
 }
 
 # Im Sicherungsordner aufräumen: Die Dateien gehören dem Dienst, nicht diesem Konto
 holen_sh() {
     local skript="$1"
     shift
-    docker compose run --rm --no-deps -T "$@" --entrypoint sh backup -c "$skript"
+    docker compose run --rm --no-deps -T "$@" --entrypoint sh backup -c "$skript" < /dev/null
 }
 
 # Namen der Sicherungen auf der Fernablage, neueste zuerst
@@ -628,7 +632,7 @@ spiegel_holen() {
         echo "Die Fernablage ist nicht erreichbar." >&2
         return 1
     fi
-    while read -r name; do
+    while read -r name <&3; do
         [[ -n "$name" ]] || continue
         [[ -z "$ab" || "$name" > "$ab" ]] || break
         # Nichts Neueres als das schon Eingelesene oder schon Geholte: fertig
@@ -652,13 +656,14 @@ spiegel_holen() {
         fi
         # Geholte Stände kennzeichnen und nur die neuesten behalten (Platz auf der Platte)
         # shellcheck disable=SC2016
-        holen_sh 'touch "/sicherungen/$NEU/.geholt"
-            cd /sicherungen || exit 0
+        holen_sh 'touch "/sicherungen/$NEU/.geholt"' -e "NEU=$name" || return 1
+        # shellcheck disable=SC2016
+        holen_sh 'cd /sicherungen || exit 0
             for marke in $(ls -d ./*/.geholt 2> /dev/null | sort -r | tail -n +"$((BEHALTEN + 1))"); do
                 rm -rf "${marke%/.geholt}"
             done' -e "NEU=$name" -e "BEHALTEN=$HOLEN_BEHALTEN" || true
         return 0
-    done <<< "$liste"
+    done 3<<< "$liste"
     echo "Auf der Fernablage liegt keine neue vollständige Sicherung."
 }
 
