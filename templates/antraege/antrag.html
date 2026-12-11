@@ -60,7 +60,7 @@
   <h2 id="anmerkungen">Anmerkungen</h2>
   {# Jede Anmerkung als eigenes, dezent gerahmtes Kärtchen #}
   <div class="anmerkungen-liste">
-  {% with stufe=a.anmerkungen.all|mehrfach_stufe %}{% for x in a.anmerkungen.all %}<div class="bemerkung {{ x|mehrfach_klasse:stufe }}"><p class="vorformatiert">{{ x.text }}</p><p class="hinweis">{{ x.zeitpunkt|date:"d.m.Y H:i" }} · {{ x.von }}</p>
+  {% with stufe=a.anmerkungen.all|mehrfach_stufe %}{% for x in a.anmerkungen.all %}<div class="bemerkung"><p class="vorformatiert"><span class="{{ x|mehrfach_klasse:stufe }}">{{ x.text }}</span></p><p class="hinweis">{{ x.zeitpunkt|date:"d.m.Y H:i" }} · {{ x.von }}</p>
     {% if "antraege.bearbeiten" in rechte %}
     <details class="anmerkung-aendern">
       <summary>Ändern</summary>
