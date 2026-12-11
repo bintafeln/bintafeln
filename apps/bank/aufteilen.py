@@ -21,21 +21,25 @@ NULL = Decimal("0.00")
 ZEILEN_MAX = 20
 
 
-def aufteilbar(umsatz: Umsatz) -> bool:
+def aufteilbar(umsatz: Umsatz, sammelteile: bool | None = None,
+               personen: bool | None = None) -> bool:  # fmt: skip
     """Nur gewöhnliche Einnahmen und Ausgaben: keine Spende, keine Sammellastschrift, keine
     Umbuchung, keine PayPal-Gebühr (die hat ihre Kategorie von selbst) und nichts, was schon auf
-    Personen aufgeteilt ist (ADR 0201)."""
-    return bool(
+    Personen aufgeteilt ist (ADR 0201). Die Liste der Umsätze weiß schon, ob es Sammelteile und
+    Personalposten gibt, und gibt das mit – sonst fragte jede Zeile zweimal nach."""
+    if not (
         umsatz.betrag
         and umsatz.stand != Umsatz.Stand.SPENDE
         and not umsatz.spende_id
         and not umsatz.umbuchung
         and not umsatz.ausgleich
         and not umsatz.gebuehr_zu_id
-        and not umsatz.teile.exists()
-        # schon auf Personen aufgeteilt (Gehalt, Krankenkasse): dabei bleibt es
-        and not umsatz.personalposten.exists()
-    )
+    ):
+        return False
+    if umsatz.teile.exists() if sammelteile is None else sammelteile:
+        return False
+    # schon auf Personen aufgeteilt (Gehalt, Krankenkasse): dabei bleibt es
+    return not (umsatz.personalposten.exists() if personen is None else personen)
 
 
 def teile(umsatz: Umsatz) -> list[Kategorieteil]:
