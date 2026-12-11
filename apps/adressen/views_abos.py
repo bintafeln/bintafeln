@@ -122,6 +122,15 @@ def _vorschau(request, liste: abos.Liste, einzugstag: int, wahl=None, kein_abo=N
     _beschreiben(liste)
     for z in liste.zeilen:
         z.gewaehlt = wahl.get(z.nummer) if wahl is not None else z.vorwahl
+    # dieselbe Adresse bei mehreren Zeilen: jede dieser Zeilen kennzeichnen und die anderen nennen
+    je_adresse: dict[int, list] = {}
+    for z in liste.zeilen:
+        if z.gewaehlt:
+            je_adresse.setdefault(z.gewaehlt, []).append(z)
+    for z in liste.zeilen:
+        z.doppelt = [
+            f"{a.name} ({a.rhythmus_name})" for a in je_adresse.get(z.gewaehlt, []) if a is not z
+        ]
     fehlen = abos.nicht_in_der_liste(liste, {z.gewaehlt for z in liste.zeilen if z.gewaehlt})
     for b in fehlen:
         b.haken = kein_abo is None or b.pk in kein_abo
@@ -134,6 +143,8 @@ def _vorschau(request, liste: abos.Liste, einzugstag: int, wahl=None, kein_abo=N
         "alle_streichen": all(b.haken for b in fehlen),
         "zeitraum": _spanne(liste.von, liste.bis),
         "offen": sum(1 for z in liste.zeilen if not z.gewaehlt),
+        "doppelt": sum(1 for z in liste.zeilen if z.doppelt),
+        "doppelt_erste": next((z.nummer for z in liste.zeilen if z.doppelt), None),
         "blaetter": [(abos.NAMEN[r], sum(1 for z in liste.zeilen if z.rhythmus == r))
                      for r in abos.RHYTHMEN if any(z.rhythmus == r for z in liste.zeilen)],
     })  # fmt: skip

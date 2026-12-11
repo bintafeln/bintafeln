@@ -28,6 +28,9 @@
     bleiben, wie sie sind.</p>
   {% if offen %}<p class="hinweis"><strong>{{ offen }}</strong> Zeile{{ offen|pluralize:"n" }} noch ohne Adresse – bitte
     wählen. Zeilen ohne Adresse werden nicht eingetragen.</p>{% endif %}
+  {% if doppelt %}<p class="meldung error"><strong>{{ doppelt }}</strong> Zeilen haben dieselbe Adresse wie eine andere
+    Zeile – sie sind unten rot hinterlegt. Je Adresse gibt es ein Spenden-Abo.
+    <a href="#doppelt-{{ doppelt_erste }}">Zur ersten Zeile</a></p>{% endif %}
   <form method="post" id="eintragen">
     {% csrf_token %}
     <input type="hidden" name="daten" value="{{ daten }}">
@@ -37,7 +40,7 @@
       <thead><tr><th>Name in der Liste</th><th>Rhythmus</th><th>Abgebucht</th><th>Auffällig</th><th>Adresse im Adressbuch</th></tr></thead>
       <tbody>
       {% for z in liste.zeilen %}
-        <tr>
+        <tr{% if z.doppelt %} class="zeile-aktiv" id="doppelt-{{ z.nummer }}"{% endif %}>
           <td>{{ z.name }}</td>
           <td>{{ z.rhythmus_name }}</td>
           <td>{% for text in z.verlauf %}{{ text }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
@@ -48,6 +51,8 @@
               <option value="">– nicht eintragen –</option>
               {% for a in z.kandidaten %}<option value="{{ a.pk }}"{% if a.pk == z.gewaehlt %} selected{% endif %}>{{ a.name }}{% if a.ort %}, {{ a.ort }}{% endif %} ({{ a.nummer_anzeige }})</option>{% endfor %}
             </select>
+            {% if z.doppelt %}<br><strong class="fehler">⚠ Dieselbe Adresse ist auch gewählt bei: {{ z.doppelt|join:"; " }}.
+              Bitte bei einer der Zeilen eine andere Adresse oder „nicht eintragen“ wählen.</strong>{% endif %}
             {% if not z.genau %}<br><small>Kein gleicher Name – ähnliche zur Wahl.</small>{% elif not z.gewaehlt %}<br><small>Mehrere mögliche Adressen.</small>{% endif %}
             {% else %}<small>Nicht im Adressbuch. Bitte dort anlegen und die Liste noch einmal einlesen.</small>{% endif %}
           </td>
