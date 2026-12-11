@@ -86,7 +86,8 @@ def test_kategorie_beim_tippen_suchen(angemeldet, admin):
     seite.goto(reverse("bank:umsaetze") + "?stand=alle")
     wahl = seite.locator("#bank-umsaetze select[name=kategorie]")
     wahl.click()
-    liste = seite.locator(".suchwahl-liste li:visible")
+    liste = seite.locator(".suchwahl-liste li:visible:not(.suchwahl-neu)")
+    neu = seite.locator(".suchwahl-liste li.suchwahl-neu")
     expect(seite.locator(".suchwahl-suche")).to_be_focused()
     seite.keyboard.type("kfz")
     expect(liste).to_have_count(2)  # nicht „Kaffee Muster“, nicht „Fahrzeuge Muster“ allein
@@ -94,7 +95,8 @@ def test_kategorie_beim_tippen_suchen(angemeldet, admin):
     seite.keyboard.type(" werk")
     expect(liste).to_have_count(1)
     seite.keyboard.type("xyz")
-    expect(seite.get_by_text("Kein Eintrag passt.")).to_be_visible()
+    expect(liste).to_have_count(0)
+    expect(neu).to_have_text("+ „kfz werkxyz“ neu anlegen")  # stattdessen: neu anlegen
     seite.keyboard.press("Escape")  # zu, nichts geändert
     expect(seite.locator(".suchwahl")).to_have_count(0)
 
@@ -108,7 +110,47 @@ def test_kategorie_beim_tippen_suchen(angemeldet, admin):
 
     # Auch der Filter oben und die Seite „ändern“ suchen so
     seite.locator("#kategorie").click()
-    seite.keyboard.type("werkstatt")
+    seite.keyboard.type("gibtesnicht")
+    expect(seite.get_by_text("Kein Eintrag passt.")).to_be_visible()  # im Filter legt man nichts an
+    seite.locator(".suchwahl-suche").fill("werkstatt")
     with seite.expect_navigation():
         seite.locator(".suchwahl-liste li:visible").click()
     assert "kategorie=" in seite.url
+
+
+def test_neue_kategorie_gleich_in_der_auswahl_anlegen(angemeldet, admin):
+    """Was es noch nicht gibt, lässt sich in der Auswahl anlegen – auch als Unterkategorie mit
+    „Ober > Unter“; der Umsatz bekommt die neue Kategorie gleich."""
+    t = TafelEinstellungen.laden()
+    t.module = ["bank"]
+    t.save()
+    ober = Kategorie.objects.create(name="Fahrzeuge Muster")
+    Kategorie.objects.create(name="Kfz-Steuern", ober=ober)
+    u = Umsatz.objects.create(
+        schluessel="n1", datum=dt.date.today(), betrag=Decimal("-240.00"), konto_name="Girokonto",
+        name="Reifenhandel Muster", zweck="Winterreifen", stand="uebergangen",
+    )  # fmt: skip
+    seite = angemeldet(admin)
+    seite.goto(reverse("bank:umsaetze") + "?stand=alle")
+    wahl = seite.locator("#bank-umsaetze select[name=kategorie]")
+    neu = seite.locator(".suchwahl-liste li.suchwahl-neu")
+    wahl.click()
+    expect(neu).to_be_hidden()  # ohne Text gibt es nichts anzulegen
+    seite.keyboard.type("kfz-steuern")
+    expect(neu).to_be_hidden()  # gibt es schon (als Unterkategorie)
+
+    seite.locator(".suchwahl-suche").fill("Gibt es nicht > Reifen")
+    seite.keyboard.press("ArrowDown")
+    seite.keyboard.press("Enter")
+    expect(seite.locator(".suchwahl-leer")).to_contain_text("„Gibt es nicht“ gibt es nicht")
+    assert not Kategorie.objects.filter(name="Reifen").exists()
+
+    seite.locator(".suchwahl-suche").fill("fahrzeuge muster > Kfz-Reifen")
+    expect(neu).to_have_text("+ „fahrzeuge muster > Kfz-Reifen“ neu anlegen")
+    with seite.expect_navigation():
+        neu.click()
+    reifen = Kategorie.objects.get(name="Kfz-Reifen")
+    assert reifen.ober == ober and reifen.aktiv
+    u.refresh_from_db()
+    assert u.kategorie == reifen
+    expect(seite.locator("#bank-umsaetze")).to_contain_text("Fahrzeuge Muster › Kfz-Reifen")

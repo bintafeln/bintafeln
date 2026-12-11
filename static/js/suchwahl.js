@@ -2,6 +2,8 @@
 // Buchstaben springt) klappt eine Liste mit Suchfeld auf. Tippen grenzt ein – gesucht wird überall
 // im Eintrag, also findet „Kfz“ auch „Fahrzeuge › Kfz-Steuern“. ↑/↓ wählt, Enter übernimmt, Esc
 // schließt. Auf Geräten mit Fingerbedienung bleibt die gewohnte Auswahl des Geräts.
+// Mit data-suchwahl-neu="<Adresse>" bietet die Liste an, das Getippte als neuen Eintrag anzulegen:
+// POST name=… an die Adresse, Antwort {wert, text} oder {fehler} (Grund als Satz).
 (function () {
   "use strict";
   var offen = null; // { feld, kasten, suche, liste, zeilen, aktiv }
@@ -18,6 +20,7 @@
     // wie auswahl_nachladen.js: Einträge, die nur einmal auf der Seite stehen
     if (!feld.dataset.optionen) return;
     var vorlage = document.getElementById(feld.dataset.optionen);
+    feld.dataset.suchwahlVorlage = feld.dataset.optionen; // für neu angelegte Einträge
     delete feld.dataset.optionen;
     if (vorlage && vorlage.content) feld.appendChild(vorlage.content.cloneNode(true));
   }
@@ -48,15 +51,72 @@
     var worte = normal(offen.suche.value).split(/\s+/).filter(Boolean);
     var treffer = 0;
     offen.zeilen.forEach(function (z) {
+      if (z === offen.neu) return;
       var passt = worte.every(function (w) { return z.dataset.such.indexOf(w) >= 0; });
       z.hidden = !passt;
       if (passt) treffer += 1;
     });
+    if (offen.neu) { // anbieten, solange es den Eintrag nicht genau so schon gibt
+      var text = offen.suche.value.trim().replace(/\s+/g, " ");
+      var gleich = normal(text);
+      var gibtEs = offen.zeilen.some(function (z) {
+        return z !== offen.neu && (z.dataset.such === gleich ||
+          z.dataset.such.split(" › ").pop() === gleich);
+      });
+      offen.neu.hidden = !text || gibtEs;
+      offen.neu.textContent = "+ „" + text + "“ neu anlegen";
+      if (!offen.neu.hidden) treffer += 1;
+    }
+    offen.leer.textContent = "Kein Eintrag passt.";
     offen.leer.hidden = treffer > 0;
     markieren(0);
   }
 
+  function eintragen(feld, wert, text) {
+    // in dieses Feld, in die gemeinsame Vorlage und in schon gefüllte Felder derselben Art
+    var ziele = [feld];
+    var vorlage = document.getElementById(feld.dataset.suchwahlVorlage || "");
+    if (vorlage && vorlage.content) ziele.push(vorlage.content);
+    document.querySelectorAll("select[data-suchwahl-neu]").forEach(function (f) {
+      if (f !== feld && !f.dataset.optionen) ziele.push(f);
+    });
+    ziele.forEach(function (ziel) {
+      var o = document.createElement("option");
+      o.value = wert;
+      o.textContent = text;
+      ziel.appendChild(o);
+    });
+  }
+
+  function anlegen() {
+    var feld = offen.feld, name = offen.suche.value.trim();
+    var marke = document.querySelector("input[name=csrfmiddlewaretoken]");
+    var daten = new URLSearchParams();
+    daten.set("name", name);
+    offen.neu.textContent = "Wird angelegt …";
+    fetch(feld.dataset.suchwahlNeu, {
+      method: "POST", body: daten, credentials: "same-origin",
+      headers: { "X-CSRFToken": marke ? marke.value : "", "X-Requested-With": "XMLHttpRequest" },
+    }).then(function (antwort) {
+      return antwort.json().then(function (inhalt) { return { ok: antwort.ok, inhalt: inhalt }; });
+    }).then(function (e) {
+      if (!offen || offen.feld !== feld) return;
+      if (!e.ok || e.inhalt.fehler || !e.inhalt.wert) throw new Error(e.inhalt.fehler || "");
+      eintragen(feld, e.inhalt.wert, e.inhalt.text);
+      schliessen(true);
+      feld.value = e.inhalt.wert;
+      feld.dispatchEvent(new Event("input", { bubbles: true }));
+      feld.dispatchEvent(new Event("change", { bubbles: true }));
+    }).catch(function (fehler) {
+      if (!offen || offen.feld !== feld) return;
+      offen.neu.hidden = true;
+      offen.leer.textContent = fehler.message || "Das hat nicht geklappt. Bitte noch einmal versuchen.";
+      offen.leer.hidden = false;
+    });
+  }
+
   function waehlen(zeile) {
+    if (zeile === offen.neu) { anlegen(); return; }
     var feld = offen.feld, wert = zeile.dataset.wert;
     schliessen(true);
     if (feld.value === wert) return;
@@ -91,6 +151,15 @@
       liste.appendChild(li);
       zeilen.push(li);
     });
+    var neu = null;
+    if (feld.dataset.suchwahlNeu) {
+      neu = document.createElement("li");
+      neu.setAttribute("role", "option");
+      neu.className = "suchwahl-neu";
+      neu.hidden = true;
+      liste.appendChild(neu);
+      zeilen.push(neu);
+    }
     var leer = document.createElement("p");
     leer.className = "suchwahl-leer";
     leer.textContent = "Kein Eintrag passt.";
@@ -116,7 +185,7 @@
     }
 
     offen = { feld: feld, kasten: kasten, suche: suche, liste: liste, zeilen: zeilen, leer: leer,
-              aktiv: null };
+              neu: neu, aktiv: null };
     feld.setAttribute("aria-expanded", "true");
     var gewaehlt = zeilen.findIndex(function (z) { return z.classList.contains("gewaehlt"); });
     markieren(gewaehlt < 0 ? 0 : gewaehlt);

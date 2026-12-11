@@ -22,6 +22,27 @@ def waehlbar(dazu: Kategorie | None = None) -> list[Kategorie]:
     return liste
 
 
+def neu_anlegen(text: str) -> Kategorie:
+    """Kategorie aus der Auswahl heraus anlegen (Suchfeld der Kontoumsätze). „Ober › Unter“ oder
+    „Ober > Unter“ legt eine Unterkategorie einer vorhandenen Kategorie an. Fehler als
+    ``ValueError`` mit einem Satz für die Oberfläche."""
+    from apps.bank.forms import KategorieForm
+
+    teile = [" ".join(t.split()) for t in text.replace("›", ">").split(">")]
+    if len(teile) > 2 or not all(teile):
+        raise ValueError("Bitte einen Namen eintragen – für eine Unterkategorie „Ober › Unter“.")
+    ober = None
+    if len(teile) == 2:
+        ober = Kategorie.objects.filter(name__iexact=teile[0], ober__isnull=True).first()
+        if ober is None:
+            raise ValueError(f"Die Kategorie „{teile[0]}“ gibt es nicht (oder sie ist selbst "
+                             "eine Unterkategorie).")  # fmt: skip
+    form = KategorieForm({"name": teile[-1], "ober": ober.pk if ober else "", "aktiv": "on"})
+    if not form.is_valid():
+        raise ValueError(" ".join(f for fehler in form.errors.values() for f in fehler))
+    return form.save()
+
+
 def _abc(text: str) -> str:
     """Schlüssel fürs Alphabet: Groß/klein egal, „Müll“ wie „Mull“."""
     import unicodedata

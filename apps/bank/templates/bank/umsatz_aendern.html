@@ -21,7 +21,7 @@
   <form method="post" action="{% url 'bank:kategorie_setzen' u.pk %}" class="aktionsleiste" data-autosave>
     {% csrf_token %}
     <input type="hidden" name="zurueck" value="{{ zurueck }}">
-    <select name="kategorie" id="u-kategorie" aria-label="Kategorie" data-suchwahl>
+    <select name="kategorie" id="u-kategorie" aria-label="Kategorie" data-suchwahl data-suchwahl-neu="{% url 'bank:kategorie_neu' %}">
       <option value="">– keine –</option>
       {% for k in kategorien %}<option value="{{ k.pk }}"{% if k.pk == u.kategorie_id %} selected{% endif %}>{{ k.voll }}</option>{% endfor %}
       {% if u.stand != "spende" %}<option value="umbuchung"{% if u.umbuchung and not u.kategorie_id %} selected{% endif %}>Umbuchung zwischen eigenen Konten</option>{% endif %}

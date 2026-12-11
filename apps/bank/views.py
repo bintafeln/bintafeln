@@ -9,7 +9,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import Lower
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -1252,6 +1252,19 @@ def kategorie_setzen(request, pk):
                              f"„{kategorie}“ eingeordnet; künftige bekommen sie beim Abruf von "
                              "selbst.")  # fmt: skip
     return redirect(_zurueck(request))
+
+
+@require_POST
+@mit_umsaetzen
+def kategorie_neu(request):
+    """Neue Kategorie gleich aus der Auswahl heraus (``static/js/suchwahl.js``): Antwort als JSON
+    mit Wert und Text für das Auswahlfeld, sonst ``fehler`` mit dem Grund (mit Status 200 – eine
+    abgelehnte Eingabe ist kein Fehler der Seite)."""
+    try:
+        neu = kategorien.neu_anlegen(request.POST.get("name", "")[:200])
+    except ValueError as fehler:
+        return JsonResponse({"fehler": str(fehler)})
+    return JsonResponse({"wert": str(neu.pk), "text": neu.voll})
 
 
 @require_POST

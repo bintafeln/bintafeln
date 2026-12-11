@@ -1992,6 +1992,7 @@ form:has(select[name="dauer"] option[value="bis"]:checked) .aushang-felder .aush
 .suchwahl-liste li.gewaehlt { font-weight: 700; }
 .suchwahl-liste li.aktiv, .suchwahl-liste li:hover { background: var(--flaeche-2); outline: 1px solid var(--akzent); }
 .suchwahl-leer { margin: .3rem .5rem; color: var(--text); }
+.suchwahl-liste li.suchwahl-neu { margin-top: .25rem; border-top: 1px solid var(--rand); border-radius: 0 0 6px 6px; font-weight: 600; }
 .serienbrief-auswahl .abschnitt-titel { font-size: 1.05rem; margin: .5rem 0 .4rem; }
 [data-zeigen-bei][hidden] { display: none; }
 /* Trägt das Eingabefeld selbst die Regel, verschwindet das ganze Feld samt Beschriftung und Hilfe */
