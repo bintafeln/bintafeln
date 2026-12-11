@@ -385,7 +385,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Abo“), sonst das Abo zwischen `abo_erste_zahlung` und `abo_letzte_zahlung`; Listen mit
   `abos.im_monat()` (so auch `sammel.abos()`). Excel-Listen einlesen nur über `apps/adressen/abos.py`
   (`lesen()`, `zuordnen()`, `uebernehmen()` – ersetzt nur den Zeitraum der Liste, die Angaben am Abo
-  setzt nur die jüngste Liste, nie Adressen anlegen); Seiten in `views_abos.py`.
+  setzt nur die jüngste Liste, nie Adressen anlegen); Seiten in `views_abos.py`. Eingelesene
+  Zeiträume in `AboZeitraum`: Wer dort keinen Abschnitt hat, hat kein Abo (so ist die Reihenfolge
+  der Listen gleichgültig); Neuanfang über `abos.austragen()`.
 - Adressnummern (ADR 0133): `Adresse.nummer` vergibt `Adresse.save()` über
   `adressen.models.naechste_adressnummer()` (Zähler `AdressEinstellungen`, Vorgabe 2000, überspringt
   gleich lautende Mitgliedsnummern); wer als Mitglied angelegt wird, setzt vorher

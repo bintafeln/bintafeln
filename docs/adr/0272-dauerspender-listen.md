@@ -51,3 +51,29 @@ eine Liste die Zahlen einer anderen verfälscht.
 
 - Beim Zusammenführen zweier Adressen werden die Abschnitte nicht zusammengelegt.
 - Lastschriftläufe (ADR 0199) richten sich weiter nach den Angaben am Abo.
+
+## Nachtrag: eingelesene Zeiträume, Neuanfang
+
+Problem: Die Reihenfolge war doch nicht gleichgültig. Wurde die jüngste Liste zuerst eingelesen,
+kannte bintafeln Spender noch nicht, die nur in einer älteren Liste stehen. Die ältere Liste trug
+sie später als laufendes Abo ein, obwohl die jüngste sie nicht mehr enthält; ebenso lief ein Abo
+durch ein Jahr hindurch, in dessen Liste die Person fehlt.
+
+Entscheidung:
+
+- `AboZeitraum` hält fest, für welche Zeiträume eine Liste eingelesen ist. Wer in einem solchen
+  Zeitraum keinen Abschnitt hat, hat dort kein Abo (`Bankverbindung.abo_im_monat()`).
+- Die Angaben am Abo selbst setzt nur die Liste mit dem jüngsten eingelesenen Zeitraum – auch
+  dann, wenn die Person in der jüngeren Liste gar nicht steht.
+- Wer in einer Liste fehlt und ausdrücklich nicht gestrichen wird, bekommt für deren Zeitraum
+  seinen bisherigen Stand als Abschnitt (`abos._festhalten()`), damit er nicht als „kein Abo“ gilt.
+- Beim (erneuten) Einlesen zählt für „Nicht in dieser Liste“ der Stand ohne den Zeitraum der Liste
+  selbst; so berichtigt das nochmalige Einlesen einen Stand aus der Zeit vor diesem Nachtrag.
+- Neuanfang: Auf der Seite „Dauerspender einlesen“ lassen sich Spenden-Abos samt Verlauf anhaken
+  und austragen (`abos.austragen()`); IBAN und Mandat bleiben. Ist nichts mehr eingetragen, sind
+  auch die eingelesenen Zeiträume vergessen. Wie die Abschnitte geht das nicht über den Papierkorb:
+  Es ist ein Abbild der Listen und entsteht durch Einlesen neu.
+
+Für vorhandene Installationen werden keine Zeiträume nachträglich errechnet, weil sich „bewusst
+behalten“ und „versehentlich weitergelaufen“ nicht unterscheiden lassen.
+

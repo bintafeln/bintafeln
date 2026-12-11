@@ -10,9 +10,10 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 
 from apps.adressen import abos
-from apps.adressen.models import AboAbschnitt, AdressEinstellungen
+from apps.adressen.models import AboAbschnitt, AboZeitraum, AdressEinstellungen
 from apps.core import listenexport
 from apps.konten import rollen
 
@@ -156,8 +157,16 @@ def einlesen(request):
     """Excel-Liste der Dauerspender: erst ansehen und zuordnen, dann eintragen."""
     einstellungen = AdressEinstellungen.laden()
     if request.method != "POST":
-        return render(request, "adressen/dauerspender_einlesen.html",
-                      {"einzugstag": einstellungen.abo_einzugstag})  # fmt: skip
+        vorhanden = abos.mit_abo()
+        for b in vorhanden:
+            b.stand_text = (f"{abos.NAMEN.get(b.abo, b.abo)}, {_euro(b.abo_betrag)}"
+                            if b.abo and b.abo_betrag else "kein laufendes Abo")  # fmt: skip
+            jahre = {j for a in b.abo_abschnitte.all() for j in range(a.von.year, a.bis.year + 1)}
+            b.jahre_text = ", ".join(str(j) for j in sorted(jahre)) or "–"
+        return render(request, "adressen/dauerspender_einlesen.html", {
+            "einzugstag": einstellungen.abo_einzugstag, "vorhanden": vorhanden,
+            "zeitraeume": [_spanne(von, bis) for von, bis in AboZeitraum.spannen()],
+        })  # fmt: skip
     try:
         einzugstag = int(request.POST.get("einzugstag") or einstellungen.abo_einzugstag)
         if not 1 <= einzugstag <= 28:
@@ -208,3 +217,21 @@ def einlesen(request):
 
 def _ziel(liste: abos.Liste) -> str:
     return f"{reverse('adressen:dauerspender')}?monat={liste.bis.month}&jahr={liste.bis.year}"
+
+
+@require_POST
+@rollen.recht_erforderlich("adressen.bankdaten")
+def austragen(request):
+    """Neu anfangen: bei den angehakten Adressen das Spenden-Abo samt eingelesenem Verlauf
+    herausnehmen (IBAN und Mandat bleiben)."""
+    pks = {int(pk) for pk in request.POST.getlist("bank") if pk.isdigit()}
+    if not pks:
+        messages.error(request, "Bitte zuerst anhaken, wessen Abo ausgetragen werden soll.")
+    else:
+        zahl = abos.austragen(pks, request.user.get_username())
+        text = (f"{zahl} Spenden-Abo{'s' if zahl != 1 else ''} ausgetragen. "
+                "IBAN und Mandat sind geblieben.")  # fmt: skip
+        if not AboZeitraum.objects.exists() and not abos.mit_abo():
+            text += " Es ist nichts mehr eingetragen – Sie können die Listen neu einlesen."
+        messages.success(request, text)
+    return redirect("adressen:dauerspender_einlesen")

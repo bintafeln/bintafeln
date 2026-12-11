@@ -21,6 +21,39 @@
       <small>Mit diesem Tag werden erste und letzte Zahlung eingetragen. bintafeln merkt sich die Angabe.</small></div>
     <button type="submit" class="knopf">Ansehen</button>
   </form>
+  {% if zeitraeume %}<p>Schon eingelesen: {{ zeitraeume|join:"; " }}. Wer in der Liste eines dieser Zeiträume nicht
+    steht, gilt dort als ohne Spenden-Abo.</p>{% endif %}
+  {% if vorhanden %}
+  <details id="austragen">
+    <summary>Neu anfangen: Spenden-Abos austragen ({{ vorhanden|length }})</summary>
+    <p>Hier nehmen Sie bei den angehakten Adressen das Spenden-Abo samt dem eingelesenen Verlauf heraus – zum
+      Beispiel, um alle Listen noch einmal sauber einzulesen. <strong>IBAN, Mandat und Mandatsreferenz bleiben.</strong>
+      Schon angelegte Spenden bleiben ebenfalls. Zurückholen lässt sich das Ausgetragene nur, indem Sie die Listen
+      wieder einlesen.</p>
+    <form method="post" action="{% url 'adressen:dauerspender_austragen' %}"
+          onsubmit="return confirm('Bei den angehakten Adressen das Spenden-Abo und den eingelesenen Verlauf austragen?')">
+      {% csrf_token %}
+      <div class="tabelle-rahmen">
+      <table class="tabelle">
+        <thead><tr>
+          <th><label><input type="checkbox" data-alle="bank" title="alle / keine"> Alle</label></th>
+          <th>Name</th><th>Spenden-Abo jetzt</th><th>Eingelesen für</th></tr></thead>
+        <tbody>
+        {% for b in vorhanden %}
+          <tr>
+            <td><input type="checkbox" name="bank" value="{{ b.pk }}" id="aus_{{ b.pk }}"></td>
+            <td><label for="aus_{{ b.pk }}">{{ b.adresse.name }} ({{ b.adresse.nummer_anzeige }})</label></td>
+            <td>{{ b.stand_text }}</td>
+            <td>{{ b.jahre_text }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <p><button type="submit" class="knopf knopf-gefahr">Angehakte austragen</button></p>
+    </form>
+  </details>
+  {% endif %}
   {% else %}
   <p>Die Liste gilt für <strong>{{ zeitraum }}</strong>:
     {% for name, zahl in blaetter %}{{ zahl }} {{ name|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}.
