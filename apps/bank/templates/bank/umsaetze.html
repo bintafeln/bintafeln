@@ -57,7 +57,7 @@
       </select></div>
     {% endif %}
     <div class="filter-feld"><label for="kategorie">Kategorie</label>
-      <select name="kategorie" id="kategorie" onchange="this.form.submit()">
+      <select name="kategorie" id="kategorie" data-suchwahl onchange="this.form.submit()">
         <option value="">alle</option>
         <option value="ohne"{% if filter.kategorie == "ohne" %} selected{% endif %}>ohne Kategorie</option>
         <option value="umbuchung"{% if filter.kategorie == "umbuchung" %} selected{% endif %}>Umbuchungen zwischen eigenen Konten</option>
@@ -118,7 +118,7 @@
           <form method="post" action="{% url 'bank:kategorie_setzen' u.pk %}" class="kategorie-wahl">{% csrf_token %}
             <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
             {# Kategorien erst beim Antippen (auswahl_nachladen.js) – sonst wird die Seite bei großen Konten riesig #}
-            <select name="kategorie" aria-label="Kategorie" data-optionen="bank-kategorien" onchange="this.form.submit()">
+            <select name="kategorie" aria-label="Kategorie" data-optionen="bank-kategorien" data-suchwahl onchange="this.form.submit()">
               <option value="">–</option>
             </select>
             <noscript><button type="submit" class="knopf knopf-klein">Setzen</button></noscript>
@@ -145,7 +145,7 @@
   {% if seite.object_list %}<form id="kategorie-sammeln" class="liste-aktionen" method="post" action="{% url 'bank:kategorien_sammeln' %}" data-liste-loeschen data-eins="Umsatz" data-viele="Umsätze" data-tun="neu einordnen" data-wofuer="eine Kategorie bekommen sollen" data-hinweis="Umsätze mit Spende, Aufteilung auf Spenden-Abos oder Personalkosten bleiben, wie sie sind.">{% csrf_token %}
     <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
     <label for="kategorie-sammeln-wahl">Angehakte einordnen als</label>
-    <select name="kategorie" id="kategorie-sammeln-wahl" data-optionen="bank-kategorien" required><option value="">– Kategorie wählen –</option></select>
+    <select name="kategorie" id="kategorie-sammeln-wahl" data-optionen="bank-kategorien" data-suchwahl required><option value="">– Kategorie wählen –</option></select>
     <button type="submit" class="knopf knopf-klein">Kategorie setzen</button>
   </form>
   {% if darf_spende %}<form id="als-spenden" class="liste-aktionen" method="post" action="{% url 'bank:angehakte_als_spenden' %}" data-liste-loeschen data-eins="Umsatz" data-viele="Umsätze" data-tun="als Spenden ansehen" data-wofuer="als Spenden übernommen werden sollen" data-hinweis="Danach sehen Sie je Zeile den vorgewählten Spender und entscheiden selbst. Ausgaben, Umbuchungen und schon erledigte Umsätze bleiben draußen.">{% csrf_token %}
@@ -179,6 +179,7 @@
   {% endif %}
 </section>
 <script src="{% static 'js/auswahl_nachladen.js' %}" defer></script>
+<script src="{% static 'js/suchwahl.js' %}" defer></script>
 <script src="{% static 'js/auswahl.js' %}" defer></script>
 <script src="{% static 'js/liste_loeschen.js' %}" defer></script>
 {% endblock %}

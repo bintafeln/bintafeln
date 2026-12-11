@@ -66,3 +66,49 @@ def test_angehakte_auf_einmal_einordnen(angemeldet, admin):
     assert fragen and fragen[0].startswith("3 Umsätze neu einordnen?")
     expect(seite.get_by_text("3 Umsätze als „Telefon Muster“ eingeordnet.")).to_be_visible()
     assert Umsatz.objects.filter(kategorie=netz).count() == 3
+
+
+def test_kategorie_beim_tippen_suchen(angemeldet, admin):
+    """Tippen grenzt die Kategorien ein und sucht überall im Eintrag: „kfz“ findet auch die
+    Unterkategorien von „Fahrzeuge Muster“ (static/js/suchwahl.js)."""
+    t = TafelEinstellungen.laden()
+    t.module = ["bank"]
+    t.save()
+    ober = Kategorie.objects.create(name="Fahrzeuge Muster")
+    steuer = Kategorie.objects.create(name="Kfz-Steuern", ober=ober)
+    Kategorie.objects.create(name="Kfz-Werkstatt", ober=ober)
+    Kategorie.objects.create(name="Kaffee Muster")
+    u = Umsatz.objects.create(
+        schluessel="s1", datum=dt.date.today(), betrag=Decimal("-88.00"), konto_name="Girokonto",
+        name="Finanzamt Muster", zweck="Steuer Transporter", stand="uebergangen",
+    )  # fmt: skip
+    seite = angemeldet(admin)
+    seite.goto(reverse("bank:umsaetze") + "?stand=alle")
+    wahl = seite.locator("#bank-umsaetze select[name=kategorie]")
+    wahl.click()
+    liste = seite.locator(".suchwahl-liste li:visible")
+    expect(seite.locator(".suchwahl-suche")).to_be_focused()
+    seite.keyboard.type("kfz")
+    expect(liste).to_have_count(2)  # nicht „Kaffee Muster“, nicht „Fahrzeuge Muster“ allein
+    expect(liste.first).to_have_text("Fahrzeuge Muster › Kfz-Steuern")
+    seite.keyboard.type(" werk")
+    expect(liste).to_have_count(1)
+    seite.keyboard.type("xyz")
+    expect(seite.get_by_text("Kein Eintrag passt.")).to_be_visible()
+    seite.keyboard.press("Escape")  # zu, nichts geändert
+    expect(seite.locator(".suchwahl")).to_have_count(0)
+
+    wahl.focus()
+    seite.keyboard.type("steu")  # gleich lostippen öffnet die Suche mit dem ersten Buchstaben
+    expect(liste).to_have_count(1)
+    with seite.expect_navigation():
+        seite.keyboard.press("Enter")
+    u.refresh_from_db()
+    assert u.kategorie == steuer
+
+    # Auch der Filter oben und die Seite „ändern“ suchen so
+    seite.locator("#kategorie").click()
+    seite.keyboard.type("werkstatt")
+    with seite.expect_navigation():
+        seite.locator(".suchwahl-liste li:visible").click()
+    assert "kategorie=" in seite.url

@@ -902,6 +902,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Lange Listen mit einer Auswahl je Zeile (Kategorie in den Kontoumsätzen): Einträge einmal als
   `<template id>` auf der Seite, das Feld bekommt `data-optionen="<id>"`, gefüllt beim Antippen über
   `static/js/auswahl_nachladen.js`; „alle“ zeigt dort höchstens `views.ALLE_HOECHSTENS` (1.000) Zeilen.
+  Auswahl mit Suchfeld statt der Liste des Browsers: `<select data-suchwahl>` (`static/js/suchwahl.js` – sucht
+  überall im Eintrag, füllt `data-optionen` selbst; am Handy bleibt die Auswahl des Geräts).
   Kategorie für viele angehakte Umsätze: `kategorien.viele_setzen()` (lässt aus, was `kategorien.hindernis()`
   nennt – Spende, Sammelteile, Personalposten), Leiste `#kategorie-sammeln` unter der Liste, `views.kategorien_sammeln`.
   Lädt auf irgendeiner Seite ein Bereich oberhalb des Sichtbaren nach (htmx), gleicht
