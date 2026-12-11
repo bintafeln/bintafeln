@@ -123,7 +123,7 @@
   <li><strong>Abholung oder Abgabe</strong> wählen. „Abholung“ ist vorgewählt: Die Tafel holt Ware ab. „Abgabe“
     nehmen Sie, wenn die Tafel Ware abgibt, etwa an eine andere Tafel oder eine Einrichtung – auf dem Lieferschein
     ist dann die Tafel die Spenderin und die Station die Empfängerin.</li>
-  <li>Je Warengruppe die Menge eintragen und <strong>Kisten oder kg</strong> wählen. Leere Zeilen bleiben weg.</li>
+  <li>Je Warengruppe die Menge eintragen und <strong>Kisten, kg, Paletten oder Kartons</strong> wählen (Vorgabe: Kisten). Leere Zeilen bleiben weg.</li>
   <li>Im Feld mit dem Finger <strong>unterschreiben</strong>. „Unterschrift löschen“ leert das Feld.</li>
   <li>„Unterschreiben und abschicken“: Der Lieferschein bekommt eine fortlaufende Nummer, wird als PDF gespeichert und
     der Station per E-Mail geschickt. In der Tour steht danach „✓ Lieferschein Nr. …“, die Station ist damit als
@@ -136,7 +136,7 @@
 </ol>
 <p>Ein abgeschickter Lieferschein lässt sich nicht ändern. Stimmt etwas nicht, füllen Sie einen neuen aus und sagen im
   Büro Bescheid.</p>
-{% hilfe_bild "touren-lieferschein" "① Mengen je Warengruppe, Kisten oder kg, ② mit dem Finger unterschreiben, ③ abschicken." %}
+{% hilfe_bild "touren-lieferschein" "① Mengen je Warengruppe mit Einheit (Kisten, kg, Paletten, Kartons), ② mit dem Finger unterschreiben, ③ abschicken." %}
 {% endif %}
 {% endif %}
 {% if "touren.fahrten" in rechte %}
@@ -334,6 +334,9 @@
   <li><strong>Kisten werden in Kilogramm umgerechnet</strong>, damit es eine Gesamtzahl gibt: mit „kg je Kiste“ der
     Warengruppe, sonst mit dem allgemeinen Durchschnittsgewicht. Beides stellen Sie unter „Touren → Einrichten“ ein.
     Die Tabellen zeigen daneben weiter die Kisten und die gewogenen Kilogramm.</li>
+  <li><strong>Paletten und Kartons</strong> rechnet die Statistik mit dem Gewicht um, das unter „Touren → Einrichten“
+    eingetragen ist. Steht dort nichts, zählen sie in den Kilogramm nicht mit; die Statistik sagt dann oben, wie viele
+    Paletten und Kartons fehlen. Gibt es im Jahr welche, bekommen die Tabellen eigene Spalten dafür.</li>
   <li>Mengen kommen aus den Lieferscheinen, Fahrten und Kilometer aus dem Fahrtenbuch. Stunden zählen nur Fahrten, die
     am Handy beendet wurden.</li>
   <li><strong>Keine Auswertung je Person:</strong> Wer wie oft oder wie lange gefahren ist, wertet bintafeln bewusst
@@ -354,6 +357,9 @@
   <li><strong>Durchschnittsgewicht einer Kiste:</strong> damit rechnet die Statistik Kisten in Kilogramm um
     (Vorgabe 10 kg). Bei den Warengruppen darunter lässt sich je Gruppe ein eigener Wert eintragen, z. B. für
     Backwaren ein kleinerer.</li>
+  <li><strong>Durchschnittsgewicht einer Palette / eines Kartons:</strong> damit rechnet die Statistik Paletten und
+    Kartons aus den Lieferscheinen in Kilogramm um. Eine Vorgabe gibt es nicht, weil jede Tafel andere Paletten
+    bekommt. Solange das Feld leer ist, zählen sie in den Kilogramm nicht mit.</li>
   <li><strong>Text der E-Mail an die Station:</strong> steht in der Mail, mit der ein Lieferschein verschickt wird.
     Vorgegeben ist der Text, den die Märkte von digitalen Lieferscheinen kennen: „Guten Tag! Hiermit erhalten Sie den
     Digitalen Lieferschein der … für folgenden Markt: …“. <code>{tafel}</code> wird durch den Namen Ihrer Tafel ersetzt,

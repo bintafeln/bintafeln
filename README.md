@@ -1465,7 +1465,7 @@ Maps. Lieferscheine bauen darauf auf.
   Tour (Benachrichtigung „Touren: Tour für Sie eingetragen“). Gelöscht 90 Tage nach ihrem Tag.
 - **Lieferscheine** (ADR 0149; Recht „Lieferscheine ausfüllen und unterschreiben“, Vorgabe Büro,
   Fahrer, Beifahrer): in der Tour bei der Station „Lieferschein ausfüllen“ – je Warengruppe Menge
-  in Kisten oder kg, Anmerkung, Unterschrift mit dem Finger. Der Lieferschein bekommt eine
+  in Kisten, kg, Paletten oder Kartons, Anmerkung, Unterschrift mit dem Finger. Der Lieferschein bekommt eine
   fortlaufende Nummer, liegt als PDF verschlüsselt in bintafeln und geht per E-Mail nur an die
   Station. Ohne E-Mail-Adresse oder bei einem Versandfehler bleibt er gespeichert und „nicht
   verschickt“; das Büro sendet unter „Touren → Lieferscheine“ nach. Warengruppen,

@@ -745,6 +745,18 @@ class TourenEinstellungen(models.Model):
         help_text="Damit rechnet die Statistik Kisten in Kilogramm um. Je Warengruppe lässt sich "
         "unten ein eigener Wert eintragen.",
     )  # fmt: skip
+    palette_kg = models.DecimalField(
+        "Durchschnittsgewicht einer Palette (kg)", max_digits=6, decimal_places=1, null=True,
+        blank=True, validators=[MinValueValidator(0)],
+        help_text="Damit rechnet die Statistik Paletten in Kilogramm um. Leer = Paletten zählen "
+        "in den Kilogramm nicht mit; die Statistik weist dann darauf hin.",
+    )  # fmt: skip
+    karton_kg = models.DecimalField(
+        "Durchschnittsgewicht eines Kartons (kg)", max_digits=5, decimal_places=1, null=True,
+        blank=True, validators=[MinValueValidator(0)],
+        help_text="Damit rechnet die Statistik Kartons in Kilogramm um. Leer = Kartons zählen "
+        "in den Kilogramm nicht mit; die Statistik weist dann darauf hin.",
+    )  # fmt: skip
     aufbewahrung_jahre = models.PositiveSmallIntegerField(
         "Lieferscheine aufbewahren (Jahre)", default=10,
         validators=[MinValueValidator(1), MaxValueValidator(30)],
@@ -884,6 +896,8 @@ class Position(models.Model):
     class Einheit(models.TextChoices):
         KISTEN = "kisten", "Kisten"
         KG = "kg", "kg"
+        PALETTEN = "paletten", "Paletten"
+        KARTONS = "kartons", "Kartons"
 
     lieferschein = models.ForeignKey(Lieferschein, on_delete=models.CASCADE,
                                      related_name="positionen")  # fmt: skip

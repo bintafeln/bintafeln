@@ -643,7 +643,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Push; `gesehen()`; fertige Texte `Kurztext` unter „Einrichten“); Stand je Nachricht unter „Touren heute“.
   Statistik der Touren (ADR 0157): `apps/touren/statistik.py` (`Daten(jahr)`, Abschnitte für
   `statistik/_abschnitt.html`), Kisten → kg über `Gewichte` (`Warengruppe.kiste_kg`, sonst
-  `TourenEinstellungen.kiste_kg`); **nie eine Auswertung je Person**. Recht `touren.statistik`.
+  `TourenEinstellungen.kiste_kg`; Paletten und Kartons über `palette_kg`/`karton_kg`, leer = zählt nicht
+  in den kg, `Daten.ohne_gewicht`); **nie eine Auswertung je Person**. Recht `touren.statistik`.
   Meldungen zum Fahrzeug (ADR 0155): `Fahrzeugmeldung` über `apps/touren/meldungen.py` (melden beim
   Beenden der Tour oder zwischendurch; die Fahrdienstleitung jederzeit ohne Tour über
   `meldungen.melden_ohne_fahrt()`, Recht `touren.fahrten`; offene über `Modul.startseite` bei allen mit `touren.fahrten`); Stand aus der Liste
