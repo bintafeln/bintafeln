@@ -88,7 +88,10 @@
   <li><strong>Einrichten</strong> (einmalig, auf dem Server): Die Hauptinstallation legt ihre Sicherungen über eine
     Fernablage (SFTP) auf dem zweiten Server ab. Dort legt die technisch verantwortliche Person mit
     <code>sudo ./betrieb spiegel ablage</code> ein Konto an, das nur Dateien übertragen kann, und richtet die
-    Kopie mit <code>./betrieb spiegel einrichten</code> ein. Die Schritte stehen in der Betriebsanleitung.</li>
+    Kopie mit <code>./betrieb spiegel einrichten</code> ein. Sichert die Hauptinstallation schon auf eine
+    Fernablage wie eine Nextcloud, geht es einfacher: Die Kopie holt sich die neueste Sicherung selbst von dort
+    (<code>./betrieb spiegel einrichten --von-fernablage</code>) und liest dort nur. Die Schritte stehen in der
+    Betriebsanleitung.</li>
   <li><strong>Erkennbar:</strong> Auf der Kopie steht über jeder Seite ein Balken „Notfall-Kopie – Stand: …“. Klappt
     das Einlesen einmal nicht, steht der Grund daneben.</li>
   <li><strong>Die Kopie bleibt still:</strong> Sie verschickt keine Mails und Push-Nachrichten, ruft keine Bank ab,

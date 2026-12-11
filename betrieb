@@ -539,29 +539,166 @@ EOF
 # --- Notfall-Kopie (ADR 0270) ---------------------------------------------------------------
 # Eine zweite Installation, die jede Nacht die neueste Sicherung der Hauptinstallation einliest.
 # Die Sicherungen legt die Hauptinstallation selbst hier ab (Fernablage per SFTP in den
-# Sicherungsordner dieser Installation); geholt wird nichts.
+# Sicherungsordner dieser Installation), oder die Kopie holt sie sich von der Fernablage der
+# Hauptinstallation, z. B. einer Nextcloud (spiegel_holen, nur lesend).
 
 spiegel_an() { [[ "$(env_wert BINTAFELN_SPIEGEL false)" == true ]]; }
 
-# Neueste vollständig angekommene Sicherung im Sicherungsordner (Größen laut info.txt), sonst leer
+# 0, wenn die Sicherung NAME im Ordner PFAD vollständig ist (Größen laut info.txt)
+sicherung_vollstaendig() {
+    local pfad="$1" name="$2" db medien
+    [[ -f "$pfad/$name/info.txt" && -f "$pfad/$name/datenbank.dump.age" \
+        && -f "$pfad/$name/medien.tar.age" ]] || return 1
+    db=$(sed -n 's/^groesse_datenbank=//p' "$pfad/$name/info.txt" | head -n 1)
+    medien=$(sed -n 's/^groesse_medien=//p' "$pfad/$name/info.txt" | head -n 1)
+    [[ "$db" == "$(wc -c < "$pfad/$name/datenbank.dump.age" | tr -d ' ')" \
+        && "$medien" == "$(wc -c < "$pfad/$name/medien.tar.age" | tr -d ' ')" ]]
+}
+
+# Neueste vollständig angekommene Sicherung im Sicherungsordner, sonst leer
 spiegel_neueste() {
-    local pfad name db medien ab
+    local pfad name ab
     pfad=$(sicherungspfad)
     [[ -d "$pfad" ]] || return 0
     # Nach "spiegel an": nur was seitdem angekommen ist – ältere können eigene Sicherungen sein
     ab=$(env_wert BINTAFELN_SPIEGEL_AB)
     while read -r name; do
         [[ -z "$ab" || "$name" > "$ab" ]] || continue
-        [[ -f "$pfad/$name/info.txt" && -f "$pfad/$name/datenbank.dump.age" \
-            && -f "$pfad/$name/medien.tar.age" ]] || continue
-        db=$(sed -n 's/^groesse_datenbank=//p' "$pfad/$name/info.txt" | head -n 1)
-        medien=$(sed -n 's/^groesse_medien=//p' "$pfad/$name/info.txt" | head -n 1)
-        [[ "$db" == "$(wc -c < "$pfad/$name/datenbank.dump.age" | tr -d ' ')" \
-            && "$medien" == "$(wc -c < "$pfad/$name/medien.tar.age" | tr -d ' ')" ]] || continue
+        # Holt die Kopie selbst, zählt nur Geholtes – nie eine eigene Sicherung aus der Zeit
+        # als echte Installation
+        if holen_an; then [[ -f "$pfad/$name/.geholt" ]] || continue; fi
+        sicherung_vollstaendig "$pfad" "$name" || continue
         printf '%s' "$name"
         return 0
     done < <(find "$pfad" -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' \
         | grep -E "$NAMENSMUSTER" | sort -r)
+}
+
+# --- Sicherungen von der Fernablage der Hauptinstallation holen (ADR 0270, Nachtrag) ---------
+# Die Kopie hat dafür eine eigene rclone-Konfig mit dem Remote "fern" (Zugangsdaten nur auf
+# diesem Server, Datei nur für den Besitzer lesbar). Sie liest dort nur: nichts wird auf der
+# Fernablage geändert oder gelöscht.
+HOLEN_BEHALTEN=2  # so viele geholte Stände bleiben auf der Platte der Kopie
+
+holen_konfig() { env_wert BINTAFELN_SPIEGEL_FERNABLAGE; }
+holen_ziel() { echo "fern:$(env_wert BINTAFELN_SPIEGEL_FERNORDNER bintafeln)"; }
+holen_an() { [[ -n "$(holen_konfig)" ]]; }
+
+# rclone aus dem Image des Dienstes backup, mit der Konfig der Kopie; der Sicherungsordner
+# liegt dort unter /sicherungen
+# (< /dev/null: docker reicht sonst die Eingabe weiter und verschluckt die Liste einer Schleife)
+holen_rc() {
+    docker compose run --rm --no-deps -T --entrypoint rclone \
+        -v "$(holen_konfig):/holen.conf:ro" backup --config /holen.conf "$@" < /dev/null
+}
+
+# Im Sicherungsordner aufräumen: Die Dateien gehören dem Dienst, nicht diesem Konto
+holen_sh() {
+    local skript="$1"
+    shift
+    docker compose run --rm --no-deps -T "$@" --entrypoint sh backup -c "$skript" < /dev/null
+}
+
+# Namen der Sicherungen auf der Fernablage, neueste zuerst
+holen_liste() {
+    local roh
+    roh=$(holen_rc lsf --dirs-only "$(holen_ziel)") || return 1
+    tr -d '/' <<< "$roh" | grep -E "$NAMENSMUSTER" | sort -r || true
+}
+
+# 0, wenn die Sicherung NAME auf der Fernablage vollständig hochgeladen ist (Größen laut info.txt)
+holen_vollstaendig() {
+    local name="$1" info db medien groessen
+    info=$(holen_rc cat "$(holen_ziel)/$name/info.txt" 2> /dev/null) || return 1
+    db=$(sed -n 's/^groesse_datenbank=//p' <<< "$info" | head -n 1)
+    medien=$(sed -n 's/^groesse_medien=//p' <<< "$info" | head -n 1)
+    [[ "$db" =~ ^[0-9]+$ && "$medien" =~ ^[0-9]+$ ]] || return 1
+    groessen=$(holen_rc lsf --files-only --format ps --separator '|' "$(holen_ziel)/$name") || return 1
+    grep -qxF "datenbank.dump.age|$db" <<< "$groessen" \
+        && grep -qxF "medien.tar.age|$medien" <<< "$groessen"
+}
+
+# Die neueste vollständige Sicherung der Fernablage in den Sicherungsordner holen. Eine halb
+# hochgeladene (abgebrochene Sicherung) wird übersprungen, dann zählt die davor.
+spiegel_holen() {
+    local pfad name ab eingelesen liste geprueft=0
+    [[ -f "$(holen_konfig)" ]] || { echo "Die Zugangsdatei $(holen_konfig) fehlt." >&2; return 1; }
+    pfad=$(sicherungspfad)
+    mkdir -p "$pfad"
+    ab=$(env_wert BINTAFELN_SPIEGEL_AB)
+    eingelesen=$(env_wert BINTAFELN_SPIEGEL_EINGELESEN)
+    hinweis "Neueste Sicherung von der Fernablage holen"
+    if ! liste=$(holen_liste); then
+        echo "Die Fernablage ist nicht erreichbar." >&2
+        return 1
+    fi
+    while read -r name <&3; do
+        [[ -n "$name" ]] || continue
+        [[ -z "$ab" || "$name" > "$ab" ]] || break
+        # Nichts Neueres als das schon Eingelesene oder schon Geholte: fertig
+        if [[ "$name" == "$eingelesen" ]] || sicherung_vollstaendig "$pfad" "$name"; then
+            echo "Auf der Fernablage liegt nichts Neueres als $name."
+            return 0
+        fi
+        geprueft=$((geprueft + 1))
+        [[ "$geprueft" -le 5 ]] || break
+        if ! holen_vollstaendig "$name"; then
+            echo "Sicherung $name ist auf der Fernablage unvollständig – es zählt die davor."
+            continue
+        fi
+        echo "Sicherung $name wird geholt …"
+        if ! holen_rc copy "$(holen_ziel)/$name" "/sicherungen/$name" \
+            || ! sicherung_vollstaendig "$pfad" "$name"; then
+            # shellcheck disable=SC2016
+            holen_sh 'rm -rf "/sicherungen/$NEU"' -e "NEU=$name" || true
+            echo "Sicherung $name konnte nicht vollständig geholt werden." >&2
+            return 1
+        fi
+        # Geholte Stände kennzeichnen und nur die neuesten behalten (Platz auf der Platte)
+        # shellcheck disable=SC2016
+        holen_sh 'touch "/sicherungen/$NEU/.geholt"' -e "NEU=$name" || return 1
+        # shellcheck disable=SC2016
+        holen_sh 'cd /sicherungen || exit 0
+            for marke in $(ls -d ./*/.geholt 2> /dev/null | sort -r | tail -n +"$((BEHALTEN + 1))"); do
+                rm -rf "${marke%/.geholt}"
+            done' -e "NEU=$name" -e "BEHALTEN=$HOLEN_BEHALTEN" || true
+        return 0
+    done 3<<< "$liste"
+    echo "Auf der Fernablage liegt keine neue vollständige Sicherung."
+}
+
+# Zugang zur Fernablage für "spiegel einrichten" festlegen: fertige rclone-Konfig (KONFIG) oder
+# Fragen nach einer Nextcloud bzw. einem anderen WebDAV-Server. Schreibt die Datei ZIEL.
+holen_einrichten() {
+    local ziel="$1" konfig="$2" adresse name passwort verschleiert art=other
+    umask 077
+    if [[ -n "$konfig" ]]; then
+        [[ -f "$konfig" ]] || fehler "Datei '$konfig' nicht gefunden."
+        grep -qx '\[fern\]' "$konfig" || fehler "In '$konfig' fehlt der Abschnitt [fern]."
+        [[ "$(readlink -f "$konfig")" == "$ziel" ]] || cp "$konfig" "$ziel"
+    else
+        [[ -t 0 ]] || fehler "Ohne Eingabe am Bildschirm bitte --fernablage-konfig DATEI angeben."
+        cat <<'EOF2'
+
+Zugang zur Fernablage der Hauptinstallation (Nextcloud oder anderer WebDAV-Server). Am besten
+ein eigenes App-Passwort nur für diese Kopie anlegen (Nextcloud: Persönliche Einstellungen →
+Sicherheit → Neues App-Passwort); es lässt sich dort jederzeit widerrufen.
+Adresse bei Nextcloud: https://cloud.example.org/remote.php/dav/files/ANMELDENAME/
+EOF2
+        read -r -p "WebDAV-Adresse: " adresse
+        read -r -p "Anmeldename: " name
+        read -r -s -p "App-Passwort (wird nicht angezeigt): " passwort
+        echo
+        [[ "$adresse" == https://* ]] || fehler "Die Adresse muss mit https:// beginnen."
+        [[ -n "$name" && -n "$passwort" ]] || fehler "Anmeldename und Passwort dürfen nicht leer sein."
+        [[ "$adresse$name" != *$'\n'* ]] || fehler "Unzulässige Zeichen in der Eingabe."
+        [[ "$adresse" != *remote.php* ]] || art=nextcloud
+        verschleiert=$(printf '%s' "$passwort" | docker compose run --rm --no-deps -T \
+            --entrypoint rclone backup obscure -) || fehler "Das Passwort konnte nicht abgelegt werden."
+        printf '[fern]\ntype = webdav\nurl = %s\nvendor = %s\nuser = %s\npass = %s\n' \
+            "$adresse" "$art" "$name" "$verschleiert" > "$ziel"
+    fi
+    chmod 600 "$ziel"
 }
 
 # Stand der Kopie für den Balken im Programm festhalten (steht in der Datenbank der Kopie)
@@ -570,16 +707,23 @@ spiegel_melden() {
 }
 
 spiegel_einrichten() {
-    local schluessel="" uhrzeit="04:00" geheim="" ordner=""
+    local schluessel="" uhrzeit="04:00" geheim="" ordner="" holen="" konfig="" fernordner="" zugang liste
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --schluessel) schluessel="${2:-}"; shift 2 ;;
             --uhrzeit) uhrzeit="${2:-}"; shift 2 ;;
             --ordner) ordner="${2:-}"; shift 2 ;;
-            *) fehler "Unbekannte Angabe '$1'. Aufruf: ./betrieb spiegel einrichten --schluessel DATEI [--ordner ORDNER] [--uhrzeit 04:00]" ;;
+            --von-fernablage) holen=1; shift ;;
+            --fernablage-konfig) holen=1; konfig="${2:-}"; shift 2 ;;
+            --fernordner) fernordner="${2:-}"; shift 2 ;;
+            *) fehler "Unbekannte Angabe '$1'. Aufruf: ./betrieb spiegel einrichten --schluessel DATEI [--ordner ORDNER | --von-fernablage [--fernordner bintafeln]] [--uhrzeit 04:00]" ;;
         esac
     done
     [[ -f .env ]] || fehler "Keine .env gefunden. Zuerst die Installation laut README durchführen."
+    [[ -z "$holen" || -z "$ordner" ]] \
+        || fehler "Entweder --ordner (die Hauptinstallation legt hier ab) oder --von-fernablage (die Kopie holt)."
+    [[ -z "$fernordner" || "$fernordner" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ ]] \
+        || fehler "Ordner auf der Fernablage bitte ohne Leer- und Sonderzeichen, z. B. bintafeln."
     if [[ -n "$ordner" ]]; then
         [[ -d "$ordner" ]] || fehler "Ordner '$ordner' nicht gefunden (anlegen mit: sudo ./betrieb spiegel ablage …)."
         ordner=$(readlink -f "$ordner")
@@ -612,6 +756,25 @@ EOF2
     fi
     # Hier kommen die Sicherungen der Hauptinstallation an (sonst: der eigene Sicherungsordner)
     [[ -z "$ordner" ]] || env_setzen BINTAFELN_SICHERUNG_PFAD "$ordner"
+    # Oder die Kopie holt sie sich selbst von der Fernablage der Hauptinstallation
+    if [[ -n "$holen" ]]; then
+        zugang="$PWD/.spiegel-fernablage.conf"
+        [[ -n "$fernordner" || ! -t 0 ]] \
+            || read -r -p "Ordner der Sicherungen auf der Fernablage [bintafeln]: " fernordner
+        holen_einrichten "$zugang" "$konfig"
+        env_setzen BINTAFELN_SPIEGEL_FERNABLAGE "$zugang"
+        env_setzen BINTAFELN_SPIEGEL_FERNORDNER "${fernordner:-bintafeln}"
+        hinweis "Zugang zur Fernablage prüfen"
+        if ! liste=$(holen_liste); then
+            rm -f "$zugang"
+            env_setzen BINTAFELN_SPIEGEL_FERNABLAGE ""
+            fehler "Die Fernablage ist nicht erreichbar, die Zugangsdaten stimmen nicht oder den Ordner gibt es dort nicht."
+        fi
+        echo "Verbindung steht: $(grep -c . <<< "$liste" || true) Sicherungen im Ordner ${fernordner:-bintafeln}."
+        [[ -n "$liste" ]] || echo "Hinweis: Dort liegt noch keine Sicherung. Stimmt der Ordner (--fernordner)?"
+    else
+        env_setzen BINTAFELN_SPIEGEL_FERNABLAGE ""
+    fi
     env_setzen BINTAFELN_SPIEGEL true
     env_setzen BINTAFELN_SPIEGEL_SCHLUESSEL "$schluessel"
     env_setzen BINTAFELN_SPIEGEL_UHRZEIT "$uhrzeit"
@@ -621,7 +784,12 @@ EOF2
     docker compose up -d --wait
     echo
     echo "Die Notfall-Kopie ist eingerichtet. Jede Nacht um $uhrzeit Uhr liest sie die neueste"
-    echo "Sicherung aus $(sicherungspfad) ein. Sofort einlesen: ./betrieb spiegel einlesen"
+    if holen_an; then
+        echo "Sicherung ein, die sie sich vorher von der Fernablage holt."
+        echo "Sofort einlesen: ./betrieb spiegel einlesen"
+    else
+        echo "Sicherung aus $(sicherungspfad) ein. Sofort einlesen: ./betrieb spiegel einlesen"
+    fi
 }
 
 spiegel_einlesen() {
@@ -631,6 +799,10 @@ spiegel_einlesen() {
     pfad=$(sicherungspfad)
     schluessel=$(env_wert BINTAFELN_SPIEGEL_SCHLUESSEL)
     [[ -f "$schluessel" ]] || { spiegel_melden --fehler "Die Schlüsseldatei fehlt auf dem Server."; fehler "Schlüsseldatei '$schluessel' nicht gefunden."; }
+    if holen_an && ! spiegel_holen; then
+        spiegel_melden --fehler "Die Sicherung konnte nicht von der Fernablage geholt werden."
+        fehler "Holen von der Fernablage fehlgeschlagen."
+    fi
     name=$(spiegel_neueste)
     if [[ -z "$name" ]]; then
         spiegel_melden --fehler "Es ist keine vollständige Sicherung angekommen."
@@ -825,6 +997,9 @@ befehl_spiegel() {
         status)
             if spiegel_an; then
                 echo "Notfall-Kopie: ja, liest täglich um $(env_wert BINTAFELN_SPIEGEL_UHRZEIT 04:00) Uhr ein."
+                if holen_an; then
+                    echo "Holt die Sicherungen vorher von der Fernablage (Ordner $(env_wert BINTAFELN_SPIEGEL_FERNORDNER bintafeln))."
+                fi
                 echo "Zuletzt eingelesen: $(env_wert BINTAFELN_SPIEGEL_EINGELESEN 'noch nichts')"
                 echo "Neueste angekommene Sicherung: $(n=$(spiegel_neueste); echo "${n:-keine}")"
             else
@@ -878,6 +1053,7 @@ Betriebswerkzeug für bintafeln
                                          Konto und Ordner anlegen, in den die Hauptinstallation
                                          ihre Sicherungen per SFTP legt (nur Dateiübertragung)
   ./betrieb spiegel einrichten --schluessel DATEI [--ordner ORDNER] [--uhrzeit 04:00]
+  ./betrieb spiegel einrichten --schluessel DATEI --von-fernablage [--fernordner bintafeln]
                                          diese Installation zur Notfall-Kopie machen: liest jede
                                          Nacht die neueste angekommene Sicherung ein
   ./betrieb spiegel einlesen           die neueste angekommene Sicherung sofort einlesen

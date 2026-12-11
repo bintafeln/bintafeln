@@ -171,5 +171,31 @@ if ./betrieb spiegel einlesen --ohne-update > /dev/null 2>&1; then echo "Eigene 
 [[ "$(python_in_app "$SPIEGEL; print('ja' if 'keine vollständige' in spiegel.stand().fehler else 'nein')")" == ja ]]
 BINTAFELN_JA=1 ./betrieb spiegel aus > /dev/null
 
+pruefe "Notfall-Kopie: holt die neueste vollständige Sicherung von der Fernablage (ADR 0270)"
+# Die „Fernablage“ ist hier ein Ordner, den nur rclone sieht: eine vollständige Sicherung und
+# eine neuere, deren Hochladen abgebrochen ist.
+python_in_app "$TAFEL; t=T.laden(); t.name='Von-der-Fernablage'; t.save()"
+sleep 1
+./betrieb sichern > /dev/null
+geholt=$(find sicherungen-e2e -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | grep -E '^[0-9]{4}-' | sort | tail -n 1)
+docker run --rm -v "$PWD/sicherungen-e2e:/s" alpine:3 sh -c "
+    mkdir -p /s/quelle/bintafeln/2099-01-01_000000 && mv /s/$geholt /s/quelle/bintafeln/ \
+    && echo abgebrochen > /s/quelle/bintafeln/2099-01-01_000000/datenbank.dump.age"
+python_in_app "$TAFEL; t=T.laden(); t.name='Stand-der-Kopie'; t.save()"
+printf '[fern]\ntype = alias\nremote = /sicherungen/quelle\n' > holen-e2e.conf
+BINTAFELN_JA=1 ./betrieb spiegel einrichten --schluessel "$SCHLUESSELDATEI" --uhrzeit 23:59 \
+    --fernablage-konfig holen-e2e.conf < /dev/null
+./betrieb spiegel einlesen --ohne-update | tee holen-e2e.txt
+grep -q '2099-01-01_000000 ist auf der Fernablage unvollständig' holen-e2e.txt
+grep -q "Sicherung $geholt wird geholt" holen-e2e.txt
+[[ "$(python_in_app "$TAFEL; print(T.laden().name)")" == "Von-der-Fernablage" ]]
+[[ -f "sicherungen-e2e/$geholt/.geholt" ]]
+# Auf der Fernablage ändert die Kopie nichts
+[[ -f "sicherungen-e2e/quelle/bintafeln/$geholt/info.txt" && -d sicherungen-e2e/quelle/bintafeln/2099-01-01_000000 ]]
+ausgabe=$(./betrieb spiegel einlesen --ohne-update)
+grep -q 'nichts Neueres' <<< "$ausgabe"
+BINTAFELN_JA=1 ./betrieb spiegel aus > /dev/null
+rm -f holen-e2e.conf holen-e2e.txt .spiegel-fernablage.conf
+
 sudo_rm sicherungen-e2e
 echo "Alle Prüfungen bestanden."

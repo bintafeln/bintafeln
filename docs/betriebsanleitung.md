@@ -182,6 +182,21 @@ Einrichten, einmalig:
     ./betrieb spiegel einlesen
     ./betrieb spiegel status
 
+Einfacher, wenn die Hauptinstallation schon auf eine Fernablage sichert, zum Beispiel auf eine Nextcloud: Dann holt sich die Kopie die neueste Sicherung selbst von dort. Der SFTP-Schlüssel, die Ablage und die Weiterleitung im Router (Schritte 2 bis 5) entfallen, und die Hauptinstallation behält ihre Fernablage. bintafeln kennt nur eine Fernablage je Installation; der Weg über SFTP würde sie ersetzen.
+
+1. Auf dem zweiten Server bintafeln installieren, wie oben.
+2. In der Nextcloud ein eigenes App-Passwort nur für die Kopie anlegen (Persönliche Einstellungen → Sicherheit → Neues App-Passwort). Es lässt sich dort jederzeit widerrufen.
+3. Den Sicherungsschlüssel der Hauptinstallation in eine Datei legen, wie in Schritt 6 oben.
+4. Die Kopie einrichten. Gefragt wird nach dem Wert DJANGO_SECRET_KEY, nach der WebDAV-Adresse, dem Anmeldenamen, dem App-Passwort und dem Ordner der Sicherungen auf der Fernablage. Die Uhrzeit so wählen, dass die Sicherung der Hauptinstallation dann sicher fertig ist:
+
+    ./betrieb spiegel einrichten --schluessel /pfad/zur/schluesseldatei --von-fernablage --uhrzeit 23:00
+
+5. Ausprobieren wie in Schritt 8 oben.
+
+Die WebDAV-Adresse einer Nextcloud lautet https://ADRESSE-DER-NEXTCLOUD/remote.php/dav/files/ANMELDENAME/ und steht dort unter Dateien → Einstellungen. Der Befehl meldet am Ende, wie viele Sicherungen er im Ordner gefunden hat; bei 0 stimmt der Ordner nicht. Die Zugangsdaten liegen danach nur auf dem zweiten Server in der Datei .spiegel-fernablage.conf im Ordner der Installation, lesbar nur für deren Besitzer.
+
+Die Kopie liest auf der Fernablage nur, sie löscht und ändert dort nichts. Eine Sicherung, deren Hochladen abgebrochen ist, überspringt sie und nimmt die davor. Auf dem zweiten Server bleiben die zwei zuletzt geholten Sicherungen liegen. Für eine andere Art von Fernablage statt der Fragen eine fertige rclone-Konfiguration angeben, deren Abschnitt [fern] heißt: --fernablage-konfig DATEI.
+
 Die Sicherungen sind verschlüsselt. Wer den SFTP-Schlüssel hat, kann in der Ablage Dateien ablegen und löschen, aber nichts lesen und den zweiten Server sonst nicht erreichen.
 
 Was die Kopie tut und lässt:
