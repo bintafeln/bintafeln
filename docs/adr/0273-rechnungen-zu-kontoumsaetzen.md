@@ -117,3 +117,16 @@ sonst zu oft zufällig. Angehakt nur, wenn bei jeder Rechnung auch Name oder Num
 werden die Rechnungen einzeln derselben Buchung; aufgeteilt wird der Umsatz dabei nicht.
 
 Ohne ausdrückliches „Rechnungsdatum“ zählen nur Daten aus dem Jahr vor dem jüngsten der Rechnung.
+
+## Nachtrag: Zusammenstellungen nur mit Bezug zur Buchung
+
+Die Summe allein hat Rechnungen eines Lieferanten einer fremden Buchung vorgeschlagen, nur weil die
+Beträge zufällig aufgingen. Eine Zusammenstellung gilt deshalb nur noch, wenn jede Rechnung auch nach
+Name oder Nummer zur Buchung gehört (`_gehoert_zusammen()`): Name oder Nummer kehren in der Buchung
+wieder, oder die Rechnung stammt vom selben Absender wie eine, deren Nummer im Verwendungszweck steht.
+Solche Zusammenstellungen sind angehakt; ohne diesen Bezug gibt es keinen Vorschlag.
+
+Angezeigt wird neben der Rechnung der Betrag, der zur vorgewählten Buchung passt, sonst der
+Gesamtbetrag. „Gesamtbetrag inkl. MwSt.“ zählt als Gesamtbetrag (bisher galt die Zeile wegen „MwSt.“
+als Teilbetrag, angezeigt wurde dann der Nettobetrag). Hängt an einer Nummer hinter Strich, Punkt oder
+Schrägstrich ein Wort („135378-Musterstr.“), gehört es nicht zur Nummer.

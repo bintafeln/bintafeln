@@ -32,7 +32,7 @@ BETRAEGE_HOECHSTENS = 40
 KANDIDATEN = 6  # so viele Buchungen stehen je Rechnung zur Wahl
 # Stimmt nur der Betrag, muss die Buchung nah am Rechnungsdatum liegen (Vorkasse bis Zahlungsziel)
 TAGE_VORHER, TAGE_NACHHER = 14, 45
-STAND = 6  # Fassung der Merkmale; mit einer älteren gelesene Rechnungen werden neu gelesen
+STAND = 7  # Fassung der Merkmale; mit einer älteren gelesene Rechnungen werden neu gelesen
 NAMEN_HOECHSTENS = 30
 # Wörter, die in Dateinamen und Rechnungen stehen, aber niemanden bezeichnen
 KEIN_NAME = {
@@ -63,6 +63,8 @@ GESAMT = re.compile(
 )
 # … aber nicht, was nur ein Teil davon ist
 KEIN_GESAMT = re.compile(r"(netto|zwischensumme|mwst|ust\b|steuer|rabatt|skonto)", re.IGNORECASE)
+# „Gesamtbetrag inkl. 19 % MwSt.“ ist der Betrag, der zu zahlen ist
+MIT_STEUER = re.compile(r"(inkl|incl|einschl|brutto)", re.IGNORECASE)
 RECHNUNGSDATUM = re.compile(
     r"(rechnungsdatum|belegdatum|rechnung vom|datum)[^\d\n]{0,20}"
     r"(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})",
@@ -167,7 +169,14 @@ def _nur_nummer(wert: str) -> str:
                    and any(c.isdigit() for c in teile[nummer + 1]))  # fmt: skip
         if not (ziffer or kuerzel):
             break
-        behalten.append(teil)
+        # „135378-Musterstr.“: hinter Strich, Punkt oder Schrägstrich hängt ein Wort, keine Nummer
+        stuecke = [x for x in re.split(r"(?<=[/\-_.])", teil) if x]
+        voll = len(stuecke)
+        while len(stuecke) > 1 and len(stuecke[-1]) > 3 and not re.search(r"\d", stuecke[-1]):
+            stuecke.pop()
+        behalten.append("".join(stuecke))
+        if len(stuecke) < voll:  # nach dem Wort kommt keine Nummer mehr („… 5“ ist die Hausnummer)
+            break
     return " ".join(behalten)
 
 
@@ -227,7 +236,8 @@ def merkmale(inhalt: str, dateiname: str = "") -> dict:
             wert = f"{betrag:.2f}"
             if wert not in betraege:
                 betraege.append(wert)
-            if GESAMT.search(zeile) and not KEIN_GESAMT.search(zeile) and wert not in gesamt:
+            teil_davon = KEIN_GESAMT.search(zeile) and not MIT_STEUER.search(zeile)
+            if GESAMT.search(zeile) and not teil_davon and wert not in gesamt:
                 gesamt.append(wert)
     weitere: list[str] = []
     ohne = set(nummern) | set(dauer) | {_kern(i) for i in ibans}
@@ -322,14 +332,17 @@ def rechnungsbetraege(m: dict) -> list[Decimal]:
     return gesamt + [b for b in hoechster if b not in gesamt]
 
 
-def _beschreiben(m: dict) -> str:
+def _beschreiben(m: dict, gebucht: Decimal | None = None) -> str:
     teile = []
     if m.get("nummern"):
         teile.append("Nr. " + ", ".join(m["nummern"][:2]))
     if m.get("dauer"):
         teile.append("Kundennr. " + m["dauer"][0])
-    # gezeigt wird der Betrag hinter „Gesamt“, nur ohne ihn der höchste der Rechnung
+    # gezeigt wird der Betrag, der zur vorgewählten Buchung passt; sonst der höchste hinter
+    # „Gesamt“ (brutto), nur ohne ihn der höchste der Rechnung
     betraege = [Decimal(b) for b in m.get("gesamt", [])] or rechnungsbetraege(m)
+    if gebucht is not None and gebucht in rechnungsbetraege(m):
+        betraege = [gebucht]
     if betraege:
         teile.append(f"{max(betraege):.2f} €".replace(".", ","))
     if m.get("datum"):
@@ -418,6 +431,8 @@ def vorschlagen(beleg: Beleg, eigene: set[str] | None = None) -> Vorschlag:
         v.gewaehlt, v.mehrere = sichere[0].umsatz.pk, True
     elif len(wahrscheinliche) == 1:
         v.gewaehlt = wahrscheinliche[0].umsatz.pk  # vorgewählt, aber ohne Haken
+    gebucht = next((abs(k.umsatz.betrag) for k in v.kandidaten if k.umsatz.pk == v.gewaehlt), None)
+    v.erkannt = _beschreiben(m, gebucht)
     return v
 
 
@@ -443,11 +458,34 @@ def _bezug(beleg: Beleg, umsatz: Umsatz, eigene: set[str]) -> bool:
     )
 
 
+def _nummer_bezug(beleg: Beleg, umsatz: Umsatz) -> bool:
+    m = beleg.erkannt or {}
+    zweck = _kern(umsatz.zweck or "")
+    return any(n in zweck or _teil(n, zweck) for n in m.get("nummern", []) + m.get("weitere", []))
+
+
+def _namen(beleg: Beleg, eigene: set[str]) -> set[str]:
+    m = beleg.erkannt or {}
+    return (set(m.get("namen", [])) | _woerter((beleg.dateiname or "").rsplit(".", 1)[0])) - eigene
+
+
+def _gehoert_zusammen(belege: list[Beleg], umsatz: Umsatz, eigene: set[str]) -> bool:
+    """Die Summe allein sagt nichts – Beträge passen zufällig zusammen. Jede Rechnung muss zur
+    Buchung gehören: Name oder Nummer kehren dort wieder, oder die Nummer einer anderen Rechnung
+    desselben Absenders (gemeinsames Namenswort) steht im Verwendungszweck."""
+    anker = [b for b in belege if _nummer_bezug(b, umsatz)]
+    return all(
+        _bezug(b, umsatz, eigene) or any(_namen(b, eigene) & _namen(a, eigene) for a in anker)
+        for b in belege
+    )
+
+
 def _zusammen(liste: list[Vorschlag], eigene: set[str]) -> None:
     """Mehrere Rechnungen aus wenigen Tagen, die zusammen genau den Betrag einer Buchung ergeben
     (Bestellungen im Versandhandel werden gesammelt abgebucht): Alle bekommen diese Buchung
     vorgewählt. Nur, wenn es genau eine solche Zusammenstellung gibt – Summen passen sonst zu oft
-    zufällig. Angehakt nur, wenn bei jeder Rechnung auch Name oder Nummer zur Buchung passt."""
+    zufällig – und nur, wenn jede Rechnung auch nach Name oder Nummer zur Buchung gehört
+    (`_gehoert_zusammen()`); die Summe allein ist kein Vorschlag."""
     from itertools import combinations
 
     offen = []
@@ -477,8 +515,9 @@ def _zusammen(liste: list[Vorschlag], eigene: set[str]) -> None:
             for teil in combinations(gruppe, anzahl):
                 for u in nach_betrag.get(sum(e[1] for e in teil), []):
                     # jede Rechnung muss für sich zeitlich zur Buchung passen
-                    if all(e[0] - dt.timedelta(days=TAGE_VORHER) <= u.datum
-                           <= e[0] + dt.timedelta(days=TAGE_NACHHER) for e in teil):  # fmt: skip
+                    vor, nach = dt.timedelta(days=TAGE_VORHER), dt.timedelta(days=TAGE_NACHHER)
+                    zeitlich = all(e[0] - vor <= u.datum <= e[0] + nach for e in teil)
+                    if zeitlich and _gehoert_zusammen([e[2].beleg for e in teil], u, eigene):
                         fund.setdefault(u.pk, []).append(teil)
                         umsaetze[u.pk] = u
     # eindeutig nur: eine Zusammenstellung je Buchung, jede Rechnung in nur einer
@@ -492,7 +531,7 @@ def _zusammen(liste: list[Vorschlag], eigene: set[str]) -> None:
             continue
         u = umsaetze[pk]
         summe = sum(e[1] for e in teil)
-        haken = all(_bezug(e[2].beleg, u, eigene) for e in teil)
+        haken = True  # vorgeschlagen wird nur, was auch nach Name oder Nummer zusammengehört
         for _datum, _betrag, v in teil:
             grund = f"zusammen mit {len(teil) - 1} weiteren Rechnungen ergibt sich der Betrag"
             if len(teil) == 2:
@@ -503,6 +542,7 @@ def _zusammen(liste: list[Vorschlag], eigene: set[str]) -> None:
             v.gewaehlt, v.haken, v.mehrere = u.pk, haken, False
             v.zusammen = [e[2].beleg for e in teil if e[2] is not v]
             v.summe = summe
+            v.erkannt = _beschreiben(v.beleg.erkannt or {})
 
 
 def vorschlaege() -> list[Vorschlag]:
