@@ -389,3 +389,69 @@ def test_kundennummer_macht_keine_buchung_eindeutig():
     richtig.delete()
     v = rechnung_lesen.vorschlagen(beleg)
     assert v.gewaehlt == nah.pk and v.haken and juni.pk not in [k.umsatz.pk for k in v.kandidaten]
+
+
+def _bestellung(name, nummer, betrag, tag):
+    text = (
+        f"Versandhaus Beispiel\nBestellnummer {nummer}\nRechnungsdatum {tag:02d}.03.2026\n"
+        f"Gesamtpreis {betrag} EUR\n"
+    )
+    beleg = _hochladen(name, _pdf(text))
+    rechnung_lesen.lesen(beleg)
+    return beleg
+
+
+def test_mehrere_rechnungen_ergeben_zusammen_eine_buchung():
+    """Bestellungen im Versandhandel werden zusammen abgebucht, zu jeder gibt es eine Rechnung:
+    Ergeben Rechnungen aus wenigen Tagen genau den Betrag einer Buchung, wird sie allen
+    vorgeschlagen – angehakt nur, wenn bei jeder auch die Nummer oder der Name passt."""
+    a = _bestellung("Papier.pdf", "111-1111111-1111111", "12,40", 3)
+    b = _bestellung("Toner.pdf", "222-2222222-2222222", "30,15", 4)
+    c = _bestellung("Ordner.pdf", "333-3333333-3333333", "7,99", 5)
+    spaet = _bestellung("Spaeter.pdf", "444-4444444-4444444", "9,00", 25)
+    sammel = _am("sammel", "-42.55", dt.date(2026, 3, 6), "Kartenzahlung", "Sammelabrechnung")
+    liste = {v.beleg.pk: v for v in rechnung_lesen.vorschlaege()}
+    for beleg in (a, b):  # 12,40 + 30,15 = 42,55 – die dritte gehört nicht dazu
+        v = liste[beleg.pk]
+        assert v.gewaehlt == sammel.pk and not v.haken and v.summe == Decimal("42.55")
+        assert "zusammen mit einer weiteren Rechnung" in v.kandidaten[0].text
+    assert [x.pk for x in liste[a.pk].zusammen] == [b.pk]
+    assert not liste[c.pk].zusammen and not liste[spaet.pk].zusammen
+    # mit dem Namen in der Buchung: beide angehakt, und der Haken bleibt bei beiden
+    sammel.name = "VERSANDHAUS BEISPIEL"
+    sammel.save()
+    for beleg in (a, b, c, spaet):
+        rechnung_lesen.lesen(beleg)
+    liste = {v.beleg.pk: v for v in rechnung_lesen.vorschlaege()}
+    assert liste[a.pk].haken and liste[b.pk].haken and liste[a.pk].gewaehlt == sammel.pk
+    # passt eine zweite Zusammenstellung zu derselben Buchung, wird nichts vorgeschlagen
+    d = _bestellung("Stifte.pdf", "555-5555555-5555555", "34,56", 5)  # 34,56 + 7,99 = 42,55
+    liste = {v.beleg.pk: v for v in rechnung_lesen.vorschlaege()}
+    assert not any(liste[x.pk].zusammen for x in (a, b, c, d))
+
+
+def test_zusammen_vorgeschlagene_lassen_sich_gemeinsam_zuordnen(anmelden, client, recht_geben,
+                                                                benutzer_mit_rolle):  # fmt: skip
+    sammel = _am("sammel", "-42.55", dt.date(2026, 3, 6), "Versandhaus Beispiel", "Sammel")
+    a = _bestellung("Papier.pdf", "111-1111111-1111111", "12,40", 3)
+    b = _bestellung("Toner.pdf", "222-2222222-2222222", "30,15", 4)
+    recht_geben(rollen.BUERO, "bank.umsaetze")
+    anmelden(client, benutzer_mit_rolle("karla", rollen.BUERO))
+    seite = reverse("bank:rechnungen_vorschlaege")
+    text = client.get(seite).content.decode()
+    assert "zusammen eindeutig" in text and "42,55" in text
+    daten = {"beleg": [a.pk, b.pk], f"umsatz_{a.pk}": sammel.pk, f"umsatz_{b.pk}": sammel.pk}
+    client.post(seite, daten)
+    assert set(sammel.belege.all()) == {a, b}
+
+
+def test_ein_jahre_altes_datum_ist_nicht_das_rechnungsdatum():
+    """Ohne „Rechnungsdatum“ zählt das früheste Datum – aber nicht ein Vertragsbeginn von vor
+    Jahren: nur Daten aus dem Jahr vor dem jüngsten der Rechnung."""
+    text = "Musterhandel GmbH\nKunde seit 05.06.2021\nLeistung 01.06.2026 bis 30.06.2026\n"
+    assert rechnung_lesen.merkmale(text + "Beleg vom 26.06.2026\nSumme 105,91")["datum"] == (
+        "2026-06-01"
+    )
+    assert rechnung_lesen.merkmale("Rechnungsdatum 05.06.2021\nheute 01.06.2026")["datum"] == (
+        "2021-06-05"  # ausdrücklich genannt: gilt
+    )

@@ -105,3 +105,15 @@ Kunden-, Vertrags- und Mandatsnummer (`DAUERNUMMER`, gemerkt in `erkannt["dauer"
 Zahlung an denselben Empfänger. Bei monatlich gleichen Rechnungen machten sie alle Buchungen „gleich
 gut“. Sie zählen deshalb wie der Name: sicher erst zusammen mit dem Rechnungsdatum. Ein Datum hinter
 „Rechnungsdatum:“ ist keine Nummer.
+
+## Nachtrag: mehrere Rechnungen, eine Buchung
+
+Versandhändler und Bezahldienste buchen mehrere Bestellungen zusammen ab, zu jeder gibt es eine
+Rechnung. `rechnung_lesen._zusammen()` sucht deshalb unter den Rechnungen ohne eindeutige Buchung
+Zusammenstellungen aus zwei bis sechs Rechnungen, die höchstens fünf Tage auseinanderliegen und
+zusammen genau den Betrag einer Buchung ohne Beleg ergeben. Vorgeschlagen wird nur, wenn es zu der
+Buchung genau eine Zusammenstellung gibt und jede Rechnung nur in einer vorkommt – Summen passen
+sonst zu oft zufällig. Angehakt nur, wenn bei jeder Rechnung auch Name oder Nummer passt. Zugeordnet
+werden die Rechnungen einzeln derselben Buchung; aufgeteilt wird der Umsatz dabei nicht.
+
+Ohne ausdrückliches „Rechnungsdatum“ zählen nur Daten aus dem Jahr vor dem jüngsten der Rechnung.
