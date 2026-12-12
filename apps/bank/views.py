@@ -20,6 +20,7 @@ from apps.adressen.models import Adresse
 from apps.bank import (
     ablauf,
     aufteilen,
+    ausgleich,
     auswahl,
     dienst,
     doppelte,
@@ -354,6 +355,7 @@ def _gefiltert(params):
             "kategorie__ober",
             "gebuehr_zu",
             "gegenbuchung",
+            "ausgleich_zu",
         )
     )
     if f["kategorie"] == "ohne":
@@ -367,6 +369,8 @@ def _gefiltert(params):
         liste = liste.filter(umbuchung=True)
     elif f["kategorie"] == umbuchungen.OHNE_WAHL:
         liste = liste.filter(umbuchungen.ohne_gegenbuchung_q())
+    elif f["kategorie"] == ausgleich.FILTER:
+        liste = liste.filter(ausgleich.eingaenge_q())
     elif f["kategorie"].isdigit():
         # eine übergeordnete Kategorie zeigt auch ihre Unterkategorien
         # … und aufgeteilte Umsätze, von denen ein Teil dort steht (ADR 0247)
@@ -511,6 +515,11 @@ def umsaetze(request):
     # sucht gezielt nach ihnen (Kategorie, Ausgänge, Suchwort). In den Summen zählen sie immer mit.
     eigene_zeilen = bool(f["kategorie"] or f["richtung"] == "aus" or f["q"])
     zeilen = liste if eigene_zeilen else liste.filter(gebuehr_zu__isnull=True)
+    # Ebenso der Eingang, mit dem PayPal eine eigene Zahlung ausgleicht: Er steht bei der Zahlung
+    # – außer man sucht (Kategorie, Suchwort) oder sieht nur Eingänge, wo die Zahlung fehlt.
+    ausgleich_zeilen = bool(f["kategorie"] or f["q"] or f["richtung"] == "ein")
+    if not ausgleich_zeilen:
+        zeilen = zeilen.filter(ausgleich_zu__isnull=True)
     seite = Paginator(zeilen, je).get_page(request.GET.get("seite"))
     # Teile von Sammellastschriften nur für die angezeigten Zeilen zählen – ein Zählen über die
     # ganze Liste (GROUP BY) machte die Seite bei vielen Umsätzen sehr langsam
@@ -546,8 +555,14 @@ def umsaetze(request):
     if not eigene_zeilen:
         for g in Umsatz.objects.filter(gebuehr_zu__in=[u.pk for u in seite]).order_by("pk"):
             gebuehren.setdefault(g.gebuehr_zu_id, []).append(g)
+    ausgleiche: dict[int, list] = {}
+    if not ausgleich_zeilen:
+        for a in Umsatz.objects.filter(ausgleich_zu__in=[u.pk for u in seite]).order_by("pk"):
+            a.art_text = ausgleich.art_text(a.buchungsart)
+            ausgleiche.setdefault(a.ausgleich_zu_id, []).append(a)
     for u in seite:
         u.gebuehren_liste = gebuehren.get(u.pk, [])
+        u.ausgleich_liste = ausgleiche.get(u.pk, [])
         # Mit Gebühr zeigt die Liste, was auf dem Konto angekommen ist; der gezahlte Betrag steht
         # darunter (ADR 0209, Nachtrag). Gespeichert bleibt die Zahlung mit dem vollen Betrag.
         u.angekommen = u.betrag + sum(g.betrag for g in u.gebuehren_liste)
@@ -1412,7 +1427,7 @@ def umsatz_aendern(request, pk):
     return render(request, "bank/umsatz_aendern.html", {
         "u": eintrag, "zurueck": zurueck, "doch_offen": _doch_offen(eintrag),
         "kategorien": kategorien.waehlbar(), "loeschbar": ablauf.loeschbar(eintrag),
-        "s": eintrag.spende,
+        "s": eintrag.spende, "buchungsart": ausgleich.art_text(eintrag.buchungsart),
         "darf_loesen": (bankspenden.loesbar(eintrag)
                         and rollen.hat_recht(request.user, "spenden.erfassen")),
         # wie in der Liste: eine übernommene Spende hat keine Kategorie

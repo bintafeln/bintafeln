@@ -432,7 +432,9 @@ def paypal_umsaetze(zeilen: list) -> list[dict]:
         # im Verwendungszweck: An dem erkennt bintafeln eine Buchung wieder.
         liste.append({"datum": tag, "betrag": str(betrag), "iban": "", "zweck": zweck,
                       "name": _paypal_name(zahler),
-                      "email": str(zahler.get("email_address") or "")[:254]})  # fmt: skip
+                      "email": str(zahler.get("email_address") or "")[:254],
+                      # Art der Buchung laut PayPal („T0300“): sagt, was eine Gegenbuchung ist
+                      "art": str(info.get("transaction_event_code") or "")[:20]})  # fmt: skip
         gebuehr = (info.get("fee_amount") or {}).get("value")
         if gebuehr and float(gebuehr):
             liste.append({"datum": tag, "betrag": str(gebuehr), "name": "PayPal", "iban": "",

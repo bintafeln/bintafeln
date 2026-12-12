@@ -43,6 +43,11 @@
   {% if darf_loesen %}{% include "bank/_zuordnung.html" %}{% else %}<p>Dieser Eingang ist als Spende übernommen.</p>{% endif %}
   {% endif %}
   {% if gegen_zeigen %}{% include "bank/_gegenbuchung.html" %}{% endif %}
+  {% if u.ausgleich and u.eingang %}
+  <h2 id="gegenbuchung">Gegenbuchung bei PayPal</h2>
+  <p>PayPal hat diesen Eingang zu einer Zahlung der Tafel in derselben Höhe gebucht{% if u.ausgleich_zu_id %} (<a href="{% url 'bank:umsatz_aendern' u.ausgleich_zu_id %}">Zahlung vom {{ u.ausgleich_zu.datum|date:"d.m.Y" }}{% if u.ausgleich_zu.name %} an {{ u.ausgleich_zu.name }}{% endif %}</a>){% endif %}. Er ist keine Einnahme und keine Spende und zählt in keiner Summe; für den Kontostand bleibt er stehen. In der Liste steht er deshalb bei der Zahlung.</p>
+  <p>{% if buchungsart %}Buchungsart laut PayPal: <strong>{{ buchungsart }}</strong>.{% else %}Die Buchungsart von PayPal ist für diese Buchung nicht bekannt – bintafeln merkt sie sich erst bei Abrufen ab dieser Version.{% endif %}</p>
+  {% endif %}
   {% if u.ausgleich and not u.eingang %}
   <h2 id="gegenbuchung">Gegenbuchung</h2>
   <p>bintafeln hat diese Abbuchung als <strong>Gegenbuchung</strong> erkannt: PayPal hat damit eine Zahlung der Tafel vom Bankkonto geholt. Die Ausgabe selbst steht beim PayPal-Konto; hier zählt sie deshalb in keiner Summe. Stimmt das nicht, nehmen Sie es zurück – die Abbuchung zählt dann wieder als Ausgabe.</p>

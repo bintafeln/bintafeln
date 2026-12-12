@@ -4,7 +4,9 @@ derselben Höhe, mit fast demselben Text oder ganz ohne Namen und Text (nur „P
 Eingang ist keine Einnahme und schon gar keine Spende – er gleicht nur die Zahlung aus.
 
 bintafeln nimmt solche Eingänge von selbst aus den offenen: als Umbuchung (zählt in keiner Summe)
-mit dem Stand „keine Spende“. Für den Kontostand bleiben beide Buchungen stehen.
+mit dem Stand „keine Spende“. Für den Kontostand bleiben beide Buchungen stehen. In der Liste
+steht der Eingang bei seiner Zahlung (`Umsatz.ausgleich_zu`), nicht als eigene Zeile, und er gilt
+nie als „Umbuchung ohne Gegenbuchung“ – was er ausgleicht, ist bekannt.
 """
 
 from __future__ import annotations
@@ -22,6 +24,31 @@ BANK_TAGE = 7  # so viel später darf die Bank den Betrag abbuchen
 MIN = 6  # so viele gleiche Zeichen am Anfang des Verwendungszwecks braucht es mindestens
 WER = "bintafeln (Gegenbuchung einer Zahlung)"
 _NUMMER = re.compile(r"\s*·?\s*PayPal\s+\S+\s*$")
+FILTER = "paypal_ausgleich"  # Wert im Filter „Kategorie“: die Gegenbuchungen einzeln zeigen
+# Was PayPal mit der Art einer Buchung meint – nach den ersten Zeichen des Kürzels. Nur die
+# Gruppen, die bei Gegenbuchungen vorkommen; das Kürzel selbst steht immer dabei.
+ARTEN = {
+    "T00": "Zahlung",
+    "T02": "Währungsumrechnung",
+    "T03": "Einzug vom Bankkonto auf das PayPal-Konto",
+    "T04": "Abbuchung vom PayPal-Konto auf das Bankkonto",
+    "T11": "Rückbuchung oder Erstattung",
+    "T21": "einbehaltener oder wieder freigegebener Betrag",
+}
+
+
+def art_text(kuerzel: str) -> str:
+    """Die Buchungsart im Klartext, mit dem Kürzel von PayPal; leer ohne Angabe."""
+    kuerzel = (kuerzel or "").strip()
+    if not kuerzel:
+        return ""
+    klar = ARTEN.get(kuerzel[:3].upper())
+    return f"{klar} ({kuerzel})" if klar else kuerzel
+
+
+def eingaenge_q() -> Q:
+    """Die Eingänge bei PayPal, die nur eine eigene Zahlung ausgleichen."""
+    return Q(ausgleich=True, betrag__gt=0, konto__zugang__art=Bankzugang.Art.PAYPAL)
 
 
 def kern(zweck: str) -> str:
@@ -80,11 +107,12 @@ def zuordnen(konto: Bankkonto | None = None) -> int:
             continue
         vergeben.add(zahlung.pk)
         eingang.ausgleich = eingang.umbuchung = True
+        eingang.ausgleich_zu = zahlung
         if eingang.stand == Umsatz.Stand.OFFEN:
             eingang.bearbeitet_von, eingang.bearbeitet_am = WER, timezone.now()
         eingang.stand = Umsatz.Stand.UEBERGANGEN
         eingang.save(update_fields=["ausgleich", "umbuchung", "stand", "bearbeitet_von",
-                                    "bearbeitet_am"])  # fmt: skip
+                                    "bearbeitet_am", "ausgleich_zu"])  # fmt: skip
         anzahl += 1
     return anzahl
 
@@ -131,4 +159,22 @@ def bankseite() -> int:
         abbuchung.ausgleich = abbuchung.umbuchung = True
         abbuchung.save(update_fields=["ausgleich", "umbuchung"])
         anzahl += 1
+    _bank_verbinden()
     return anzahl
+
+
+def _bank_verbinden() -> None:
+    """Abbuchung auf dem Bankkonto und Eingang bei PayPal sind die zwei Hälften derselben
+    Umbuchung: miteinander verknüpfen, wo beide da und noch frei sind."""
+    from apps.bank import umbuchungen
+
+    frei = Umsatz.objects.filter(ausgleich=True, gegenbuchung__isnull=True)
+    for abbuchung in frei.filter(betrag__lt=0).exclude(
+            konto__zugang__art=Bankzugang.Art.PAYPAL).order_by("datum", "pk"):  # fmt: skip
+        eingang = frei.filter(
+            eingaenge_q(), betrag=-abbuchung.betrag,
+            datum__range=(abbuchung.datum - dt.timedelta(days=BANK_TAGE),
+                          abbuchung.datum + dt.timedelta(days=1)),
+        ).order_by("-datum", "pk").first()  # fmt: skip
+        if eingang is not None:
+            umbuchungen._verbinden(abbuchung, eingang)
