@@ -32,7 +32,7 @@ BETRAEGE_HOECHSTENS = 40
 KANDIDATEN = 6  # so viele Buchungen stehen je Rechnung zur Wahl
 # Stimmt nur der Betrag, muss die Buchung nah am Rechnungsdatum liegen (Vorkasse bis Zahlungsziel)
 TAGE_VORHER, TAGE_NACHHER = 14, 45
-STAND = 3  # Fassung der Merkmale; mit einer älteren gelesene Rechnungen werden neu gelesen
+STAND = 4  # Fassung der Merkmale; mit einer älteren gelesene Rechnungen werden neu gelesen
 NAMEN_HOECHSTENS = 30
 # Wörter, die in Dateinamen und Rechnungen stehen, aber niemanden bezeichnen
 KEIN_NAME = {
@@ -43,7 +43,9 @@ KEIN_NAME = {
     "strasse", "stadt", "zahlung", "lastschrift", "ueberweisung", "gutschrift", "paypal",
 }  # fmt: skip
 
-BETRAG = re.compile(r"(?<![\d.,])(\d{1,3}(?:[.\s]\d{3})+|\d+)[,.](\d{2})(?!\d|[.,]\d)")
+# Tausender nur mit Punkt: Ein Leerzeichen trennt in Rechnungen meist Spalten („19   419,33“ ist
+# der Steuersatz 19 neben dem Preis 419,33, nicht 19.419,33).
+BETRAG = re.compile(r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d+)[,.](\d{2})(?!\d|[.,]\d)")
 IBAN = re.compile(r"\b([A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?)\b")
 DATUM = re.compile(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})\b")
 WORT = re.compile(r"[A-Za-z0-9][A-Za-z0-9/\-_.]{3,29}")
@@ -304,7 +306,8 @@ def _beschreiben(m: dict) -> str:
     teile = []
     if m.get("nummern"):
         teile.append("Nr. " + ", ".join(m["nummern"][:2]))
-    betraege = rechnungsbetraege(m)
+    # gezeigt wird der Betrag hinter „Gesamt“, nur ohne ihn der höchste der Rechnung
+    betraege = [Decimal(b) for b in m.get("gesamt", [])] or rechnungsbetraege(m)
     if betraege:
         teile.append(f"{max(betraege):.2f} €".replace(".", ","))
     if m.get("datum"):

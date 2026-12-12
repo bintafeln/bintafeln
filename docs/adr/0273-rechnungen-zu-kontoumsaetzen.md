@@ -92,3 +92,9 @@ Ein krummer Rechnungsbetrag kommt selten zweimal vor. Deshalb gilt jetzt:
 - Hinter einer Nummer zählt kein angehängtes Wort („RG262336 Rechnungsdatum“, `_nur_nummer()`).
 - Ohne den Rechnungsbetrag gibt es keinen Vorschlag: Eine Nummer allein (die Kundennummer steht
   in jeder Zahlung an denselben Empfänger) brachte Buchungen über ganz andere Beträge.
+
+## Nachtrag: Beträge in Tabellen
+
+Ein Leerzeichen zwischen Zahlen trennt in Rechnungen meist Spalten („19   419,33“ = Steuersatz und
+Preis). Als Tausendertrenner gilt deshalb nur der Punkt. Gezeigt wird der Betrag hinter „Gesamt“,
+nur ohne ihn der höchste der Rechnung.
