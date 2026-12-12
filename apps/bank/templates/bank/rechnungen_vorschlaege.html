@@ -4,24 +4,25 @@
 <section class="karte breit">
   <p><a class="zurueck-knopf" href="{% url 'bank:rechnungen' %}">← Rechnungen und Belege</a></p>
   <h1>Buchungen zu Rechnungen vorschlagen</h1>
-  <p class="hinweis">bintafeln liest aus jeder Rechnung Nummern (Rechnungs-, Bestell-, Kundennummer), den
-    Rechnungsbetrag, IBAN, Datum und den Namen und sucht die Buchung dazu. Einzelne Posten der Rechnung zählen nicht.
-    Angehakt ist nur, was eindeutig ist: genau eine Buchung, bei der der Rechnungsbetrag und dazu eine Nummer oder die
-    IBAN stimmen. Stimmen bei genau einer Buchung Betrag, Name und Zeitraum, ist sie vorgewählt, aber nicht angehakt.
-    Alles andere wählen Sie selbst. Zugeordnet wird erst mit dem Knopf unten.</p>
+  <p class="hinweis">bintafeln liest aus jeder Rechnung den Rechnungsbetrag, das Datum, Nummern (Rechnungs-, Bestell-,
+    Kundennummer), IBAN und den Namen und sucht die Buchung mit diesem Betrag. Einzelne Posten der Rechnung zählen nicht.
+    <strong>Angehakt</strong> ist, was eindeutig ist: genau eine Buchung, bei der der Betrag stimmt und dazu die Nummer
+    oder die IBAN – oder, nah am Rechnungsdatum, der Name oder ein Teil der Nummer. <strong>Vorgewählt</strong> ohne Haken
+    ist die einzige Buchung mit diesem Betrag nah am Rechnungsdatum. Zugeordnet wird erst mit dem Knopf unten.</p>
   {% if not texterkennung %}<p class="meldung warnung">Auf diesem Server fehlt die Texterkennung. Gelesen werden nur PDFs,
     die selbst Text enthalten; Fotos und eingescannte Rechnungen ordnen Sie von Hand zu.</p>{% endif %}
   {% if ungelesen %}
-  <form method="post" class="aktionsleiste" id="rechnungen-lesen">
+  <form method="post" class="aktionsleiste" id="rechnungen-lesen" data-von-selbst>
     {% csrf_token %}
     <button type="submit" name="aktion" value="lesen" class="knopf">{% if vorschlaege %}Weiterlesen{% else %}Rechnungen lesen{% endif %}</button>
-    <span><strong>{{ ungelesen }}</strong> Rechnung{{ ungelesen|pluralize:"en" }} noch nicht gelesen. Das Lesen dauert
-      je Rechnung einige Sekunden und geht in Portionen.</span>
+    <span><strong>{{ ungelesen }}</strong> Rechnung{{ ungelesen|pluralize:"en" }} noch nicht gelesen.
+      <span data-lesen-stand hidden>Wird gelesen … die Seite liest von selbst weiter, bis alle gelesen sind.</span></span>
   </form>
   {% endif %}
   {% if vorschlaege %}
   <p><strong>{{ vorschlaege|length }}</strong> gelesen, davon <strong>{{ angehakt }}</strong> eindeutig{% if ohne %},
-    <strong>{{ ohne }}</strong> ohne passende Buchung{% endif %}.</p>
+    <strong>{{ ohne }}</strong> ohne passende Buchung{% endif %}{% if doppelt %},
+    <strong>{{ doppelt }}</strong> doppelt hochgeladen{% endif %}.</p>
   <form method="post" id="rechnungen-zuordnen">
     {% csrf_token %}
     <div class="tabelle-rahmen">
@@ -34,15 +35,18 @@
           <td data-titel="Rechnung"><a href="{% url 'bank:beleg' v.beleg.pk %}" target="_blank">📄 {{ v.beleg.dateiname|default:"Datei" }}</a></td>
           <td data-titel="Gelesen">{{ v.erkannt|default:"nichts erkannt" }}</td>
           <td data-titel="Buchung">
-            {% if v.kandidaten %}
+            {% if v.doppelt %}
+            <small>Diese Datei ist doppelt hochgeladen: {% if v.doppelt.umsatz_id %}Dieselbe Rechnung hängt schon an der Buchung vom {{ v.doppelt.umsatz.datum|date:"d.m.Y" }} ({{ v.doppelt.umsatz.betrag|floatformat:2 }} €).{% else %}Sie steht weiter oben oder unten noch einmal.{% endif %}</small>
+            <br><button type="submit" class="knopf knopf-zweitrangig knopf-klein" formaction="{% url 'bank:rechnung_entfernen' v.beleg.pk %}?zurueck={% url 'bank:rechnungen_vorschlaege' %}" formnovalidate>Doppelte entfernen</button>
+            {% elif v.kandidaten %}
             <select name="umsatz_{{ v.beleg.pk }}" aria-label="Buchung für {{ v.beleg.dateiname }}">
               <option value="">– nicht zuordnen –</option>
               {% for k in v.kandidaten %}<option value="{{ k.umsatz.pk }}"{% if k.umsatz.pk == v.gewaehlt %} selected{% endif %}>{{ k.umsatz.datum|date:"d.m.Y" }} · {{ k.umsatz.betrag|floatformat:2 }} € · {{ k.umsatz.name|default:"ohne Namen"|truncatechars:40 }} – {{ k.text }}</option>{% endfor %}
             </select>
-            {% if v.haken %}<br><small class="marke-ok">eindeutig</small>{% elif v.gewaehlt %}<br><small>Wahrscheinlich diese Buchung (Betrag, Name und Zeitraum stimmen) – bitte prüfen.</small>{% elif v.kandidaten|length > 1 %}<br><small>Mehrere mögliche Buchungen – bitte wählen.</small>{% else %}<br><small>Eine mögliche Buchung, aber nicht sicher – bitte prüfen.</small>{% endif %}
+            {% if v.haken %}<br><small class="marke-ok">eindeutig</small>{% elif v.mehrere %}<br><small>Mehrere Buchungen passen gleich gut (vielleicht doppelt gebucht) – die dem Rechnungsdatum nächste ist vorgewählt, bitte prüfen.</small>{% elif v.gewaehlt %}<br><small>Wahrscheinlich diese Buchung: die einzige mit diesem Betrag nah am Rechnungsdatum – bitte prüfen.</small>{% elif v.kandidaten|length > 1 %}<br><small>Mehrere mögliche Buchungen – bitte wählen.</small>{% else %}<br><small>Eine mögliche Buchung, aber nicht sicher – bitte prüfen.</small>{% endif %}
             {% else %}<small>Keine passende Buchung gefunden.</small>
             {% endif %}
-            <br><a href="{% url 'bank:rechnung_zuordnen' v.beleg.pk %}">selbst suchen</a>
+            {% if not v.doppelt %}<br><a href="{% url 'bank:rechnung_zuordnen' v.beleg.pk %}">selbst suchen</a>{% endif %}
           </td>
         </tr>
       {% endfor %}</tbody>
@@ -57,4 +61,5 @@
   {% endif %}
 </section>
 {% load static %}<script src="{% static 'js/auswahl.js' %}" defer></script>
+<script src="{% static 'js/rechnungen_lesen.js' %}" defer></script>
 {% endblock %}

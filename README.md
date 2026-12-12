@@ -1713,11 +1713,12 @@ Systemsteuerung → Tafel und Module“):
   sich Rechnungen als PDF oder Foto hochladen, auch viele auf einmal oder als ZIP-Datei. Fotos und
   eingescannte PDFs werden verkleinert, alles liegt verschlüsselt. Jede Rechnung wird danach einer
   Buchung zugeordnet (Suche nach Name, Verwendungszweck, IBAN oder Betrag) – Eingang oder Ausgang,
-  auch in einem Konto ohne Bank. Die Liste der Kontoumsätze zeigt „📎 Beleg“ und filtert nach
+  auch in einem Konto ohne Bank. Die Liste der Kontoumsätze zeigt „📎 Beleg: “ mit dem Dateinamen und filtert nach
   „ohne Beleg“. Rechnungen werden nie von selbst gelöscht. „Buchungen vorschlagen“ liest die
-  Rechnungen (PDF-Text, sonst Texterkennung auf dem Server) und schlägt zu jeder die Buchung vor,
-  in der Rechnungsnummer, Rechnungsbetrag, IBAN oder Name wiederkehren (nur der Betrag allein zählt
-  nur nah am Rechnungsdatum); zugeordnet wird erst nach Bestätigung.
+  Rechnungen von selbst (PDF-Text, sonst Texterkennung auf dem Server) und schlägt zu jeder nur
+  Buchungen mit genau dem Rechnungsbetrag vor: angehakt, wenn dazu Nummer, IBAN oder – nah am
+  Rechnungsdatum – der Name oder ein Teil der Nummer stimmt, sonst nur nah am Rechnungsdatum.
+  Dieselbe Datei wird nicht zweimal abgelegt; zugeordnet wird erst nach Bestätigung.
 - **Die Umsätze** stehen unter „Finanzen → Konten → Kontoumsätze“ für alle mit dem Recht
   „Kontoumsätze sehen und bearbeiten“. Gespeichert werden Eingänge und Ausgänge; nur Eingänge
   lässt sich unter „Finanzen → Einstellungen → Kontoumsätze“ einstellen.

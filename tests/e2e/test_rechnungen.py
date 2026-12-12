@@ -105,7 +105,7 @@ def test_hilfe_bild_buchungen_vorschlagen(angemeldet, admin, muster, monkeypatch
     seite.get_by_role("button", name="Menü einfahren").click()
     expect(seite.locator("nav.seitenmenue")).to_be_hidden()
     seite.get_by_role("link", name="Buchungen vorschlagen").click()
-    seite.get_by_role("button", name="Rechnungen lesen").click()
+    # gelesen wird von selbst, ohne Klick
     zeilen = seite.locator("#rechnungen-zuordnen tbody tr")
     expect(zeilen).to_have_count(2)
     eindeutig = zeilen.filter(has_text="RE-2026-0815.pdf")

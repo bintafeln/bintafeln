@@ -191,7 +191,7 @@ def test_seiten_hochladen_zuordnen_loesen_entfernen(buero):
     # Liste der Kontoumsätze: Büroklammer und Filter
     liste = reverse("bank:umsaetze")
     text = buero.get(liste, {"stand": "alle"}).content.decode()
-    assert "📎 Beleg" in text
+    assert "📎 Beleg: RE-2026-0815.pdf" in text and "📎 Beleg: kaution.jpg" in text
     ohne = _umsatz("u3", "-5.00", "OHNE BELEG", "Porto")
     assert {u.pk for u in buero.get(liste, {"beleg": "ohne"}).context["seite"]} == {ohne.pk}
     assert {u.pk for u in buero.get(liste, {"beleg": "mit"}).context["seite"]} == {

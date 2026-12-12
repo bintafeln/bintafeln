@@ -861,8 +861,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `views_rechnungen.py`; nie von selbst löschen. Buchung vorschlagen nur über
   `apps/bank/rechnung_lesen.py` (`lesen()` – PDF-Text, sonst Tesseract, gemerkt werden nur Merkmale in
   `Beleg.erkannt`, nie der Text; `vorschlagen()` – es zählt nur der Rechnungsbetrag, nur der Betrag
-  allein nur nah am Rechnungsdatum; angehakt nur bei genau einer Buchung mit Betrag und
-  Nummer oder IBAN, vorgewählt bei Betrag, Name und Zeitraum; neue Merkmale → `STAND` erhöhen; in Tests `rechnung_lesen._ocr` ersetzen), zugeordnet wird nur nach Bestätigung. Kontoumsätze werden nie von selbst gelöscht – keine
+  allein nur nah am Rechnungsdatum; sicher = Betrag und Nummer/IBAN oder nah am Datum Name bzw. Teil
+  der Nummer, angehakt bei genau einer sicheren, vorgewählt die einzige mit Betrag und Zeitraum; nie
+  Buchungen mit Beleg; dieselbe Datei nie zweimal (`rechnungen.gleiche_datei()`); neue Merkmale → `STAND` erhöhen; in Tests `rechnung_lesen._ocr` ersetzen), zugeordnet wird nur nach Bestätigung. Kontoumsätze werden nie von selbst gelöscht – keine
   Löschfrist (ADR 0248, Aufbewahrung für Buchhaltung und DATEV).
   Umsätze aus einer Datei in ein gewähltes Konto (auch ein Bankkonto, ADR 0264): Abgleich nur über
   `apps/bank/datei.py` (`abgleichen()` – gleicher Betrag oder Betrag nach Gebühr, ±`TAGE`, gleicher

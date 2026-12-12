@@ -23,7 +23,7 @@ def _wer(request) -> str:
 def _zurueck(request) -> str:
     """Wohin es danach geht: zur Seite, von der der Aufruf kam (nur eine Adresse dieser
     Installation), sonst zur Liste der Rechnungen."""
-    ziel = request.POST.get("zurueck", "")
+    ziel = request.POST.get("zurueck", "") or request.GET.get("zurueck", "")
     if ziel.startswith("/") and url_has_allowed_host_and_scheme(ziel, allowed_hosts=None):
         return ziel
     return reverse("bank:rechnungen")
@@ -115,11 +115,9 @@ def entfernen(request, pk):
 def vorschlaege(request):
     """Rechnungen lesen und zu jeder die passende Buchung vorschlagen: erst ansehen, dann die
     angehakten zuordnen. „Lesen“ nimmt je Aufruf nur einige Rechnungen – die Texterkennung
-    braucht Sekunden je Seite."""
+    braucht Sekunden je Seite; die Seite schickt das Formular deshalb selbst wieder ab."""
     if request.method == "POST" and request.POST.get("aktion") == "lesen":
-        offen = rechnung_lesen.naechste_lesen()
-        if offen:
-            messages.info(request, f"Noch {offen} Rechnungen zu lesen – bitte „Weiterlesen“.")
+        rechnung_lesen.naechste_lesen()  # die Seite liest von selbst weiter (rechnungen_lesen.js)
         return redirect("bank:rechnungen_vorschlaege")
     if request.method == "POST":
         zugeordnet, fehler = 0, []
@@ -149,5 +147,6 @@ def vorschlaege(request):
         "vorschlaege": liste, "ungelesen": rechnung_lesen.ungelesene().count(),
         "texterkennung": rechnung_lesen.texterkennung_vorhanden(),
         "angehakt": sum(1 for v in liste if v.haken),
-        "ohne": sum(1 for v in liste if not v.kandidaten),
+        "ohne": sum(1 for v in liste if not v.kandidaten and not v.doppelt),
+        "doppelt": sum(1 for v in liste if v.doppelt),
     })  # fmt: skip
