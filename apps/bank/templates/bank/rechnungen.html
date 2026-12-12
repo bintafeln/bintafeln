@@ -15,6 +15,15 @@
   </form>
   <p class="leise">PDF, JPG, PNG oder WebP, je Datei höchstens {{ mb }} MB.{% if zugeordnet %} Schon zugeordnet: {{ zugeordnet }} – sie stehen bei ihrer Buchung in den <a href="{% url 'bank:umsaetze' %}?beleg=mit">Kontoumsätzen</a>.{% endif %}</p>
 
+  {% if ungelesen %}
+  <form method="post" class="aktionsleiste" id="rechnungen-umbenennen"{% if liest %} data-von-selbst{% endif %}>
+    {% csrf_token %}
+    <button type="submit" name="aktion" value="lesen" class="knopf knopf-zweitrangig">Rechnungen lesen und umbenennen</button>
+    <span><strong>{{ ungelesen }}</strong> Rechnung{{ ungelesen|pluralize:"en" }} noch nicht gelesen{% if not texterkennung %} (auf diesem Server fehlt die Texterkennung: Fotos und Scans behalten ihren Namen){% endif %}.
+      <span data-lesen-stand hidden>Wird gelesen … die Seite liest von selbst weiter, bis alle gelesen sind.</span></span>
+  </form>
+  {% endif %}
+
   <h2 id="offen">Noch nicht zugeordnet ({{ offen|length }})</h2>
   {% if offen %}
   <p><a class="knopf" href="{% url 'bank:rechnungen_vorschlaege' %}">Buchungen vorschlagen …</a>
@@ -24,7 +33,7 @@
     <thead><tr><th>Datei</th><th>Hochgeladen</th><th class="zahl">Größe</th><th>Aktionen</th></tr></thead>
     <tbody>{% for b in offen %}
       <tr>
-        <td data-titel="Datei"><a href="{% url 'bank:beleg' b.pk %}" target="_blank">📄 {{ b.dateiname|default:"Datei" }}</a></td>
+        <td data-titel="Datei"><a href="{% url 'bank:beleg' b.pk %}" target="_blank">📄 {{ b.dateiname|default:"Datei" }}</a>{% if b.erkannt.name_vorher and b.erkannt.name_vorher != b.dateiname %}<br><small class="leise" title="Unter diesem Namen wurde die Datei hochgeladen. Den neuen Namen hat bintafeln nach dem Lesen vergeben: Händler, Datum, Betrag, Rechnungsnummer.">hochgeladen als „{{ b.erkannt.name_vorher|truncatechars:60 }}“</small>{% endif %}</td>
         <td data-titel="Hochgeladen">{{ b.hochgeladen_am|date:"d.m.Y H:i" }}{% if b.hochgeladen_von_name %} <span class="leise">von {{ b.hochgeladen_von_name }}</span>{% endif %}</td>
         <td data-titel="Größe" class="zahl">{{ b.groesse|filesizeformat }}{% if b.groesse_vorher > b.groesse %} <span class="leise">(vorher {{ b.groesse_vorher|filesizeformat }})</span>{% endif %}</td>
         <td data-titel="Aktionen" class="aktionen">
@@ -40,4 +49,5 @@
   <p>Keine. Alle hochgeladenen Rechnungen sind einer Buchung zugeordnet.</p>
   {% endif %}
 </section>
+{% load static %}<script src="{% static 'js/rechnungen_lesen.js' %}" defer></script>
 {% endblock %}

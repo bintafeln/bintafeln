@@ -125,7 +125,9 @@ def test_zip_wird_ausgepackt_und_falsches_gemeldet(db):
         archiv.writestr("getarnt.pdf", "kein PDF")
         archiv.writestr("__MACOSX/._rechnung-1.pdf", "Müll")
     e = rechnungen.hochladen([_datei("belege.zip", puffer.getvalue())], "Test")
-    assert sorted(b.dateiname for b in e.belege) == ["foto.png", "rechnung-1.pdf"]
+    # das PDF mit Text ist schon gelesen und umbenannt; der hochgeladene Name bleibt gemerkt
+    vorher = sorted((b.erkannt or {}).get("name_vorher", b.dateiname) for b in e.belege)
+    assert vorher == ["foto.png", "rechnung-1.pdf"]
     assert len(e.fehler) == 2
     assert any("liesmich.txt" in f for f in e.fehler)
     assert any("getarnt.pdf" in f and "passt nicht" in f for f in e.fehler)
@@ -172,7 +174,7 @@ def test_seiten_hochladen_zuordnen_loesen_entfernen(buero):
     text = antwort.content.decode()
     assert "2 Dateien abgelegt." in text and "Nicht abgelegt – notiz.txt" in text
     assert "Noch nicht zugeordnet (2)" in text and "RE-2026-0815.pdf" in text
-    rechnung = Beleg.objects.get(dateiname="RE-2026-0815.pdf")
+    rechnung = Beleg.objects.get(erkannt__name_vorher="RE-2026-0815.pdf")
     foto = Beleg.objects.get(dateiname="kaution.jpg")
     # ansehen, auch ohne Buchung
     antwort = buero.get(reverse("bank:beleg", args=[rechnung.pk]))
@@ -191,7 +193,7 @@ def test_seiten_hochladen_zuordnen_loesen_entfernen(buero):
     # Liste der Kontoumsätze: Büroklammer und Filter
     liste = reverse("bank:umsaetze")
     text = buero.get(liste, {"stand": "alle"}).content.decode()
-    assert "📎 Beleg: RE-2026-0815.pdf" in text and "📎 Beleg: kaution.jpg" in text
+    assert f"📎 Beleg: {rechnung.dateiname}" in text and "📎 Beleg: kaution.jpg" in text
     ohne = _umsatz("u3", "-5.00", "OHNE BELEG", "Porto")
     assert {u.pk for u in buero.get(liste, {"beleg": "ohne"}).context["seite"]} == {ohne.pk}
     assert {u.pk for u in buero.get(liste, {"beleg": "mit"}).context["seite"]} == {
@@ -199,7 +201,7 @@ def test_seiten_hochladen_zuordnen_loesen_entfernen(buero):
     # Ändern-Seite: zeigt die Rechnung, lädt eine weitere dazu
     aendern = reverse("bank:umsatz_aendern", args=[ausgang.pk])
     text = buero.get(aendern).content.decode()
-    assert "Rechnungen und Belege" in text and "RE-2026-0815.pdf" in text
+    assert "Rechnungen und Belege" in text and rechnung.dateiname in text
     antwort = buero.post(seite, {"umsatz": ausgang.pk, "zurueck": aendern + "#belege",
                                  "dateien": [_datei("lieferschein.png", _png())]})  # fmt: skip
     assert antwort.status_code == 302 and antwort["Location"] == aendern + "#belege"
