@@ -98,3 +98,10 @@ Ein krummer Rechnungsbetrag kommt selten zweimal vor. Deshalb gilt jetzt:
 Ein Leerzeichen zwischen Zahlen trennt in Rechnungen meist Spalten („19   419,33“ = Steuersatz und
 Preis). Als Tausendertrenner gilt deshalb nur der Punkt. Gezeigt wird der Betrag hinter „Gesamt“,
 nur ohne ihn der höchste der Rechnung.
+
+## Nachtrag: Kundennummer ist keine Rechnungsnummer
+
+Kunden-, Vertrags- und Mandatsnummer (`DAUERNUMMER`, gemerkt in `erkannt["dauer"]`) stehen in jeder
+Zahlung an denselben Empfänger. Bei monatlich gleichen Rechnungen machten sie alle Buchungen „gleich
+gut“. Sie zählen deshalb wie der Name: sicher erst zusammen mit dem Rechnungsdatum. Ein Datum hinter
+„Rechnungsdatum:“ ist keine Nummer.
