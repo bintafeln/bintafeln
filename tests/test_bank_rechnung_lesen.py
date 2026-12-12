@@ -497,3 +497,28 @@ def test_ein_jahre_altes_datum_ist_nicht_das_rechnungsdatum():
     assert rechnung_lesen.merkmale("Rechnungsdatum 05.06.2021\nheute 01.06.2026")["datum"] == (
         "2021-06-05"  # ausdrücklich genannt: gilt
     )
+
+
+def test_gleiche_rechnung_als_andere_datei_ist_vermutlich_doppelt(anmelden, client, recht_geben,
+                                                                  benutzer_mit_rolle):  # fmt: skip
+    """Dieselbe Rechnung noch einmal als andere Datei (Scan statt PDF, anderer Name): Die Buchung,
+    zu der sie sicher passt, hat schon einen Beleg – das steht da, statt „keine Buchung“."""
+    u = _am("handel", "-119.00", dt.date(2026, 3, 4), "Musterhandel GmbH", "RG 565001")
+    text = "Musterhandel GmbH\nRechnungsnummer 565001\nRechnungsdatum 02.03.2026\nSumme 119,00\n"
+    erste = _hochladen("Handel.pdf", _pdf(text))
+    rechnung_lesen.lesen(erste)
+    assert rechnung_lesen.vorschlagen(erste).haken
+    rechnungen.zuordnen(erste, u)
+    zweite = _hochladen("Scan 0815.pdf", _pdf(text + "Vielen Dank\n"))
+    rechnung_lesen.lesen(zweite)
+    (v,) = rechnung_lesen.vorschlaege()
+    assert v.belegt == u and v.gewaehlt is None and not v.haken and not v.kandidaten
+    recht_geben(rollen.BUERO, "bank.umsaetze")
+    anmelden(client, benutzer_mit_rolle("karla", rollen.BUERO))
+    seite = client.get(reverse("bank:rechnungen_vorschlaege")).content.decode()
+    assert "Vermutlich doppelt" in seite and "Handel.pdf" in seite
+    assert "Keine passende Buchung" not in seite
+    # eine zweite, freie Zahlung mit derselben Nummer: dann ist es keine Doppelte
+    frei = _am("handel2", "-119.00", dt.date(2026, 3, 9), "Musterhandel GmbH", "RG 565001")
+    v = rechnung_lesen.vorschlagen(zweite)
+    assert v.belegt is None and v.gewaehlt == frei.pk and v.haken
