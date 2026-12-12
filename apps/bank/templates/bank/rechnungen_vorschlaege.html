@@ -4,10 +4,11 @@
 <section class="karte breit">
   <p><a class="zurueck-knopf" href="{% url 'bank:rechnungen' %}">← Rechnungen und Belege</a></p>
   <h1>Buchungen zu Rechnungen vorschlagen</h1>
-  <p class="hinweis">bintafeln liest aus jeder Rechnung Nummern (Rechnungs-, Bestell-, Kundennummer), Beträge, IBAN und
-    Datum und sucht die Buchung, in deren Verwendungszweck oder Betrag das wiederkehrt. Angehakt ist nur, was eindeutig
-    ist: genau eine Buchung, bei der der Betrag und dazu eine Nummer oder die IBAN stimmen. Alles andere wählen Sie
-    selbst. Zugeordnet wird erst mit dem Knopf unten.</p>
+  <p class="hinweis">bintafeln liest aus jeder Rechnung Nummern (Rechnungs-, Bestell-, Kundennummer), den
+    Rechnungsbetrag, IBAN, Datum und den Namen und sucht die Buchung dazu. Einzelne Posten der Rechnung zählen nicht.
+    Angehakt ist nur, was eindeutig ist: genau eine Buchung, bei der der Rechnungsbetrag und dazu eine Nummer oder die
+    IBAN stimmen. Stimmen bei genau einer Buchung Betrag, Name und Zeitraum, ist sie vorgewählt, aber nicht angehakt.
+    Alles andere wählen Sie selbst. Zugeordnet wird erst mit dem Knopf unten.</p>
   {% if not texterkennung %}<p class="meldung warnung">Auf diesem Server fehlt die Texterkennung. Gelesen werden nur PDFs,
     die selbst Text enthalten; Fotos und eingescannte Rechnungen ordnen Sie von Hand zu.</p>{% endif %}
   {% if ungelesen %}
@@ -38,7 +39,7 @@
               <option value="">– nicht zuordnen –</option>
               {% for k in v.kandidaten %}<option value="{{ k.umsatz.pk }}"{% if k.umsatz.pk == v.gewaehlt %} selected{% endif %}>{{ k.umsatz.datum|date:"d.m.Y" }} · {{ k.umsatz.betrag|floatformat:2 }} € · {{ k.umsatz.name|default:"ohne Namen"|truncatechars:40 }} – {{ k.text }}</option>{% endfor %}
             </select>
-            {% if v.haken %}<br><small class="marke-ok">eindeutig</small>{% elif v.kandidaten|length > 1 %}<br><small>Mehrere mögliche Buchungen – bitte wählen.</small>{% else %}<br><small>Nicht eindeutig – bitte prüfen.</small>{% endif %}
+            {% if v.haken %}<br><small class="marke-ok">eindeutig</small>{% elif v.gewaehlt %}<br><small>Wahrscheinlich diese Buchung (Betrag, Name und Zeitraum stimmen) – bitte prüfen.</small>{% elif v.kandidaten|length > 1 %}<br><small>Mehrere mögliche Buchungen – bitte wählen.</small>{% else %}<br><small>Eine mögliche Buchung, aber nicht sicher – bitte prüfen.</small>{% endif %}
             {% else %}<small>Keine passende Buchung gefunden.</small>
             {% endif %}
             <br><a href="{% url 'bank:rechnung_zuordnen' v.beleg.pk %}">selbst suchen</a>

@@ -56,3 +56,18 @@ Verwendungszweck steht meist die Rechnungs-, Bestell- oder Kundennummer.
   bestätigt ist (`views_rechnungen.vorschlaege`).
 
 Nicht umgesetzt: eine Zahlung für mehrere Rechnungen und Teilzahlungen einer Rechnung.
+
+## Nachtrag: strengere Vorschläge
+
+Im ersten Einsatz passten die Vorschläge oft nur im Betrag: Ein einzelner Posten der Rechnung
+traf zufällig eine Buchung, oder die Buchung lag Monate von der Rechnung entfernt.
+
+- Es zählt nur der **Rechnungsbetrag** (`rechnungsbetraege()`: hinter „Gesamt“, „Summe“ …, sonst
+  der höchste Betrag), nie ein Posten oder der Nettobetrag.
+- Das **Datum** ist das hinter „Rechnungsdatum“, sonst das früheste. Stimmt nur der Betrag, muss
+  die Buchung zwischen 14 Tagen davor und 75 Tagen danach liegen; sonst ist sie kein Vorschlag.
+- Der **Name** zählt mit: Wörter der Rechnung, die auch im Namen einer Buchung vorkommen (nur
+  diese werden gemerkt, `erkannt["namen"]`), und die Wörter des Dateinamens – nie der Name der Tafel.
+- Angehakt wird weiter nur bei Betrag und Nummer oder IBAN. Vorgewählt ohne Haken ist eine
+  Buchung nur, wenn bei genau einer Betrag, Name und Zeitraum stimmen; sonst ist nichts vorgewählt.
+- `erkannt["stand"]`: Rechnungen, die mit einer älteren Fassung gelesen wurden, liest bintafeln neu.

@@ -2,8 +2,9 @@
 
 Aus einer hochgeladenen Rechnung liest bintafeln den Text – bei einem PDF mit Text direkt, sonst
 über die Texterkennung auf dem Server (Tesseract) – und merkt sich nur, woran sich eine Buchung
-erkennen lässt: Nummern (Rechnungs-, Bestell-, Kundennummer), Beträge, IBAN und Datum. Der Text
-selbst wird nicht gespeichert. Daraus entsteht ein Vorschlag je Rechnung; zugeordnet wird erst,
+erkennen lässt: Nummern (Rechnungs-, Bestell-, Kundennummer), Rechnungsbetrag, IBAN, Datum und
+die Namen aus der Rechnung, die auch als Name einer Buchung vorkommen. Der Text selbst wird nicht
+gespeichert. Daraus entsteht ein Vorschlag je Rechnung; zugeordnet wird erst,
 wenn ein Mensch die Vorschau bestätigt. Nichts verlässt den Server.
 """
 
@@ -29,7 +30,18 @@ JE_AUFRUF = 8  # so viele Rechnungen liest ein Aufruf (Texterkennung dauert Seku
 NUMMERN_HOECHSTENS = 60
 BETRAEGE_HOECHSTENS = 40
 KANDIDATEN = 6  # so viele Buchungen stehen je Rechnung zur Wahl
-TAGE_VORHER, TAGE_NACHHER = 30, 200  # Buchung um das Rechnungsdatum (Vorkasse bis späte Zahlung)
+# Stimmt nur der Betrag, muss die Buchung nah am Rechnungsdatum liegen (Vorkasse bis Zahlungsziel)
+TAGE_VORHER, TAGE_NACHHER = 14, 75
+STAND = 2  # Fassung der Merkmale; mit einer älteren gelesene Rechnungen werden neu gelesen
+NAMEN_HOECHSTENS = 30
+# Wörter, die in Dateinamen und Rechnungen stehen, aber niemanden bezeichnen
+KEIN_NAME = {
+    "rechnung", "rechnungen", "beleg", "belege", "quittung", "scan", "scanner", "kopie", "datei",
+    "gutschein", "gutscheine", "invoice", "gmbh", "mbh", "und", "der", "die", "das", "von", "fuer",
+    "tafel", "verein", "bank", "sparkasse", "volksbank", "konto", "kunde", "kunden", "datum",
+    "herr", "frau", "firma", "nummer", "seite", "summe", "betrag", "euro", "deutschland",
+    "strasse", "stadt", "zahlung", "lastschrift", "ueberweisung", "gutschrift", "paypal",
+}  # fmt: skip
 
 BETRAG = re.compile(r"(?<![\d.,])(\d{1,3}(?:[.\s]\d{3})+|\d+)[,.](\d{2})(?!\d|[.,]\d)")
 IBAN = re.compile(r"\b([A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?)\b")
@@ -43,9 +55,48 @@ MARKE = re.compile(
     re.IGNORECASE,
 )
 GESAMT = re.compile(
-    r"(gesamt|summe|endbetrag|rechnungsbetrag|zahlbetrag|zu zahlen|brutto|total|betrag)",
+    r"(gesamt|summe|endbetrag|rechnungsbetrag|zahlbetrag|zu zahlen|zu überweisen|bruttobetrag"
+    r"|total|forderung|abbuch|eingezogen)",
     re.IGNORECASE,
 )
+# … aber nicht, was nur ein Teil davon ist
+KEIN_GESAMT = re.compile(r"(netto|zwischensumme|mwst|ust\b|steuer|rabatt|skonto)", re.IGNORECASE)
+RECHNUNGSDATUM = re.compile(
+    r"(rechnungsdatum|belegdatum|rechnung vom|datum)[^\d\n]{0,20}"
+    r"(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})",
+    re.IGNORECASE,
+)
+NAMENSWORT = re.compile(r"[a-z0-9]{4,}")
+
+
+def _woerter(text: str) -> set[str]:
+    """Die Wörter eines Namens in der Schreibweise, in der Namen verglichen werden – ohne die, die
+    niemanden bezeichnen („GmbH“, „Rechnung“) und ohne reine Zahlen."""
+    from apps.bank.spenden import schreibweise
+
+    return {w for w in NAMENSWORT.findall(schreibweise(text))
+            if w not in KEIN_NAME and not w.isdigit()}  # fmt: skip
+
+
+def _eigene_woerter() -> set[str]:
+    """Der Name der Tafel steht auf jeder Rechnung – er sagt nichts über die Buchung."""
+    from apps.core.models import TafelEinstellungen
+
+    return _woerter(TafelEinstellungen.laden().name)
+
+
+def namen_im_text(inhalt: str) -> list[str]:
+    """Wörter der Rechnung, die auch im Namen einer Buchung vorkommen (wer bezahlt wurde oder
+    gezahlt hat) – nur diese werden gemerkt, nicht der Text."""
+    im_text = _woerter(inhalt) - _eigene_woerter()
+    if not im_text:
+        return []
+    bekannt: set[str] = set()
+    for name in Umsatz.objects.exclude(name="").values_list("name", flat=True).distinct():
+        bekannt |= _woerter(name) & im_text
+        if len(bekannt) == len(im_text):
+            break
+    return sorted(bekannt)[:NAMEN_HOECHSTENS]
 
 
 def texterkennung_vorhanden() -> bool:
@@ -124,7 +175,9 @@ def merkmale(inhalt: str, dateiname: str = "") -> dict:
         if 15 <= len(iban) <= 34 and iban not in ibans:
             ibans.append(iban)
     daten = []
-    for tag, monat, jahr in DATUM.findall(inhalt):
+    # das Datum hinter „Rechnungsdatum“ geht vor; sonst das früheste der Rechnung
+    genannt = [t.groups()[1:] for t in RECHNUNGSDATUM.finditer(inhalt)]
+    for tag, monat, jahr in genannt or DATUM.findall(inhalt):
         try:
             datum = dt.date(int(jahr) + (2000 if len(jahr) == 2 else 0), int(monat), int(tag))
         except ValueError:
@@ -141,7 +194,7 @@ def merkmale(inhalt: str, dateiname: str = "") -> dict:
             wert = f"{betrag:.2f}"
             if wert not in betraege:
                 betraege.append(wert)
-            if GESAMT.search(zeile) and wert not in gesamt:
+            if GESAMT.search(zeile) and not KEIN_GESAMT.search(zeile) and wert not in gesamt:
                 gesamt.append(wert)
     weitere: list[str] = []
     ohne = set(nummern) | {_kern(i) for i in ibans}
@@ -154,21 +207,29 @@ def merkmale(inhalt: str, dateiname: str = "") -> dict:
     return {
         "nummern": nummern[:NUMMERN_HOECHSTENS], "weitere": weitere[:NUMMERN_HOECHSTENS],
         "betraege": betraege[:BETRAEGE_HOECHSTENS], "gesamt": gesamt[:BETRAEGE_HOECHSTENS],
-        "ibans": ibans[:5], "datum": min(daten).isoformat() if daten else "",
+        "ibans": ibans[:5], "datum": min(daten).isoformat() if daten else "", "stand": STAND,
     }  # fmt: skip
 
 
 def lesen(beleg: Beleg) -> dict:
     """Liest die Rechnung und merkt sich ihre Merkmale am Beleg (nicht den Text)."""
     daten = privatdateien.lesen(Beleg.ORDNER, beleg.datei) or b""
-    beleg.erkannt = merkmale(text(daten, beleg.datei_typ) if daten else "", beleg.dateiname)
+    inhalt = text(daten, beleg.datei_typ) if daten else ""
+    beleg.erkannt = merkmale(inhalt, beleg.dateiname) | {"namen": namen_im_text(inhalt)}
     beleg.gelesen_am = timezone.now()
     beleg.save(update_fields=["erkannt", "gelesen_am"])
     return beleg.erkannt
 
 
 def ungelesene():
-    return Beleg.objects.filter(umsatz__isnull=True, gelesen_am__isnull=True)
+    """Noch nicht gelesen – oder mit einer älteren Fassung der Merkmale."""
+    return Beleg.objects.filter(umsatz__isnull=True).filter(
+        Q(gelesen_am__isnull=True) | Q(erkannt__stand__isnull=True) | ~Q(erkannt__stand=STAND)
+    )
+
+
+def gelesene():
+    return Beleg.objects.filter(umsatz__isnull=True, gelesen_am__isnull=False, erkannt__stand=STAND)
 
 
 def naechste_lesen(anzahl: int = JE_AUFRUF) -> int:
@@ -186,8 +247,10 @@ def naechste_lesen(anzahl: int = JE_AUFRUF) -> int:
 class Kandidat:
     umsatz: Umsatz
     gruende: list[str]
-    sicher: bool  # Betrag und dazu Nummer oder IBAN
+    sicher: bool  # Rechnungsbetrag und dazu Nummer oder IBAN
     rang: int = 0
+    wahrscheinlich: bool = False  # Rechnungsbetrag, Name und nah am Rechnungsdatum
+    abstand: int = 9999  # Tage zwischen Rechnungsdatum und Buchung
 
     @property
     def text(self) -> str:
@@ -203,82 +266,99 @@ class Vorschlag:
     erkannt: str = ""
 
 
+def rechnungsbetraege(m: dict) -> list[Decimal]:
+    """Was zu zahlen war: die Beträge hinter „Gesamt“, „Summe“ …, sonst der höchste der Rechnung.
+    Einzelne Posten zählen nicht – sie passen zufällig zu irgendeiner Buchung."""
+    gesamt = [Decimal(b) for b in m.get("gesamt", [])]
+    alle = [Decimal(b) for b in m.get("betraege", [])]
+    return gesamt or ([max(alle)] if alle else [])
+
+
 def _beschreiben(m: dict) -> str:
     teile = []
     if m.get("nummern"):
         teile.append("Nr. " + ", ".join(m["nummern"][:2]))
-    betraege = m.get("gesamt") or m.get("betraege") or []
+    betraege = rechnungsbetraege(m)
     if betraege:
-        hoechster = max(Decimal(b) for b in betraege)
-        teile.append(f"{hoechster:.2f} €".replace(".", ","))
+        teile.append(f"{max(betraege):.2f} €".replace(".", ","))
     if m.get("datum"):
         teile.append(f"{dt.date.fromisoformat(m['datum']):%d.%m.%Y}")
     return " · ".join(teile)
 
 
-def vorschlagen(beleg: Beleg) -> Vorschlag:
-    """Die Buchungen, die zu dieser Rechnung passen könnten – die sicherste zuerst. Vorgewählt
-    und angehakt wird nur, wenn genau eine Buchung im Betrag und dazu in einer Nummer oder der
-    IBAN übereinstimmt und noch keinen Beleg hat."""
+def vorschlagen(beleg: Beleg, eigene: set[str] | None = None) -> Vorschlag:
+    """Die Buchungen, die zu dieser Rechnung passen könnten – die sicherste zuerst, bei gleichem
+    Rang die dem Rechnungsdatum nächste. Es zählt nur der Rechnungsbetrag, nicht ein einzelner
+    Posten. Stimmt nur der Betrag, muss die Buchung nah am Rechnungsdatum liegen. Angehakt wird
+    nur, wenn genau eine Buchung im Betrag und dazu in einer Nummer oder der IBAN übereinstimmt
+    und noch keinen Beleg hat; vorgewählt (ohne Haken) außerdem, wenn bei genau einer Betrag,
+    Name und Zeitraum stimmen."""
     m = beleg.erkannt or {}
     v = Vorschlag(beleg, erkannt=_beschreiben(m))
-    betraege = [Decimal(b) for b in m.get("betraege", [])]
-    gesamt = {Decimal(b) for b in m.get("gesamt", [])}
+    betraege = rechnungsbetraege(m)
     nummern, weitere, ibans = m.get("nummern", []), m.get("weitere", []), set(m.get("ibans", []))
     if not (betraege or nummern or weitere):
         return v
+    eigene = _eigene_woerter() if eigene is None else eigene
+    namen = (set(m.get("namen", [])) | _woerter((beleg.dateiname or "").rsplit(".", 1)[0])) - eigene
     suche = Q()
     if betraege:
         suche |= Q(betrag__in=betraege) | Q(betrag__in=[-b for b in betraege])
-    for nummer in nummern[:10]:
+    for nummer in (nummern + weitere)[:16]:
         suche |= Q(zweck__icontains=nummer)
     datum = dt.date.fromisoformat(m["datum"]) if m.get("datum") else None
     for u in Umsatz.objects.filter(suche).prefetch_related("belege").order_by("-datum")[:400]:
         zweck = _kern(u.zweck or "")
-        betrag = abs(u.betrag)
         nummer = next((n for n in nummern if n in zweck), None)
         weitere_nr = None if nummer else next((n for n in weitere if n in zweck), None)
         iban = bool(u.iban) and iban_normal(u.iban) in ibans
-        passt = betrag in betraege
+        passt = abs(u.betrag) in betraege
         if not (passt or nummer or weitere_nr):
             continue
-        gruende = []
-        if nummer or weitere_nr:
-            gruende.append(f"Nummer {nummer or weitere_nr} im Verwendungszweck")
-        if passt:
-            gruende.append("Betrag stimmt" + (" (Gesamtbetrag)" if betrag in gesamt else ""))
-        if iban:
-            gruende.append("IBAN stimmt")
-        hat_beleg = bool(u.belege.all())
-        if hat_beleg:
-            gruende.append("hat schon einen Beleg")
-        im_fenster = datum is None or (
+        name = sorted(namen & _woerter(u.name or ""))
+        abstand = abs((u.datum - datum).days) if datum else 9999
+        im_fenster = datum is not None and (
             datum - dt.timedelta(days=TAGE_VORHER) <= u.datum
             <= datum + dt.timedelta(days=TAGE_NACHHER)
         )  # fmt: skip
-        sicher = passt and bool(nummer or weitere_nr or iban) and not hat_beleg
-        rang = (8 * sicher + 4 * bool(nummer) + 2 * bool(weitere_nr or iban) + 2 * passt
-                + (betrag in gesamt) + im_fenster - 4 * hat_beleg)  # fmt: skip
-        if not sicher and not (nummer or weitere_nr) and not im_fenster:
-            continue  # nur der Betrag, und zeitlich weit weg: kein Vorschlag
-        v.kandidaten.append(Kandidat(u, gruende, sicher, rang))
-    v.kandidaten.sort(key=lambda k: (-k.rang, -k.umsatz.datum.toordinal()))
+        hat_beleg = bool(u.belege.all())
+        hat_nummer = bool(nummer or weitere_nr)
+        if not hat_nummer and not iban and not (im_fenster or (datum is None and name)):
+            continue  # nur der Betrag, und zeitlich nicht bei der Rechnung: kein Vorschlag
+        gruende = []
+        if hat_nummer:
+            gruende.append(f"Nummer {nummer or weitere_nr} im Verwendungszweck")
+        if passt:
+            gruende.append("Rechnungsbetrag stimmt")
+        if iban:
+            gruende.append("IBAN stimmt")
+        if name:
+            gruende.append("Name stimmt")
+        if datum and not im_fenster:
+            gruende.append(f"{abstand} Tage vom Rechnungsdatum")
+        if hat_beleg:
+            gruende.append("hat schon einen Beleg")
+        sicher = passt and (hat_nummer or iban) and not hat_beleg
+        wahrscheinlich = passt and bool(name) and im_fenster and not hat_beleg
+        rang = (16 * sicher + 8 * wahrscheinlich + 4 * bool(nummer) + 2 * bool(weitere_nr or iban)
+                + 2 * passt + 2 * bool(name) + im_fenster - 8 * hat_beleg)  # fmt: skip
+        v.kandidaten.append(Kandidat(u, gruende, sicher, rang, wahrscheinlich, abstand))
+    v.kandidaten.sort(key=lambda k: (-k.rang, k.abstand, -k.umsatz.datum.toordinal()))
     sichere = [k for k in v.kandidaten if k.sicher]
+    wahrscheinliche = [k for k in v.kandidaten if k.wahrscheinlich and not k.sicher]
     v.kandidaten = v.kandidaten[:KANDIDATEN]
     if len(sichere) == 1:
         v.gewaehlt, v.haken = sichere[0].umsatz.pk, True
-    elif v.kandidaten and v.kandidaten[0].rang > (v.kandidaten[1].rang if len(v.kandidaten) > 1
-                                                  else -99):  # fmt: skip
-        v.gewaehlt = v.kandidaten[0].umsatz.pk  # der beste steht vorn, aber ohne Haken
+    elif not sichere and len(wahrscheinliche) == 1:
+        v.gewaehlt = wahrscheinliche[0].umsatz.pk  # vorgewählt, aber ohne Haken
     return v
 
 
 def vorschlaege() -> list[Vorschlag]:
     """Vorschläge für alle gelesenen, nicht zugeordneten Rechnungen. Zwei Rechnungen bekommen nie
     dieselbe Buchung angehakt – dann entscheidet der Mensch."""
-    liste = [vorschlagen(b) for b in
-             Beleg.objects.filter(umsatz__isnull=True, gelesen_am__isnull=False)
-             .order_by("-hochgeladen_am", "-pk")]  # fmt: skip
+    eigene = _eigene_woerter()
+    liste = [vorschlagen(b, eigene) for b in gelesene().order_by("-hochgeladen_am", "-pk")]
     oft: dict[int, int] = {}
     for v in liste:
         if v.haken:

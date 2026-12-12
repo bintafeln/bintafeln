@@ -1716,7 +1716,8 @@ Systemsteuerung → Tafel und Module“):
   auch in einem Konto ohne Bank. Die Liste der Kontoumsätze zeigt „📎 Beleg“ und filtert nach
   „ohne Beleg“. Rechnungen werden nie von selbst gelöscht. „Buchungen vorschlagen“ liest die
   Rechnungen (PDF-Text, sonst Texterkennung auf dem Server) und schlägt zu jeder die Buchung vor,
-  in der Rechnungsnummer, Betrag oder IBAN wiederkehren; zugeordnet wird erst nach Bestätigung.
+  in der Rechnungsnummer, Rechnungsbetrag, IBAN oder Name wiederkehren (nur der Betrag allein zählt
+  nur nah am Rechnungsdatum); zugeordnet wird erst nach Bestätigung.
 - **Die Umsätze** stehen unter „Finanzen → Konten → Kontoumsätze“ für alle mit dem Recht
   „Kontoumsätze sehen und bearbeiten“. Gespeichert werden Eingänge und Ausgänge; nur Eingänge
   lässt sich unter „Finanzen → Einstellungen → Kontoumsätze“ einstellen.
