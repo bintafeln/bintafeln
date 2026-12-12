@@ -22,7 +22,8 @@
   {% if vorschlaege %}
   <p><strong>{{ vorschlaege|length }}</strong> gelesen, davon <strong>{{ angehakt }}</strong> eindeutig{% if ohne %},
     <strong>{{ ohne }}</strong> ohne passende Buchung{% endif %}{% if doppelt %},
-    <strong>{{ doppelt }}</strong> doppelt hochgeladen{% endif %}.</p>
+    <strong>{{ doppelt }}</strong> doppelt hochgeladen{% endif %}{% if belegt %},
+    <strong>{{ belegt }}</strong> vermutlich doppelt (die Buchung hat schon einen Beleg){% endif %}.</p>
   <form method="post" id="rechnungen-zuordnen">
     {% csrf_token %}
     <div class="tabelle-rahmen">
@@ -38,6 +39,9 @@
             {% if v.doppelt %}
             <small>Diese Datei ist doppelt hochgeladen: {% if v.doppelt.umsatz_id %}Dieselbe Rechnung hängt schon an der Buchung vom {{ v.doppelt.umsatz.datum|date:"d.m.Y" }} ({{ v.doppelt.umsatz.betrag|floatformat:2 }} €).{% else %}Sie steht weiter oben oder unten noch einmal.{% endif %}</small>
             <br><button type="submit" class="knopf knopf-zweitrangig knopf-klein" formaction="{% url 'bank:rechnung_entfernen' v.beleg.pk %}?zurueck={% url 'bank:rechnungen_vorschlaege' %}" formnovalidate>Doppelte entfernen</button>
+            {% elif v.belegt %}
+            <small><strong>Vermutlich doppelt:</strong> Die passende Buchung vom {{ v.belegt.datum|date:"d.m.Y" }} ({{ v.belegt.betrag|floatformat:2 }} €, {{ v.belegt.name|default:"ohne Namen"|truncatechars:40 }}) hat schon einen Beleg{% for b in v.belegt.belege.all %}{% if forloop.first %}: {% else %}, {% endif %}<a href="{% url 'bank:beleg' b.pk %}" target="_blank">{{ b.dateiname|default:"Datei"|truncatechars:60 }}</a>{% endfor %}. Bitte vergleichen.</small>
+            <br><button type="submit" class="knopf knopf-zweitrangig knopf-klein" formaction="{% url 'bank:rechnung_entfernen' v.beleg.pk %}?zurueck={% url 'bank:rechnungen_vorschlaege' %}" formnovalidate>Diese Rechnung entfernen</button>
             {% elif v.kandidaten %}
             <select name="umsatz_{{ v.beleg.pk }}" aria-label="Buchung für {{ v.beleg.dateiname }}">
               <option value="">– nicht zuordnen –</option>

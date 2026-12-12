@@ -130,3 +130,11 @@ Angezeigt wird neben der Rechnung der Betrag, der zur vorgewählten Buchung pass
 Gesamtbetrag. „Gesamtbetrag inkl. MwSt.“ zählt als Gesamtbetrag (bisher galt die Zeile wegen „MwSt.“
 als Teilbetrag, angezeigt wurde dann der Nettobetrag). Hängt an einer Nummer hinter Strich, Punkt oder
 Schrägstrich ein Wort („135378-Musterstr.“), gehört es nicht zur Nummer.
+
+## Nachtrag: dieselbe Rechnung als andere Datei
+
+`gleiche_datei()` erkennt nur dieselbe Datei. Wird eine Rechnung ein zweites Mal als andere Datei
+hochgeladen (Scan, anderer Name), fand sich bisher „keine passende Buchung“, weil Buchungen mit Beleg
+nicht angeboten werden. Passt eine solche Buchung sicher (Betrag und Nummer/IBAN, oder nah am Datum
+Name bzw. Teil der Nummer) und keine freie, zeigt die Seite „Vermutlich doppelt“ mit dem vorhandenen
+Beleg (`Vorschlag.belegt`). Vorgewählt wird dann nichts; entfernt wird nur von Hand.

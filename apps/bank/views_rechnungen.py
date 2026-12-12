@@ -147,6 +147,7 @@ def vorschlaege(request):
         "vorschlaege": liste, "ungelesen": rechnung_lesen.ungelesene().count(),
         "texterkennung": rechnung_lesen.texterkennung_vorhanden(),
         "angehakt": sum(1 for v in liste if v.haken),
-        "ohne": sum(1 for v in liste if not v.kandidaten and not v.doppelt),
+        "ohne": sum(1 for v in liste if not v.kandidaten and not v.doppelt and not v.belegt),
         "doppelt": sum(1 for v in liste if v.doppelt),
+        "belegt": sum(1 for v in liste if v.belegt),
     })  # fmt: skip

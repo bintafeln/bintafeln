@@ -313,6 +313,8 @@ class Vorschlag:
     # mehrere Rechnungen ergeben zusammen eine Buchung: die anderen Rechnungen dieser Buchung
     zusammen: list[Beleg] = field(default_factory=list)
     summe: Decimal | None = None
+    # die sicher passende Buchung hat schon einen Beleg: vermutlich dieselbe Rechnung noch einmal
+    belegt: Umsatz | None = None
 
 
 TEIL = 6  # so viele Zeichen einer Nummer müssen im Verwendungszweck wiederkehren
@@ -359,7 +361,8 @@ def vorschlagen(beleg: Beleg, eigene: set[str] | None = None) -> Vorschlag:
     ein Stück der Nummer. Angehakt wird, wenn genau eine Buchung sicher ist oder eine klar die
     beste; vorgewählt (ohne Haken) die dem Rechnungsdatum nächste von mehreren gleich guten, sonst
     die einzige, die im Betrag und im Zeitraum passt. Buchungen, die schon einen Beleg haben,
-    werden nicht angeboten."""
+    werden nicht angeboten; passt eine von ihnen sicher und keine freie, steht sie in `belegt` –
+    dann ist die Rechnung vermutlich doppelt hochgeladen, und nichts wird vorgewählt."""
     m = beleg.erkannt or {}
     v = Vorschlag(beleg, erkannt=_beschreiben(m))
     betraege = rechnungsbetraege(m)
@@ -372,6 +375,7 @@ def vorschlagen(beleg: Beleg, eigene: set[str] | None = None) -> Vorschlag:
     # Der Betrag muss stimmen: Eine Kundennummer steht in jeder Zahlung an denselben Empfänger
     suche = Q(betrag__in=betraege) | Q(betrag__in=[-b for b in betraege])
     datum = dt.date.fromisoformat(m["datum"]) if m.get("datum") else None
+    belegt_abstand = 0
     for u in Umsatz.objects.filter(suche).prefetch_related("belege").order_by("-datum")[:400]:
         zweck = _kern(u.zweck or "")
         nummer = next((n for n in nummern if n in zweck), None)
@@ -387,10 +391,15 @@ def vorschlagen(beleg: Beleg, eigene: set[str] | None = None) -> Vorschlag:
             datum - dt.timedelta(days=TAGE_VORHER) <= u.datum
             <= datum + dt.timedelta(days=TAGE_NACHHER)
         )  # fmt: skip
-        if u.belege.all():
-            continue  # hat schon einen Beleg: wird nicht noch einmal angeboten
         hat_nummer = bool(nummer or weitere_nr)
         teil = None if hat_nummer else next((n for n in nummern + weitere if _teil(n, zweck)), None)
+        if u.belege.all():
+            # hat schon einen Beleg: wird nicht noch einmal angeboten. Passt sie sicher, ist die
+            # Rechnung vermutlich ein zweites Mal hochgeladen (andere Datei, gleicher Inhalt)
+            passend = hat_nummer or iban or (im_fenster and (name or teil or kunde))
+            if passend and (v.belegt is None or abstand < belegt_abstand):
+                v.belegt, belegt_abstand = u, abstand
+            continue
         if (
             not hat_nummer
             and not iban
@@ -423,7 +432,11 @@ def vorschlagen(beleg: Beleg, eigene: set[str] | None = None) -> Vorschlag:
     sichere = [k for k in v.kandidaten if k.sicher]
     wahrscheinliche = [k for k in v.kandidaten if k.wahrscheinlich and not k.sicher]
     v.kandidaten = v.kandidaten[:KANDIDATEN]
-    if len(sichere) == 1 or (len(sichere) > 1 and sichere[0].rang > sichere[1].rang):
+    if sichere:
+        v.belegt = None  # eine freie Buchung passt sicher: dann ist es eine zweite Zahlung
+    if v.belegt is not None:
+        pass  # nichts vorwählen: erst klären, ob die Rechnung doppelt ist
+    elif len(sichere) == 1 or (len(sichere) > 1 and sichere[0].rang > sichere[1].rang):
         v.gewaehlt, v.haken = sichere[0].umsatz.pk, True
     elif sichere:
         # mehrere gleich gute (z. B. dieselbe Zahlung doppelt gebucht): die nächste am
@@ -491,7 +504,7 @@ def _zusammen(liste: list[Vorschlag], eigene: set[str]) -> None:
     offen = []
     for v in liste:
         m = v.beleg.erkannt or {}
-        if v.doppelt or v.haken or not m.get("datum") or _eine_summe(m) is None:
+        if v.doppelt or v.belegt or v.haken or not m.get("datum") or _eine_summe(m) is None:
             continue
         offen.append((dt.date.fromisoformat(m["datum"]), _eine_summe(m), v))
     offen.sort(key=lambda e: (e[0], e[2].beleg.pk))
