@@ -27,11 +27,32 @@ zu mühsam, und unverkleinerte Scans füllen den Server und jede Sicherung.
 - Rückwärts-Migration: Eine ältere Version kennt keine Belege ohne Buchung; deren Einträge
   entfallen dabei (die Dateien bleiben verschlüsselt liegen). `./betrieb update` sichert vorher.
 
-Das automatische Zuordnen (Text der Rechnung lesen, Rechnungsnummer, Betrag und IBAN mit den
-Buchungen vergleichen, Vorschau zum Bestätigen) folgt als eigener Schritt.
+Das Vorschlagen der Buchung (Text der Rechnung lesen, Rechnungsnummer, Betrag und IBAN mit den
+Buchungen vergleichen, Vorschau zum Bestätigen) steht im Nachtrag.
 
 ## Begründung
 
 Ein Modell für beides hält Ansehen, Papierkorb und Datensicherung an einer Stelle. Erst hochladen,
 dann zuordnen erlaubt den Stapel-Upload; nichts wird ohne einen Menschen zugeordnet. Nur Scans zu
 verkleinern spart dort Platz, wo er verloren geht, ohne gute PDFs zu verschlechtern.
+
+## Nachtrag: Rechnungen lesen und Buchungen vorschlagen
+
+Der Name der Datei sagt nur manchmal, zu welcher Buchung eine Rechnung gehört; im
+Verwendungszweck steht meist die Rechnungs-, Bestell- oder Kundennummer.
+
+- **Lesen** (`apps/bank/rechnung_lesen.py`): Text aus dem PDF selbst, sonst über Tesseract auf dem
+  Server (schon für die Ausweisprüfung installiert) – nichts verlässt den Server. Gelesen werden
+  die ersten drei Seiten, einige Rechnungen je Aufruf (`naechste_lesen()`), weil die Texterkennung
+  Sekunden je Seite braucht.
+- **Gemerkt** wird am `Beleg` nur, woran sich die Buchung erkennen lässt (`erkannt`: Nummern,
+  Beträge, IBAN, Datum; `gelesen_am`), nie der Text der Rechnung.
+- **Vorschlag** (`vorschlagen()`): Buchungen mit gleichem Betrag oder einer der Nummern im
+  Verwendungszweck (ohne Striche und Leerzeichen verglichen). Eindeutig – und nur dann angehakt –
+  ist genau eine Buchung ohne Beleg, bei der der Betrag und dazu eine Nummer oder die IBAN
+  stimmen. Nur der Betrag zählt als Vorschlag allein, wenn die Buchung zeitlich zur Rechnung
+  passt. Zwei Rechnungen bekommen nie dieselbe Buchung angehakt.
+- **Nichts von selbst:** Die Seite zeigt die Vorschläge; zugeordnet wird nur, was angehakt und
+  bestätigt ist (`views_rechnungen.vorschlaege`).
+
+Nicht umgesetzt: eine Zahlung für mehrere Rechnungen und Teilzahlungen einer Rechnung.

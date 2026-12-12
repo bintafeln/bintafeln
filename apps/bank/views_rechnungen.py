@@ -7,7 +7,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from apps.bank import rechnungen
+from apps.bank import rechnung_lesen, rechnungen
 from apps.bank.dienst import BankFehler
 from apps.bank.models import Beleg, Umsatz
 from apps.konten import rollen
@@ -108,3 +108,46 @@ def entfernen(request, pk):
     rechnungen.entfernen(beleg, request.user)
     messages.success(request, "Die Datei liegt im Papierkorb.")
     return redirect(_zurueck(request))
+
+
+@never_cache
+@mit_umsaetzen
+def vorschlaege(request):
+    """Rechnungen lesen und zu jeder die passende Buchung vorschlagen: erst ansehen, dann die
+    angehakten zuordnen. „Lesen“ nimmt je Aufruf nur einige Rechnungen – die Texterkennung
+    braucht Sekunden je Seite."""
+    if request.method == "POST" and request.POST.get("aktion") == "lesen":
+        offen = rechnung_lesen.naechste_lesen()
+        if offen:
+            messages.info(request, f"Noch {offen} Rechnungen zu lesen – bitte „Weiterlesen“.")
+        return redirect("bank:rechnungen_vorschlaege")
+    if request.method == "POST":
+        zugeordnet, fehler = 0, []
+        for pk in request.POST.getlist("beleg"):
+            ziel = request.POST.get(f"umsatz_{pk}", "")
+            if not (pk.isdigit() and ziel.isdigit()):
+                continue
+            beleg = Beleg.objects.filter(pk=pk, umsatz__isnull=True).first()
+            umsatz = Umsatz.objects.filter(pk=ziel).first()
+            if beleg is None or umsatz is None:
+                continue
+            try:
+                rechnungen.zuordnen(beleg, umsatz)
+                zugeordnet += 1
+            except BankFehler as grund:
+                fehler.append(f"{beleg.dateiname or 'Datei'}: {grund}")
+        if zugeordnet:
+            messages.success(request, "Eine Rechnung zugeordnet." if zugeordnet == 1
+                             else f"{zugeordnet} Rechnungen zugeordnet.")  # fmt: skip
+        elif not fehler:
+            messages.error(request, "Bitte zuerst anhaken, was zugeordnet werden soll.")
+        for zeile in fehler[:10]:
+            messages.error(request, zeile)
+        return redirect("bank:rechnungen_vorschlaege")
+    liste = rechnung_lesen.vorschlaege()
+    return render(request, "bank/rechnungen_vorschlaege.html", {
+        "vorschlaege": liste, "ungelesen": rechnung_lesen.ungelesene().count(),
+        "texterkennung": rechnung_lesen.texterkennung_vorhanden(),
+        "angehakt": sum(1 for v in liste if v.haken),
+        "ohne": sum(1 for v in liste if not v.kandidaten),
+    })  # fmt: skip

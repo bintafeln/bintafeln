@@ -24,6 +24,7 @@ urlpatterns = [
     path("umsaetze/kategorie/", views.kategorien_sammeln, name="kategorien_sammeln"),
     path("umsatz/<int:pk>/", views.umsatz, name="umsatz"),
     path("rechnungen/", views_rechnungen.liste, name="rechnungen"),
+    path("rechnungen/vorschlaege/", views_rechnungen.vorschlaege, name="rechnungen_vorschlaege"),
     path("rechnungen/<int:pk>/zuordnen/", views_rechnungen.zuordnen, name="rechnung_zuordnen"),
     path("rechnungen/<int:pk>/loesen/", views_rechnungen.loesen, name="rechnung_loesen"),
     path("rechnungen/<int:pk>/entfernen/", views_rechnungen.entfernen, name="rechnung_entfernen"),

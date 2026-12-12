@@ -858,7 +858,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `Beleg` ohne `umsatz` = hochgeladen, noch nicht zugeordnet; nur über `apps/bank/rechnungen.py`
   (`hochladen()` – auch ZIP, `verkleinern()` – Fotos nach den Foto-Einstellungen, eingescannte PDFs
   nach `BankEinstellungen.beleg_dpi`, `zuordnen()`, `loesen()`, `entfernen()`), Seiten in
-  `views_rechnungen.py`; nie von selbst löschen. Kontoumsätze werden nie von selbst gelöscht – keine
+  `views_rechnungen.py`; nie von selbst löschen. Buchung vorschlagen nur über
+  `apps/bank/rechnung_lesen.py` (`lesen()` – PDF-Text, sonst Tesseract, gemerkt werden nur Merkmale in
+  `Beleg.erkannt`, nie der Text; `vorschlagen()` – angehakt nur bei genau einer Buchung mit Betrag und
+  Nummer oder IBAN; in Tests `rechnung_lesen._ocr` ersetzen), zugeordnet wird nur nach Bestätigung. Kontoumsätze werden nie von selbst gelöscht – keine
   Löschfrist (ADR 0248, Aufbewahrung für Buchhaltung und DATEV).
   Umsätze aus einer Datei in ein gewähltes Konto (auch ein Bankkonto, ADR 0264): Abgleich nur über
   `apps/bank/datei.py` (`abgleichen()` – gleicher Betrag oder Betrag nach Gebühr, ±`TAGE`, gleicher

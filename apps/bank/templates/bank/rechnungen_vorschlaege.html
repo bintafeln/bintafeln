@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block titel %}Buchungen zu Rechnungen vorschlagen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'bank:rechnungen' %}">← Rechnungen und Belege</a></p>
+  <h1>Buchungen zu Rechnungen vorschlagen</h1>
+  <p class="hinweis">bintafeln liest aus jeder Rechnung Nummern (Rechnungs-, Bestell-, Kundennummer), Beträge, IBAN und
+    Datum und sucht die Buchung, in deren Verwendungszweck oder Betrag das wiederkehrt. Angehakt ist nur, was eindeutig
+    ist: genau eine Buchung, bei der der Betrag und dazu eine Nummer oder die IBAN stimmen. Alles andere wählen Sie
+    selbst. Zugeordnet wird erst mit dem Knopf unten.</p>
+  {% if not texterkennung %}<p class="meldung warnung">Auf diesem Server fehlt die Texterkennung. Gelesen werden nur PDFs,
+    die selbst Text enthalten; Fotos und eingescannte Rechnungen ordnen Sie von Hand zu.</p>{% endif %}
+  {% if ungelesen %}
+  <form method="post" class="aktionsleiste" id="rechnungen-lesen">
+    {% csrf_token %}
+    <button type="submit" name="aktion" value="lesen" class="knopf">{% if vorschlaege %}Weiterlesen{% else %}Rechnungen lesen{% endif %}</button>
+    <span><strong>{{ ungelesen }}</strong> Rechnung{{ ungelesen|pluralize:"en" }} noch nicht gelesen. Das Lesen dauert
+      je Rechnung einige Sekunden und geht in Portionen.</span>
+  </form>
+  {% endif %}
+  {% if vorschlaege %}
+  <p><strong>{{ vorschlaege|length }}</strong> gelesen, davon <strong>{{ angehakt }}</strong> eindeutig{% if ohne %},
+    <strong>{{ ohne }}</strong> ohne passende Buchung{% endif %}.</p>
+  <form method="post" id="rechnungen-zuordnen">
+    {% csrf_token %}
+    <div class="tabelle-rahmen">
+    <table class="tabelle">
+      <thead><tr><th><label><input type="checkbox" data-alle="beleg"{% if angehakt and angehakt == vorschlaege|length %} checked{% endif %}> Zuordnen</label></th>
+        <th>Rechnung</th><th>Gelesen</th><th>Buchung</th></tr></thead>
+      <tbody>{% for v in vorschlaege %}
+        <tr>
+          <td data-titel="Zuordnen">{% if v.kandidaten %}<input type="checkbox" name="beleg" value="{{ v.beleg.pk }}" aria-label="{{ v.beleg.dateiname }} zuordnen"{% if v.haken %} checked{% endif %}>{% endif %}</td>
+          <td data-titel="Rechnung"><a href="{% url 'bank:beleg' v.beleg.pk %}" target="_blank">📄 {{ v.beleg.dateiname|default:"Datei" }}</a></td>
+          <td data-titel="Gelesen">{{ v.erkannt|default:"nichts erkannt" }}</td>
+          <td data-titel="Buchung">
+            {% if v.kandidaten %}
+            <select name="umsatz_{{ v.beleg.pk }}" aria-label="Buchung für {{ v.beleg.dateiname }}">
+              <option value="">– nicht zuordnen –</option>
+              {% for k in v.kandidaten %}<option value="{{ k.umsatz.pk }}"{% if k.umsatz.pk == v.gewaehlt %} selected{% endif %}>{{ k.umsatz.datum|date:"d.m.Y" }} · {{ k.umsatz.betrag|floatformat:2 }} € · {{ k.umsatz.name|default:"ohne Namen"|truncatechars:40 }} – {{ k.text }}</option>{% endfor %}
+            </select>
+            {% if v.haken %}<br><small class="marke-ok">eindeutig</small>{% elif v.kandidaten|length > 1 %}<br><small>Mehrere mögliche Buchungen – bitte wählen.</small>{% else %}<br><small>Nicht eindeutig – bitte prüfen.</small>{% endif %}
+            {% else %}<small>Keine passende Buchung gefunden.</small>
+            {% endif %}
+            <br><a href="{% url 'bank:rechnung_zuordnen' v.beleg.pk %}">selbst suchen</a>
+          </td>
+        </tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    <div class="aktionsleiste">
+      <button type="submit" class="knopf">Angehakte zuordnen</button>
+    </div>
+  </form>
+  {% elif not ungelesen %}
+  <p>Keine. Alle hochgeladenen Rechnungen sind einer Buchung zugeordnet.</p>
+  {% endif %}
+</section>
+{% load static %}<script src="{% static 'js/auswahl.js' %}" defer></script>
+{% endblock %}
