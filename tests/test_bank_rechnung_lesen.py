@@ -66,6 +66,7 @@ def test_merkmale_aus_dem_text():
     assert "20261103" in m["weitere"]  # aus dem Dateinamen
     assert rechnung_lesen.merkmale("", "foto.jpg") == {
         "nummern": [], "weitere": [], "betraege": [], "gesamt": [], "ibans": [], "datum": "",
+        "stand": rechnung_lesen.STAND,
     }  # fmt: skip
 
 
@@ -81,8 +82,9 @@ def test_eindeutig_nur_mit_betrag_und_nummer_oder_iban():
     assert v.haken and v.gewaehlt == richtig.pk and len(v.kandidaten) == 2
     assert (
         v.kandidaten[0].text
-        == "Nummer RE20260815 im Verwendungszweck, Betrag stimmt (Gesamtbetrag)"
+        == "Nummer RE20260815 im Verwendungszweck, Rechnungsbetrag stimmt, Name stimmt"
     )
+    assert beleg.erkannt["namen"] == ["musterhandel"]  # nur, was auch eine Buchung so nennt
     assert "RE20260815" in v.erkannt and "49,90" in v.erkannt
     # zwei Buchungen mit Betrag und Nummer: nicht mehr eindeutig
     _umsatz("c", "-49.90", "Rechnung RE-2026-0815")
@@ -99,7 +101,11 @@ def test_iban_statt_nummer_und_nur_betrag():
     rechnung_lesen.lesen(beleg)
     nur_betrag = _umsatz("a", "-49.90", "Danke")
     v = rechnung_lesen.vorschlagen(beleg)
-    assert not v.haken and v.gewaehlt == nur_betrag.pk  # vorn, aber ohne Haken
+    # nur der Betrag (der Name war beim Lesen noch unbekannt): zur Wahl, aber nicht vorgewählt
+    assert not v.haken and v.gewaehlt is None and [k.umsatz for k in v.kandidaten] == [nur_betrag]
+    rechnung_lesen.lesen(beleg)
+    v = rechnung_lesen.vorschlagen(beleg)
+    assert not v.haken and v.gewaehlt == nur_betrag.pk  # Betrag, Name, Zeitraum: vorgewählt
     mit_iban = _umsatz("b", "-49.90", "Lieferung November", iban=IBAN)
     v = rechnung_lesen.vorschlagen(beleg)
     assert v.haken and v.gewaehlt == mit_iban.pk
@@ -165,3 +171,69 @@ def test_zwei_rechnungen_bekommen_nie_dieselbe_buchung_angehakt():
     _umsatz("a", "-49.90", "RE-2026-0815")
     liste = rechnung_lesen.vorschlaege()
     assert len(liste) == 2 and not any(v.haken for v in liste)
+
+
+RECHNUNG = """Versicherung Beispiel AG
+Rechnungsdatum: 01.09.2026      Vertrag gültig ab 01.01.2025
+Beitrag Verkehr              19,00
+Beitrag Gebäude             614,48
+Nettobetrag                 532,34
+Gesamtbetrag                633,48 EUR
+"""
+
+
+def _am(schluessel, betrag, datum, name="", zweck="") -> Umsatz:
+    return Umsatz.objects.create(schluessel=schluessel, datum=datum, betrag=Decimal(betrag),
+                                 name=name, zweck=zweck)  # fmt: skip
+
+
+def test_nur_der_rechnungsbetrag_und_nah_am_rechnungsdatum():
+    """Ein einzelner Posten oder der Nettobetrag passt zufällig zu irgendeiner Buchung – das ist
+    kein Vorschlag. Und stimmt nur der Betrag, muss die Buchung bei der Rechnung liegen."""
+    m = rechnung_lesen.merkmale(RECHNUNG)
+    assert m["gesamt"] == ["633.48"] and m["datum"] == "2026-09-01"  # nicht „gültig ab“
+    _am("posten", "-19.00", dt.date(2026, 9, 21), "Clara Beispiel")
+    _am("netto", "-532.34", dt.date(2026, 9, 5), "Max Probe")
+    beleg = _hochladen("police.pdf", _pdf(RECHNUNG))
+    rechnung_lesen.lesen(beleg)
+    assert rechnung_lesen.vorschlagen(beleg).kandidaten == []
+    # der Rechnungsbetrag, aber ein Vierteljahr später und ohne Namen: kein Vorschlag
+    _am("spaet", "-633.48", dt.date(2026, 12, 20), "Paul Pause")
+    assert rechnung_lesen.vorschlagen(beleg).kandidaten == []
+    # im Zeitraum, ohne Namen: zur Wahl, aber nicht vorgewählt
+    nah = _am("nah", "-633.48", dt.date(2026, 9, 28), "Nora Neu")
+    v = rechnung_lesen.vorschlagen(beleg)
+    assert [k.umsatz for k in v.kandidaten] == [nah] and v.gewaehlt is None and not v.haken
+    # mit dem Namen aus der Rechnung: vorgewählt, weiter ohne Haken; die nähere steht vorn
+    richtig = _am("richtig", "-633.48", dt.date(2026, 9, 3), "VERSICHERUNG BEISPIEL AG")
+    rechnung_lesen.lesen(beleg)
+    v = rechnung_lesen.vorschlagen(beleg)
+    assert v.gewaehlt == richtig.pk and not v.haken
+    assert v.kandidaten[0].text == "Rechnungsbetrag stimmt, Name stimmt"
+    # zwei mit Betrag, Namen und Zeitraum: nichts vorgewählt
+    _am("zweite", "-633.48", dt.date(2026, 9, 10), "Versicherung Beispiel")
+    assert rechnung_lesen.vorschlagen(beleg).gewaehlt is None
+
+
+def test_name_aus_dem_dateinamen_und_nie_der_der_tafel():
+    t = TafelEinstellungen.laden()
+    t.name = "Tafel Musterstadt"
+    t.save()
+    beleg = _hochladen("20261103_Musterhandel Kisten.pdf", _pdf("Summe 49,90\n03.11.2026"))
+    rechnung_lesen.lesen(beleg)
+    eigen = _umsatz("eigen", "-49.90", "Umbuchung", name="Tafel Musterstadt", tag=4)
+    haendler = _umsatz("h", "-49.90", "Danke", name="MUSTERHANDEL GMBH", tag=6)
+    v = rechnung_lesen.vorschlagen(beleg)
+    assert v.gewaehlt == haendler.pk and not v.haken
+    assert {k.umsatz.pk: k.text for k in v.kandidaten}[eigen.pk] == "Rechnungsbetrag stimmt"
+
+
+def test_mit_alter_fassung_gelesene_werden_neu_gelesen():
+    beleg = _hochladen("rechnung.pdf", _pdf(TEXT))
+    rechnung_lesen.lesen(beleg)
+    assert rechnung_lesen.ungelesene().count() == 0 and len(rechnung_lesen.vorschlaege()) == 1
+    alt = dict(beleg.erkannt)
+    del alt["stand"]
+    Beleg.objects.filter(pk=beleg.pk).update(erkannt=alt)
+    assert rechnung_lesen.ungelesene().count() == 1 and rechnung_lesen.vorschlaege() == []
+    assert rechnung_lesen.naechste_lesen() == 0 and len(rechnung_lesen.vorschlaege()) == 1
