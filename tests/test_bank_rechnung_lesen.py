@@ -60,12 +60,13 @@ def _umsatz(schluessel, betrag, zweck="", iban="", tag=10, name="Musterhandel Gm
 
 def test_merkmale_aus_dem_text():
     m = rechnung_lesen.merkmale(TEXT, "scan_20261103.pdf")
-    assert m["nummern"][:2] == ["RE20260815", "440012"]
+    assert m["nummern"] == ["RE20260815"] and m["dauer"] == ["440012"]  # Kundennummer
     assert m["gesamt"] == ["49.90"] and set(m["betraege"]) == {"40.00", "9.90", "49.90"}
     assert m["ibans"] == [IBAN] and m["datum"] == "2026-11-03"
     assert "20261103" in m["weitere"]  # aus dem Dateinamen
     assert rechnung_lesen.merkmale("", "foto.jpg") == {
-        "nummern": [], "weitere": [], "betraege": [], "gesamt": [], "ibans": [], "datum": "",
+        "nummern": [], "dauer": [], "weitere": [], "betraege": [], "gesamt": [], "ibans": [],
+        "datum": "",
         "stand": rechnung_lesen.STAND,
     }  # fmt: skip
 
@@ -90,8 +91,8 @@ def test_eindeutig_nur_mit_betrag_und_nummer_oder_iban():
     assert v.haken and v.gewaehlt == richtig.pk and len(v.kandidaten) == 2
     assert (
         v.kandidaten[0].text
-        == "Nummer RE20260815 im Verwendungszweck, Rechnungsbetrag stimmt, Name stimmt, "
-        "nah am Rechnungsdatum"
+        == "Nummer RE20260815 im Verwendungszweck, Kundennummer 440012 im Verwendungszweck, "
+        "Rechnungsbetrag stimmt, Name stimmt, nah am Rechnungsdatum"
     )
     assert beleg.erkannt["namen"] == ["musterhandel"]  # nur, was auch eine Buchung so nennt
     assert "RE20260815" in v.erkannt and "49,90" in v.erkannt
@@ -360,3 +361,31 @@ def test_steuersatz_neben_dem_preis_ist_kein_tausender():
     assert "1234.56" in m["betraege"]  # der Punkt bleibt Tausendertrenner
     assert "548.95" in m["gesamt"]
     assert "548,95 €" in rechnung_lesen._beschreiben({**m, "betraege": [*m["betraege"], "999.00"]})
+
+
+def test_kundennummer_macht_keine_buchung_eindeutig():
+    """Die Kundennummer steht in jeder Zahlung an denselben Empfänger: Bei monatlich gleichen
+    Rechnungen entscheidet die Rechnungsnummer, sonst das Rechnungsdatum – nie die Kundennummer."""
+    text = (
+        "Musterhandel GmbH\nKundennummer: 10042\nRechnungsnummer: 565001\n"
+        "Rechnungsdatum: 17.07.2026\nGesamtbetrag 105,91 EUR\n"
+    )
+    m = rechnung_lesen.merkmale(text)
+    assert m["nummern"] == ["565001"] and m["dauer"] == ["10042"]
+    beleg = _hochladen("juli.pdf", _pdf(text))
+    rechnung_lesen.lesen(beleg)
+    name = "Musterhandel GmbH"
+    _am("maerz", "-105.91", dt.date(2026, 3, 3), name, "Kd 10042 Rechnung 564100")
+    juni = _am("juni", "-105.91", dt.date(2026, 6, 22), name, "Kd 10042 Rechnung 564900")
+    # nur die Kundennummer, weit weg vom Rechnungsdatum: kein Vorschlag
+    assert rechnung_lesen.vorschlagen(beleg).kandidaten == []
+    # die Rechnungsnummer im Verwendungszweck: eindeutig, auch neben einer näheren Buchung
+    nah = _am("nah", "-105.91", dt.date(2026, 7, 20), name, "Kd 10042 Rechnung 565002")
+    richtig = _am("juli", "-105.91", dt.date(2026, 8, 3), name, "Kd 10042 Rechnung 565001")
+    v = rechnung_lesen.vorschlagen(beleg)
+    assert v.gewaehlt == richtig.pk and v.haken
+    assert "Kundennummer 10042 im Verwendungszweck" in v.kandidaten[0].gruende
+    # ohne Rechnungsnummer im Zweck: die Buchung beim Rechnungsdatum, mit der Kundennummer
+    richtig.delete()
+    v = rechnung_lesen.vorschlagen(beleg)
+    assert v.gewaehlt == nah.pk and v.haken and juni.pk not in [k.umsatz.pk for k in v.kandidaten]
