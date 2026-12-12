@@ -32,7 +32,7 @@ BETRAEGE_HOECHSTENS = 40
 KANDIDATEN = 6  # so viele Buchungen stehen je Rechnung zur Wahl
 # Stimmt nur der Betrag, muss die Buchung nah am Rechnungsdatum liegen (Vorkasse bis Zahlungsziel)
 TAGE_VORHER, TAGE_NACHHER = 14, 45
-STAND = 5  # Fassung der Merkmale; mit einer älteren gelesene Rechnungen werden neu gelesen
+STAND = 6  # Fassung der Merkmale; mit einer älteren gelesene Rechnungen werden neu gelesen
 NAMEN_HOECHSTENS = 30
 # Wörter, die in Dateinamen und Rechnungen stehen, aber niemanden bezeichnen
 KEIN_NAME = {
@@ -213,6 +213,10 @@ def merkmale(inhalt: str, dateiname: str = "") -> dict:
             continue
         if dt.date(2000, 1, 1) <= datum <= timezone.localdate() + dt.timedelta(days=60):
             daten.append(datum)
+    if daten and not genannt:
+        # ohne „Rechnungsdatum“: ein Vertragsbeginn von vor Jahren ist es nicht – es zählen nur
+        # Daten aus dem Jahr vor dem jüngsten der Rechnung
+        daten = [d for d in daten if d >= max(daten) - dt.timedelta(days=365)]
     betraege: list[str] = []
     gesamt: list[str] = []
     for zeile in inhalt.splitlines():
@@ -296,6 +300,9 @@ class Vorschlag:
     mehrere: bool = False  # mehrere gleich gute: die dem Rechnungsdatum nächste ist vorgewählt
     erkannt: str = ""
     doppelt: Beleg | None = None  # dieselbe Datei ist schon da (zugeordnet oder früher hochgeladen)
+    # mehrere Rechnungen ergeben zusammen eine Buchung: die anderen Rechnungen dieser Buchung
+    zusammen: list[Beleg] = field(default_factory=list)
+    summe: Decimal | None = None
 
 
 TEIL = 6  # so viele Zeichen einer Nummer müssen im Verwendungszweck wiederkehren
@@ -414,6 +421,90 @@ def vorschlagen(beleg: Beleg, eigene: set[str] | None = None) -> Vorschlag:
     return v
 
 
+TAGE_ZUSAMMEN = 5  # so nah liegen Rechnungen beieinander, die zusammen abgebucht werden
+ZUSAMMEN_HOECHSTENS = 6  # so viele Rechnungen in einer Buchung
+GRUPPE_HOECHSTENS = 12  # mehr Rechnungen in wenigen Tagen: zu viele Möglichkeiten, kein Vorschlag
+
+
+def _eine_summe(m: dict) -> Decimal | None:
+    """Der eine Betrag einer Rechnung: der hinter „Gesamt“, sonst der höchste."""
+    betraege = [Decimal(b) for b in m.get("gesamt", [])] or rechnungsbetraege(m)
+    return max(betraege) if betraege else None
+
+
+def _bezug(beleg: Beleg, umsatz: Umsatz, eigene: set[str]) -> bool:
+    """Name oder eine Nummer der Rechnung kehrt in der Buchung wieder."""
+    m = beleg.erkannt or {}
+    namen = (set(m.get("namen", [])) | _woerter((beleg.dateiname or "").rsplit(".", 1)[0])) - eigene
+    zweck = _kern(umsatz.zweck or "")
+    alle = m.get("nummern", []) + m.get("weitere", []) + m.get("dauer", [])
+    return bool(namen & _woerter(umsatz.name or "")) or any(
+        n in zweck or _teil(n, zweck) for n in alle
+    )
+
+
+def _zusammen(liste: list[Vorschlag], eigene: set[str]) -> None:
+    """Mehrere Rechnungen aus wenigen Tagen, die zusammen genau den Betrag einer Buchung ergeben
+    (Bestellungen im Versandhandel werden gesammelt abgebucht): Alle bekommen diese Buchung
+    vorgewählt. Nur, wenn es genau eine solche Zusammenstellung gibt – Summen passen sonst zu oft
+    zufällig. Angehakt nur, wenn bei jeder Rechnung auch Name oder Nummer zur Buchung passt."""
+    from itertools import combinations
+
+    offen = []
+    for v in liste:
+        m = v.beleg.erkannt or {}
+        if v.doppelt or v.haken or not m.get("datum") or _eine_summe(m) is None:
+            continue
+        offen.append((dt.date.fromisoformat(m["datum"]), _eine_summe(m), v))
+    offen.sort(key=lambda e: (e[0], e[2].beleg.pk))
+    gruppen: list[list] = []
+    for eintrag in offen:
+        if gruppen and (eintrag[0] - gruppen[-1][-1][0]).days <= TAGE_ZUSAMMEN:
+            gruppen[-1].append(eintrag)
+        else:
+            gruppen.append([eintrag])
+    fund: dict[int, list] = {}  # Umsatz → passende Zusammenstellungen
+    umsaetze: dict[int, Umsatz] = {}
+    for gruppe in gruppen:
+        if not 2 <= len(gruppe) <= GRUPPE_HOECHSTENS:
+            continue
+        von = gruppe[0][0] - dt.timedelta(days=TAGE_VORHER)
+        bis = gruppe[-1][0] + dt.timedelta(days=TAGE_NACHHER)
+        nach_betrag: dict[Decimal, list[Umsatz]] = {}
+        for u in Umsatz.objects.filter(datum__range=(von, bis), belege__isnull=True):
+            nach_betrag.setdefault(abs(u.betrag), []).append(u)
+        for anzahl in range(2, min(ZUSAMMEN_HOECHSTENS, len(gruppe)) + 1):
+            for teil in combinations(gruppe, anzahl):
+                for u in nach_betrag.get(sum(e[1] for e in teil), []):
+                    # jede Rechnung muss für sich zeitlich zur Buchung passen
+                    if all(e[0] - dt.timedelta(days=TAGE_VORHER) <= u.datum
+                           <= e[0] + dt.timedelta(days=TAGE_NACHHER) for e in teil):  # fmt: skip
+                        fund.setdefault(u.pk, []).append(teil)
+                        umsaetze[u.pk] = u
+    # eindeutig nur: eine Zusammenstellung je Buchung, jede Rechnung in nur einer
+    einzig = {pk: teile[0] for pk, teile in fund.items() if len(teile) == 1}
+    wie_oft: dict[int, int] = {}
+    for teil in einzig.values():
+        for e in teil:
+            wie_oft[e[2].beleg.pk] = wie_oft.get(e[2].beleg.pk, 0) + 1
+    for pk, teil in einzig.items():
+        if any(wie_oft[e[2].beleg.pk] > 1 for e in teil):
+            continue
+        u = umsaetze[pk]
+        summe = sum(e[1] for e in teil)
+        haken = all(_bezug(e[2].beleg, u, eigene) for e in teil)
+        for _datum, _betrag, v in teil:
+            grund = f"zusammen mit {len(teil) - 1} weiteren Rechnungen ergibt sich der Betrag"
+            if len(teil) == 2:
+                grund = "zusammen mit einer weiteren Rechnung ergibt sich der Betrag"
+            v.kandidaten = [Kandidat(u, [grund], haken, 100)] + [
+                k for k in v.kandidaten if k.umsatz.pk != u.pk
+            ][: KANDIDATEN - 1]
+            v.gewaehlt, v.haken, v.mehrere = u.pk, haken, False
+            v.zusammen = [e[2].beleg for e in teil if e[2] is not v]
+            v.summe = summe
+
+
 def vorschlaege() -> list[Vorschlag]:
     """Vorschläge für alle gelesenen, nicht zugeordneten Rechnungen. Zwei Rechnungen bekommen nie
     dieselbe Buchung angehakt – dann entscheidet der Mensch."""
@@ -428,10 +519,14 @@ def vorschlaege() -> list[Vorschlag]:
             liste.append(Vorschlag(beleg, erkannt=_beschreiben(beleg.erkannt or {}), doppelt=schon))
         else:
             liste.append(vorschlagen(beleg, eigene))
+    _zusammen(liste, eigene)
     oft: dict[int, int] = {}
+    gezaehlt: set[int] = set()
     for v in liste:
-        if v.haken:
+        if v.haken and not (v.zusammen and v.gewaehlt in gezaehlt):
             oft[v.gewaehlt] = oft.get(v.gewaehlt, 0) + 1
+            if v.zusammen:
+                gezaehlt.add(v.gewaehlt)  # eine Gruppe zählt für ihre Buchung nur einmal
     for v in liste:
         if v.haken and oft[v.gewaehlt] > 1:
             v.haken = False
