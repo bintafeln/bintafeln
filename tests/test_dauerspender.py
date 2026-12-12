@@ -248,3 +248,32 @@ def test_seiten(anmelden, client, recht_geben, recht_nehmen, benutzer_mit_rolle)
     # eine verfälschte Vorschau wird abgewiesen
     antwort = client.post(einlesen, {"daten": "gefälscht", "einzugstag": "27"})
     assert antwort.status_code == 302
+
+
+def test_dieselbe_adresse_bei_zwei_zeilen_ist_markiert(admin, anmelden, client):
+    """Steht jemand auf zwei Blättern, sind beide Zeilen markiert und nennen einander."""
+    anmelden(client, admin)
+    einlesen = reverse("adressen:dauerspender_einlesen")
+    _person("Max", "Probe")
+    _person("Erika", "Beispiel")
+    datei = io.BytesIO(_mappe(monat=[("Probe, Max", [10] * 12), ("Beispiel, Erika", [5] * 12)],
+                              jahr_blatt=[("Probe, Max", [100])]))  # fmt: skip
+    datei.name = "liste.xlsx"
+    antwort = client.post(einlesen, {"datei": datei, "einzugstag": "27"})
+    # die Vorschau wählt bei doppelten Namen nichts vor, also ist noch nichts markiert
+    assert 'class="zeile-aktiv"' not in antwort.content.decode()
+    max_ = Adresse.objects.get(nachname="Probe").pk
+    erika = Adresse.objects.get(nachname="Beispiel").pk
+    wahl = {"adresse_0": str(max_), "adresse_1": str(erika), "adresse_2": str(max_)}
+    # von Hand zweimal dieselbe Adresse: abgewiesen, beide Zeilen rot, jede nennt die andere
+    antwort = client.post(einlesen, {"daten": antwort.context["daten"], "einzugstag": "27", **wahl})
+    text = antwort.content.decode()
+    assert antwort.status_code == 200 and text.count('class="zeile-aktiv"') == 2
+    assert 'id="doppelt-0"' in text and 'href="#doppelt-0"' in text
+    assert "<strong>2</strong> Zeilen haben dieselbe Adresse" in text
+    assert "auch gewählt bei: Probe, Max (Jährlich)" in text
+    assert "auch gewählt bei: Probe, Max (Monatlich)" in text
+    # eine der beiden Zeilen auf „nicht eintragen“: keine Markierung mehr nötig, es wird eingetragen
+    wahl["adresse_2"] = ""
+    antwort = client.post(einlesen, {"daten": antwort.context["daten"], "einzugstag": "27", **wahl})
+    assert antwort.status_code == 302
