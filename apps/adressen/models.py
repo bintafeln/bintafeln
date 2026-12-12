@@ -564,15 +564,24 @@ class Bankverbindung(models.Model):
         erste = self.abo_erste_zahlung
         return not erste or (erste.year, erste.month) <= (monat.year, monat.month)
 
-    def abo_im_monat(self, monat):
+    def abo_im_monat(self, monat, zeitraeume=None):
         """Was im Monat von ``monat`` abgebucht wurde oder wird: ``(Rhythmus, Betrag)`` oder
         ``None``. Für Monate, die eine eingelesene Dauerspender-Liste abdeckt, gilt deren Stand
-        (``AboAbschnitt`` – auch „in diesem Zeitraum kein Abo“); sonst die Angaben am Abo: läuft
-        zwischen erster und letzter Zahlung."""
+        (``AboAbschnitt`` – auch „in diesem Zeitraum kein Abo“; wer in der Liste eines
+        eingelesenen Zeitraums gar nicht vorkommt, hat dort keines); sonst die Angaben am Abo:
+        läuft zwischen erster und letzter Zahlung. ``zeitraeume``: die eingelesenen Zeiträume
+        (``AboZeitraum.spannen()``), wenn der Aufrufer sie schon hat."""
         monat = monat.replace(day=1)
-        for a in self.abo_abschnitte.all() if self.pk else ():
+        abschnitte = list(self.abo_abschnitte.all()) if self.pk else []
+        for a in abschnitte:
             if a.von <= monat <= a.bis:
                 return (a.rhythmus, a.betrag) if a.betrag else None
+        # eine Liste für diesen Zeitraum ist eingelesen, und diese Person steht nicht darin
+        if zeitraeume is None:
+            zeitraeume = AboZeitraum.spannen()
+        for von, bis in zeitraeume:
+            if von <= monat <= bis and not any(a.von <= bis and a.bis >= von for a in abschnitte):
+                return None
         if not self.abo or not self.abo_betrag or self.abo_beendet(monat):
             return None
         if not self.abo_begonnen(monat):
@@ -643,6 +652,27 @@ class AboAbschnitt(models.Model):
 
     def __str__(self):
         return f"{self.von:%m.%Y}–{self.bis:%m.%Y}"
+
+
+class AboZeitraum(models.Model):
+    """Für diesen Zeitraum ist eine Dauerspender-Liste eingelesen (ADR 0272). Damit ist bekannt,
+    wer dort **kein** Abo hatte: jeder, der in der Liste nicht vorkommt – gleich, in welcher
+    Reihenfolge die Listen der Jahre eingelesen werden."""
+
+    von = models.DateField("Von (Monatserster)")
+    bis = models.DateField("Bis (Monatsletzter)")
+
+    class Meta:
+        verbose_name = "Eingelesener Zeitraum der Dauerspender"
+        verbose_name_plural = "Eingelesene Zeiträume der Dauerspender"
+        ordering = ["von"]
+
+    def __str__(self):
+        return f"{self.von:%m.%Y}–{self.bis:%m.%Y}"
+
+    @classmethod
+    def spannen(cls) -> list[tuple]:
+        return list(cls.objects.values_list("von", "bis"))
 
 
 auditlog.register(Bankverbindung, exclude_fields=["geaendert_am"])

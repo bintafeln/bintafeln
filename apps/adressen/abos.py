@@ -21,7 +21,13 @@ from decimal import Decimal, InvalidOperation
 from django.db import transaction
 
 from apps.adressen import doppelte
-from apps.adressen.models import AboAbschnitt, Adresse, AdressEinstellungen, Bankverbindung
+from apps.adressen.models import (
+    AboAbschnitt,
+    AboZeitraum,
+    Adresse,
+    AdressEinstellungen,
+    Bankverbindung,
+)
 
 RHYTHMEN = ("monat", "quartal", "halbjahr", "jahr")
 NAMEN = {"monat": "Monatlich", "quartal": "Je Quartal", "halbjahr": "Je Halbjahr",
@@ -245,12 +251,40 @@ def zuordnen(liste: Liste) -> None:
 def nicht_in_der_liste(liste: Liste, gewaehlt: set[int]) -> list[Bankverbindung]:
     """Wer für den Zeitraum der Liste ein Spenden-Abo hat, aber nicht in ihr steht."""
     monate = _monate(liste.von, liste.bis)
+    spannen = _andere_zeitraeume(liste)
     banken = Bankverbindung.objects.select_related("adresse").prefetch_related("abo_abschnitte")
     fehlen = [
         b for b in banken.exclude(adresse_id__in=gewaehlt)
-        if (b.abo or b.abo_abschnitte.all()) and any(b.abo_im_monat(m) for m in monate)
+        if (b.abo or b.abo_abschnitte.all()) and any(b.abo_im_monat(m, spannen) for m in monate)
     ]  # fmt: skip
     return sorted(fehlen, key=lambda b: b.adresse.name.lower())
+
+
+def _andere_zeitraeume(liste: Liste) -> list[tuple]:
+    """Die eingelesenen Zeiträume ohne den dieser Liste: Wird sie (noch einmal) eingelesen, zählt
+    für ihren eigenen Zeitraum, was bisher über die Person bekannt ist."""
+    return [(von, bis) for von, bis in AboZeitraum.spannen()
+            if von > liste.bis or bis < liste.von]  # fmt: skip
+
+
+def _festhalten(bank: Bankverbindung, liste: Liste, spannen: list[tuple]) -> None:
+    """Wer nicht in der Liste steht und ausdrücklich nicht gestrichen wird: Der bisherige Stand
+    wird für den Zeitraum der Liste festgehalten, damit er nicht als „kein Abo“ gilt."""
+    stuecke: list[list] = []
+    for monat in _monate(liste.von, liste.bis):
+        stand = bank.abo_im_monat(monat, spannen) or ("", None)
+        ende = (monat + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1)
+        if stuecke and (stuecke[-1][0], stuecke[-1][3]) == stand:
+            stuecke[-1][2] = ende
+        else:
+            stuecke.append([stand[0], monat, ende, stand[1]])
+    _einsetzen(bank, liste.von, liste.bis, [tuple(s) for s in stuecke])
+
+
+def _zeitraum_merken(liste: Liste) -> None:
+    AboZeitraum.objects.filter(von__gte=liste.von, bis__lte=liste.bis).delete()
+    if not AboZeitraum.objects.filter(von__lte=liste.von, bis__gte=liste.bis).exists():
+        AboZeitraum.objects.create(von=liste.von, bis=liste.bis)
 
 
 def _monate(von: dt.date, bis: dt.date) -> list[dt.date]:
@@ -287,9 +321,12 @@ def _einsetzen(bank: Bankverbindung, von: dt.date, bis: dt.date, stuecke) -> Non
                                     rhythmus=rhythmus if betrag else "", betrag=betrag)  # fmt: skip
 
 
-def _juengster(bank: Bankverbindung, bis: dt.date) -> bool:
+def _juengster(bank: Bankverbindung, bis: dt.date, liste: Liste) -> bool:
     """Ob über die Zeit nach ``bis`` noch nichts eingelesen ist – nur dann setzt die Liste auch
-    die Angaben am Abo selbst."""
+    die Angaben am Abo selbst. Eine schon eingelesene jüngere Liste geht vor, auch wenn die
+    Person in ihr nicht steht."""
+    if AboZeitraum.objects.filter(bis__gt=liste.bis).exists():
+        return False
     return not bank.abo_abschnitte.filter(bis__gt=bis).exists()
 
 
@@ -309,6 +346,9 @@ def uebernehmen(liste: Liste, wahl: dict[int, int], kein_abo: set[int], wer: str
     if einzugstag is None:
         einzugstag = AdressEinstellungen.laden().abo_einzugstag
     zahlen = {"eingetragen": 0, "neu": 0, "kein_abo": 0, "gestrichen": 0}
+    spannen = _andere_zeitraeume(liste)
+    # wer fehlt und nicht gestrichen wird, behält für diesen Zeitraum seinen bisherigen Stand
+    bleiben = [b for b in nicht_in_der_liste(liste, set(wahl.values())) if b.pk not in kein_abo]
     adressen = Adresse.objects.in_bulk(wahl.values())
     for nummer, pk in wahl.items():
         z, adresse = liste.zeilen[nummer], adressen.get(pk)
@@ -316,13 +356,13 @@ def uebernehmen(liste: Liste, wahl: dict[int, int], kein_abo: set[int], wer: str
             raise Fehler("Eine gewählte Adresse gibt es nicht mehr. Bitte neu einlesen.")
         bank, neu = Bankverbindung.objects.select_for_update().get_or_create(adresse=adresse)
         # bisher kein Abo bekannt: dann beginnt es mit der ersten Zahlung dieser Liste
-        unbekannt = not bank.abo and not bank.abo_abschnitte.exists()
+        unbekannt = not bank.abo
         erste = _tag(z.erste, einzugstag)
         blatt_von, blatt_bis = z.stuecke[0][0], z.stuecke[-1][1]
         # für den Rest des Listenzeitraums (ein Blatt mit seltenerem Rhythmus endet früher)
         # sagt die Liste über diese Person nichts
         _einsetzen(bank, blatt_von, blatt_bis, [(z.rhythmus, *s) for s in z.stuecke])
-        if _juengster(bank, blatt_bis):
+        if _juengster(bank, blatt_bis, liste):
             bank.abo, bank.abo_betrag = z.rhythmus, z.betrag
             bank.abo_betrag_neu = bank.abo_betrag_ab = None
             if z.spaeter_begonnen or unbekannt:
@@ -341,7 +381,7 @@ def uebernehmen(liste: Liste, wahl: dict[int, int], kein_abo: set[int], wer: str
         for bank in banken.exclude(adresse_id__in=wahl.values()):
             _einsetzen(bank, liste.von, liste.bis, [("", liste.von, liste.bis, None)])
             zahlen["kein_abo"] += 1
-            if bank.abo and _juengster(bank, liste.bis):
+            if bank.abo and _juengster(bank, liste.bis, liste):
                 # die jüngste Liste kennt das Abo nicht mehr: es ist gestrichen
                 bank.abo, bank.abo_betrag = "", None
                 bank.abo_betrag_neu = bank.abo_betrag_ab = None
@@ -350,7 +390,39 @@ def uebernehmen(liste: Liste, wahl: dict[int, int], kein_abo: set[int], wer: str
                 zahlen["gestrichen"] += 1
             bank.geaendert_von = wer
             bank.save()
+    for bank in bleiben:
+        _festhalten(bank, liste, spannen)
+    _zeitraum_merken(liste)
     return zahlen
+
+
+def mit_abo() -> list[Bankverbindung]:
+    """Alle, bei denen ein Spenden-Abo oder ein eingelesener Verlauf steht, nach Namen."""
+    banken = Bankverbindung.objects.select_related("adresse").prefetch_related("abo_abschnitte")
+    liste = [b for b in banken if b.abo or b.abo_abschnitte.all()]
+    return sorted(liste, key=lambda b: b.adresse.name.lower())
+
+
+@transaction.atomic
+def austragen(pks: set[int], wer: str) -> int:
+    """Nimmt bei diesen Bankverbindungen das Spenden-Abo samt eingelesenem Verlauf heraus (IBAN
+    und Mandat bleiben) – für einen sauberen Neuanfang vor dem Einlesen. Steht danach nirgends
+    mehr etwas, sind auch die eingelesenen Zeiträume vergessen."""
+    zahl = 0
+    for bank in Bankverbindung.objects.select_for_update().filter(pk__in=pks):
+        if not bank.abo and not bank.abo_abschnitte.exists():
+            continue
+        bank.abo_abschnitte.all().delete()
+        bank.abo, bank.abo_betrag = "", None
+        bank.abo_betrag_neu = bank.abo_betrag_ab = None
+        bank.abo_naechster_einzug = None
+        bank.abo_erste_zahlung = bank.abo_letzte_zahlung = None
+        bank.geaendert_von = wer
+        bank.save()
+        zahl += 1
+    if not AboAbschnitt.objects.exists() and not Bankverbindung.objects.exclude(abo="").exists():
+        AboZeitraum.objects.all().delete()
+    return zahl
 
 
 # --- Übersicht ------------------------------------------------------------------------------------
@@ -360,13 +432,14 @@ def im_monat(monat: dt.date) -> list[Bankverbindung]:
     """Alle Spenden-Abos, die im Monat von ``monat`` laufen, nach Namen; ``abo`` und ``betrag``
     sind Rhythmus und Betrag dieses Monats (nur im Speicher – nie so speichern)."""
     monat = monat.replace(day=1)
+    spannen = AboZeitraum.spannen()
     banken = (Bankverbindung.objects.select_related("adresse")
               .prefetch_related("abo_abschnitte"))  # fmt: skip
     liste = []
     for b in banken:
         if not (b.abo or b.abo_abschnitte.all()):
             continue
-        stand = b.abo_im_monat(monat)
+        stand = b.abo_im_monat(monat, spannen)
         if stand and stand[1] and stand[1] > 0:
             b.abo, b.betrag = stand
             liste.append(b)
@@ -374,9 +447,12 @@ def im_monat(monat: dt.date) -> list[Bankverbindung]:
     return liste
 
 
-def seit_bis(bank: Bankverbindung, monat: dt.date) -> tuple[dt.date | None, dt.date | None]:
+def seit_bis(
+    bank: Bankverbindung, monat: dt.date, spannen: list[tuple] | None = None
+) -> tuple[dt.date | None, dt.date | None]:
     """Seit wann und bis wann das Abo, das im ``monat`` läuft, ohne Unterbrechung läuft – so
-    weit bekannt (``None`` = unbekannt bzw. läuft weiter)."""
+    weit bekannt (``None`` = unbekannt bzw. läuft weiter). Ist der Beginn nicht eingetragen, gilt
+    der älteste eingelesene Monat ohne Unterbrechung davor."""
     monat = monat.replace(day=1)
     mit = [a for a in bank.abo_abschnitte.all() if a.betrag]
     tag = dt.timedelta(days=1)
@@ -392,10 +468,16 @@ def seit_bis(bank: Bankverbindung, monat: dt.date) -> tuple[dt.date | None, dt.d
             bis = a.bis
     alle = list(bank.abo_abschnitte.all())
     erste = bank.abo_erste_zahlung
-    if any(a.bis + tag == von for a in alle):
-        seit: dt.date | None = von  # davor ist „kein Abo“ eingelesen: hier hat es begonnen
+    vortag = von - tag
+    if spannen is None:
+        spannen = AboZeitraum.spannen()
+    if any(a.bis == vortag for a in alle) or any(zv <= vortag <= zb for zv, zb in spannen):
+        # davor ist „kein Abo“ eingelesen (oder eine Liste, in der die Person fehlt): hier hat
+        # es begonnen
+        seit: dt.date | None = von
     else:
-        seit = min(erste, von) if erste else None
+        # Beginn nicht bekannt: mindestens seit dem ältesten eingelesenen Monat
+        seit = min(erste, von) if erste else von
     letzte: dt.date | None = bis
     if not any(a.von == bis + tag for a in alle):
         # danach ist nichts eingelesen: es gilt, was am Abo steht
@@ -406,11 +488,12 @@ def seit_bis(bank: Bankverbindung, monat: dt.date) -> tuple[dt.date | None, dt.d
 def uebersicht(monat: dt.date) -> list[dict]:
     """Je Rhythmus die Dauerspender des Monats mit Summe je Abbuchung."""
     alle = im_monat(monat)
+    spannen = AboZeitraum.spannen()
     gruppen = []
     for r in RHYTHMEN:
         zeilen = [b for b in alle if b.abo == r]
         for b in zeilen:
-            b.seit, b.bis = seit_bis(b, monat)
+            b.seit, b.bis = seit_bis(b, monat, spannen)
         gruppen.append({"rhythmus": r, "name": NAMEN[r], "zeilen": zeilen,
                         "summe": sum((b.betrag for b in zeilen), Decimal("0.00"))})  # fmt: skip
     return gruppen

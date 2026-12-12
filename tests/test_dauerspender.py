@@ -277,3 +277,120 @@ def test_dieselbe_adresse_bei_zwei_zeilen_ist_markiert(admin, anmelden, client):
     wahl["adresse_2"] = ""
     antwort = client.post(einlesen, {"daten": antwort.context["daten"], "einzugstag": "27", **wahl})
     assert antwort.status_code == 302
+
+
+def _stand(jahre=(2024, 2025, 2026, 2027)) -> dict:
+    return {(j, m): _namen(dt.date(j, m, 1)) for j in jahre for m in (1, 6, 12)}
+
+
+@pytest.mark.parametrize("folge", [(2026, 2025, 2024), (2024, 2025, 2026), (2025, 2026, 2024)])
+def test_reihenfolge_der_jahre_ist_egal(folge):
+    """Neueste Liste zuerst oder zuletzt: Es kommt dasselbe heraus. Wer nur in einer älteren Liste
+    steht, ist danach kein laufender Dauerspender; wer ein Jahr aussetzt, fehlt in dem Jahr."""
+    for vorname, nachname in (("Max", "Probe"), ("Erika", "Beispiel"), ("Paul", "Pause"),
+                              ("Nora", "Neu")):  # fmt: skip
+        _person(vorname, nachname)
+    listen = {
+        2024: [("Probe, Max", [10] * 12), ("Beispiel, Erika", [5] * 12), ("Pause, Paul", [7] * 12)],
+        2025: [("Probe, Max", [10] * 12), ("Beispiel, Erika", [5] * 12)],
+        2026: [("Probe, Max", [12] * 12), ("Pause, Paul", [7] * 12), ("Neu, Nora", [20] * 12)],
+    }
+    for jahr in folge:
+        liste = abos.lesen(_mappe(jahr=jahr, monat=listen[jahr]))
+        abos.zuordnen(liste)
+        wahl = {n: z.vorwahl for n, z in enumerate(liste.zeilen)}
+        fehlen = abos.nicht_in_der_liste(liste, set(wahl.values()))
+        abos.uebernehmen(liste, wahl, {b.pk for b in fehlen}, "test", 27)
+    stand = _stand()
+    assert stand[(2024, 6)] == {"Probe": 10, "Beispiel": 5, "Pause": 7}
+    assert stand[(2025, 6)] == {"Probe": 10, "Beispiel": 5}
+    assert stand[(2026, 6)] == {"Probe": 12, "Pause": 7, "Neu": 20}
+    assert stand[(2027, 1)] == {"Probe": 12, "Pause": 7, "Neu": 20}  # es gilt die jüngste Liste
+
+
+def test_wer_bleiben_soll_behaelt_sein_abo_im_zeitraum_der_liste():
+    """Haken bei „Streichen“ herausgenommen: Das Abo gilt auch im Zeitraum der Liste weiter."""
+    _person("Max", "Probe")
+    bleibt = Bankverbindung.objects.create(adresse=_person("Berta", "Bleibt"), abo="monat",
+                                           abo_betrag=Decimal("9.00"))  # fmt: skip
+    _eintragen(_mappe(monat=[("Probe, Max", [10] * 12)]))  # nichts gestrichen
+    assert _namen(dt.date(2026, 5, 1)) == {"Probe": 10, "Bleibt": 9}
+    bleibt.refresh_from_db()
+    assert bleibt.abo == "monat" and bleibt.abo_abschnitte.count() == 1
+
+
+def test_noch_einmal_einlesen_berichtigt_einen_alten_stand():
+    """Stand vor dieser Änderung: Wer nur in der älteren Liste stand, lief weiter. Liest man die
+    jüngste Liste noch einmal ein, steht er unter „Nicht in dieser Liste“ und wird gestrichen."""
+    from apps.adressen.models import AboAbschnitt
+
+    _person("Max", "Probe")
+    alt = Bankverbindung.objects.create(adresse=_person("Erika", "Beispiel"), abo="monat",
+                                        abo_betrag=Decimal("5.00"))  # fmt: skip
+    AboAbschnitt.objects.create(bankverbindung=alt, von=dt.date(2025, 1, 1),
+                                bis=dt.date(2025, 12, 31), rhythmus="monat", betrag=5)  # fmt: skip
+    liste = abos.lesen(_mappe(monat=[("Probe, Max", [10] * 12)]))
+    abos.zuordnen(liste)
+    wahl = {0: liste.zeilen[0].vorwahl}
+    fehlen = abos.nicht_in_der_liste(liste, set(wahl.values()))
+    assert [b.pk for b in fehlen] == [alt.pk]
+    abos.uebernehmen(liste, wahl, {alt.pk}, "test", 27)
+    assert _namen(dt.date(2025, 5, 1)) == {"Beispiel": 5}
+    assert _namen(dt.date(2026, 5, 1)) == {"Probe": 10} == _namen(dt.date(2027, 5, 1))
+
+
+def test_austragen_fuer_einen_neuanfang(admin, anmelden, client, benutzer_mit_rolle, recht_nehmen):
+    """Angehakte Spenden-Abos samt Verlauf austragen; IBAN und Mandat bleiben."""
+    from apps.adressen.models import AboZeitraum
+
+    max_ = _person("Max", "Probe")
+    _person("Erika", "Beispiel")
+    _eintragen(_mappe(monat=[("Probe, Max", [10] * 12), ("Beispiel, Erika", [5] * 12)]))
+    Bankverbindung.objects.filter(adresse=max_).update(iban="DE02120300000000202051",
+                                                       mandatsreferenz="M-7")  # fmt: skip
+    seite = reverse("adressen:dauerspender_einlesen")
+    austragen = reverse("adressen:dauerspender_austragen")
+    buero = benutzer_mit_rolle("karla", rollen.BUERO)
+    recht_nehmen(rollen.BUERO, "adressen.bankdaten")
+    anmelden(client, buero)
+    assert client.post(austragen, {"bank": ["1"]}).status_code == 403
+    anmelden(client, admin)
+    text = client.get(seite).content.decode()
+    assert "Neu anfangen: Spenden-Abos austragen (2)" in text and "Schon eingelesen:" in text
+    assert 'data-alle="bank"' in text and "2026" in text
+    assert client.get(austragen).status_code == 405
+    # ohne Haken passiert nichts
+    client.post(austragen, {})
+    assert len(abos.mit_abo()) == 2
+    bank = Bankverbindung.objects.get(adresse=max_)
+    client.post(austragen, {"bank": [str(bank.pk)]})
+    bank.refresh_from_db()
+    assert bank.abo == "" and bank.abo_betrag is None and not bank.abo_abschnitte.exists()
+    assert bank.iban == "DE02120300000000202051" and bank.mandatsreferenz == "M-7"
+    assert _namen(dt.date(2026, 5, 1)) == {"Beispiel": 5} and AboZeitraum.objects.count() == 1
+    # sind alle ausgetragen, sind auch die eingelesenen Zeiträume vergessen
+    antwort = client.post(austragen, {"bank": [str(b.pk) for b in abos.mit_abo()]}, follow=True)
+    assert "Sie können die Listen neu einlesen" in antwort.content.decode()
+    assert not abos.mit_abo() and not AboZeitraum.objects.exists()
+
+
+def test_seit_zeigt_den_aeltesten_eingelesenen_monat():
+    """Ohne eingetragenen Beginn steht unter „Seit“ der älteste eingelesene Monat – über die Jahre
+    hinweg, aber nicht über eine Unterbrechung."""
+    _person("Max", "Probe")
+    _person("Paul", "Pause")
+    Bankverbindung.objects.create(adresse=Adresse.objects.get(nachname="Probe"), abo="monat",
+                                  abo_betrag=Decimal("10.00"))  # fmt: skip
+    listen = {2024: [("Probe, Max", [10] * 12), ("Pause, Paul", [7] * 12)],
+              2025: [("Probe, Max", [10] * 12)],
+              2026: [("Probe, Max", [10] * 12), ("Pause, Paul", [7] * 12)]}  # fmt: skip
+    for jahr in (2026, 2025, 2024):
+        liste = abos.lesen(_mappe(jahr=jahr, monat=listen[jahr]))
+        abos.zuordnen(liste)
+        wahl = {n: z.vorwahl for n, z in enumerate(liste.zeilen)}
+        fehlen = abos.nicht_in_der_liste(liste, set(wahl.values()))
+        abos.uebernehmen(liste, wahl, {b.pk for b in fehlen}, "test", 27)
+    seit = {b.adresse.nachname: abos.seit_bis(b, dt.date(2026, 6, 1))[0]
+            for b in abos.im_monat(dt.date(2026, 6, 1))}  # fmt: skip
+    assert seit["Probe"] == dt.date(2024, 1, 1)  # hatte schon vorher ein Abo ohne Beginn
+    assert seit["Pause"].year == 2026  # 2025 ausgesetzt: seit dem Wiederbeginn

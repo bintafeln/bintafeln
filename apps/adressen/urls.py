@@ -19,6 +19,7 @@ urlpatterns = [
     path("importieren/", views.importieren_ansicht, name="importieren"),
     path("dauerspender/", views_abos.uebersicht, name="dauerspender"),
     path("dauerspender/einlesen/", views_abos.einlesen, name="dauerspender_einlesen"),
+    path("dauerspender/austragen/", views_abos.austragen, name="dauerspender_austragen"),
     path("<int:pk>/", views.adresse, name="adresse"),
     path("<int:pk>/bearbeiten/", views.bearbeiten, name="bearbeiten"),
     path("<int:pk>/loeschen/", views.loeschen, name="loeschen"),
