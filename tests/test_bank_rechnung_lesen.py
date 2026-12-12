@@ -404,30 +404,72 @@ def _bestellung(name, nummer, betrag, tag):
 def test_mehrere_rechnungen_ergeben_zusammen_eine_buchung():
     """Bestellungen im Versandhandel werden zusammen abgebucht, zu jeder gibt es eine Rechnung:
     Ergeben Rechnungen aus wenigen Tagen genau den Betrag einer Buchung, wird sie allen
-    vorgeschlagen – angehakt nur, wenn bei jeder auch die Nummer oder der Name passt."""
+    vorgeschlagen – aber nur, wenn jede auch nach Name oder Nummer zu der Buchung gehört."""
     a = _bestellung("Papier.pdf", "111-1111111-1111111", "12,40", 3)
     b = _bestellung("Toner.pdf", "222-2222222-2222222", "30,15", 4)
     c = _bestellung("Ordner.pdf", "333-3333333-3333333", "7,99", 5)
     spaet = _bestellung("Spaeter.pdf", "444-4444444-4444444", "9,00", 25)
-    sammel = _am("sammel", "-42.55", dt.date(2026, 3, 6), "Kartenzahlung", "Sammelabrechnung")
+    # die Summe geht auf, aber die Buchung hat mit dem Absender nichts zu tun: kein Vorschlag
+    sammel = _am("sammel", "42.55", dt.date(2026, 3, 6), "Versicherung Beispiel AG", "Erstattung")
     liste = {v.beleg.pk: v for v in rechnung_lesen.vorschlaege()}
-    for beleg in (a, b):  # 12,40 + 30,15 = 42,55 – die dritte gehört nicht dazu
-        v = liste[beleg.pk]
-        assert v.gewaehlt == sammel.pk and not v.haken and v.summe == Decimal("42.55")
-        assert "zusammen mit einer weiteren Rechnung" in v.kandidaten[0].text
-    assert [x.pk for x in liste[a.pk].zusammen] == [b.pk]
-    assert not liste[c.pk].zusammen and not liste[spaet.pk].zusammen
-    # mit dem Namen in der Buchung: beide angehakt, und der Haken bleibt bei beiden
-    sammel.name = "VERSANDHAUS BEISPIEL"
+    assert not any(liste[x.pk].zusammen or liste[x.pk].kandidaten for x in (a, b, c, spaet))
+    # mit dem Namen in der Buchung: beide vorgewählt und angehakt
+    sammel.name, sammel.betrag = "VERSANDHAUS BEISPIEL", Decimal("-42.55")
     sammel.save()
     for beleg in (a, b, c, spaet):
         rechnung_lesen.lesen(beleg)
     liste = {v.beleg.pk: v for v in rechnung_lesen.vorschlaege()}
-    assert liste[a.pk].haken and liste[b.pk].haken and liste[a.pk].gewaehlt == sammel.pk
+    for beleg in (a, b):  # 12,40 + 30,15 = 42,55 – die dritte gehört nicht dazu
+        v = liste[beleg.pk]
+        assert v.gewaehlt == sammel.pk and v.haken and v.summe == Decimal("42.55")
+    assert [x.pk for x in liste[a.pk].zusammen] == [b.pk]
+    assert not liste[c.pk].zusammen and not liste[spaet.pk].zusammen
     # passt eine zweite Zusammenstellung zu derselben Buchung, wird nichts vorgeschlagen
     d = _bestellung("Stifte.pdf", "555-5555555-5555555", "34,56", 5)  # 34,56 + 7,99 = 42,55
     liste = {v.beleg.pk: v for v in rechnung_lesen.vorschlaege()}
     assert not any(liste[x.pk].zusammen for x in (a, b, c, d))
+
+
+def test_nummer_einer_rechnung_und_gleicher_absender_genuegen_fuer_die_gruppe():
+    """Im Verwendungszweck steht oft nur die Nummer einer der Bestellungen, der Name der Buchung
+    ist ein Kürzel: Die andere Rechnung desselben Absenders gehört dazu, eine fremde nicht."""
+    _am("sammel", "-42.55", dt.date(2026, 3, 6), "VSH Mktp", "111-1111111-1111111 VSH")
+    a = _bestellung("Versandhaus Papier.pdf", "111-1111111-1111111", "12,40", 3)
+    b = _bestellung("Versandhaus Toner.pdf", "222-2222222-2222222", "30,15", 4)
+    liste = {v.beleg.pk: v for v in rechnung_lesen.vorschlaege()}
+    assert liste[a.pk].haken and liste[b.pk].haken
+    assert [x.pk for x in liste[b.pk].zusammen] == [a.pk]
+    # dieselbe Summe mit der Rechnung eines anderen Absenders: gehört nicht dazu
+    _am("anders", "-20.39", dt.date(2026, 3, 6), "VSH Mktp", "111-1111111-1111111 VSH")
+    fremd = _hochladen(
+        "Werkstatt.pdf",
+        _pdf("Werkstatt Beispiel\nRechnungsdatum 04.03.2026\nGesamtbetrag 7,99 EUR\n"),
+    )
+    rechnung_lesen.lesen(fremd)
+    liste = {v.beleg.pk: v for v in rechnung_lesen.vorschlaege()}
+    assert not liste[fremd.pk].zusammen
+
+
+def test_gesamtbetrag_mit_steuer_und_anzeige_des_gebuchten_betrags():
+    """„Gesamtbetrag inkl. MwSt.“ ist der Rechnungsbetrag, nicht ein Teil davon. Angezeigt wird
+    der Betrag, der zur vorgewählten Buchung passt. Ein Wort hinter der Nummer zählt nicht mit."""
+    text = (
+        "Musterhandel GmbH\nRechnungsdatum 02.03.2026\nGesamt netto 100,00\n"
+        "Gesamtbetrag inkl. 19 % MwSt. 119,00\n"
+    )
+    assert rechnung_lesen.merkmale(text)["gesamt"] == ["119.00"]  # netto ist ein Teil davon
+    beleg = _hochladen("Handel.pdf", _pdf(text))
+    rechnung_lesen.lesen(beleg)
+    (v,) = rechnung_lesen.vorschlaege()
+    assert "119,00" in v.erkannt and "100,00" not in v.erkannt
+    # zwei Gesamtbeträge auf der Rechnung: angezeigt wird der, den die Buchung trägt
+    zwei = _hochladen("Zwei.pdf", _pdf(text.replace("Gesamt netto", "Gesamtbetrag")))
+    rechnung_lesen.lesen(zwei)
+    _am("klein", "-100.00", dt.date(2026, 3, 4), "Musterhandel GmbH")
+    rechnung_lesen.lesen(zwei)
+    v = next(x for x in rechnung_lesen.vorschlaege() if x.beleg.pk == zwei.pk)
+    assert v.gewaehlt and "100,00" in v.erkannt
+    assert rechnung_lesen.merkmale("Auftragsnr.: 135378-Musterstr. 5")["nummern"] == ["135378"]
 
 
 def test_zusammen_vorgeschlagene_lassen_sich_gemeinsam_zuordnen(anmelden, client, recht_geben,
