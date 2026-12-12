@@ -344,3 +344,19 @@ def test_bestellnummer_steht_eins_zu_eins_im_verwendungszweck():
     )
     v = rechnung_lesen.vorschlagen(beleg)
     assert v.gewaehlt == richtig.pk and v.haken
+
+
+def test_steuersatz_neben_dem_preis_ist_kein_tausender():
+    """In der Tabelle steht der Steuersatz „19“ in der Spalte vor dem Preis „419,33“: Das sind zwei
+    Angaben, nicht 19.419,33. Gezeigt und verglichen wird der Gesamtbetrag."""
+    text = (
+        "Musterhandel GmbH\nRechnungsnr.: K1000R123456\nRechnungsdatum 13.01.2026\n"
+        "1  334243  Kühlschrank Beispiel   19    419,33    419,33\n"
+        "Zwischensumme: 419,33\nLieferung per Spedition: 41,97\nSumme, netto: 461,30\n"
+        "zzgl. MwSt. 19%: 87,65\nGesamtbetrag EUR: 548,95\nSkonto bei 1.234,56"
+    )
+    m = rechnung_lesen.merkmale(text)
+    assert "19419.33" not in m["betraege"] and "419.33" in m["betraege"]
+    assert "1234.56" in m["betraege"]  # der Punkt bleibt Tausendertrenner
+    assert "548.95" in m["gesamt"]
+    assert "548,95 €" in rechnung_lesen._beschreiben({**m, "betraege": [*m["betraege"], "999.00"]})
