@@ -937,10 +937,10 @@ def test_sammellastschrift_vorschlag(abos):
     u = _lastschrift("50.00")
     assert sammel.anzahl(u) == 3
     v = sammel.vorschlagen(u, liste)
-    assert v.passt and v.gewaehlt == {abos[n].pk for n in ("Abel", "Bauer", "Conrad")}
+    assert v.passt and v.gewaehlt == {str(abos[n].pk) for n in ("Abel", "Bauer", "Conrad")}
     # im Monat, in dem auch das jährliche Abo fällig ist
     jahr = _lastschrift("170.00", "DATUM 02.01.2027 ANZAHL 4", "s2")
-    assert sammel.vorschlagen(jahr, liste).gewaehlt == {b.pk for b in liste}
+    assert sammel.vorschlagen(jahr, liste).gewaehlt == {b.wahl for b in liste}
     # die Summe stimmt, die Anzahl nicht: kein sicherer Vorschlag
     falsch = _lastschrift("50.00", "ANZAHL 2", "s3")
     assert not sammel.vorschlagen(falsch, liste).passt
@@ -1006,7 +1006,7 @@ def test_sammellastschrift_bietet_die_abos_des_einzugsmonats(admin, anmelden):
     antwort = client.get(adresse)
     assert antwort.context["monat"] == dt.date(2025, 2, 1)
     assert {b.pk for b in antwort.context["abos"]} == {bleibt.pk, endet.pk}
-    assert antwort.context["gewaehlt"] == {bleibt.pk, endet.pk}
+    assert antwort.context["gewaehlt"] == {str(bleibt.pk), str(endet.pk)}
     assert antwort.context["differenz"] == 0
     assert "Der Einzug gehört zum Februar 2025" in antwort.content.decode()
     # auf März umstellen: der Stand des März, die alten Haken zählen nicht mehr
@@ -1014,7 +1014,7 @@ def test_sammellastschrift_bietet_die_abos_des_einzugsmonats(admin, anmelden):
                                     "abo": [str(bleibt.pk), str(endet.pk)]})  # fmt: skip
     assert antwort.context["monat"] == dt.date(2025, 3, 1)
     assert {b.pk for b in antwort.context["abos"]} == {bleibt.pk, neu.pk}
-    assert antwort.context["gewaehlt"] == {bleibt.pk, neu.pk}
+    assert antwort.context["gewaehlt"] == {str(bleibt.pk), str(neu.pk)}
     assert "Der Einzug gehört zum" not in antwort.content.decode()
     # aufteilen mit dem Februar
     antwort = client.post(adresse, {"monat": "2025-02", "monat_vorher": "2025-02",
@@ -1028,6 +1028,34 @@ def test_sammellastschrift_bietet_die_abos_des_einzugsmonats(admin, anmelden):
     assert sammel.einzugsmonat(u) == dt.date(2025, 2, 1)
 
 
+def test_sammellastschrift_mit_zwei_abos_einer_adresse(abos):
+    """Monatlich und jährlich zugleich (aus einer Dauerspender-Liste): zwei Zeilen mit eigenem
+    Haken, je angehakter Zeile eine Spende – auch bei gleich hohen Beträgen nie dieselbe."""
+    from apps.adressen.models import AboAbschnitt, AboZeitraum
+    from apps.bank import sammel
+    from apps.spenden.models import Spende
+
+    heute = timezone.localdate()
+    von, bis = heute.replace(month=1, day=1), heute.replace(month=12, day=31)
+    AboZeitraum.objects.create(von=von, bis=bis)
+    abel = abos["Abel"]
+    for rhythmus in ("monat", "jahr"):
+        AboAbschnitt.objects.create(bankverbindung=abel, von=von, bis=bis, rhythmus=rhythmus,
+                                    betrag=Decimal("10.00"))  # fmt: skip
+    liste = sammel.abos()
+    assert [(b.wahl, b.abo) for b in liste] == [
+        (str(abel.pk), "monat"),
+        (f"{abel.pk}-jahr", "jahr"),
+    ]
+    u = _lastschrift("20.00", "ANZAHL 2")
+    v = sammel.vorschlagen(u, liste)
+    assert v.passt and v.gewaehlt == {str(abel.pk), f"{abel.pk}-jahr"}
+    assert sammel.summe(liste, {f"{abel.pk}-jahr"}) == Decimal("10.00")
+    assert sammel.aufteilen(u, v.gewaehlt, "Test") == (2, 0)
+    assert Spende.objects.filter(adresse=abel.adresse, betrag=Decimal("10.00")).count() == 2
+    assert u.teile.count() == 2 and len({t.spende_id for t in u.teile.all()}) == 2
+
+
 def test_sammellastschrift_ohne_gekuendigte_abos(abos):
     """Ein Abo mit letzter Zahlung vor dem Monat des Eingangs ist nicht mehr dabei."""
     import datetime as dt
@@ -1038,7 +1066,7 @@ def test_sammellastschrift_ohne_gekuendigte_abos(abos):
     abos["Conrad"].abo_letzte_zahlung = heute.replace(day=1) - dt.timedelta(days=1)
     abos["Conrad"].save()
     v = sammel.vorschlagen(_lastschrift("25.00", "ANZAHL 2"), sammel.abos())
-    assert v.passt and v.gewaehlt == {abos[n].pk for n in ("Abel", "Bauer")}
+    assert v.passt and v.gewaehlt == {str(abos[n].pk) for n in ("Abel", "Bauer")}
 
 
 def test_sammellastschrift_beendetes_abo_steht_nicht_zur_wahl(abos):
@@ -1063,12 +1091,12 @@ def test_sammellastschrift_beendetes_abo_steht_nicht_zur_wahl(abos):
     u.datum = dt.date(2026, 10, 27)
     u.save()
     with pytest.raises(BankFehler):
-        sammel.aufteilen(u, {abos[n].pk for n in ("Abel", "Bauer", "Conrad")}, "Test")
+        sammel.aufteilen(u, {str(abos[n].pk) for n in ("Abel", "Bauer", "Conrad")}, "Test")
     assert not u.teile.exists()
     # im Monat der letzten Zahlung geht es noch
     u.datum = dt.date(2026, 4, 27)
     u.save()
-    neu, _ = sammel.aufteilen(u, {abos[n].pk for n in ("Abel", "Bauer", "Conrad")}, "Test")
+    neu, _ = sammel.aufteilen(u, {str(abos[n].pk) for n in ("Abel", "Bauer", "Conrad")}, "Test")
     assert neu == 3
 
 
@@ -1083,12 +1111,12 @@ def test_sammellastschrift_mit_neuem_betrag(abos, admin_client):
     abos["Conrad"].abo_betrag_ab = heute.replace(day=1)
     abos["Conrad"].save()
     v = sammel.vorschlagen(_lastschrift("55.00"), sammel.abos(heute))
-    assert v.passt and v.gewaehlt == {abos[n].pk for n in ("Abel", "Bauer", "Conrad")}
+    assert v.passt and v.gewaehlt == {str(abos[n].pk) for n in ("Abel", "Bauer", "Conrad")}
     # im Monat davor noch der bisherige Betrag
     frueher = heute.replace(day=1) - dt.timedelta(days=1)
     assert sammel.vorschlagen(_lastschrift("50.00", schluessel="s9"), sammel.abos(frueher)).passt
     u = _lastschrift("55.00", schluessel="s10")
-    neu, _ = sammel.aufteilen(u, {abos[n].pk for n in ("Abel", "Bauer", "Conrad")}, "Test")
+    neu, _ = sammel.aufteilen(u, {str(abos[n].pk) for n in ("Abel", "Bauer", "Conrad")}, "Test")
     assert neu == 3
     assert u.teile.get(spende__adresse=abos["Conrad"].adresse).betrag == Decimal("30.00")
 
@@ -1159,17 +1187,17 @@ def test_sammellastschrift_nach_rhythmus_waehlen(admin, anmelden, abos):
     alle = [b.pk for b in abos.values() if b.abo]
     antwort = chefin.post(seite, {"aktion": "pruefen", "abo": alle, "rhythmus": ["jahr"],
                                   "rhythmus_vorher": ["monat", "jahr"]})  # fmt: skip
-    assert antwort.context["gewaehlt"] == {abos["Dreher"].pk}
+    assert antwort.context["gewaehlt"] == {str(abos["Dreher"].pk)}
     assert antwort.context["rhythmen_gewaehlt"] == {"jahr"}
     # Rhythmus unverändert: es gelten die einzelnen Haken
     # (die Seite schickt für jeden nicht gewählten Rhythmus ein leeres „vorher“ mit)
     antwort = chefin.post(seite, {"aktion": "pruefen", "abo": [abos["Abel"].pk],
                                   "rhythmus": ["jahr"],
                                   "rhythmus_vorher": ["", "jahr"]})  # fmt: skip
-    assert antwort.context["gewaehlt"] == {abos["Abel"].pk}
+    assert antwort.context["gewaehlt"] == {str(abos["Abel"].pk)}
     # unbekannte Rhythmen zählen nicht
     antwort = chefin.post(seite, {"rhythmus": ["monat", "woche"], "rhythmus_vorher": ["jahr"]})
-    assert antwort.context["gewaehlt"] == {abos[n].pk for n in ("Abel", "Bauer", "Conrad")}
+    assert antwort.context["gewaehlt"] == {str(abos[n].pk) for n in ("Abel", "Bauer", "Conrad")}
     # Sortieren nach Rhythmus: monatlich vor jährlich
     assert [b.rhythmus_folge for b in antwort.context["abos"]] == [0, 0, 0, 3]
 
@@ -1179,7 +1207,7 @@ def test_aufteilung_mit_bestaetigter_spende_bleibt(admin, abos):
     from apps.spenden.models import Zuwendungsbestaetigung
 
     u = _lastschrift("50.00")
-    sammel.aufteilen(u, {abos[n].pk for n in ("Abel", "Bauer", "Conrad")}, "karla")
+    sammel.aufteilen(u, {str(abos[n].pk) for n in ("Abel", "Bauer", "Conrad")}, "karla")
     spende = Spende.objects.get(adresse=abos["Abel"].adresse)
     spende.bestaetigung = Zuwendungsbestaetigung.objects.create(
         nummer=7, art="geld", adresse=spende.adresse, ausgestellt_am=u.datum, betrag=10

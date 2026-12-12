@@ -89,7 +89,8 @@ def abos(am: dt.date | None = None) -> list[Bankverbindung]:
     und ``abo`` sind Betrag und Rhythmus dieses Monats: Für Monate, die eine eingelesene
     Dauerspender-Liste abdeckt, gilt deren Stand, sonst das Abo zwischen erster und letzter
     Zahlung (``Bankverbindung.abo_im_monat()``, ADR 0272). Wer in dem Monat nicht spendet – noch
-    nicht begonnen oder schon beendet –, steht nicht zur Wahl."""
+    nicht begonnen oder schon beendet –, steht nicht zur Wahl; wer mehrere Abos hat (je Rhythmus
+    eines), steht mit jedem in einer eigenen Zeile. Angehakt wird über ``b.wahl``."""
     from apps.adressen import abos as dauerspender
 
     liste = dauerspender.im_monat(am or timezone.localdate())
@@ -100,7 +101,7 @@ def abos(am: dt.date | None = None) -> list[Bankverbindung]:
 
 @dataclass
 class Vorschlag:
-    gewaehlt: set[int]  # Bankverbindungen
+    gewaehlt: set[str]  # ``wahl`` der Zeilen aus ``abos()``
     passt: bool  # Summe (und Anzahl, wenn genannt) stimmen genau
     hinweis: str = ""
 
@@ -111,9 +112,6 @@ def vorschlagen(umsatz: Umsatz, liste: list[Bankverbindung],
     vierteljährlichen, halbjährlichen und jährlichen in jeder Zusammenstellung. Passt nichts
     genau, bleiben die monatlichen angehakt und der Mensch wählt selbst."""
     soll_anzahl = anzahl(umsatz)
-    # beendete Abos lässt schon abos() weg; hier noch einmal, falls die Liste für einen anderen
-    # Monat geholt wurde
-    liste = [b for b in liste if not b.abo_beendet(monat or einzugsmonat(umsatz))]
     gruppen = {art: [b for b in liste if b.abo == art] for art in ("monat", *SELTEN)}
     for n in range(len(SELTEN) + 1):
         for dazu in combinations(SELTEN, n):
@@ -121,9 +119,9 @@ def vorschlagen(umsatz: Umsatz, liste: list[Bankverbindung],
             if not gewaehlt or sum(b.betrag for b in gewaehlt) != umsatz.betrag:
                 continue
             if soll_anzahl is None or len(gewaehlt) == soll_anzahl:
-                return Vorschlag({b.pk for b in gewaehlt}, True)
+                return Vorschlag({b.wahl for b in gewaehlt}, True)
     return Vorschlag(
-        {b.pk for b in gruppen["monat"]}, False,
+        {b.wahl for b in gruppen["monat"]}, False,
         "Die Abos ergeben nicht genau diesen Betrag. Bitte haken Sie an, wer in dieser "
         "Lastschrift enthalten war.",
     )  # fmt: skip
@@ -139,20 +137,28 @@ def rhythmen(liste: list[Bankverbindung]) -> list[tuple[str, str]]:
     return [(r, namen[r]) for r in RHYTHMEN if r in da]
 
 
-def gewaehlte_rhythmen(liste: list[Bankverbindung], gewaehlt: set[int]) -> set[str]:
-    return {b.abo for b in liste if b.pk in gewaehlt}
+def wahl_lesen(werte) -> set[str]:
+    """Angehakte Zeilen als ``wahl``-Schlüssel („12“ oder „12-jahr“ für ein weiteres Abo
+    derselben Adresse); auch Zahlen (pk der Bankverbindung) gelten."""
+    return {str(w) for w in werte if re.fullmatch(r"\d+(-[a-z]+)?", str(w))}
 
 
-def nach_rhythmus(liste: list[Bankverbindung], rhythmen: set[str]) -> set[int]:
+def gewaehlte_rhythmen(liste: list[Bankverbindung], gewaehlt) -> set[str]:
+    gewaehlt = wahl_lesen(gewaehlt)
+    return {b.abo for b in liste if b.wahl in gewaehlt}
+
+
+def nach_rhythmus(liste: list[Bankverbindung], rhythmen: set[str]) -> set[str]:
     """Alle Abos der gewählten Rhythmen (z. B. monatlich und je Quartal)."""
-    return {b.pk for b in liste if b.abo in rhythmen}
+    return {b.wahl for b in liste if b.abo in rhythmen}
 
 
-def summe(liste: list[Bankverbindung], gewaehlt: set[int]) -> Decimal:
-    return sum((b.betrag for b in liste if b.pk in gewaehlt), Decimal("0.00"))
+def summe(liste: list[Bankverbindung], gewaehlt) -> Decimal:
+    gewaehlt = wahl_lesen(gewaehlt)
+    return sum((b.betrag for b in liste if b.wahl in gewaehlt), Decimal("0.00"))
 
 
-def _vorhandene(adresse, betrag: Decimal, datum: dt.date) -> Spende | None:
+def _vorhandene(adresse, betrag: Decimal, datum: dt.date, ohne=()) -> Spende | None:
     """Eine schon erfasste Spende dieses Spenders über denselben Betrag um denselben Tag, die
     noch keinem Umsatz zugeordnet ist – sie wird zugeordnet statt doppelt angelegt."""
     spanne = dt.timedelta(days=TAGE)
@@ -160,11 +166,11 @@ def _vorhandene(adresse, betrag: Decimal, datum: dt.date) -> Spende | None:
         adresse=adresse, art=Spende.Art.GELD, betrag=betrag,
         datum__range=(datum - spanne, datum + spanne), kontoumsaetze__isnull=True,
         sammelteile__isnull=True, umsatzteile__isnull=True,
-    ).exclude(Spende.ohne_geld_q()).order_by("datum", "pk").first()  # fmt: skip
+    ).exclude(Spende.ohne_geld_q()).exclude(pk__in=ohne).order_by("datum", "pk").first()  # noqa: E501  # fmt: skip
 
 
 @transaction.atomic
-def aufteilen(umsatz: Umsatz, gewaehlt: set[int], wer: str,
+def aufteilen(umsatz: Umsatz, gewaehlt, wer: str,
               monat: dt.date | None = None) -> tuple[int, int]:  # fmt: skip
     """Legt je gewähltem Abo eine Spende an (oder ordnet eine vorhandene zu) und schließt den
     Umsatz ab. Es gelten die Abos und Beträge von ``monat`` (Vorgabe: der Einzugsmonat); die
@@ -173,7 +179,8 @@ def aufteilen(umsatz: Umsatz, gewaehlt: set[int], wer: str,
     if umsatz.betrag <= 0 or (umsatz.stand == Umsatz.Stand.SPENDE
                               and (umsatz.spende_id or umsatz.teile.exists())):  # fmt: skip
         raise BankFehler("Dieser Umsatz lässt sich nicht aufteilen.")
-    liste = [b for b in abos(monat or einzugsmonat(umsatz)) if b.pk in gewaehlt]
+    gewaehlt = wahl_lesen(gewaehlt)
+    liste = [b for b in abos(monat or einzugsmonat(umsatz)) if b.wahl in gewaehlt]
     if not liste:
         raise BankFehler("Bitte mindestens ein Spenden-Abo anhaken.")
     gesamt = sum(b.betrag for b in liste)
@@ -183,14 +190,16 @@ def aufteilen(umsatz: Umsatz, gewaehlt: set[int], wer: str,
             f"{umsatz.betrag:.2f} €. Aufgeteilt wird nur, wenn die Summe genau stimmt."
         )
     neu = zugeordnet = 0
+    vergeben: set[int] = set()  # zwei gleich hohe Abos derselben Adresse: nie dieselbe Spende
     for b in liste:
-        spende = _vorhandene(b.adresse, b.betrag, umsatz.datum)
+        spende = _vorhandene(b.adresse, b.betrag, umsatz.datum, vergeben)
         angelegt = spende is None
         if angelegt:
             spende = Spende.objects.create(
                 art=Spende.Art.GELD, adresse=b.adresse, datum=umsatz.datum, betrag=b.betrag,
                 zahlungsweg=ZAHLUNGSWEG, zweck=ZWECK, eingetragen_von=wer[:150],
             )  # fmt: skip
+        vergeben.add(spende.pk)
         Sammelteil.objects.create(umsatz=umsatz, spende=spende, name=b.adresse.name[:200],
                                   betrag=b.betrag, angelegt=angelegt)  # fmt: skip
         neu, zugeordnet = neu + angelegt, zugeordnet + (not angelegt)

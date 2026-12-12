@@ -381,9 +381,11 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `zusammenfuehren()` – hängt alles über `Adresse._meta.related_objects` um, die anderen in den
   Papierkorb); ein neues Modell mit 1:1-Verweis auf `Adresse` ist dort von selbst ein Hindernis.
 - Dauerspender (ADR 0272): Was ein Spenden-Abo in einem Monat ist, sagt nur
-  `Bankverbindung.abo_im_monat()` – zuerst der `AboAbschnitt` einer eingelesenen Liste (auch „kein
-  Abo“), sonst das Abo zwischen `abo_erste_zahlung` und `abo_letzte_zahlung`; Listen mit
-  `abos.im_monat()` (so auch `sammel.abos()`). Excel-Listen einlesen nur über `apps/adressen/abos.py`
+  `Bankverbindung.abos_im_monat()` (je Rhythmus eines, `abo_im_monat()` = das häufigste) – zuerst die
+  `AboAbschnitt` einer eingelesenen Liste (auch „kein Abo“), sonst das Abo zwischen
+  `abo_erste_zahlung` und `abo_letzte_zahlung`; Listen mit `abos.im_monat()` (so auch
+  `sammel.abos()`): je Abo eine Zeile, angehakt über `b.wahl`, nie über `pk`. Von Hand gepflegt wird
+  nur das eine Abo an der Bankverbindung, weitere kommen nur aus den Listen (`abos.weitere()`). Excel-Listen einlesen nur über `apps/adressen/abos.py`
   (`lesen()`, `zuordnen()`, `uebernehmen()` – ersetzt nur den Zeitraum der Liste, die Angaben am Abo
   setzt nur die jüngste Liste, nie Adressen anlegen); Seiten in `views_abos.py`. Eingelesene
   Zeiträume in `AboZeitraum`: Wer dort keinen Abschnitt hat, hat kein Abo (so ist die Reihenfolge

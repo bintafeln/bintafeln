@@ -27,7 +27,8 @@ eine Liste die Zahlen einer anderen verfälscht.
   `abos.im_monat()`.
 - **Namen statt IBAN:** Die Liste nennt nur Namen. Zugeordnet wird über den Namensschlüssel des
   Adressbuchs (`doppelte.schluessel()`); vorgewählt ist nur ein eindeutiger Treffer, alles andere
-  wählt der Mensch. Das Einlesen legt nie Adressen an. Je Adresse gibt es ein Abo.
+  wählt der Mensch. Das Einlesen legt nie Adressen an. Je Adresse gibt es ein Abo (siehe Nachtrag:
+  eines je Rhythmus).
 - **Streichen mit Ausnahme:** Abos, die bintafeln für den Zeitraum kennt und die in der Liste
   fehlen, stehen mit Haken zur Wahl. Mit Haken wird „kein Abo“ für den Zeitraum eingetragen; ist
   die Liste die jüngste, werden auch die Angaben am Abo geleert. IBAN und Mandat bleiben.
@@ -77,3 +78,26 @@ Entscheidung:
 Für vorhandene Installationen werden keine Zeiträume nachträglich errechnet, weil sich „bewusst
 behalten“ und „versehentlich weitergelaufen“ nicht unterscheiden lassen.
 
+## Nachtrag: mehrere Abos je Adresse
+
+Manche Spender haben zwei Abos, etwa ein monatliches und ein jährliches, und stehen deshalb auf
+zwei Blättern. Mit „je Adresse ein Abo“ blieb eine der Zeilen ohne Adresse, und beim Abgleich der
+Sammellastschrift fehlte genau dieser Betrag.
+
+- **Je Rhythmus ein Abo:** Abschnitte verschiedener Rhythmen dürfen sich überschneiden. Ein
+  Abschnitt ohne Betrag heißt mit Rhythmus „kein Abo in diesem Rhythmus“, ohne Rhythmus „gar kein
+  Abo“. Alle Abos eines Monats liefert `Bankverbindung.abos_im_monat()`; `abo_im_monat()` bleibt
+  und nennt das häufigste.
+- **Einlesen:** Dieselbe Adresse darf bei Zeilen verschiedener Blätter stehen und wird dort auch
+  vorgewählt; abgewiesen wird nur dieselbe Adresse zweimal auf einem Blatt
+  (`abos.doppelt_gewaehlt()`). Was die Liste über eine Adresse sagt, ersetzt in ihrem Zeitraum
+  alles Bisherige, in allen Rhythmen. Endet ein Blatt früher als die Liste (seltenerer Rhythmus),
+  läuft bis zum Ende der Liste weiter, wer bei dessen letzter Abbuchung dabei war.
+- **Am Abo selbst** steht weiter genau ein Abo (für das Pflegen von Hand und die Lastschriften aus
+  bintafeln): Die jüngste Liste setzt es auf ein laufendes Abo, bei mehreren das häufigste. Die
+  übrigen laufen nach der jüngsten Liste weiter, solange deren letzter Abschnitt einen Betrag hat;
+  die Seite der Bankverbindung zeigt sie zum Lesen (`abos.weitere()`).
+- **Listen:** `abos.im_monat()` liefert je Abo eine Zeile (`wahl` als Schlüssel: „12“ oder
+  „12-jahr“); die Sammellastschrift hakt Zeilen über `wahl` an und legt je Zeile eine Spende an.
+
+Nicht umgesetzt: mehrere von Hand gepflegte Abos je Adresse und zwei Abos im selben Rhythmus.

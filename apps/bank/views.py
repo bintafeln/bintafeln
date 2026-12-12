@@ -1633,7 +1633,7 @@ def sammellastschrift(request, pk):
     # anderer Monat gewählt: Der Vorschlag dieses Monats gilt, alte Haken zählen nicht mehr
     monat_neu = request.POST.get("monat_vorher", f"{monat:%Y-%m}") != f"{monat:%Y-%m}"
     if request.method == "POST" and not monat_neu:
-        gewaehlt = {int(w) for w in request.POST.getlist("abo") if w.isdigit()}
+        gewaehlt = sammel.wahl_lesen(request.POST.getlist("abo"))
         rhythmen = set(request.POST.getlist("rhythmus")) & set(sammel.RHYTHMEN)
         if rhythmen != set(request.POST.getlist("rhythmus_vorher")) - {""}:
             # anderer Rhythmus gewählt: genau dessen Abos anhaken

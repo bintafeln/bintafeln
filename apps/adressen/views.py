@@ -588,7 +588,10 @@ def bankdaten(request, pk):
             bank.save()
         messages.success(request, "Bankverbindung und Spenden-Abo gespeichert.")
         return redirect("adressen:adresse", pk=a.pk)
-    return render(request, "adressen/bankdaten.html", {"a": a, "form": form})
+    from apps.adressen import abos
+
+    weitere = abos.weitere(bank) if bank.pk else []
+    return render(request, "adressen/bankdaten.html", {"a": a, "form": form, "weitere": weitere})
 
 
 @rollen.recht_erforderlich("adressen.sehen")
