@@ -514,6 +514,17 @@
   <li><strong>Zuordnen:</strong> Unter „Noch nicht zugeordnet“ steht jede hochgeladene Rechnung. „Buchung zuordnen“
     öffnet eine Suche über alle Kontoumsätze: nach Name, Verwendungszweck, IBAN oder Betrag („49,90“). Bei der
     richtigen Buchung klicken Sie „Dieser Buchung zuordnen“.</li>
+  <li><strong>Buchungen vorschlagen:</strong> Der Knopf „Buchungen vorschlagen …“ über der Liste liest die
+    Rechnungen: aus PDFs mit Text direkt, aus Fotos und eingescannten PDFs über die Texterkennung auf dem Server.
+    „Rechnungen lesen“ nimmt einige Rechnungen je Klick, weil das Lesen je Rechnung einige Sekunden dauert; mit
+    „Weiterlesen“ geht es weiter. bintafeln merkt sich dabei nur Nummern (Rechnungs-, Bestell-, Kundennummer),
+    Beträge, IBAN und Datum, nicht den Text. Danach steht zu jeder Rechnung die Buchung, in deren Verwendungszweck
+    oder Betrag das wiederkehrt, mit dem Grund („Nummer … im Verwendungszweck, Betrag stimmt“).
+    <strong>Angehakt ist nur, was eindeutig ist:</strong> genau eine Buchung ohne Beleg, bei der der Betrag und dazu
+    eine Nummer oder die IBAN stimmen. Bei allen anderen wählen Sie die Buchung aus der Liste und setzen den Haken
+    selbst, oder Sie suchen über „selbst suchen“. Erst „Angehakte zuordnen“ ordnet zu. Die Texterkennung liest schiefe
+    oder dunkle Fotos manchmal falsch – sehen Sie die Vorschläge deshalb durch. Eine Zahlung für mehrere Rechnungen
+    oder eine Rechnung in Teilzahlungen erkennt bintafeln nicht; das ordnen Sie von Hand zu.</li>
   <li><strong>Direkt an der Buchung:</strong> Auf der Seite „ändern“ eines Umsatzes steht der Abschnitt „Rechnungen
     und Belege“. Dort laden Sie eine Rechnung gleich zu dieser Buchung hoch, lösen eine Zuordnung („Zuordnung lösen“
     – die Rechnung steht dann wieder bei den nicht zugeordneten) oder entfernen die Datei (Papierkorb). An einer
@@ -523,6 +534,8 @@
   <li><strong>Aufbewahrung:</strong> Rechnungen sind Buchungsbelege. bintafeln löscht sie nie von selbst; sie gehören
     zur Datensicherung. Ob ein verkleinerter Scan dem Finanzamt genügt, klären Sie bitte mit Ihrem Steuerbüro.</li>
 </ul>
+
+{% hilfe_bild "rechnungen-vorschlaege" "① gelesene Rechnung mit dem, was erkannt wurde ② vorgeschlagene Buchung mit dem Grund – angehakt ist nur, was eindeutig ist ③ erst dieser Knopf ordnet zu" %}
 
 {% hilfe_bild "rechnungen" "① Dateien wählen und hochladen ② hochgeladene Rechnungen, die noch keiner Buchung zugeordnet sind ③ „Buchung zuordnen“ öffnet die Suche nach der Buchung" %}
 

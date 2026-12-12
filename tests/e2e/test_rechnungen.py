@@ -72,3 +72,59 @@ def test_hilfe_bild_rechnungen_hochladen_und_zuordnen(angemeldet, admin, muster)
     # in der Liste der Kontoumsätze steht die Büroklammer
     seite.goto(seite.url.split("/bank/")[0] + reverse("bank:umsaetze") + "?beleg=mit")
     expect(seite.get_by_role("link", name="📎 Beleg")).to_have_count(1)
+
+
+def test_hilfe_bild_buchungen_vorschlagen(angemeldet, admin, muster, monkeypatch):
+    """Rechnungen lesen, Vorschlag ansehen, „alle“ abwählen und wieder anhaken, zuordnen."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from apps.bank import rechnung_lesen, rechnungen
+
+    # die Texterkennung gibt es im Testumfeld nicht; die PDFs hier haben Text
+    monkeypatch.setattr(rechnung_lesen, "texterkennung_vorhanden", lambda: True)
+    t = TafelEinstellungen.laden()
+    t.module = ["bank"]
+    t.save()
+    konto = Bankkonto.objects.create(bezeichnung="Girokonto Beispiel",
+                                     stand_von_hand=Decimal("0"),
+                                     stand_von_hand_am=dt.date(2026, 10, 31))  # fmt: skip
+    for schluessel, betrag, name, zweck in (
+        ("v-1", "-49.90", "MUSTERHANDEL GMBH", "RE-2026-0815 Druckerpapier"),
+        ("v-2", "-118.00", "WERKSTATT BEISPIEL", "Rechnung 77120 Inspektion"),
+        ("v-3", "-118.00", "WERKSTATT BEISPIEL", "Reifenwechsel"),
+    ):
+        Umsatz.objects.create(konto=konto, konto_name="Girokonto Beispiel", schluessel=schluessel,
+                              datum=dt.date(2026, 11, 5), betrag=Decimal(betrag), name=name,
+                              zweck=zweck, stand=Umsatz.Stand.UEBERGANGEN)  # fmt: skip
+    rechnungen.hochladen([
+        SimpleUploadedFile("RE-2026-0815.pdf", _pdf(
+            "Rechnungsnummer: RE-2026-0815 Datum 03.11.2026 Gesamtbetrag 49,90 EUR")),
+        SimpleUploadedFile("werkstatt.pdf", _pdf("Werkstatt Beispiel 03.11.2026 Summe 118,00 EUR")),
+    ], "Erika Beispiel")  # fmt: skip
+    seite = oeffnen(angemeldet, admin, reverse("bank:rechnungen"))
+    seite.get_by_role("button", name="Menü einfahren").click()
+    expect(seite.locator("nav.seitenmenue")).to_be_hidden()
+    seite.get_by_role("link", name="Buchungen vorschlagen").click()
+    seite.get_by_role("button", name="Rechnungen lesen").click()
+    zeilen = seite.locator("#rechnungen-zuordnen tbody tr")
+    expect(zeilen).to_have_count(2)
+    eindeutig = zeilen.filter(has_text="RE-2026-0815.pdf")
+    expect(eindeutig.locator("input[name=beleg]")).to_be_checked()
+    expect(zeilen.filter(has_text="werkstatt.pdf").locator("input[name=beleg]")).not_to_be_checked()
+    aufnehmen(
+        seite, "rechnungen-vorschlaege", seite.locator("section.karte"),
+        Marke(eindeutig.locator("td").nth(2), "rahmen", 1),
+        Marke(eindeutig.locator("select"), "rahmen", 2),
+        Marke(seite.get_by_role("button", name="Angehakte zuordnen"), "pfeil", 3, von="rechts"),
+    )  # fmt: skip
+    # der Haken im Tabellenkopf setzt und entfernt alle
+    kopf = seite.locator("#rechnungen-zuordnen thead input[type=checkbox]")
+    kopf.check()
+    expect(zeilen.filter(has_text="werkstatt.pdf").locator("input[name=beleg]")).to_be_checked()
+    kopf.uncheck()
+    expect(eindeutig.locator("input[name=beleg]")).not_to_be_checked()
+    eindeutig.locator("input[name=beleg]").check()
+    seite.get_by_role("button", name="Angehakte zuordnen").click()
+    expect(seite.get_by_text("Eine Rechnung zugeordnet.")).to_be_visible()
+    expect(seite.locator("#rechnungen-zuordnen tbody tr")).to_have_count(1)
+    assert Beleg.objects.get(dateiname="RE-2026-0815.pdf").umsatz.schluessel == "v-1"

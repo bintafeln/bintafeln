@@ -17,6 +17,8 @@
 
   <h2 id="offen">Noch nicht zugeordnet ({{ offen|length }})</h2>
   {% if offen %}
+  <p><a class="knopf" href="{% url 'bank:rechnungen_vorschlaege' %}">Buchungen vorschlagen …</a>
+    <span class="leise">bintafeln liest die Rechnungen und schlägt zu jeder die passende Buchung vor. Zugeordnet wird erst, was Sie bestätigen.</span></p>
   <div class="tabelle-rahmen">
   <table class="tabelle" id="rechnungen-offen">
     <thead><tr><th>Datei</th><th>Hochgeladen</th><th class="zahl">Größe</th><th>Aktionen</th></tr></thead>

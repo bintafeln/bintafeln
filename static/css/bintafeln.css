@@ -1458,6 +1458,8 @@ body:has(.hintergrund) .fuss { background: var(--flaeche); }
 /* Viele Filter in einer Zeile (Kontoumsätze): Jedes Feld nur so breit wie sein Inhalt – ein
    Auswahlfeld wie der gewählte Eintrag (field-sizing, wo der Browser es kann), sonst höchstens
    12rem; das Suchfeld wächst nicht über die ganze Seite. */
+/* Buchungen zu Rechnungen vorschlagen: die Auswahl der Buchung bleibt in der Spalte */
+#rechnungen-zuordnen select { width: 100%; max-width: 36rem; text-overflow: ellipsis; }
 .filter-eng .filter-feld select { width: auto; max-width: 12rem; field-sizing: content; text-overflow: ellipsis; }
 .filter-eng { column-gap: .4rem; }
 .filter-eng .filter-feld.filter-suche { flex: 0 1 7rem; min-width: 5rem; }

@@ -522,6 +522,10 @@ class Beleg(models.Model):
     groesse_vorher = models.PositiveIntegerField("Größe beim Hochladen", default=0, editable=False)
     hochgeladen_am = models.DateTimeField("Hochgeladen am", auto_now_add=True)
     hochgeladen_von_name = models.CharField("Hochgeladen von", max_length=150, blank=True)
+    # woran sich die Buchung erkennen lässt (Nummern, Beträge, IBAN, Datum) – nie der Text der
+    # Rechnung; ``apps/bank/rechnung_lesen.py``
+    gelesen_am = models.DateTimeField("Gelesen am", null=True, blank=True, editable=False)
+    erkannt = models.JSONField("Erkannte Merkmale", default=dict, blank=True, editable=False)
 
     class Meta:
         verbose_name = "Beleg zur Buchung"
