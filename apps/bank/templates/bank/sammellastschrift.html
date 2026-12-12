@@ -36,10 +36,15 @@
   {% if vorschlag.passt %}<p class="meldung success">✓ Die angehakten Abos ergeben genau diesen Betrag{% if anzahl %} und die Anzahl stimmt{% endif %}. Bitte die Liste prüfen und bestätigen.</p>
   {% elif vorschlag.hinweis %}<p class="meldung warnung">{{ vorschlag.hinweis }}</p>{% endif %}
   {% if not abos %}
+  <form method="post" id="sammel-monat-form" data-sofort>
+    {% csrf_token %}
+    {% include "bank/_sammel_monat.html" %}
+  </form>
   <p class="meldung warnung">Im Adressbuch ist bei niemandem ein Spenden-Abo mit Betrag eingetragen. Das steht auf der Seite der Adresse im Abschnitt „Bankverbindung und Spenden-Abo“.</p>
   {% else %}
   <form method="post" id="sammel-form" data-sofort>
     {% csrf_token %}
+    {% include "bank/_sammel_monat.html" %}
     <fieldset class="filter-kompakt" id="sammel-rhythmus">
       <legend>Enthalten sind die Abos</legend>
       {% for r, name in rhythmen %}
@@ -74,7 +79,8 @@
     </div>
     <p class="hinweis">Aufgeteilt wird nur, wenn die Summe auf den Cent stimmt. Je Spender entsteht eine Geldspende mit
       dem Datum des Eingangs; steht dieselbe Spende schon in der Spendenliste (z. B. aus WISO MeinVerein), wird sie
-      zugeordnet statt doppelt angelegt. Wer in diesem Monat nicht abgebucht wurde, bekommt keinen Haken.</p>
+      zugeordnet statt doppelt angelegt. Zur Wahl steht, wer im Monat des Einzugs ein Spenden-Abo hat, mit dem
+      Betrag dieses Monats.</p>
   </form>
   {% endif %}
   {% endif %}

@@ -36,6 +36,54 @@ def anzahl(umsatz: Umsatz) -> int | None:
     return int(treffer.group(1)) if treffer else None
 
 
+EINZUG = re.compile(r"\bDATUM\s*:?\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\b", re.IGNORECASE)
+EINZUG_TAGE = 45  # so lange vor der Buchung darf das Einzugsdatum im Verwendungszweck liegen
+MONATE_ZUR_WAHL = 3  # Monat der Buchung und die zwei davor
+
+
+def _monat_davor(monat: dt.date) -> dt.date:
+    return (monat.replace(day=1) - dt.timedelta(days=1)).replace(day=1)
+
+
+def einzugsmonat(umsatz: Umsatz) -> dt.date:
+    """Zu welchem Monat die Sammellastschrift gehört (als Monatserster): der Monat des
+    Einzugsdatums im Verwendungszweck („DATUM 27.02.2025“), denn die Bank bucht den Einzug oft
+    erst im Folgemonat. Steht keines da und die Buchung liegt vor dem Abbuchungstag der Tafel,
+    der Vormonat; sonst der Monat der Buchung."""
+    from apps.adressen.models import AdressEinstellungen
+
+    treffer = EINZUG.search(umsatz.zweck or "")
+    if treffer:
+        tag, monat, jahr = (int(t) for t in treffer.groups())
+        try:
+            einzug = dt.date(jahr, monat, tag)
+        except ValueError:
+            einzug = None
+        if einzug and dt.timedelta(0) <= umsatz.datum - einzug <= dt.timedelta(days=EINZUG_TAGE):
+            return einzug.replace(day=1)
+    erster = umsatz.datum.replace(day=1)
+    if umsatz.datum.day < AdressEinstellungen.laden().abo_einzugstag:
+        return _monat_davor(erster)
+    return erster
+
+
+def monate(umsatz: Umsatz) -> list[dt.date]:
+    """Die Monate, die für diese Lastschrift zur Wahl stehen: der Monat der Buchung und die
+    davor, neuester zuerst."""
+    liste = [umsatz.datum.replace(day=1)]
+    while len(liste) < MONATE_ZUR_WAHL:
+        liste.append(_monat_davor(liste[-1]))
+    return liste
+
+
+def monat_lesen(umsatz: Umsatz, wert: str | None) -> dt.date:
+    """Der gewählte Monat („2025-02“), wenn er zur Wahl steht; sonst der Einzugsmonat."""
+    for m in monate(umsatz):
+        if wert == f"{m:%Y-%m}":
+            return m
+    return einzugsmonat(umsatz)
+
+
 def abos(am: dt.date | None = None) -> list[Bankverbindung]:
     """Alle Spenden-Abos, die im Monat von ``am`` (Vorgabe: heute) laufen, nach Namen. ``betrag``
     und ``abo`` sind Betrag und Rhythmus dieses Monats: Für Monate, die eine eingelesene
@@ -57,14 +105,15 @@ class Vorschlag:
     hinweis: str = ""
 
 
-def vorschlagen(umsatz: Umsatz, liste: list[Bankverbindung]) -> Vorschlag:
+def vorschlagen(umsatz: Umsatz, liste: list[Bankverbindung],
+                monat: dt.date | None = None) -> Vorschlag:  # fmt: skip
     """Welche Abos zu dem Eingang gehören: zuerst alle monatlichen; stimmt das nicht, dazu die
     vierteljährlichen, halbjährlichen und jährlichen in jeder Zusammenstellung. Passt nichts
     genau, bleiben die monatlichen angehakt und der Mensch wählt selbst."""
     soll_anzahl = anzahl(umsatz)
     # beendete Abos lässt schon abos() weg; hier noch einmal, falls die Liste für einen anderen
     # Monat geholt wurde
-    liste = [b for b in liste if not b.abo_beendet(umsatz.datum.replace(day=1))]
+    liste = [b for b in liste if not b.abo_beendet(monat or einzugsmonat(umsatz))]
     gruppen = {art: [b for b in liste if b.abo == art] for art in ("monat", *SELTEN)}
     for n in range(len(SELTEN) + 1):
         for dazu in combinations(SELTEN, n):
@@ -115,14 +164,16 @@ def _vorhandene(adresse, betrag: Decimal, datum: dt.date) -> Spende | None:
 
 
 @transaction.atomic
-def aufteilen(umsatz: Umsatz, gewaehlt: set[int], wer: str) -> tuple[int, int]:
+def aufteilen(umsatz: Umsatz, gewaehlt: set[int], wer: str,
+              monat: dt.date | None = None) -> tuple[int, int]:  # fmt: skip
     """Legt je gewähltem Abo eine Spende an (oder ordnet eine vorhandene zu) und schließt den
-    Umsatz ab. Liefert ``(neu angelegt, vorhandene zugeordnet)``."""
+    Umsatz ab. Es gelten die Abos und Beträge von ``monat`` (Vorgabe: der Einzugsmonat); die
+    Spenden tragen das Datum der Buchung. Liefert ``(neu angelegt, vorhandene zugeordnet)``."""
     umsatz = Umsatz.objects.select_for_update().get(pk=umsatz.pk)
     if umsatz.betrag <= 0 or (umsatz.stand == Umsatz.Stand.SPENDE
                               and (umsatz.spende_id or umsatz.teile.exists())):  # fmt: skip
         raise BankFehler("Dieser Umsatz lässt sich nicht aufteilen.")
-    liste = [b for b in abos(umsatz.datum) if b.pk in gewaehlt]
+    liste = [b for b in abos(monat or einzugsmonat(umsatz)) if b.pk in gewaehlt]
     if not liste:
         raise BankFehler("Bitte mindestens ein Spenden-Abo anhaken.")
     gesamt = sum(b.betrag for b in liste)

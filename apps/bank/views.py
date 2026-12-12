@@ -1625,11 +1625,14 @@ def sammellastschrift(request, pk):
     if not bankspenden.moeglich(eintrag):
         messages.error(request, "Dieser Umsatz lässt sich nicht aufteilen.")
         return redirect("bank:umsaetze")
-    liste = sammel.abos(eintrag.datum)
-    vorschlag = sammel.vorschlagen(eintrag, liste)
+    monat = sammel.monat_lesen(eintrag, request.POST.get("monat"))
+    liste = sammel.abos(monat)
+    vorschlag = sammel.vorschlagen(eintrag, liste, monat)
     gewaehlt = vorschlag.gewaehlt
     rhythmen = sammel.gewaehlte_rhythmen(liste, gewaehlt)
-    if request.method == "POST":
+    # anderer Monat gewählt: Der Vorschlag dieses Monats gilt, alte Haken zählen nicht mehr
+    monat_neu = request.POST.get("monat_vorher", f"{monat:%Y-%m}") != f"{monat:%Y-%m}"
+    if request.method == "POST" and not monat_neu:
         gewaehlt = {int(w) for w in request.POST.getlist("abo") if w.isdigit()}
         rhythmen = set(request.POST.getlist("rhythmus")) & set(sammel.RHYTHMEN)
         if rhythmen != set(request.POST.getlist("rhythmus_vorher")) - {""}:
@@ -1637,7 +1640,7 @@ def sammellastschrift(request, pk):
             gewaehlt = sammel.nach_rhythmus(liste, rhythmen)
         elif request.POST.get("aktion") == "aufteilen":
             try:
-                neu, zugeordnet = sammel.aufteilen(eintrag, gewaehlt, _wer(request))
+                neu, zugeordnet = sammel.aufteilen(eintrag, gewaehlt, _wer(request), monat)
                 text = f"Aufgeteilt: {neu} Spenden angelegt"
                 if zugeordnet:
                     text += f", {zugeordnet} schon vorhandene zugeordnet"
@@ -1650,7 +1653,9 @@ def sammellastschrift(request, pk):
         "u": eintrag, "abos": liste, "gewaehlt": gewaehlt, "summe": gesamt,
         "rhythmen": sammel.rhythmen(liste), "rhythmen_gewaehlt": rhythmen,
         "differenz": eintrag.betrag - gesamt, "anzahl": sammel.anzahl(eintrag),
-        "vorschlag": vorschlag if request.method != "POST" else None,
+        "vorschlag": vorschlag if request.method != "POST" or monat_neu else None,
+        "monat": monat, "monate": sammel.monate(eintrag),
+        "monat_anders": monat != eintrag.datum.replace(day=1),
     })  # fmt: skip
 
 
