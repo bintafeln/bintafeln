@@ -34,6 +34,9 @@ def test_felder_wechseln_mit_der_art(angemeldet, admin, muster):
     expect(seite.get_by_label("Zahlungsweg")).to_be_hidden()
     seite.get_by_role("radio", name="Geldspende").check()
     expect(seite.get_by_label("Zahlungsweg")).to_be_visible()
+    # Die Seite speichert sofort: erst enden, wenn das Speichern fertig ist – sonst läuft es noch,
+    # während die Testdatenbank geleert wird, und beide blockieren sich.
+    expect(seite.locator(".spende-haupt .autosave-ok")).to_have_text("✓ gespeichert")
 
 
 def test_hilfe_bild_spende_bearbeiten(angemeldet, admin, muster):
