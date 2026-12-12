@@ -29,3 +29,19 @@ Die Bank liefert die Einzelposten einer Sammellastschrift nicht mit. Die Abos im
 die einzige Quelle; dass ihre Summe genau stimmen muss, verhindert falsche Spenden, wenn ein Abo
 fehlt, geändert wurde oder jemand in dem Monat nicht abgebucht wurde. Rücklastschriften erscheinen
 als eigene Abbuchung und werden hier nicht verrechnet.
+
+## Nachtrag: Es zählt der Monat des Einzugs
+
+Problem: Die Abos wurden für den Monat der Buchung angeboten. Die Bank bucht den Einzug aber oft
+erst im Folgemonat (Einzug am 27.02., Buchung am 03.03.); dann stand der März-Stand zur Wahl, und
+die Summe stimmte nicht, sobald sich zwischen beiden Monaten ein Abo geändert hatte.
+
+Entscheidung: `sammel.einzugsmonat()` bestimmt den Monat – aus dem Einzugsdatum im Verwendungszweck
+(„DATUM 27.02.2025“, höchstens 45 Tage vor der Buchung), sonst der Vormonat, wenn die Buchung vor
+dem Abbuchungstag der Tafel liegt (`AdressEinstellungen.abo_einzugstag`), sonst der Monat der
+Buchung. Die Seite zeigt den Monat und lässt ihn umstellen (Monat der Buchung und die zwei davor);
+ein anderer Monat verwirft die bisherigen Haken und schlägt neu vor. Die Spenden tragen weiter das
+Datum der Buchung, damit sie zum Kontoumsatz passen.
+
+Begründung: Das Einzugsdatum steht bei der Bank im Verwendungszweck und ist verlässlicher als eine
+Annahme über Buchungstage. Die Wahl von Hand bleibt, weil nicht jede Bank das Datum mitliefert.

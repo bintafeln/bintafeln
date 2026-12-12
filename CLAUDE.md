@@ -868,7 +868,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `adressen.sehen`) – gespeichert wird der Name als Text; neue Buchungen sind zunächst eine Ausgabe.
   Bestätigte Abrechnungen der Ausgabestellen als Vorschlag (ADR 0206): `apps/bank/einnahmen.py`
   (`vorschlaege()`, `buchen()`, `beiseite()`), nur mit Modul `abrechnung`, nie von selbst buchen.
-  Sammellastschrift der Spenden-Abos (ADR 0192): nur über `apps/bank/sammel.py` (`vorschlagen()`,
+  Sammellastschrift der Spenden-Abos (ADR 0192): nur über `apps/bank/sammel.py` (es zählt der Monat des Einzugs,
+  `einzugsmonat()`, nicht der Buchung; `vorschlagen()`,
   `aufteilen()` – nur bei genau stimmender Summe, je Abo eine Spende als `Sammelteil`,
   `zuruecknehmen()`); ein aufgeteilter Umsatz hat `teile`, kein `spende`.
   Eindeutige Spenden (ADR 0194): nur was `spenden.eindeutig()` als solche erkennt, darf ohne

@@ -921,7 +921,10 @@ def abos():
     return liste
 
 
-def _lastschrift(betrag, zweck="DATUM 27.11.2026, 11.27 UHR ANZAHL 3", schluessel="sammel"):
+def _lastschrift(betrag, zweck=None, schluessel="sammel"):
+    # Einzug und Buchung am selben Tag; sonst gälte der Monat des Einzugsdatums im Verwendungszweck
+    if zweck is None:
+        zweck = f"DATUM {timezone.localdate():%d.%m.%Y}, 11.27 UHR ANZAHL 3"
     return Umsatz.objects.create(schluessel=schluessel, datum=timezone.localdate(),
                                  betrag=Decimal(betrag), name="", zweck=zweck)  # fmt: skip
 
@@ -944,6 +947,85 @@ def test_sammellastschrift_vorschlag(abos):
     # kein „ANZAHL“ und keine Abbuchung
     assert sammel.anzahl(_lastschrift("50.00", "Spende", "s4")) is None
     assert sammel.anzahl(_lastschrift("-50.00", "ANZAHL 3", "s5")) is None
+
+
+def _einzug(datum, zweck, betrag="50.00", schluessel="einzug"):
+    return Umsatz.objects.create(schluessel=schluessel, datum=datum, betrag=Decimal(betrag),
+                                 name="", zweck=zweck)  # fmt: skip
+
+
+def test_sammellastschrift_zaehlt_im_monat_des_einzugs(db):
+    """Der Einzug vom 27.02. wird erst am 03.03. gebucht: Es gelten die Abos vom Februar."""
+    from apps.adressen.models import AdressEinstellungen
+    from apps.bank import sammel
+
+    u = _einzug(dt.date(2025, 3, 3), "DATUM 27.02.2025, 15.01 UHR ANZAHL 70")
+    assert sammel.einzugsmonat(u) == dt.date(2025, 2, 1)
+    assert sammel.monate(u) == [dt.date(2025, 3, 1), dt.date(2025, 2, 1), dt.date(2025, 1, 1)]
+    # im selben Monat gebucht
+    gleich = _einzug(dt.date(2025, 2, 28), "DATUM 27.02.2025 ANZAHL 70", schluessel="e2")
+    assert sammel.einzugsmonat(gleich) == dt.date(2025, 2, 1)
+    # ein Datum, das nicht zum Einzug passen kann (nach der Buchung, lange davor, kein Datum)
+    for nr, zweck in enumerate(("DATUM 27.04.2025 ANZAHL 3", "DATUM 27.02.2024 ANZAHL 3",
+                                "DATUM 31.02.2025 ANZAHL 3", "ANZAHL 3")):  # fmt: skip
+        assert sammel.einzugsmonat(_einzug(dt.date(2025, 3, 3), zweck, schluessel=f"x{nr}")) == (
+            dt.date(2025, 3, 1))  # fmt: skip
+    # ohne Datum im Verwendungszweck: vor dem Abbuchungstag der Tafel gebucht → Vormonat
+    einstellungen = AdressEinstellungen.laden()
+    einstellungen.abo_einzugstag = 27
+    einstellungen.save()
+    ohne = _einzug(dt.date(2025, 1, 2), "ANZAHL 3", schluessel="o1")
+    assert sammel.einzugsmonat(ohne) == dt.date(2024, 12, 1)
+    spaet = _einzug(dt.date(2025, 1, 28), "ANZAHL 3", schluessel="o2")
+    assert sammel.einzugsmonat(spaet) == dt.date(2025, 1, 1)
+    # gewählter Monat: nur einer, der zur Wahl steht
+    assert sammel.monat_lesen(u, "2025-01") == dt.date(2025, 1, 1)
+    assert sammel.monat_lesen(u, "2024-06") == dt.date(2025, 2, 1)
+    assert sammel.monat_lesen(u, None) == dt.date(2025, 2, 1)
+
+
+def test_sammellastschrift_bietet_die_abos_des_einzugsmonats(admin, anmelden):
+    """Im Februar endet ein Abo, im März beginnt eines: Der Einzug vom 27.02., gebucht am 03.03.,
+    bietet den Februar an und teilt mit dessen Beträgen auf; der Monat lässt sich umstellen."""
+    from apps.adressen.models import Bankverbindung
+    from apps.bank import sammel
+
+    def abo(nachname, betrag, **felder):
+        a = Adresse.objects.create(art="person", vorname="Erika", nachname=nachname)
+        return Bankverbindung.objects.create(adresse=a, abo="monat", abo_betrag=Decimal(betrag),
+                                             **felder)  # fmt: skip
+
+    bleibt = abo("Bleibt", "10.00")
+    endet = abo("Endet", "10.00", abo_letzte_zahlung=dt.date(2025, 2, 27))
+    neu = abo("Neu", "50.00", abo_erste_zahlung=dt.date(2025, 3, 27))
+    u = _einzug(dt.date(2025, 3, 3), "DATUM 27.02.2025, 15.01 UHR ANZAHL 2", betrag="20.00")
+    from django.test import Client
+
+    client = anmelden(Client(), admin)
+    adresse = reverse("bank:sammellastschrift", args=[u.pk])
+    antwort = client.get(adresse)
+    assert antwort.context["monat"] == dt.date(2025, 2, 1)
+    assert {b.pk for b in antwort.context["abos"]} == {bleibt.pk, endet.pk}
+    assert antwort.context["gewaehlt"] == {bleibt.pk, endet.pk}
+    assert antwort.context["differenz"] == 0
+    assert "Der Einzug gehört zum Februar 2025" in antwort.content.decode()
+    # auf März umstellen: der Stand des März, die alten Haken zählen nicht mehr
+    antwort = client.post(adresse, {"monat": "2025-03", "monat_vorher": "2025-02",
+                                    "abo": [str(bleibt.pk), str(endet.pk)]})  # fmt: skip
+    assert antwort.context["monat"] == dt.date(2025, 3, 1)
+    assert {b.pk for b in antwort.context["abos"]} == {bleibt.pk, neu.pk}
+    assert antwort.context["gewaehlt"] == {bleibt.pk, neu.pk}
+    assert "Der Einzug gehört zum" not in antwort.content.decode()
+    # aufteilen mit dem Februar
+    antwort = client.post(adresse, {"monat": "2025-02", "monat_vorher": "2025-02",
+                                    "aktion": "aufteilen",
+                                    "rhythmus": "monat", "rhythmus_vorher": "monat",
+                                    "abo": [str(bleibt.pk), str(endet.pk)]})  # fmt: skip
+    assert antwort.status_code == 302
+    spenden = Spende.objects.order_by("adresse__nachname")
+    assert [(s.adresse.nachname, s.datum) for s in spenden] == [
+        ("Bleibt", dt.date(2025, 3, 3)), ("Endet", dt.date(2025, 3, 3))]  # fmt: skip
+    assert sammel.einzugsmonat(u) == dt.date(2025, 2, 1)
 
 
 def test_sammellastschrift_ohne_gekuendigte_abos(abos):

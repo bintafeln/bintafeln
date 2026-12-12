@@ -1,0 +1,9 @@
+{# Für welchen Monat die Spenden-Abos angeboten werden: Vorgabe ist der Monat des Einzugs, nicht der Buchung. #}
+<p class="filter" id="sammel-monat">
+  <label for="sammel-monat-wahl">Spenden-Abos vom</label>
+  <select name="monat" id="sammel-monat-wahl">
+    {% for m in monate %}<option value="{{ m|date:'Y-m' }}"{% if m == monat %} selected{% endif %}>{{ m|date:"F Y" }}</option>{% endfor %}
+  </select>
+  <input type="hidden" name="monat_vorher" value="{{ monat|date:'Y-m' }}">
+  {% if monat_anders %}<span class="leise">Der Einzug gehört zum {{ monat|date:"F Y" }}, gebucht wurde er am {{ u.datum|date:"d.m.Y" }}.</span>{% endif %}
+</p>
