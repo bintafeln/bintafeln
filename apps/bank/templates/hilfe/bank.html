@@ -516,15 +516,19 @@
     richtigen Buchung klicken Sie „Dieser Buchung zuordnen“.</li>
   <li><strong>Buchungen vorschlagen:</strong> Der Knopf „Buchungen vorschlagen …“ über der Liste liest die
     Rechnungen: aus PDFs mit Text direkt, aus Fotos und eingescannten PDFs über die Texterkennung auf dem Server.
-    „Rechnungen lesen“ nimmt einige Rechnungen je Klick, weil das Lesen je Rechnung einige Sekunden dauert; mit
-    „Weiterlesen“ geht es weiter. bintafeln merkt sich dabei nur Nummern (Rechnungs-, Bestell-, Kundennummer),
+    Das Lesen dauert je Rechnung einige Sekunden; die Seite liest von selbst weiter, bis alle gelesen sind. bintafeln merkt sich dabei nur Nummern (Rechnungs-, Bestell-, Kundennummer),
     den Rechnungsbetrag, IBAN, Datum und die Namen, die auch eine Buchung trägt – nicht den Text. Danach stehen zu jeder
     Rechnung die möglichen Buchungen mit dem Grund („Nummer … im Verwendungszweck, Rechnungsbetrag stimmt, Name
-    stimmt“), die dem Rechnungsdatum nächste zuerst. Es zählt nur der Rechnungsbetrag, nicht ein einzelner Posten.
-    Stimmt nur der Betrag, muss die Buchung nah am Rechnungsdatum liegen (bis zwei Wochen davor, bis elf Wochen danach).
-    <strong>Angehakt ist nur, was eindeutig ist:</strong> genau eine Buchung ohne Beleg, bei der der Rechnungsbetrag und
-    dazu eine Nummer oder die IBAN stimmen. Stimmen bei genau einer Buchung Betrag, Name und Zeitraum, ist sie
-    vorgewählt, aber nicht angehakt. Bei allen anderen wählen Sie die Buchung aus der Liste und setzen den Haken
+    stimmt“), die dem Rechnungsdatum nächste zuerst. Vorgeschlagen werden nur Buchungen über genau den Rechnungsbetrag – nicht über einen einzelnen Posten und nicht,
+    wenn nur eine Nummer stimmt.
+    Stimmt nur der Betrag, muss die Buchung nah am Rechnungsdatum liegen (bis zwei Wochen davor, bis gut sechs Wochen danach).
+    <strong>Angehakt ist, was eindeutig ist:</strong> genau eine Buchung ohne Beleg, bei der der Rechnungsbetrag stimmt
+    und dazu die Nummer oder die IBAN – oder, nah am Rechnungsdatum, der Name oder ein Teil der Nummer. Die einzige
+    Buchung mit dem Rechnungsbetrag nah am Rechnungsdatum ist vorgewählt, aber nicht angehakt. Passen mehrere
+    Buchungen gleich gut (etwa weil dieselbe Zahlung doppelt gebucht ist), ist die dem Rechnungsdatum nächste vorgewählt,
+    ebenfalls ohne Haken. Buchungen, die schon einen Beleg haben, werden nicht noch einmal angeboten.
+    Dieselbe Datei lässt sich nicht zweimal hochladen; steht eine von früher doppelt da, sagt die Seite das und bietet
+    „Doppelte entfernen“ an. Bei allen anderen wählen Sie die Buchung aus der Liste und setzen den Haken
     selbst, oder Sie suchen über „selbst suchen“. Erst „Angehakte zuordnen“ ordnet zu. Die Texterkennung liest schiefe
     oder dunkle Fotos manchmal falsch – sehen Sie die Vorschläge deshalb durch. Eine Zahlung für mehrere Rechnungen
     oder eine Rechnung in Teilzahlungen erkennt bintafeln nicht; das ordnen Sie von Hand zu.</li>
@@ -532,7 +536,7 @@
     und Belege“. Dort laden Sie eine Rechnung gleich zu dieser Buchung hoch, lösen eine Zuordnung („Zuordnung lösen“
     – die Rechnung steht dann wieder bei den nicht zugeordneten) oder entfernen die Datei (Papierkorb). An einer
     Buchung hängen höchstens zehn Dateien.</li>
-  <li><strong>In der Liste:</strong> Bei einer Buchung mit Beleg steht „📎 Beleg“; ein Klick zeigt die Datei. Der
+  <li><strong>In der Liste:</strong> Bei einer Buchung mit Beleg steht „📎 Beleg: “ mit dem Namen der Datei; ein Klick zeigt die Datei. Der
     Filter „Beleg“ zeigt nur Umsätze „ohne Beleg“ oder „mit Beleg“.</li>
   <li><strong>Aufbewahrung:</strong> Rechnungen sind Buchungsbelege. bintafeln löscht sie nie von selbst; sie gehören
     zur Datensicherung. Ob ein verkleinerter Scan dem Finanzamt genügt, klären Sie bitte mit Ihrem Steuerbüro.</li>

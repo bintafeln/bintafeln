@@ -70,6 +70,14 @@ def test_merkmale_aus_dem_text():
     }  # fmt: skip
 
 
+def test_hinter_der_nummer_haengt_kein_wort():
+    m = rechnung_lesen.merkmale("Rechnungsnr.: RG262336 Rechnungsdatum 31.05.2026\nSumme 357,00")
+    assert m["nummern"] == ["RG262336"] and m["datum"] == "2026-05-31"
+    assert rechnung_lesen.merkmale("Rechnung Nr. RE 2026 0815 vom 03.11.2026")["nummern"] == [
+        "RE20260815"
+    ]
+
+
 def test_eindeutig_nur_mit_betrag_und_nummer_oder_iban():
     beleg = _hochladen("rechnung.pdf", _pdf(TEXT))
     richtig = _umsatz("a", "-49.90", "RE 2026 0815 Kd 440012")
@@ -82,18 +90,20 @@ def test_eindeutig_nur_mit_betrag_und_nummer_oder_iban():
     assert v.haken and v.gewaehlt == richtig.pk and len(v.kandidaten) == 2
     assert (
         v.kandidaten[0].text
-        == "Nummer RE20260815 im Verwendungszweck, Rechnungsbetrag stimmt, Name stimmt"
+        == "Nummer RE20260815 im Verwendungszweck, Rechnungsbetrag stimmt, Name stimmt, "
+        "nah am Rechnungsdatum"
     )
     assert beleg.erkannt["namen"] == ["musterhandel"]  # nur, was auch eine Buchung so nennt
     assert "RE20260815" in v.erkannt and "49,90" in v.erkannt
-    # zwei Buchungen mit Betrag und Nummer: nicht mehr eindeutig
+    # zwei Buchungen mit Betrag, Nummer und Namen: nicht mehr eindeutig
     _umsatz("c", "-49.90", "Rechnung RE-2026-0815")
     assert not rechnung_lesen.vorschlagen(beleg).haken
     # hat die richtige schon einen Beleg, zählt sie nicht als sicher
     Umsatz.objects.filter(schluessel="c").delete()
     rechnungen.zuordnen(_hochladen("anderes.pdf", _pdf("Beleg")), richtig)
     v = rechnung_lesen.vorschlagen(beleg)
-    assert not v.haken and any("hat schon einen Beleg" in k.text for k in v.kandidaten)
+    # … und wird nicht noch einmal angeboten
+    assert not v.haken and richtig not in [k.umsatz for k in v.kandidaten]
 
 
 def test_iban_statt_nummer_und_nur_betrag():
@@ -101,14 +111,30 @@ def test_iban_statt_nummer_und_nur_betrag():
     rechnung_lesen.lesen(beleg)
     nur_betrag = _umsatz("a", "-49.90", "Danke")
     v = rechnung_lesen.vorschlagen(beleg)
-    # nur der Betrag (der Name war beim Lesen noch unbekannt): zur Wahl, aber nicht vorgewählt
-    assert not v.haken and v.gewaehlt is None and [k.umsatz for k in v.kandidaten] == [nur_betrag]
+    # die einzige mit dem Betrag nah am Datum (der Name war beim Lesen noch unbekannt):
+    # vorgewählt, aber ohne Haken
+    assert not v.haken and v.gewaehlt == nur_betrag.pk
+    assert v.kandidaten[0].text == "Rechnungsbetrag stimmt, nah am Rechnungsdatum"
+    # dazu der Name: eindeutig
     rechnung_lesen.lesen(beleg)
     v = rechnung_lesen.vorschlagen(beleg)
-    assert not v.haken and v.gewaehlt == nur_betrag.pk  # Betrag, Name, Zeitraum: vorgewählt
+    assert v.haken and v.gewaehlt == nur_betrag.pk
+    # eine zweite, die auch noch die IBAN hat: Sie ist klar die beste
     mit_iban = _umsatz("b", "-49.90", "Lieferung November", iban=IBAN)
     v = rechnung_lesen.vorschlagen(beleg)
-    assert v.haken and v.gewaehlt == mit_iban.pk
+    assert v.haken and v.gewaehlt == mit_iban.pk and len(v.kandidaten) == 2
+    # dieselbe Zahlung doppelt gebucht: gleich gut – die nächste am Rechnungsdatum ist
+    # vorgewählt, aber ohne Haken
+    _umsatz("c", "-49.90", "Lieferung November", iban=IBAN, tag=5)
+    v = rechnung_lesen.vorschlagen(beleg)
+    assert not v.haken and v.mehrere and v.kandidaten[0].umsatz.schluessel == "c"
+    assert v.gewaehlt == v.kandidaten[0].umsatz.pk
+    # ein Stück der Rechnungsnummer im Zweck genügt nah am Datum ebenfalls
+    Umsatz.objects.all().delete()
+    stueck = _umsatz("t", "-49.90", "RG 20260815 Kisten", name="Clara Beispiel")
+    v = rechnung_lesen.vorschlagen(beleg)
+    assert v.haken and v.gewaehlt == stueck.pk
+    assert "Teil der Nummer RE20260815 im Verwendungszweck" in v.kandidaten[0].text
     # nur der Betrag und zeitlich weit weg: kein Vorschlag
     Umsatz.objects.all().delete()
     Umsatz.objects.create(schluessel="alt", datum=dt.date(2024, 1, 5), betrag=Decimal("-49.90"))
@@ -197,22 +223,28 @@ def test_nur_der_rechnungsbetrag_und_nah_am_rechnungsdatum():
     beleg = _hochladen("police.pdf", _pdf(RECHNUNG))
     rechnung_lesen.lesen(beleg)
     assert rechnung_lesen.vorschlagen(beleg).kandidaten == []
-    # der Rechnungsbetrag, aber ein Vierteljahr später und ohne Namen: kein Vorschlag
-    _am("spaet", "-633.48", dt.date(2026, 12, 20), "Paul Pause")
+    # der Rechnungsbetrag, aber zwei Monate später: kein Vorschlag – auch nicht mit dem Namen
+    _am("spaet", "-633.48", dt.date(2026, 11, 6), "Versicherung Beispiel AG")
+    rechnung_lesen.lesen(beleg)
     assert rechnung_lesen.vorschlagen(beleg).kandidaten == []
-    # im Zeitraum, ohne Namen: zur Wahl, aber nicht vorgewählt
+    # die einzige im Zeitraum, ohne Namen: vorgewählt, aber ohne Haken
     nah = _am("nah", "-633.48", dt.date(2026, 9, 28), "Nora Neu")
     v = rechnung_lesen.vorschlagen(beleg)
-    assert [k.umsatz for k in v.kandidaten] == [nah] and v.gewaehlt is None and not v.haken
-    # mit dem Namen aus der Rechnung: vorgewählt, weiter ohne Haken; die nähere steht vorn
+    assert [k.umsatz for k in v.kandidaten] == [nah] and v.gewaehlt == nah.pk and not v.haken
+    # eine zweite im Zeitraum: nichts vorgewählt
+    zweite = _am("zweite", "-633.48", dt.date(2026, 9, 10), "Paul Pause")
+    assert rechnung_lesen.vorschlagen(beleg).gewaehlt is None
+    zweite.delete()
+    # mit dem Namen aus der Rechnung: eindeutig; sie steht vorn
     richtig = _am("richtig", "-633.48", dt.date(2026, 9, 3), "VERSICHERUNG BEISPIEL AG")
     rechnung_lesen.lesen(beleg)
     v = rechnung_lesen.vorschlagen(beleg)
-    assert v.gewaehlt == richtig.pk and not v.haken
-    assert v.kandidaten[0].text == "Rechnungsbetrag stimmt, Name stimmt"
-    # zwei mit Betrag, Namen und Zeitraum: nichts vorgewählt
-    _am("zweite", "-633.48", dt.date(2026, 9, 10), "Versicherung Beispiel")
-    assert rechnung_lesen.vorschlagen(beleg).gewaehlt is None
+    assert v.gewaehlt == richtig.pk and v.haken
+    assert v.kandidaten[0].text == "Rechnungsbetrag stimmt, Name stimmt, nah am Rechnungsdatum"
+    # zwei mit Betrag, Namen und Zeitraum: nicht mehr eindeutig, die nähere ist vorgewählt
+    _am("dritte", "-633.48", dt.date(2026, 9, 10), "Versicherung Beispiel")
+    v = rechnung_lesen.vorschlagen(beleg)
+    assert v.gewaehlt == richtig.pk and v.mehrere and not v.haken
 
 
 def test_name_aus_dem_dateinamen_und_nie_der_der_tafel():
@@ -224,8 +256,10 @@ def test_name_aus_dem_dateinamen_und_nie_der_der_tafel():
     eigen = _umsatz("eigen", "-49.90", "Umbuchung", name="Tafel Musterstadt", tag=4)
     haendler = _umsatz("h", "-49.90", "Danke", name="MUSTERHANDEL GMBH", tag=6)
     v = rechnung_lesen.vorschlagen(beleg)
-    assert v.gewaehlt == haendler.pk and not v.haken
-    assert {k.umsatz.pk: k.text for k in v.kandidaten}[eigen.pk] == "Rechnungsbetrag stimmt"
+    assert v.gewaehlt == haendler.pk and v.haken
+    assert {k.umsatz.pk: k.text for k in v.kandidaten}[eigen.pk] == (
+        "Rechnungsbetrag stimmt, nah am Rechnungsdatum"
+    )
 
 
 def test_mit_alter_fassung_gelesene_werden_neu_gelesen():
@@ -237,3 +271,76 @@ def test_mit_alter_fassung_gelesene_werden_neu_gelesen():
     Beleg.objects.filter(pk=beleg.pk).update(erkannt=alt)
     assert rechnung_lesen.ungelesene().count() == 1 and rechnung_lesen.vorschlaege() == []
     assert rechnung_lesen.naechste_lesen() == 0 and len(rechnung_lesen.vorschlaege()) == 1
+
+
+def test_dieselbe_datei_nicht_zweimal():
+    """Gleicher Name und beim Hochladen auf das Byte gleich groß: dieselbe Datei."""
+    daten = _pdf(TEXT)
+    erste = _hochladen("rechnung.pdf", daten)
+    e = rechnungen.hochladen([SimpleUploadedFile("rechnung.pdf", daten)], "Test")
+    assert (
+        not e.belege and "schon hochgeladen" in e.fehler[0] and "noch keiner Buchung" in e.fehler[0]
+    )
+    # gleicher Name, anderer Inhalt: eine andere Rechnung
+    assert not rechnungen.hochladen(
+        [SimpleUploadedFile("rechnung.pdf", _pdf("Summe 5,00"))], "T"
+    ).fehler
+    ziel = _umsatz("a", "-49.90", "RE-2026-0815")
+    rechnungen.zuordnen(erste, ziel)
+    e = rechnungen.hochladen([SimpleUploadedFile("rechnung.pdf", daten)], "Test")
+    assert "hängt an der Buchung vom 10.11.2026" in e.fehler[0]
+
+
+def test_frueher_doppelt_hochgeladene_stehen_als_doppelt_da(anmelden, client, benutzer_mit_rolle,
+                                                            recht_geben):  # fmt: skip
+    """Was vor dieser Prüfung doppelt hineinkam, bekommt keinen Vorschlag, sondern den Hinweis
+    und den Knopf zum Entfernen."""
+    eins = _hochladen("rechnung.pdf", _pdf(TEXT))
+    zwei = Beleg.objects.create(
+        datei=eins.datei, datei_typ=eins.datei_typ, dateiname=eins.dateiname,
+        groesse=eins.groesse, groesse_vorher=eins.groesse_vorher,
+    )  # fmt: skip
+    ziel = _umsatz("a", "-49.90", "RE-2026-0815")
+    for beleg in (eins, zwei):
+        rechnung_lesen.lesen(beleg)
+    liste = {v.beleg.pk: v for v in rechnung_lesen.vorschlaege()}
+    assert liste[eins.pk].haken and liste[eins.pk].doppelt is None
+    assert liste[zwei.pk].doppelt == eins and liste[zwei.pk].kandidaten == []
+    rechnungen.zuordnen(eins, ziel)
+    (v,) = rechnung_lesen.vorschlaege()
+    assert v.doppelt == eins and v.kandidaten == []
+    recht_geben(rollen.BUERO, "bank.umsaetze")
+    anmelden(client, benutzer_mit_rolle("karla", rollen.BUERO))
+    seite = reverse("bank:rechnungen_vorschlaege")
+    text = client.get(seite).content.decode()
+    assert "hängt schon an der Buchung vom 10.11.2026" in text and "Doppelte entfernen" in text
+    assert "<strong>1</strong> doppelt hochgeladen" in text and "selbst suchen" not in text
+    antwort = client.post(reverse("bank:rechnung_entfernen", args=[zwei.pk]) + f"?zurueck={seite}")
+    assert antwort.status_code == 302 and antwort.url == seite
+    assert (
+        not Beleg.objects.filter(pk=zwei.pk).exists() and Beleg.objects.filter(pk=eins.pk).exists()
+    )
+
+
+def test_ohne_den_rechnungsbetrag_kein_vorschlag():
+    """Die Kundennummer steht in jeder Zahlung an denselben Empfänger – eine Buchung über einen
+    anderen Betrag gehört trotzdem nicht zu dieser Rechnung."""
+    beleg = _hochladen("rechnung.pdf", _pdf(TEXT))
+    _umsatz("a", "-512.30", "RE-2026-0815 Kd 440012", iban=IBAN)
+    _umsatz("b", "-9.90", "Kd 440012")  # ein einzelner Posten
+    rechnung_lesen.lesen(beleg)
+    assert rechnung_lesen.vorschlagen(beleg).kandidaten == []
+
+
+def test_bestellnummer_steht_eins_zu_eins_im_verwendungszweck():
+    """Bei Bestellungen im Versandhandel steht die Bestellnummer mit Bindestrichen im
+    Verwendungszweck: Betrag und Nummer genügen, auch Wochen nach der Rechnung."""
+    text = "Musterhandel GmbH\nBestellnummer 123-4567890-1234567\nGesamtpreis 34,26 EUR\n"
+    beleg = _hochladen("Druckerpapier.pdf", _pdf(text + "Rechnungsdatum 02.08.2026"))
+    rechnung_lesen.lesen(beleg)
+    _am("andere", "-34.26", dt.date(2026, 8, 4), "Versand", "999-0000000-0000000 Versand DE")
+    richtig = _am(
+        "best", "-34.26", dt.date(2026, 10, 30), "Versand", "123-4567890-1234567 Versand DE"
+    )
+    v = rechnung_lesen.vorschlagen(beleg)
+    assert v.gewaehlt == richtig.pk and v.haken

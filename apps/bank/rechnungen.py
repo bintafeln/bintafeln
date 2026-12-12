@@ -97,12 +97,30 @@ def _ablegen(name: str, daten: bytes, wer: str, umsatz: Umsatz | None) -> Beleg:
         raise BankFehler(f"größer als {MB} MB")
     if not _echt(daten, typ):
         raise BankFehler("der Inhalt passt nicht zur Endung der Datei")
+    kurz = name.replace("\\", "/").rsplit("/", 1)[-1][:200]
+    schon = gleiche_datei(kurz, len(daten))
+    if schon is not None:
+        wo = (f"hängt an der Buchung vom {schon.umsatz.datum:%d.%m.%Y}" if schon.umsatz_id
+              else "ist noch keiner Buchung zugeordnet")  # fmt: skip
+        raise BankFehler(f"schon hochgeladen am {schon.hochgeladen_am:%d.%m.%Y} ({wo})")
     klein = verkleinern(daten, typ)
     return Beleg.objects.create(
         umsatz=umsatz, datei=privatdateien.ablegen(Beleg.ORDNER, klein), datei_typ=typ,
-        dateiname=name.replace("\\", "/").rsplit("/", 1)[-1][:200], groesse=len(klein),
+        dateiname=kurz, groesse=len(klein),
         groesse_vorher=len(daten), hochgeladen_von_name=wer[:150],
     )  # fmt: skip
+
+
+def gleiche_datei(dateiname: str, groesse_vorher: int, ausser: int | None = None) -> Beleg | None:
+    """Dieselbe Datei ist schon da: gleicher Name und auf das Byte gleich groß beim Hochladen.
+    Eine zugeordnete geht vor, sonst die zuerst hochgeladene."""
+    if not dateiname or not groesse_vorher:
+        return None
+    gleiche = Beleg.objects.filter(dateiname=dateiname, groesse_vorher=groesse_vorher)
+    if ausser is not None:
+        gleiche = gleiche.exclude(pk=ausser)
+    return (gleiche.filter(umsatz__isnull=False).select_related("umsatz").first()
+            or gleiche.order_by("pk").first())  # fmt: skip
 
 
 def _aus_zip(datei) -> list[tuple[str, bytes | None]]:
