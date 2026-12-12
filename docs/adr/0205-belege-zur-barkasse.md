@@ -22,3 +22,6 @@ muss Buchung und Zettel von Hand zusammensuchen.
 
 Belege gehören zur Buchung und nicht in eine eigene Ablage. Abgerufene Bankumsätze bekommen keine
 Belege – der Auftrag war die Barkasse, und für sie ist der Kontoauszug der Nachweis.
+
+Nachtrag: Seit ADR 0273 gibt es Rechnungen und Belege zu jeder Buchung, auch zu abgerufenen
+Bankumsätzen.

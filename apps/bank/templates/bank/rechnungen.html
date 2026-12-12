@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titel %}Rechnungen und Belege{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}">← Kontoumsätze</a></p>
+  <h1>Rechnungen und Belege</h1>
+  <p class="hinweis">Laden Sie Rechnungen als PDF oder Foto hoch – mehrere auf einmal oder gesammelt in einer ZIP-Datei.
+    Fotos und eingescannte PDFs werden verkleinert, alle Dateien liegen verschlüsselt. Danach ordnen Sie jede Rechnung
+    ihrer Buchung zu, einem Eingang oder Ausgang in jedem Konto, auch in einem Konto ohne Bank.</p>
+  <form method="post" enctype="multipart/form-data" id="rechnungen-hochladen" class="aktionsleiste">
+    {% csrf_token %}
+    <label for="dateien">Dateien wählen</label>
+    <input type="file" name="dateien" id="dateien" multiple required accept=".pdf,.jpg,.jpeg,.png,.webp,.zip,application/pdf,image/*,application/zip">
+    <button type="submit" class="knopf">Hochladen</button>
+  </form>
+  <p class="leise">PDF, JPG, PNG oder WebP, je Datei höchstens {{ mb }} MB.{% if zugeordnet %} Schon zugeordnet: {{ zugeordnet }} – sie stehen bei ihrer Buchung in den <a href="{% url 'bank:umsaetze' %}?beleg=mit">Kontoumsätzen</a>.{% endif %}</p>
+
+  <h2 id="offen">Noch nicht zugeordnet ({{ offen|length }})</h2>
+  {% if offen %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle" id="rechnungen-offen">
+    <thead><tr><th>Datei</th><th>Hochgeladen</th><th class="zahl">Größe</th><th>Aktionen</th></tr></thead>
+    <tbody>{% for b in offen %}
+      <tr>
+        <td data-titel="Datei"><a href="{% url 'bank:beleg' b.pk %}" target="_blank">📄 {{ b.dateiname|default:"Datei" }}</a></td>
+        <td data-titel="Hochgeladen">{{ b.hochgeladen_am|date:"d.m.Y H:i" }}{% if b.hochgeladen_von_name %} <span class="leise">von {{ b.hochgeladen_von_name }}</span>{% endif %}</td>
+        <td data-titel="Größe" class="zahl">{{ b.groesse|filesizeformat }}{% if b.groesse_vorher > b.groesse %} <span class="leise">(vorher {{ b.groesse_vorher|filesizeformat }})</span>{% endif %}</td>
+        <td data-titel="Aktionen" class="aktionen">
+          <a class="knopf knopf-klein" href="{% url 'bank:rechnung_zuordnen' b.pk %}">Buchung zuordnen</a>
+          <form method="post" action="{% url 'bank:rechnung_entfernen' b.pk %}" onsubmit="return confirm('Diese Datei in den Papierkorb legen?')">{% csrf_token %}
+            <button type="submit" class="knopf knopf-zweitrangig knopf-klein">entfernen</button></form>
+        </td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% else %}
+  <p>Keine. Alle hochgeladenen Rechnungen sind einer Buchung zugeordnet.</p>
+  {% endif %}
+</section>
+{% endblock %}

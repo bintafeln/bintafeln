@@ -75,8 +75,8 @@ ALLE_HOECHSTENS = 1000  # „alle“ auf einer Seite; darüber wird doch geblät
 # Zeile sind es mehrere Abfragen
 GRUND_HOECHSTENS = 100
 # Filter der Liste, die am Konto gemerkt werden (auch der Zeitraum: er ist frei gewählt, kein Jahr)
-FILTER = ("bank", "konto", "kategorie", "stand", "richtung", "vermutlich", "von", "bis", "zeilen",
-          "q", "sort")  # fmt: skip
+FILTER = ("bank", "konto", "kategorie", "stand", "richtung", "vermutlich", "beleg", "von", "bis",
+          "zeilen", "q", "sort")  # fmt: skip
 # Sortierbare Spalten der Umsätze (?sort=…, „-“ = absteigend); Vorgabe: neueste oben
 SORTIERUNG = {
     "datum": ("datum", "pk"),
@@ -381,6 +381,14 @@ def _gefiltert(params):
         liste = liste.filter(konto__zugang_id=f["bank"])
     if f["vermutlich"]:
         liste = liste.filter(vermutlich=True)
+    f["beleg"] = params.get("beleg", "") if params.get("beleg") in ("ohne", "mit") else ""
+    if f["beleg"]:
+        mit_beleg = Beleg.objects.filter(umsatz__isnull=False).values("umsatz_id")
+        liste = (
+            liste.filter(pk__in=mit_beleg)
+            if f["beleg"] == "mit"
+            else liste.exclude(pk__in=mit_beleg)
+        )
     # Vorgabe wie auf dem Kontoauszug (neueste oben); erledigte bleiben stehen. Über die
     # Spaltenköpfe lässt sich nach jeder Spalte sortieren.
     liste, f["sort"] = listen.sortieren(liste, params.get("sort", ""), SORTIERUNG, "-datum")
@@ -808,12 +816,10 @@ def beleg(request, pk):
     inhalt = privatdateien.lesen(Beleg.ORDNER, eintrag.datei)
     if inhalt is None:
         raise Http404("Keine lesbare Datei.")
-    endung = {"application/pdf": "pdf", "image/png": "png", "image/webp": "webp"}.get(
-        eintrag.datei_typ, "jpg"
-    )
+    tag = eintrag.umsatz.datum if eintrag.umsatz_id else eintrag.hochgeladen_am
     antwort = HttpResponse(inhalt, content_type=eintrag.datei_typ or "application/octet-stream")
     antwort["Content-Disposition"] = (
-        f'inline; filename="beleg-{eintrag.umsatz.datum:%Y-%m-%d}-{eintrag.pk}.{endung}"'
+        f'inline; filename="beleg-{tag:%Y-%m-%d}-{eintrag.pk}.{eintrag.endung}"'
     )
     antwort["X-Content-Type-Options"] = "nosniff"
     return antwort
@@ -1420,6 +1426,8 @@ def umsatz_aendern(request, pk):
         "datev_umsatz": eintrag,
         # nur die geprüfte Rückkehr-Adresse weiterreichen, nie die Abfrage aus dem Aufruf
         "datev_zurueck": f"{request.path}?{urlencode({'zurueck': zurueck})}",
+        "belege": eintrag.belege.all(),
+        "belege_zurueck": f"{request.path}?{urlencode({'zurueck': zurueck})}#belege",
         **_gegenbuchung_kontext(eintrag, f"{request.path}?{urlencode({'zurueck': zurueck})}"),
     })  # fmt: skip
 

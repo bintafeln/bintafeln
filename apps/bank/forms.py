@@ -134,7 +134,16 @@ class EinstellungenForm(forms.ModelForm):
     class Meta:
         model = BankEinstellungen
         fields = ["tage_zurueck", "nachts_um", "nur_eingaenge", "eindeutige_automatisch",
-                  "glaeubiger_id"]  # fmt: skip
+                  "beleg_dpi", "glaeubiger_id"]  # fmt: skip
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Auswahl mit Vorgabe: fehlt die Angabe (ältere Seite im Browser), bleibt der Wert
+        self.fields["beleg_dpi"].required = False
+
+    def clean_beleg_dpi(self):
+        wert = self.cleaned_data.get("beleg_dpi")
+        return self.instance.beleg_dpi if wert in (None, "") else wert
 
     def clean_glaeubiger_id(self):
         from apps.bank.lastschriften import glaeubiger_id_gueltig

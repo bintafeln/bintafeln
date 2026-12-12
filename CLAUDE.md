@@ -854,7 +854,11 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `bank.kasse`; Kassensturz über `konten.differenz()`; `Umsatz.umbuchung` zählt nicht in den
   Kategorie-Summen und ist nie Spende. Abgerufene Bankumsätze nie von Hand ändern.
   Belege dazu (ADR 0205): `Beleg` (verschlüsselt über `privatdateien`) nur über
-  `kasse.beleg_ablegen()`/`beleg_entfernen()`. Kontoumsätze werden nie von selbst gelöscht – keine
+  `kasse.beleg_ablegen()`/`beleg_entfernen()`. Rechnungen und Belege zu jeder Buchung (ADR 0273):
+  `Beleg` ohne `umsatz` = hochgeladen, noch nicht zugeordnet; nur über `apps/bank/rechnungen.py`
+  (`hochladen()` – auch ZIP, `verkleinern()` – Fotos nach den Foto-Einstellungen, eingescannte PDFs
+  nach `BankEinstellungen.beleg_dpi`, `zuordnen()`, `loesen()`, `entfernen()`), Seiten in
+  `views_rechnungen.py`; nie von selbst löschen. Kontoumsätze werden nie von selbst gelöscht – keine
   Löschfrist (ADR 0248, Aufbewahrung für Buchhaltung und DATEV).
   Umsätze aus einer Datei in ein gewähltes Konto (auch ein Bankkonto, ADR 0264): Abgleich nur über
   `apps/bank/datei.py` (`abgleichen()` – gleicher Betrag oder Betrag nach Gebühr, ±`TAGE`, gleicher
