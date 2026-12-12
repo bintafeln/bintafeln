@@ -153,7 +153,11 @@ def paaren() -> int:
 def ohne_gegenbuchung_q() -> Q:
     """Umbuchungen, zu denen bintafeln keine andere Hälfte kennt (und niemand bestätigt hat,
     dass sie außerhalb liegt)."""
-    return Q(umbuchung=True, gegenbuchung__isnull=True, gegenbuchung_extern=False)
+    # ohne die Gegenbuchungen bei PayPal: bintafeln hat sie selbst erkannt, was sie ausgleichen,
+    # ist bekannt (apps/bank/ausgleich.py)
+    return Q(umbuchung=True, gegenbuchung__isnull=True, gegenbuchung_extern=False) & ~Q(
+        ausgleich=True
+    )
 
 
 def ohne_gegenbuchung():

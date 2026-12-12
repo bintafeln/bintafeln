@@ -68,3 +68,19 @@ auch über den Namen (`spenden.frueher_unter_namen()`): Wurden frühere Eingäng
 Namen immer derselben Adresse zugeordnet, steht fest, wer es ist. Bei mehreren Adressen oder einem
 „keine Spende“ unter diesem Namen bleibt es eine Entscheidung von Hand. Auf der Seite „Als Spende“
 ist die so gefundene Adresse vorgewählt.
+
+## Nachtrag: Gegenbuchung bei der Zahlung, keine Warnung, Buchungsart
+
+Die erkannten Gegenbuchungen standen als eigene Zeilen in der Liste und galten seit ADR 0246 als
+„Umbuchung ohne Gegenbuchung“ – bei jeder PayPal-Zahlung eine Warnung, die nichts zu klären hat.
+
+- `Umsatz.ausgleich_zu` verweist auf die Zahlung; die Liste zeigt die Gegenbuchung dort („von PayPal
+  ausgeglichen“), wie die Gebühr. Einzeln über den Filter „PayPal-Gegenbuchungen“ (`ausgleich.FILTER`),
+  beim Suchen und bei „nur Eingänge“. Für den Kontostand bleibt die Buchung bestehen; gelöscht wird nichts.
+- `umbuchungen.ohne_gegenbuchung_q()` lässt alles mit `ausgleich = Ja` aus. Abbuchung auf dem Bankkonto
+  und Eingang bei PayPal verknüpft `ausgleich._bank_verbinden()` als Gegenbuchungen.
+- Der Dienst liefert die Buchungsart von PayPal mit (`art`, gespeichert in `Umsatz.buchungsart`);
+  `ausgleich.art_text()` nennt die Gruppe im Klartext, das Kürzel steht immer dabei. So lässt sich
+  künftig sagen, was PayPal mit dem Eingang meint. Für früher Abgerufenes fehlt die Angabe, bis der
+  Zeitraum noch einmal abgerufen wird.
+- Schon erkannte Gegenbuchungen verknüpft die Migration `bank/0038` mit ihrer Zahlung.

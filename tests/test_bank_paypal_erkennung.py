@@ -223,8 +223,21 @@ def test_beim_abruf_und_in_der_liste(admin_client, paypal):
     ablauf.einlesen(paypal.zugang, {"umsaetze": {"1": zeilen}})
     gegen = Umsatz.objects.get(betrag__gt=0)
     assert gegen.ausgleich and gegen.stand == "uebergangen"
-    html = admin_client.get(reverse("bank:umsaetze"), {"stand": "alle"}).content.decode()
-    assert ">Gegenbuchung</span>" in html
+    zahlung = Umsatz.objects.get(betrag__lt=0)
+    assert gegen.ausgleich_zu == zahlung
+    # in der Liste steht sie bei der Zahlung, nicht als eigene Zeile, und ohne Warnung
+    antwort = admin_client.get(reverse("bank:umsaetze"), {"stand": "alle"})
+    html = antwort.content.decode()
+    assert [u.pk for u in antwort.context["seite"]] == [zahlung.pk]
+    assert "von PayPal ausgeglichen: +157,08 €" in html and ">ohne Gegenbuchung<" not in html
+    # der Filter zeigt sie einzeln – mit dem Verweis auf die Zahlung statt einer Warnung
+    einzeln = admin_client.get(reverse("bank:umsaetze"), {"kategorie": "paypal_ausgleich"})
+    assert [u.pk for u in einzeln.context["seite"]] == [gegen.pk]
+    html_einzeln = einzeln.content.decode()
+    assert ">Gegenbuchung</span>" in html_einzeln and "gleicht die Zahlung vom" in html_einzeln
+    assert ">ohne Gegenbuchung<" not in html_einzeln
+    ohne = admin_client.get(reverse("bank:umsaetze"), {"kategorie": "umbuchung_ohne"})
+    assert not list(ohne.context["seite"])
     assert reverse("bank:spende", args=[gegen.pk]) not in html  # kein „Als Spende“
     assert reverse("bank:umsatz_aendern", args=[gegen.pk]) in html  # zurücknehmen über „ändern“
     offene = [u.pk for u in admin_client.get(reverse("bank:umsaetze"),
@@ -342,3 +355,57 @@ def test_abruf_des_bankkontos_stoesst_es_an(paypal, giro):
              "iban": "LU89751000135104200E", "zweck": "PP.1234.PP Ihr Einkauf"}  # fmt: skip
     ablauf.einlesen(giro.zugang, {"umsaetze": {"7": [zeile]}})
     assert Umsatz.objects.get(konto=giro).ausgleich is True
+
+
+def test_buchungsart_von_paypal_wird_gemerkt_und_gezeigt(admin_client, paypal):
+    zeilen = [
+        {"datum": "20.11.2026", "betrag": "-20.00", "name": "Musterladen GmbH", "iban": "",
+         "zweck": "PayPal ERFUNDEN0001", "art": "T0006"},
+        {"datum": "20.11.2026", "betrag": "20.00", "name": "", "iban": "",
+         "zweck": "PayPal ERFUNDEN0002", "art": "T0300"},
+    ]  # fmt: skip
+    ablauf.einlesen(paypal.zugang, {"umsaetze": {"1": zeilen}})
+    gegen = Umsatz.objects.get(betrag__gt=0)
+    assert gegen.buchungsart == "T0300" and gegen.ausgleich_zu.buchungsart == "T0006"
+    assert ausgleich.art_text("T0300") == "Einzug vom Bankkonto auf das PayPal-Konto (T0300)"
+    assert ausgleich.art_text("T9999") == "T9999" and ausgleich.art_text("") == ""
+    seite = admin_client.get(reverse("bank:umsatz_aendern", args=[gegen.pk])).content.decode()
+    assert "Gegenbuchung bei PayPal" in seite and "(T0300)" in seite
+    # früher abgerufen, als es die Angabe noch nicht gab: beim nächsten Abruf nachgetragen
+    Umsatz.objects.update(buchungsart="")
+    ablauf.einlesen(paypal.zugang, {"umsaetze": {"1": zeilen}})
+    gegen.refresh_from_db()
+    assert gegen.buchungsart == "T0300"
+    # von Hand zurückgenommen: wieder eine eigene Zeile
+    ablauf.bearbeiten(gegen, "offen", "Karla Kasse")
+    gegen.refresh_from_db()
+    assert gegen.ausgleich_zu is None
+
+
+def test_abbuchung_der_bank_und_eingang_bei_paypal_werden_verknuepft(paypal, giro):
+    umsatz(paypal, 1, "-20.00", "Laden", "PayPal E1")
+    gegen = umsatz(paypal, 2, "20.00", "", "PayPal E2")
+    ausgleich.zuordnen()
+    bank = abbuchung(giro, 1, "-20.00")
+    assert ausgleich.bankseite() == 1
+    bank.refresh_from_db()
+    gegen.refresh_from_db()
+    assert bank.gegenbuchung == gegen and gegen.gegenbuchung == bank
+
+
+def test_schon_erkannte_gegenbuchungen_werden_beim_update_verknuepft(paypal):
+    """Die Migration 0038 verknüpft, was vor dem Update erkannt wurde – jede Zahlung nur einmal."""
+    from importlib import import_module
+
+    from django.apps import apps
+
+    z1 = umsatz(paypal, 1, "-20.00", "Laden", "PayPal E1")
+    z2 = umsatz(paypal, 2, "-20.00", "Laden", "PayPal E2")
+    g1 = umsatz(paypal, 3, "20.00", "", "PayPal E3", ausgleich=True, umbuchung=True)
+    g2 = umsatz(paypal, 4, "20.00", "", "PayPal E4", ausgleich=True, umbuchung=True)
+    allein = umsatz(paypal, 5, "33.00", "", "PayPal E5", ausgleich=True, umbuchung=True)
+    import_module("apps.bank.migrations.0038_paypal_ausgleich_verknuepfen").verknuepfen(apps, None)
+    for u in (g1, g2, allein):
+        u.refresh_from_db()
+    assert {g1.ausgleich_zu_id, g2.ausgleich_zu_id} == {z1.pk, z2.pk}
+    assert allein.ausgleich_zu is None

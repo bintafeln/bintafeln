@@ -382,6 +382,7 @@ def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> t
             kerne.append(kern)
             gelesen.add(schluessel(konto, *kern, gleiche[kern]))
             email = _email(z.get("email"))
+            art = str(z.get("art") or "")[:20]
             g_kern = gebuehren_je.get(_paypal_nummer(zweck)) if betrag > 0 else None
             gebuehr = g_kern[1] if g_kern else Decimal("0")
             if aus_datei and _aus_datei_bestaetigen(konto, kern, gleiche[kern], email, gebuehr,
@@ -392,13 +393,15 @@ def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> t
                 schluessel=schluessel(konto, *kern, gleiche[kern]),
                 defaults={"konto": konto, "konto_name": str(konto)[:80], "datum": datum,
                           "betrag": betrag, "name": name[:200], "iban": iban[:34],
-                          "zweck": zweck, "email": email,
+                          "zweck": zweck, "email": email, "buchungsart": art,
                           # Ausgänge sind nie Spenden: gleich erledigt („keine Spende“)
                           "stand": Umsatz.Stand.OFFEN if betrag > 0 else Umsatz.Stand.UEBERGANGEN},
             )  # fmt: skip
             if email and not angelegt and not eintrag.email:
                 # schon früher abgeholt, als es die Angabe noch nicht gab: nachtragen
                 Umsatz.objects.filter(pk=eintrag.pk).update(email=email)
+            if art and not angelegt and not eintrag.buchungsart:
+                Umsatz.objects.filter(pk=eintrag.pk).update(buchungsart=art)
             neu, doppelt = neu + angelegt, doppelt + (not angelegt)
         _vorgemerkte_entfernen(konto, gelesen, kerne, ab)
         konto.letzter_abruf = heute
@@ -577,10 +580,18 @@ def bearbeiten(umsatz: Umsatz, stand: str, wer: str) -> None:
         # von bintafeln als Gegenbuchung einer eigenen Zahlung erkannt – von Hand zurückgenommen;
         # „Nein“ bleibt stehen, damit der nächste Abruf es nicht wieder erkennt
         umsatz.ausgleich = umsatz.umbuchung = False
+        umsatz.ausgleich_zu = None  # steht wieder als eigene Zeile in der Liste
         if umsatz.gegenbuchung_id:
             from apps.bank import umbuchungen
 
             umbuchungen._loesen(umsatz)  # die andere Hälfte steht dann allein
     umsatz.save(
-        update_fields=["stand", "bearbeitet_von", "bearbeitet_am", "ausgleich", "umbuchung"]
+        update_fields=[
+            "stand",
+            "bearbeitet_von",
+            "bearbeitet_am",
+            "ausgleich",
+            "umbuchung",
+            "ausgleich_zu",
+        ]
     )

@@ -359,6 +359,15 @@ class Umsatz(models.Model):
     # Ebenso die Abbuchung dafür auf dem Bankkonto. Leer = nicht beurteilt, Nein = von Hand
     # zurückgenommen (wird dann nicht wieder erkannt).
     ausgleich = models.BooleanField(null=True, default=None, editable=False)
+    # Die Zahlung, die dieser Eingang bei PayPal ausgleicht: Er steht in der Liste bei ihr, nicht
+    # als eigene Zeile (wie die Gebühr). Nur über apps/bank/ausgleich.py.
+    ausgleich_zu = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="ausgleiche",
+        editable=False,
+    )  # fmt: skip
+    # Art der Buchung, wie der Zahlungsdienst sie nennt (PayPal: „T0300“) – Klartext dazu in
+    # apps/bank/ausgleich.py; leer bei Banken und bei früher abgerufenen Umsätzen
+    buchungsart = models.CharField(max_length=20, blank=True, editable=False)
     # aus einer Datei eingelesen (ADR 0264); leer, sobald die Bank denselben Umsatz liefert
     einlesung = models.ForeignKey(Einlesung, null=True, blank=True, on_delete=models.SET_NULL,
                                   related_name="umsaetze", editable=False)  # fmt: skip
