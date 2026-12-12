@@ -1,0 +1,110 @@
+"""Rechnungen und Belege hochladen und Buchungen zuordnen (ADR 0273)."""
+
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
+
+from apps.bank import rechnungen
+from apps.bank.dienst import BankFehler
+from apps.bank.models import Beleg, Umsatz
+from apps.konten import rollen
+
+mit_umsaetzen = rollen.recht_erforderlich(rechnungen.RECHT)
+TREFFER = 50  # so viele Buchungen zeigt die Suche beim Zuordnen
+
+
+def _wer(request) -> str:
+    return request.user.get_full_name() or request.user.get_username()
+
+
+def _zurueck(request) -> str:
+    """Wohin es danach geht: zur Seite, von der der Aufruf kam (nur eine Adresse dieser
+    Installation), sonst zur Liste der Rechnungen."""
+    ziel = request.POST.get("zurueck", "")
+    if ziel.startswith("/") and url_has_allowed_host_and_scheme(ziel, allowed_hosts=None):
+        return ziel
+    return reverse("bank:rechnungen")
+
+
+def _melden(request, e: rechnungen.Ergebnis) -> None:
+    if e.belege:
+        gespart = sum(b.groesse_vorher - b.groesse for b in e.belege)
+        text = "Eine Datei abgelegt" if len(e.belege) == 1 else f"{len(e.belege)} Dateien abgelegt"
+        if gespart > 100 * 1024:
+            text += f", dabei {gespart / 1024 / 1024:.1f} MB eingespart".replace(".", ",")
+        messages.success(request, text + ".")
+    for zeile in e.fehler[:20]:
+        messages.error(request, f"Nicht abgelegt – {zeile}.")
+    if len(e.fehler) > 20:
+        messages.error(request, f"… und {len(e.fehler) - 20} weitere Dateien nicht abgelegt.")
+
+
+@never_cache
+@mit_umsaetzen
+def liste(request):
+    """Rechnungen hochladen; darunter die, die noch keiner Buchung zugeordnet sind."""
+    if request.method == "POST":
+        dateien = request.FILES.getlist("dateien")
+        umsatz = None
+        if request.POST.get("umsatz", "").isdigit():
+            umsatz = get_object_or_404(Umsatz, pk=request.POST["umsatz"])
+        if not dateien:
+            messages.error(request, "Bitte mindestens eine Datei wählen.")
+        else:
+            _melden(request, rechnungen.hochladen(dateien, _wer(request), umsatz))
+        return redirect(_zurueck(request))
+    offen = list(rechnungen.offene())
+    return render(request, "bank/rechnungen.html", {
+        "offen": offen, "zugeordnet": Beleg.objects.filter(umsatz__isnull=False).count(),
+        "mb": rechnungen.MB,
+    })  # fmt: skip
+
+
+@never_cache
+@mit_umsaetzen
+def zuordnen(request, pk):
+    """Eine Rechnung einer Buchung zuordnen: Buchung suchen (Name, Verwendungszweck, IBAN,
+    Betrag) und wählen."""
+    from apps.bank.views import _gefiltert
+
+    beleg = get_object_or_404(Beleg, pk=pk)
+    if request.method == "POST":
+        umsatz = get_object_or_404(Umsatz, pk=request.POST.get("umsatz") or 0)
+        try:
+            rechnungen.zuordnen(beleg, umsatz)
+            betrag = f"{umsatz.betrag:.2f}".replace(".", ",")
+            messages.success(request, f"Zugeordnet: Buchung vom {umsatz.datum:%d.%m.%Y}, "
+                             f"{betrag} €.")  # fmt: skip
+            return redirect("bank:rechnungen")
+        except BankFehler as fehler:
+            messages.error(request, str(fehler))
+    q = request.GET.get("q", "").strip()
+    treffer = []
+    if q:
+        treffer, _ = _gefiltert({"q": q})
+        treffer = list(treffer.select_related("konto")[:TREFFER])
+    return render(request, "bank/rechnung_zuordnen.html", {
+        "b": beleg, "q": q, "treffer": treffer, "grenze": TREFFER,
+    })  # fmt: skip
+
+
+@require_POST
+@mit_umsaetzen
+def loesen(request, pk):
+    beleg = get_object_or_404(Beleg, pk=pk)
+    rechnungen.loesen(beleg)
+    messages.success(request, "Die Zuordnung ist gelöst; die Rechnung steht wieder unter "
+                     "„Rechnungen und Belege“.")  # fmt: skip
+    return redirect(_zurueck(request))
+
+
+@require_POST
+@mit_umsaetzen
+def entfernen(request, pk):
+    beleg = get_object_or_404(Beleg.objects.select_related("umsatz"), pk=pk)
+    rechnungen.entfernen(beleg, request.user)
+    messages.success(request, "Die Datei liegt im Papierkorb.")
+    return redirect(_zurueck(request))

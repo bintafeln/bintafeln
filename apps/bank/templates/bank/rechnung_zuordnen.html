@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load liste %}
+{% block titel %}Rechnung zuordnen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'bank:rechnungen' %}">← Rechnungen und Belege</a></p>
+  <h1>Rechnung einer Buchung zuordnen</h1>
+  <p><a href="{% url 'bank:beleg' b.pk %}" target="_blank">📄 {{ b.dateiname|default:"Datei" }} ansehen</a>
+    <span class="leise">· hochgeladen am {{ b.hochgeladen_am|date:"d.m.Y" }}</span>{% if b.umsatz_id %}
+    <br><strong>Bisher zugeordnet:</strong> Buchung vom {{ b.umsatz.datum|date:"d.m.Y" }}, {{ b.umsatz.betrag|floatformat:2 }} €, {{ b.umsatz.name|default:b.umsatz.zweck }}{% endif %}</p>
+  <form method="get" class="filter-kompakt">
+    <div class="filter-feld filter-suche"><label for="q">Buchung suchen</label>
+      <input type="search" name="q" id="q" value="{{ q }}" autofocus placeholder="Name, Verwendungszweck, IBAN oder Betrag (z. B. 49,90)" {% live_suche 2 %}></div>
+    <button type="submit" class="knopf">Suchen</button>
+    {% filter_zuruecksetzen %}
+  </form>
+  <div id="ergebnis">
+  {% if treffer %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle" id="rechnung-treffer">
+    <thead><tr><th>Datum</th><th>Konto</th><th>Name</th><th>Verwendungszweck</th><th class="zahl">Betrag</th><th>Belege</th><th>Aktion</th></tr></thead>
+    <tbody>{% for u in treffer %}
+      <tr>
+        <td data-titel="Datum">{{ u.datum|date:"d.m.Y" }}</td>
+        <td data-titel="Konto">{{ u.konto.bezeichnung|default:"–" }}</td>
+        <td data-titel="Name">{{ u.name }}</td>
+        <td data-titel="Verwendungszweck">{{ u.zweck }}</td>
+        <td data-titel="Betrag" class="zahl">{{ u.betrag|floatformat:2 }} €</td>
+        <td data-titel="Belege">{{ u.belege.count|default:"–" }}</td>
+        <td data-titel="Aktion"><form method="post">{% csrf_token %}<input type="hidden" name="umsatz" value="{{ u.pk }}">
+          <button type="submit" class="knopf knopf-klein">Dieser Buchung zuordnen</button></form></td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% if treffer|length >= grenze %}<p class="leise">Es werden die {{ grenze }} neuesten Treffer gezeigt. Bitte genauer suchen.</p>{% endif %}
+  {% elif q %}
+  <p>Keine Buchung gefunden.</p>
+  {% else %}
+  <p class="leise">Tippen Sie einen Teil des Namens, des Verwendungszwecks oder den Betrag.</p>
+  {% endif %}
+  </div>
+</section>
+{% endblock %}

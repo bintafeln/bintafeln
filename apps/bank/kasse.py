@@ -330,6 +330,7 @@ def beleg_ablegen(umsatz: Umsatz, datei, wer: str) -> Beleg:
     except privatdateien.DateiFehler as grund:
         raise BankFehler(str(grund)) from grund
     return Beleg.objects.create(umsatz=umsatz, datei=name, datei_typ=datei.content_type,
+                                dateiname=(datei.name or "")[:200],
                                 hochgeladen_von_name=wer[:150])  # fmt: skip
 
 

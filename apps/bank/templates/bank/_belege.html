@@ -1,0 +1,22 @@
+{# Rechnungen und Belege einer Buchung (ADR 0273): ansehen, hochladen, lösen, entfernen. #}
+<h2 id="belege">Rechnungen und Belege</h2>
+{% if belege %}
+<ul class="beleg-liste" id="umsatz-belege">{% for b in belege %}
+  <li><a href="{% url 'bank:beleg' b.pk %}" target="_blank">📄 {{ b.dateiname|default:"Beleg" }}</a>
+    <span class="leise">{{ b.groesse|filesizeformat }}</span>
+    <form method="post" action="{% url 'bank:rechnung_loesen' b.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="zurueck" value="{{ belege_zurueck }}">
+      <button type="submit" class="link leise" title="Die Rechnung bleibt erhalten und steht wieder unter „Rechnungen und Belege“">Zuordnung lösen</button></form>
+    <form method="post" action="{% url 'bank:rechnung_entfernen' b.pk %}" class="inline" onsubmit="return confirm('Diese Datei in den Papierkorb legen?')">{% csrf_token %}<input type="hidden" name="zurueck" value="{{ belege_zurueck }}">
+      <button type="submit" class="link leise">entfernen</button></form></li>
+{% endfor %}</ul>
+{% else %}
+<p class="leise">Noch keine Rechnung an dieser Buchung.</p>
+{% endif %}
+<form method="post" enctype="multipart/form-data" action="{% url 'bank:rechnungen' %}" class="aktionsleiste" id="beleg-hochladen">
+  {% csrf_token %}
+  <input type="hidden" name="umsatz" value="{{ u.pk }}"><input type="hidden" name="zurueck" value="{{ belege_zurueck }}">
+  <label for="beleg-dateien">Rechnung hinzufügen</label>
+  <input type="file" name="dateien" id="beleg-dateien" multiple required accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*">
+  <button type="submit" class="knopf knopf-zweitrangig">Hochladen</button>
+</form>
+<p class="leise">Schon hochgeladene Rechnungen ordnen Sie unter <a href="{% url 'bank:rechnungen' %}">Rechnungen und Belege</a> zu.</p>

@@ -1709,6 +1709,12 @@ Systemsteuerung → Tafel und Module“):
   sie bei jedem Abruf ein. Mit gespeicherter PIN lässt sich „Jede Nacht automatisch abrufen“
   einschalten. Verlangt die Bank dabei eine neue Freigabe, bekommt die Person eine Nachricht und
   der automatische Abruf ruht, bis sie einmal selbst abruft und freigibt.
+- **Rechnungen und Belege** (ADR 0273): Unter „Finanzen → Konten → Rechnungen und Belege“ lassen
+  sich Rechnungen als PDF oder Foto hochladen, auch viele auf einmal oder als ZIP-Datei. Fotos und
+  eingescannte PDFs werden verkleinert, alles liegt verschlüsselt. Jede Rechnung wird danach einer
+  Buchung zugeordnet (Suche nach Name, Verwendungszweck, IBAN oder Betrag) – Eingang oder Ausgang,
+  auch in einem Konto ohne Bank. Die Liste der Kontoumsätze zeigt „📎 Beleg“ und filtert nach
+  „ohne Beleg“. Rechnungen werden nie von selbst gelöscht.
 - **Die Umsätze** stehen unter „Finanzen → Konten → Kontoumsätze“ für alle mit dem Recht
   „Kontoumsätze sehen und bearbeiten“. Gespeichert werden Eingänge und Ausgänge; nur Eingänge
   lässt sich unter „Finanzen → Einstellungen → Kontoumsätze“ einstellen.

@@ -44,6 +44,15 @@ class BankEinstellungen(models.Model):
         "werden dann gar nicht erst gespeichert. Ohne Haken (Vorgabe) stehen alle Buchungen da – "
         "nötig für Kategorien, Kontostand und die Verwaltung der Finanzen.",
     )  # fmt: skip
+    BELEG_DPI = [(0, "nicht verkleinern"), (100, "klein (100 dpi)"), (150, "mittel (150 dpi)"),
+                 (200, "fein (200 dpi)")]  # fmt: skip
+    beleg_dpi = models.PositiveSmallIntegerField(
+        "Eingescannte Rechnungen verkleinern auf", choices=BELEG_DPI, default=150,
+        help_text="Gilt für hochgeladene PDFs, deren Seiten nur Bilder sind (Scans). Sie werden in "
+        "dieser Auflösung neu gespeichert, wenn die Datei dadurch kleiner wird; das Original wird "
+        "nicht aufbewahrt. PDFs mit echtem Text bleiben unverändert. Fotos werden nach den "
+        "Foto-Einstellungen der Tafel verkleinert.",
+    )  # fmt: skip
     eindeutige_automatisch = models.BooleanField(
         "Eindeutige Spenden beim Abruf von selbst übernehmen", default=False,
         help_text="Ein Eingang wird ohne Nachfrage zur Spende, wenn der Spender feststeht "
@@ -497,15 +506,20 @@ class Lastschriftposten(models.Model):
 
 
 class Beleg(models.Model):
-    """Beleg zu einer Buchung in einem Konto ohne Bank (ADR 0205): Foto oder PDF der Quittung,
-    verschlüsselt über ``apps.core.privatdateien``."""
+    """Rechnung oder Beleg zu einer Buchung (ADR 0205, 0273): Foto oder PDF, verschlüsselt über
+    ``apps.core.privatdateien``. Ohne ``umsatz`` ist es eine hochgeladene Rechnung, die noch
+    keiner Buchung zugeordnet ist (``apps/bank/rechnungen.py``)."""
 
     ORDNER = "bank_beleg"
     PRIVATDATEI = (ORDNER, "datei")  # Papierkorb (ADR 0073)
 
-    umsatz = models.ForeignKey(Umsatz, on_delete=models.CASCADE, related_name="belege")
+    umsatz = models.ForeignKey(Umsatz, on_delete=models.CASCADE, related_name="belege",
+                               null=True, blank=True)  # fmt: skip
     datei = models.CharField(max_length=100, editable=False)
     datei_typ = models.CharField(max_length=50, editable=False)
+    dateiname = models.CharField("Dateiname", max_length=200, blank=True)
+    groesse = models.PositiveIntegerField("Größe in Bytes", default=0, editable=False)
+    groesse_vorher = models.PositiveIntegerField("Größe beim Hochladen", default=0, editable=False)
     hochgeladen_am = models.DateTimeField("Hochgeladen am", auto_now_add=True)
     hochgeladen_von_name = models.CharField("Hochgeladen von", max_length=150, blank=True)
 
@@ -515,7 +529,15 @@ class Beleg(models.Model):
         ordering = ["hochgeladen_am", "pk"]
 
     def __str__(self):
-        return f"Beleg vom {self.umsatz.datum:%d.%m.%Y}"
+        if self.umsatz_id:
+            return f"Beleg vom {self.umsatz.datum:%d.%m.%Y}"
+        return f"Rechnung {self.dateiname or self.pk} (nicht zugeordnet)"
+
+    @property
+    def endung(self) -> str:
+        return {"application/pdf": "pdf", "image/png": "png", "image/webp": "webp"}.get(
+            self.datei_typ, "jpg"
+        )
 
 
 auditlog.register(Lastschriftlauf)
