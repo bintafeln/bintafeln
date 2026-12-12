@@ -2562,7 +2562,7 @@ def test_lieferschein_bleibt_beim_tippen_stehen(seite, angemeldet, admin):
     feld.press_sequentially("13")
     seite.evaluate("window.scrollTo(0, document.body.scrollHeight)")
     # das Zurückholen läuft über das scroll-Ereignis – auf langsamen Rechnern kommt es später
-    seite.wait_for_function(f"window.scrollY === {oben}", timeout=3000)
+    seite.wait_for_function(f"window.scrollY === {oben}", timeout=10000)
     feld.press_sequentially("650")
     expect(feld).to_have_value("13650")
     assert seite.evaluate("scrollY") == oben
