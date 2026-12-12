@@ -22,7 +22,7 @@ zu mühsam, und unverkleinerte Scans füllen den Server und jede Sicherung.
   Das Original wird nicht aufbewahrt.
 - Zuordnen von Hand: Suche über alle Kontoumsätze (dieselbe wie in der Liste). Auf der Seite
   „ändern“ eines Umsatzes lässt sich eine Rechnung direkt hochladen, lösen oder entfernen. Die
-  Liste zeigt „📎 Beleg“ und hat den Filter „ohne Beleg / mit Beleg“.
+  Liste zeigt „📎 Beleg: “ mit dem Dateinamen und hat den Filter „ohne Beleg / mit Beleg“.
 - Keine Löschfrist: Rechnungen sind Buchungsbelege (wie die Kontoumsätze, ADR 0248).
 - Rückwärts-Migration: Eine ältere Version kennt keine Belege ohne Buchung; deren Einträge
   entfallen dabei (die Dateien bleiben verschlüsselt liegen). `./betrieb update` sichert vorher.
@@ -65,9 +65,30 @@ traf zufällig eine Buchung, oder die Buchung lag Monate von der Rechnung entfer
 - Es zählt nur der **Rechnungsbetrag** (`rechnungsbetraege()`: hinter „Gesamt“, „Summe“ …, sonst
   der höchste Betrag), nie ein Posten oder der Nettobetrag.
 - Das **Datum** ist das hinter „Rechnungsdatum“, sonst das früheste. Stimmt nur der Betrag, muss
-  die Buchung zwischen 14 Tagen davor und 75 Tagen danach liegen; sonst ist sie kein Vorschlag.
+  die Buchung zwischen 14 Tagen davor und 45 Tagen danach liegen; sonst ist sie kein Vorschlag.
 - Der **Name** zählt mit: Wörter der Rechnung, die auch im Namen einer Buchung vorkommen (nur
   diese werden gemerkt, `erkannt["namen"]`), und die Wörter des Dateinamens – nie der Name der Tafel.
 - Angehakt wird weiter nur bei Betrag und Nummer oder IBAN. Vorgewählt ohne Haken ist eine
   Buchung nur, wenn bei genau einer Betrag, Name und Zeitraum stimmen; sonst ist nichts vorgewählt.
 - `erkannt["stand"]`: Rechnungen, die mit einer älteren Fassung gelesen wurden, liest bintafeln neu.
+- Eine Buchung, die schon einen Beleg hat, wird nicht noch einmal angeboten. Dieselbe Datei
+  (gleicher Name, beim Hochladen auf das Byte gleich groß, `rechnungen.gleiche_datei()`) wird
+  beim Hochladen abgewiesen; früher doppelt Hochgeladenes bekommt statt eines Vorschlags den
+  Hinweis und „Doppelte entfernen“ (Papierkorb).
+- Die Seite liest von selbst weiter (`static/js/rechnungen_lesen.js`), der Knopf bleibt als Ersatz.
+
+## Nachtrag: Betrag und Datum als Grundlage
+
+Ein krummer Rechnungsbetrag kommt selten zweimal vor. Deshalb gilt jetzt:
+
+- **Vorgewählt** (ohne Haken) ist die einzige Buchung mit dem Rechnungsbetrag nah am
+  Rechnungsdatum.
+- **Sicher** – und angehakt, wenn es genau eine ist – ist eine Buchung, bei der der Betrag stimmt
+  und dazu die Nummer oder die IBAN, oder nah am Rechnungsdatum der Name oder ein Stück der
+  Nummer (`TEIL` = sechs Zeichen). Das ersetzt „angehakt nur bei Betrag und Nummer oder IBAN“.
+- Mehrere sichere: Ist eine klar die beste (mehr Gründe), wird sie angehakt; sind sie gleich gut
+  (dieselbe Zahlung doppelt gebucht), ist die dem Rechnungsdatum nächste vorgewählt, ohne Haken.
+  Mehrere nur mögliche: nichts ist vorgewählt.
+- Hinter einer Nummer zählt kein angehängtes Wort („RG262336 Rechnungsdatum“, `_nur_nummer()`).
+- Ohne den Rechnungsbetrag gibt es keinen Vorschlag: Eine Nummer allein (die Kundennummer steht
+  in jeder Zahlung an denselben Empfänger) brachte Buchungen über ganz andere Beträge.
