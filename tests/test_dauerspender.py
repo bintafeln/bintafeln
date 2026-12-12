@@ -250,33 +250,115 @@ def test_seiten(anmelden, client, recht_geben, recht_nehmen, benutzer_mit_rolle)
     assert antwort.status_code == 302
 
 
-def test_dieselbe_adresse_bei_zwei_zeilen_ist_markiert(admin, anmelden, client):
-    """Steht jemand auf zwei Blättern, sind beide Zeilen markiert und nennen einander."""
+def test_dieselbe_adresse_auf_zwei_blaettern(admin, anmelden, client):
+    """Wer auf zwei Blättern steht, hat zwei Abos: Beide Zeilen sind vorgewählt und nennen das
+    andere Abo. Nur dieselbe Adresse zweimal auf einem Blatt ist markiert und wird abgewiesen."""
     anmelden(client, admin)
     einlesen = reverse("adressen:dauerspender_einlesen")
-    _person("Max", "Probe")
-    _person("Erika", "Beispiel")
+    max_ = _person("Max", "Probe").pk
+    erika = _person("Erika", "Beispiel").pk
     datei = io.BytesIO(_mappe(monat=[("Probe, Max", [10] * 12), ("Beispiel, Erika", [5] * 12)],
                               jahr_blatt=[("Probe, Max", [100])]))  # fmt: skip
     datei.name = "liste.xlsx"
     antwort = client.post(einlesen, {"datei": datei, "einzugstag": "27"})
-    # die Vorschau wählt bei doppelten Namen nichts vor, also ist noch nichts markiert
-    assert 'class="zeile-aktiv"' not in antwort.content.decode()
-    max_ = Adresse.objects.get(nachname="Probe").pk
-    erika = Adresse.objects.get(nachname="Beispiel").pk
-    wahl = {"adresse_0": str(max_), "adresse_1": str(erika), "adresse_2": str(max_)}
-    # von Hand zweimal dieselbe Adresse: abgewiesen, beide Zeilen rot, jede nennt die andere
+    text = antwort.content.decode()
+    assert 'class="zeile-aktiv"' not in text
+    assert [z.gewaehlt for z in antwort.context["liste"].zeilen] == [max_, erika, max_]
+    assert "Dieselbe Adresse hat auch ein Abo: Jährlich." in text
+    assert "Dieselbe Adresse hat auch ein Abo: Monatlich." in text
+    # von Hand dieselbe Adresse zweimal auf dem Blatt „Monat“: abgewiesen, beide Zeilen rot
+    wahl = {"adresse_0": str(max_), "adresse_1": str(max_), "adresse_2": str(max_)}
     antwort = client.post(einlesen, {"daten": antwort.context["daten"], "einzugstag": "27", **wahl})
     text = antwort.content.decode()
     assert antwort.status_code == 200 and text.count('class="zeile-aktiv"') == 2
     assert 'id="doppelt-0"' in text and 'href="#doppelt-0"' in text
     assert "<strong>2</strong> Zeilen haben dieselbe Adresse" in text
-    assert "auch gewählt bei: Probe, Max (Jährlich)" in text
+    assert "auch gewählt bei: Beispiel, Erika (Monatlich)" in text
     assert "auch gewählt bei: Probe, Max (Monatlich)" in text
-    # eine der beiden Zeilen auf „nicht eintragen“: keine Markierung mehr nötig, es wird eingetragen
-    wahl["adresse_2"] = ""
+    assert not Bankverbindung.objects.exists()
+    # richtig zugeordnet: beide Abos von Max werden eingetragen
+    wahl["adresse_1"] = str(erika)
     antwort = client.post(einlesen, {"daten": antwort.context["daten"], "einzugstag": "27", **wahl})
     assert antwort.status_code == 302
+    bank = Bankverbindung.objects.get(adresse_id=max_)
+    assert bank.abos_im_monat(dt.date(2026, 5, 1)) == [("monat", 10), ("jahr", 100)]
+    # auf der Seite der Bankverbindung steht das zweite Abo zum Lesen
+    seite = client.get(reverse("adressen:bankdaten", args=[max_])).content.decode()
+    assert "Weitere Abos aus den Dauerspender-Listen" in seite and "100,00" in seite
+    seite = client.get(reverse("adressen:bankdaten", args=[erika])).content.decode()
+    assert "Weitere Abos" not in seite
+
+
+def _abos(monat) -> list[tuple]:
+    return sorted((b.adresse.nachname, b.abo, b.betrag) for b in abos.im_monat(monat))
+
+
+def test_mehrere_abos_je_adresse():
+    """Monatlich und je Quartal zugleich: jedes Abo für sich – in der Übersicht, mit eigenem
+    Ende, über das Ende des selteneren Blatts hinaus und nach der Liste."""
+    _person("Max", "Probe")
+    _person("Erika", "Beispiel")
+    _eintragen(_mappe(
+        monat=[("Probe, Max", [10] * 10 + [None, None]),
+               ("Beispiel, Erika", [5, 5, 5, 5] + [None] * 8)],  # monatlich endet im April
+        quartal=[("Probe, Max", [30, 30, 30, None]), ("Beispiel, Erika", [20, 20, 20, None])],
+    ))  # fmt: skip
+    assert _abos(dt.date(2026, 2, 1)) == [
+        ("Beispiel", "monat", 5), ("Beispiel", "quartal", 20),
+        ("Probe", "monat", 10), ("Probe", "quartal", 30),
+    ]  # fmt: skip
+    # Oktober: das Blatt „Quartal“ endet im September – wer dabei war, läuft weiter
+    assert _abos(dt.date(2026, 10, 1)) == [
+        ("Beispiel", "quartal", 20), ("Probe", "monat", 10), ("Probe", "quartal", 30),
+    ]  # fmt: skip
+    # nach der Liste laufen beide Abos weiter
+    assert _abos(dt.date(2027, 3, 1)) == [
+        ("Beispiel", "quartal", 20), ("Probe", "monat", 10), ("Probe", "quartal", 30),
+    ]  # fmt: skip
+    # die Angaben am Abo folgen einem laufenden Abo
+    erika = Bankverbindung.objects.get(adresse__nachname="Beispiel")
+    assert erika.abo == "quartal" and erika.abo_letzte_zahlung is None
+    assert Bankverbindung.objects.get(adresse__nachname="Probe").abo == "monat"
+    gruppen = {g["rhythmus"]: g for g in abos.uebersicht(dt.date(2026, 2, 1))}
+    assert [b.adresse.nachname for b in gruppen["quartal"]["zeilen"]] == ["Beispiel", "Probe"]
+    assert gruppen["quartal"]["summe"] == 50 and gruppen["monat"]["summe"] == 15
+    monatlich = next(b for b in gruppen["monat"]["zeilen"] if b.adresse.nachname == "Beispiel")
+    assert monatlich.bis == dt.date(2026, 4, 30)
+    assert [w["rhythmus"] for w in abos.weitere(erika)] == ["monat"]
+    # dieselbe Liste noch einmal, Max steht nicht mehr auf dem Blatt „Quartal“: nur das entfällt
+    _eintragen(_mappe(
+        monat=[("Probe, Max", [10] * 10 + [None, None]),
+               ("Beispiel, Erika", [5, 5, 5, 5] + [None] * 8)],
+        quartal=[("Beispiel, Erika", [20, 20, 20, None])],
+    ))  # fmt: skip
+    assert _abos(dt.date(2026, 2, 1)) == [
+        ("Beispiel", "monat", 5), ("Beispiel", "quartal", 20), ("Probe", "monat", 10),
+    ]  # fmt: skip
+    assert _abos(dt.date(2027, 3, 1)) == [("Beispiel", "quartal", 20), ("Probe", "monat", 10)]
+
+
+@pytest.mark.parametrize("folge", [(2025, 2026), (2026, 2025)])
+def test_mehrere_abos_reihenfolge_der_jahre_ist_egal(folge):
+    _person("Max", "Probe")
+    listen = {
+        2025: _mappe(2025, monat=[("Probe, Max", [10] * 12)], jahr_blatt=[("Probe, Max", [100])]),
+        2026: _mappe(2026, monat=[("Probe, Max", [12] * 12)]),
+    }
+    for jahr in folge:
+        _eintragen(listen[jahr])
+    assert _abos(dt.date(2025, 6, 1)) == [("Probe", "jahr", 100), ("Probe", "monat", 10)]
+    assert _abos(dt.date(2026, 6, 1)) == [("Probe", "monat", 12)]
+    assert _abos(dt.date(2027, 6, 1)) == [("Probe", "monat", 12)]
+    # wer nicht in der Liste steht und nicht gestrichen wird, behält beide Abos
+    bank = Bankverbindung.objects.get()
+    liste = abos.lesen(_mappe(2025, monat=[("Fremd, Fritz", [1] * 12)]))
+    abos.zuordnen(liste)
+    assert [b.pk for b in abos.nicht_in_der_liste(liste, set())] == [bank.pk]
+    abos.uebernehmen(liste, {}, set(), "test", 27)
+    assert _abos(dt.date(2025, 6, 1)) == [("Probe", "jahr", 100), ("Probe", "monat", 10)]
+    abos.uebernehmen(liste, {}, {bank.pk}, "test", 27)
+    assert _abos(dt.date(2025, 6, 1)) == []
+    assert abos.austragen({bank.pk}, "test") == 1 and _abos(dt.date(2026, 6, 1)) == []
 
 
 def _stand(jahre=(2024, 2025, 2026, 2027)) -> dict:

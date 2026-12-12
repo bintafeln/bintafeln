@@ -11,5 +11,21 @@
     {% include "includes/formular.html" %}
     <button type="submit" class="knopf">{% if form.instance.pk %}Speichern{% else %}Anlegen{% endif %}</button>
   </form>
+  {% if weitere %}
+  <h2 id="weitere-abos">Weitere Abos aus den Dauerspender-Listen</h2>
+  <p class="hinweis">Neben dem oben eingetragenen Spenden-Abo stehen in den eingelesenen Dauerspender-Listen diese
+    Abos. Sie lassen sich hier nicht ändern: Sie folgen der nächsten eingelesenen Liste (Finanzen → Spenden →
+    Dauerspender einlesen).</p>
+  <div class="tabelle-rahmen">
+  <table class="tabelle">
+    <thead><tr><th>Rhythmus</th><th class="zahl">Betrag</th><th>Seit</th><th>Bis</th></tr></thead>
+    <tbody>{% for w in weitere %}
+      <tr><td>{{ w.name }}</td><td class="zahl">{{ w.betrag|floatformat:2 }} €</td>
+        <td>{% if w.seit %}{{ w.seit|date:"m.Y" }}{% else %}–{% endif %}</td>
+        <td>{% if w.bis %}{{ w.bis|date:"m.Y" }}{% else %}läuft{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% endif %}
 </section>
 {% endblock %}

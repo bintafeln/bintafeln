@@ -65,7 +65,7 @@
         <th aria-sort="none"><button type="button" class="sortieren" data-sort="zahl">Spenden-Abo</button></th>
         <th aria-sort="none" class="zahl"><button type="button" class="sortieren" data-sort="zahl">Betrag</button></th></tr></thead>
       <tbody>{% for b in abos %}
-        <tr><td data-titel="Enthalten"><input type="checkbox" name="abo" value="{{ b.pk }}" aria-label="{{ b.adresse.name }} ist enthalten"{% if b.pk in gewaehlt %} checked{% endif %}></td>
+        <tr><td data-titel="Enthalten"><input type="checkbox" name="abo" value="{{ b.wahl }}" aria-label="{{ b.adresse.name }} ist enthalten"{% if b.wahl in gewaehlt %} checked{% endif %}></td>
           {% with a=b.adresse %}<td data-titel="Nachname"><a href="{% url 'adressen:adresse' a.pk %}">{% if a.art == "person" and a.nachname %}{{ a.nachname }}{% else %}{{ a.name }}{% endif %}</a></td>
           <td data-titel="Vorname">{% if a.art == "person" and a.nachname %}{{ a.vorname }}{% endif %}</td>{% endwith %}
           <td data-titel="Spenden-Abo" data-wert="{{ b.rhythmus_folge }}">{{ b.abo_anzeige }}</td>
@@ -80,7 +80,8 @@
     <p class="hinweis">Aufgeteilt wird nur, wenn die Summe auf den Cent stimmt. Je Spender entsteht eine Geldspende mit
       dem Datum des Eingangs; steht dieselbe Spende schon in der Spendenliste (z. B. aus WISO MeinVerein), wird sie
       zugeordnet statt doppelt angelegt. Zur Wahl steht, wer im Monat des Einzugs ein Spenden-Abo hat, mit dem
-      Betrag dieses Monats.</p>
+      Betrag dieses Monats. Wer mehrere Abos hat (z. B. monatlich und jährlich), steht mit jedem in einer eigenen
+      Zeile; je angehakter Zeile entsteht eine Spende.</p>
   </form>
   {% endif %}
   {% endif %}

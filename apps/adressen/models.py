@@ -564,29 +564,44 @@ class Bankverbindung(models.Model):
         erste = self.abo_erste_zahlung
         return not erste or (erste.year, erste.month) <= (monat.year, monat.month)
 
-    def abo_im_monat(self, monat, zeitraeume=None):
-        """Was im Monat von ``monat`` abgebucht wurde oder wird: ``(Rhythmus, Betrag)`` oder
-        ``None``. Für Monate, die eine eingelesene Dauerspender-Liste abdeckt, gilt deren Stand
-        (``AboAbschnitt`` – auch „in diesem Zeitraum kein Abo“; wer in der Liste eines
-        eingelesenen Zeitraums gar nicht vorkommt, hat dort keines); sonst die Angaben am Abo:
-        läuft zwischen erster und letzter Zahlung. ``zeitraeume``: die eingelesenen Zeiträume
-        (``AboZeitraum.spannen()``), wenn der Aufrufer sie schon hat."""
+    def abos_im_monat(self, monat, zeitraeume=None) -> list:
+        """Was im Monat von ``monat`` abgebucht wurde oder wird: je Spenden-Abo ``(Rhythmus,
+        Betrag)``, das häufigste zuerst – eine Adresse kann je Rhythmus eines haben (z. B.
+        monatlich und jährlich). Für Monate, die eine eingelesene Dauerspender-Liste abdeckt,
+        gilt deren Stand (``AboAbschnitt`` – auch „in diesem Zeitraum kein Abo“; wer in der Liste
+        eines eingelesenen Zeitraums gar nicht vorkommt, hat dort keines). Sonst die Angaben am
+        Abo: läuft zwischen erster und letzter Zahlung; nach der jüngsten Liste laufen daneben
+        die weiteren Abos weiter, die an deren Ende noch liefen. ``zeitraeume``: die eingelesenen
+        Zeiträume (``AboZeitraum.spannen()``), wenn der Aufrufer sie schon hat."""
         monat = monat.replace(day=1)
         abschnitte = list(self.abo_abschnitte.all()) if self.pk else []
-        for a in abschnitte:
-            if a.von <= monat <= a.bis:
-                return (a.rhythmus, a.betrag) if a.betrag else None
-        # eine Liste für diesen Zeitraum ist eingelesen, und diese Person steht nicht darin
+        hier = [a for a in abschnitte if a.von <= monat <= a.bis]
+        if hier:
+            if any(not a.rhythmus for a in hier):  # ausdrücklich: gar kein Abo
+                return []
+            return _abos_geordnet({a.rhythmus: a.betrag for a in hier if a.betrag})
         if zeitraeume is None:
             zeitraeume = AboZeitraum.spannen()
+        # eine Liste für diesen Zeitraum ist eingelesen, und diese Person steht nicht darin
         for von, bis in zeitraeume:
             if von <= monat <= bis and not any(a.von <= bis and a.bis >= von for a in abschnitte):
-                return None
-        if not self.abo or not self.abo_betrag or self.abo_beendet(monat):
-            return None
-        if not self.abo_begonnen(monat):
-            return None
-        return self.abo, self.abo_betrag_am(monat)
+                return []
+        gefunden = {}
+        if (self.abo and self.abo_betrag and not self.abo_beendet(monat)
+                and self.abo_begonnen(monat)):  # fmt: skip
+            gefunden[self.abo] = self.abo_betrag_am(monat)
+        juengste = max((bis for _, bis in zeitraeume), default=None)
+        if juengste and monat > juengste:
+            for a in abschnitte:
+                if a.bis == juengste and a.betrag and a.rhythmus != self.abo:
+                    gefunden.setdefault(a.rhythmus, a.betrag)
+        return _abos_geordnet(gefunden)
+
+    def abo_im_monat(self, monat, zeitraeume=None):
+        """Das (häufigste) Spenden-Abo des Monats als ``(Rhythmus, Betrag)`` oder ``None`` –
+        alle liefert ``abos_im_monat()``."""
+        alle = self.abos_im_monat(monat, zeitraeume)
+        return alle[0] if alle else None
 
     def abo_betrag_am(self, am):
         """Der Betrag des Spenden-Abos an diesem Tag: ab dem Stichtag der neue Betrag, vorher
@@ -629,11 +644,22 @@ class Bankverbindung(models.Model):
         return dict(SPENDER_ZAHLUNGSARTEN).get(self.zahlungsart, self.zahlungsart)
 
 
+ABO_FOLGE = ("monat", "quartal", "halbjahr", "jahr")
+
+
+def _abos_geordnet(gefunden: dict) -> list:
+    return sorted(
+        gefunden.items(),
+        key=lambda e: ABO_FOLGE.index(e[0]) if e[0] in ABO_FOLGE else len(ABO_FOLGE),
+    )
+
+
 class AboAbschnitt(models.Model):
     """Was eine eingelesene Dauerspender-Liste für einen Zeitraum über ein Spenden-Abo sagt
     (ADR 0272): von Monat bis Monat dieser Betrag in diesem Rhythmus – oder, ohne Betrag, „in
-    diesem Zeitraum kein Abo“. Abschnitte einer Bankverbindung überschneiden sich nie; ändern nur
-    über ``apps.adressen.abos``."""
+    diesem Zeitraum kein Abo“ (mit Rhythmus: keines in diesem Rhythmus; ohne: gar keines).
+    Abschnitte desselben Rhythmus überschneiden sich nie; eine Adresse kann je Rhythmus ein Abo
+    haben. Ändern nur über ``apps.adressen.abos``."""
 
     bankverbindung = models.ForeignKey(
         Bankverbindung, on_delete=models.CASCADE, related_name="abo_abschnitte"

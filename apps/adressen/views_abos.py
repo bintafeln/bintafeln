@@ -123,22 +123,26 @@ def _vorschau(request, liste: abos.Liste, einzugstag: int, wahl=None, kein_abo=N
     _beschreiben(liste)
     for z in liste.zeilen:
         z.gewaehlt = wahl.get(z.nummer) if wahl is not None else z.vorwahl
-    # dieselbe Adresse bei mehreren Zeilen: jede dieser Zeilen kennzeichnen und die anderen nennen
+    # dieselbe Adresse bei mehreren Zeilen desselben Blatts: jede kennzeichnen und die anderen
+    # nennen (auf verschiedenen Blättern ist sie erlaubt – je Rhythmus ein Abo)
+    doppelt = abos.doppelt_gewaehlt(liste, {z.nummer: z.gewaehlt for z in liste.zeilen
+                                            if z.gewaehlt})  # fmt: skip
     je_adresse: dict[int, list] = {}
     for z in liste.zeilen:
         if z.gewaehlt:
             je_adresse.setdefault(z.gewaehlt, []).append(z)
     for z in liste.zeilen:
-        z.doppelt = [
-            f"{a.name} ({a.rhythmus_name})" for a in je_adresse.get(z.gewaehlt, []) if a is not z
-        ]
+        z.doppelt = [f"{liste.zeilen[n].name} ({liste.zeilen[n].rhythmus_name})"
+                     for n in doppelt.get(z.nummer, [])]  # fmt: skip
+        z.auch = [a.rhythmus_name for a in je_adresse.get(z.gewaehlt, [])
+                  if a is not z and a.rhythmus != z.rhythmus]  # fmt: skip
     fehlen = abos.nicht_in_der_liste(liste, {z.gewaehlt for z in liste.zeilen if z.gewaehlt})
     for b in fehlen:
         b.haken = kein_abo is None or b.pk in kein_abo
-        b.stand = b.abo_im_monat(liste.bis) or next(
-            (s for s in (b.abo_im_monat(m) for m in abos._monate(liste.von, liste.bis)) if s), None
+        staende = b.abos_im_monat(liste.bis) or next(
+            (s for s in (b.abos_im_monat(m) for m in abos._monate(liste.von, liste.bis)) if s), []
         )
-        b.stand_text = f"{abos.NAMEN.get(b.stand[0], b.stand[0])}, {_euro(b.stand[1])}"
+        b.stand_text = "; ".join(f"{abos.NAMEN.get(r, r)}, {_euro(w)}" for r, w in staende)
     return render(request, "adressen/dauerspender_einlesen.html", {
         "liste": liste, "daten": _packen(liste), "fehlen": fehlen, "einzugstag": einzugstag,
         "alle_streichen": all(b.haken for b in fehlen),
@@ -159,8 +163,11 @@ def einlesen(request):
     if request.method != "POST":
         vorhanden = abos.mit_abo()
         for b in vorhanden:
-            b.stand_text = (f"{abos.NAMEN.get(b.abo, b.abo)}, {_euro(b.abo_betrag)}"
-                            if b.abo and b.abo_betrag else "kein laufendes Abo")  # fmt: skip
+            teile = ([f"{abos.NAMEN.get(b.abo, b.abo)}, {_euro(b.abo_betrag)}"]
+                     if b.abo and b.abo_betrag else [])  # fmt: skip
+            teile += [f"{w['name']}, {_euro(w['betrag'])}" for w in abos.weitere(b)
+                      if w["bis"] is None]  # fmt: skip
+            b.stand_text = "; ".join(teile) or "kein laufendes Abo"
             jahre = {j for a in b.abo_abschnitte.all() for j in range(a.von.year, a.bis.year + 1)}
             b.jahre_text = ", ".join(str(j) for j in sorted(jahre)) or "–"
         return render(request, "adressen/dauerspender_einlesen.html", {

@@ -94,7 +94,8 @@ def adresse_pdf(a) -> bytes:
         if abschnitte:
             doc.ueberschrift("Spenden-Abo nach den eingelesenen Dauerspender-Listen")
             doc.tabelle(["Von", "Bis", "Rhythmus", "Betrag"], [
-                [f"{x.von:%m.%Y}", f"{x.bis:%m.%Y}", x.rhythmus or "kein Abo",
+                [f"{x.von:%m.%Y}", f"{x.bis:%m.%Y}",
+                 (x.rhythmus or "–") if x.betrag else f"kein Abo {x.rhythmus}".strip(),
                  f"{x.betrag:.2f} €".replace(".", ",") if x.betrag else ""]
                 for x in abschnitte
             ])  # fmt: skip
