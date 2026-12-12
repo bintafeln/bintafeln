@@ -46,6 +46,12 @@ def _pdf(text: str) -> bytes:
     return puffer.getvalue()
 
 
+def _png() -> bytes:
+    puffer = io.BytesIO()
+    Image.new("RGB", (50, 50), (0, 90, 0)).save(puffer, "PNG")
+    return puffer.getvalue()
+
+
 def _hochladen(name: str, daten: bytes) -> Beleg:
     e = rechnungen.hochladen([SimpleUploadedFile(name, daten)], "Test")
     assert not e.fehler
@@ -66,7 +72,7 @@ def test_merkmale_aus_dem_text():
     assert "20261103" in m["weitere"]  # aus dem Dateinamen
     assert rechnung_lesen.merkmale("", "foto.jpg") == {
         "nummern": [], "dauer": [], "weitere": [], "betraege": [], "gesamt": [], "ibans": [],
-        "datum": "",
+        "brutto": [], "datum": "",
         "stand": rechnung_lesen.STAND,
     }  # fmt: skip
 
@@ -83,8 +89,11 @@ def test_eindeutig_nur_mit_betrag_und_nummer_oder_iban():
     beleg = _hochladen("rechnung.pdf", _pdf(TEXT))
     richtig = _umsatz("a", "-49.90", "RE 2026 0815 Kd 440012")
     _umsatz("b", "-49.90", "Dauerauftrag Miete", name="Wohnbau Beispiel")  # nur der Betrag
-    assert rechnung_lesen.ungelesene().count() == 1
+    # ein PDF mit eigenem Text ist schon beim Hochladen gelesen und umbenannt
+    assert rechnung_lesen.ungelesene().count() == 0
+    assert beleg.dateiname.startswith("Musterhandel 2026-11-03 49,90 EUR")
     assert rechnung_lesen.naechste_lesen() == 0
+    rechnung_lesen.lesen(beleg)  # noch einmal, jetzt mit den Buchungen (Namen im Text)
     beleg.refresh_from_db()
     assert beleg.gelesen_am and beleg.erkannt["nummern"][0] == "RE20260815"
     v = rechnung_lesen.vorschlagen(beleg)
@@ -112,23 +121,21 @@ def test_iban_statt_nummer_und_nur_betrag():
     rechnung_lesen.lesen(beleg)
     nur_betrag = _umsatz("a", "-49.90", "Danke")
     v = rechnung_lesen.vorschlagen(beleg)
-    # die einzige mit dem Betrag nah am Datum (der Name war beim Lesen noch unbekannt):
-    # vorgewählt, aber ohne Haken
-    assert not v.haken and v.gewaehlt == nur_betrag.pk
-    assert v.kandidaten[0].text == "Rechnungsbetrag stimmt, nah am Rechnungsdatum"
-    # dazu der Name: eindeutig
-    rechnung_lesen.lesen(beleg)
-    v = rechnung_lesen.vorschlagen(beleg)
+    # Betrag, nah am Datum und der Händler aus der Rechnung steht als Name der Buchung: eindeutig
     assert v.haken and v.gewaehlt == nur_betrag.pk
+    assert "Name stimmt" in v.kandidaten[0].text
     # eine zweite, die auch noch die IBAN hat: Sie ist klar die beste
     mit_iban = _umsatz("b", "-49.90", "Lieferung November", iban=IBAN)
     v = rechnung_lesen.vorschlagen(beleg)
     assert v.haken and v.gewaehlt == mit_iban.pk and len(v.kandidaten) == 2
-    # dieselbe Zahlung doppelt gebucht: gleich gut – die nächste am Rechnungsdatum ist
-    # vorgewählt, aber ohne Haken
+    # eine gleich gute an einem anderen Tag: die dem Rechnungsdatum nächste ist gemeint
     _umsatz("c", "-49.90", "Lieferung November", iban=IBAN, tag=5)
     v = rechnung_lesen.vorschlagen(beleg)
-    assert not v.haken and v.mehrere and v.kandidaten[0].umsatz.schluessel == "c"
+    assert v.haken and not v.mehrere and v.kandidaten[0].umsatz.schluessel == "c"
+    # dieselbe Zahlung am selben Tag doppelt gebucht: vorgewählt, aber ohne Haken
+    _umsatz("d", "-49.90", "Lieferung November", iban=IBAN, tag=5)
+    v = rechnung_lesen.vorschlagen(beleg)
+    assert not v.haken and v.mehrere and v.kandidaten[0].umsatz.schluessel in "cd"
     assert v.gewaehlt == v.kandidaten[0].umsatz.pk
     # ein Stück der Rechnungsnummer im Zweck genügt nah am Datum ebenfalls
     Umsatz.objects.all().delete()
@@ -173,8 +180,8 @@ def test_seite_lesen_ansehen_zuordnen(anmelden, client, recht_geben, recht_nehme
     ziel = _umsatz("a", "-49.90", "RE-2026-0815")
     anderer = _umsatz("b", "-12.00", "Porto", name="Post Beispiel")
     assert "Buchungen vorschlagen" in client.get(reverse("bank:rechnungen")).content.decode()
-    text = client.get(seite).content.decode()
-    assert "<strong>2</strong> Rechnungen noch nicht gelesen" in text and "Rechnungen lesen" in text
+    # PDFs mit eigenem Text sind schon gelesen; ein Foto wartet auf „Rechnungen lesen“
+    assert "noch nicht gelesen" not in client.get(seite).content.decode()
     assert client.post(seite, {"aktion": "lesen"}).status_code == 302
     antwort = client.get(seite)
     text = antwort.content.decode()
@@ -193,11 +200,75 @@ def test_seite_lesen_ansehen_zuordnen(anmelden, client, recht_geben, recht_nehme
 
 
 def test_zwei_rechnungen_bekommen_nie_dieselbe_buchung_angehakt():
-    for name in ("a.pdf", "b.pdf"):
-        rechnung_lesen.lesen(_hochladen(name, _pdf(TEXT)))
-    _umsatz("a", "-49.90", "RE-2026-0815")
+    """Zwei Rechnungen desselben Händlers über denselben Betrag, eine Buchung: Ohne Nummer im
+    Verwendungszweck entscheidet der Mensch. Steht bei jeder die eigene Nummer dort (eine Zahlung
+    für beide), bleiben beide angehakt."""
+    _hochladen("a.pdf", _pdf(TEXT))
+    _hochladen("b.pdf", _pdf(TEXT.replace("0815", "0816")))
+    u = _umsatz("a", "-49.90", "Danke")
     liste = rechnung_lesen.vorschlaege()
     assert len(liste) == 2 and not any(v.haken for v in liste)
+    u.zweck = "RE-2026-0815 und RE-2026-0816"
+    u.save()
+    assert all(v.haken and v.gewaehlt == u.pk for v in rechnung_lesen.vorschlaege())
+
+
+def test_dieselbe_rechnung_als_andere_datei_ist_doppelt():
+    """Gleiche Rechnungsnummer und gleicher Betrag: dieselbe Rechnung (Scan und PDF, zwei Ordner).
+    Die zuerst hochgeladene zählt, die spätere steht als doppelt da."""
+    erste = _hochladen("a.pdf", _pdf(TEXT))
+    _hochladen("b.pdf", _pdf(TEXT + "Vielen Dank\n"))
+    u = _umsatz("a", "-49.90", "RE-2026-0815")
+    spaeter, frueher = rechnung_lesen.vorschlaege()  # neueste zuerst
+    assert frueher.haken and frueher.gewaehlt == u.pk and frueher.doppelt is None
+    assert spaeter.doppelt == erste and not spaeter.kandidaten
+
+
+def test_gebuehren_spenden_und_fremde_eingaenge_werden_nie_angeboten():
+    beleg = _hochladen("rechnung.pdf", _pdf(TEXT))
+    zahlung = _umsatz("z", "-49.90", "Danke", name="Nora Neu")
+    Umsatz.objects.create(schluessel="g", datum=zahlung.datum, betrag=Decimal("-49.90"),
+                          name="Zahlungsdienst", zweck="Gebühr", gebuehr_zu=zahlung)  # fmt: skip
+    _umsatz("g2", "-49.90", "Gebühr zur Spende von Erika Beispiel", name="Zahlungsdienst")
+    um = _umsatz("um", "-49.90", "Übertrag", name="Nora Neu")
+    um.umbuchung = True
+    um.save()
+    sp = _umsatz("sp", "49.90", "Spende", name="Erika Beispiel")
+    sp.stand = Umsatz.Stand.SPENDE
+    sp.save()
+    _umsatz("ein", "49.90", "Danke", name="Max Probe")  # Eingang, nur Betrag und Datum
+    v = rechnung_lesen.vorschlagen(beleg)
+    assert [k.umsatz.schluessel for k in v.kandidaten] == ["z"]
+    # ein Eingang mit dem Namen aus der Rechnung (Gutschrift) wird angeboten
+    _umsatz("gut", "49.90", "Gutschrift")
+    assert "gut" in [k.umsatz.schluessel for k in rechnung_lesen.vorschlagen(beleg).kandidaten]
+
+
+def test_knopf_liest_auch_zugeordnete_und_benennt_um(anmelden, client, recht_geben,
+                                                     benutzer_mit_rolle, monkeypatch):  # fmt: skip
+    """Ein Foto wartet auf die Texterkennung; „Rechnungen lesen und umbenennen“ liest es – auch,
+    wenn es schon an einer Buchung hängt."""
+    monkeypatch.setattr(rechnung_lesen, "_ocr", lambda bild: TEXT)
+    monkeypatch.setattr(rechnung_lesen, "texterkennung_vorhanden", lambda: True)
+    recht_geben(rollen.BUERO, "bank.umsaetze")
+    anmelden(client, benutzer_mit_rolle("karla", rollen.BUERO))
+    foto = _hochladen("IMG_0001.png", _png())
+    rechnungen.zuordnen(foto, _umsatz("a", "-49.90", "RE-2026-0815"))
+    seite = reverse("bank:rechnungen")
+    text = client.get(seite).content.decode()
+    assert "Rechnungen lesen und umbenennen" in text and "data-von-selbst" not in text
+    antwort = client.post(seite, {"aktion": "lesen"})
+    assert antwort.status_code == 302 and antwort["Location"] == seite  # alle gelesen
+    foto.refresh_from_db()
+    assert foto.dateiname == "Musterhandel 2026-11-03 49,90 EUR Nr RE20260815.png"
+    assert foto.erkannt["name_vorher"] == "IMG_0001.png"
+    assert "Rechnungen lesen und umbenennen" not in client.get(seite).content.decode()
+    # wartet nach einer Portion noch etwas, liest die Seite von selbst weiter
+    monkeypatch.setattr(rechnung_lesen, "naechste_lesen", lambda **k: 3)
+    _hochladen("IMG_0002.png", _png())
+    antwort = client.post(seite, {"aktion": "lesen"})
+    assert antwort["Location"] == seite + "?lesen=1"
+    assert "data-von-selbst" in client.get(antwort["Location"]).content.decode()
 
 
 RECHNUNG = """Versicherung Beispiel AG
@@ -242,10 +313,10 @@ def test_nur_der_rechnungsbetrag_und_nah_am_rechnungsdatum():
     v = rechnung_lesen.vorschlagen(beleg)
     assert v.gewaehlt == richtig.pk and v.haken
     assert v.kandidaten[0].text == "Rechnungsbetrag stimmt, Name stimmt, nah am Rechnungsdatum"
-    # zwei mit Betrag, Namen und Zeitraum: nicht mehr eindeutig, die nähere ist vorgewählt
+    # zwei mit Betrag, Namen und Zeitraum: Die dem Rechnungsdatum nähere ist gemeint
     _am("dritte", "-633.48", dt.date(2026, 9, 10), "Versicherung Beispiel")
     v = rechnung_lesen.vorschlagen(beleg)
-    assert v.gewaehlt == richtig.pk and v.mehrere and not v.haken
+    assert v.gewaehlt == richtig.pk and v.haken and not v.mehrere
 
 
 def test_name_aus_dem_dateinamen_und_nie_der_der_tafel():
@@ -509,16 +580,120 @@ def test_gleiche_rechnung_als_andere_datei_ist_vermutlich_doppelt(anmelden, clie
     rechnung_lesen.lesen(erste)
     assert rechnung_lesen.vorschlagen(erste).haken
     rechnungen.zuordnen(erste, u)
-    zweite = _hochladen("Scan 0815.pdf", _pdf(text + "Vielen Dank\n"))
+    # der Scan ohne lesbare Rechnungsnummer (mit ihr wäre er an Nummer und Betrag doppelt)
+    zweite = _hochladen("Scan 0815.pdf", _pdf(text.replace("Rechnungsnummer 565001\n", "")))
     rechnung_lesen.lesen(zweite)
     (v,) = rechnung_lesen.vorschlaege()
     assert v.belegt == u and v.gewaehlt is None and not v.haken and not v.kandidaten
     recht_geben(rollen.BUERO, "bank.umsaetze")
     anmelden(client, benutzer_mit_rolle("karla", rollen.BUERO))
     seite = client.get(reverse("bank:rechnungen_vorschlaege")).content.decode()
-    assert "Vermutlich doppelt" in seite and "Handel.pdf" in seite
+    assert "Vermutlich doppelt" in seite
+    assert "Musterhandel 2026-03-02 119,00 EUR Nr 565001.pdf" in seite  # der neue Name
     assert "Keine passende Buchung" not in seite
     # eine zweite, freie Zahlung mit derselben Nummer: dann ist es keine Doppelte
     frei = _am("handel2", "-119.00", dt.date(2026, 3, 9), "Musterhandel GmbH", "RG 565001")
     v = rechnung_lesen.vorschlagen(zweite)
     assert v.belegt is None and v.gewaehlt == frei.pk and v.haken
+
+
+# --- Was sich an echten Rechnungen gezeigt hat (alle Texte hier sind erfunden) --------------------
+
+
+def test_datum_mit_monatsnamen_und_iso():
+    lesen = rechnung_lesen.rechnungsdatum
+    assert lesen("Bestellung aufgegeben am 3. März 2026\nRechnungsdatum 5. März 2026") == dt.date(
+        2026, 3, 5
+    )
+    assert lesen("Invoice date: 2026-03-05\nDue 2026-04-05") == dt.date(2026, 3, 5)
+    assert lesen("Musterstadt, den 07.04.26\nLeistungsdatum: 01.04.26") == dt.date(2026, 4, 7)
+    assert lesen("kein Datum") is None
+
+
+def test_ohne_marke_zaehlen_zeitraum_und_abbuchung_nicht():
+    """Ohne „Rechnungsdatum“: nicht der Abrechnungszeitraum und nicht der Tag der Abbuchung."""
+    text = (
+        "Juli 2026 02.07.2026\nAbrechnung (01.06.26 bis 30.06.26)\n"
+        "Wir buchen den Betrag am 10.07.2026 von Ihrem Konto ab.\n"
+    )
+    assert rechnung_lesen.rechnungsdatum(text) == dt.date(2026, 7, 2)
+    # stehen nur solche Daten da, gilt das früheste
+    assert rechnung_lesen.rechnungsdatum("01.06.2026 - 30.06.2026") == dt.date(2026, 6, 1)
+
+
+def test_steuernummern_sind_keine_rechnungsnummer():
+    fuss = (
+        "USt-IdNr.: DE123456789 · WEEE-Reg.-Nr. DE12345678 · Steuer-Nr.: 112/5740/1234\n"
+        "HRB 12345 · Gläubiger-Identifikationsnummer: DE98ZZZ09999999999\n"
+        "Artikel-Nr. 4006381333931 · Fahrgestell-Nr. WDB9634031L123456\n"
+    )
+    assert rechnung_lesen.merkmale(fuss)["nummern"] == []
+    m = rechnung_lesen.merkmale("Rechnungsnummer: 100200300400\n" + fuss)
+    assert m["nummern"] == ["100200300400"]
+    # zusammengesetzte Marken, „Rechnung 4711“ ohne „Nr.“, Kürzel
+    assert rechnung_lesen.merkmale("Abschlagsrechnung Nr.: 2026117")["nummern"] == ["2026117"]
+    assert rechnung_lesen.merkmale("Rechnung 565001 : Datum 02.03.2026")["nummern"] == ["565001"]
+    assert rechnung_lesen.merkmale("R-Nr.  20417\nKundennr. 1042")["nummern"] == ["20417"]
+    assert rechnung_lesen.merkmale("Versicherungsnummer: SV565001234")["dauer"] == ["SV565001234"]
+
+
+def test_tabellenkopf_ueber_den_werten():
+    text = "Rechnungsnr.: Kundennr.: Datum: Zeitraum:\nRE-2026-00117 10042 12.03.2026 02/2026\n"
+    m = rechnung_lesen.merkmale(text)
+    assert m["nummern"] == ["RE202600117"] and m["dauer"] == ["10042"]
+    # ohne Doppelpunkte: die Werte stehen in einer Zeile daneben
+    m = rechnung_lesen.merkmale("W565001234 1042007\nBelegnummer Kundennummer\nSeite 1 von 2\n")
+    assert m["nummern"] == ["W565001234"] and m["dauer"] == ["1042007"]
+
+
+def test_rechnungsbetrag_laesst_sich_als_brutto_nachrechnen():
+    """In Tabellen steht vor dem Betrag kein „Gesamt“: Netto und Brutto stehen nebeneinander."""
+    m = rechnung_lesen.merkmale(
+        "3 Reinigung 100,00 € 300,00 €\n300,00 € 19,00 % 57,00 € 357,00 €\n"
+    )
+    assert m["gesamt"] == [] and m["brutto"] == ["357.00"]
+    assert rechnung_lesen._eine_summe(m) == Decimal("357.00")
+    assert Decimal("357.00") in rechnung_lesen.rechnungsbetraege(m)
+    # sieben Prozent ebenso; ein höherer Betrag hinter „Gesamt“ geht vor
+    assert rechnung_lesen.merkmale("10,00 0,70 10,70")["brutto"] == ["10.70"]
+    m = rechnung_lesen.merkmale("100,00 119,00\nGesamtbetrag 131,90")
+    assert rechnung_lesen._eine_summe(m) == Decimal("131.90")
+
+
+def test_haendler_aus_der_rechnung():
+    lesen = rechnung_lesen.haendler
+    text = (
+        "Musterhandel GmbH · Musterstr. 1 · 12345 Musterstadt\nRechnung\n"
+        "Bankverbindung: Musterbank AG\nMusterhandel GmbH, Geschäftsführer: Max Probe\n"
+    )
+    assert lesen(text) == "Musterhandel GmbH"
+    assert lesen("Verkauft von Versandhaus Beispiel GmbH\nBestellnummer 1") == (
+        "Versandhaus Beispiel GmbH"
+    )
+    assert lesen("Werkstatt Beispiel\nGmbH, Musterstr. 5") == "Werkstatt Beispiel GmbH"
+    assert lesen("Tafel Musterstadt e.V.\nRechnung", {"musterstadt"}) == ""
+    assert lesen("Beispiel GmbH & Co. KG") == "Beispiel GmbH & Co. KG"
+
+
+def test_gelesene_rechnung_bekommt_einen_neuen_namen():
+    """Händler, Datum, Betrag, Rechnungsnummer – der hochgeladene Name bleibt gemerkt, damit
+    dieselbe Datei beim zweiten Hochladen erkannt wird."""
+    text = "Musterhandel GmbH\nRechnungsnummer 565001\nRechnungsdatum 02.03.2026\nSumme 119,00\n"
+    beleg = _hochladen("scan0815.pdf", _pdf(text))
+    rechnung_lesen.lesen(beleg)
+    beleg.refresh_from_db()
+    assert beleg.dateiname == "Musterhandel 2026-03-02 119,00 EUR Nr 565001.pdf"
+    assert beleg.erkannt["name_vorher"] == "scan0815.pdf"
+    assert beleg.erkannt["haendler"] == "Musterhandel GmbH"
+    rechnung_lesen.lesen(beleg)  # noch einmal gelesen: derselbe Name, der alte bleibt gemerkt
+    beleg.refresh_from_db()
+    assert beleg.dateiname == "Musterhandel 2026-03-02 119,00 EUR Nr 565001.pdf"
+    assert beleg.erkannt["name_vorher"] == "scan0815.pdf"
+    ergebnis = rechnungen.hochladen([SimpleUploadedFile("scan0815.pdf", _pdf(text))], "Karla")
+    assert not ergebnis.belege and "schon hochgeladen" in ergebnis.fehler[0]
+    # ohne erkannten Händler: der Anfang des bisherigen Namens; nichts erkannt: Name bleibt
+    name = rechnung_lesen.neuer_name
+    assert name({"datum": "2026-06-03", "gesamt": ["35.60"]}, "Tankstelle 3.6.26.pdf") == (
+        "Tankstelle 2026-06-03 35,60 EUR.pdf"
+    )
+    assert name({}, "foto.jpg") == "foto.jpg"

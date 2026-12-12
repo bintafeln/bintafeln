@@ -68,7 +68,7 @@ def test_hilfe_bild_rechnungen_hochladen_und_zuordnen(angemeldet, admin, muster)
     expect(seite.locator("#rechnung-treffer tbody tr")).to_have_count(1)
     seite.get_by_role("button", name="Dieser Buchung zuordnen").click()
     expect(seite.locator("#rechnungen-offen tbody tr")).to_have_count(1)
-    assert Beleg.objects.get(dateiname="RE-2026-0815.pdf").umsatz == buchung
+    assert Beleg.objects.get(erkannt__name_vorher="RE-2026-0815.pdf").umsatz == buchung
     # in der Liste der Kontoumsätze steht die Büroklammer
     seite.goto(seite.url.split("/bank/")[0] + reverse("bank:umsaetze") + "?beleg=mit")
     expect(seite.get_by_role("link", name="📎 Beleg")).to_have_count(1)
@@ -127,4 +127,4 @@ def test_hilfe_bild_buchungen_vorschlagen(angemeldet, admin, muster, monkeypatch
     seite.get_by_role("button", name="Angehakte zuordnen").click()
     expect(seite.get_by_text("Eine Rechnung zugeordnet.")).to_be_visible()
     expect(seite.locator("#rechnungen-zuordnen tbody tr")).to_have_count(1)
-    assert Beleg.objects.get(dateiname="RE-2026-0815.pdf").umsatz.schluessel == "v-1"
+    assert Beleg.objects.get(erkannt__name_vorher="RE-2026-0815.pdf").umsatz.schluessel == "v-1"

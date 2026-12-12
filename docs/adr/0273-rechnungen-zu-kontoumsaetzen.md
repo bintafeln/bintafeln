@@ -138,3 +138,25 @@ hochgeladen (Scan, anderer Name), fand sich bisher „keine passende Buchung“,
 nicht angeboten werden. Passt eine solche Buchung sicher (Betrag und Nummer/IBAN, oder nah am Datum
 Name bzw. Teil der Nummer) und keine freie, zeigt die Seite „Vermutlich doppelt“ mit dem vorhandenen
 Beleg (`Vorschlag.belegt`). Vorgewählt wird dann nichts; entfernt wird nur von Hand.
+
+## Nachtrag: Leseregeln an echten Belegen geprüft, einheitlicher Dateiname
+
+Die Leseregeln wurden gegen einige hundert echte Belege einer Tafel und ihre Kontoumsätze geprüft –
+außerhalb des Repositorys; hinein kommen nur allgemeine Regeln und Tests mit erfundenen Texten. Das
+Rechnungsdatum wird jetzt bei gut neun von zehn Belegen gefunden (vorher bei drei von vier):
+ausgeschriebene Monate, ISO-Daten, Marken wie „Belegdatum“; Leistungszeitraum, Fälligkeit und
+Abbuchung zählen nicht. Umsatzsteuer-, Steuer-, Handelsregister- und ähnliche Nummern sind keine
+Rechnungsnummer. Steht kein „Gesamt“ da, gilt der Betrag, zu dem sich ein Netto mit 19 % oder 7 %
+nachrechnen lässt (`brutto()`). Der Händler steht vor der Rechtsform (`haendler()`).
+
+Eine gelesene Rechnung heißt danach „Händler JJJJ-MM-TT Betrag EUR Nr Nummer“ (`neuer_name()`); der
+hochgeladene Name bleibt in `erkannt["name_vorher"]` – ohne neues Feld, an ihm erkennt
+`gleiche_datei()` die Datei wieder. PDFs mit eigenem Text werden schon beim Hochladen gelesen
+(`gleich_lesen()`), alle anderen – auch schon zugeordnete – über „Rechnungen lesen und umbenennen“.
+
+Zuordnung: Gebühren des Zahlungsdienstes, Umbuchungen, Gegenbuchungen und Spenden werden nie
+angeboten (`_buchungen()`), ein Eingang nur mit Name oder Nummer. Dieselbe Rechnung als andere Datei
+gilt bei gleicher Rechnungsnummer und gleichem Betrag als doppelt (`_gleicher_inhalt()`). Gleich
+gute Buchungen an verschiedenen Tagen: die dem Rechnungsdatum nächste ist angehakt. Mehrere
+Rechnungen bleiben an derselben Buchung angehakt, wenn bei jeder die eigene Nummer im
+Verwendungszweck steht.

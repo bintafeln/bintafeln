@@ -46,6 +46,12 @@ def _melden(request, e: rechnungen.Ergebnis) -> None:
 @mit_umsaetzen
 def liste(request):
     """Rechnungen hochladen; darunter die, die noch keiner Buchung zugeordnet sind."""
+    if request.method == "POST" and request.POST.get("aktion") == "lesen":
+        # liest in Portionen (Texterkennung); die Seite schickt das Formular selbst wieder ab
+        rest = rechnung_lesen.naechste_lesen(alle=True)
+        if not rest:
+            messages.success(request, "Alle Rechnungen sind gelesen und umbenannt.")
+        return redirect(reverse("bank:rechnungen") + ("?lesen=1" if rest else ""))
     if request.method == "POST":
         dateien = request.FILES.getlist("dateien")
         umsatz = None
@@ -59,7 +65,9 @@ def liste(request):
     offen = list(rechnungen.offene())
     return render(request, "bank/rechnungen.html", {
         "offen": offen, "zugeordnet": Beleg.objects.filter(umsatz__isnull=False).count(),
-        "mb": rechnungen.MB,
+        "mb": rechnungen.MB, "ungelesen": rechnung_lesen.ungelesene(alle=True).count(),
+        "liest": request.GET.get("lesen") == "1",
+        "texterkennung": rechnung_lesen.texterkennung_vorhanden(),
     })  # fmt: skip
 
 

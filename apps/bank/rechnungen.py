@@ -11,6 +11,7 @@ import zipfile
 from dataclasses import dataclass, field
 
 from django.db import transaction
+from django.db.models import Q
 
 from apps.bank.dienst import BankFehler
 from apps.bank.models import BankEinstellungen, Beleg, Umsatz
@@ -104,11 +105,15 @@ def _ablegen(name: str, daten: bytes, wer: str, umsatz: Umsatz | None) -> Beleg:
               else "ist noch keiner Buchung zugeordnet")  # fmt: skip
         raise BankFehler(f"schon hochgeladen am {schon.hochgeladen_am:%d.%m.%Y} ({wo})")
     klein = verkleinern(daten, typ)
-    return Beleg.objects.create(
+    beleg = Beleg.objects.create(
         umsatz=umsatz, datei=privatdateien.ablegen(Beleg.ORDNER, klein), datei_typ=typ,
         dateiname=kurz, groesse=len(klein),
         groesse_vorher=len(daten), hochgeladen_von_name=wer[:150],
     )  # fmt: skip
+    from apps.bank import rechnung_lesen
+
+    rechnung_lesen.gleich_lesen(beleg, daten)  # PDF mit Text: gleich lesen und umbenennen
+    return beleg
 
 
 def gleiche_datei(dateiname: str, groesse_vorher: int, ausser: int | None = None) -> Beleg | None:
@@ -116,7 +121,10 @@ def gleiche_datei(dateiname: str, groesse_vorher: int, ausser: int | None = None
     Eine zugeordnete geht vor, sonst die zuerst hochgeladene."""
     if not dateiname or not groesse_vorher:
         return None
-    gleiche = Beleg.objects.filter(dateiname=dateiname, groesse_vorher=groesse_vorher)
+    # eine gelesene Rechnung trägt einen neuen Namen; der hochgeladene steht in den Merkmalen
+    gleiche = Beleg.objects.filter(
+        Q(dateiname=dateiname) | Q(erkannt__name_vorher=dateiname), groesse_vorher=groesse_vorher
+    )
     if ausser is not None:
         gleiche = gleiche.exclude(pk=ausser)
     return (gleiche.filter(umsatz__isnull=False).select_related("umsatz").first()
