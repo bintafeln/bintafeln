@@ -34,3 +34,14 @@ Der Buchungsstapel ist das Format, das jede DATEV-Kanzlei einliest. Weil die Kon
 Steuerbüros auseinandergehen, gibt bintafeln nur sichere Vorschläge vor. Die Sphäre geht als
 Kostenstelle mit, weil Vereinskontenrahmen sie sonst über eigene Konten abbilden – beides ist so
 möglich. Belege (Beleglink, Belegbilder) folgen in einem eigenen Schritt.
+
+## Nachtrag: Belege als ZIP
+
+Zum Export gibt es die zugeordneten Rechnungen und Belege des Zeitraums als ZIP
+(`apps/bank/datev_belege.py`). Jede Datei heißt nach dem Belegfeld ihrer Buchung (`U<Nummer>`,
+derselbe Wert wie in der DATEV-Datei), dazu der Name des Belegs; `belege.csv` im ZIP listet
+Belegfeld, Datum, Betrag, Name, Verwendungszweck, Konto und Datei. Die Seite zeigt vorher, wie viele
+Buchungen noch keinen Beleg haben – ohne Umbuchungen, Gebühren und übernommene Spenden. Das ZIP
+gibt es auch, solange noch ein Konto fehlt. Die Spalte „Beleglink“ der DATEV-Datei bleibt leer:
+Die Verknüpfung in DATEV braucht ein eigenes Format für den Belegtransfer und folgt erst, wenn
+feststeht, auf welchem Weg das Steuerbüro Belege annimmt.
