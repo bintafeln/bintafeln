@@ -28,11 +28,12 @@
         <ul id="finanzbericht-moegliche">
           {% for aus, ein in umbuchungen_moeglich|slice:":20" %}
           <li>{{ aus.betrag|floatformat:"2g" }} €: <a href="{% url 'bank:umsatz_aendern' aus.pk %}">{{ aus.konto_name|default:aus.konto }}, {{ aus.datum|date:"d.m.Y" }}</a>
-            ↔ <a href="{% url 'bank:umsatz_aendern' ein.pk %}">{{ ein.konto_name|default:ein.konto }}, {{ ein.datum|date:"d.m.Y" }}</a></li>
+            ↔ <a href="{% url 'bank:umsatz_aendern' ein.pk %}">{{ ein.konto_name|default:ein.konto }}, {{ ein.datum|date:"d.m.Y" }}</a>
+            <form method="post" action="{% url 'bank:finanzbericht_keine_umbuchung' %}" class="inline">{% csrf_token %}<input type="hidden" name="jahr" value="{{ jahr }}"><input type="hidden" name="aus" value="{{ aus.pk }}"><input type="hidden" name="ein" value="{{ ein.pk }}"><button type="submit" class="knopf knopf-klein knopf-zweitrangig" title="Diese beiden Buchungen gehören nicht zusammen. Die Warnung dazu kommt dann nicht wieder.">Keine Umbuchung</button></form></li>
           {% endfor %}
           {% if umbuchungen_moeglich|length > 20 %}<li>… und {{ umbuchungen_moeglich|length|add:"-20" }} weitere</li>{% endif %}
         </ul>
-        Ist es eine Umbuchung, wählen Sie bei einer Hälfte die Kategorie „Umbuchung“ – die andere wird dann mitgekennzeichnet.</li>{% endif %}
+        Ist es eine Umbuchung, wählen Sie bei einer Hälfte die Kategorie „Umbuchung“ – die andere wird dann mitgekennzeichnet. Gehören die beiden nicht zusammen, klicken Sie „Keine Umbuchung“ – dann kommt die Warnung dazu nicht wieder.</li>{% endif %}
     </ul>
   </div>
   {% endif %}

@@ -52,3 +52,7 @@ Entscheidung:
   `teil_kandidaten()` (anderes Konto, umgekehrtes Vorzeichen, kleinerer Betrag, bis 31 Tage, keine
   Spende, nicht verknüpft), vorangehakt wird nur eine eindeutige Auswahl (`teil_vorschlag()`). Löst
   man einen Teil oder nimmt die Umbuchung zurück, fällt die Verknüpfung für alle weg.
+- Nachtrag: Ein Paar aus der Warnung „mögliche Umbuchung“ lässt sich als „Keine Umbuchung“
+  merken (`umbuchungen.keine()`, Knopf im Finanzbericht): beide Buchungen bekommen `ausgleich =
+  False` – dasselbe „Nein“, das schon eine zurückgenommene Kennzeichnung hinterlässt. `moegliche()`
+  und `erkennen()` lassen sie dann aus. Wer später von Hand „Umbuchung“ wählt, hebt das „Nein“ auf.
