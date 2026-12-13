@@ -560,7 +560,16 @@ def umsaetze(request):
         for a in Umsatz.objects.filter(ausgleich_zu__in=[u.pk for u in seite]).order_by("pk"):
             a.art_text = ausgleich.art_text(a.buchungsart)
             ausgleiche.setdefault(a.ausgleich_zu_id, []).append(a)
+    # aufgeteilte Umbuchung: wie viele Buchungen im anderen Konto dazugehören (ADR 0246)
+    teile_zahl: dict[int, int] = {}
+    verknuepft = [u.pk for u in seite if u.gegenbuchung_id]
+    if verknuepft:
+        for nr in Umsatz.objects.filter(gegenbuchung__in=verknuepft).values_list(
+            "gegenbuchung_id", flat=True
+        ):
+            teile_zahl[nr] = teile_zahl.get(nr, 0) + 1
     for u in seite:
+        u.weitere_teile = max(teile_zahl.get(u.pk, 0) - 1, 0)
         u.gebuehren_liste = gebuehren.get(u.pk, [])
         u.ausgleich_liste = ausgleiche.get(u.pk, [])
         # Mit Gebühr zeigt die Liste, was auf dem Konto angekommen ist; der gezahlte Betrag steht
@@ -1244,9 +1253,18 @@ def _gegenbuchung_kontext(eintrag, zurueck: str) -> dict:
     """Was der Abschnitt „Gegenbuchung“ einer Umbuchung braucht (ADR 0246)."""
     if not eintrag.umbuchung:
         return {}
+    offen = not eintrag.gegenbuchung_id and not eintrag.gegenbuchung_extern
+    mehrere = umbuchungen.teil_kandidaten(eintrag) if offen else []
+    vorschlag = umbuchungen.teil_vorschlag(eintrag, mehrere)
+    for k in mehrere:
+        k.vorgeschlagen = k.pk in vorschlag
     return {
         "gegen_zeigen": True, "gegen_zurueck": zurueck,
         "gegen_wahl": [] if eintrag.gegenbuchung_id else umbuchungen.kandidaten(eintrag),
+        # die andere Bank führt den Betrag in mehreren Buchungen (ADR 0246, Nachtrag)
+        "gegen_mehrere": mehrere, "gegen_vorschlag": bool(vorschlag),
+        "gegen_groessere": umbuchungen.groessere(eintrag) if offen else [],
+        "gegen_teile": umbuchungen.teile(eintrag) if eintrag.gegenbuchung_id else [],
     }  # fmt: skip
 
 
@@ -1271,6 +1289,11 @@ def gegenbuchung(request, pk):
             umbuchungen.verknuepfen(eintrag, anderer, _wer(request))
             messages.success(request, f"Mit der Buchung vom {anderer.datum:%d.%m.%Y} im Konto "
                                       f"„{anderer.konto_name}“ verknüpft.")  # fmt: skip
+        elif aktion == "mehrere":
+            nummern = [n for n in request.POST.getlist("teil") if n.isdigit()]
+            andere = list(Umsatz.objects.filter(pk__in=nummern))
+            umbuchungen.verknuepfen_mehrere(eintrag, andere, _wer(request))
+            messages.success(request, f"Mit {len(andere)} Buchungen verknüpft.")
         elif aktion in ("extern", "nicht_extern"):
             umbuchungen.extern(eintrag, aktion == "extern", _wer(request))
             messages.success(request, "Gespeichert.")

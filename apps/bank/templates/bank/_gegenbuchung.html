@@ -1,6 +1,12 @@
 {# Abschnitt „Gegenbuchung“ einer Umbuchung (ADR 0246): verknüpfte andere Hälfte, Wahl von Hand oder „außerhalb von bintafeln“ #}
 <h2 id="gegenbuchung-umbuchung">Gegenbuchung der Umbuchung</h2>
-{% if u.gegenbuchung_id %}
+{% if u.gegenbuchung_id and gegen_teile|length > 1 %}
+<p>Das Geld {% if u.betrag < 0 %}ging an{% else %}kam von{% endif %} {{ gegen_teile|length }} Buchungen im anderen Konto, die zusammen diesen Betrag ergeben:</p>
+<ul>
+  {% for t in gegen_teile %}<li><a href="{% url 'bank:umsatz_aendern' t.pk %}">{{ t.konto_name|default:"anderes Konto" }}, {{ t.datum|date:"d.m.Y" }}, {{ t.betrag|floatformat:2 }} €</a>{% if t.name %} – {{ t.name }}{% endif %}</li>{% endfor %}
+</ul>
+<p class="hinweis">Falsch verknüpft? Wählen Sie unten in der Kategorie „– keine –“ oder eine andere Kategorie: Dann ist es bei allen diesen Buchungen keine Umbuchung mehr.</p>
+{% elif u.gegenbuchung_id %}
 <p>Das Geld ging {% if u.betrag < 0 %}an{% else %}von{% endif %}: <a href="{% url 'bank:umsatz_aendern' u.gegenbuchung_id %}">{{ u.gegenbuchung.konto_name|default:"anderes Konto" }}, {{ u.gegenbuchung.datum|date:"d.m.Y" }}, {{ u.gegenbuchung.betrag|floatformat:2 }} €</a>. Beide Hälften zählen weder als Einnahme noch als Ausgabe.</p>
 <p class="hinweis">Falsch verknüpft? Wählen Sie unten in der Kategorie „– keine –“ oder eine andere Kategorie: Dann ist es auf beiden Seiten keine Umbuchung mehr.</p>
 {% elif u.gegenbuchung_extern %}
@@ -37,6 +43,38 @@
 </form>
 {% else %}
 <p class="leise">In den anderen Konten steht keine Buchung über {{ u.betrag|floatformat:2 }} € mit umgekehrtem Vorzeichen in der Zeit um den {{ u.datum|date:"d.m.Y" }}.</p>
+{% endif %}
+{% if gegen_mehrere|length > 1 %}
+<details id="gegenbuchung-mehrere"{% if gegen_vorschlag or not gegen_wahl %} open{% endif %}>
+  <summary>Die Gegenbuchung steht im anderen Konto in mehreren Buchungen</summary>
+  <form method="post" action="{% url 'bank:gegenbuchung' u.pk %}" data-summe-ziel="{{ u.betrag|stringformat:'s' }}">
+    {% csrf_token %}
+    <input type="hidden" name="zurueck" value="{{ gegen_zurueck }}">
+    <input type="hidden" name="aktion" value="mehrere">
+    {% if gegen_vorschlag %}<p>Die angehakten Buchungen ergeben zusammen genau {{ u.betrag|floatformat:2 }} € mit umgekehrtem Vorzeichen. Bitte prüfen.</p>{% else %}<p>Haken Sie die Buchungen an, die zusammen {{ u.betrag|floatformat:2 }} € mit umgekehrtem Vorzeichen ergeben.</p>{% endif %}
+    <div class="tabelle-rahmen"><table class="tabelle kompakt">
+      <thead><tr><th></th><th>Konto</th><th>Datum</th><th>Betrag</th><th>Von / An</th><th>Kategorie</th></tr></thead>
+      <tbody>
+      {% for k in gegen_mehrere %}
+        <tr>
+          <td><input type="checkbox" name="teil" value="{{ k.pk }}" id="teil-{{ k.pk }}" data-betrag="{{ k.betrag|stringformat:'s' }}" aria-label="Diese Buchung gehört dazu"{% if k.vorgeschlagen %} checked{% endif %}></td>
+          <td><label for="teil-{{ k.pk }}">{{ k.konto_name|default:"–" }}</label></td>
+          <td>{{ k.datum|date:"d.m.Y" }}</td>
+          <td class="zahl ohne-umbruch{% if k.betrag < 0 %} betrag-minus{% endif %}">{{ k.betrag|floatformat:2 }} €</td>
+          <td>{{ k.name|default:"–" }}</td>
+          <td>{% if k.umbuchung %}Umbuchung{% elif k.kategorie_id %}{{ k.kategorie.voll }}{% else %}<span class="leise">–</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <p class="aktionsleiste"><button type="submit" class="knopf">Angehakte als Gegenbuchung verknüpfen</button> <span class="leise" data-summe-anzeige aria-live="polite"></span></p>
+    <p class="hinweis">Verknüpft wird nur, wenn die Summe auf den Cent stimmt. Die angehakten Buchungen gelten danach ebenfalls als Umbuchung; eine Kategorie fällt dort weg.</p>
+  </form>
+</details>
+{% endif %}
+{% if gegen_groessere %}
+<p>Ist diese Buchung nur ein Teil einer größeren Umbuchung? Dann öffnen Sie die größere Buchung und verknüpfen von dort aus alle Teile:
+  {% for g in gegen_groessere %}<a href="{% url 'bank:umsatz_aendern' g.pk %}#gegenbuchung-umbuchung">{{ g.konto_name|default:"anderes Konto" }}, {{ g.datum|date:"d.m.Y" }}, {{ g.betrag|floatformat:2 }} €</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
 {% endif %}
 <form method="post" action="{% url 'bank:gegenbuchung' u.pk %}" class="aktionsleiste">
   {% csrf_token %}
