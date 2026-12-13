@@ -75,15 +75,42 @@ def gehoert_zu(eingang: Umsatz, zahlung: Umsatz) -> bool:
     """PayPal selbst sagt, dass beide zusammengehören: Der Eingang bezieht sich auf die Zahlung
     (`bezug` = ihre PayPal-Nummer), oder beide tragen dieselbe Rechnungsnummer des Händlers. Für
     früher abgerufene Buchungen ohne diese Angaben: Der Eingang hat keinen Namen, und alles, was
-    in seinem Verwendungszweck steht (meist nur die Rechnungsnummer), steht auch bei der Zahlung."""
+    in seinem Verwendungszweck steht (meist nur die Rechnungsnummer), steht auch bei der Zahlung.
+    Immer nur ein Eingang ohne Namen: Mit Namen ist es Geld von jemandem – auch die Erstattung
+    eines Händlers bezieht sich auf die Zahlung und ist doch eine echte Einnahme."""
+    if not ohne_namen(eingang):
+        return False
     e, z = eingang.angaben or {}, zahlung.angaben or {}
     if e.get("bezug") and e["bezug"] == nummer(zahlung.zweck):
         return True
     if e.get("rechnung") and e["rechnung"] == z.get("rechnung"):
         return True
     teile = _teile(eingang.zweck)
-    ohne_namen = (eingang.name or "").strip() in ("", "-", "–")
-    return ohne_namen and bool(teile) and teile <= _teile(zahlung.zweck)
+    return bool(teile) and teile <= _teile(zahlung.zweck)
+
+
+def ohne_namen(eingang: Umsatz) -> bool:
+    return (eingang.name or "").strip() in ("", "-", "–")
+
+
+def teilweise(eingang: Umsatz, vergeben: set) -> Umsatz | None:
+    """Reichte das Guthaben nur für einen Teil, holt PayPal den Rest vom Bankkonto: Der Eingang
+    ist dann kleiner als die Zahlung. Er hat nie einen Namen. Zugeordnet wird nur, wenn genau
+    eine größere Zahlung in Frage kommt – eine, zu der er nach `gehoert_zu()` gehört, oder, bei
+    einem Eingang ganz ohne Text, die einzige größere Zahlung desselben Tages."""
+    if not ohne_namen(eingang):
+        return None
+    spanne = dt.timedelta(days=TAGE)
+    groessere = list(
+        Umsatz.objects.filter(
+            konto_id=eingang.konto_id, betrag__lt=-eingang.betrag, gebuehr_zu__isnull=True,
+            datum__range=(eingang.datum - spanne, eingang.datum + spanne),
+        ).exclude(pk__in=vergeben).exclude(zweck__startswith="Gebühr zu PayPal ")
+    )  # fmt: skip
+    passend = [z for z in groessere if gehoert_zu(eingang, z)]
+    if not passend and not kern(eingang.zweck):
+        passend = [z for z in groessere if z.datum == eingang.datum]
+    return passend[0] if len(passend) == 1 else None
 
 
 def passt(eingang: Umsatz, zahlung: Umsatz) -> bool:
@@ -132,6 +159,8 @@ def zuordnen(konto: Bankkonto | None = None) -> int:
         zahlung = next((z for z in zahlungen if gehoert_zu(eingang, z)), None) or next(
             iter(zahlungen), None
         )
+        if zahlung is None:
+            zahlung = teilweise(eingang, vergeben)
         if zahlung is None:
             continue
         vergeben.add(zahlung.pk)
