@@ -969,7 +969,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   nach jedem Abruf aus den offenen (`Umsatz.ausgleich` + `umbuchung`, nie bei „Spende“ im Zweck,
   nie nach einer Entscheidung von Hand); sie stehen in der Liste bei ihrer Zahlung (`ausgleich_zu`, wie die
   Gebühr; einzeln über `ausgleich.FILTER`) und gelten nie als „ohne Gegenbuchung“; Buchungsart von PayPal in
-  `Umsatz.buchungsart` (`ausgleich.art_text()`). Die Abbuchung dafür auf dem Bankkonto kennzeichnet
+  `Umsatz.buchungsart` (`ausgleich.art_text()`). Was PayPal sonst zur Buchung sagt (Rechnungsnummer, Bezug,
+  bei eigenen Zahlungen Lieferanschrift und Artikel), steht in `Umsatz.angaben` – nie in Name oder Zweck
+  (Schlüssel der Buchung); zusammen gehören Gegenbuchung und Zahlung auch über `ausgleich.gehoert_zu()`. Die Abbuchung dafür auf dem Bankkonto kennzeichnet
   `ausgleich.bankseite()` ebenso (sonst zählt die Ausgabe doppelt); `ausgleich` = leer/Ja/Nein, „Nein“
   setzt `ablauf.bearbeiten()` und bleibt.
   PayPal-Gebühren (ADR 0209): eigene Buchung (für den Kontostand), aber an der Zahlung

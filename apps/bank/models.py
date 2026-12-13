@@ -368,6 +368,9 @@ class Umsatz(models.Model):
     # Art der Buchung, wie der Zahlungsdienst sie nennt (PayPal: „T0300“) – Klartext dazu in
     # apps/bank/ausgleich.py; leer bei Banken und bei früher abgerufenen Umsätzen
     buchungsart = models.CharField(max_length=20, blank=True, editable=False)
+    # Was der Zahlungsdienst sonst noch nennt (PayPal: „rechnung“, „bezug“, bei eigenen Zahlungen
+    # „lieferung“ und „artikel“) – nie im Verwendungszweck, an dem ein Umsatz wiedererkannt wird
+    angaben = models.JSONField(default=dict, blank=True, editable=False)
     # aus einer Datei eingelesen (ADR 0264); leer, sobald die Bank denselben Umsatz liefert
     einlesung = models.ForeignKey(Einlesung, null=True, blank=True, on_delete=models.SET_NULL,
                                   related_name="umsaetze", editable=False)  # fmt: skip

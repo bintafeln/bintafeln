@@ -409,3 +409,93 @@ def test_schon_erkannte_gegenbuchungen_werden_beim_update_verknuepft(paypal):
         u.refresh_from_db()
     assert {g1.ausgleich_zu_id, g2.ausgleich_zu_id} == {z1.pk, z2.pk}
     assert allein.ausgleich_zu is None
+
+
+def test_gegenbuchung_mit_kurzer_rechnungsnummer(paypal):
+    """Die Gegenbuchung trägt nur die Rechnungsnummer, die Zahlung beginnt mit der Mitteilung des
+    Händlers: Die Texte fangen nicht gleich an, gehören aber zusammen."""
+    zahlung = umsatz(paypal, 1, "-119.00", "Musterhandel GmbH",
+                     "Kundennr.: 10042 · 56501 · PayPal ERFUNDEN0001")  # fmt: skip
+    gegen = umsatz(paypal, 2, "119.00", "", "56501 · PayPal ERFUNDEN0002")
+    assert ausgleich.zuordnen(paypal) == 1
+    gegen.refresh_from_db()
+    assert gegen.ausgleich_zu == zahlung and gegen.ausgleich
+
+
+def test_eingang_mit_namen_nicht_nach_teilen(paypal):
+    """Hat der Eingang einen Namen, ist er eine Zahlung von jemandem – nie nach Textteilen."""
+    umsatz(paypal, 1, "-119.00", "Musterhandel GmbH",
+           "Kundennr.: 10042 · 56501 · PayPal ERFUNDEN0001")  # fmt: skip
+    eingang = umsatz(paypal, 2, "119.00", "Erika Beispiel", "56501 · PayPal ERFUNDEN0002")
+    assert ausgleich.zuordnen(paypal) == 0
+    eingang.refresh_from_db()
+    assert eingang.ausgleich_zu is None and eingang.stand == "offen"
+
+
+@pytest.mark.parametrize(("eingang", "zahlung"), [
+    ({"bezug": "ERFUNDEN0001"}, {}),  # PayPal nennt die Zahlung
+    ({"rechnung": "565001"}, {"rechnung": "565001"}),  # dieselbe Rechnungsnummer
+])  # fmt: skip
+def test_gegenbuchung_nach_angaben_von_paypal(paypal, eingang, zahlung):
+    """Die Texte passen nicht – PayPal nennt den Zusammenhang selbst. Von zwei gleichen
+    Zahlungen bekommt die genannte den Eingang, nicht die erste."""
+    umsatz(paypal, 1, "-119.00", "Laden Beispiel", "PayPal ERFUNDEN0005",
+           tag=TAG - dt.timedelta(days=1))  # fmt: skip
+    richtig = umsatz(paypal, 2, "-119.00", "Musterhandel GmbH",
+                     "Bestellung · PayPal ERFUNDEN0001", angaben=zahlung)  # fmt: skip
+    gegen = umsatz(paypal, 3, "119.00", "", "Etwas anderes · PayPal ERFUNDEN0002",
+                   angaben=eingang)  # fmt: skip
+    assert ausgleich.zuordnen(paypal) == 1
+    gegen.refresh_from_db()
+    assert gegen.ausgleich_zu == richtig
+
+
+def test_andere_rechnungsnummer_verbindet_nicht(paypal):
+    umsatz(paypal, 1, "-119.00", "Musterhandel GmbH", "Bestellung · PayPal ERFUNDEN0001",
+           angaben={"rechnung": "565001"})  # fmt: skip
+    eingang = umsatz(paypal, 2, "119.00", "", "Etwas anderes · PayPal ERFUNDEN0002",
+                     angaben={"rechnung": "565002", "bezug": "ERFUNDEN0007"})  # fmt: skip
+    assert ausgleich.zuordnen(paypal) == 0
+    eingang.refresh_from_db()
+    assert eingang.ausgleich_zu is None
+
+
+def test_angaben_von_paypal_gemerkt_nachgetragen_und_gezeigt(admin_client, paypal):
+    zeilen = [
+        {"datum": "20.11.2026", "betrag": "-119.00", "name": "Musterhandel GmbH", "iban": "",
+         "zweck": "Kundennr.: 10042 · 565001 · PayPal ERFUNDEN0001", "art": "T0006",
+         "angaben": {"rechnung": "565001", "artikel": ["2 × Kiste", "Versand"],
+                     "lieferung": "Tafel Musterstadt, Beispielweg 1, 12345 Musterstadt"}},
+        {"datum": "20.11.2026", "betrag": "119.00", "name": "", "iban": "",
+         "zweck": "Etwas anderes · PayPal ERFUNDEN0002", "art": "T0300",
+         "angaben": {"rechnung": "565001", "bezug": "ERFUNDEN0001"}},
+    ]  # fmt: skip
+    ohne = [{k: v for k, v in z.items() if k != "angaben"} for z in zeilen]
+    # früher abgerufen, als es die Angaben noch nicht gab: nicht verbunden
+    ablauf.einlesen(paypal.zugang, {"umsaetze": {"1": ohne}})
+    gegen = Umsatz.objects.get(betrag__gt=0)
+    assert gegen.ausgleich_zu is None and gegen.angaben == {}
+    # beim nächsten Abruf nachgetragen – keine Buchung doppelt, der Zweck bleibt, jetzt verbunden
+    ablauf.einlesen(paypal.zugang, {"umsaetze": {"1": zeilen}})
+    assert Umsatz.objects.count() == 2
+    gegen.refresh_from_db()
+    zahlung = Umsatz.objects.get(betrag__lt=0)
+    assert gegen.angaben["bezug"] == "ERFUNDEN0001" and gegen.ausgleich_zu == zahlung
+    assert zahlung.zweck == zeilen[0]["zweck"] and zahlung.angaben["rechnung"] == "565001"
+    # Angaben, die schon da sind, überschreibt ein späterer Abruf nicht
+    zeilen[0]["angaben"] = {"rechnung": "anders"}
+    ablauf.einlesen(paypal.zugang, {"umsaetze": {"1": zeilen}})
+    zahlung.refresh_from_db()
+    assert zahlung.angaben["rechnung"] == "565001"
+    # Ändern-Seite der Zahlung: Rechnungsnummer, Artikel, Lieferung
+    seite = admin_client.get(reverse("bank:umsatz_aendern", args=[zahlung.pk])).content.decode()
+    for text in ("Rechnungsnummer", "565001", "2 × Kiste", "Versand", "Lieferung an",
+                 "Beispielweg 1"):  # fmt: skip
+        assert text in seite
+    # Ändern-Seite der Gegenbuchung: Name und Text der Zahlung, zu der sie gehört
+    seite = admin_client.get(reverse("bank:umsatz_aendern", args=[gegen.pk])).content.decode()
+    assert "Gehört zur Zahlung" in seite and "Musterhandel GmbH" in seite
+    assert "Kundennr.: 10042" in seite and "Lieferung an" not in seite
+    # Liste der Gegenbuchungen: Name und Text der Zahlung stehen dabei
+    liste = admin_client.get(reverse("bank:umsaetze"), {"kategorie": ausgleich.FILTER})
+    assert "zur Zahlung an Musterhandel GmbH" in liste.content.decode()

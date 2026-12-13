@@ -62,12 +62,37 @@ def ohne_angaben(eingang: Umsatz) -> bool:
     return (eingang.name or "").strip() in ("", "-", "–") and not kern(eingang.zweck)
 
 
+def nummer(zweck: str) -> str:
+    """Die PayPal-Nummer am Ende des Verwendungszwecks."""
+    return (zweck or "").rsplit("PayPal ", 1)[-1].strip() if "PayPal " in (zweck or "") else ""
+
+
+def _teile(zweck: str) -> set[str]:
+    return {t for t in kern(zweck).split(" · ") if t}
+
+
+def gehoert_zu(eingang: Umsatz, zahlung: Umsatz) -> bool:
+    """PayPal selbst sagt, dass beide zusammengehören: Der Eingang bezieht sich auf die Zahlung
+    (`bezug` = ihre PayPal-Nummer), oder beide tragen dieselbe Rechnungsnummer des Händlers. Für
+    früher abgerufene Buchungen ohne diese Angaben: Der Eingang hat keinen Namen, und alles, was
+    in seinem Verwendungszweck steht (meist nur die Rechnungsnummer), steht auch bei der Zahlung."""
+    e, z = eingang.angaben or {}, zahlung.angaben or {}
+    if e.get("bezug") and e["bezug"] == nummer(zahlung.zweck):
+        return True
+    if e.get("rechnung") and e["rechnung"] == z.get("rechnung"):
+        return True
+    teile = _teile(eingang.zweck)
+    ohne_namen = (eingang.name or "").strip() in ("", "-", "–")
+    return ohne_namen and bool(teile) and teile <= _teile(zahlung.zweck)
+
+
 def passt(eingang: Umsatz, zahlung: Umsatz) -> bool:
     """Gleicher Betrag mit umgekehrtem Vorzeichen, wenige Tage auseinander und ein
-    Verwendungszweck, der gleich anfängt – oder ein Eingang ganz ohne Namen und Text."""
+    Verwendungszweck, der gleich anfängt – oder ein Eingang ganz ohne Namen und Text – oder
+    PayPal nennt den Zusammenhang selbst (`gehoert_zu()`), auch wenn die Texte nicht passen."""
     if eingang.betrag != -zahlung.betrag or abs((eingang.datum - zahlung.datum).days) > TAGE:
         return False
-    if ohne_angaben(eingang):
+    if ohne_angaben(eingang) or gehoert_zu(eingang, zahlung):
         return True
     a, b = kern(eingang.zweck), kern(zahlung.zweck)
     kurz, lang = sorted((a, b), key=len)
@@ -102,7 +127,11 @@ def zuordnen(konto: Bankkonto | None = None) -> int:
             konto_id=eingang.konto_id, betrag=-eingang.betrag, gebuehr_zu__isnull=True,
             datum__range=(eingang.datum - spanne, eingang.datum + spanne),
         ).exclude(pk__in=vergeben).order_by("datum", "pk")  # fmt: skip
-        zahlung = next((z for z in zahlungen if passt(eingang, z)), None)
+        zahlungen = [z for z in zahlungen if passt(eingang, z)]
+        # was PayPal selbst zusammen nennt, geht vor dem, was nur nach Betrag und Text passt
+        zahlung = next((z for z in zahlungen if gehoert_zu(eingang, z)), None) or next(
+            iter(zahlungen), None
+        )
         if zahlung is None:
             continue
         vergeben.add(zahlung.pk)

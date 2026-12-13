@@ -410,6 +410,43 @@ def _paypal_name(zahler: dict) -> str:
     return str(voll or zahler.get("email_address") or "")[:200]
 
 
+def _paypal_anschrift(lieferung: dict) -> str:
+    """Empfänger und Anschrift der Lieferung in einer Zeile."""
+    a = lieferung.get("address") or {}
+    ort = " ".join(str(t).strip() for t in (a.get("postal_code"), a.get("city")) if t)
+    teile = (lieferung.get("name"), a.get("line1"), a.get("line2"), ort)
+    return ", ".join(str(t).strip() for t in teile if t and str(t).strip())[:300]
+
+
+def _paypal_artikel(warenkorb: dict) -> list[str]:
+    """Was gekauft wurde: je Artikel „2 × Name“ (höchstens zehn)."""
+    liste = []
+    for artikel in (warenkorb.get("item_details") or [])[:10]:
+        name = str(artikel.get("item_name") or artikel.get("item_description") or "").strip()
+        menge = str(artikel.get("item_quantity") or "").strip()
+        if name:
+            liste.append(
+                (f"{menge} × {name}" if menge and menge not in ("1", "1.0") else name)[:200]
+            )
+    return liste
+
+
+def _paypal_angaben(z: dict, info: dict, ausgang: bool) -> dict:
+    """Was PayPal sonst noch zur Buchung sagt – als eigene Angaben, nie im Verwendungszweck (an
+    ihm erkennt bintafeln eine Buchung wieder): Rechnungsnummer des Händlers und die Buchung, auf
+    die sich diese bezieht (so findet die Gegenbuchung ihre Zahlung); bei eigenen Zahlungen dazu
+    Lieferanschrift und Artikel. Bei Eingängen bleiben Anschrift und Artikel weg – sie beträfen
+    die zahlende Person."""
+    angaben = {
+        "rechnung": str(info.get("invoice_id") or "").strip()[:100],
+        "bezug": str(info.get("paypal_reference_id") or "").strip()[:40],
+    }
+    if ausgang:
+        angaben["lieferung"] = _paypal_anschrift(z.get("shipping_info") or {})
+        angaben["artikel"] = _paypal_artikel(z.get("cart_info") or {})
+    return {k: v for k, v in angaben.items() if v}
+
+
 def paypal_umsaetze(zeilen: list) -> list[dict]:
     """Macht aus den Buchungen von PayPal Umsätze: nur abgeschlossene, der Betrag wie gezahlt; die
     Gebühr von PayPal als eigene Zeile, damit der Kontostand stimmt."""
@@ -434,7 +471,9 @@ def paypal_umsaetze(zeilen: list) -> list[dict]:
                       "name": _paypal_name(zahler),
                       "email": str(zahler.get("email_address") or "")[:254],
                       # Art der Buchung laut PayPal („T0300“): sagt, was eine Gegenbuchung ist
-                      "art": str(info.get("transaction_event_code") or "")[:20]})  # fmt: skip
+                      "art": str(info.get("transaction_event_code") or "")[:20],
+                      "angaben": _paypal_angaben(z, info, str(betrag).startswith("-")),
+                      })  # fmt: skip
         gebuehr = (info.get("fee_amount") or {}).get("value")
         if gebuehr and float(gebuehr):
             liste.append({"datum": tag, "betrag": str(gebuehr), "name": "PayPal", "iban": "",
@@ -455,7 +494,8 @@ def _paypal_abrufen(auftrag: Auftrag, d: dict) -> dict:
             auftrag.pruefen()
             frage = urllib.parse.urlencode({
                 "start_date": _paypal_zeit(von), "end_date": _paypal_zeit(bis + dt.timedelta(1)),
-                "fields": "transaction_info,payer_info", "page_size": 500, "page": seite,
+                "fields": "transaction_info,payer_info,shipping_info,cart_info",
+                "page_size": 500, "page": seite,
             })  # fmt: skip
             antwort = _paypal_anfrage(d, f"/v1/reporting/transactions?{frage}", token)
             zeilen += antwort.get("transaction_details") or []
