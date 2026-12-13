@@ -43,8 +43,8 @@ def _editor_schlicht(zeilen=3):
 S = Wartestand.Status
 # Was das Team von Hand setzen kann („neu“, „eingeladen“ und „aufgenommen“ entstehen von selbst)
 STATUS_HAND = [(s.value, s.label) for s in (S.WARTEND, S.WARTEZEIT, S.ERSCHIENEN, S.ENTSCHULDIGT,
-                                            S.WIEDER_BEREIT, S.STREICHEN_MOEGLICH,
-                                            S.GESTRICHEN)]  # fmt: skip
+                                            S.BESCHEID_FEHLT, S.BESCHEID_DA, S.WIEDER_BEREIT,
+                                            S.STREICHEN_MOEGLICH, S.GESTRICHEN)]  # fmt: skip
 
 
 class TerminForm(forms.ModelForm):

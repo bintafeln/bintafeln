@@ -10,10 +10,10 @@
   oder zugeklappt ist, merkt sich Ihr Konto und ist beim nächsten Aufruf wieder so.</p>
 
 <p><strong>Farben in der Liste:</strong> Eine Zeile ist dezent <strong>grün</strong> hinterlegt, wenn der Antrag jetzt
-  dran wäre und eingeladen werden kann (neu, wartend, Wartezeit abgelaufen, wieder bereit). Dezent <strong>rot</strong>
+  dran wäre und eingeladen werden kann (neu, wartend, Wartezeit abgelaufen, wieder bereit, Bescheid liegt vor) oder
+  entschuldigt ist. <strong>Orange</strong> ist sie bei „Bescheid fehlt“: Die Person muss sich erst melden. Dezent <strong>rot</strong>
   ist sie, solange eine Wartezeit läuft (Sperrzeit) oder eine mögliche Sperrzeit noch nicht geprüft ist („⚠ Sperrzeit?
-  Prüfen“) – diese Anträge lädt „Einladen“ nicht ein. Ohne Farbe bleibt, wer schon eingeladen, erschienen oder
-  entschuldigt ist.</p>
+  Prüfen“) – diese Anträge lädt „Einladen“ nicht ein. Ohne Farbe bleibt, wer schon eingeladen oder erschienen ist.</p>
 
 <h3>Ablauf</h3>
 <ol>
@@ -29,6 +29,12 @@
     oder streicht direkt, je nach Einstellung. Bei gestrichenen Anträgen steht im Status das Datum dabei:
     „gestrichen am 03.12.2026“ – in der Warteliste, in der Terminliste und auf der Seite des Antrags.</li>
   <li><strong>Wartezeit bis</strong>: nicht einladen bis zu einem Datum; danach „Wartezeit abgelaufen“.</li>
+  <li><strong>Bescheid fehlt</strong>: für jemanden, der beim Termin war, aber keinen gültigen Bescheid dabei
+    hatte. Die Zeile ist orange, am Antrag steht die Anmerkung „Kein gültiger Bescheid beim Termin …“. bintafeln
+    schickt dazu keine Mail, streicht nicht von selbst und lädt die Person nicht wieder ein, bis sie sich meldet.</li>
+  <li><strong>Bescheid liegt vor</strong>: Die Person hat sich gemeldet, der aktuelle Bescheid ist da. Der alte
+    Termin wird gelöst, die Zeile wird grün, und die Person wird bei der nächsten Terminvergabe wie „wartend“
+    berücksichtigt.</li>
   <li><strong>wieder bereit</strong>: für jemanden, der entschuldigt war und sich zurückmeldet (z. B. die
     fehlenden Unterlagen sind da). Der alte, verpasste Termin wird gelöst; die Person wird bei der
     nächsten Terminvergabe wie „wartend“ berücksichtigt, bleibt aber als eigener Status erkennbar.</li>
