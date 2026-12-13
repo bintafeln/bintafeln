@@ -895,7 +895,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Umbuchungen von eigenen Konten (`spenden.umbuchung()`, `eigene()`: IBAN eines `Bankkonto` oder Name der Tafel)
   sind nie eine Spende – nie eindeutig, nie vermutlich, nie in der Auswahl. Beide Hälften einer Umbuchung sind über
   `Umsatz.gegenbuchung` verknüpft (oder `gegenbuchung_extern`), nur über `apps/bank/umbuchungen.py` (`setzen()`,
-  `anbinden()`, `verknuepfen()`, `extern()`, `paaren()`); der Finanzbericht warnt über `ohne_gegenbuchung()` und
+  `anbinden()`, `verknuepfen()`, `extern()`, `paaren()`; steht sie im anderen Konto in mehreren Buchungen:
+  `verknuepfen_mehrere()` – Teile verweisen auf die große Buchung, alle über `gruppe()`, nur bei stimmender Summe); der Finanzbericht warnt über `ohne_gegenbuchung()` und
   `moegliche()` (ADR 0246, Nachtrag).
   Finanzbericht für die Jahreshauptversammlung (ADR 0263): `apps/bank/finanzbericht.py` – nur Summen je
   Kategorie, nie Personen; Budget fürs nächste Jahr nur über `finanzbericht.budget()` (Aufschlag,

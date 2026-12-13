@@ -69,12 +69,36 @@ def _kennzeichnen(umsatz: Umsatz, wer: str) -> None:
                                "bearbeitet_von", "bearbeitet_am"])  # fmt: skip
 
 
-def _loesen(umsatz: Umsatz) -> None:
-    """Hebt die Verknüpfung auf – an beiden Hälften."""
+def teile(umsatz: Umsatz) -> list[Umsatz]:
+    """Alle Buchungen, die auf diese als Gegenbuchung verweisen: bei einer gewöhnlichen
+    Umbuchung die eine andere Hälfte, bei einer aufgeteilten (ein Betrag hier, mehrere Buchungen
+    im anderen Konto) alle Teile."""
+    return list(
+        Umsatz.objects.filter(gegenbuchung=umsatz).exclude(pk=umsatz.pk).order_by("datum", "pk")
+    )
+
+
+def gruppe(umsatz: Umsatz) -> list[Umsatz]:
+    """Alle anderen Buchungen derselben Umbuchung: die Teile dieser Buchung, oder – ist sie
+    selbst ein Teil – die große Buchung und deren übrige Teile."""
+    mit = {u.pk: u for u in teile(umsatz)}
     if umsatz.gegenbuchung_id:
-        Umsatz.objects.filter(pk=umsatz.gegenbuchung_id, gegenbuchung=umsatz).update(
-            gegenbuchung=None
-        )
+        grosse = umsatz.gegenbuchung
+        mit.setdefault(grosse.pk, grosse)
+        for u in teile(grosse):
+            mit.setdefault(u.pk, u)
+    mit.pop(umsatz.pk, None)
+    return list(mit.values())
+
+
+def _loesen(umsatz: Umsatz) -> None:
+    """Hebt die Verknüpfung auf – an beiden Hälften. Bei einer aufgeteilten Umbuchung fällt sie
+    für alle Teile weg: Ohne einen Teil stimmt die Summe nicht mehr."""
+    if umsatz.gegenbuchung_id:
+        # die andere Hälfte – und, war dies ein Teil, auch die übrigen Teile
+        Umsatz.objects.filter(
+            Q(pk=umsatz.gegenbuchung_id) | Q(gegenbuchung_id=umsatz.gegenbuchung_id)
+        ).exclude(pk=umsatz.pk).update(gegenbuchung=None)
     Umsatz.objects.filter(gegenbuchung=umsatz).exclude(pk=umsatz.pk).update(gegenbuchung=None)
     umsatz.gegenbuchung = None
     umsatz.save(update_fields=["gegenbuchung"])
@@ -128,11 +152,11 @@ def _aufheben(umsatz: Umsatz, wer: str) -> None:
 
 def aufheben(umsatz: Umsatz, wer: str) -> Umsatz | None:
     """Nimmt die Kennzeichnung zurück, auch an der Gegenbuchung im anderen Konto; liefert sie."""
-    anderer = gegenstueck(umsatz, gekennzeichnet=True)
+    andere = gruppe(umsatz) or [u for u in [gegenstueck(umsatz, gekennzeichnet=True)] if u]
     _aufheben(umsatz, wer)
-    if anderer is not None:
+    for anderer in andere:
         _aufheben(anderer, wer)
-    return anderer
+    return andere[0] if andere else None
 
 
 def paaren() -> int:
@@ -202,6 +226,109 @@ def verknuepfen(umsatz: Umsatz, anderer: Umsatz, wer: str) -> None:
                 or u.kategorieteile.exists()):  # fmt: skip
             _kennzeichnen(u, wer)
     _verbinden(umsatz, anderer)
+
+
+def teil_kandidaten(umsatz: Umsatz, anzahl: int = 60) -> list[Umsatz]:
+    """Zur Wahl von Hand, wenn die andere Bank den Betrag in mehreren Buchungen führt: Buchungen
+    in anderen Konten mit umgekehrtem Vorzeichen und kleinerem Betrag, höchstens ``WAHL_TAGE``
+    auseinander, keine Spenden und noch mit keiner Buchung verknüpft."""
+    spanne = dt.timedelta(days=WAHL_TAGE)
+    kleiner = (
+        Q(betrag__gt=0, betrag__lt=-umsatz.betrag) if umsatz.betrag < 0
+        else Q(betrag__lt=0, betrag__gt=-umsatz.betrag)
+    )  # fmt: skip
+    liste = (
+        Umsatz.objects.filter(
+            kleiner, gebuehr_zu__isnull=True, gegenbuchung__isnull=True,
+            datum__range=(umsatz.datum - spanne, umsatz.datum + spanne),
+        )
+        .exclude(konto_id=umsatz.konto_id)
+        .exclude(spende__isnull=False)
+        .exclude(stand=Umsatz.Stand.SPENDE)
+        .exclude(teile__isnull=False)
+        .exclude(ausgleich=True)
+        .select_related("konto", "kategorie")
+    )  # fmt: skip
+    return sorted(liste, key=lambda u: (abs((u.datum - umsatz.datum).days), u.pk))[:anzahl]
+
+
+def _eine_summe(liste: list[Umsatz], ziel) -> list[Umsatz] | None:
+    """Die eine Auswahl aus der Liste, die genau ``ziel`` ergibt – nichts, wenn es keine oder
+    mehr als eine gibt."""
+    wege: dict = {0: (1, [])}  # Summe → (Anzahl der Wege, einer davon)
+    for u in liste:
+        b = abs(u.betrag)
+        for summe, (zahl, weg) in list(wege.items()):
+            neu = summe + b
+            if neu > ziel:
+                continue
+            alt = wege.get(neu, (0, None))
+            wege[neu] = (alt[0] + zahl, alt[1] if alt[1] is not None else [*weg, u])
+    zahl, weg = wege.get(ziel, (0, None))
+    return weg if zahl == 1 and weg and len(weg) > 1 else None
+
+
+def teil_vorschlag(umsatz: Umsatz, liste: list[Umsatz]) -> set[int]:
+    """Welche der Kandidaten zusammen genau den Betrag ergeben – zuerst unter denen, die schon
+    als Umbuchung gelten und nah am Datum liegen, dann unter allen nahen. Nur wenn es genau eine
+    solche Auswahl gibt; sonst nichts."""
+    ziel = abs(umsatz.betrag)
+    nah = [u for u in liste if abs((u.datum - umsatz.datum).days) <= TAGE][:25]
+    for auswahl in ([u for u in nah if u.umbuchung], nah):
+        weg = _eine_summe(auswahl, ziel)
+        if weg:
+            return {u.pk for u in weg}
+    return set()
+
+
+def groessere(umsatz: Umsatz, anzahl: int = 5) -> list[Umsatz]:
+    """Für einen Teil: Buchungen in anderen Konten mit umgekehrtem Vorzeichen und größerem
+    Betrag, zu denen er gehören könnte – von dort aus wird aufgeteilt verknüpft."""
+    spanne = dt.timedelta(days=WAHL_TAGE)
+    groesser = Q(betrag__gt=-umsatz.betrag) if umsatz.betrag < 0 else Q(betrag__lt=-umsatz.betrag)
+    liste = (
+        Umsatz.objects.filter(
+            groesser, gebuehr_zu__isnull=True, gegenbuchung__isnull=True,
+            datum__range=(umsatz.datum - spanne, umsatz.datum + spanne),
+        )
+        .exclude(konto_id=umsatz.konto_id)
+        .exclude(spende__isnull=False)
+        .exclude(stand=Umsatz.Stand.SPENDE)
+        .exclude(teile__isnull=False)
+        .exclude(ausgleich=True)
+    )  # fmt: skip
+    # eine schon gekennzeichnete Umbuchung zuerst, dann die nächstliegende
+    return sorted(liste, key=lambda u: (not u.umbuchung, abs((u.datum - umsatz.datum).days), u.pk))[
+        :anzahl
+    ]
+
+
+def verknuepfen_mehrere(umsatz: Umsatz, andere: list[Umsatz], wer: str) -> None:
+    """Von Hand: Die Gegenbuchung steht im anderen Konto in mehreren Buchungen. Ihre Summe muss
+    den Betrag auf den Cent ergeben. Alle gelten danach als Umbuchung; die Teile verweisen auf
+    ``umsatz``, ``umsatz`` auf den ersten Teil."""
+    if len(andere) < 2:
+        raise ValueError("Bitte mindestens zwei Buchungen anhaken – eine einzelne wählen Sie oben.")
+    erlaubt = {u.pk for u in teil_kandidaten(umsatz, anzahl=10_000)}
+    if any(u.pk not in erlaubt for u in andere) or umsatz.spende_id or umsatz.teile.exists():
+        raise ValueError("Diese Buchungen passen nicht als Gegenbuchung: Sie müssen in anderen "
+                         "Konten stehen, das umgekehrte Vorzeichen haben und dürfen keine Spende "
+                         "sein.")  # fmt: skip
+    summe = sum(u.betrag for u in andere)
+    if summe != -umsatz.betrag:
+        raise ValueError(f"Die angehakten Buchungen ergeben zusammen {abs(summe):.2f} €, nicht "
+                         f"{abs(umsatz.betrag):.2f} €.".replace(".", ",", 2))  # fmt: skip
+    for u in (umsatz, *andere):
+        if (not u.umbuchung or u.kategorie_id or u.stand == Umsatz.Stand.SPENDE
+                or u.kategorieteile.exists()):  # fmt: skip
+            _kennzeichnen(u, wer)
+    _loesen(umsatz)
+    andere = sorted(andere, key=lambda u: (u.datum, u.pk))
+    for u in andere:
+        u.gegenbuchung, u.gegenbuchung_extern = umsatz, False
+        u.save(update_fields=["gegenbuchung", "gegenbuchung_extern"])
+    umsatz.gegenbuchung, umsatz.gegenbuchung_extern = andere[0], False
+    umsatz.save(update_fields=["gegenbuchung", "gegenbuchung_extern"])
 
 
 def extern(umsatz: Umsatz, ja: bool, wer: str) -> None:

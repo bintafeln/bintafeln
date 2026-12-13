@@ -45,3 +45,10 @@ Entscheidung:
 - Filter „Umbuchungen ohne Gegenbuchung“ (`ohne_gegenbuchung_q()`), in der Liste „↔ Konto, Datum“.
 - Der Finanzbericht warnt beim Vorbereiten vor Umbuchungen ohne Gegenbuchung und vor möglichen,
   nicht gekennzeichneten Umbuchungen (`moegliche()`); gekennzeichnet wird nie von selbst.
+- Nachtrag: Eine Umbuchung kann im anderen Konto in mehreren Buchungen stehen (eine Abhebung,
+  mehrere Einzahlungen). Kein neues Modell: Die Teile verweisen mit `gegenbuchung` auf die große
+  Buchung, diese auf den ersten Teil (`umbuchungen.teile()`, `gruppe()`). Verknüpft wird nur von
+  Hand über `verknuepfen_mehrere()` und nur, wenn die Summe auf den Cent stimmt; zur Wahl stehen
+  `teil_kandidaten()` (anderes Konto, umgekehrtes Vorzeichen, kleinerer Betrag, bis 31 Tage, keine
+  Spende, nicht verknüpft), vorangehakt wird nur eine eindeutige Auswahl (`teil_vorschlag()`). Löst
+  man einen Teil oder nimmt die Umbuchung zurück, fällt die Verknüpfung für alle weg.

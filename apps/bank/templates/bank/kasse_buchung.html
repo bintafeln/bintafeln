@@ -101,5 +101,6 @@
   {% endif %}
   {% if datev is not None %}{% include "bank/_datev_umsatz.html" %}{% endif %}
 </section>
-{% if umsatz %}<script src="{% static 'js/aufteilen_rechner.js' %}" defer></script>{% endif %}
+{% if umsatz %}<script src="{% static 'js/aufteilen_rechner.js' %}" defer></script>
+<script src="{% static 'js/summe_ziel.js' %}" defer></script>{% endif %}
 {% endblock %}

@@ -144,3 +144,70 @@ def test_paypal_gegenbuchung_von_hand_keine_spende(admin_user):
     assert k and ausgleich.zuordnen(paypal) == 0
     g.refresh_from_db()
     assert not g.ausgleich
+
+
+def test_gegenbuchung_in_mehreren_buchungen(admin_client, konten):
+    """Die andere Bank führt den Betrag in mehreren Buchungen: von Hand zusammen verknüpfen."""
+    from apps.bank import umbuchungen
+
+    giro, _, kasse = konten
+    aus = umsatz(kasse, 1, "-281.50", "Bank", von_hand=True, umbuchung=True)
+    a = umsatz(giro, 2, "26.50", "Bareinzahlung", umbuchung=True, stand="uebergangen")
+    b = umsatz(giro, 3, "24.00", "Bareinzahlung", umbuchung=True, stand="uebergangen")
+    c = umsatz(giro, 4, "218.00", "Bareinzahlung", tage=1)
+    d = umsatz(giro, 5, "13.00", "Bareinzahlung", tage=1)
+    fremd = umsatz(giro, 6, "10.00", "Erika Beispiel", tage=2)
+    spende = umsatz(giro, 7, "20.00", "Erika Beispiel", zweck="Spende", stand="spende")
+    seite = admin_client.get(reverse("bank:umsatz_aendern", args=[aus.pk]))
+    wahl = {k.pk: k.vorgeschlagen for k in seite.context["gegen_mehrere"]}
+    # schon als Umbuchung gekennzeichnet sind nur zwei – erst alle nahen zusammen ergeben den Betrag
+    assert wahl == {a.pk: True, b.pk: True, c.pk: True, d.pk: True, fremd.pk: False}
+    assert spende.pk not in wahl and "in mehreren Buchungen" in seite.content.decode()
+    adresse = reverse("bank:gegenbuchung", args=[aus.pk])
+    # Summe stimmt nicht: nichts wird verknüpft
+    antwort = admin_client.post(adresse, {"aktion": "mehrere", "teil": [a.pk, b.pk]}, follow=True)
+    assert "ergeben zusammen 50,50 €, nicht 281,50 €" in antwort.content.decode()
+    aus.refresh_from_db()
+    assert aus.gegenbuchung is None
+    antwort = admin_client.post(
+        adresse, {"aktion": "mehrere", "teil": [a.pk, b.pk, c.pk, d.pk]}, follow=True
+    )
+    html = antwort.content.decode()
+    assert "Mit 4 Buchungen verknüpft." in html and "4 Buchungen im anderen Konto" in html
+    for u in (aus, a, b, c, d, fremd):
+        u.refresh_from_db()
+    assert {u.gegenbuchung for u in (a, b, c, d)} == {aus} and aus.gegenbuchung == a
+    assert c.umbuchung and c.stand == "uebergangen" and not fremd.umbuchung
+    assert not umbuchungen.ohne_gegenbuchung().exists()
+    liste = admin_client.get(reverse("bank:umsaetze"), {"stand": "alle"}).content.decode()
+    assert "und 3 weitere" in liste and ">ohne Gegenbuchung</span>" not in liste
+    # ein Teil ist doch keine Umbuchung: Dann ist es bei allen keine mehr
+    kat = Kategorie.objects.create(name="Muster-Einnahmen")
+    admin_client.post(reverse("bank:kategorie_setzen", args=[d.pk]),
+                      {"kategorie": kat.pk, "zurueck": reverse("bank:umsaetze")})  # fmt: skip
+    for u in (aus, a, b, c, d):
+        u.refresh_from_db()
+        assert not u.umbuchung and u.gegenbuchung is None
+    assert d.kategorie == kat
+
+
+def test_teil_zeigt_auf_die_groessere_buchung(admin_client, konten):
+    giro, _, kasse = konten
+    aus = umsatz(kasse, 1, "-281.50", "Bank", von_hand=True, umbuchung=True)
+    teil = umsatz(giro, 2, "26.50", "Bareinzahlung", umbuchung=True, stand="uebergangen")
+    seite = admin_client.get(reverse("bank:umsatz_aendern", args=[teil.pk]))
+    assert seite.context["gegen_groessere"] == [aus]
+    assert "nur ein Teil einer größeren Umbuchung" in seite.content.decode()
+
+
+def test_mehrdeutige_summe_wird_nicht_vorgeschlagen(konten):
+    from apps.bank import umbuchungen
+
+    giro, _, kasse = konten
+    aus = umsatz(kasse, 1, "-30.00", "Bank", von_hand=True, umbuchung=True)
+    for nr in (2, 3, 4):  # je zwei von dreien ergeben den Betrag
+        umsatz(giro, nr, "15.00", "Bareinzahlung")
+    liste = umbuchungen.teil_kandidaten(aus)
+    assert len(liste) == 3 and umbuchungen.teil_vorschlag(aus, liste) == set()
+    with pytest.raises(ValueError, match="mindestens zwei"):
+        umbuchungen.verknuepfen_mehrere(aus, liste[:1], "Karla Kasse")
