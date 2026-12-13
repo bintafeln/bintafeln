@@ -499,3 +499,52 @@ def test_angaben_von_paypal_gemerkt_nachgetragen_und_gezeigt(admin_client, paypa
     # Liste der Gegenbuchungen: Name und Text der Zahlung stehen dabei
     liste = admin_client.get(reverse("bank:umsaetze"), {"kategorie": ausgleich.FILTER})
     assert "zur Zahlung an Musterhandel GmbH" in liste.content.decode()
+
+
+def test_teilweise_vom_bankkonto(paypal):
+    """Das Guthaben reichte nur für einen Teil: Der Eingang ist kleiner als die Zahlung."""
+    zahlung = umsatz(paypal, 1, "-268.30", "Musterhandel GmbH", "565001 · PayPal ERFUNDEN0001")
+    gegen = umsatz(paypal, 2, "143.80", "", "565001 · PayPal ERFUNDEN0002")
+    assert ausgleich.zuordnen(paypal) == 1
+    gegen.refresh_from_db()
+    assert gegen.ausgleich_zu == zahlung and gegen.umbuchung and gegen.stand == "uebergangen"
+
+
+def test_teilweise_ohne_text_nur_bei_einer_zahlung_am_tag(paypal):
+    zahlung = umsatz(paypal, 1, "-268.30", "Musterhandel GmbH", "PayPal ERFUNDEN0001")
+    gegen = umsatz(paypal, 2, "143.80", "–", "PayPal ERFUNDEN0002")
+    assert ausgleich.zuordnen(paypal) == 1
+    gegen.refresh_from_db()
+    assert gegen.ausgleich_zu == zahlung
+    # zwei größere Zahlungen am selben Tag: nicht zu entscheiden
+    umsatz(paypal, 3, "-300.00", "Laden Beispiel", "PayPal ERFUNDEN0003")
+    umsatz(paypal, 4, "-400.00", "Werkstatt Beispiel", "PayPal ERFUNDEN0004")
+    offen = umsatz(paypal, 5, "50.00", "", "PayPal ERFUNDEN0005")
+    assert ausgleich.zuordnen(paypal) == 0
+    offen.refresh_from_db()
+    assert offen.ausgleich_zu is None and offen.stand == "offen"
+
+
+@pytest.mark.parametrize(("betrag", "name", "zweck", "tage"), [
+    ("143.80", "Musterhandel GmbH", "565001 · PayPal ERFUNDEN0002", 0),  # Erstattung des Händlers
+    ("143.80", "", "Anderer Text · PayPal ERFUNDEN0002", 0),  # Text steht nicht bei der Zahlung
+    ("143.80", "", "PayPal ERFUNDEN0002", 1),  # ohne Text an einem anderen Tag
+    ("300.00", "", "565001 · PayPal ERFUNDEN0002", 0),  # größer als die Zahlung
+])  # fmt: skip
+def test_was_kein_teilausgleich_ist(paypal, betrag, name, zweck, tage):
+    umsatz(paypal, 1, "-268.30", "Musterhandel GmbH", "565001 · PayPal ERFUNDEN0001")
+    eingang = umsatz(paypal, 2, betrag, name, zweck, tag=TAG + dt.timedelta(days=tage))
+    assert ausgleich.zuordnen(paypal) == 0
+    eingang.refresh_from_db()
+    assert eingang.ausgleich_zu is None and eingang.stand == "offen"
+
+
+def test_erstattung_mit_bezug_ist_keine_gegenbuchung(paypal):
+    """Der Händler erstattet den ganzen Betrag: PayPal nennt die Zahlung als Bezug – es bleibt
+    eine Einnahme, weil ein Name dabeisteht."""
+    umsatz(paypal, 1, "-119.00", "Musterhandel GmbH", "565001 · PayPal ERFUNDEN0001")
+    zurueck = umsatz(paypal, 2, "119.00", "Musterhandel GmbH", "Erstattung · PayPal ERFUNDEN0002",
+                     angaben={"bezug": "ERFUNDEN0001", "rechnung": "565001"})  # fmt: skip
+    assert ausgleich.zuordnen(paypal) == 0
+    zurueck.refresh_from_db()
+    assert zurueck.ausgleich_zu is None

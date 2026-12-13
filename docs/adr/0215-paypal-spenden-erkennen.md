@@ -92,3 +92,8 @@ Die erkannten Gegenbuchungen standen als eigene Zeilen in der Liste und galten s
   des Händlers; der Vergleich „gleicher Anfang, mindestens sechs Zeichen“ fand sie nicht. Betrag
   und höchstens drei Tage Abstand bleiben Bedingung. Was PayPal selbst zusammen nennt, geht vor dem,
   was nur nach Text passt. An der Gegenbuchung stehen Name und Text ihrer Zahlung.
+- Nachtrag: Reicht das Guthaben nur für einen Teil, ist die Gegenbuchung kleiner als die Zahlung
+  (`ausgleich.teilweise()`): nur ein Eingang ohne Namen, nur bei genau einer größeren Zahlung in
+  höchstens drei Tagen Abstand, zu der er nach `gehoert_zu()` gehört – ohne eigenen Text die einzige
+  größere Zahlung desselben Tages. `gehoert_zu()` gilt überhaupt nur für Eingänge ohne Namen: Auch
+  die Erstattung eines Händlers bezieht sich bei PayPal auf die Zahlung und bleibt eine Einnahme.
