@@ -324,7 +324,8 @@ def termine(request):
         abgesagt=Count("einladungen__antrag", filter=Q(einladungen__art=Einladung.Art.ABSAGE),
                        distinct=True),
         entschuldigt=Count("wartende", filter=Q(wartende__status=S.ENTSCHULDIGT), distinct=True),
-        erschienen=Count("wartende", filter=Q(wartende__status__in=[S.ERSCHIENEN, S.AUFGENOMMEN]),
+        erschienen=Count("wartende", filter=Q(wartende__status__in=[S.ERSCHIENEN, S.AUFGENOMMEN,
+                                                                   S.BESCHEID_FEHLT]),
                          distinct=True),
         aufgenommen=Count("wartende", filter=Q(wartende__status=S.AUFGENOMMEN), distinct=True),
     )  # fmt: skip

@@ -127,7 +127,8 @@
       <fieldset class="abschnitt">
         <legend>Status der Ausgewählten von Hand setzen</legend>
         <p class="hinweis">Für alles, was nicht von selbst passiert: z. B. jemand war beim Termin (<em>erschienen</em>), hat
-          abgesagt (<em>entschuldigt</em>), soll erst später wieder dran sein (<em>Wartezeit</em> bis zu einem Datum) oder wird
+          abgesagt (<em>entschuldigt</em>), war da, aber ohne gültigen Bescheid (<em>Bescheid fehlt</em>; meldet sich die
+          Person damit: <em>Bescheid liegt vor</em>), soll erst später wieder dran sein (<em>Wartezeit</em> bis zu einem Datum) oder wird
           von der Warteliste genommen (<em>gestrichen</em>). Einladen und Aufnehmen setzen den Status selbst.</p>
         {% with feld=status_form.status %}{% include "includes/feld.html" %}{% endwith %}
         <div data-zeigen-bei="status=wartezeit">{% with feld=status_form.wartezeit_bis %}{% include "includes/feld.html" %}{% endwith %}</div>

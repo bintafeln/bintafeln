@@ -1,6 +1,7 @@
 """Regeln der Warteliste (ADR 0051), übernommen aus dem bisherigen Neuanmeldungs-Programm.
 
 Ablauf: neu → (nach einem Tag) wartend → eingeladen (Termin, Mail) → erschienen | entschuldigt
+| „Bescheid fehlt“ (war da, ohne gültigen Bescheid; meldet sich die Person: „Bescheid liegt vor“)
 | nach N Tagen ohne Rückmeldung „Streichen möglich“ bzw. gestrichen. Daneben „Wartezeit bis“
 (nicht einladen bis zu einem Datum). Aufgenommen ist, wer mit dem Aufnahme-Assistenten in den
 Kundenstamm kam (Antrag erledigt mit Kundennummer).
@@ -129,6 +130,18 @@ def status_setzen(ws, status: str, von: str, wartezeit_bis: dt.date | None = Non
         return
     if status == S.ENTSCHULDIGT and ws.termin:
         anmerken(ws.antrag, f"Entschuldigt für den Termin {ws.termin}", von)
+    if status == S.BESCHEID_FEHLT:
+        # War da, aber ohne gültigen Bescheid: bleibt stehen, bis die Person sich meldet – keine
+        # Mail, kein Streichen von selbst.
+        wann = f" beim Termin {ws.termin}" if ws.termin else ""
+        _setzen(ws, S.BESCHEID_FEHLT, wartezeit_bis=None)
+        anmerken(ws.antrag, f"Kein gültiger Bescheid{wann}", von)
+        return
+    if status == S.BESCHEID_DA:
+        # Hat sich gemeldet: wie „wartend“ bei der nächsten Einladung, alten Termin lösen.
+        _setzen(ws, S.BESCHEID_DA, termin=None, wartezeit_bis=None)
+        anmerken(ws.antrag, "Bescheid liegt vor", von)
+        return
     if status == S.WIEDER_BEREIT:
         # Zurückgemeldet (z. B. Unterlagen da): wie „wartend" bei der nächsten Einladung
         # berücksichtigt, aber als eigener Status erkennbar; alten (verpassten) Termin lösen.
@@ -352,6 +365,8 @@ def einlade_hindernis(a, heute=None) -> str:
     ws, _ = Wartestand.objects.get_or_create(antrag=a)
     if ws.status in Wartestand.ABGESCHLOSSEN:
         return f"{ws.get_status_display()} – nicht eingeladen"
+    if ws.status == S.BESCHEID_FEHLT:
+        return "Bescheid fehlt – erst einladen, wenn der Bescheid vorliegt"
     if ws.status == S.WARTEZEIT and ws.wartezeit_bis and ws.wartezeit_bis >= heute:
         return f"Wartezeit bis {ws.wartezeit_bis:%d.%m.%Y} – nicht eingeladen"
     if hinweis := sperre_offen(a, heute):

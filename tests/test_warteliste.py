@@ -116,6 +116,30 @@ def test_entschuldigt_vermerkt_termin_und_streichen_zuruecknehmen():
     assert a.status == Antrag.Status.ABGELEHNT
 
 
+def test_bescheid_fehlt_und_liegt_vor():
+    """Ohne gültigen Bescheid beim Termin: orange, nicht einladbar, nie von selbst gestrichen;
+    meldet sich die Person, ist sie grün und wieder einladbar."""
+    a = antrag()
+    t = termin()
+    ablauf.einladen([a], t, "Büro", mail_senden=False)
+    ablauf.status_setzen(ws(a), S.BESCHEID_FEHLT, "Büro")
+    w = ws(a)
+    assert w.status == S.BESCHEID_FEHLT and w.termin == t and w.zeilenfarbe == "orange"
+    assert f"Kein gültiger Bescheid beim Termin {t}" in a.anmerkungen.last().text
+    assert "Bescheid fehlt" in ablauf.einlade_hindernis(a)
+    Wartestand.objects.filter(antrag=a).update(
+        eingeladen_am=timezone.now() - dt.timedelta(days=400))  # fmt: skip
+    ablauf.automatik()
+    assert ws(a).status == S.BESCHEID_FEHLT  # bleibt stehen, gestrichen wird nur von Hand
+    ablauf.status_setzen(ws(a), S.BESCHEID_DA, "Büro")
+    w = ws(a)
+    assert w.status == S.BESCHEID_DA and w.termin is None and w.zeilenfarbe == "gruen"
+    assert a.anmerkungen.last().text == "Bescheid liegt vor"
+    assert ablauf.einlade_hindernis(a) == ""
+    ablauf.status_setzen(ws(a), S.ENTSCHULDIGT, "Büro")
+    assert ws(a).zeilenfarbe == "gruen"
+
+
 def test_wieder_bereit_nach_entschuldigt():
     a = antrag()
     t = termin()
@@ -386,6 +410,9 @@ def test_zeilen_der_warteliste_gruen_und_rot(admin_client, modul_an):
         "gruen", "rot", "gruen", ""]  # fmt: skip
     html = admin_client.get(reverse("warteliste:liste")).content.decode()
     assert html.count('class="wl-zeile-gruen"') == 2 and html.count('class="wl-zeile-rot"') == 1
+    Wartestand.objects.filter(antrag=geladen).update(status=S.BESCHEID_FEHLT)
+    html = admin_client.get(reverse("warteliste:liste")).content.decode()
+    assert html.count('class="wl-zeile-orange"') == 1 and "Bescheid fehlt" in html
 
 
 def test_abgleich_und_dubletten_laden_ergebnis_nach(admin_client, modul_an, monkeypatch):

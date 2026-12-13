@@ -161,6 +161,8 @@ class Wartestand(models.Model):
         STREICHEN_MOEGLICH = "streichen_moeglich", "Streichen möglich"
         ERSCHIENEN = "erschienen", "erschienen"
         ENTSCHULDIGT = "entschuldigt", "entschuldigt"
+        BESCHEID_FEHLT = "bescheid_fehlt", "Bescheid fehlt"
+        BESCHEID_DA = "bescheid_liegt_vor", "Bescheid liegt vor"
         WIEDER_BEREIT = "wieder_bereit", "wieder bereit"
         GESTRICHEN = "gestrichen", "gestrichen"
         AUFGENOMMEN = "aufgenommen", "aufgenommen"
@@ -185,17 +187,24 @@ class Wartestand(models.Model):
         return f"Antrag {self.antrag.nummer}: {self.get_status_display()}"
 
     # Wer jetzt eingeladen werden kann (grün hinterlegt in der Warteliste)
-    DRAN = (Status.NEU, Status.WARTEND, Status.WARTEZEIT_UM, Status.WIEDER_BEREIT)
+    DRAN = (Status.NEU, Status.WARTEND, Status.WARTEZEIT_UM, Status.WIEDER_BEREIT,
+            Status.BESCHEID_DA)  # fmt: skip
+    # Ebenfalls grün: hat abgesagt und kann wieder eingeladen werden
+    GRUEN = (*DRAN, Status.ENTSCHULDIGT)
 
     @property
     def zeilenfarbe(self) -> str:
-        """Hinterlegung der Zeile in der Warteliste: „rot“ in der Wartezeit (Sperrzeit), „gruen“,
-        wenn der Antrag jetzt dran wäre, sonst leer (eingeladen, erschienen, abgeschlossen …).
-        Eine noch ungeprüfte mögliche Sperrzeit färbt die Zeile erst im Browser rot."""
+        """Hinterlegung der Zeile in der Warteliste: „rot“ in der Wartezeit (Sperrzeit), „orange“,
+        wenn beim Termin der gültige Bescheid fehlte (die Person muss sich melden), „gruen“, wenn
+        der Antrag jetzt dran wäre oder entschuldigt ist, sonst leer (eingeladen, erschienen,
+        abgeschlossen …). Eine noch ungeprüfte mögliche Sperrzeit färbt die Zeile erst im Browser
+        rot."""
+        if self.status == self.Status.BESCHEID_FEHLT:
+            return "orange"
         if self.status == self.Status.WARTEZEIT:
             noch = not self.wartezeit_bis or self.wartezeit_bis >= timezone.localdate()
             return "rot" if noch else "gruen"
-        return "gruen" if self.status in self.DRAN else ""
+        return "gruen" if self.status in self.GRUEN else ""
 
 
 class Einladung(models.Model):

@@ -572,7 +572,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `ablauf.weiter()`/`starten()`, ADR 0134; aufgerufene Nummern für die Homepage der Tafel über
   `apps/aufruf/homepage.py` – eigener Schlüssel, liest nur, einbettbar nur von
   `AufrufEinstellungen.homepage_adresse`, ADR 0181; den Geräte-Schlüssel nie öffentlich verwenden; Kundenmonitor vorübergehend für eine andere Seite (`MonitorUebernahme`, Regeln nur in `apps/aufruf/uebernahme.py`, Inhalte über `Modul.monitorinhalte`, Knopf über `module.auf_monitor()`; nur mit `uebernahme.darf()` – Recht `aufruf.monitor_uebernehmen`, zunächst nur der Admin – und nach zwei Rückfragen, dass keine Ausgabe läuft; währenddessen sperrt `ablauf.starten()` den Aufruf), ADR 0269). `warteliste` (ADR 0051, Regeln in `apps/warteliste/ablauf.py`,
-  `Wartestand` je Antrag; Mails deutsch + Sprache aus `sprachen.mail_sprachen()`, Texte je
+  `Wartestand` je Antrag – „Bescheid fehlt“ (orange, nie von selbst gestrichen oder eingeladen) → „Bescheid liegt vor“, Farbe nur über `Wartestand.zeilenfarbe`; Mails deutsch + Sprache aus `sprachen.mail_sprachen()`, Texte je
   Sprache in `apps/warteliste/uebersetzungen/` bzw. `WartelisteText`). `wetter` (ADR 0053, Abruf bei Open-Meteo nur im Server in
   `apps/wetter/wetter.py`, in Tests `wetter._json` ersetzen). `wochenuebersicht` (ADR 0054,
   Rechnung in `apps/wochenuebersicht/auswertung.py`, PDF hoch/quer in `pdf.py`; Vorschau auf
