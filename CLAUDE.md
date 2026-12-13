@@ -992,7 +992,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Umbuchung → Geldtransit, Spende → Spenden/Mitgliedsbeiträge, Kategorie (`datev_konto`/`sphaere`,
   leer = übergeordnete), sonst Sammelkonto; gebuchte Abrechnungen einzeln statt Summe; `datei()` nur
   ohne fehlende Konten), Angaben in `DatevEinstellungen`, Geldkonto `Bankkonto.datev_konto`;
-  Berater-/Mandantennummer nie im Code; Recht `bank.datev`. An jeder Buchung zeigt
+  Berater-/Mandantennummer nie im Code; Recht `bank.datev`. Belege des Zeitraums als ZIP:
+  `apps/bank/datev_belege.py` (Dateiname beginnt mit dem Belegfeld `U<pk>`, kein Beleglink). An jeder Buchung zeigt
   `bank/_datev_umsatz.html` über `datev.fuer_umsatz()` Konto, Gegenkonto, Sphäre und den Grund
   (`Zeile.grund`) – nur mit `bank.datev`.
   Kontenliste (ADR 0243): `DatevKonto` über `apps/bank/datev_konten.py` (`lesen()`, `uebernehmen()`

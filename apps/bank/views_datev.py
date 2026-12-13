@@ -7,7 +7,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from apps.bank import datev
+from apps.bank import datev, datev_belege
 from apps.bank.forms_datev import DatevEinstellungenForm, DatevZuordnungForm, ZeitraumForm
 from apps.bank.models import DatevEinstellungen
 from apps.konten import rollen
@@ -61,8 +61,19 @@ def export(request):
             name = datev.dateiname(ergebnis.von, ergebnis.bis)
             antwort["Content-Disposition"] = f'attachment; filename="{name}"'
             return antwort
+    if ergebnis and request.GET.get("belege"):
+        # die Belege zu den Buchungen des Zeitraums als ZIP – auch wenn noch ein Konto fehlt
+        inhalt, anzahl, _ = datev_belege.archiv(ergebnis)
+        if not anzahl:
+            messages.error(request, "Zu den Buchungen dieses Zeitraums gibt es keine Belege.")
+        else:
+            antwort = HttpResponse(inhalt, content_type="application/zip")
+            name = datev_belege.dateiname(ergebnis)
+            antwort["Content-Disposition"] = f'attachment; filename="{name}"'
+            return antwort
     return render(request, "bank/datev.html", {
         "form": form, "ergebnis": ergebnis, "fehler": fehler, "fehlt": datev.bereit(e),
+        "belege": datev_belege.uebersicht(ergebnis) if ergebnis else None,
         "zeilen": ergebnis.zeilen[:VORSCHAU_HOECHSTENS] if ergebnis else [],
         "hoechstens": VORSCHAU_HOECHSTENS,
     })  # fmt: skip

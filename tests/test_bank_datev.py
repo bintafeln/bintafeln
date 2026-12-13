@@ -250,3 +250,63 @@ def test_nur_mit_recht(client, benutzer_mit_rolle, anmelden, recht_geben):
     assert client.get(reverse("bank:datev_einstellungen")).status_code == 403
     recht_geben(rollen.BUERO, "bank.datev")
     assert client.get(reverse("bank:datev")).status_code == 200
+
+
+def test_belege_als_zip(admin_client, kasse, einst, settings, tmp_path):
+    """Die Belege zu den Buchungen des Zeitraums: Dateiname beginnt mit dem Belegfeld, dazu eine
+    Liste. Umbuchungen, Gebühren und Spenden brauchen keinen Beleg."""
+    import io
+    import zipfile
+
+    from apps.bank import datev_belege
+    from apps.bank.models import Beleg
+    from apps.core import privatdateien
+
+    settings.MEDIA_ROOT = str(tmp_path)
+    k = Kategorie.objects.create(name="Büro Test", datev_konto="4930")
+    mit = _umsatz(kasse, "-12.34", tag=5, name="Musterhandel GmbH", zweck="Papier", kategorie=k)
+    ohne = _umsatz(kasse, "-20.00", tag=6, name="Werkstatt Beispiel", kategorie=k)
+    _umsatz(kasse, "-50.00", tag=7, umbuchung=True)  # braucht keinen Beleg
+    _umsatz(kasse, "50.00", tag=8, stand=Umsatz.Stand.SPENDE, name="Erika Beispiel")
+    spaeter = Umsatz.objects.create(konto=kasse, konto_name="Barkasse", schluessel="t-april",
+                                    datum=dt.date(2026, 4, 2), betrag=D("-5.00"))  # fmt: skip
+
+    def beleg(umsatz, name, inhalt=b"%PDF-1.4 erfunden"):
+        datei = privatdateien.ablegen(Beleg.ORDNER, inhalt)
+        return Beleg.objects.create(umsatz=umsatz, datei=datei, datei_typ="application/pdf",
+                                    dateiname=name, groesse=len(inhalt))  # fmt: skip
+
+    beleg(mit, "Musterhandel 2026-03-05 12,34 EUR Nr 565001.pdf")
+    beleg(mit, "Musterhandel 2026-03-05 12,34 EUR Nr 565001.pdf", b"%PDF-1.4 zweite Seite")
+    beleg(spaeter, "April.pdf")  # anderer Zeitraum
+    Beleg.objects.create(umsatz=mit, datei="gibt-es-nicht", datei_typ="application/pdf",
+                         dateiname="Verloren.pdf")  # fmt: skip
+    ergebnis = datev.zusammenstellen(VON, BIS)
+    u = datev_belege.uebersicht(ergebnis)
+    assert (u.belege, u.mit, u.ohne) == (3, 1, 1)
+    inhalt, anzahl, fehlen = datev_belege.archiv(ergebnis)
+    assert (anzahl, fehlen) == (2, 1)
+    with zipfile.ZipFile(io.BytesIO(inhalt)) as z:
+        namen = z.namelist()
+        liste = z.read("belege.csv").decode("utf-8-sig")
+        erste = z.read(namen[0])
+    stamm = f"U{mit.pk} Musterhandel 2026-03-05 12,34 EUR Nr 565001"
+    assert namen == [f"{stamm}.pdf", f"{stamm} (2).pdf", "belege.csv"]
+    assert erste == b"%PDF-1.4 erfunden"
+    assert f"U{mit.pk};05.03.2026;-12,34;Musterhandel GmbH;Papier;Barkasse;{stamm}.pdf" in liste
+    assert "Datei nicht lesbar" in liste and "April" not in liste
+    # Seite: Zahlen, Link zu den Buchungen ohne Beleg, Download
+    adresse = reverse("bank:datev")
+    zeitraum = {"von": VON.isoformat(), "bis": BIS.isoformat()}
+    seite = admin_client.get(adresse, zeitraum).content.decode()
+    assert "<strong>3</strong> Belege zu 1 Buchung." in seite
+    assert "<strong>1</strong> Buchung hat noch keinen Beleg" in seite
+    assert "beleg=ohne&amp;stand=alle&amp;von=2026-03-01&amp;bis=2026-03-31" in seite
+    antwort = admin_client.get(adresse, {**zeitraum, "belege": "1"})
+    assert antwort["Content-Type"] == "application/zip"
+    assert antwort["Content-Disposition"] == 'attachment; filename="Belege_20260301_20260331.zip"'
+    assert ohne.belege.count() == 0
+    # ein Zeitraum ohne Belege: kein leeres ZIP
+    Beleg.objects.filter(umsatz=mit).delete()
+    antwort = admin_client.get(adresse, {**zeitraum, "belege": "1"})
+    assert "gibt es keine Belege" in antwort.content.decode()

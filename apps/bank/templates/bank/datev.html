@@ -32,6 +32,23 @@
       <button type="submit" name="datei" value="1" class="knopf">⬇ Datei herunterladen</button>
     </form>
     {% endif %}
+    {% if belege and ergebnis.zeilen %}
+    <h3 id="datev-belege">Belege dazu</h3>
+    <p><strong>{{ belege.belege }}</strong> Beleg{{ belege.belege|pluralize:"e" }} zu {{ belege.mit }} Buchung{{ belege.mit|pluralize:"en" }}.
+      {% if belege.ohne %}<strong>{{ belege.ohne }}</strong> Buchung{{ belege.ohne|pluralize:"en" }} {{ belege.ohne|pluralize:"hat,haben" }} noch keinen Beleg
+      (Umbuchungen, Gebühren und Spenden nicht mitgezählt) –
+      <a href="{% url 'bank:umsaetze' %}?beleg=ohne&amp;stand=alle&amp;von={{ ergebnis.von|date:'Y-m-d' }}&amp;bis={{ ergebnis.bis|date:'Y-m-d' }}">ansehen</a>.{% else %}Zu jeder Buchung, die einen braucht, gibt es einen Beleg.{% endif %}</p>
+    {% if belege.belege %}
+    <form method="get" class="aktionsleiste">
+      <input type="hidden" name="von" value="{{ ergebnis.von|date:'Y-m-d' }}">
+      <input type="hidden" name="bis" value="{{ ergebnis.bis|date:'Y-m-d' }}">
+      <button type="submit" name="belege" value="1" class="knopf knopf-zweitrangig">⬇ Belege als ZIP herunterladen</button>
+    </form>
+    <p class="hinweis">Jede Datei im ZIP beginnt mit dem Belegfeld ihrer Buchung (zum Beispiel „U4711“), wie es in der DATEV-Datei
+      steht. Die Liste „belege.csv“ im ZIP nennt zu jedem Beleg Datum, Betrag und Namen. Die Belege enthalten
+      Namen und Anschriften – geben Sie das ZIP nur an das Steuerbüro weiter.</p>
+    {% endif %}
+    {% endif %}
     {% if zeilen %}
     <div class="tabelle-rahmen">
     <table class="tabelle" id="datev-buchungen">
