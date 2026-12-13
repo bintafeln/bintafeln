@@ -38,6 +38,11 @@ urlpatterns = [
     path("umsatz/<int:pk>/kategorien/", views.kategorien_aufteilen, name="kategorien_aufteilen"),
     path("personalkosten/", views.personalkosten_liste, name="personalkosten"),
     path("finanzbericht/", views_finanzbericht.vorbereiten, name="finanzbericht"),
+    path(
+        "finanzbericht/keine-umbuchung/",
+        views_finanzbericht.keine_umbuchung,
+        name="finanzbericht_keine_umbuchung",
+    ),
     path("finanzbericht/zeigen/", views_finanzbericht.praesentation, name="finanzbericht_zeigen"),
     path("finanzbericht/pdf/", views_finanzbericht.pdf, name="finanzbericht_pdf"),
     path(

@@ -233,3 +233,32 @@ def test_ansicht_braucht_recht(client, benutzer_mit_rolle, anmelden, konten):
     antwort = client.post(reverse("bank:gegenbuchung", args=[aus.pk]), {"aktion": "extern"})
     assert antwort.status_code in (302, 403)
     assert not neu(aus).gegenbuchung_extern
+
+
+def test_moegliche_umbuchung_ist_keine(admin_client, konten):
+    """Von Hand „Keine Umbuchung“: Die Warnung kommt nicht wieder, sonst ändert sich nichts."""
+    giro, spar, _ = konten
+    kat = Kategorie.objects.create(name="Muster")
+    aus = umsatz(giro, 1, "-120.00", kategorie=kat)
+    ein = umsatz(spar, 2, "120.00", tage=1)
+    adresse = reverse("bank:finanzbericht")
+    ziel = reverse("bank:finanzbericht_keine_umbuchung")
+    assert "Keine Umbuchung</button>" in admin_client.get(adresse, {"jahr": 2026}).content.decode()
+    antwort = admin_client.post(ziel, {"jahr": "2026", "aus": aus.pk, "ein": ein.pk}, follow=True)
+    seite = antwort.content.decode()
+    assert "Gemerkt: keine Umbuchung." in seite and "finanzbericht-umbuchungen" not in seite
+    aus.refresh_from_db()
+    ein.refresh_from_db()
+    assert aus.ausgleich is False and ein.ausgleich is False
+    assert aus.kategorie == kat and not aus.umbuchung and ein.stand == "offen"
+    assert umbuchungen.moegliche(dt.date(2026, 1, 1), dt.date(2026, 12, 31)) == []
+    # doch eine Umbuchung: von Hand über die Kategorie geht es weiter
+    umbuchungen.setzen(ein, "Karla Kasse")
+    ein.refresh_from_db()
+    assert ein.umbuchung and ein.ausgleich is None
+    # eine gekennzeichnete Umbuchung lässt sich so nicht abwählen; Unsinn wird abgewiesen
+    antwort = admin_client.post(ziel, {"jahr": "2026", "aus": aus.pk, "ein": ein.pk}, follow=True)
+    assert "als Umbuchung gekennzeichnet" in antwort.content.decode()
+    antwort = admin_client.post(reverse("bank:finanzbericht_keine_umbuchung"),
+                                {"aus": "x", "ein": "0"}, follow=True)  # fmt: skip
+    assert "gibt es nicht mehr" in antwort.content.decode()

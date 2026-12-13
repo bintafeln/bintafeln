@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 
 from apps.bank import finanzbericht, umbuchungen
 from apps.bank.forms import BudgetForm, FinanzberichtForm
@@ -46,6 +47,28 @@ def vorbereiten(request):
         "form": form, "budget_form": budget_form, "jahr": jahr, "jahre": finanzbericht.jahre(),
         "bericht": bericht, **_umbuchungen_pruefen(jahr),
     })  # fmt: skip
+
+
+@require_POST
+@rollen.recht_erforderlich("bank.finanzbericht")
+def keine_umbuchung(request):
+    """Ein Paar aus der Warnung „mögliche Umbuchung“ ist keine: merken, damit die Warnung nicht
+    wiederkommt (ADR 0246, Nachtrag)."""
+    from apps.bank.models import Umsatz
+
+    jahr = request.POST.get("jahr", "")
+    nummern = [request.POST.get(k, "") for k in ("aus", "ein")]
+    paar = [Umsatz.objects.filter(pk=n).first() if n.isdigit() else None for n in nummern]
+    if None in paar:
+        messages.error(request, "Die Buchungen gibt es nicht mehr.")
+    else:
+        try:
+            umbuchungen.keine(paar[0], paar[1], str(request.user))
+            messages.success(request, "Gemerkt: keine Umbuchung. Die Warnung dazu entfällt.")
+        except ValueError as fehler:
+            messages.error(request, str(fehler))
+    ziel = reverse("bank:finanzbericht")
+    return redirect(ziel + (f"?jahr={jahr}" if jahr.isdigit() else ""))
 
 
 def _umbuchungen_pruefen(jahr: int) -> dict:

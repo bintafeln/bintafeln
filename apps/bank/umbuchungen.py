@@ -121,6 +121,11 @@ def setzen(umsatz: Umsatz, wer: str) -> Umsatz | None:
     übernommenen Spende."""
     if umsatz.stand == Umsatz.Stand.SPENDE:
         raise ValueError("Ein als Spende übernommener Umsatz ist keine Umbuchung.")
+    if (
+        umsatz.ausgleich is False
+    ):  # von Hand doch eine Umbuchung: das frühere „Nein“ gilt nicht mehr
+        umsatz.ausgleich = None
+        umsatz.save(update_fields=["ausgleich"])
     _kennzeichnen(umsatz, wer)
     return anbinden(umsatz, wer)
 
@@ -341,6 +346,20 @@ def extern(umsatz: Umsatz, ja: bool, wer: str) -> None:
     umsatz.gegenbuchung_extern = ja
     umsatz.bearbeitet_von, umsatz.bearbeitet_am = wer[:150], timezone.now()
     umsatz.save(update_fields=["gegenbuchung_extern", "bearbeitet_von", "bearbeitet_am"])
+
+
+def keine(aus: Umsatz, ein: Umsatz, wer: str) -> None:
+    """Von Hand: Dieses Paar sieht nach einer Umbuchung aus, ist aber keine. Beide Buchungen
+    merken sich „Nein“ (`ausgleich = False`) – `moegliche()` nennt sie dann nicht mehr, und kein
+    Abruf macht sie von selbst zur Umbuchung. Sonst ändert sich nichts an ihnen."""
+    for u in (aus, ein):
+        if u.umbuchung:
+            raise ValueError("Die Buchung ist als Umbuchung gekennzeichnet – nehmen Sie das "
+                             "zuerst über die Kategorie zurück.")  # fmt: skip
+    for u in (aus, ein):
+        u.ausgleich = False
+        u.bearbeitet_von, u.bearbeitet_am = wer[:150], timezone.now()
+        u.save(update_fields=["ausgleich", "bearbeitet_von", "bearbeitet_am"])
 
 
 def moegliche(von: dt.date, bis: dt.date) -> list[tuple[Umsatz, Umsatz]]:
