@@ -12,6 +12,10 @@
       <tr><th>Betrag</th><td><strong{% if u.betrag < 0 %} class="betrag-minus"{% endif %}>{{ u.betrag|floatformat:2 }} €</strong>{% if not u.eingang %} <span class="leise">(Abbuchung)</span>{% endif %}</td></tr>
       <tr><th>Auftraggeber</th><td>{{ u.name|default:"–" }}</td></tr>
       <tr><th>Verwendungszweck</th><td>{{ u.zweck|default:"–" }}</td></tr>
+      {% if u.ausgleich_zu_id %}<tr><th>Gehört zur Zahlung</th><td><a href="{% url 'bank:umsatz_aendern' u.ausgleich_zu_id %}">{{ u.ausgleich_zu.datum|date:"d.m.Y" }}{% if u.ausgleich_zu.name %} an {{ u.ausgleich_zu.name }}{% endif %}</a><br>{{ u.ausgleich_zu.zweck }}</td></tr>{% endif %}
+      {% if u.angaben.rechnung %}<tr><th>Rechnungsnummer</th><td>{{ u.angaben.rechnung }}</td></tr>{% endif %}
+      {% if u.angaben.artikel %}<tr><th>Artikel</th><td>{% for a in u.angaben.artikel %}{{ a }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>{% endif %}
+      {% if u.angaben.lieferung %}<tr><th>Lieferung an</th><td>{{ u.angaben.lieferung }}</td></tr>{% endif %}
       <tr><th>Stand</th><td>{% if u.eingang %}{{ u.get_stand_display }}{% if u.stand == "spende" and u.spende_id %} – <a href="{% url 'spenden:bearbeiten' u.spende_id %}">{{ u.spende.adresse.name }}</a>{% endif %}{% else %}Ausgang{% endif %}</td></tr>
     </tbody>
   </table>

@@ -357,7 +357,9 @@ class _Paypal(BaseHTTPRequestHandler):
             return self._antwort(200, {"balances": [{"total_balance": {"value": "321.09"}}]})
         seite = int(werte.get("page", 1))
         zeilen = []
-        if werte["start_date"].startswith("2026-11-01") and "payer_info" in werte["fields"]:
+        if werte["start_date"].startswith("2026-11-01") and werte["fields"].endswith(
+            "payer_info,shipping_info,cart_info"
+        ):
             zeilen = [[
                 {"transaction_info": {
                     "transaction_id": "ERFUNDEN0001", "transaction_status": "S",
@@ -413,11 +415,13 @@ def test_paypal_verbinden_und_abrufen(dienst, paypal):
     assert stand["ergebnis"]["umsaetze"]["7"] == [
         # 23:30 Uhr Weltzeit ist in Deutschland schon der nächste Tag
         {"datum": "21.11.2026", "betrag": "15.00", "name": "Max Probe", "iban": "",
-         "zweck": "Spende · PayPal ERFUNDEN0001", "email": "max@example.org", "art": ""},
+         "zweck": "Spende · PayPal ERFUNDEN0001", "email": "max@example.org", "art": "",
+         "angaben": {}},
         {"datum": "21.11.2026", "betrag": "-0.67", "name": "PayPal", "iban": "",
          "zweck": "Gebühr zu PayPal ERFUNDEN0001"},
         {"datum": "22.11.2026", "betrag": "-20.00", "name": "laden@example.org", "iban": "",
-         "zweck": "USD · PayPal ERFUNDEN0003", "email": "laden@example.org", "art": ""},
+         "zweck": "USD · PayPal ERFUNDEN0003", "email": "laden@example.org", "art": "",
+         "angaben": {}},
     ]  # fmt: skip
     assert stand["ergebnis"]["salden"]["7"]["betrag"] == "321.09"
     abschnitte = sorted({w["start_date"][:10] for p, w in paypal.anfragen if "transactions" in p})
@@ -471,11 +475,41 @@ def test_paypal_umsaetze_lesen(dienst):
     zeile["payer_info"] = {"payer_name": {"alternate_full_name": "Erika Beispiel"}}
     assert lesen([zeile]) == [{"datum": "20.11.2026", "betrag": "5.00", "iban": "",
                                "zweck": "PayPal X1", "name": "Erika Beispiel",
-                               "email": "", "art": ""}]  # fmt: skip
+                               "email": "", "art": "", "angaben": {}}]  # fmt: skip
     # die E-Mail-Adresse der zahlenden Person kommt als eigene Angabe mit, nicht im Zweck
     zeile["payer_info"]["email_address"] = "erika@example.org"
     (mit,) = lesen([zeile])
     assert mit["email"] == "erika@example.org" and mit["zweck"] == "PayPal X1"
+
+
+def test_paypal_weitere_angaben(dienst):
+    """Rechnungsnummer, Bezug, Lieferanschrift und Artikel kommen als eigene Angaben mit – der
+    Verwendungszweck bleibt, wie er ist. Anschrift und Artikel nur bei eigenen Zahlungen."""
+    zeile = {
+        "transaction_info": {
+            "transaction_id": "ERFUNDEN0001", "transaction_status": "S",
+            "transaction_initiation_date": "2026-11-20T10:00:00Z",
+            "transaction_amount": {"value": "-119.00"}, "invoice_id": "565001",
+            "paypal_reference_id": "ERFUNDEN0009", "transaction_note": "Kundennr.: 10042"},
+        "payer_info": {"payer_name": {"alternate_full_name": "Musterhandel GmbH"}},
+        "shipping_info": {"name": "Tafel Musterstadt", "address": {
+            "line1": "Beispielweg 1", "city": "Musterstadt", "postal_code": "12345"}},
+        "cart_info": {"item_details": [
+            {"item_name": "Kiste", "item_quantity": "2"},
+            {"item_description": "Versand", "item_quantity": "1"}, {}]},
+    }  # fmt: skip
+    (aus,) = dienst.paypal_umsaetze([zeile])
+    assert aus["name"] == "Musterhandel GmbH"
+    assert aus["zweck"] == "Kundennr.: 10042 · 565001 · PayPal ERFUNDEN0001"
+    assert aus["angaben"] == {
+        "rechnung": "565001", "bezug": "ERFUNDEN0009",
+        "lieferung": "Tafel Musterstadt, Beispielweg 1, 12345 Musterstadt",
+        "artikel": ["2 × Kiste", "Versand"],
+    }  # fmt: skip
+    # ein Eingang: Anschrift und Artikel beträfen die zahlende Person und bleiben weg
+    zeile["transaction_info"]["transaction_amount"] = {"value": "119.00"}
+    (ein,) = dienst.paypal_umsaetze([zeile])
+    assert ein["angaben"] == {"rechnung": "565001", "bezug": "ERFUNDEN0009"}
 
 
 # --- Lastschriften (ADR 0199) ---------------------------------------------------------------

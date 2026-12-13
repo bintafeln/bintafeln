@@ -48,3 +48,21 @@ noch keine steht. Eine vorhandene wird nie überschrieben; eine Adresse aus dem 
 bleibt ein Vorschlag im Formular, weil sie jeder hineinschreiben kann. Wird der Spender gerade von
 Hand angelegt, gilt das Formular. Die Einwilligung in E-Mails setzt das Eintragen nicht.
 
+
+## Nachtrag: weitere Angaben zur Zahlung
+
+Der Abruf fordert bei PayPal zusätzlich `shipping_info` und `cart_info` an. Der Dienst liefert je
+Buchung `angaben` mit (gespeichert in `Umsatz.angaben`): `rechnung` (`invoice_id`), `bezug`
+(`paypal_reference_id`, die Buchung, auf die sich diese bezieht) und – nur bei eigenen Zahlungen –
+`lieferung` (Empfänger und Anschrift) und `artikel` (höchstens zehn). Bei Eingängen bleiben
+Anschrift und Artikel weg, sie beträfen die zahlende Person. Nichts davon steht im
+Verwendungszweck oder im Namen: Aus Datum, Betrag, Name und Zweck entsteht der Schlüssel, an dem
+bintafeln eine Buchung wiedererkennt; eine Änderung dort legte jede abgerufene Buchung doppelt an.
+Früher abgerufene Buchungen bekommen die Angaben beim nächsten Abruf desselben Zeitraums
+nachgetragen, vorhandene werden nicht überschrieben.
+
+Zum Namen bei eigenen Zahlungen: Die Beschreibung der Transaction Search API nennt `payer_info`
+nur „The payer information“ und sagt nicht, dass dort bei einer ausgehenden Zahlung der Empfänger
+steht. In der Praxis liefert PayPal dort die Gegenseite – bei fast allen ausgehenden Zahlungen
+einer Tafel stand so der Empfänger. Der Name bleibt deshalb, wie er ist; ein anderes Feld für den
+Empfänger kennt die Schnittstelle nicht (`shipping_info.name` ist, wer die Ware bekommt).

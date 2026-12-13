@@ -383,6 +383,7 @@ def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> t
             gelesen.add(schluessel(konto, *kern, gleiche[kern]))
             email = _email(z.get("email"))
             art = str(z.get("art") or "")[:20]
+            angaben = z.get("angaben") if isinstance(z.get("angaben"), dict) else {}
             g_kern = gebuehren_je.get(_paypal_nummer(zweck)) if betrag > 0 else None
             gebuehr = g_kern[1] if g_kern else Decimal("0")
             if aus_datei and _aus_datei_bestaetigen(konto, kern, gleiche[kern], email, gebuehr,
@@ -394,6 +395,7 @@ def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> t
                 defaults={"konto": konto, "konto_name": str(konto)[:80], "datum": datum,
                           "betrag": betrag, "name": name[:200], "iban": iban[:34],
                           "zweck": zweck, "email": email, "buchungsart": art,
+                          "angaben": angaben,
                           # Ausgänge sind nie Spenden: gleich erledigt („keine Spende“)
                           "stand": Umsatz.Stand.OFFEN if betrag > 0 else Umsatz.Stand.UEBERGANGEN},
             )  # fmt: skip
@@ -402,6 +404,8 @@ def einlesen(zugang: Bankzugang, ergebnis: dict, ab: dt.date | None = None) -> t
                 Umsatz.objects.filter(pk=eintrag.pk).update(email=email)
             if art and not angelegt and not eintrag.buchungsart:
                 Umsatz.objects.filter(pk=eintrag.pk).update(buchungsart=art)
+            if angaben and not angelegt and not eintrag.angaben:
+                Umsatz.objects.filter(pk=eintrag.pk).update(angaben=angaben)
             neu, doppelt = neu + angelegt, doppelt + (not angelegt)
         _vorgemerkte_entfernen(konto, gelesen, kerne, ab)
         konto.letzter_abruf = heute

@@ -84,3 +84,11 @@ Die erkannten Gegenbuchungen standen als eigene Zeilen in der Liste und galten s
   künftig sagen, was PayPal mit dem Eingang meint. Für früher Abgerufenes fehlt die Angabe, bis der
   Zeitraum noch einmal abgerufen wird.
 - Schon erkannte Gegenbuchungen verknüpft die Migration `bank/0038` mit ihrer Zahlung.
+- Nachtrag: Gegenbuchung und Zahlung gehören auch zusammen, wenn die Texte nicht gleich anfangen
+  (`ausgleich.gehoert_zu()`): PayPal nennt die Zahlung als Bezug (`angaben.bezug`), beide tragen
+  dieselbe Rechnungsnummer (`angaben.rechnung`), oder – für früher Abgerufenes ohne diese Angaben –
+  der Eingang hat keinen Namen und jeder Teil seines Textes steht auch bei der Zahlung. Anlass: Die
+  Gegenbuchung trug nur eine fünfstellige Rechnungsnummer, die Zahlung begann mit der Mitteilung
+  des Händlers; der Vergleich „gleicher Anfang, mindestens sechs Zeichen“ fand sie nicht. Betrag
+  und höchstens drei Tage Abstand bleiben Bedingung. Was PayPal selbst zusammen nennt, geht vor dem,
+  was nur nach Text passt. An der Gegenbuchung stehen Name und Text ihrer Zahlung.
