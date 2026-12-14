@@ -561,6 +561,10 @@ class Fahrzeugmeldung(models.Model):
     stand = models.CharField("Stand", max_length=60, blank=True)
     stand_am = models.DateTimeField("Stand gesetzt am", null=True, blank=True)
     stand_von = models.CharField("Stand gesetzt von", max_length=150, blank=True)
+    # Termin in der Werkstatt (freiwillig): steht im Kalender, solange die Meldung offen ist
+    termin_am = models.DateField("Termin in der Werkstatt", null=True, blank=True)
+    termin_um = models.TimeField("Uhrzeit", null=True, blank=True)
+    termin_ort = models.CharField("Werkstatt", max_length=120, blank=True)
 
     class Meta:
         verbose_name = "Meldung zum Fahrzeug"

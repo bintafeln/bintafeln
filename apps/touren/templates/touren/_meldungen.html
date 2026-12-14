@@ -4,7 +4,7 @@
   {% for m in meldungen %}
   <li class="meldung-fahrzeug{% if not m.offen %} meldung-erledigt{% endif %}">
     <div><span class="{% if m.art == 'mangel' and m.offen %}marke-warnung{% else %}marke-ok{% endif %}">{{ m.get_art_display }}</span>
-      <strong>{{ m.fahrzeug_name|default:"ohne Fahrzeug" }}</strong>{% if m.stand %} <span class="marke-neutral">{{ m.stand }}</span>{% endif %}<br>
+      <strong>{{ m.fahrzeug_name|default:"ohne Fahrzeug" }}</strong>{% if m.stand %} <span class="marke-neutral">{{ m.stand }}</span>{% endif %}{% if m.termin_am %} <span class="marke-neutral">📅 Werkstatt {{ m.termin_am|date:"D d.m.Y" }}{% if m.termin_um %}, {{ m.termin_um|time:"H:i" }} Uhr{% endif %}{% if m.termin_ort %} · {{ m.termin_ort }}{% endif %}</span>{% endif %}<br>
       {{ m.text }}<br>
       <small class="leise">{{ m.gemeldet_am|date:"D d.m.Y H:i" }} · {{ m.gemeldet_von_name }}{% if m.tour_name %} · {{ m.tour_name }}{% endif %}{% if m.stand_am %} · Stand vom {{ m.stand_am|date:"d.m.Y" }}{% if m.stand_von %} ({{ m.stand_von }}){% endif %}{% endif %}{% if not m.offen %} · erledigt {{ m.erledigt_am|date:"d.m.Y" }} von {{ m.erledigt_von }}{% endif %}{% if m.erledigt_notiz %}: {{ m.erledigt_notiz }}{% endif %}</small></div>
     <form method="post" action="{% url 'touren:meldung_erledigen' m.pk %}" class="meldung-aktion"{% if m.wahl %} data-autosave{% endif %}>{% csrf_token %}
@@ -14,6 +14,15 @@
         {% for st in m.wahl %}<option value="{{ st.name }}"{% if st.name == m.stand %} selected{% endif %}>{{ st.name }}{% if st.erledigt %} ✓{% endif %}</option>{% endfor %}
       </select>{% endif %}
       {% if m.offen or m.wahl %}<input type="text" name="notiz" maxlength="300" value="{{ m.erledigt_notiz }}" placeholder="Was wurde getan? (freiwillig)" aria-label="Was wurde getan?">{% endif %}
+      {% if m.offen or m.wahl %}<details class="meldung-termin"{% if m.termin_am %} open{% endif %}>
+        <summary>📅 Termin in der Werkstatt{% if not m.termin_am %} eintragen (freiwillig){% endif %}</summary>
+        <div class="meldung-termin-felder">
+          <label>Datum <input type="date" name="termin_am" value="{{ m.termin_am|date:"Y-m-d" }}"></label>
+          <label>Uhrzeit <input type="time" name="termin_um" value="{{ m.termin_um|time:"H:i" }}"></label>
+          <label>Werkstatt <input type="text" name="termin_ort" maxlength="120" value="{{ m.termin_ort }}" placeholder="freiwillig"></label>
+          {% if not m.wahl %}<button type="submit" class="knopf knopf-klein knopf-zweitrangig">Termin speichern</button>{% endif %}
+        </div>
+      </details>{% endif %}
       {% if m.wahl %}<button type="submit" class="knopf knopf-klein knopf-zweitrangig" data-autosave-knopf>Speichern</button>{% endif %}
       {% if m.offen %}<button type="submit" name="erledigt" value="1" class="knopf knopf-klein" aria-label="Meldung erledigt: {{ m.text|truncatechars:40 }}">✓ Erledigt</button>
       {% else %}<button type="submit" name="oeffnen" value="1" class="knopf knopf-zweitrangig knopf-klein">wieder öffnen</button>{% endif %}

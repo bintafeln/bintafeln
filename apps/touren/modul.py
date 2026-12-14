@@ -98,6 +98,17 @@ def tour_heute(request):
     return render_to_string("touren/_tour_heute.html", {"touren": touren}, request=request)
 
 
+def kalender(benutzer, von, bis):
+    """Termine in der Werkstatt zu offenen Meldungen zum Fahrzeug im Kalender – für alle, die das
+    Fahrtenbuch und die Meldungen führen."""
+    from apps.konten import rollen
+    from apps.touren import meldungen
+
+    if not rollen.hat_recht(benutzer, "touren.fahrten"):
+        return None
+    return [] if von is None else meldungen.kalender(von, bis)
+
+
 def startseite(request):
     """Die Fahrdienstleitung sieht auf der Startseite die offenen Meldungen zum Fahrzeug
     (ADR 0155) und Fahrzeuge, deren TÜV naht und für die noch kein Termin bestätigt ist
@@ -340,6 +351,7 @@ MODUL = Modul(
     suchen=suchen,
     datenimport=datenimport,
     startseite=startseite,
+    kalender=kalender,
     startseite_oben=tour_heute,
     kopfzeile="touren/_heuler_platz.html",
     fristen=fristen,

@@ -104,3 +104,50 @@ def test_staende_unter_einrichten_pflegen(admin_client):
     admin_client.post(reverse("touren:einrichten"), daten)
     stand = Meldestand.objects.get(name="Wartet auf Teil")
     assert not stand.erledigt and meldungen.staende()[0] == stand
+
+
+def test_termin_in_der_werkstatt(meldung):
+    import datetime as dt
+
+    meldungen.termin_setzen(meldung, "2027-01-14", "09:30", "  Werkstatt   Muster ")
+    meldung.refresh_from_db()
+    assert meldung.termin_am == dt.date(2027, 1, 14) and meldung.termin_um == dt.time(9, 30)
+    assert meldung.termin_ort == "Werkstatt Muster"
+    (e,) = meldungen.kalender(dt.date(2027, 1, 1), dt.date(2027, 2, 1))
+    assert e["titel"].startswith("Werkstatt: Kühlwagen") and not e["ganztags"]
+    assert e["ort"] == "Werkstatt Muster" and e["beschreibung"] == "Rücklicht defekt"
+    assert meldungen.kalender(dt.date(2027, 2, 1), dt.date(2027, 3, 1)) == []
+    # ohne Uhrzeit: ganztägig; deutsches Datum wird gelesen
+    meldungen.termin_setzen(meldung, "15.01.2027")
+    (e,) = meldungen.kalender(dt.date(2027, 1, 1), dt.date(2027, 2, 1))
+    assert e["ganztags"] and e["ende"] - e["beginn"] == dt.timedelta(days=1)
+    with pytest.raises(meldungen.MeldungFehler):
+        meldungen.termin_setzen(meldung, "morgen irgendwann")
+    with pytest.raises(meldungen.MeldungFehler):
+        meldungen.termin_setzen(meldung, "2027-01-15", "halb zehn")
+    # erledigt: nicht mehr im Kalender; Datum leeren nimmt den Termin zurück
+    meldung.erledigt_am = timezone.now()
+    meldung.save()
+    assert meldungen.kalender(dt.date(2027, 1, 1), dt.date(2027, 2, 1)) == []
+    meldungen.termin_setzen(meldung, "", "09:00", "Werkstatt Muster")
+    meldung.refresh_from_db()
+    assert meldung.termin_am is None and meldung.termin_um is None and meldung.termin_ort == ""
+
+
+def test_termin_ueber_die_seite_und_im_kalender(meldung, admin_client, admin, benutzer_mit_rolle):
+    import datetime as dt
+
+    from apps.touren import modul
+
+    adresse = reverse("touren:meldung_erledigen", args=[meldung.pk])
+    admin_client.post(adresse, {"stand": "", "notiz": "", "termin_am": "2027-01-14",
+                                "termin_um": "", "termin_ort": ""})  # fmt: skip
+    meldung.refresh_from_db()
+    assert meldung.offen and meldung.termin_am == dt.date(2027, 1, 14)
+    seite = admin_client.get(reverse("touren:meldungen")).content.decode()
+    assert "Werkstatt Do 14.01.2027" in seite and 'name="termin_am" value="2027-01-14"' in seite
+    antwort = admin_client.post(adresse, {"stand": "", "termin_am": "Unsinn"}, follow=True)
+    assert "nicht lesbar" in antwort.content.decode()
+    assert len(modul.kalender(admin, dt.date(2027, 1, 1), dt.date(2027, 2, 1))) == 1
+    fremd = benutzer_mit_rolle("helferin", "Verteilung")
+    assert modul.kalender(fremd, None, None) is None

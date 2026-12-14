@@ -1333,6 +1333,18 @@ def test_hilfe_bild_touren_meldungen(angemeldet, admin, muster):
     block = seite.locator("#fahrzeug-meldungen")
     block.locator("input[name='notiz']").first.fill("Birne bestellt")
     block.locator("select[name='stand']").first.select_option("In Arbeit")
+    # Termin in der Werkstatt: aufklappen, Datum tippen – wird sofort gespeichert
+    erste = block.locator(".meldung-fahrzeug").first
+    erste.locator(".meldung-termin summary").click()
+    datum = erste.locator(".meldung-termin input[type='text']").first
+    datum.fill("14.01.2027")
+    datum.press("Tab")
+    erste.locator("input[name='termin_ort']").fill("Werkstatt Muster")
+    erste.locator("input[name='termin_ort']").press("Tab")
+    seite.wait_for_timeout(2500)
+    termine = list(Fahrzeugmeldung.objects.exclude(termin_am=None).values_list(
+        "termin_am", "termin_ort"))  # fmt: skip
+    assert termine == [(dt.date(2027, 1, 14), "Werkstatt Muster")]
     aufnehmen(
         seite,
         "touren-meldungen",
@@ -1340,6 +1352,7 @@ def test_hilfe_bild_touren_meldungen(angemeldet, admin, muster):
         Marke(block.locator("h2"), art="rahmen", nummer=1),
         Marke(block.locator(".meldung-fahrzeug > div").first, art="rahmen", nummer=2),
         Marke(block.locator(".meldung-aktion").first, art="rahmen", nummer=3),
+        Marke(erste.locator(".meldung-termin"), art="rahmen", nummer=4),
         rand=8,
     )
 

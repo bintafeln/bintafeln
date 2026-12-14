@@ -1,5 +1,5 @@
 {% if liste %}
 <ul class="meldungen-offen">
-  {% for m in liste %}<li><strong>{{ m.get_art_display }}:</strong> {{ m.text }} <small class="leise">– {{ m.gemeldet_am|date:"d.m.Y" }}{% if m.gemeldet_von_name %}, {{ m.gemeldet_von_name }}{% endif %}</small></li>{% endfor %}
+  {% for m in liste %}<li><strong>{{ m.get_art_display }}:</strong> {{ m.text }} <small class="leise">– {{ m.gemeldet_am|date:"d.m.Y" }}{% if m.gemeldet_von_name %}, {{ m.gemeldet_von_name }}{% endif %}{% if m.termin_am %} · Werkstatt am {{ m.termin_am|date:"d.m.Y" }}{% endif %}</small></li>{% endfor %}
 </ul>
 {% else %}<p class="leise">Keine offenen Meldungen.</p>{% endif %}

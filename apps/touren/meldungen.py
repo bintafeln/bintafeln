@@ -115,6 +115,53 @@ def stand_setzen(meldung: Fahrzeugmeldung, benutzer, name: str, notiz: str = "")
     meldung.save(update_fields=felder)
 
 
+def termin_setzen(meldung: Fahrzeugmeldung, datum: str, uhrzeit: str = "", ort: str = "") -> None:
+    """Termin in der Werkstatt zur Meldung (freiwillig): Datum, auf Wunsch Uhrzeit und Werkstatt.
+    Ohne Datum gibt es keinen Termin. Er steht im Kalender, solange die Meldung offen ist
+    (``kalender()``)."""
+    from apps.core import datumstext
+
+    datum, uhrzeit = (datum or "").strip(), (uhrzeit or "").strip()
+    tag = None
+    if datum:
+        try:
+            tag = dt.date.fromisoformat(datum)
+        except ValueError:
+            tag = datumstext.lesen(datum)
+        if tag is None:
+            raise MeldungFehler("Das Datum des Termins ist nicht lesbar (TT.MM.JJJJ).")
+    zeit = None
+    if tag and uhrzeit:
+        try:
+            zeit = dt.time.fromisoformat(uhrzeit.replace(".", ":"))
+        except ValueError:
+            raise MeldungFehler("Die Uhrzeit des Termins ist nicht lesbar (z. B. 09:30).") from None
+    meldung.termin_am, meldung.termin_um = tag, zeit
+    meldung.termin_ort = " ".join((ort or "").split())[:120] if tag else ""
+    meldung.save(update_fields=["termin_am", "termin_um", "termin_ort"])
+
+
+def kalender(von: dt.date, bis: dt.date) -> list[dict]:
+    """Termine in der Werkstatt als Einträge für das Modul Kalender – nur zu offenen Meldungen,
+    ohne Uhrzeit ganztägig. Wer sie sehen darf, prüft der Haken im Modul."""
+    from django.urls import reverse
+
+    ergebnis = []
+    for m in offene().filter(termin_am__gte=von, termin_am__lt=bis):
+        if m.termin_um:
+            beginn = timezone.make_aware(dt.datetime.combine(m.termin_am, m.termin_um))
+            ende = beginn + dt.timedelta(hours=1)
+        else:
+            beginn = timezone.make_aware(dt.datetime.combine(m.termin_am, dt.time()))
+            ende = beginn + dt.timedelta(days=1)
+        ergebnis.append({
+            "titel": f"Werkstatt: {m.fahrzeug_name or 'Fahrzeug'}", "beginn": beginn, "ende": ende,
+            "ganztags": m.termin_um is None, "ort": m.termin_ort, "beschreibung": m.text,
+            "link": reverse("touren:meldungen"), "uid": f"touren-meldung-{m.pk}@bintafeln",
+        })  # fmt: skip
+    return ergebnis
+
+
 def fristen_anwenden(heute: dt.date | None = None) -> int:
     """Erledigte Meldungen werden so lange aufbewahrt wie Fahrten und Lieferscheine; offene
     bleiben, bis jemand sie abhakt."""
