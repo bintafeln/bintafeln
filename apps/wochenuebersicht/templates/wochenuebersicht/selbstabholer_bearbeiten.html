@@ -38,6 +38,25 @@
 </form>
 
 {% if s %}
+<section class="karte breit" id="pausen">
+  <h2>Holt nicht ab</h2>
+  <p class="hinweis">Teilt die Einrichtung mit, dass sie eine Zeit lang nicht abholt (zum Beispiel Betriebsferien), tragen Sie es hier ein.
+    In der Wochenübersicht steht sie an diesen Tagen als „holt nicht ab“ und zählt nicht mit.</p>
+  {% for p in pausen %}
+  <div class="hinweis pause-zeile"><strong>{{ p.von|date:"d.m.Y" }} – {{ p.bis|date:"d.m.Y" }}</strong>{% if p.bezeichnung %} ({{ p.bezeichnung }}){% endif %}
+    · eingetragen{% if p.eingetragen_von %} von {{ p.eingetragen_von }}{% endif %} am {{ p.eingetragen_am|date:"d.m.Y" }} ·
+    <form method="post" action="{% url 'wochenuebersicht:selbstabholer_pause_loeschen' p.pk %}" class="inline" onsubmit="return confirm('Diesen Zeitraum löschen?')">{% csrf_token %}<button type="submit" class="link">löschen</button></form></div>
+  {% empty %}<p class="leise">Kein laufender oder kommender Zeitraum eingetragen.</p>
+  {% endfor %}
+  <form method="post" action="{% url 'wochenuebersicht:selbstabholer_pause' s.pk %}" id="pause-neu">
+    {% csrf_token %}
+    <div class="formular-raster">
+    {% for feld in pause_form %}<div class="feld">{{ feld.label_tag }}{{ feld }}{% if feld.help_text %}<small class="hilfe">{{ feld.help_text }}</small>{% endif %}</div>{% endfor %}
+    </div>
+    <button type="submit" class="knopf knopf-zweitrangig">Zeitraum eintragen</button>
+  </form>
+</section>
+
 <section class="karte breit" id="notizen">
   <h2>Notizen</h2>
   <form method="post" action="{% url 'wochenuebersicht:selbstabholer_notiz' s.pk %}">

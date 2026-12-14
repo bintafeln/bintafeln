@@ -1,0 +1,13 @@
+{# Laufende und kommende Pausen der Selbstabholer (ADR 0054, Nachtrag); „kopf“ = Überschrift-Ebene h2 #}
+<div class="tabelle-rahmen">
+<table class="tabelle">
+  <thead><tr><th>Selbstabholer</th><th>Tage</th><th>Holt nicht ab</th><th>Grund</th></tr></thead>
+  <tbody>
+  {% for p in pausen %}
+    <tr><td><a href="{% url 'wochenuebersicht:selbstabholer_bearbeiten' p.selbstabholer_id %}#pausen"><strong>{{ p.selbstabholer.name }}</strong></a></td>
+      <td>{{ p.selbstabholer.tage|default:"–" }}</td>
+      <td>{{ p.von|date:"d.m.Y" }} – {{ p.bis|date:"d.m.Y" }}</td><td>{{ p.bezeichnung|default:"–" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

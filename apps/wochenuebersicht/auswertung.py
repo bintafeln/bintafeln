@@ -11,6 +11,7 @@ Ausgabestelle mit Enddatum (``schliesst_am``) fällt danach weg, Schließzeiten 
 „geschlossen“ und zählen nicht in die Summe. Neuaufnahmen und Abgänge bis dahin kennt niemand.
 """
 
+import copy
 import datetime as dt
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -26,7 +27,7 @@ from apps.kunden.models import (
     KundenEinstellungen,
     Kundengruppe,
 )
-from apps.wochenuebersicht.models import Selbstabholer, StellenReihenfolge
+from apps.wochenuebersicht.models import Selbstabholer, SelbstabholerPause, StellenReihenfolge
 
 TAGNAMEN = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
 
@@ -75,7 +76,8 @@ class Tag:
 
     @property
     def selbst_personen(self) -> int:
-        return sum(s.personen for s in self.selbstabholer)
+        # wer in der Woche nicht abholt (``pausiert``), zählt an dem Tag nicht mit
+        return sum(s.personen for s in self.selbstabholer if not getattr(s, "pausiert", False))
 
 
 def tage_von(text: str) -> list[int]:
@@ -184,6 +186,19 @@ def _vorschau_hinweise(stichtag: dt.date, montag_: dt.date, umzuege: int) -> lis
     return hinweise
 
 
+def pausen_der_woche(tag: dt.date) -> dict[tuple[int, int], str]:
+    """Wer in der Woche von ``tag`` an welchem Wochentag nicht abholt:
+    {(Selbstabholer, Wochentag 0–6): Grund}."""
+    montag_ = tag - dt.timedelta(days=tag.weekday())
+    ergebnis = {}
+    for p in SelbstabholerPause.objects.filter(von__lte=montag_ + dt.timedelta(days=6),
+                                               bis__gte=montag_):  # fmt: skip
+        for nr in range(7):
+            if p.von <= montag_ + dt.timedelta(days=nr) <= p.bis:
+                ergebnis[(p.selbstabholer_id, nr)] = p.bezeichnung
+    return ergebnis
+
+
 def uebersicht(stichtag: dt.date, woche: dt.date | None = None,
                vorschau: dt.date | None = None) -> dict:  # fmt: skip
     """Tage mit Zeilen und Summen; ``woche`` (Montag) ergänzt die Abholungen dieser Woche.
@@ -226,9 +241,13 @@ def uebersicht(stichtag: dt.date, woche: dt.date | None = None,
                          erwachsene=wert.erwachsene, kinder=wert.kinder))  # fmt: skip
             z.gruppen.append(g.name)
     selbst: dict[int, list[Selbstabholer]] = defaultdict(list)
+    ruht = pausen_der_woche(vorschau or woche or stichtag)
     for s in Selbstabholer.objects.filter(aktiv=True):
         for tag in tage_von(s.tage):
-            selbst[tag].append(s)
+            eintrag = copy.copy(s)  # je Tag ein eigener Eintrag: die Pause gilt nur für den Tag
+            eintrag.pausiert = (s.pk, tag) in ruht
+            eintrag.pause = ruht.get((s.pk, tag), "")
+            selbst[tag].append(eintrag)
     benutzt = set(zeilen) | set(selbst)
     nummern = [t for t in range(7) if t < 5 or t in benutzt]
     tage, gesamt = [], Zeile("Ausgabestellen gesamt", abgeholt=0 if woche else None)

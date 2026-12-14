@@ -36,6 +36,21 @@ def suchen(benutzer, begriff, grenze):
             for s in liste]  # fmt: skip
 
 
+def liste_seite(request, art):
+    """Unter den Schließzeiten der Ausgabestellen: wann Selbstabholer nicht abholen."""
+    if art != "schliesszeiten":
+        return ""
+    from django.template.loader import render_to_string
+
+    from apps.konten import rollen
+    from apps.wochenuebersicht.views import pausen_liste
+
+    if not rollen.hat_recht(request.user, "wochenuebersicht.bearbeiten"):
+        return ""
+    return render_to_string("wochenuebersicht/_pausen_liste.html", {"pausen": pausen_liste()},
+                            request=request)  # fmt: skip
+
+
 MODUL = Modul(
     kennung="wochenuebersicht",
     titel="Wochenübersicht",
@@ -54,5 +69,6 @@ MODUL = Modul(
         ("wochenuebersicht", "Wochenübersicht der Ausgabestellen", ("wochenuebersicht.sehen",)),
     ),
     menue=menue,
+    liste_seite=liste_seite,
     suchen=suchen,
 )  # fmt: skip

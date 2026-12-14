@@ -38,3 +38,15 @@ Schließzeiten (ADR 0144) stehen als „geschlossen“ und zählen nicht in die 
 Tag. Nicht eingerechnet wird, was niemand weiß (Neuaufnahmen, Abgänge) und was meist nicht
 eintritt (ablaufende Ausweise – sie werden nur gezählt). Die Vorschau speichert nichts; sie liest
 nur, was ohnehin geplant ist.
+
+## Nachtrag (2026-12-14): Selbstabholer holen eine Zeit lang nicht ab
+
+Einrichtungen sagen Bescheid, wenn sie eine Zeit lang nicht kommen. Dafür gibt es
+`SelbstabholerPause` (Selbstabholer, von, bis, Grund), eingetragen auf der Seite des
+Selbstabholers. `auswertung.pausen_der_woche()` sagt je Woche, wer an welchem Wochentag ruht; in
+`uebersicht()` bekommt jeder Tag einen eigenen Eintrag des Selbstabholers mit `pausiert`/`pause`.
+Er bleibt sichtbar („holt nicht ab“), zählt aber nicht zu „alle Personen“ – in der laufenden Woche
+wie in der Vorschau, in der Seite wie im PDF. Die laufenden und kommenden Pausen stehen in der
+Liste der Selbstabholer und über den Haken `Modul.liste_seite` (ADR 0275) unter den Schließzeiten
+der Ausgabestellen, damit alle Schließzeiten an einer Stelle zu sehen sind. Selbstabholer bleiben
+dabei, was sie sind: keine Stationen der Touren.

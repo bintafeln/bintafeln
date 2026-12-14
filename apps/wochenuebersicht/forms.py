@@ -1,12 +1,14 @@
 from django import forms
 
 from apps.ausgabe.ampel import WOCHENTAGE
+from apps.konten.forms import DatumEingabe
 from apps.wochenuebersicht.auswertung import TAGNAMEN
 from apps.wochenuebersicht.models import (
     EigeneListe,
     Selbstabholer,
     SelbstabholerKontakt,
     SelbstabholerNotiz,
+    SelbstabholerPause,
 )
 
 
@@ -92,3 +94,12 @@ class EigeneListeForm(forms.ModelForm):
             raise forms.ValidationError("Jeder Tag darf in der Reihenfolge nur einmal stehen.")
         self.instance.tage = ",".join(tage)
         return daten
+
+
+class PauseForm(forms.ModelForm):
+    """Zeit, in der ein Selbstabholer nicht abholt."""
+
+    class Meta:
+        model = SelbstabholerPause
+        fields = ["von", "bis", "bezeichnung"]
+        widgets = {"von": DatumEingabe(), "bis": DatumEingabe()}

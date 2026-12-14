@@ -18,6 +18,12 @@ urlpatterns = [
         name="selbstabholer_loeschen",
     ),
     path("selbstabholer/<int:pk>/notiz/", views.selbstabholer_notiz, name="selbstabholer_notiz"),
+    path("selbstabholer/<int:pk>/pause/", views.selbstabholer_pause, name="selbstabholer_pause"),
+    path(
+        "selbstabholer/pause/<int:pk>/loeschen/",
+        views.selbstabholer_pause_loeschen,
+        name="selbstabholer_pause_loeschen",
+    ),
     path(
         "selbstabholer/notiz/<int:pk>/loeschen/",
         views.selbstabholer_notiz_loeschen,

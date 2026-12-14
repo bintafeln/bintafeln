@@ -1,0 +1,7 @@
+{# Unter der Liste „Schließzeiten“ der Ausgabestellen (Modul.liste_seite): wann Selbstabholer nicht kommen #}
+<section class="karte breit" id="selbstabholer-pausen">
+  <h2>Selbstabholer, die nicht abholen</h2>
+  {% if pausen %}{% include "wochenuebersicht/_pausen.html" %}
+  {% else %}<p class="leise">Keine laufenden oder kommenden eingetragen.</p>{% endif %}
+  <p class="hinweis">Eingetragen wird das beim Selbstabholer: <a href="{% url 'wochenuebersicht:selbstabholer' %}">Selbstabholer</a>.</p>
+</section>
