@@ -29,7 +29,7 @@ class Migration(migrations.Migration):
                     "bezeichnung",
                     models.CharField(
                         blank=True,
-                        help_text="z. B. Betriebsferien (kann leer bleiben)",
+                        help_text="z. B. Betriebsferien; kann leer bleiben",
                         max_length=100,
                         verbose_name="Grund",
                     ),
