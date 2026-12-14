@@ -24,6 +24,8 @@ def menue(eintrag):
             ("touren.fahren", eintrag("Mein Fahrzeug", "touren:mein_fahrzeug")),
             ("touren.planen", eintrag("Touren planen", "touren:touren")),
             ("touren.stationen", eintrag("Stationen", "touren:stationen")),
+            ("touren.schliesszeiten", eintrag("Schließzeiten der Stationen",
+                                              "touren:schliesszeiten")),
             ("touren.lieferscheine", eintrag("Lieferscheine", "touren:lieferscheine")),
             ("touren.fahrten", eintrag("Fahrtenbuch", "touren:fahrten", genau=True)),
             ("touren.fahrten", eintrag("Meldungen zum Fahrzeug", "touren:meldungen")),
@@ -164,6 +166,22 @@ def eintrag_seite(request, art, eintrag):
     }, request=request)  # fmt: skip
 
 
+def liste_seite(request, art):
+    """Unter der Liste der Schließzeiten der Ausgabestellen: die der anderen Stationen, getrennt
+    und nach Namen geordnet (ADR 0275)."""
+    if art != "schliesszeiten":
+        return ""
+    from django.template.loader import render_to_string
+
+    from apps.konten import rollen
+    from apps.touren import schliessung
+
+    if not rollen.hat_recht(request.user, "touren.schliesszeiten"):
+        return ""
+    return render_to_string("touren/_schliesszeiten_liste.html", {
+        "stationen": schliessung.uebersicht()["stationen"]}, request=request)  # fmt: skip
+
+
 def auskunft_mitarbeiter(benutzer, pdf):
     from django.db.models import Q
 
@@ -253,6 +271,9 @@ MODUL = Modul(
          "schicken, Stationsfolgen importieren."),
         ("touren.stationen_bearbeiten", "Stationen anlegen, bearbeiten, importieren und löschen",
          "Ins Adressbuch übertragen nur zusammen mit „Adressen anlegen und bearbeiten“."),
+        ("touren.schliesszeiten", "Schließzeiten der Stationen eintragen",
+         "Wann belieferte Einrichtungen und andere Stationen geschlossen haben und ob die Tour "
+         "dann ausfällt oder nur der Halt entfällt."),
         ("touren.lieferschein", "Lieferscheine ausfüllen und unterschreiben",
          "An einer Station den Lieferschein ausfüllen; die eigenen Lieferscheine ansehen."),
         ("touren.lieferscheine", "Alle Lieferscheine ansehen, nachsenden und löschen", ""),
@@ -265,7 +286,8 @@ MODUL = Modul(
          "Warengruppen, Fahrzeuge und die Zentrale richtet ein, wer Touren plant."),
     ),
     vorgaben={"Büro": ("touren.fahren", "touren.besetzung", "touren.stationen", "touren.planen",
-                       "touren.stationen_bearbeiten", "touren.lieferschein",
+                       "touren.stationen_bearbeiten", "touren.schliesszeiten",
+                       "touren.lieferschein",
                        "touren.lieferscheine", "touren.fahrten", "touren.statistik"),
               "Fahrer": ("touren.fahren", "touren.stationen", "touren.lieferschein"),
               "Beifahrer": ("touren.fahren", "touren.stationen", "touren.lieferschein")},
@@ -295,6 +317,7 @@ MODUL = Modul(
                                 "Meldungen zum Fahrzeug“")),
     ),
     menue=menue,
+    liste_seite=liste_seite,
     suchen=suchen,
     datenimport=datenimport,
     startseite=startseite,

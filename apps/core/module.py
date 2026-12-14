@@ -132,6 +132,9 @@ class Modul:
     # Schließzeit): eintrag_seite(request, art, eintrag) -> HTML oder "" (``art`` wie in
     # ``kunden.views_bearbeiten.LISTEN``; Rechte prüft das Modul)
     eintrag_seite: Callable | None = None
+    # Abschnitt unter einer ganzen Pflege-Liste: liste_seite(request, art) -> HTML oder ""
+    # (z. B. unter den Schließzeiten der Ausgabestellen die der anderen Stationen der Touren)
+    liste_seite: Callable | None = None
     # Vorlage, die angemeldeten Personen rechts in der Kopfzeile erscheint (z. B. Wetter).
     # Sie sollte ihren Inhalt nachladen (hx-trigger="load"), damit die Seite nicht wartet.
     kopfzeile: str = ""

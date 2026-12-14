@@ -28,6 +28,10 @@
     <dt>Adressbuch</dt><dd>{% if s.adresse %}{% if "adressen.sehen" in rechte %}<a href="{% url 'adressen:adresse' s.adresse.pk %}">{{ s.adresse }}</a>{% else %}{{ s.adresse }}{% endif %}{% else %}noch nicht übertragen{% endif %}</dd>
   </dl>
   {% if s.notiz %}<div class="notiz"><p class="notiz-text">{{ s.notiz|linebreaksbr }}</p></div>{% endif %}
+  {% if schliesszeiten or darf_schliesszeiten %}
+  <p class="hinweis" id="station-schliesszeiten">{% for z in schliesszeiten %}<strong>Geschlossen {{ z.von|date:"d.m.Y" }} – {{ z.bis|date:"d.m.Y" }}</strong>{% if z.bezeichnung %} ({{ z.bezeichnung }}){% endif %}{% if darf_schliesszeiten %} · <a href="{% url 'touren:schliesszeit' z.pk %}">ändern</a>{% endif %}<br>{% endfor %}
+    {% if darf_schliesszeiten %}<a href="{% url 'touren:schliesszeit_neu' %}?station={{ s.pk }}">Schließzeit eintragen</a>{% endif %}</p>
+  {% endif %}
   {% if darf_bearbeiten %}
   <div class="aktionsleiste">
     <a class="knopf knopf-zweitrangig" href="{% url 'touren:bearbeiten' s.pk %}">Bearbeiten</a>

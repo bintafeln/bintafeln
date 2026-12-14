@@ -1,28 +1,98 @@
-"""Touren bei einer Schließzeit übernehmen (ADR 0234). Der Abschnitt steht unter der Schließzeit
-(``modul.eintrag_seite``); hier kommt nur das Absenden an."""
+"""Schließzeiten und Touren (ADR 0234, ADR 0275).
+
+Bei einer Schließzeit der Ausgabestelle steht der Abschnitt mit den Touren unter der Schließzeit
+(``modul.eintrag_seite``); hier kommt nur das Absenden an. Schließzeiten anderer Stationen – etwa
+einer belieferten Einrichtung – haben hier ihre Liste und ihre Seite."""
 
 from django.contrib import messages
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.ausgabe.models import Schliesszeit
+from apps.core import papierkorb
 from apps.konten import rollen
 from apps.touren import schliessung
+from apps.touren.forms import StationsSchliesszeitForm
+from apps.touren.models import Station, StationsSchliesszeit
+
+RECHT = "touren.schliesszeiten"
+
+
+def _wahl_speichern(request, zeit) -> None:
+    wahl = {}
+    for z in schliessung.betroffene(zeit):
+        wahl[z["tour"].pk] = request.POST.get(f"tour-{z['tour'].pk}", schliessung.FAEHRT)
+    anzahl = schliessung.speichern(zeit, wahl, request.user.get_username())
+    if anzahl:
+        messages.success(request, f"Übernommen: {anzahl} Tour(en) betroffen. Die Mannschaft "
+                         "bekommt bis zu zwei Wochen vorher eine Nachricht.")  # fmt: skip
+    else:
+        messages.success(request, "Übernommen: alle Touren fahren normal.")
 
 
 @require_POST
 @rollen.recht_erforderlich("touren.planen")
 def uebernehmen(request, pk):
     s = get_object_or_404(Schliesszeit, pk=pk)
-    wahl = {}
-    for z in schliessung.betroffene(s):
-        wahl[z["tour"].pk] = request.POST.get(f"tour-{z['tour'].pk}", schliessung.FAEHRT)
-    anzahl = schliessung.speichern(s, wahl, request.user.get_username())
-    if anzahl:
-        messages.success(request, f"Übernommen: {anzahl} Tour(en) betroffen. Die Mannschaft "
-                         "bekommt bis zu zwei Wochen vorher eine Nachricht.")  # fmt: skip
-    else:
-        messages.success(request, "Übernommen: alle Touren fahren normal.")
+    _wahl_speichern(request, s)
     return redirect(reverse("kunden:listeneintrag", args=["schliesszeiten", s.pk])
                     + "#touren-schliessung")  # fmt: skip
+
+
+@never_cache
+@rollen.recht_erforderlich(RECHT)
+def liste(request):
+    """Alle Schließzeiten, die Touren betreffen: oben die Ausgabestellen (zum Nachsehen), darunter
+    die anderen Stationen – je nach Namen geordnet und mit ihren Touren."""
+    alle = request.GET.get("alle") == "1"
+    return render(request, "touren/schliesszeiten.html", {
+        **schliessung.uebersicht(alle=alle), "alle": alle,
+        "darf_stellen": rollen.hat_recht(request.user, "einstellungen.schliesszeiten"),
+    })  # fmt: skip
+
+
+@never_cache
+@rollen.recht_erforderlich(RECHT)
+def bearbeiten(request, pk=None):
+    zeit = get_object_or_404(StationsSchliesszeit, pk=pk) if pk else None
+    start = {}
+    if zeit is None and request.GET.get("station", "").isdigit():
+        start["station"] = Station.objects.filter(pk=int(request.GET["station"]),
+                                                  ausgabestelle__isnull=True).first()  # fmt: skip
+    form = StationsSchliesszeitForm(request.POST or None, instance=zeit, initial=start)
+    if request.method == "POST" and form.is_valid():
+        neu = form.save(commit=False)
+        if zeit is None:
+            neu.eingetragen_von = request.user.get_full_name() or request.user.get_username()
+        neu.save()
+        if zeit is None:
+            messages.success(request, "Schließzeit eingetragen. Legen Sie unten fest, was für "
+                             "die Touren gilt.")  # fmt: skip
+        return redirect(reverse("touren:schliesszeit", args=[neu.pk])
+                        + ("" if zeit else "#touren-schliessung"))  # fmt: skip
+    return render(request, "touren/schliesszeit.html", {
+        "form": form, "zeit": zeit,
+        "s": zeit, "zeilen": schliessung.betroffene(zeit) if zeit else [],
+        "station": zeit.station if zeit else None, "darf": True,
+        "aktion": reverse("touren:schliesszeit_touren", args=[zeit.pk]) if zeit else "",
+    })  # fmt: skip
+
+
+@require_POST
+@rollen.recht_erforderlich(RECHT)
+def touren_uebernehmen(request, pk):
+    zeit = get_object_or_404(StationsSchliesszeit, pk=pk)
+    _wahl_speichern(request, zeit)
+    return redirect(reverse("touren:schliesszeit", args=[zeit.pk]) + "#touren-schliessung")
+
+
+@require_POST
+@rollen.recht_erforderlich(RECHT)
+def loeschen(request, pk):
+    zeit = get_object_or_404(StationsSchliesszeit, pk=pk)
+    papierkorb.loeschen(request.user, "Schließzeit einer Station", str(zeit), zeit, recht=RECHT)
+    messages.success(request, f"Schließzeit „{zeit}“ in den Papierkorb gelegt. Touren, die nur "
+                     "deshalb ausfielen, fahren wieder.")  # fmt: skip
+    return redirect("touren:schliesszeiten")

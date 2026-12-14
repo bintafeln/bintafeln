@@ -590,7 +590,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   (ADR 0057, Kacheln auf der Startseite; sichtbar für die an der Kachel angehakten Rollen,
   `Link.rollen`, leer = alle, Admin immer – ADR 0185, die Rollen wählt die Tafel, nie fest im Code). `fahrdienst` (ADR 0074,
   Regeln in `apps/fahrdienst/plan.py`, Plan aus fester Besetzung, Ausfall und Ersatz je Tag;
-  gestrichene Touren als `Streichung` über `apps/fahrdienst/streichung.py` – kein Ausfall, die Mannschaft ist frei, ADR 0234).
+  gestrichene Touren als `Streichung` über `apps/fahrdienst/streichung.py` – kein Ausfall, die Mannschaft ist frei, ADR 0234;
+  `Streichung.quelle` = kommt aus einer Schließzeit und wird von dort aufgehoben).
   `dienstplan` (ADR 0077, wie Fahrdienst je Ausgabestelle und Ausgabetag, Regeln in
   `apps/dienstplan/plan.py`, `Helfer` mit oder ohne Konto). Telegram für beide: `apps/core/telegram.py`.
   `touren` (ADR 0147, Stationen der Abholtouren als eigene Liste `Station`, nicht das Adressbuch;
@@ -605,6 +606,11 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   kein API-Schlüssel, keine Karte. Ausgabestellen der Tafel sind automatisch Stationen (ADR 0171):
   `apps/touren/ausgabestellen.py` (`abgleichen()`, `Station.ausgabestelle`, Kennung `AS-…`); Name,
   Anschrift, Telefon, E-Mail kommen von dort und sind an der Station gesperrt, nie löschen.
+  Schließzeiten anderer Stationen, z. B. belieferter Einrichtungen (ADR 0275): `StationsSchliesszeit`,
+  Recht `touren.schliesszeiten`, Seiten in `views_schliessung.py`; `schliessung.py` behandelt sie wie
+  die der Ausgabestellen (`SchliessTour.zeit`). Ob eine Tour an einem Tag ausfällt, sagt nur
+  `schliessung._soll()` (auch: alle belieferten Stellen zu), den Fahrerplan zieht nur
+  `_plan_abgleichen()` nach. Abschnitt unter einer Pflege-Liste des Kerns: `Modul.liste_seite`.
   Abholtouren (ADR 0148): `touren.Tour` = Stationsfolge über
   `Halt`, `fahrdienst.Tour` bleibt der Personalplan; Regeln nur in `apps/touren/ablauf.py`
   (`faehrt_am()`, `halte()`, `besetzung()` – aus dem Fahrerplan, sonst `Tour.personen`; dieselbe

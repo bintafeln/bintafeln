@@ -1,4 +1,5 @@
-{# Unter einer Schließzeit (Modul.eintrag_seite): Touren, die an der Ausgabestelle halten (ADR 0234) #}
+{# Unter einer Schließzeit: Touren, die an der geschlossenen Station halten (ADR 0234, 0275) #}
+{# „aktion“: wohin die Wahl geht – leer = Schließzeit einer Ausgabestelle (Modul.eintrag_seite) #}
 <section class="abseits" id="touren-schliessung">
   <h2>Touren in dieser Zeit</h2>
   {% if not station %}
@@ -6,10 +7,12 @@
   {% elif not zeilen %}
   <p class="leise">Keine Tour hält in dieser Zeit an {{ station }}.</p>
   {% else %}
-  <p>Diese Touren halten in der Schließzeit an {{ station }}. Legen Sie fest, was passiert. Wer auf der Tour eingeplant ist,
+  <p>Diese Touren halten in der Schließzeit an {{ station }}. Legen Sie fest, was passiert. Vorgeschlagen ist „Tour fällt aus“,
+    wenn die Tour nur diese eine Stelle beliefert – sonst entfällt nur der Halt. Sind an einem Tag alle Stellen geschlossen,
+    die eine Tour beliefert, fällt sie an dem Tag von selbst aus. Wer auf der Tour eingeplant ist,
     bekommt bis zu zwei Wochen vorher eine Nachricht aufs Handy und am Vortag eine Erinnerung. Ausgefallene Touren stehen im
     Fahrerplan als „Tour gestrichen“ – die Mannschaft hat frei, niemand muss Ersatz suchen.</p>
-  {% if darf %}<form method="post" action="{% url 'touren:schliessung' s.pk %}">{% csrf_token %}{% endif %}
+  {% if darf %}<form method="post" action="{% if aktion %}{{ aktion }}{% else %}{% url 'touren:schliessung' s.pk %}{% endif %}">{% csrf_token %}{% endif %}
   <div class="tabelle-rahmen">
   <table class="tabelle">
     <thead><tr><th>Tour</th><th>Betroffene Fahrtage</th><th>Was passiert?</th></tr></thead>

@@ -114,6 +114,10 @@ def station(request, pk):
         "darf_uebertragen": _darf_uebertragen(request.user),
         "vorhanden": None if s.adresse_id else adressbuch.vorhandene(s),
         "lieferscheine_an": lieferscheine.an(),
+        # Schließzeiten dieser Station (ADR 0275); die der Ausgabestellen führt der Kern
+        "darf_schliesszeiten": (not s.ausgabestelle_id
+                                and rollen.hat_recht(request.user, "touren.schliesszeiten")),
+        "schliesszeiten": s.schliesszeiten.filter(bis__gte=timezone.localdate()),
     })  # fmt: skip
 
 

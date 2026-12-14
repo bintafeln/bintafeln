@@ -224,6 +224,9 @@ class Streichung(models.Model):
         "ausgabe.Schliesszeit", null=True, blank=True, on_delete=models.CASCADE,
         related_name="fahrdienst_streichungen",
     )  # fmt: skip
+    # aus einer Schließzeit ohne eigenen Verweis (z. B. einer belieferten Einrichtung, ADR 0275):
+    # Kennung dessen, der sie gesetzt hat und wieder aufhebt; leer = von Hand gestrichen
+    quelle = models.CharField(max_length=40, blank=True)
     eingetragen_von = models.CharField("Eingetragen von", max_length=150, blank=True)
     eingetragen_am = models.DateTimeField("Eingetragen am", auto_now_add=True)
     # Push an die Mannschaft: angekündigt (bis 14 Tage vorher) und am Vortag erinnert

@@ -16,6 +16,19 @@ urlpatterns = [
     path("eco/", views_touren.eco, name="eco"),
     path("tour/<int:pk>/", views_touren.fahren, name="fahren"),
     path("schliesszeit/<int:pk>/", views_schliessung.uebernehmen, name="schliessung"),
+    path("schliesszeiten/", views_schliessung.liste, name="schliesszeiten"),
+    path("schliesszeiten/neu/", views_schliessung.bearbeiten, name="schliesszeit_neu"),
+    path("schliesszeiten/<int:pk>/", views_schliessung.bearbeiten, name="schliesszeit"),
+    path(
+        "schliesszeiten/<int:pk>/touren/",
+        views_schliessung.touren_uebernehmen,
+        name="schliesszeit_touren",
+    ),
+    path(
+        "schliesszeiten/<int:pk>/loeschen/",
+        views_schliessung.loeschen,
+        name="schliesszeit_loeschen",
+    ),
     path("tour/<int:pk>/start/", views_touren.start, name="start"),
     path(
         "tour/<int:pk>/zuruecksetzen/",
