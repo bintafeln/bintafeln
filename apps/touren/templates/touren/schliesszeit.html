@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titel %}{% if zeit %}Schließzeit: {{ zeit.station }}{% else %}Neue Schließzeit{% endif %}{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a class="zurueck-knopf" href="{% url 'touren:schliesszeiten' %}">← Schließzeiten der Stationen</a></p>
+  <h1>{% if zeit %}Schließzeit: {{ zeit.station }}{% else %}Neue Schließzeit{% endif %}</h1>
+  <p class="hinweis">Für belieferte Einrichtungen und andere Stationen der Touren, die eine Zeit lang geschlossen haben – zum
+    Beispiel ein Kindergarten in den Ferien. Schließzeiten der Ausgabestellen stehen unter „Ausgabestelle → Einstellungen →
+    Schließzeiten“.</p>
+  <form method="post"{% if zeit %} data-autosave{% endif %}>{% csrf_token %}
+    {% if form.non_field_errors %}<p class="fehler">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+    <div class="formular-raster">
+    {% for feld in form %}<div class="feld">{{ feld.label_tag }}{{ feld }}{% if feld.help_text %}<small class="hilfe">{{ feld.help_text }}</small>{% endif %}{% if feld.errors %}<small class="fehler">{{ feld.errors|join:" " }}</small>{% endif %}</div>{% endfor %}
+    </div>
+    <button type="submit" class="knopf">{% if zeit %}Speichern{% else %}Anlegen{% endif %}</button>
+  </form>
+  {% if zeit %}
+  <p class="hinweis">Eingetragen am {{ zeit.eingetragen_am|date:"d.m.Y" }}{% if zeit.eingetragen_von %} von {{ zeit.eingetragen_von }}{% endif %}.</p>
+  <form method="post" action="{% url 'touren:schliesszeit_loeschen' zeit.pk %}" class="abseits" onsubmit="return confirm('Diese Schließzeit in den Papierkorb legen? Touren, die nur deshalb ausfallen, fahren wieder.')">
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Schließzeit löschen</button>
+  </form>
+  {% endif %}
+</section>
+{% if zeit %}<section class="karte breit">{% include "touren/_schliessung.html" %}</section>{% endif %}
+{% endblock %}

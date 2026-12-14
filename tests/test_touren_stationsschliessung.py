@@ -1,0 +1,202 @@
+# ruff: noqa: F811 (Fixtures aus test_fahrdienst)
+"""Schließzeiten belieferter Einrichtungen und anderer Stationen (ADR 0275). Namen erfunden."""
+
+import datetime as dt
+
+import pytest
+from django.test import Client
+from django.urls import reverse
+
+from apps.ausgabe.models import Ausgabestelle, Schliesszeit
+from apps.core.models import PapierkorbEintrag, TafelEinstellungen
+from apps.fahrdienst.models import Streichung
+from apps.touren import ablauf, schliessung
+from apps.touren.models import SchliessTour, Station, StationsSchliesszeit, Tour
+from tests.test_fahrdienst import MITTWOCH, heute_ist_mittwoch, team  # noqa: F401
+from tests.test_tour_streichung import MONTAG
+from tests.test_touren_zusatz import station
+
+pytestmark = pytest.mark.django_db
+DIENSTAG = MONTAG + dt.timedelta(days=1)
+
+
+@pytest.fixture
+def lage(team, heute_ist_mittwoch):
+    """Die Tour „Mitte“ aus dem Fahrerplan holt an einem Markt ab und beliefert die Ausgabestelle
+    und einen Kindergarten; die Nordtour (ohne Fahrerplan, montags) nur den Kindergarten."""
+    t = TafelEinstellungen.laden()
+    t.module = ["touren", "fahrdienst"]
+    t.bundesland = "NW"
+    t.save()
+    p, mitte, _ = team
+    stelle = Ausgabestelle.objects.create(name="Zentrale", strasse="Musterweg 1", plz="12345",
+                                          ort="Musterstadt")  # fmt: skip
+    zentrale = Station.objects.get(ausgabestelle=stelle)
+    kita = Station.objects.create(kennung="KITA-1", name="Kita Sonnenschein", plz="12345",
+                                  ort="Musterstadt", art=Station.Art.EINRICHTUNG)  # fmt: skip
+    aus_plan = Tour.objects.create(name="Mitte", fahrdienst_tour=mitte)
+    for s in (station(1), zentrale, kita):
+        ablauf.halt_anhaengen(aus_plan, s)
+    nord = Tour.objects.create(name="Nordtour", fahrtage="Mo", fahrer=p["eva"])
+    for s in (station(2), kita):
+        ablauf.halt_anhaengen(nord, s)
+    ferien = StationsSchliesszeit.objects.create(station=kita, bezeichnung="Ferien", von=MONTAG,
+                                                 bis=DIENSTAG)  # fmt: skip
+    return {"p": p, "stelle": stelle, "zentrale": zentrale, "kita": kita, "plan": aus_plan,
+            "nord": nord, "ferien": ferien, "mitte": mitte}  # fmt: skip
+
+
+def namen(tour, tag):
+    return [h.station.name for h in ablauf.halte(tour, tag)]
+
+
+def test_vorschlag_je_tour(lage):
+    """Beliefert die Tour noch eine andere Stelle, entfällt nur der Halt – sonst fällt sie aus."""
+    zeilen = schliessung.betroffene(lage["ferien"])
+    assert [(z["tour"].name, z["wahl"], len(z["tage"])) for z in zeilen] == [
+        ("Mitte", "halt", 2), ("Nordtour", "ganz", 1)]  # fmt: skip
+    assert schliessung.grund(lage["ferien"]) == "Kita Sonnenschein geschlossen (Ferien)"
+    # ebenso bei der Ausgabestelle: die Tour bringt dem Kindergarten weiter seine Ware
+    zu = Schliesszeit.objects.create(ausgabestelle=lage["stelle"], von=MONTAG, bis=MONTAG)
+    assert [(z["tour"].name, z["wahl"]) for z in schliessung.betroffene(zu)] == [("Mitte", "halt")]
+
+
+def test_eintragen_und_touren_festlegen(lage, admin_client):
+    kita, plan, nord = lage["kita"], lage["plan"], lage["nord"]
+    lage["ferien"].delete()
+    # eintragen: die Station ist vorgewählt, Ausgabestellen stehen nicht zur Wahl
+    neu = reverse("touren:schliesszeit_neu")
+    inhalt = admin_client.get(f"{neu}?station={kita.pk}").content.decode()
+    assert f'value="{kita.pk}" selected' in inhalt
+    assert f'value="{lage["zentrale"].pk}"' not in inhalt
+    antwort = admin_client.post(neu, {"station": kita.pk, "bezeichnung": "Ferien",
+                                      "von": "16.11.2026", "bis": "15.11.2026"})  # fmt: skip
+    assert "Das Ende liegt vor dem Beginn" in antwort.content.decode()
+    antwort = admin_client.post(neu, {"station": kita.pk, "bezeichnung": "Ferien",
+                                      "von": "16.11.2026", "bis": "17.11.2026"})  # fmt: skip
+    zeit = StationsSchliesszeit.objects.get()
+    assert (zeit.von, zeit.bis, zeit.eingetragen_von) == (MONTAG, DIENSTAG, "chefin")
+    seite = reverse("touren:schliesszeit", args=[zeit.pk])
+    assert antwort.url == seite + "#touren-schliessung"
+    inhalt = admin_client.get(seite).content.decode()
+    assert "Touren in dieser Zeit" in inhalt and "noch nicht übernommen" in inhalt
+    # festlegen: bei „Mitte“ entfällt der Halt, die Nordtour fällt aus
+    antwort = admin_client.post(reverse("touren:schliesszeit_touren", args=[zeit.pk]), {
+        f"tour-{plan.pk}": "halt", f"tour-{nord.pk}": "ganz"})  # fmt: skip
+    assert antwort.url == seite + "#touren-schliessung"
+    assert namen(plan, MONTAG) == ["Markt 1", "Zentrale"]
+    assert schliessung.entfallend(plan, MONTAG) == {
+        kita.pk: "Kita Sonnenschein geschlossen (Ferien)"}  # fmt: skip
+    assert not Streichung.objects.exists()
+    assert schliessung.gestrichen(nord, MONTAG) == "Kita Sonnenschein geschlossen (Ferien)"
+    assert schliessung.gestrichen(nord, MONTAG + dt.timedelta(days=7)) == ""
+    # die Station zeigt die Schließzeit, die Liste nennt die Touren
+    assert "Geschlossen 16.11.2026" in admin_client.get(
+        reverse("touren:station", args=[kita.pk])).content.decode()  # fmt: skip
+    liste = admin_client.get(reverse("touren:schliesszeiten")).content.decode()
+    assert "Kita Sonnenschein" in liste and "Mitte: ohne diesen Halt" in liste
+    assert "Nordtour: fällt aus" in liste
+
+
+def test_ganze_tour_aus_dem_fahrerplan(lage):
+    """„Tour fällt aus“ streicht im Fahrerplan – mit Kennung, ohne Verweis auf eine Ausgabestelle;
+    kürzer oder gelöscht: die Tage werden wieder frei."""
+    ferien, plan = lage["ferien"], lage["plan"]
+    schliessung.speichern(ferien, {plan.pk: "ganz"}, "bernd")
+    gestrichen = Streichung.objects.filter(tour=lage["mitte"])
+    assert sorted(gestrichen.values_list("datum", flat=True)) == [MONTAG, DIENSTAG]
+    s = gestrichen.get(datum=MONTAG)
+    assert (s.quelle, s.schliesszeit_id, s.grund) == (
+        schliessung.QUELLE, None, "Kita Sonnenschein geschlossen (Ferien)")  # fmt: skip
+    ferien.bis = MONTAG
+    ferien.save()
+    assert list(gestrichen.values_list("datum", flat=True)) == [MONTAG]
+    ferien.delete()
+    assert not Streichung.objects.exists()
+
+
+def test_alle_belieferten_stellen_zu(lage):
+    """Je „nur der Halt entfällt“: Sind an einem Tag Ausgabestelle und Kindergarten beide zu, hat
+    die Tour nichts abzuladen und fällt an dem Tag aus – an den anderen Tagen nicht."""
+    ferien, plan = lage["ferien"], lage["plan"]
+    schliessung.speichern(ferien, {plan.pk: "halt"})
+    assert not Streichung.objects.exists()
+    zu = Schliesszeit.objects.create(ausgabestelle=lage["stelle"], bezeichnung="Umbau",
+                                     von=DIENSTAG, bis=DIENSTAG + dt.timedelta(days=1))  # fmt: skip
+    schliessung.speichern(zu, {plan.pk: "halt"})
+    s = Streichung.objects.get()
+    assert s.datum == DIENSTAG and s.quelle == schliessung.QUELLE
+    assert s.grund == "Kita Sonnenschein geschlossen (Ferien); Zentrale geschlossen (Umbau)"
+    assert namen(plan, MONTAG) == ["Markt 1", "Zentrale"]
+    # die Schließzeit der Ausgabestelle fällt weg: die Tour fährt am Dienstag wieder
+    zu.delete()
+    assert not Streichung.objects.exists()
+    # eine Tour mit nur einer belieferten Stelle und „nur der Halt“ fährt weiter (zum Abholen)
+    schliessung.speichern(ferien, {plan.pk: "halt", lage["nord"].pk: "halt"})
+    assert schliessung.gestrichen(lage["nord"], MONTAG) == ""
+    assert namen(lage["nord"], MONTAG) == ["Markt 2"]
+
+
+def test_von_hand_gestrichen_bleibt(lage):
+    from apps.fahrdienst import streichung
+
+    streichung.streichen(lage["mitte"], MONTAG, "Feiertag", "bernd")
+    schliessung.speichern(lage["ferien"], {lage["plan"].pk: "ganz"})
+    assert Streichung.objects.get(datum=MONTAG).grund == "Feiertag"
+    lage["ferien"].delete()
+    assert list(Streichung.objects.values_list("grund", flat=True)) == ["Feiertag"]
+
+
+def test_liste_getrennt_und_geordnet(lage, admin_client):
+    Schliesszeit.objects.create(ausgabestelle=lage["stelle"], bezeichnung="Umbau", von=MONTAG,
+                                bis=MONTAG)  # fmt: skip
+    bach = Station.objects.create(kennung="SCH-1", name="Bachschule", plz="12345",
+                                  ort="Musterstadt", art=Station.Art.EINRICHTUNG)  # fmt: skip
+    StationsSchliesszeit.objects.create(station=bach, von=MONTAG, bis=MONTAG)
+    StationsSchliesszeit.objects.create(station=bach, bezeichnung="längst vorbei",
+                                        von=dt.date(2026, 1, 5),
+                                        bis=dt.date(2026, 1, 9))  # fmt: skip
+    daten = schliessung.uebersicht()
+    assert [z["name"] for z in daten["stellen"]] == ["Zentrale"]
+    assert [z["name"] for z in daten["stationen"]] == ["Bachschule", "Kita Sonnenschein"]
+    assert [t["tour"].name for t in daten["stationen"][1]["touren"]] == ["Mitte", "Nordtour"]
+    inhalt = admin_client.get(reverse("touren:schliesszeiten")).content.decode()
+    assert inhalt.index('id="einrichtungen"') < inhalt.index("Bachschule")
+    assert inhalt.index("Bachschule") < inhalt.index('id="ausgabestellen"') < inhalt.index("Umbau")
+    assert "längst vorbei" not in inhalt
+    assert "längst vorbei" in admin_client.get(
+        reverse("touren:schliesszeiten") + "?alle=1").content.decode()  # fmt: skip
+    # unter der Liste der Ausgabestellen stehen die Stationen in einem eigenen Abschnitt
+    kern = admin_client.get(reverse("kunden:liste", args=["schliesszeiten"])).content.decode()
+    assert "Belieferte Einrichtungen und andere Stationen der Touren" in kern
+    assert kern.index("Umbau") < kern.index("Kita Sonnenschein")
+
+
+def test_loeschen_in_den_papierkorb(lage, admin_client):
+    ferien = lage["ferien"]
+    schliessung.speichern(ferien, {lage["plan"].pk: "ganz"})
+    antwort = admin_client.post(reverse("touren:schliesszeit_loeschen", args=[ferien.pk]))
+    assert antwort.url == reverse("touren:schliesszeiten")
+    assert not StationsSchliesszeit.objects.exists() and not SchliessTour.objects.exists()
+    assert not Streichung.objects.exists()
+    assert PapierkorbEintrag.objects.filter(art="Schließzeit einer Station").exists()
+
+
+def test_nur_mit_recht(lage, anmelden, recht_geben):
+    client = Client()
+    konto = lage["p"]["max"].konto
+    anmelden(client, konto)
+    ferien = lage["ferien"]
+    adressen = [reverse("touren:schliesszeiten"), reverse("touren:schliesszeit_neu"),
+                reverse("touren:schliesszeit", args=[ferien.pk])]  # fmt: skip
+    assert [client.get(a).status_code for a in adressen] == [403, 403, 403]
+    assert client.post(reverse("touren:schliesszeit_touren", args=[ferien.pk])).status_code == 403
+    assert client.post(reverse("touren:schliesszeit_loeschen", args=[ferien.pk])).status_code == 403
+    assert StationsSchliesszeit.objects.exists()
+    # ohne das Recht steht auch auf der Station kein Link zum Eintragen
+    rolle = konto.groups.first().name
+    recht_geben(rolle, "touren.stationen")
+    seite = client.get(reverse("touren:station", args=[lage["kita"].pk])).content.decode()
+    assert "Geschlossen 16.11.2026" in seite and "Schließzeit eintragen" not in seite
+    recht_geben(rolle, "touren.schliesszeiten")
+    assert [client.get(a).status_code for a in adressen] == [200, 200, 200]

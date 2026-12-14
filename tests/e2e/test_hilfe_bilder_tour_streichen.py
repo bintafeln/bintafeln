@@ -94,3 +94,47 @@ def test_hilfe_bild_touren_bei_schliesszeit(angemeldet, admin, muster):
     bereich.get_by_role("button", name="Für die Touren übernehmen").click()
     expect(seite.locator("#touren-schliessung")).not_to_contain_text("noch nicht übernommen")
     assert Streichung.objects.filter(schliesszeit=zu).exists()
+
+
+def test_hilfe_bild_schliesszeiten_der_stationen(angemeldet, admin, muster):
+    from apps.ausgabe.models import Ausgabestelle, Schliesszeit
+    from apps.touren import ablauf, schliessung
+    from apps.touren.models import Station, StationsSchliesszeit, Tour
+
+    _module()
+    stelle = Ausgabestelle.objects.create(name="Ausgabe Süd", strasse="Musterweg 3", plz="12345",
+                                          ort="Musterstadt")  # fmt: skip
+    halt = Station.objects.get(ausgabestelle=stelle)
+    kita = Station.objects.create(kennung="E-1", art="einrichtung", name="Kita Sonnenschein",
+                                  strasse="Gartenweg", hausnummer="4", plz="12345",
+                                  ort="Musterstadt")  # fmt: skip
+    schule = Station.objects.create(kennung="E-2", art="einrichtung", name="Bachschule",
+                                    strasse="Schulstraße", hausnummer="2", plz="12345",
+                                    ort="Musterstadt")  # fmt: skip
+    sued = Tour.objects.create(name="Südtour", fahrtage="Mo, Mi, Fr")
+    for s in (halt, kita, schule):
+        ablauf.halt_anhaengen(sued, s)
+    von = timezone.localdate() + dt.timedelta(days=10)
+    ferien = StationsSchliesszeit.objects.create(
+        station=kita, bezeichnung="Betriebsferien", von=von, bis=von + dt.timedelta(days=13)
+    )
+    StationsSchliesszeit.objects.create(station=schule, bezeichnung="Ferien", von=von,
+                                        bis=von + dt.timedelta(days=6))  # fmt: skip
+    Schliesszeit.objects.create(ausgabestelle=stelle, bezeichnung="Renovierung",
+                                von=von + dt.timedelta(days=20),
+                                bis=von + dt.timedelta(days=24))  # fmt: skip
+    schliessung.speichern(ferien, {sued.pk: "halt"})
+    seite = oeffnen(angemeldet, admin, reverse("touren:schliesszeiten"))
+    tabellen = seite.locator("table.tabelle")
+    aufnehmen(
+        seite,
+        "touren-schliesszeiten",
+        seite.locator("section.karte"),
+        Marke(seite.locator("#schliesszeit-neu"), nummer=1, von="links"),
+        Marke(seite.locator("#einrichtungen"), nummer=2, von="rechts"),
+        Marke(tabellen.first.locator("tbody tr").nth(1).locator("td").last, "rahmen", 3),
+        Marke(seite.locator("#ausgabestellen"), nummer=4, von="rechts"),
+    )
+    # eintragen und für die Tour festlegen
+    seite.locator("#schliesszeit-neu").click()
+    expect(seite.get_by_role("heading", name="Neue Schließzeit")).to_be_visible()

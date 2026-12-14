@@ -634,6 +634,36 @@ class Halt(models.Model):
         return f"{self.tour}: {self.station}"
 
 
+class StationsSchliesszeit(models.Model):
+    """Eine Station der Touren hat geschlossen (ADR 0275) – z. B. ein Kindergarten in den Ferien.
+    Ausgabestellen der Tafel haben ihre Schließzeiten im Kern (``ausgabe.Schliesszeit``); für die
+    Touren gelten beide gleich. Regeln nur in ``apps/touren/schliessung.py``."""
+
+    station = models.ForeignKey("Station", on_delete=models.CASCADE, related_name="schliesszeiten",
+                                verbose_name="Station")  # fmt: skip
+    bezeichnung = models.CharField("Bezeichnung", max_length=100, blank=True,
+                                   help_text="z. B. Sommerferien")  # fmt: skip
+    von = models.DateField("Geschlossen von")
+    bis = models.DateField("bis einschließlich")
+    eingetragen_von = models.CharField("Eingetragen von", max_length=150, blank=True)
+    eingetragen_am = models.DateTimeField("Eingetragen am", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Schließzeit einer Station"
+        verbose_name_plural = "Schließzeiten der Stationen"
+        ordering = ["station__name", "von"]
+
+    def __str__(self):
+        zusatz = f" ({self.bezeichnung})" if self.bezeichnung else ""
+        return f"{self.station}: {self.von:%d.%m.%Y}–{self.bis:%d.%m.%Y}{zusatz}"
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.von and self.bis and self.bis < self.von:
+            raise ValidationError({"bis": "Das Ende liegt vor dem Beginn."})
+
+
 class SchliessTour(models.Model):
     """Was eine Schließzeit einer Ausgabestelle für eine Tour bedeutet, die dort hält (ADR 0234):
     die ganze Tour fällt aus, nur der Halt an der Ausgabestelle entfällt, oder sie fährt bewusst
@@ -642,11 +672,14 @@ class SchliessTour(models.Model):
 
     class Art(models.TextChoices):
         GANZ = "ganz", "Tour fällt aus"
-        HALT = "halt", "Nur der Halt an der Ausgabestelle entfällt"
+        HALT = "halt", "Nur dieser Halt entfällt"
         FAEHRT = "faehrt", "Fährt normal"
 
+    # genau eines von beiden: Schließzeit einer Ausgabestelle oder einer anderen Station (ADR 0275)
     schliesszeit = models.ForeignKey("ausgabe.Schliesszeit", on_delete=models.CASCADE,
-                                     related_name="touren")  # fmt: skip
+                                     related_name="touren", null=True, blank=True)  # fmt: skip
+    stationszeit = models.ForeignKey("StationsSchliesszeit", on_delete=models.CASCADE,
+                                     related_name="touren", null=True, blank=True)  # fmt: skip
     tour = models.ForeignKey("Tour", on_delete=models.CASCADE, related_name="schliessungen")
     art = models.CharField("Was passiert", max_length=6, choices=Art.choices, default=Art.GANZ)
     # Push an die Mannschaft (nur, was nicht schon der Fahrerplan meldet)
@@ -657,11 +690,22 @@ class SchliessTour(models.Model):
         verbose_name = "Tour bei Schließzeit"
         verbose_name_plural = "Touren bei Schließzeiten"
         constraints = [
-            models.UniqueConstraint(fields=["schliesszeit", "tour"], name="schliesstour_eindeutig")
-        ]
+            models.UniqueConstraint(fields=["schliesszeit", "tour"], name="schliesstour_eindeutig"),
+            models.UniqueConstraint(fields=["stationszeit", "tour"],
+                                    name="schliesstour_station_eindeutig"),
+            models.CheckConstraint(
+                condition=(models.Q(schliesszeit__isnull=False, stationszeit__isnull=True)
+                           | models.Q(schliesszeit__isnull=True, stationszeit__isnull=False)),
+                name="schliesstour_eine_zeit"),
+        ]  # fmt: skip
 
     def __str__(self):
-        return f"{self.tour}: {self.get_art_display()} ({self.schliesszeit})"
+        return f"{self.tour}: {self.get_art_display()} ({self.zeit})"
+
+    @property
+    def zeit(self):
+        """Die Schließzeit, zu der die Wahl gehört – der Ausgabestelle oder der Station."""
+        return self.schliesszeit if self.schliesszeit_id else self.stationszeit
 
 
 # Text der Lieferschein-Mail an die Station, wie ihn die Märkte kennen (ADR 0149, Nachtrag)
@@ -922,6 +966,7 @@ class Position(models.Model):
 
 auditlog.register(Tour, m2m_fields={"personen"})
 auditlog.register(SchliessTour, exclude_fields=["gemeldet_am", "erinnert_bis"])
+auditlog.register(StationsSchliesszeit)
 auditlog.register(Halt)
 
 

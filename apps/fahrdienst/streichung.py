@@ -22,7 +22,7 @@ TAGSUEBER = (8, 20)
 
 
 def streichen(tour: Tour, datum: dt.date, grund: str, von: str,
-              schliesszeit=None) -> Streichung | None:  # fmt: skip
+              schliesszeit=None, quelle: str = "") -> Streichung | None:  # fmt: skip
     """Die Tour fährt an ``datum`` nicht. Steht schon eine Streichung, bleibt sie (eine von Hand
     gestrichene Tour wird nicht von einer Schließzeit übernommen). Nichts, wenn die Tour an dem
     Tag ohnehin nicht fährt."""
@@ -31,7 +31,7 @@ def streichen(tour: Tour, datum: dt.date, grund: str, von: str,
     s, neu = Streichung.objects.get_or_create(
         tour=tour, datum=datum,
         defaults={"grund": grund.strip()[:200], "eingetragen_von": von[:150],
-                  "schliesszeit": schliesszeit},
+                  "schliesszeit": schliesszeit, "quelle": quelle},
     )  # fmt: skip
     return s if neu else None
 

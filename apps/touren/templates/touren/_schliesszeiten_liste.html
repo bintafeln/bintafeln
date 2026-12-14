@@ -1,0 +1,11 @@
+{# Unter der Liste „Schließzeiten“ der Ausgabestellen (Modul.liste_seite): die anderen Stationen (ADR 0275) #}
+<section class="karte breit" id="stationen-schliesszeiten">
+  <div class="liste-kopf">
+    <h2>Belieferte Einrichtungen und andere Stationen der Touren</h2>
+    <a class="knopf knopf-zweitrangig" href="{% url 'touren:schliesszeit_neu' %}">Schließzeit eintragen</a>
+  </div>
+  {% if stationen %}
+  {% include "touren/_schliesszeiten_tabelle.html" with zeilen=stationen kopf="Station" link=1 %}
+  {% else %}<p class="leise">Keine laufenden oder kommenden eingetragen.</p>{% endif %}
+  <p class="hinweis"><a href="{% url 'touren:schliesszeiten' %}">Alle Schließzeiten mit ihren Touren</a></p>
+</section>

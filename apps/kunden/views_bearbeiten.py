@@ -456,6 +456,7 @@ def liste(request, art):
     return render(request, "kunden/liste_pflegen.html", {
         "art": art, "titel": titel, "kopf": [t for t, _ in spalten], "zeilen": zeilen,
         "listen": LISTEN, "reihenfolge_liste": REIHENFOLGE.get(art),
+        "zusatz": _zusatz_liste(request, art),
     })  # fmt: skip
 
 
@@ -492,6 +493,16 @@ def listeneintrag(request, art, pk=None):
             "loeschen_frage": f"{einzeln} „{instanz}“ in den Papierkorb legen?" if pk else "",
         },
     )
+
+
+def _zusatz_liste(request, art) -> list:
+    """Abschnitte der eingeschalteten Module unter einer Pflege-Liste (``Modul.liste_seite``)."""
+    from apps.core import module
+
+    an = module.eingeschaltet()
+    teile = [m.liste_seite(request, art) for m in module.alle()
+             if m.liste_seite and m.kennung in an]  # fmt: skip
+    return [t for t in teile if t]
 
 
 def _zusatz(request, art, eintrag) -> list:

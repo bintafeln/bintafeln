@@ -1,127 +1,210 @@
-"""Touren bei einer Schließzeit der Ausgabestelle (ADR 0234).
+"""Touren bei einer Schließzeit (ADR 0234, ADR 0275).
 
-Hält eine Tour an einer Ausgabestelle, die geschlossen hat, legt die Tafel bei der Schließzeit je
-Tour fest, was passiert: die ganze Tour fällt aus oder nur der Halt an der Ausgabestelle entfällt.
-Ohne Wahl fährt die Tour wie immer.
+Hält eine Tour an einer Station, die geschlossen hat, legt die Tafel bei der Schließzeit je Tour
+fest, was passiert: die ganze Tour fällt aus oder nur der Halt entfällt. Ohne Wahl fährt die Tour
+wie immer. Schließzeiten gibt es zweierlei, hier gelten beide gleich:
 
-- Fällt eine Tour aus dem Fahrerplan ganz aus, steht sie dort an jedem betroffenen Tag als
-  gestrichen (``apps.fahrdienst.streichung``, mit Verweis auf die Schließzeit); der Fahrdienst
-  benachrichtigt die Mannschaft. Ändert sich die Schließzeit, gleicht ``abgleichen()`` ab.
+- die einer Ausgabestelle der Tafel (``ausgabe.Schliesszeit``, gepflegt im Kern) und
+- die einer anderen Station, z. B. einer belieferten Einrichtung (``StationsSchliesszeit``).
+
+Was an einem Tag gilt, sagt nur ``_soll()``: Eine Tour fällt aus, wenn eine Schließzeit das so
+festlegt – oder wenn an dem Tag alle Stellen geschlossen sind, die sie beliefert (mindestens zwei,
+jede mit „nur dieser Halt entfällt“): dann gäbe es nichts mehr abzuladen.
+
+- Fällt eine Tour aus dem Fahrerplan aus, steht sie dort an jedem betroffenen Tag als gestrichen
+  (``apps.fahrdienst.streichung``); der Fahrdienst benachrichtigt die Mannschaft. Ändert sich
+  eine Schließzeit, gleicht ``abgleichen()`` ab.
 - Eigene Touren (ohne Fahrerplan) und entfallende Halte meldet dieses Modul selbst
   (``benachrichtigen()``): bis zu 14 Tage vorher und am Vortag, per Push.
 """
 
 import datetime as dt
 
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.touren import ablauf
-from apps.touren.models import SchliessTour, Station, Tour
+from apps.touren.models import SchliessTour, Station, StationsSchliesszeit, Tour
 
 GANZ, HALT, FAEHRT = SchliessTour.Art.GANZ, SchliessTour.Art.HALT, SchliessTour.Art.FAEHRT
 VORLAUF_TAGE = 14
 TAGSUEBER = (8, 20)
 HOECHSTENS_TAGE = 400  # eine Schließzeit über mehr als ein Jahr betrachtet niemand je Tag
+# Stationen, an denen die Tafel abliefert – sind sie alle zu, hat die Tour nichts abzuladen
+BELIEFERT = (Station.Art.AUSGABESTELLE, Station.Art.EINRICHTUNG)
+# Kennung an einer Streichung im Fahrerplan, die von hier kommt (und von hier aufgehoben wird)
+QUELLE = "touren.schliessung"
 
 
-def station_von(schliesszeit) -> Station | None:
-    """Die Station der geschlossenen Ausgabestelle (jede Ausgabestelle ist eine, ADR 0171)."""
-    return Station.objects.filter(ausgabestelle_id=schliesszeit.ausgabestelle_id).first()
+def _der_station(zeit) -> bool:
+    return isinstance(zeit, StationsSchliesszeit)
 
 
-def grund(schliesszeit) -> str:
-    zusatz = f" ({schliesszeit.bezeichnung})" if schliesszeit.bezeichnung else ""
-    return f"{schliesszeit.ausgabestelle} geschlossen{zusatz}"
+def station_von(zeit) -> Station | None:
+    """Die geschlossene Station – bei einer Ausgabestelle deren Station (ADR 0171)."""
+    if _der_station(zeit):
+        return zeit.station
+    return Station.objects.filter(ausgabestelle_id=zeit.ausgabestelle_id).first()
+
+
+def grund(zeit) -> str:
+    zusatz = f" ({zeit.bezeichnung})" if zeit.bezeichnung else ""
+    wer = zeit.station if _der_station(zeit) else zeit.ausgabestelle
+    return f"{wer} geschlossen{zusatz}"
 
 
 def _ueber_fahrerplan(tour: Tour) -> bool:
     return bool(tour.fahrdienst_tour_id and not tour.datum and ablauf._fahrdienst_an())
 
 
-def tage(schliesszeit, tour: Tour, station: Station | None = None) -> list[dt.date]:
-    """Die Tage der Schließzeit, an denen die Tour fährt und dabei an der Ausgabestelle hält."""
-    station = station or station_von(schliesszeit)
+def _haelt(halt, tag: dt.date) -> bool:
+    tage_ = ablauf.wochentage(halt.wochentage)
+    return not tage_ or ablauf.kuerzel(tag) in tage_
+
+
+def _tage_der_zeit(zeit) -> list[dt.date]:
+    anzahl = min((zeit.bis - zeit.von).days + 1, HOECHSTENS_TAGE)
+    return [zeit.von + dt.timedelta(days=i) for i in range(max(anzahl, 0))]
+
+
+def tage(zeit, tour: Tour, station: Station | None = None) -> list[dt.date]:
+    """Die Tage der Schließzeit, an denen die Tour fährt und dabei an der Station hält."""
+    station = station or station_von(zeit)
     if station is None:
         return []
     halte = [h for h in tour.halte.all() if h.station_id == station.pk]
     if not halte:
         return []
-    ergebnis = []
-    anzahl = min((schliesszeit.bis - schliesszeit.von).days + 1, HOECHSTENS_TAGE)
-    for i in range(max(anzahl, 0)):
-        tag = schliesszeit.von + dt.timedelta(days=i)
-        kurz = ablauf.kuerzel(tag)
-        if ablauf.faehrt_am(tour, tag) and any(
-            not ablauf.wochentage(h.wochentage) or kurz in ablauf.wochentage(h.wochentage)
-            for h in halte
-        ):
-            ergebnis.append(tag)
-    return ergebnis
+    return [tag for tag in _tage_der_zeit(zeit)
+            if ablauf.faehrt_am(tour, tag) and any(_haelt(h, tag) for h in halte)]  # fmt: skip
 
 
-def betroffene(schliesszeit) -> list[dict]:
-    """Die Touren, die in der Schließzeit an der Ausgabestelle halten: je Tour die Tage, die
-    gespeicherte Wahl (oder None) und was ausgewählt angezeigt wird – vorgeschlagen ist „fällt
-    aus“."""
-    station = station_von(schliesszeit)
+def _beliefert(tour: Tour, tag: dt.date | None = None) -> set[int]:
+    """Die Stationen der Tour, an denen abgeliefert wird (an dem Tag oder überhaupt)."""
+    return {h.station_id for h in tour.halte.select_related("station")
+            if h.station.art in BELIEFERT and (tag is None or _haelt(h, tag))}  # fmt: skip
+
+
+def vorschlag(tour: Tour, station: Station) -> str:
+    """Was ohne gespeicherte Wahl ausgewählt ist: „fällt aus“, wenn die Tour nur diese eine
+    Stelle beliefert – sonst entfällt nur der Halt, die anderen bekommen ihre Ware."""
+    return GANZ if _beliefert(tour) == {station.pk} else HALT
+
+
+def betroffene(zeit) -> list[dict]:
+    """Die Touren, die in der Schließzeit an der Station halten: je Tour die Tage, die
+    gespeicherte Wahl (oder None) und was ausgewählt angezeigt wird (``vorschlag()``)."""
+    station = station_von(zeit)
     if station is None:
         return []
-    gespeichert = {st.tour_id: st for st in schliesszeit.touren.all()}
+    gespeichert = {st.tour_id: st for st in zeit.touren.all()}
     zeilen = []
     touren = (Tour.objects.filter(aktiv=True, halte__station=station).distinct()
               .select_related("fahrdienst_tour").prefetch_related("halte"))  # fmt: skip
     for tour in touren:
-        liste = tage(schliesszeit, tour, station)
+        liste = tage(zeit, tour, station)
         if not liste:
             continue
         st = gespeichert.get(tour.pk)
         zeilen.append({"tour": tour, "tage": liste, "gespeichert": st,
-                       "wahl": st.art if st else GANZ,
+                       "wahl": st.art if st else vorschlag(tour, station),
                        "fahrerplan": _ueber_fahrerplan(tour)})  # fmt: skip
     return sorted(zeilen, key=lambda z: z["tour"].name.lower())
 
 
-def speichern(schliesszeit, wahl: dict, von: str = "") -> int:
+def speichern(zeit, wahl: dict, von: str = "") -> int:
     """Die Wahl je Tour übernehmen (``{tour_pk: "ganz" | "halt" | "faehrt"}``) und den Fahrerplan
     abgleichen. Ergebnis: Zahl der Touren, die ausfallen oder einen Halt verlieren."""
-    for z in betroffene(schliesszeit):
+    feld = "stationszeit" if _der_station(zeit) else "schliesszeit"
+    for z in betroffene(zeit):
         tour, st = z["tour"], z["gespeichert"]
         art = wahl.get(tour.pk, FAEHRT)
         if art not in (GANZ, HALT, FAEHRT):
             art = FAEHRT
         if st is None:
-            SchliessTour.objects.create(schliesszeit=schliesszeit, tour=tour, art=art)
+            SchliessTour.objects.create(tour=tour, art=art, **{feld: zeit})
         elif st.art != art:
             # neu gewählt: die Mannschaft erfährt es neu
             st.art, st.gemeldet_am, st.erinnert_bis = art, None, None
             st.save()
-    abgleichen(schliesszeit, von)
-    return schliesszeit.touren.exclude(art=FAEHRT).count()
+    abgleichen(zeit, von)
+    return zeit.touren.exclude(art=FAEHRT).count()
 
 
-def abgleichen(schliesszeit, von: str = "") -> None:
-    """Fallen Touren aus dem Fahrerplan ganz aus, stehen sie dort an jedem betroffenen Tag als
-    gestrichen – nicht mehr betroffene Tage werden wieder frei (z. B. kürzere Schließzeit)."""
-    if not ablauf._fahrdienst_an():
+def _wahlen(tour: Tour, tag: dt.date) -> list[tuple[SchliessTour, Station]]:
+    """Was an dem Tag für die Tour gewählt ist (ohne „fährt normal“), je mit der Station."""
+    offen = (SchliessTour.objects.filter(tour=tour).exclude(art=FAEHRT)
+             .filter(Q(schliesszeit__von__lte=tag, schliesszeit__bis__gte=tag)
+                     | Q(stationszeit__von__lte=tag, stationszeit__bis__gte=tag))
+             .select_related("schliesszeit__ausgabestelle", "stationszeit__station"))  # fmt: skip
+    ergebnis = []
+    for st in offen:
+        station = station_von(st.zeit)
+        if station is not None and any(
+            h.station_id == station.pk and _haelt(h, tag) for h in tour.halte.all()
+        ):
+            ergebnis.append((st, station))
+    return ergebnis
+
+
+def _soll(tour: Tour, tag: dt.date) -> tuple[str, object]:
+    """Fällt die Tour an dem Tag wegen der Schließzeiten aus? (Grund, Schließzeit der
+    Ausgabestelle oder None) – ohne Ausfall ("", None)."""
+    if not ablauf.faehrt_am(tour, tag):
+        return "", None
+    wahlen = _wahlen(tour, tag)
+    for st, _ in wahlen:
+        if st.art == GANZ:
+            return grund(st.zeit), (None if _der_station(st.zeit) else st.zeit)
+    zu = {station.pk: st for st, station in wahlen}
+    beliefert = _beliefert(tour, tag)
+    if len(beliefert) >= 2 and beliefert <= set(zu):
+        gruende = sorted(grund(zu[pk].zeit) for pk in beliefert)
+        return "; ".join(gruende)[:200], None
+    return "", None
+
+
+def _aus_schliessung(s) -> bool:
+    return bool(s.schliesszeit_id or s.quelle == QUELLE)
+
+
+def _plan_abgleichen(tour: Tour, tage_, von: str = "") -> None:
+    """Den Fahrerplan für diese Tour nachziehen: an den genannten Tagen und überall, wo sie
+    wegen einer Schließzeit gestrichen ist. Von Hand gestrichene Tage bleiben unberührt."""
+    if not _ueber_fahrerplan(tour):
         return
+    from apps.ausgabe.models import Schliesszeit
     from apps.fahrdienst import streichung
     from apps.fahrdienst.models import Streichung
 
-    soll = set()
-    station = station_von(schliesszeit)
-    for st in schliesszeit.touren.filter(art=GANZ).select_related("tour__fahrdienst_tour"):
-        tour = st.tour
-        if not _ueber_fahrerplan(tour):
-            continue
-        for tag in tage(schliesszeit, tour, station):
-            soll.add((tour.fahrdienst_tour_id, tag))
-            streichung.streichen(tour.fahrdienst_tour, tag, grund(schliesszeit),
-                                 von or "Schließzeit", schliesszeit=schliesszeit)  # fmt: skip
-    for s in Streichung.objects.filter(schliesszeit=schliesszeit).select_related("tour"):
-        if (s.tour_id, s.datum) not in soll:
+    vorhanden = {s.datum: s for s in Streichung.objects.filter(tour_id=tour.fahrdienst_tour_id)}
+    pruefen = set(tage_) | {d for d, s in vorhanden.items() if _aus_schliessung(s)}
+    for tag in sorted(pruefen):
+        text, zeit = _soll(tour, tag)
+        s = vorhanden.get(tag)
+        if text and s is None:
+            streichung.streichen(
+                tour.fahrdienst_tour,
+                tag,
+                text,
+                von or "Schließzeit",
+                schliesszeit=zeit if isinstance(zeit, Schliesszeit) else None,
+                quelle=QUELLE,
+            )
+        elif not text and s is not None and _aus_schliessung(s):
             streichung.aufheben(s)
             s.delete()
+
+
+def abgleichen(zeit, von: str = "") -> None:
+    """Touren aus dem Fahrerplan stehen dort an jedem Tag als gestrichen, an dem sie ausfallen –
+    nicht mehr betroffene Tage werden wieder frei (z. B. kürzere Schließzeit)."""
+    if not ablauf._fahrdienst_an():
+        return
+    tage_ = _tage_der_zeit(zeit)
+    for st in zeit.touren.select_related("tour__fahrdienst_tour"):
+        _plan_abgleichen(st.tour, tage_, von)
 
 
 def nach_speichern(sender, instance, created=False, raw=False, **kwargs) -> None:
@@ -132,6 +215,20 @@ def nach_speichern(sender, instance, created=False, raw=False, **kwargs) -> None
         abgleichen(instance)
 
 
+def vor_loeschen(sender, instance, **kwargs) -> None:
+    """Signal: merken, welche Touren die Schließzeit betraf – danach gibt es die Wahl nicht mehr."""
+    instance._touren_abgleich = [st.tour for st in instance.touren.select_related("tour")]
+
+
+def nach_loeschen(sender, instance, **kwargs) -> None:
+    """Signal: ohne die Schließzeit fährt die Tour wieder – außer eine andere streicht sie."""
+    if not ablauf._fahrdienst_an():
+        return
+    for tour in getattr(instance, "_touren_abgleich", []):
+        if Tour.objects.filter(pk=tour.pk).exists():
+            _plan_abgleichen(tour, _tage_der_zeit(instance))
+
+
 def gestrichen(tour: Tour, datum: dt.date) -> str:
     """Fährt die Tour an dem Tag nicht? Dann der Grund, sonst "". Bei einer Tour aus dem
     Fahrerplan entscheidet die Streichung dort (auch von Hand gestrichen)."""
@@ -140,22 +237,38 @@ def gestrichen(tour: Tour, datum: dt.date) -> str:
 
         s = Streichung.objects.filter(tour_id=tour.fahrdienst_tour_id, datum=datum).first()
         return (s.grund or "Tour gestrichen") if s else ""
-    st = (SchliessTour.objects.filter(tour=tour, art=GANZ, schliesszeit__von__lte=datum,
-                                      schliesszeit__bis__gte=datum)
-          .select_related("schliesszeit__ausgabestelle").first())  # fmt: skip
-    return grund(st.schliesszeit) if st and datum in tage(st.schliesszeit, tour) else ""
+    return _soll(tour, datum)[0]
 
 
 def entfallend(tour: Tour, datum: dt.date) -> dict[int, str]:
     """Halte, die an dem Tag entfallen: {Station: Grund}."""
-    ergebnis = {}
-    for st in (SchliessTour.objects.filter(tour=tour, art=HALT, schliesszeit__von__lte=datum,
-                                           schliesszeit__bis__gte=datum)
-               .select_related("schliesszeit__ausgabestelle")):  # fmt: skip
-        station = station_von(st.schliesszeit)
-        if station is not None:
-            ergebnis[station.pk] = grund(st.schliesszeit)
-    return ergebnis
+    return {station.pk: grund(st.zeit) for st, station in _wahlen(tour, datum) if st.art == HALT}
+
+
+# --- Übersicht ----------------------------------------------------------------------------------
+
+
+def uebersicht(heute: dt.date | None = None, alle: bool = False) -> dict:
+    """Die Schließzeiten für die Liste: Ausgabestellen und andere Stationen getrennt, je nach
+    Namen geordnet, mit den Touren, die in der Zeit dort halten."""
+    from apps.ausgabe.models import Schliesszeit
+
+    heute = heute or timezone.localdate()
+    stellen = Schliesszeit.objects.select_related("ausgabestelle")
+    stationen = StationsSchliesszeit.objects.select_related("station")
+    if not alle:
+        stellen, stationen = stellen.filter(bis__gte=heute), stationen.filter(bis__gte=heute)
+
+    def zeile(zeit, name, art=""):
+        return {"zeit": zeit, "name": str(name), "art": art, "touren": betroffene(zeit),
+                "laeuft": zeit.von <= heute <= zeit.bis}  # fmt: skip
+
+    return {
+        "stellen": sorted((zeile(z, z.ausgabestelle) for z in stellen),
+                          key=lambda z: (z["name"].lower(), z["zeit"].von)),
+        "stationen": sorted((zeile(z, z.station, z.station.get_art_display()) for z in stationen),
+                            key=lambda z: (z["name"].lower(), z["zeit"].von)),
+    }  # fmt: skip
 
 
 # --- Benachrichtigung ---------------------------------------------------------------------------
@@ -180,10 +293,10 @@ def _konten(tour: Tour, tage_: list[dt.date]) -> list:
 
 def _text(st: SchliessTour, tage_: list[dt.date]) -> str:
     if st.art == GANZ:
-        return f"{st.tour} fällt aus: {_tage_text(tage_)} – {grund(st.schliesszeit)}."
-    station = station_von(st.schliesszeit)
+        return f"{st.tour} fällt aus: {_tage_text(tage_)} – {grund(st.zeit)}."
+    station = station_von(st.zeit)
     return (f"{st.tour}: Halt „{station}“ entfällt am {_tage_text(tage_)} – "
-            f"{grund(st.schliesszeit)}.")  # fmt: skip
+            f"{grund(st.zeit)}.")  # fmt: skip
 
 
 def benachrichtigen(jetzt: dt.datetime | None = None) -> int:
@@ -198,13 +311,15 @@ def benachrichtigen(jetzt: dt.datetime | None = None) -> int:
     morgen = heute + dt.timedelta(days=1)
     grenze = heute + dt.timedelta(days=VORLAUF_TAGE)
     anzahl = 0
-    offen = SchliessTour.objects.filter(schliesszeit__bis__gte=heute, tour__aktiv=True)
+    offen = SchliessTour.objects.filter(tour__aktiv=True).filter(
+        Q(schliesszeit__bis__gte=heute) | Q(stationszeit__bis__gte=heute))  # fmt: skip
     offen = offen.exclude(art=FAEHRT)
-    offen = offen.select_related("tour__fahrdienst_tour", "schliesszeit__ausgabestelle")
+    offen = offen.select_related("tour__fahrdienst_tour", "schliesszeit__ausgabestelle",
+                                 "stationszeit__station")  # fmt: skip
     for st in offen:
         if st.art == GANZ and _ueber_fahrerplan(st.tour):
             continue
-        kommend = [d for d in tage(st.schliesszeit, st.tour) if d >= heute]
+        kommend = [d for d in tage(st.zeit, st.tour) if d >= heute]
         if not kommend or kommend[0] > grenze:
             continue
         link = f"{reverse('touren:heute')}?tag={kommend[0]:%Y-%m-%d}"

@@ -9,6 +9,7 @@ from apps.touren.models import (
     Kurztext,
     Meldestand,
     Station,
+    StationsSchliesszeit,
     Tour,
     TourenEinstellungen,
     Umstand,
@@ -418,3 +419,22 @@ WarengruppenFormSet = forms.modelformset_factory(
     can_delete=False,
     localized_fields=["kiste_kg"],
 )
+
+
+class StationsSchliesszeitForm(forms.ModelForm):
+    """Schließzeit einer Station (ADR 0275). Ausgabestellen der Tafel stehen nicht zur Wahl –
+    ihre Schließzeiten führt der Kern."""
+
+    class Meta:
+        model = StationsSchliesszeit
+        fields = ["station", "bezeichnung", "von", "bis"]
+        widgets = {"von": DatumEingabe(), "bis": DatumEingabe()}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        offen = Station.objects.filter(ausgabestelle__isnull=True)
+        aktuell = self.instance.station_id if self.instance.pk else None
+        self.fields["station"].queryset = (
+            offen.filter(aktiv=True) | offen.filter(pk=aktuell)
+        ).order_by("name")
+        self.fields["station"].widget.attrs["data-suchwahl"] = ""

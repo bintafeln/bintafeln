@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titel %}Schließzeiten der Stationen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <div class="liste-kopf">
+    <h1>Schließzeiten der Stationen</h1>
+    <a class="knopf" href="{% url 'touren:schliesszeit_neu' %}" id="schliesszeit-neu">Schließzeit eintragen</a>
+  </div>
+  <p class="hinweis">Wann Stationen der Touren geschlossen haben und was das für die Touren bedeutet.
+    {% if alle %}<a href="{% url 'touren:schliesszeiten' %}">Nur laufende und kommende zeigen</a>{% else %}Vergangene sind ausgeblendet – <a href="?alle=1">alle zeigen</a>{% endif %}.</p>
+
+  <h2 id="einrichtungen">Belieferte Einrichtungen und andere Stationen</h2>
+  {% if stationen %}
+  {% include "touren/_schliesszeiten_tabelle.html" with zeilen=stationen kopf="Station" link=1 %}
+  {% else %}<p class="leise">Keine eingetragen.</p>{% endif %}
+
+  <h2 id="ausgabestellen">Ausgabestellen</h2>
+  <p class="hinweis">Eingetragen werden sie unter „Ausgabestelle → Einstellungen → Schließzeiten“{% if darf_stellen %} (<a href="{% url 'kunden:liste' 'schliesszeiten' %}">dorthin</a>){% endif %}; hier stehen sie zum Nachsehen.</p>
+  {% if stellen %}
+  {% include "touren/_schliesszeiten_tabelle.html" with zeilen=stellen kopf="Ausgabestelle" link=0 %}
+  {% else %}<p class="leise">Keine eingetragen.</p>{% endif %}
+</section>
+{% endblock %}

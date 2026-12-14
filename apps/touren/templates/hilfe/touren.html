@@ -460,7 +460,9 @@
 <h3>Schließzeit einer Ausgabestelle</h3>
 <p>Hat eine Ausgabestelle geschlossen (Ausgabestelle → Einstellungen → Schließzeiten), steht unter der Schließzeit der
   Abschnitt <strong>„Touren in dieser Zeit“</strong>: alle Touren, die in dieser Zeit an der Ausgabestelle halten, mit
-  den betroffenen Fahrtagen. Je Tour wählen Sie, was passiert – vorgeschlagen ist „Tour fällt aus“:</p>
+  den betroffenen Fahrtagen. Je Tour wählen Sie, was passiert. Vorgeschlagen ist „Tour fällt aus“, wenn die Tour nur
+  diese eine Stelle beliefert; bringt sie auch einer anderen Stelle Ware (zum Beispiel einem Kindergarten), ist „Nur
+  dieser Halt entfällt“ vorgeschlagen:</p>
 {% hilfe_bild "touren-schliessung" "① Je Tour wählen, was passiert. ② Hier fährt die Tour, nur der Halt an der Ausgabestelle entfällt. ③ Übernehmen – die Mannschaft bekommt rechtzeitig Bescheid." %}
 <ul>
   <li><strong>Tour fällt aus:</strong> Eine Tour aus dem Fahrerplan steht dort an jedem betroffenen Tag als
@@ -475,6 +477,29 @@
   bekommt bis zu zwei Wochen vorher eine Nachricht aufs Handy und am Vortag eine Erinnerung. Wird die Schließzeit später
   kürzer oder länger, passen sich die gestrichenen Tage von selbst an. Eine von Hand im Fahrerplan gestrichene Tour
   bleibt gestrichen.</p>
+<h3>Schließzeit einer belieferten Einrichtung oder anderen Station</h3>
+<p>Auch ein Kindergarten, eine Schule oder ein Markt hat einmal geschlossen. Solche Schließzeiten stehen unter
+  <strong>Touren → Schließzeiten der Stationen</strong> (Recht „Schließzeiten der Stationen eintragen“; es haben
+  zunächst alle Rollen, die Touren planen oder die Schließzeiten der Ausgabestellen pflegen).</p>
+{% hilfe_bild "touren-schliesszeiten" "① Schließzeit eintragen, ② belieferte Einrichtungen und andere Stationen, nach Namen geordnet, ③ welche Tour dort hält und was für sie gilt, ④ darunter die Ausgabestellen zum Nachsehen." %}
+<ol>
+  <li><strong>„Schließzeit eintragen“</strong>: Station wählen, „Geschlossen von“ und „bis einschließlich“ eintragen,
+    auf Wunsch eine Bezeichnung (zum Beispiel „Sommerferien“). Den Link gibt es auch auf der Seite der Station.</li>
+  <li>Darunter erscheint <strong>„Touren in dieser Zeit“</strong> – derselbe Abschnitt wie bei einer Ausgabestelle. Wählen
+    Sie je Tour, was passiert, und drücken Sie „Für die Touren übernehmen“.</li>
+</ol>
+<ul>
+  <li><strong>Die Liste</strong> zeigt oben die belieferten Einrichtungen und anderen Stationen, darunter getrennt die
+    Ausgabestellen – jeweils nach Namen geordnet, mit den Touren, die in der Zeit dort halten, und dem, was für sie
+    gilt. Vergangene Schließzeiten sind ausgeblendet („alle zeigen“).</li>
+  <li><strong>Alle belieferten Stellen geschlossen:</strong> Beliefert eine Tour mehrere Stellen und sind an einem Tag
+    alle geschlossen (jeweils mit „Nur dieser Halt entfällt“), fällt die Tour an diesem Tag von selbst aus – es gäbe
+    nichts abzuladen. An den anderen Tagen fährt sie und lässt nur den geschlossenen Halt weg.</li>
+  <li><strong>Löschen</strong> legt die Schließzeit in den Papierkorb; Touren, die nur deshalb ausfielen, fahren
+    wieder.</li>
+  <li>Dieselben Schließzeiten stehen auch unter „Ausgabestelle → Einstellungen → Schließzeiten“ in einem eigenen
+    Abschnitt unter den Ausgabestellen.</li>
+</ul>
 <h3>Stationen importieren</h3>
 <p>Unter „Daten importieren → Stationen der Touren“ oder „Importieren“ in der Liste. Die Datei <code>stationen.csv</code>
   ist UTF-8 mit Semikolon und einer Kopfzeile. Pflicht sind <code>kennung</code>, <code>art</code>, <code>name</code>,

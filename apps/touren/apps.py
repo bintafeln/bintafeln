@@ -24,11 +24,21 @@ class TourenConfig(AppConfig):
                           dispatch_uid="touren-ausgabestelle-nach")  # fmt: skip
 
         # Geänderte Schließzeit: gestrichene Touren im Fahrerplan nachziehen (ADR 0234)
+        from django.db.models.signals import post_delete, pre_delete
+
         from apps.ausgabe.models import Schliesszeit
         from apps.touren import schliessung
+        from apps.touren.models import StationsSchliesszeit
 
-        post_save.connect(schliessung.nach_speichern, sender=Schliesszeit,
-                          dispatch_uid="touren-schliesszeit-nach")  # fmt: skip
+        for modell in (Schliesszeit, StationsSchliesszeit):
+            kurz = modell.__name__
+            post_save.connect(schliessung.nach_speichern, sender=modell,
+                              dispatch_uid=f"touren-schliesszeit-nach-{kurz}")  # fmt: skip
+            # gelöscht: Touren, die nur deshalb gestrichen waren, fahren wieder (ADR 0275)
+            pre_delete.connect(schliessung.vor_loeschen, sender=modell,
+                               dispatch_uid=f"touren-schliesszeit-vor-loeschen-{kurz}")  # fmt: skip
+            post_delete.connect(schliessung.nach_loeschen, sender=modell,
+                                dispatch_uid=f"touren-schliesszeit-geloescht-{kurz}")  # fmt: skip
 
         # Abschnitte der Statistik je Person anordnen (ADR 0225)
         from apps.core import anordnung
