@@ -19,7 +19,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.antraege import sprachen
-from apps.aufruf import ablauf, handy, push
+from apps.aufruf import ablauf, handy, nutzung, push
 from apps.core import besucher
 from apps.core.models import TafelEinstellungen
 
@@ -211,8 +211,11 @@ def push_an(request):
         abo = daten.get("abo") or {}
         schluessel = abo.get("keys") or {}
         sprache = daten.get("sprache") if daten.get("sprache") in sprachen.NACH_CODE else "de"
+        war_an = bool(z.push_adresse)
         push.abonnieren(z, str(abo.get("endpoint", "")), str(schluessel.get("p256dh", "")),
                         str(schluessel.get("auth", "")), sprache)  # fmt: skip
+        if not war_an:
+            nutzung.push_eingeschaltet(z.kundennummer)
     except (ValueError, TypeError, AttributeError):
         return JsonResponse({"ok": False}, status=400)
     return JsonResponse({"ok": True})

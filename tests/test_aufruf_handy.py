@@ -525,3 +525,66 @@ def test_einstellung_push_vorher(admin_client, mitte):
     admin_client.post(url, {"modus": "alle", "geraete": 2, "push_vorher": 5})
     assert HandyEinstellungen.laden().push_vorher == 5
     assert "Push-Nachricht, wenn noch" in admin_client.get(url).content.decode()
+
+
+# ── Nutzung von Handy und Kiosk (ADR 0274) ───────────────────────────────────
+
+
+def test_nutzung_zaehlt_handy_je_haushalt_und_tag(client, mitte):
+    """Einrichten über den Aushang zählt als neu und als geöffnet; weitere Aufrufe am selben Tag
+    zählen nicht noch einmal, ein neuer Tag schon. Gespeichert sind nur Zahlen."""
+    from apps.aufruf import nutzung
+    from apps.aufruf.models import Nutzungstag
+
+    stelle = mitte
+    anmelden(client)
+    client.get(SEITE)
+    client.get(SEITE)
+    tag = Nutzungstag.objects.get(ausgabestelle=stelle, datum=heute())
+    assert (tag.handy_haushalte, tag.handy_neu_aushang, tag.handy_neu_ausweis) == (1, 1, 0)
+    # gestern zuletzt angesehen: der erste Aufruf heute zählt wieder
+    Nutzungstag.objects.all().delete()
+    HandyZugang.objects.update(zuletzt_am=timezone.now() - dt.timedelta(days=1))
+    client.get(SEITE)
+    client.get(SEITE)
+    assert Nutzungstag.objects.get(datum=heute()).handy_haushalte == 1
+    assert {f.name for f in Nutzungstag._meta.fields} == {
+        "id", "ausgabestelle", "datum", *nutzung.FELDER}  # fmt: skip
+
+
+def test_nutzung_zaehlt_ausweis_code_und_kiosk(client, mitte):
+    from apps.aufruf import nutzung
+    from apps.aufruf.models import Nutzungstag
+
+    stelle = mitte
+    g = Kundengruppe.objects.get(ausgabestelle=stelle)
+    h = Haushalt.objects.get(kundennummer="109")
+    code = HandyCode.objects.create(kundennummer=h.kundennummer)
+    client.get(reverse("warten:code", args=[code.code]))
+    for _ in range(2):  # zweimal gescannt: einmal gezählt
+        ablauf.kiosk_melden(stelle, heute(), "109")
+    tag = Nutzungstag.objects.get(ausgabestelle=stelle, datum=heute())
+    assert (tag.handy_neu_ausweis, tag.handy_neu_aushang, tag.kiosk) == (1, 0, 1)
+    Abholung.objects.create(haushalt=h, datum=heute(), ausgabestelle=stelle)
+    andere = haushalt(g, "110")
+    Abholung.objects.create(haushalt=andere, datum=heute(), ausgabestelle=stelle)
+    z = nutzung.gesamt(heute(), heute())
+    assert (z.kiosk, z.abholende, z.anteil_kiosk, z.anteil_handy) == (1, 2, "50 %", "50 %")
+    assert [x.name for x in nutzung.je_stelle(heute(), heute())] == [stelle.name]
+    assert nutzung.gesamt(heute() - dt.timedelta(days=9), heute() - dt.timedelta(days=1)).kiosk == 0
+
+
+def test_nutzung_seite_nur_mit_recht(admin_client, mitte):
+    from apps.aufruf import nutzung
+
+    stelle = mitte
+    nutzung.zaehlen(stelle, "kiosk")
+    nutzung.zaehlen(stelle, "kiosk", heute() - dt.timedelta(days=7))
+    adresse = reverse("aufruf:nutzung")
+    assert Client().get(adresse).status_code in (302, 403)  # ohne Anmeldung nichts
+    html = admin_client.get(adresse).content.decode()
+    assert 'id="nutzung-tage"' in html and stelle.name in html and "<svg" in html
+    csv = admin_client.get(adresse, {"csv": "tage"}).content.decode()
+    assert "Kiosk: Haushalte" in csv and f"{heute():%d.%m.%Y}" in csv
+    leer = admin_client.get(adresse, {"von": "2020-01-01", "bis": "2020-01-31"}).content.decode()
+    assert "noch nichts gezählt" in leer

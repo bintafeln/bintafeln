@@ -208,6 +208,35 @@ class KioskMeldung(models.Model):
         return f"{self.kundennummer} am {self.datum:%d.%m.%Y}"
 
 
+class Nutzungstag(models.Model):
+    """Wie oft „Wartezeit aufs Handy“ und der Kiosk an einem Tag genutzt wurden (ADR 0274): nur
+    Zahlen je Tag und Ausgabestelle, nie welcher Haushalt. Gezählt wird über
+    ``apps/aufruf/nutzung.py``."""
+
+    ausgabestelle = models.ForeignKey(Ausgabestelle, on_delete=models.CASCADE, null=True,
+                                      blank=True, related_name="+")  # fmt: skip
+    datum = models.DateField("Datum")
+    handy_haushalte = models.PositiveIntegerField("Handy: Haushalte", default=0)
+    handy_neu_aushang = models.PositiveIntegerField("Handy neu über den Aushang", default=0)
+    handy_neu_ausweis = models.PositiveIntegerField("Handy neu über den Ausweis", default=0)
+    push_an = models.PositiveIntegerField("Push eingeschaltet", default=0)
+    kiosk = models.PositiveIntegerField("Kiosk: Haushalte", default=0)
+
+    class Meta:
+        verbose_name = "Nutzung von Handy und Kiosk"
+        verbose_name_plural = "Nutzung von Handy und Kiosk"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["ausgabestelle", "datum"],
+                name="nutzungstag_eindeutig",
+                nulls_distinct=False,
+            )  # fmt: skip
+        ]
+
+    def __str__(self):
+        return f"Nutzung am {self.datum:%d.%m.%Y}"
+
+
 class AufrufInfo(models.Model):
     """Eine Info, die der Monitor im Wechsel neben den Nummern zeigt."""
 

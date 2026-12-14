@@ -51,6 +51,9 @@ def auf_monitor(request, inhalt, daten):
 
 def menue(eintrag):
     return [
+        ("Auswertungen", [
+            ("aufruf.nutzung", eintrag("Nutzung von Handy und Kiosk", "aufruf:nutzung")),
+        ]),
         ("Einstellungen/Monitore", [
             ("einstellungen.aufruf", eintrag("Aufruf, Monitor und Kiosk", "aufruf:einstellungen")),
         ]),
@@ -78,6 +81,8 @@ MODUL = Modul(
          "Kundenmonitor vorübergehend für etwas anderes nutzen (z. B. Finanzbericht)",
          "Die Kunden sehen dann statt des Aufrufs die andere Seite – nur außerhalb der Ausgabe. "
          "Zunächst nur der Admin."),
+        ("aufruf.nutzung", "Nutzung von „Wartezeit aufs Handy“ und Kiosk ansehen",
+         "Nur Zahlen je Tag und Ausgabestelle, nie einzelne Kunden. Zunächst nur der Admin."),
         ("aufruf.vorschau", "Kundenmonitore als kleine Vorschau sehen",
          "Z. B. neben dem Schalter des Monitors unter „Gebäude → Kundenmonitore“; "
          "zeigt nur Kundennummern, ohne den Schlüssel des Monitors."),

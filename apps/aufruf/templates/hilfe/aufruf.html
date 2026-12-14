@@ -202,3 +202,22 @@
 <p>Datenschutz: Die Geräte zeigen nur Kundennummern, nie Namen. Ist „Vorrang mit ♿ anzeigen“ eingeschaltet, sieht
   man am Monitor, welche Nummer Vorrang hat.</p>
 {% endif %}
+{% if "aufruf.nutzung" in rechte %}
+<h3>Nutzung von Handy und Kiosk</h3>
+<p>Unter „Auswertungen → Nutzung von Handy und Kiosk“ steht, wie oft die Seite „Wartezeit aufs Handy“ und der Scanner am
+  Kiosk genutzt werden – je Tag und je Ausgabestelle, für einen frei gewählten Zeitraum, auch als CSV. Die Seite sieht
+  nur, wer das Recht „Nutzung von ‚Wartezeit aufs Handy‘ und Kiosk ansehen“ hat; zunächst ist das nur der Admin.</p>
+<ul>
+  <li><strong>Handy: Haushalte</strong> – Haushalte, die die Seite an dem Tag geöffnet haben.</li>
+  <li><strong>Neu über Aushang / Ausweis</strong> – neu eingerichtete Handys: über den QR-Code auf dem Aushang (mit
+    Kundennummer und Geburtsdatum) oder über den QR-Code auf dem Ausweis.</li>
+  <li><strong>Push eingeschaltet</strong> – Handys, die an dem Tag die Push-Nachrichten eingeschaltet haben.</li>
+  <li><strong>Kiosk: Haushalte</strong> – Haushalte, die ihre Karte am Kiosk gescannt haben.</li>
+  <li><strong>Abholende</strong> und <strong>Anteil</strong> – Haushalte mit einer Abholung an dem Tag und wie viele
+    davon Handy bzw. Kiosk genutzt haben. Sind die Abholungen nach der Löschfrist schon gelöscht, fehlt der Anteil.</li>
+</ul>
+<p>bintafeln speichert dafür nur Zahlen je Tag und Ausgabestelle, nie welcher Kunde es war. Wer die Seite an einem Tag
+  mehrmals öffnet oder die Karte zweimal scannt, zählt an dem Tag einmal. Gezählt wird erst, seit es diese Seite gibt;
+  frühere Tage lassen sich nicht nachtragen.</p>
+{% hilfe_bild "aufruf-nutzung" "① Zeitraum und Ausgabestelle wählen, ② Haushalte mit der Seite „Wartezeit aufs Handy“, ③ Haushalte am Kiosk, ④ die Zahlen je Tag." %}
+{% endif %}

@@ -266,8 +266,12 @@ def kiosk_melden(stelle, datum, nummer) -> None:
     KioskMeldung.objects.filter(datum__lt=datum).delete()  # nur der laufende Tag zählt
     h = _haushalt(norm(nummer))
     if h is not None:
-        KioskMeldung.objects.get_or_create(ausgabestelle=stelle, datum=datum,
-                                           kundennummer=h.kundennummer)  # fmt: skip
+        _, neu = KioskMeldung.objects.get_or_create(ausgabestelle=stelle, datum=datum,
+                                                    kundennummer=h.kundennummer)  # fmt: skip
+        if neu:  # je Haushalt und Tag einmal (ADR 0274)
+            from apps.aufruf import nutzung
+
+            nutzung.zaehlen(stelle, "kiosk", datum)
 
 
 def am_kiosk(stelle, datum) -> set[str] | None:

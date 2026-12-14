@@ -1011,6 +1011,38 @@ def test_hilfe_bild_aufruf_neue_links(angemeldet, admin, muster):
     )
 
 
+def test_hilfe_bild_aufruf_nutzung(angemeldet, admin, muster):
+    from apps.aufruf.models import Nutzungstag
+
+    _module("aufruf")
+    mitte = Ausgabestelle.objects.get(name="Ausgabestelle Mitte")
+    heute = timezone.localdate()
+    for i, (handy, kiosk) in enumerate([(14, 31), (12, 27), (9, 25), (7, 18)]):
+        Nutzungstag.objects.create(
+            ausgabestelle=mitte, datum=heute - dt.timedelta(days=7 * i), handy_haushalte=handy,
+            handy_neu_aushang=3 - min(i, 2), handy_neu_ausweis=2, push_an=4 - i, kiosk=kiosk,
+        )  # fmt: skip
+    from apps.kunden.models import Abholung, Haushalt
+
+    for i in range(60):
+        h = Haushalt.objects.create(kundennummer=f"{4001 + i:05d}")
+        for woche in range(4):
+            if (i + woche) % 4:  # nicht jeder kommt jede Woche
+                Abholung.objects.create(haushalt=h, datum=heute - dt.timedelta(days=7 * woche),
+                                        ausgabestelle=mitte)  # fmt: skip
+    seite = oeffnen(angemeldet, admin, reverse("aufruf:nutzung"))
+    expect(seite.locator("#nutzung-tage")).to_contain_text("31")
+    aufnehmen(
+        seite,
+        "aufruf-nutzung",
+        [seite.locator("section.karte").first, seite.locator("#nutzung-tage")],
+        Marke(seite.locator("label[for=bis]"), nummer=1, von="rechts", laenge=30),
+        Marke(seite.locator("#nutzung-kennzahlen .kachel").first, nummer=2, von="unten"),
+        Marke(seite.locator("#nutzung-kennzahlen .kachel").last, nummer=3, von="unten"),
+        Marke(seite.locator("#nutzung-tage thead"), nummer=4, von="links"),
+    )
+
+
 def test_hilfe_bild_angebote(angemeldet, admin, muster):
     from apps.angebote import ablauf
     from apps.angebote.models import Angebot, Interesse

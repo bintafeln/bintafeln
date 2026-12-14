@@ -569,7 +569,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Texte in `apps/aufruf/warten_texte/`, immer Deutsch plus zweite Sprache über `views_warten._zweite()`
   und die Vorlage `aufruf/_zwei.html`, ADR 0090; Push-Nachrichten an Kunden über
   `apps/aufruf/push.py` (wann wer was bekommt; Technik in `apps/core/push.py`), ausgelöst nach
-  `ablauf.weiter()`/`starten()`, ADR 0134; aufgerufene Nummern für die Homepage der Tafel über
+  `ablauf.weiter()`/`starten()`, ADR 0134; wie oft Handy und Kiosk genutzt werden, zählt nur
+  `apps/aufruf/nutzung.py` je Tag und Ausgabestelle (`Nutzungstag` – nie welcher Haushalt; Recht
+  `aufruf.nutzung`, zunächst nur der Admin), ADR 0274; aufgerufene Nummern für die Homepage der Tafel über
   `apps/aufruf/homepage.py` – eigener Schlüssel, liest nur, einbettbar nur von
   `AufrufEinstellungen.homepage_adresse`, ADR 0181; den Geräte-Schlüssel nie öffentlich verwenden; Kundenmonitor vorübergehend für eine andere Seite (`MonitorUebernahme`, Regeln nur in `apps/aufruf/uebernahme.py`, Inhalte über `Modul.monitorinhalte`, Knopf über `module.auf_monitor()`; nur mit `uebernahme.darf()` – Recht `aufruf.monitor_uebernehmen`, zunächst nur der Admin – und nach zwei Rückfragen, dass keine Ausgabe läuft; währenddessen sperrt `ablauf.starten()` den Aufruf), ADR 0269). `warteliste` (ADR 0051, Regeln in `apps/warteliste/ablauf.py`,
   `Wartestand` je Antrag – „Bescheid fehlt“ (orange, nie von selbst gestrichen oder eingeladen) → „Bescheid liegt vor“, Farbe nur über `Wartestand.zeilenfarbe`; Mails deutsch + Sprache aus `sprachen.mail_sprachen()`, Texte je
