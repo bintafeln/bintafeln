@@ -14,7 +14,7 @@ from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.aufruf import ablauf
+from apps.aufruf import ablauf, nutzung
 from apps.aufruf.models import AufrufEinstellungen, HandyCode, HandyEinstellungen, HandyZugang
 from apps.kunden.models import Haushalt
 
@@ -50,7 +50,7 @@ def _einstellungen(h: Haushalt) -> AufrufEinstellungen | None:
     return e if zentral.modus == HandyEinstellungen.Modus.ALLE or e.handy else None
 
 
-def _einrichten(h: Haushalt, geraet: str) -> str:
+def _einrichten(h: Haushalt, geraet: str, ueber_ausweis: bool = False) -> str:
     e = _einstellungen(h)
     if e is None:
         raise Abgelehnt("nicht_verfuegbar")
@@ -58,8 +58,12 @@ def _einrichten(h: Haushalt, geraet: str) -> str:
     if HandyZugang.objects.filter(kundennummer=h.kundennummer).count() >= grenze:
         raise Abgelehnt("zu_viele")
     schluessel = secrets.token_urlsafe(32)
+    schon = nutzung.heute_schon(h.kundennummer)
     HandyZugang.objects.create(kundennummer=h.kundennummer, pruefsumme=pruefsumme(schluessel),
                                geraet=geraet[:120], zuletzt_am=timezone.now())  # fmt: skip
+    nutzung.eingerichtet(h.kundennummer, ueber_ausweis)
+    if not schon:
+        nutzung.geoeffnet(h.kundennummer)
     return schluessel
 
 
@@ -80,7 +84,7 @@ def code_einloesen(code: str, geraet: str = "") -> str:
     h = Haushalt.objects.filter(kundennummer=eintrag.kundennummer).first() if eintrag else None
     if h is None or h.status != Haushalt.Status.AKTIV:
         raise Abgelehnt("code_ungueltig")
-    return _einrichten(h, geraet)
+    return _einrichten(h, geraet, ueber_ausweis=True)
 
 
 def zugang(schluessel: str) -> HandyZugang | None:
@@ -88,7 +92,10 @@ def zugang(schluessel: str) -> HandyZugang | None:
         return None
     z = HandyZugang.objects.filter(pruefsumme=pruefsumme(schluessel)).first()
     if z:
+        schon = nutzung.heute_schon(z.kundennummer)
         HandyZugang.objects.filter(pk=z.pk).update(zuletzt_am=timezone.now())
+        if not schon:  # erster Aufruf des Haushalts heute: zählt in der Nutzung (ADR 0274)
+            nutzung.geoeffnet(z.kundennummer)
     return z
 
 

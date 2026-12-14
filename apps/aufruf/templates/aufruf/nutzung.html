@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load liste %}
+{% block titel %}Nutzung von Handy und Kiosk{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Nutzung von Handy und Kiosk</h1>
+  <p class="hinweis">Wie oft die Seite „Wartezeit aufs Handy“ und der Scanner am Kiosk genutzt werden. bintafeln zählt
+    nur je Tag und Ausgabestelle, nie welcher Kunde es war. Wer die Seite an einem Tag mehrmals öffnet oder die Karte
+    zweimal scannt, zählt an dem Tag einmal. Gezählt wird, seit es diese Seite gibt.</p>
+  <form class="filter-kompakt" method="get">
+    <div class="filter-feld"><label for="von">Von</label><input type="date" name="von" id="von" value="{{ von|date:'Y-m-d' }}"></div>
+    <div class="filter-feld"><label for="bis">Bis</label><input type="date" name="bis" id="bis" value="{{ bis|date:'Y-m-d' }}"></div>
+    <div class="filter-feld"><label for="stelle">Ausgabestelle</label>
+    <select name="stelle" id="stelle"><option value="">alle</option>{% for s in stellen %}<option value="{{ s.pk }}"{% if s == stelle %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+    <button type="submit" class="knopf">Anzeigen</button>
+    {% filter_zuruecksetzen %}
+  </form>
+  <div class="kacheln" id="nutzung-kennzahlen">
+    <div class="kachel"><span class="kachel-titel">Handy: Haushalte</span><span class="kachel-wert">{{ gesamt.handy }}</span>
+      <span class="kachel-unter">{% if gesamt.abholende %}{{ gesamt.anteil_handy }} der {{ gesamt.abholende }} Abholenden{% else %}an den Tagen im Zeitraum{% endif %}</span></div>
+    <div class="kachel"><span class="kachel-titel">Handys neu eingerichtet</span><span class="kachel-wert">{{ gesamt.neu_aushang|add:gesamt.neu_ausweis }}</span>
+      <span class="kachel-unter">{{ gesamt.neu_aushang }} über den Aushang · {{ gesamt.neu_ausweis }} über den Ausweis</span></div>
+    <div class="kachel"><span class="kachel-titel">Push eingeschaltet</span><span class="kachel-wert">{{ gesamt.push }}</span>
+      <span class="kachel-unter">Handys, im Zeitraum</span></div>
+    <div class="kachel"><span class="kachel-titel">Kiosk: Haushalte</span><span class="kachel-wert">{{ gesamt.kiosk }}</span>
+      <span class="kachel-unter">{% if gesamt.abholende %}{{ gesamt.anteil_kiosk }} der {{ gesamt.abholende }} Abholenden{% else %}an den Tagen im Zeitraum{% endif %}</span></div>
+  </div>
+  <p class="hinweis">Haushalte zählen je Tag: Wer an drei Ausgabetagen scannt, steht hier dreimal. „Abholende“ sind die
+    Haushalte mit einer Abholung an dem Tag; sind Abholungen nach der Löschfrist schon gelöscht, fehlt der Anteil.</p>
+</section>
+{% if svg %}<section class="karte breit"><h2>Verlauf je Tag</h2><figure class="diagramm-rahmen">{{ svg }}</figure></section>{% endif %}
+<section class="karte breit">
+  <div class="liste-kopf"><h2>Je Tag</h2>{% if tage %}<a class="link-klein" href="?{% if abfrage %}{{ abfrage }}&amp;{% endif %}csv=tage">CSV</a>{% endif %}</div>
+  {% if tage %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle kompakt" id="nutzung-tage">
+    <thead><tr><th>Tag</th>{% for k in kopf %}<th>{{ k }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for z in tage %}<tr>{% for w in z.werte %}<td{% if not forloop.first %} class="zahl"{% endif %}>{{ w }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% else %}<p class="hinweis">Im gewählten Zeitraum ist noch nichts gezählt.</p>{% endif %}
+</section>
+{% if je_stelle %}
+<section class="karte breit">
+  <div class="liste-kopf"><h2>Je Ausgabestelle</h2><a class="link-klein" href="?{% if abfrage %}{{ abfrage }}&amp;{% endif %}csv=stellen">CSV</a></div>
+  <div class="tabelle-rahmen">
+  <table class="tabelle kompakt" id="nutzung-stellen">
+    <thead><tr><th>Ausgabestelle</th>{% for k in kopf %}<th>{{ k }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for z in je_stelle %}<tr>{% for w in z.werte %}<td{% if not forloop.first %} class="zahl"{% endif %}>{{ w }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

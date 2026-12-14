@@ -5,6 +5,7 @@ from apps.aufruf import (
     views_anzeige,
     views_einstellungen,
     views_homepage,
+    views_nutzung,
     views_uebernahme,
     views_vorschau,
 )
@@ -16,6 +17,7 @@ urlpatterns = [
     path("leiste/", views.leiste, name="leiste"),
     path("handys/<str:nummer>/zuruecksetzen/", views.handys_zuruecksetzen,
          name="handys_zuruecksetzen"),  # fmt: skip
+    path("nutzung/", views_nutzung.nutzung, name="nutzung"),
     # Einstellungen
     path("einstellungen/", views_einstellungen.einstellungen, name="einstellungen"),
     path("einstellungen/<int:pk>/", views_einstellungen.stelle, name="einstellungen_stelle"),
