@@ -223,13 +223,6 @@ def passwort_aendern(request):
     )
 
 
-def _arbeitsplatz(request):
-    """Gerät als Arbeitsplatz merken (ADR 0231): None, wenn das für dieses Konto nicht geht."""
-    from apps.personal import automatisch
-
-    return automatisch.konto_stand(request)
-
-
 @login_required
 def mein_konto(request):
     return render(
@@ -248,7 +241,6 @@ def mein_konto(request):
             "druckansicht": druckansicht.aktiv(request),
             "darstellungen": Benutzer.Darstellung.choices,
             "push_schluessel": push.oeffentlicher_schluessel(),
-            "arbeitsplatz": _arbeitsplatz(request),
         },
     )
 

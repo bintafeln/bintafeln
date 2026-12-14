@@ -8,8 +8,6 @@ urlpatterns = [
     path("", views.liste, name="liste"),
     path("arbeitszeit/", views_arbeitszeit.meine, name="meine_arbeitszeit"),
     path("arbeitszeit/stempeln/", views_arbeitszeit.stempeln, name="stempeln"),
-    path("arbeitszeit/eingabe/", views_arbeitszeit.eingabe, name="eingabe"),
-    path("arbeitszeit/arbeitsplatz/", views_arbeitszeit.arbeitsplatz, name="arbeitsplatz"),
     path(
         "arbeitszeit/einstellungen/",
         views_arbeitszeit.einstellungen,
@@ -25,7 +23,6 @@ urlpatterns = [
     ),
     path("<int:pk>/", views.person, name="person"),
     path("<int:pk>/zeiterfassung/", views.zeiterfassung, name="zeiterfassung"),
-    path("<int:pk>/zeit-gehen/", views.zeit_gehen, name="zeit_gehen"),
     path("<int:pk>/vertrag/", views.vertrag_neu, name="vertrag_neu"),
     path("<int:pk>/vertrag/<int:vertrag>/", views.vertrag_bearbeiten, name="vertrag"),
     path(

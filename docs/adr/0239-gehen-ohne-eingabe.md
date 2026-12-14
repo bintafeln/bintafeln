@@ -1,5 +1,7 @@
 # ADR 0239: „Gehen“, wenn keine Eingabe mehr kommt
 
+> **Zurückgenommen** durch ADR 0276: Die automatische Erfassung ist wieder ausgebaut.
+
 Ergänzt ADR 0231.
 
 ## Problem

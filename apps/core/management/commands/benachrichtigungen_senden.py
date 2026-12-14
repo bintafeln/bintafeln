@@ -24,10 +24,6 @@ class Command(BaseCommand):
         gruesse = geburtstagsmail.faellige_senden()
         if gruesse:
             self.stdout.write(f"{gruesse} vorgemerkte Glückwunsch-Mail(s) verschickt.")
-        # Arbeitszeit: nach der Ruhezeit automatisch „Gehen“ stempeln (ADR 0231)
-        from apps.personal import automatisch
-
-        automatisch.ruhe_beenden()
         # Abgelaufene Anmeldungen beenden und im Anmeldeprotokoll eintragen (ADR 0254)
         from apps.konten import sitzungen
 
