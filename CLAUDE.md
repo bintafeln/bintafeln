@@ -442,14 +442,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `arbeitszeit.erfasst()` (`Benutzer.zeiterfassung` je Person vor `ArbeitszeitEinstellungen.aktiv`);
   ohne Erfassung kein Stundenkonto. Arbeitszeiterfassung (Stempeln, vergessenes
   Gehen, Überschneidungen) in `apps/personal/arbeitszeit.py`, Pausenabzug in
-  `berechnung.arbeitstag()` (ADR 0020). Automatisch am Arbeitsort (ADR 0231): nur über
-  `apps/personal/automatisch.py` (`AutomatischMiddleware` → `vorbeikommen()`, Adressen
-  `ArbeitszeitEinstellungen.arbeitsort_1…3` nur mit `einstellungen.arbeitsorte`, Gerät per
-  signiertem Cookie nur mit `arbeitszeit.geraet`, „Gehen“ nach der Ruhezeit ohne Eingabe
-  über `ruhe_beenden()`, auch im Befehl `benachrichtigungen_senden`; Eingaben – Taste, Maus, Tippen – meldet
-  `static/js/arbeitszeit_eingabe.js` höchstens einmal je Minute an `automatisch.eingabe()`, ADR 0239;
-  `Benutzer.zeit_gehen = "hand"` nimmt eine Person aus); nie die
-  Adresse speichern, in Tests nur Dokumentationsadressen (203.0.113.0/24 usw.). Verschlüsselte Dateien nur über
+  `berechnung.arbeitstag()` (ADR 0020). Gestempelt wird nur von Hand oder am
+  Aushang-Monitor – keine automatische Erfassung über Anmeldung oder Eingaben (ADR 0276, ersetzt
+  ADR 0231 und 0239); wer nicht stempelt (`arbeitszeit.darf_stempeln()`), sieht weder Menüpunkt noch
+  Handbuch-Kapitel (`hilfe._betrifft()`). Verschlüsselte Dateien nur über
   `apps.core.privatdateien`.
 - App `antraege` (Modul 3, ADR 0024): öffentliches Formular `/antrag/<sprache>/` in
   `views_oeffentlich.py`, Bearbeitung in `views.py`, Fristen `models.fristen_anwenden()`.

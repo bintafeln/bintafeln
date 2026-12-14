@@ -1,5 +1,7 @@
 # 0231 – Arbeitszeit automatisch erfassen am Arbeitsort
 
+> **Zurückgenommen** durch ADR 0276: Die automatische Erfassung ist wieder ausgebaut.
+
 ## Problem
 
 Wer in der Tafel arbeitet, vergisst das Stempeln leicht. Gewünscht ist, dass die Arbeitszeit von

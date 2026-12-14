@@ -56,7 +56,6 @@ def mitarbeiter_pdf(b) -> bytes:
             ),
             ("Beschäftigung", b.get_beschaeftigung_display()),
             ("Arbeitszeiterfassung", b.get_zeiterfassung_display()),
-            ("Gehen bei automatischem Kommen", b.get_zeit_gehen_display()),
             ("Ausgabetage", b.ausgabetage),
             ("Konto angelegt am", _wert(b.date_joined)),
             ("Zuletzt angemeldet am", _wert(b.last_login)),

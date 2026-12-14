@@ -244,18 +244,6 @@ class ArbeitszeitEinstellungen(models.Model):
         default=14,
         validators=[MinValueValidator(1), MaxValueValidator(24)],
     )
-    # Automatisches Kommen am Arbeitsort (ADR 0231): Adressen oder Netze, von denen aus ein
-    # Seitenaufruf als „bei der Arbeit“ gilt. Ändern nur mit dem Recht einstellungen.arbeitsorte.
-    arbeitsort_1 = models.CharField("Adresse des Arbeitsorts 1", max_length=49, blank=True)
-    arbeitsort_2 = models.CharField("Adresse des Arbeitsorts 2", max_length=49, blank=True)
-    arbeitsort_3 = models.CharField("Adresse des Arbeitsorts 3", max_length=49, blank=True)
-    ruhe_minuten = models.PositiveSmallIntegerField(
-        "Ruhezeit in Minuten",
-        default=15,
-        validators=[MinValueValidator(5), MaxValueValidator(600)],
-        help_text="Wer am Arbeitsort so lange nichts eingegeben hat (keine Taste, keine Maus, "
-        "kein Tippen), wird zur Zeit der letzten Eingabe ausgestempelt – ohne Abmelden.",
-    )
 
     class Meta:
         verbose_name = "Einstellungen Arbeitszeit"
@@ -272,10 +260,6 @@ class ArbeitszeitEinstellungen(models.Model):
     def laden(cls) -> "ArbeitszeitEinstellungen":
         einstellungen, _ = cls.objects.get_or_create(pk=cls.EINZIGE_ID)
         return einstellungen
-
-    @property
-    def arbeitsorte(self) -> list[str]:
-        return [a for a in (self.arbeitsort_1, self.arbeitsort_2, self.arbeitsort_3) if a]
 
 
 auditlog.register(Zeitbuchung)

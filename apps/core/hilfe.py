@@ -127,7 +127,23 @@ def sichtbar(benutzer) -> list[Kapitel]:
     an = module.eingeschaltet()
     kapitel = KAPITEL + [k for kennung, liste in _modul_kapitel().items() if kennung in an
                          for k in liste]  # fmt: skip
-    return [k for k in kapitel if not k.rechte or rollen.hat_recht(benutzer, *k.rechte)]
+    return [
+        k
+        for k in kapitel
+        if (not k.rechte or rollen.hat_recht(benutzer, *k.rechte)) and _betrifft(k, benutzer)
+    ]
+
+
+def _betrifft(kapitel: Kapitel, benutzer) -> bool:
+    """„Meine Arbeitszeit“ sieht nur, wer selbst stempelt oder die Arbeitszeit anderer betreut –
+    alle anderen würde das Kapitel nur verwirren."""
+    if kapitel.kennung != "arbeitszeit":
+        return True
+    from apps.personal.arbeitszeit import darf_stempeln  # personal baut auf core auf
+
+    return darf_stempeln(benutzer) or rollen.hat_recht(
+        benutzer, "einstellungen.arbeitszeit", "personal.sehen"
+    )
 
 
 def gegliedert(kapitel: list[Kapitel]) -> list[tuple[str, list[Kapitel]]]:

@@ -118,7 +118,6 @@ MIDDLEWARE = [
     "apps.konten.middleware.ZweiFaktorMiddleware",
     "apps.konten.middleware.StellenKontoMiddleware",
     # Automatisches „Kommen“ am Arbeitsort (ADR 0231); nach der Zwei-Faktor-Prüfung
-    "apps.personal.automatisch.AutomatischMiddleware",
     "apps.core.druckansicht.DruckansichtMiddleware",
 ]
 
