@@ -62,7 +62,13 @@
     dann führt der Link im Antragsformular auf eine eigene Seite mit Logo und Farben der Tafel – aber nur, wenn in den
     Antrags-Einstellungen kein externer Link eingetragen ist (ein externer Link hat Vorrang). Skripte werden beim
     Anzeigen entfernt.</li>{% endif %}
-  {% if "einstellungen.mail" in rechte %}<li><strong>E-Mail</strong>: Mailserver für Einladungen, Passwort-Links, Antragsbestätigungen und Korrekturwünsche; „Verbindung prüfen“ und Testmail – das Ergebnis erscheint gleich beim Knopf.</li>{% endif %}
+  {% if "einstellungen.mail" in rechte %}<li><strong>E-Mail</strong>: Mailserver für Einladungen, Passwort-Links, Antragsbestätigungen und Korrekturwünsche; „Verbindung prüfen“ und Testmail – das Ergebnis erscheint gleich beim Knopf.
+    Mit <strong>„Kopie in den Ordner ‚Gesendet‘ beim Anbieter ablegen“</strong> stehen die Mails von bintafeln auch im
+    Postfach der Tafel unter „Gesendet“. Dazu den Server zum Abholen eintragen (Stichwort „IMAP“, meist „imap.…“, Port
+    993); Benutzername und Passwort sind dieselben wie beim Senden. Den Ordner sucht bintafeln selbst; „Verbindung prüfen“
+    zeigt, welcher es ist, und schlägt die Ordner des Postfachs vor, falls Sie einen anderen eintragen möchten. Mails mit
+    Zugangsdaten (Link zum Passwort) werden nie abgelegt. Klappt die Ablage nicht, ist die Mail trotzdem verschickt;
+    unter „Gesendete Mails“ steht dann „nicht in ‚Gesendet‘“ mit dem Grund.</li>{% endif %}
   {% if "einstellungen.tafel" in rechte %}<li><strong>bintafeln-Verzeichnis</strong>: freiwillig die Tafel beim Herausgeber von bintafeln melden,
     damit er weiß, wer das Programm nutzt, und Sie bei einer Sicherheitslücke direkt anschreiben kann. Gemeldet werden nur
     Name der Tafel, Kontakt-Mail und Version – nie Kunden- oder Personendaten; die Seite zeigt genau, was gemeldet wird.

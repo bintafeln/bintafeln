@@ -310,6 +310,26 @@ class MailEinstellungen(models.Model):
         help_text="So lange stehen gesendete Mails unter „Gesendete Mails“ zum Nachlesen; danach "
         "werden sie automatisch gelöscht. 0 = nichts aufbewahren.",
     )  # fmt: skip
+    # Kopie jeder gesendeten Mail im Ordner „Gesendet“ beim Anbieter (IMAP, ADR 0277). Benutzername
+    # und Passwort sind dieselben wie beim Senden.
+    gesendet_ablegen = models.BooleanField(
+        "Kopie in den Ordner „Gesendet“ beim Anbieter ablegen", default=False,
+        help_text="Dann stehen die Mails von bintafeln auch im Postfach der Tafel unter "
+        "„Gesendet“. Mails mit Zugangsdaten werden nie abgelegt.",
+    )  # fmt: skip
+    imap_server = models.CharField(
+        "Server zum Abholen (IMAP)", max_length=200, blank=True,
+        help_text="Steht beim Mail-Anbieter unter dem Stichwort „IMAP“, meist „imap.…“.",
+    )  # fmt: skip
+    imap_port = models.PositiveIntegerField(
+        "IMAP-Port", default=993,
+        help_text="993 = verschlüsselt (SSL/TLS), 143 = mit STARTTLS.",
+    )  # fmt: skip
+    gesendet_ordner = models.CharField(
+        "Ordner für gesendete Mails", max_length=200, blank=True,
+        help_text="Leer = den Ordner nehmen, den der Anbieter als „Gesendet“ kennzeichnet. "
+        "„Verbindung prüfen“ zeigt die Ordner des Postfachs.",
+    )  # fmt: skip
 
     class Meta:
         verbose_name = "E-Mail-Einstellungen"
@@ -352,6 +372,10 @@ class GesendeteMail(models.Model):
         help_text="Der Inhalt wurde nicht gespeichert.",
     )  # fmt: skip
     fehler = models.CharField("Fehler", max_length=300, blank=True)
+    ablage_fehler = models.CharField(
+        "Nicht in „Gesendet“ abgelegt", max_length=300, blank=True,
+        help_text="Die Mail ist verschickt; nur die Kopie beim Anbieter fehlt (ADR 0277).",
+    )  # fmt: skip
 
     class Meta:
         verbose_name = "Gesendete Mail"

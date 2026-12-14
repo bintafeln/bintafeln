@@ -5,6 +5,7 @@
   <p><a class="zurueck-knopf" href="{% url 'core:mails' %}">← Gesendete Mails</a></p>
   <h1>{{ m.betreff|default:"(ohne Betreff)" }}</h1>
   {% if m.fehler %}<p class="sicherung sicherung-veraltet"><strong>Nicht gesendet:</strong> {{ m.fehler }}</p>{% endif %}
+  {% if m.ablage_fehler %}<p class="sicherung sicherung-veraltet"><strong>Gesendet, aber nicht in „Gesendet“ abgelegt:</strong> {{ m.ablage_fehler }}</p>{% endif %}
   <dl class="angaben">
     <dt>Gesendet am</dt><dd>{{ m.gesendet_am|date:"d.m.Y H:i" }} Uhr</dd>
     <dt>An</dt><dd>{{ m.an }}</dd>

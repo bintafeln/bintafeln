@@ -265,15 +265,41 @@ class MailEinstellungenForm(forms.ModelForm):
 
     class Meta:
         model = MailEinstellungen
-        fields = ["server", "port", "verschluesselung", "benutzer", "absender", "archiv_tage"]
+        fields = ["server", "port", "verschluesselung", "benutzer", "absender", "archiv_tage",
+                  "gesendet_ablegen", "imap_server", "imap_port", "gesendet_ordner"]  # fmt: skip
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, ordner=(), **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["archiv_tage"].required = False  # fehlt, bleibt die bisherige Zahl
+        self.fields["imap_port"].required = False
+        # Ordner aus „Verbindung prüfen“ als Vorschläge (ADR 0277)
+        self.fields["gesendet_ordner"].widget.attrs["list"] = "mail-ordner"
+        self.ordner = list(ordner)
+        for name in ("imap_server", "imap_port", "gesendet_ordner"):
+            self.fields[name].widget.attrs["data-zeigen-bei"] = "gesendet_ablegen=on"
 
     def clean_archiv_tage(self):
         tage = self.cleaned_data.get("archiv_tage")
         return self.instance.archiv_tage if tage is None else tage
+
+    def clean_imap_port(self):
+        port = self.cleaned_data.get("imap_port")
+        return self.instance.imap_port if port is None else port
+
+    def clean_imap_server(self):
+        server = self.cleaned_data["imap_server"].strip()
+        if server.lower().startswith("smtp."):
+            raise forms.ValidationError(
+                f"„{server}“ ist ein Server zum Senden. Zum Ablegen braucht es den IMAP-Server, "
+                f"meist „imap.{server.split('.', 1)[1]}“."
+            )
+        return server
+
+    def clean(self):
+        daten = super().clean()
+        if daten.get("gesendet_ablegen") and not daten.get("imap_server"):
+            self.add_error("imap_server", "Zum Ablegen in „Gesendet“ den IMAP-Server eintragen.")
+        return daten
 
     def clean_server(self):
         server = self.cleaned_data["server"].strip()

@@ -484,7 +484,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   dem PDF.
 - Mails nur über `apps.core.mail.senden()` (Mailserver aus der Datenbank, verständliche
   `MailFehler`; mit `art=` aus `mail.ARTEN`, bei Zugangsdaten `vertraulich=True` – jede Mail
-  landet im Archiv `GesendeteMail`, Frist `MailEinstellungen.archiv_tage`, ADR 0124). Benachrichtigungen an Mitarbeitende nur über
+  landet im Archiv `GesendeteMail`, Frist `MailEinstellungen.archiv_tage`, ADR 0124; auf Wunsch
+  zusätzlich per IMAP im Ordner „Gesendet“ beim Anbieter, nie bei `vertraulich=True`, Fehler nur
+  als `GesendeteMail.ablage_fehler`, ADR 0277). Benachrichtigungen an Mitarbeitende nur über
   `apps.core.benachrichtigung.melden(art, an, …, schluessel)` (Häufigkeit je Person, Erledigtes
   entfällt über `Art.offen`; neue Arten in `KERN` bzw. `Modul.benachrichtigungen`; ADR 0086). Jede Mail
   steht auf der Seite „Mail-Empfänger“ (ADR 0125): neue `Art` mit `wann` und `an` oder – bei Mails
