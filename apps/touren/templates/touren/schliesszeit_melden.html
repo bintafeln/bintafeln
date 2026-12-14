@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titel %}Geschlossen melden – {{ station.name }}{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a class="zurueck-knopf" href="{{ zurueck }}">← zurück zur Tour</a></p>
+  <h1>{{ station.name }} hat geschlossen</h1>
+  <p class="leise">Tragen Sie ein, was Sie an der Station erfahren haben. Die Tour von heute fährt wie geplant; ab morgen
+    gilt die Schließzeit für die Touren. Die Fahrdienstleitung bekommt Bescheid und kann alles ändern.</p>
+  {% if vorhanden %}<p class="hinweis">Schon eingetragen: {% for z in vorhanden %}{{ z.von|date:"d.m.Y" }} – {{ z.bis|date:"d.m.Y" }}{% if z.bezeichnung %} ({{ z.bezeichnung }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  <form method="post" id="schliesszeit-melden">{% csrf_token %}<input type="hidden" name="tour" value="{{ tour.pk }}">
+    {% if form.non_field_errors %}<p class="fehler">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+    {% for feld in form %}<div class="feld">{{ feld.label_tag }}{{ feld }}{% if feld.errors %}<small class="fehler">{{ feld.errors|join:" " }}</small>{% endif %}</div>{% endfor %}
+    <button type="submit" class="knopf tour-knopf">Als geschlossen eintragen</button>
+  </form>
+</section>
+{% endblock %}

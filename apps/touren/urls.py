@@ -18,6 +18,7 @@ urlpatterns = [
     path("schliesszeit/<int:pk>/", views_schliessung.uebernehmen, name="schliessung"),
     path("schliesszeiten/", views_schliessung.liste, name="schliesszeiten"),
     path("schliesszeiten/neu/", views_schliessung.bearbeiten, name="schliesszeit_neu"),
+    path("station/<int:pk>/geschlossen/", views_schliessung.melden, name="schliesszeit_melden"),
     path("schliesszeiten/<int:pk>/", views_schliessung.bearbeiten, name="schliesszeit"),
     path(
         "schliesszeiten/<int:pk>/touren/",

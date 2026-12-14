@@ -200,3 +200,83 @@ def test_nur_mit_recht(lage, anmelden, recht_geben):
     assert "Geschlossen 16.11.2026" in seite and "Schließzeit eintragen" not in seite
     recht_geben(rolle, "touren.schliesszeiten")
     assert [client.get(a).status_code for a in adressen] == [200, 200, 200]
+
+
+# --- unterwegs gemeldet (Nachtrag) ---------------------------------------------------------------
+
+
+@pytest.fixture
+def gemeldet(monkeypatch):
+    from apps.core import benachrichtigung
+
+    liste = []
+    monkeypatch.setattr(benachrichtigung, "melden",
+                        lambda art, an, betreff, text, schluessel="": liste.append(
+                            (art, betreff, text)))  # fmt: skip
+    return liste
+
+
+def _faehrt_heute(lage):
+    from apps.touren import start
+
+    konten = [p.konto for p in lage["p"].values() if getattr(p, "konto", None)]
+    return next(k for k in konten if start.darf(k, lage["plan"], MITTWOCH))
+
+
+def test_mannschaft_meldet_unterwegs(lage, anmelden, gemeldet, admin_client):
+    """Wer heute auf der Tour fährt, trägt an der Station ein, dass sie schließt. Es gilt ab
+    morgen mit dem Vorschlag je Tour; die Fahrdienstleitung bekommt Bescheid."""
+    lage["ferien"].delete()
+    kita, plan, nord = lage["kita"], lage["plan"], lage["nord"]
+    client = Client()
+    konto = _faehrt_heute(lage)
+    anmelden(client, konto)
+    # der Link steht in der Tour (hier vom Büro angesehen; die Mannschaft wird erst „Seid ihr …?“
+    # gefragt)
+    tour_seite = admin_client.get(reverse("touren:fahren", args=[plan.pk])).content.decode()
+    melden = reverse("touren:schliesszeit_melden", args=[kita.pk])
+    assert f"{melden}?tour={plan.pk}" in tour_seite
+    # bei der Ausgabestelle gibt es den Link nicht
+    assert reverse("touren:schliesszeit_melden", args=[lage["zentrale"].pk]) not in tour_seite
+    assert "hat geschlossen" in client.get(f"{melden}?tour={plan.pk}").content.decode()
+    antwort = client.post(melden, {"tour": plan.pk, "von": "11.11.2026", "bis": "17.11.2026",
+                                   "bezeichnung": "Ferien"})  # fmt: skip
+    assert antwort.url == reverse("touren:fahren", args=[plan.pk])
+    zeit = StationsSchliesszeit.objects.get()
+    assert zeit.gemeldet_am == MITTWOCH and (zeit.von, zeit.bis) == (MITTWOCH, DIENSTAG)
+    # Vorschlag übernommen: „Mitte“ beliefert auch die Ausgabestelle, die Nordtour nur die Kita
+    assert {st.tour.name: st.art for st in SchliessTour.objects.all()} == {
+        "Mitte": "halt", "Nordtour": "ganz"}  # fmt: skip
+    # heute bleibt alles, wie es war – ab morgen fehlt der Halt
+    assert "Kita Sonnenschein" in namen(plan, MITTWOCH)
+    assert "Kita Sonnenschein" not in namen(plan, MITTWOCH + dt.timedelta(days=1))
+    assert schliessung.gestrichen(nord, MONTAG) == "Kita Sonnenschein geschlossen (Ferien)"
+    art, betreff, text = gemeldet[0]
+    assert (art, betreff) == ("touren_schliesszeit", "Schließzeit gemeldet: Kita Sonnenschein")
+    assert "11.11.2026 bis 17.11.2026" in text and "- Nordtour: Tour fällt aus" in text
+    # dieselbe Zeit noch einmal: Hinweis statt doppelt
+    antwort = client.post(melden, {"tour": plan.pk, "von": "12.11.2026", "bis": "13.11.2026"})
+    assert "schon eine Schließzeit" in antwort.content.decode()
+    assert StationsSchliesszeit.objects.count() == 1
+
+
+def test_melden_nur_die_mannschaft_und_nie_ausgabestellen(lage, anmelden, gemeldet):
+    from apps.touren import start
+
+    lage["ferien"].delete()
+    kita, plan = lage["kita"], lage["plan"]
+    konten = [p.konto for p in lage["p"].values() if getattr(p, "konto", None)]
+    fremd = next(k for k in konten if not start.darf(k, plan, MITTWOCH))
+    client = Client()
+    anmelden(client, fremd)
+    daten = {"tour": plan.pk, "von": "12.11.2026", "bis": "13.11.2026"}
+    antwort = client.post(reverse("touren:schliesszeit_melden", args=[kita.pk]), daten)
+    assert antwort.url == reverse("touren:heute")
+    # die Ausgabestelle auch nicht für die Mannschaft
+    anmelden(client, _faehrt_heute(lage))
+    client.post(reverse("touren:schliesszeit_melden", args=[lage["zentrale"].pk]), daten)
+    assert not StationsSchliesszeit.objects.exists() and not gemeldet
+    with pytest.raises(schliessung.SchliessFehler):
+        schliessung.melden(kita, MONTAG, MONTAG - dt.timedelta(days=1), "", fremd)
+    with pytest.raises(schliessung.SchliessFehler):
+        schliessung.melden(kita, dt.date(2026, 1, 5), dt.date(2026, 1, 9), "", fremd)

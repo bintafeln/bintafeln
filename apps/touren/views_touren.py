@@ -134,10 +134,13 @@ def fahren(request, pk):
                    and rollen.hat_recht(request.user, "touren.lieferschein"))  # fmt: skip
     scheine = lieferscheine.am_tag(tag, [h.station_id for h in halte]) if eigene else {}
     anfahrten.stand(tour, tag, halte)  # je Besuch: abgehakt? (ADR 0172)
+    melden_moeglich = tag == timezone.localdate() and tourstart.darf(request.user, tour, tag)
     aktuell = None  # die erste Station, an der noch niemand war
     for nr, h in enumerate(halte, start=1):
         h.schein = scheine.get(h.station_id)
         h.schein_moeglich = darf_schein  # an jeder Station, auch wo keiner erwartet wird
+        # „Geschlossen? Melden“ (ADR 0275): nur heute, nur die Mannschaft, nie Ausgabestellen
+        h.zu_melden = melden_moeglich and not h.station.ausgabestelle_id
         if aktuell is None and not h.angefahren:
             aktuell = nr
     return render(request, "touren/fahren.html", {

@@ -42,7 +42,22 @@ Eine gemeinsame Tabelle für alle Schließzeiten hätte den Kern von den Touren 
 Ausgabestellen an zwei Stellen pflegbar. So bleibt jede Schließzeit an ihrem Ort, und nur die
 Wirkung auf die Touren ist gemeinsam.
 
+## Nachtrag: unterwegs gemeldet
+
+Die Mannschaft erfährt eine Schließzeit oft zuerst an der Station. In der Tour steht deshalb bei
+jeder Station, die keine Ausgabestelle ist, der kleine Link „Geschlossen? Melden“ (nur heute, nur
+für die Mannschaft der Tour: `schliessung.darf_melden()`).
+
+- `schliessung.melden()` legt die Schließzeit an (`StationsSchliesszeit.gemeldet_am` = Tag der
+  Meldung) und übernimmt je Tour den Vorschlag. Es gilt sofort – niemand muss erst freigeben; die
+  Meldung käme sonst zu spät oder ginge unter.
+- **Der Tag der Meldung bleibt, wie er war** (`_gilt()`): Wer gerade unterwegs ist, fährt zu Ende;
+  eine laufende Tour ändert sich nicht unter den Rädern.
+- Die Fahrdienstleitung bekommt die Benachrichtigung `touren_schliesszeit` (Empfänger wählbar,
+  Vorgabe: alle mit `touren.schliesszeiten`) und kann die Schließzeit ändern oder löschen.
+- Ausgabestellen sind ausgenommen: Ihre Schließzeiten wirken auch auf Einlass und Beitrag und
+  bleiben bei der Verwaltung.
+
 ## Noch nicht enthalten
 
-Schließzeiten der Selbstabholer und das Melden einer Schließzeit durch die Mannschaft unterwegs
-folgen in eigenen Schritten.
+Schließzeiten der Selbstabholer folgen in einem eigenen Schritt.

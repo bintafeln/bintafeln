@@ -15,7 +15,7 @@
     <button type="submit" class="knopf">{% if zeit %}Speichern{% else %}Anlegen{% endif %}</button>
   </form>
   {% if zeit %}
-  <p class="hinweis">Eingetragen am {{ zeit.eingetragen_am|date:"d.m.Y" }}{% if zeit.eingetragen_von %} von {{ zeit.eingetragen_von }}{% endif %}.</p>
+  <p class="hinweis">Eingetragen am {{ zeit.eingetragen_am|date:"d.m.Y" }}{% if zeit.eingetragen_von %} von {{ zeit.eingetragen_von }}{% endif %}{% if zeit.gemeldet_am %} – unterwegs gemeldet. Für die Touren gilt vorerst der Vorschlag; bitte prüfen. Der Tag der Meldung selbst bleibt, wie er war{% endif %}.</p>
   <form method="post" action="{% url 'touren:schliesszeit_loeschen' zeit.pk %}" class="abseits" onsubmit="return confirm('Diese Schließzeit in den Papierkorb legen? Touren, die nur deshalb ausfallen, fahren wieder.')">
     {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Schließzeit löschen</button>
   </form>
