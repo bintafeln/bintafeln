@@ -626,6 +626,13 @@ dem Stichwort „SMTP“ – gemeint ist der Server zum **Senden** (z. B. `smtp.
 - **„Testmail senden an“** schickt eine Testmail an eine frei wählbare Adresse (vorbelegt mit der
   eigenen, falls hinterlegt).
 
+- **Kopie in „Gesendet“** (ADR 0277): Die meisten Anbieter legen per SMTP verschickte Mails
+  nicht im Postfach ab. Mit „Kopie in den Ordner ‚Gesendet‘ beim Anbieter ablegen“ und dem
+  IMAP-Server (meist `imap.…`, Port 993; 143 mit STARTTLS) legt bintafeln jede gesendete Mail
+  dort ab, mit denselben Zugangsdaten. Den Ordner erkennt bintafeln selbst oder Sie tragen ihn
+  ein; „Verbindung prüfen“ zeigt ihn. Mails mit Zugangsdaten werden nie abgelegt. Scheitert
+  die Ablage, ist die Mail trotzdem verschickt, und das Archiv „Gesendete Mails“ nennt den Grund.
+
 - Das Passwort wird **verschlüsselt** gespeichert und nie wieder angezeigt. Der Schlüssel
   stammt aus `DJANGO_SECRET_KEY` in `.env`. Wird dieser geändert, muss das Passwort neu
   eingegeben werden.

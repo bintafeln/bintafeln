@@ -207,7 +207,8 @@ def hintergrund_entfernen(request, pk):
 @sensitive_post_parameters("passwort")
 def mail_einstellungen(request):
     instanz = MailEinstellungen.laden()
-    form = MailEinstellungenForm(request.POST or None, instance=instanz)
+    form = MailEinstellungenForm(request.POST or None, instance=instanz,
+                                 ordner=request.session.get("mail_ordner", ()))  # fmt: skip
     # Das Ergebnis der Tests erscheint gleich beim Testen-Knopf (nicht nur als flüchtige Meldung
     # oben), damit man die Rückmeldung dort sieht, wo man geklickt hat. Es übersteht die
     # Weiterleitung (PRG) in der Sitzung und wird beim nächsten Aufruf einmal angezeigt.
@@ -216,8 +217,24 @@ def mail_einstellungen(request):
             mail.verbindung_pruefen()
         except mail.MailFehler as fehler:
             request.session["mail_test"] = [False, f"Verbindung fehlgeschlagen: {fehler}"]
-        else:
-            request.session["mail_test"] = [True, "Verbindung und Anmeldung am Mailserver klappen."]
+            return redirect("core:mail_einstellungen")
+        ergebnis = [True, "Verbindung und Anmeldung am Mailserver klappen."]
+        if instanz.gesendet_ablegen:  # auch die Ablage in „Gesendet“ prüfen (ADR 0277)
+            try:
+                ziel, ordner = mail.ablage_pruefen()
+            except mail.MailFehler as fehler:
+                ergebnis = [False, f"{ergebnis[1]} Ablage in „Gesendet“ fehlgeschlagen: {fehler}"]
+            else:
+                request.session["mail_ordner"] = ordner[:200]
+                if ziel:
+                    ergebnis[1] += f" Gesendete Mails werden im Ordner „{ziel}“ abgelegt."
+                else:
+                    ergebnis = [
+                        False,
+                        f"{ergebnis[1]} Im Postfach ist kein Ordner als "
+                        "„Gesendet“ gekennzeichnet. Bitte unten den Ordner wählen.",
+                    ]
+        request.session["mail_test"] = ergebnis
         return redirect("core:mail_einstellungen")
     if request.method == "POST" and "testmail" in request.POST:
         an = request.POST.get("an", "").strip() or request.user.email

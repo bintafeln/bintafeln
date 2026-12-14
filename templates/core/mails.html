@@ -32,7 +32,7 @@
         <td data-titel="Betreff"><a href="{% url 'core:mail' m.pk %}">{{ m.betreff|default:"(ohne Betreff)" }}</a></td>
         <td data-titel="Art">{{ m.art_text }}</td>
         <td data-titel="Anhänge">{{ m.anhaenge|length|default:"–" }}</td>
-        <td data-titel="Stand">{% if m.fehler %}<span class="marke-warnung" title="{{ m.fehler }}">nicht gesendet</span>{% else %}gesendet{% endif %}</td>
+        <td data-titel="Stand">{% if m.fehler %}<span class="marke-warnung" title="{{ m.fehler }}">nicht gesendet</span>{% else %}gesendet{% if m.ablage_fehler %} <span class="marke-warnung" title="{{ m.ablage_fehler }}">nicht in „Gesendet“</span>{% endif %}{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>

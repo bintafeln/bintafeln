@@ -2884,3 +2884,36 @@ def test_kontoumsaetze_verlauf_zuklappen_wird_gemerkt(angemeldet, admin):
     expect(seite.locator("#bank-verlauf")).to_be_visible()
     seite.reload()
     expect(seite.locator("#bank-verlauf")).to_be_visible()
+
+
+def test_mail_ablage_in_gesendet_einstellen(angemeldet, admin):
+    """ADR 0277: Die IMAP-Felder erscheinen erst mit dem Haken und werden sofort gespeichert."""
+    from apps.core import geheimnis
+    from apps.core.models import MailEinstellungen
+
+    e = MailEinstellungen.laden()
+    e.server, e.benutzer, e.absender = "smtp.example.org", "tafel", "tafel@example.org"
+    e.passwort_verschluesselt = geheimnis.verschluesseln("nur-test")
+    e.save()
+    seite = angemeldet(admin)
+    seite.goto("/einstellungen/mail/")
+    imap = seite.locator("#id_imap_server")
+    expect(imap).to_be_hidden()
+    expect(seite.get_by_text("Server zum Abholen (IMAP)")).to_be_hidden()  # samt Beschriftung
+    seite.get_by_label("Kopie in den Ordner „Gesendet“ beim Anbieter ablegen").check()
+    expect(imap).to_be_visible()
+    expect(seite.get_by_text("Server zum Abholen (IMAP)")).to_be_visible()
+    imap.fill("imap.example.org")
+    imap.blur()
+
+    def gespeichert():
+        for _ in range(50):
+            e = MailEinstellungen.laden()
+            if e.gesendet_ablegen and e.imap_server == "imap.example.org":
+                return True
+            seite.wait_for_timeout(100)
+        return False
+
+    assert gespeichert()
+    seite.reload()
+    expect(seite.locator("#id_imap_server")).to_have_value("imap.example.org")

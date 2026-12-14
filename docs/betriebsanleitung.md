@@ -94,7 +94,7 @@ Nach der Installation öffnet man die genannte Adresse im Browser. Die Einrichtu
 1. **Name der Tafel und erstes Admin-Konto** eintragen.
 2. **Zwei-Faktor-Anmeldung** einrichten: bintafeln zeigt einen QR-Code, den man mit einer Authenticator-App auf dem Handy einliest. Die Notfallcodes ausdrucken und sicher aufbewahren – sie helfen, wenn das Handy verloren geht.
 3. **Tafel und Module**: Einstellungen → Systemsteuerung → Tafel und Module. Anschrift, Logo, Farbe und welche zusätzlichen Module die Tafel nutzt.
-4. **E-Mail**: Post und Formulare → Einstellungen → E-Mail. Den Mailserver der Tafel eintragen (Server zum Senden, „SMTP“), dann „Verbindung prüfen“ und eine Testmail senden. Ohne Mailserver gibt es keine Einladungen per Mail und kein „Passwort vergessen?“.
+4. **E-Mail**: Post und Formulare → Einstellungen → E-Mail. Den Mailserver der Tafel eintragen (Server zum Senden, „SMTP“), dann „Verbindung prüfen“ und eine Testmail senden. Ohne Mailserver gibt es keine Einladungen per Mail und kein „Passwort vergessen?“. Sollen die Mails auch beim Anbieter unter „Gesendet“ stehen, „Kopie in den Ordner ‚Gesendet‘ beim Anbieter ablegen“ einschalten und den Server zum Abholen („IMAP“) eintragen.
 5. **Sicherung**: auf dem Server `./betrieb schluessel` ausführen (siehe „Sichern und Wiederherstellen“). Ohne diesen Schritt wird nicht gesichert.
 6. **Zweites Admin-Konto** für eine weitere Person anlegen.
 
