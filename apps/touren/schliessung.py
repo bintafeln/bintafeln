@@ -68,6 +68,13 @@ def _tage_der_zeit(zeit) -> list[dt.date]:
     return [zeit.von + dt.timedelta(days=i) for i in range(max(anzahl, 0))]
 
 
+def _gilt(zeit, tag: dt.date) -> bool:
+    """Eine unterwegs gemeldete Schließzeit ändert den Tag der Meldung nicht mehr: Die Touren
+    dieses Tages sind schon unterwegs und fahren wie geplant (ADR 0275, Nachtrag)."""
+    gemeldet = getattr(zeit, "gemeldet_am", None)
+    return gemeldet is None or tag > gemeldet
+
+
 def tage(zeit, tour: Tour, station: Station | None = None) -> list[dt.date]:
     """Die Tage der Schließzeit, an denen die Tour fährt und dabei an der Station hält."""
     station = station or station_von(zeit)
@@ -77,7 +84,8 @@ def tage(zeit, tour: Tour, station: Station | None = None) -> list[dt.date]:
     if not halte:
         return []
     return [tag for tag in _tage_der_zeit(zeit)
-            if ablauf.faehrt_am(tour, tag) and any(_haelt(h, tag) for h in halte)]  # fmt: skip
+            if _gilt(zeit, tag) and ablauf.faehrt_am(tour, tag)
+            and any(_haelt(h, tag) for h in halte)]  # fmt: skip
 
 
 def _beliefert(tour: Tour, tag: dt.date | None = None) -> set[int]:
@@ -140,6 +148,8 @@ def _wahlen(tour: Tour, tag: dt.date) -> list[tuple[SchliessTour, Station]]:
              .select_related("schliesszeit__ausgabestelle", "stationszeit__station"))  # fmt: skip
     ergebnis = []
     for st in offen:
+        if not _gilt(st.zeit, tag):
+            continue
         station = station_von(st.zeit)
         if station is not None and any(
             h.station_id == station.pk and _haelt(h, tag) for h in tour.halte.all()
@@ -243,6 +253,79 @@ def gestrichen(tour: Tour, datum: dt.date) -> str:
 def entfallend(tour: Tour, datum: dt.date) -> dict[int, str]:
     """Halte, die an dem Tag entfallen: {Station: Grund}."""
     return {station.pk: grund(st.zeit) for st, station in _wahlen(tour, datum) if st.art == HALT}
+
+
+# --- Unterwegs gemeldet -------------------------------------------------------------------------
+
+ART = "touren_schliesszeit"
+
+
+class SchliessFehler(Exception):
+    """Die Meldung lässt sich nicht eintragen; der Text ist für die Person, die meldet."""
+
+
+def darf_melden(benutzer, tour: Tour, station: Station, heute: dt.date | None = None) -> bool:
+    """Unterwegs melden kann, wer heute auf dieser Tour fährt – für eine Station der Tour, die
+    keine Ausgabestelle ist (deren Schließzeiten führt die Verwaltung)."""
+    from apps.touren import start
+
+    heute = heute or timezone.localdate()
+    return (not station.ausgabestelle_id and start.darf(benutzer, tour, heute)
+            and any(h.station_id == station.pk for h in ablauf.halte(tour, heute)))  # fmt: skip
+
+
+def melden(station: Station, von, bis, bezeichnung: str, benutzer) -> StationsSchliesszeit:
+    """Die Mannschaft trägt ein, was sie an der Station erfahren hat. Es gilt gleich – mit dem
+    Vorschlag je Tour (``vorschlag()``) –, aber erst ab morgen: wer heute unterwegs ist, fährt
+    zu Ende. Die Fahrdienstleitung bekommt Bescheid und kann alles ändern."""
+    heute = timezone.localdate()
+    if station.ausgabestelle_id:
+        raise SchliessFehler("Schließzeiten der Ausgabestellen trägt die Verwaltung ein.")
+    if not von or not bis:
+        raise SchliessFehler("Bitte beide Tage eintragen.")
+    if bis < von:
+        raise SchliessFehler("Das Ende liegt vor dem Beginn.")
+    if bis < heute:
+        raise SchliessFehler("Diese Zeit ist schon vorbei.")
+    if (bis - von).days >= HOECHSTENS_TAGE:
+        raise SchliessFehler("Bitte höchstens ein Jahr eintragen.")
+    if StationsSchliesszeit.objects.filter(station=station, von__lte=bis, bis__gte=von).exists():
+        raise SchliessFehler("Für diese Zeit ist bei dieser Station schon eine Schließzeit "
+                             "eingetragen.")  # fmt: skip
+    name = benutzer.get_full_name() or benutzer.get_username()
+    zeit = StationsSchliesszeit.objects.create(
+        station=station,
+        von=von,
+        bis=bis,
+        bezeichnung=(bezeichnung or "").strip()[:100],
+        eingetragen_von=name,
+        gemeldet_am=heute,
+    )
+    speichern(zeit, {z["tour"].pk: z["wahl"] for z in betroffene(zeit)}, name)
+    _leitung_melden(zeit)
+    return zeit
+
+
+def _leitung_melden(zeit: StationsSchliesszeit) -> None:
+    from django.conf import settings
+
+    from apps.core import benachrichtigung
+
+    link = reverse("touren:schliesszeit", args=[zeit.pk])
+    if settings.DOMAIN:  # ohne Domain (Entwicklung) bleibt nur der Pfad
+        link = f"https://{settings.DOMAIN}{link}"
+    zeilen = []
+    for st in zeit.touren.select_related("tour"):
+        zeilen.append(f"- {st.tour}: {st.get_art_display()}")
+    text = (f"Guten Tag,\n\n{zeit.eingetragen_von} hat unterwegs gemeldet: {zeit.station} ist vom "
+            f"{zeit.von:%d.%m.%Y} bis {zeit.bis:%d.%m.%Y} geschlossen"
+            + (f" ({zeit.bezeichnung})" if zeit.bezeichnung else "")
+            + ".\n\nFür die Touren ist vorerst eingetragen:\n"
+            + ("\n".join(zeilen) if zeilen else "- keine Tour hält dort in dieser Zeit")
+            + f"\n\nPrüfen und ändern: {link}\n")  # fmt: skip
+    benachrichtigung.melden(ART, benachrichtigung.empfaenger(ART),
+                            f"Schließzeit gemeldet: {zeit.station}", text,
+                            schluessel=zeit.pk)  # fmt: skip
 
 
 # --- Übersicht ----------------------------------------------------------------------------------

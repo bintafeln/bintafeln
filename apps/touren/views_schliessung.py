@@ -14,8 +14,8 @@ from apps.ausgabe.models import Schliesszeit
 from apps.core import papierkorb
 from apps.konten import rollen
 from apps.touren import schliessung
-from apps.touren.forms import StationsSchliesszeitForm
-from apps.touren.models import Station, StationsSchliesszeit
+from apps.touren.forms import SchliesszeitMeldenForm, StationsSchliesszeitForm
+from apps.touren.models import Station, StationsSchliesszeit, Tour
 
 RECHT = "touren.schliesszeiten"
 
@@ -96,3 +96,36 @@ def loeschen(request, pk):
     messages.success(request, f"Schließzeit „{zeit}“ in den Papierkorb gelegt. Touren, die nur "
                      "deshalb ausfielen, fahren wieder.")  # fmt: skip
     return redirect("touren:schliesszeiten")
+
+
+@never_cache
+@rollen.recht_erforderlich("touren.fahren")
+def melden(request, pk):
+    """Unterwegs: Die Mannschaft trägt ein, dass eine Station ihrer Tour geschlossen hat. Die
+    Tour von heute fährt wie geplant; die Fahrdienstleitung bekommt Bescheid."""
+    from django.utils import timezone
+
+    wert = request.POST.get("tour") or request.GET.get("tour") or ""
+    tour = Tour.objects.filter(pk=int(wert)).first() if wert.isdigit() else None
+    station = get_object_or_404(Station, pk=pk)
+    if tour is None or not schliessung.darf_melden(request.user, tour, station):
+        messages.error(request, "Melden kann, wer heute auf der Tour zu dieser Station fährt.")
+        return redirect("touren:heute")
+    ziel = reverse("touren:fahren", args=[tour.pk])
+    form = SchliesszeitMeldenForm(request.POST or None,
+                                  initial={"von": timezone.localdate()})  # fmt: skip
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        try:
+            schliessung.melden(station, d["von"], d["bis"], d["bezeichnung"], request.user)
+        except schliessung.SchliessFehler as grund:
+            form.add_error(None, str(grund))
+        else:
+            messages.success(request, f"Danke – „{station.name}“ ist als geschlossen eingetragen, "
+                             "die Fahrdienstleitung weiß Bescheid. Ihre Tour heute fährt wie "
+                             "geplant.")  # fmt: skip
+            return redirect(ziel)
+    return render(request, "touren/schliesszeit_melden.html", {
+        "form": form, "station": station, "tour": tour, "zurueck": ziel,
+        "vorhanden": station.schliesszeiten.filter(bis__gte=timezone.localdate()),
+    })  # fmt: skip

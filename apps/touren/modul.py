@@ -237,6 +237,18 @@ def _fahrdienstleitung_darf(benutzer):
     return rollen.hat_recht(benutzer, "touren.fahrten")
 
 
+def _schliesszeiten_leute():
+    from apps.core.benachrichtigung import mit_recht
+
+    return mit_recht("touren.schliesszeiten")
+
+
+def _schliesszeiten_darf(benutzer):
+    from apps.konten import rollen
+
+    return rollen.hat_recht(benutzer, "touren.schliesszeiten")
+
+
 def _tuev_offen(schluessel):
     from apps.touren import tuev
 
@@ -307,6 +319,13 @@ MODUL = Modul(
             wann="Wenn die Fahrdienstleitung bei einer eigenen oder kurzfristigen Tour „An die "
             "Fahrer schicken“ drückt.",
             an="Die Personen, die bei der Tour unter „Wer fährt“ gewählt sind."),
+        Art("touren_schliesszeit", "Touren: Schließzeit von unterwegs gemeldet",
+            "Welche Station wann geschlossen ist, wer es gemeldet hat und was für die Touren "
+            "vorerst eingetragen ist.",
+            fuer=_schliesszeiten_darf,
+            wann="Wenn die Mannschaft unterwegs an einer Station „Geschlossen? Melden“ ausfüllt.",
+            wahl=Empfaengerwahl(_schliesszeiten_leute, "alle mit dem Recht „Schließzeiten der "
+                                "Stationen eintragen“")),
         Art("touren_tuev", "Touren: TÜV eines Fahrzeugs bald fällig",
             "Welches Fahrzeug, wann der TÜV fällig ist und ein Link zum Fahrzeug, um den Termin "
             "zu bestätigen.",

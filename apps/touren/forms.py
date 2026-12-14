@@ -438,3 +438,12 @@ class StationsSchliesszeitForm(forms.ModelForm):
             offen.filter(aktiv=True) | offen.filter(pk=aktuell)
         ).order_by("name")
         self.fields["station"].widget.attrs["data-suchwahl"] = ""
+
+
+class SchliesszeitMeldenForm(forms.Form):
+    """Unterwegs: Die Station hat geschlossen – von wann bis wann (ADR 0275, Nachtrag)."""
+
+    von = forms.DateField(label="Geschlossen ab", widget=DatumEingabe())
+    bis = forms.DateField(label="bis einschließlich", widget=DatumEingabe())
+    bezeichnung = forms.CharField(label="Grund (kann leer bleiben)", max_length=100,
+                                  required=False)  # fmt: skip

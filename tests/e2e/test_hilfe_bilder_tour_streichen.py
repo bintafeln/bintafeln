@@ -138,3 +138,33 @@ def test_hilfe_bild_schliesszeiten_der_stationen(angemeldet, admin, muster):
     # eintragen und für die Tour festlegen
     seite.locator("#schliesszeit-neu").click()
     expect(seite.get_by_role("heading", name="Neue Schließzeit")).to_be_visible()
+
+
+def test_hilfe_bild_geschlossen_melden(angemeldet, admin, muster):
+    from apps.touren import ablauf
+    from apps.touren.models import Station, StationsSchliesszeit, Tour
+
+    _module()
+    kita = Station.objects.create(kennung="E-1", art="einrichtung", name="Kita Sonnenschein",
+                                  strasse="Gartenweg", hausnummer="4", plz="12345",
+                                  ort="Musterstadt")  # fmt: skip
+    heute = timezone.localdate()
+    tour = Tour.objects.create(name="Kurzfristig Süd", datum=heute)
+    ablauf.halt_anhaengen(tour, kita)
+    seite = oeffnen(angemeldet, admin, reverse("touren:fahren", args=[tour.pk]))
+    seite.get_by_role("link", name="Geschlossen? Melden").click()
+    bis = heute + dt.timedelta(days=14)
+    seite.locator("#schliesszeit-melden input[type=text]").nth(1).fill(f"{bis:%d.%m.%Y}")
+    aufnehmen(
+        seite,
+        "touren-geschlossen-melden",
+        seite.locator("section.karte"),
+        Marke(seite.locator("#schliesszeit-melden .feld").nth(0), nummer=1, von="rechts"),
+        Marke(seite.locator("#schliesszeit-melden .feld").nth(1), nummer=2, von="rechts"),
+        Marke(
+            seite.get_by_role("button", name="Als geschlossen eintragen"), nummer=3, von="rechts"
+        ),  # fmt: skip
+    )
+    seite.get_by_role("button", name="Als geschlossen eintragen").click()
+    expect(seite.locator(".meldung").first).to_contain_text("als geschlossen eingetragen")
+    assert StationsSchliesszeit.objects.get().gemeldet_am == heute

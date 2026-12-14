@@ -647,6 +647,9 @@ class StationsSchliesszeit(models.Model):
     bis = models.DateField("bis einschließlich")
     eingetragen_von = models.CharField("Eingetragen von", max_length=150, blank=True)
     eingetragen_am = models.DateTimeField("Eingetragen am", auto_now_add=True)
+    # von der Mannschaft unterwegs gemeldet, an diesem Tag (ADR 0275, Nachtrag): gilt erst ab
+    # dem Tag danach
+    gemeldet_am = models.DateField(null=True, blank=True, editable=False)
 
     class Meta:
         verbose_name = "Schließzeit einer Station"
