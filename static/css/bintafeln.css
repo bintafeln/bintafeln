@@ -2699,6 +2699,11 @@ body.karte-gross-offen { overflow: hidden; }
 .meldung-aktion .autosave-hinweis { display: none; } /* einmal über der Liste statt in jeder Meldung */
 .meldung-aktion input[type="text"] { min-width: 12rem; flex: 1 1 12rem; padding: .4rem .55rem; font-size: 1rem;
   border: 1px solid var(--rand); border-radius: 6px; background: var(--flaeche); }
+.meldung-termin { flex: 1 1 100%; }
+.meldung-termin summary { cursor: pointer; color: var(--leise); font-size: .95rem; }
+.meldung-termin-felder { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: end; margin-top: .4rem; }
+.meldung-termin-felder label { display: flex; flex-direction: column; font-size: .9rem; }
+.meldung-termin-felder input[type="text"] { min-width: 8rem; flex: 0 1 auto; }
 .tour-stand { height: .55rem; background: var(--rand); border-radius: 999px; overflow: hidden; margin: .5rem 0 .2rem; }
 .tour-stand span { display: block; height: 100%; background: var(--akzent); }
 .tour-stand-text { margin: 0 0 .4rem; }

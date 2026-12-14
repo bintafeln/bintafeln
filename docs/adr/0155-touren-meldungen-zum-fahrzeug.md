@@ -37,3 +37,11 @@ Die Fahrdienstleitung (Recht `touren.fahrten`) trägt jederzeit eine Meldung zu 
 ohne Tour und ohne Fahrt: auf der Seite „Meldungen zum Fahrzeug“ und auf der Seite des Fahrzeugs
 (`meldungen.melden_ohne_fahrt()`, Ansicht `views_fahrten.meldung_neu`). Fahrer melden weiter nur
 über ihre Tour am selben Tag.
+
+## Nachtrag: Termin in der Werkstatt
+
+Zu einer Meldung lässt sich ein Termin in der Werkstatt eintragen (`termin_am`, auf Wunsch
+`termin_um` und `termin_ort`; alles freiwillig, nur über `meldungen.termin_setzen()`). Er steht an
+der Meldung, bei den Fahrern am Fahrzeug und über den Haken `Modul.kalender` im Kalender – nur
+solange die Meldung offen ist und nur für das Recht `touren.fahrten`. Ein eigener Kalendereintrag
+wird nicht gespeichert: Der Termin gehört zur Meldung und verschwindet mit ihr.

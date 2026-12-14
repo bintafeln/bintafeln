@@ -146,6 +146,13 @@ def meldung_erledigen(request, pk):
     if "oeffnen" in request.POST:
         meldungen.wieder_oeffnen(meldung)
     else:
+        if "termin_am" in request.POST:  # Termin in der Werkstatt, freiwillig
+            try:
+                meldungen.termin_setzen(meldung, request.POST["termin_am"],
+                                        request.POST.get("termin_um", ""),
+                                        request.POST.get("termin_ort", ""))  # fmt: skip
+            except meldungen.MeldungFehler as grund:
+                messages.error(request, str(grund))
         mit_stand = "stand" in request.POST  # ohne Auswahl (ältere Seite): nur abhaken
         if mit_stand:
             try:  # Stand und Notiz (ADR 0222); „✓ Erledigt“ schließt danach in jedem Fall ab
