@@ -69,15 +69,15 @@ def datenimport(request):
     from apps.konten import rollen
 
     wege = []
-    if rollen.hat_recht(request.user, "touren.stationen_bearbeiten"):
-        wege.append({"titel": "Stationen der Touren", "url": reverse("touren:importieren"),
-                     "beschreibung": "Märkte, Bäckereien, Lieferanten und andere Stationen aus "
-                     "einer CSV-Datei (stationen.csv) anlegen oder aktualisieren."})  # fmt: skip
-    if rollen.hat_recht(request.user, "touren.planen"):
-        wege.append({"titel": "Stationsfolgen der Touren",
-                     "url": reverse("touren:touren_importieren"),
-                     "beschreibung": "Welche Stationen jede Tour in welcher Reihenfolge anfährt "
-                     "(tourstationen.csv)."})  # fmt: skip
+    if not rollen.hat_recht(request.user, "touren.importieren"):
+        return wege
+    wege.append({"titel": "Stationen der Touren", "url": reverse("touren:importieren"),
+                 "beschreibung": "Märkte, Bäckereien, Lieferanten und andere Stationen aus "
+                 "einer CSV-Datei (stationen.csv) anlegen oder aktualisieren."})  # fmt: skip
+    wege.append({"titel": "Stationsfolgen der Touren",
+                 "url": reverse("touren:touren_importieren"),
+                 "beschreibung": "Welche Stationen jede Tour in welcher Reihenfolge anfährt "
+                 "(tourstationen.csv)."})  # fmt: skip
     return wege
 
 
@@ -291,9 +291,12 @@ MODUL = Modul(
          "Liste und Angaben der Stationen mit Anfahrt und Navigation (Google Maps)."),
         ("touren.planen", "Touren planen",
          "Stationsfolgen festlegen, eigene und kurzfristige Touren anlegen und an die Fahrer "
-         "schicken, Stationsfolgen importieren."),
-        ("touren.stationen_bearbeiten", "Stationen anlegen, bearbeiten, importieren und löschen",
+         "schicken."),
+        ("touren.stationen_bearbeiten", "Stationen anlegen, bearbeiten und löschen",
          "Ins Adressbuch übertragen nur zusammen mit „Adressen anlegen und bearbeiten“."),
+        ("touren.importieren", "Stationen und Stationsfolgen aus Dateien importieren",
+         "Viele Stationen oder ganze Stationsfolgen auf einmal aus einer CSV-Datei anlegen und "
+         "ändern (Seite „Daten importieren“). Zunächst hat das nur der Admin."),
         ("touren.schliesszeiten", "Schließzeiten der Stationen eintragen",
          "Wann belieferte Einrichtungen und andere Stationen geschlossen haben und ob die Tour "
          "dann ausfällt oder nur der Halt entfällt."),
