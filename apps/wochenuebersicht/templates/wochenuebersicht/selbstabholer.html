@@ -18,5 +18,8 @@
     </tbody>
   </table>
   </div>
+  <h2 id="pausen">Holen gerade oder demnächst nicht ab</h2>
+  {% if pausen %}{% include "wochenuebersicht/_pausen.html" %}
+  {% else %}<p class="leise">Niemand eingetragen. Eintragen können Sie es beim Selbstabholer unter „Holt nicht ab“.</p>{% endif %}
 </section>
 {% endblock %}

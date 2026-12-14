@@ -624,6 +624,39 @@ def test_hilfe_bild_wochenuebersicht(angemeldet, admin, muster):
     assert vorher == '"Soll"'
 
 
+def test_hilfe_bild_wochenuebersicht_pause(angemeldet, admin, muster):
+    """Ein Selbstabholer holt eine Zeit lang nicht ab: eintragen, dann steht es in der Übersicht."""
+    from apps.wochenuebersicht.models import Selbstabholer, SelbstabholerPause
+
+    _module("wochenuebersicht")
+    haus = Selbstabholer.objects.create(name="Kinderhaus Sonnenschein",
+                                        tage="Mo, Di, Mi, Do, Fr", personen=18)  # fmt: skip
+    heute = timezone.localdate()
+    SelbstabholerPause.objects.create(selbstabholer=haus, bezeichnung="Betriebsferien",
+                                      von=heute + dt.timedelta(days=40),
+                                      bis=heute + dt.timedelta(days=54),
+                                      eingetragen_von="Clara Beispiel")  # fmt: skip
+    adresse = reverse("wochenuebersicht:selbstabholer_bearbeiten", args=[haus.pk])
+    seite = oeffnen(angemeldet, admin, adresse)
+    bereich = seite.locator("#pausen")
+    felder = bereich.locator("#pause-neu input[type=text]")
+    felder.nth(0).fill(f"{heute:%d.%m.%Y}")
+    felder.nth(1).fill(f"{heute + dt.timedelta(days=7):%d.%m.%Y}")
+    aufnehmen(
+        seite,
+        "wochenuebersicht-pause",
+        bereich,
+        Marke(bereich.locator(".pause-zeile"), "rahmen", 1),
+        Marke(bereich.locator("#pause-neu .formular-raster"), "rahmen", 2),
+        Marke(bereich.get_by_role("button", name="Zeitraum eintragen"), nummer=3, von="rechts"),
+    )
+    bereich.get_by_role("button", name="Zeitraum eintragen").click()
+    expect(seite.locator(".meldung").first).to_contain_text("holt vom")
+    assert SelbstabholerPause.objects.count() == 2
+    seite.goto(seite.url.split("/wochenuebersicht/")[0] + reverse("wochenuebersicht:uebersicht"))
+    expect(seite.locator("tr.wochen-selbst").first).to_contain_text("holt nicht ab")
+
+
 def test_hilfe_bild_wochenuebersicht_eigene(angemeldet, admin, muster):
     from apps.wochenuebersicht.models import EigeneListe
 

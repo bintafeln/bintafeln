@@ -17,12 +17,14 @@ from apps.wochenuebersicht.forms import (
     EigeneListeForm,
     KontakteFormset,
     NotizForm,
+    PauseForm,
     SelbstabholerForm,
 )
 from apps.wochenuebersicht.models import (
     EigeneListe,
     Selbstabholer,
     SelbstabholerNotiz,
+    SelbstabholerPause,
     StellenReihenfolge,
 )
 
@@ -134,11 +136,18 @@ def eigene_loeschen(request, pk):
     return redirect("wochenuebersicht:eigene")
 
 
+def pausen_liste() -> list[SelbstabholerPause]:
+    """Laufende und kommende Pausen der Selbstabholer, nach Namen geordnet."""
+    offen = SelbstabholerPause.objects.filter(bis__gte=timezone.localdate())
+    return list(offen.select_related("selbstabholer").order_by("selbstabholer__name", "von"))
+
+
 @never_cache
 @bearbeiten
 def selbstabholer(request):
     return render(request, "wochenuebersicht/selbstabholer.html",
-                  {"liste": Selbstabholer.objects.prefetch_related("kontakte")})  # fmt: skip
+                  {"liste": Selbstabholer.objects.prefetch_related("kontakte"),
+                   "pausen": pausen_liste()})  # fmt: skip
 
 
 @never_cache
@@ -158,7 +167,40 @@ def selbstabholer_bearbeiten(request, pk=None):
     return render(request, "wochenuebersicht/selbstabholer_bearbeiten.html", {
         "form": form, "kontakte": kontakte, "s": s if pk else None,
         "notizen": s.notizen.all() if pk else [], "notiz_form": NotizForm(),
+        "pausen": s.pausen.filter(bis__gte=timezone.localdate()) if pk else [],
+        "pause_form": PauseForm(prefix="pause"),
     })  # fmt: skip
+
+
+@require_POST
+@bearbeiten
+def selbstabholer_pause(request, pk):
+    """Eintragen, wann der Selbstabholer nicht abholt (ADR 0054, Nachtrag)."""
+    s = get_object_or_404(Selbstabholer, pk=pk)
+    form = PauseForm(request.POST, prefix="pause")
+    if form.is_valid():
+        pause = form.save(commit=False)
+        pause.selbstabholer = s
+        pause.eingetragen_von = (request.user.get_full_name() or request.user.get_username())[:150]
+        pause.save()
+        messages.success(request, f"Eingetragen: „{s.name}“ holt vom {pause.von:%d.%m.%Y} bis "
+                         f"{pause.bis:%d.%m.%Y} nicht ab.")  # fmt: skip
+    else:
+        fehler = " ".join(t for liste in form.errors.values() for t in liste)
+        messages.error(request, f"Nicht eingetragen: {fehler}")
+    return redirect(f"{reverse('wochenuebersicht:selbstabholer_bearbeiten', args=[pk])}#pausen")
+
+
+@require_POST
+@bearbeiten
+def selbstabholer_pause_loeschen(request, pk):
+    pause = get_object_or_404(SelbstabholerPause.objects.select_related("selbstabholer"), pk=pk)
+    ziel = pause.selbstabholer_id
+    papierkorb.loeschen(request.user, "Pause eines Selbstabholers", str(pause), pause,
+                        recht="wochenuebersicht.bearbeiten")  # fmt: skip
+    messages.success(request, "In den Papierkorb gelegt – der Selbstabholer steht wieder in der "
+                     "Übersicht.")  # fmt: skip
+    return redirect(f"{reverse('wochenuebersicht:selbstabholer_bearbeiten', args=[ziel])}#pausen")
 
 
 @require_POST

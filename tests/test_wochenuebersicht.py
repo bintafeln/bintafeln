@@ -12,7 +12,12 @@ from apps.core.models import TafelEinstellungen
 from apps.konten import rollen
 from apps.kunden.models import Abholung, Ausgabestelle, Haushalt, Kundengruppe, Person
 from apps.wochenuebersicht import auswertung
-from apps.wochenuebersicht.models import EigeneListe, Selbstabholer, StellenReihenfolge
+from apps.wochenuebersicht.models import (
+    EigeneListe,
+    Selbstabholer,
+    SelbstabholerPause,
+    StellenReihenfolge,
+)
 
 pytestmark = pytest.mark.django_db
 STICHTAG = dt.date(2026, 10, 21)  # Mittwoch
@@ -449,3 +454,57 @@ def test_eigene_liste_nur_mit_anmeldung_und_recht(admin, benutzer_mit_rolle, anm
     assert c.get(adresse).status_code == 403
     b = anmelden(Client(), benutzer_mit_rolle("berta", rollen.BUERO))
     assert b.get(adresse).status_code == 200
+
+
+def test_selbstabholer_holt_nicht_ab(modul_an, admin_client, daten, pdf_text):
+    """Eine eingetragene Pause: In der Woche steht der Selbstabholer als „holt nicht ab“ und
+    zählt an diesen Tagen nicht mit – davor und danach wie immer (ADR 0054, Nachtrag)."""
+    haus = Selbstabholer.objects.create(name="Frauenhaus", tage="Mi, Sa", personen=12)
+    seite = reverse("wochenuebersicht:selbstabholer_bearbeiten", args=[haus.pk])
+    eintragen = reverse("wochenuebersicht:selbstabholer_pause", args=[haus.pk])
+    # Ende vor dem Beginn: nichts eingetragen
+    admin_client.post(eintragen, {"pause-von": "24.10.2026", "pause-bis": "23.10.2026"})
+    assert not SelbstabholerPause.objects.exists()
+    # Samstag bis zum nächsten Mittwoch: der Mittwoch dieser Woche bleibt
+    antwort = admin_client.post(eintragen, {"pause-von": "24.10.2026", "pause-bis": "28.10.2026",
+                                            "pause-bezeichnung": "Betriebsferien"})  # fmt: skip
+    assert antwort.url == seite + "#pausen"
+    pause = SelbstabholerPause.objects.get()
+    assert (pause.von, pause.bis) == (dt.date(2026, 10, 24), dt.date(2026, 10, 28))
+    d = auswertung.uebersicht(STICHTAG)
+    tage = {t.kurz: t for t in d["tage"]}
+    assert tage["Mi"].selbst_personen == 12 and tage["Sa"].selbst_personen == 0
+    assert tage["Sa"].selbstabholer[0].pausiert and d["selbst_gesamt"] == 12
+    # die Woche danach: Mittwoch ruht, Samstag wieder da
+    danach = auswertung.uebersicht(STICHTAG, vorschau=dt.date(2026, 10, 26))
+    tage = {t.kurz: t for t in danach["tage"]}
+    assert tage["Mi"].selbst_personen == 0 and tage["Sa"].selbst_personen == 12
+    # in der Seite, im PDF und unter den Schließzeiten (dort zählt der heutige Tag)
+    heute = dt.date.today()
+    taeglich = Selbstabholer.objects.create(name="Wohnheim", tage="Mo, Di, Mi, Do, Fr", personen=5)
+    SelbstabholerPause.objects.create(selbstabholer=taeglich, bezeichnung="Umbau",
+                                      von=heute - dt.timedelta(days=7),
+                                      bis=heute + dt.timedelta(days=7))  # fmt: skip
+    inhalt = admin_client.get(reverse("wochenuebersicht:uebersicht")).content.decode()
+    assert "holt nicht ab: Umbau" in inhalt
+    assert "Wohnheim – holt nicht ab" in pdf_text(
+        admin_client.get(reverse("wochenuebersicht:pdf", args=["hoch"])))  # fmt: skip
+    assert "24.10.2026 – 28.10.2026" not in admin_client.get(seite).content.decode()  # vorbei
+    kern = admin_client.get(reverse("kunden:liste", args=["schliesszeiten"])).content.decode()
+    assert "Selbstabholer, die nicht abholen" in kern and "Umbau" in kern
+    assert "Umbau" in admin_client.get(
+        reverse("wochenuebersicht:selbstabholer")).content.decode()  # fmt: skip
+    # löschen: in den Papierkorb, der Selbstabholer zählt wieder
+    taeglich.delete()
+    admin_client.post(reverse("wochenuebersicht:selbstabholer_pause_loeschen", args=[pause.pk]))
+    assert not SelbstabholerPause.objects.exists()
+    assert auswertung.uebersicht(STICHTAG)["selbst_gesamt"] == 24
+
+
+def test_pause_nur_mit_recht(modul_an, benutzer_mit_rolle, anmelden):
+    haus = Selbstabholer.objects.create(name="Frauenhaus", tage="Mi", personen=12)
+    client = Client()
+    anmelden(client, benutzer_mit_rolle(rollen.AUSGABESTELLE))
+    antwort = client.post(reverse("wochenuebersicht:selbstabholer_pause", args=[haus.pk]),
+                          {"pause-von": "24.10.2026", "pause-bis": "28.10.2026"})  # fmt: skip
+    assert antwort.status_code == 403 and not SelbstabholerPause.objects.exists()

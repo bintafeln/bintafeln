@@ -44,7 +44,9 @@ def hochformat(daten) -> bytes:
                    [z.name, _z(z.soll), z.haushalte, z.erwachsene, z.kinder, z.personen])
                   + ([_z(z.abgeholt)] if mit_abholung else []) for z in tag.zeilen]  # fmt: skip
         for s in tag.selbstabholer:
-            zeilen.append([f"Selbstabholer: {s.name}", "", "", "", "", s.personen]
+            ruht = getattr(s, "pausiert", False)
+            zeilen.append([f"Selbstabholer: {s.name}" + (" – holt nicht ab" if ruht else ""),
+                           "", "", "", "", "" if ruht else s.personen]
                           + ([""] if mit_abholung else []))  # fmt: skip
         s = tag.summe
         zeilen.append([s.name, _z(s.soll), s.haushalte, s.erwachsene, s.kinder,
@@ -135,6 +137,9 @@ def querformat(daten, titel: str = TITEL) -> bytes:
         zeile = [f"Selbstabholer: {name}"]
         for t in tage:
             s = next((s for s in t.selbstabholer if s.name == name), None)
+            if s and getattr(s, "pausiert", False):
+                zeile += ["zu"] + [""] * (n - 1)
+                continue
             zeile += [""] * (n - 1) + [_z(s.personen) if s else ""]
         zeilen.append(zeile)
     summe = ["Summe"]

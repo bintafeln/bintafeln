@@ -40,7 +40,7 @@
         <tr><td colspan="{% if woche %}7{% else %}6{% endif %}" class="hinweis">Keine Kundengruppe an diesem Tag.</td></tr>
         {% endfor %}
         {% for s in tag.selbstabholer %}
-        <tr class="wochen-selbst"><td data-titel="Selbstabholer">🚚 {{ s.name }}</td><td class="leer"></td><td class="leer"></td><td class="leer"></td><td class="leer"></td><td class="zahl" data-titel="Pers.">{{ s.personen }}</td>{% if woche %}<td class="leer"></td>{% endif %}</tr>
+        <tr class="wochen-selbst"><td data-titel="Selbstabholer">🚚 {{ s.name }}{% if s.pausiert %} <small class="marke-warnung">holt nicht ab{% if s.pause %}: {{ s.pause }}{% endif %}</small>{% endif %}</td><td class="leer"></td><td class="leer"></td><td class="leer"></td><td class="leer"></td><td class="zahl" data-titel="Pers.">{% if s.pausiert %}–{% else %}{{ s.personen }}{% endif %}</td>{% if woche %}<td class="leer"></td>{% endif %}</tr>
         {% endfor %}
       </tbody>
       {% if tag.zeilen or tag.selbstabholer %}<tfoot>

@@ -75,6 +75,34 @@ class SelbstabholerNotiz(models.Model):
         return f"Notiz vom {timezone.localtime(self.erstellt_am):%d.%m.%Y} ({self.selbstabholer})"
 
 
+class SelbstabholerPause(models.Model):
+    """Zeit, in der ein Selbstabholer nicht abholt (ADR 0054, Nachtrag) – z. B. Betriebsferien.
+    In der Wochenübersicht steht er an diesen Tagen als „holt nicht ab“ und zählt nicht mit."""
+
+    selbstabholer = models.ForeignKey(Selbstabholer, on_delete=models.CASCADE,
+                                      related_name="pausen")  # fmt: skip
+    von = models.DateField("Holt nicht ab von")
+    bis = models.DateField("bis einschließlich")
+    bezeichnung = models.CharField("Grund", max_length=100, blank=True,
+                                   help_text="z. B. Betriebsferien; kann leer bleiben")  # fmt: skip
+    eingetragen_von = models.CharField("Eingetragen von", max_length=150, blank=True)
+    eingetragen_am = models.DateTimeField("Eingetragen am", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Pause eines Selbstabholers"
+        verbose_name_plural = "Pausen der Selbstabholer"
+        ordering = ["von", "selbstabholer__name"]
+
+    def __str__(self):
+        return f"{self.selbstabholer}: {self.von:%d.%m.%Y}–{self.bis:%d.%m.%Y}"
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.von and self.bis and self.bis < self.von:
+            raise ValidationError({"bis": "Das Ende liegt vor dem Beginn."})
+
+
 class StellenReihenfolge(models.Model):
     """Reihenfolge der Ausgabestellen in der Wochenübersicht (sonst nach Name)."""
 
@@ -119,3 +147,4 @@ auditlog.register(Selbstabholer)
 auditlog.register(EigeneListe)
 auditlog.register(SelbstabholerKontakt)
 auditlog.register(SelbstabholerNotiz)
+auditlog.register(SelbstabholerPause)
