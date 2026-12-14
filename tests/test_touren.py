@@ -391,7 +391,8 @@ def test_neu_anlegen_mit_vorgeschlagener_kennung(buero):
     assert s.abholtage == "Di, Do" and s.geaendert_von == "bernd"
 
 
-def test_import_in_zwei_schritten(buero):
+def test_import_in_zwei_schritten(buero, recht_geben):
+    recht_geben("Büro", "touren.importieren")
     datei = SimpleUploadedFile(
         "stationen.csv",
         csv("M-1;markt;Beispielmarkt Mitte;;Musterstraße;1;12345;Musterstadt;;;;;;").encode(),
@@ -402,9 +403,25 @@ def test_import_in_zwei_schritten(buero):
     assert Station.objects.filter(kennung="M-1").exists()
 
 
-def test_import_auf_der_seite_daten_importieren(buero):
+def test_import_auf_der_seite_daten_importieren(buero, recht_geben):
+    recht_geben("Büro", "touren.importieren")
     seite = buero.get(reverse("datenimport:start")).content.decode()
     assert reverse("touren:importieren") in seite
+    assert reverse("touren:importieren") in buero.get(reverse("touren:stationen")).content.decode()
+
+
+def test_import_nur_mit_eigenem_recht(buero):
+    """Wer Touren plant und Stationen pflegt, importiert deshalb noch nicht (eigenes Recht)."""
+    for name in ("importieren", "touren_importieren"):
+        adresse = reverse(f"touren:{name}")
+        assert buero.get(adresse).status_code == 403
+        assert buero.post(adresse, {"schritt": "uebernehmen"}).status_code == 403
+        for seite in ("touren:stationen", "touren:touren"):
+            assert adresse not in buero.get(reverse(seite)).content.decode()
+    start = buero.get(reverse("datenimport:start"))
+    if start.status_code == 200:
+        assert reverse("touren:importieren") not in start.content.decode()
+        assert reverse("touren:touren_importieren") not in start.content.decode()
 
 
 def test_ins_adressbuch_nur_mit_recht_adressen(buero, recht_nehmen):
@@ -528,7 +545,8 @@ def test_eigenes_format_bleibt_unberuehrt():
     assert "telefon" not in daten and daten["notiz"].startswith("Kontakt: bitte bitte")
 
 
-def test_marktliste_ueber_die_importseite(buero):
+def test_marktliste_ueber_die_importseite(buero, recht_geben):
+    recht_geben("Büro", "touren.importieren")
     datei = SimpleUploadedFile("maerkte.csv", MARKTLISTE.encode())
     seite = buero.post(reverse("touren:importieren"), {"datei": datei}).content.decode()
     assert "Prüfbericht" in seite and "keine Postleitzahl" in seite

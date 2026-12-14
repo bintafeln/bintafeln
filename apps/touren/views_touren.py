@@ -701,7 +701,7 @@ def _bericht_aus_sitzung(request):
 
 
 @never_cache
-@planen
+@rollen.recht_erforderlich("touren.importieren")
 def touren_importieren(request):
     form = ImportForm(request.POST or None, request.FILES or None)
     bericht = None

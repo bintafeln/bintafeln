@@ -309,7 +309,9 @@
 </ul>
 {% hilfe_bild "touren-karte" "① Stationen in Fahrtreihenfolge, ② die Route von der Zentrale und zurück, ③ Karte in der Seite zeigen oder in einem eigenen Fenster öffnen, ④ Länge der Strecke und Fahrzeit." %}
 <h3>Stationsfolgen importieren</h3>
-<p>„Importieren“ auf der Seite „Touren planen“ oder „Daten importieren → Stationsfolgen der Touren“. Die Datei
+<p>Importieren kann nur, wer das eigene Recht <strong>„Stationen und Stationsfolgen aus Dateien importieren“</strong>
+  hat – zunächst nur der Admin; wer Touren plant oder Stationen pflegt, hat es nicht von selbst.
+  „Importieren“ auf der Seite „Touren planen“ oder „Daten importieren → Stationsfolgen der Touren“. Die Datei
   <code>tourstationen.csv</code> hat je Zeile eine Station auf einer Tour:</p>
 <p><code>tour;reihenfolge;station;wochentage</code></p>
 <ul>
@@ -522,7 +524,8 @@
     dort steht „unterwegs gemeldet“ mit dem Namen.</li>
 </ul>
 <h3>Stationen importieren</h3>
-<p>Unter „Daten importieren → Stationen der Touren“ oder „Importieren“ in der Liste. Die Datei <code>stationen.csv</code>
+<p>Nur mit dem Recht „Stationen und Stationsfolgen aus Dateien importieren“ (zunächst nur der Admin).
+  Unter „Daten importieren → Stationen der Touren“ oder „Importieren“ in der Liste. Die Datei <code>stationen.csv</code>
   ist UTF-8 mit Semikolon und einer Kopfzeile. Pflicht sind <code>kennung</code>, <code>art</code>, <code>name</code>,
   <code>strasse</code>, <code>plz</code> und <code>ort</code>; die übrigen Spalten sind freiwillig:</p>
 <p><code>kennung;art;name;kette;filialnummer;strasse;hausnummer;plz;ort;ortsteil;telefon;email;email_lieferschein;ansprechpartner;oeffnungszeiten;abholtage;abholzeit;anfahrt;lieferschein;aktiv;breite;laenge;notiz</code></p>

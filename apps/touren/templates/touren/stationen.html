@@ -7,7 +7,7 @@
     <h1>Stationen</h1>
     <div class="titel-knoepfe">
       {% if darf_bearbeiten %}<a class="knopf" href="{% url 'touren:neu' %}">Neue Station</a>
-      <a class="knopf knopf-zweitrangig" href="{% url 'touren:importieren' %}">Importieren</a>
+      {% if "touren.importieren" in rechte %}<a class="knopf knopf-zweitrangig" href="{% url 'touren:importieren' %}">Importieren</a>{% endif %}
       <a class="knopf knopf-zweitrangig" href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&amp;{% endif %}format=csv">CSV herunterladen</a>{% endif %}
     </div>
   </div>

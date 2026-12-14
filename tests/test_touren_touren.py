@@ -300,7 +300,8 @@ def test_regelmaessige_tour_name_nur_einmal(buero):
     assert "Besetzung aus dem Fahrerplan" in seite and "An die Fahrer schicken" not in seite
 
 
-def test_import_seite_in_zwei_schritten(buero):
+def test_import_seite_in_zwei_schritten(buero, recht_geben):
+    recht_geben("Büro", "touren.importieren")
     station(1)
     datei = SimpleUploadedFile("tourstationen.csv", f"{KOPF}\nTour 9;1;M-1;\n".encode())
     seite = buero.post(reverse("touren:touren_importieren"), {"datei": datei}).content.decode()

@@ -49,3 +49,10 @@ das ein Markt vorschreibt); bis dahin sagt `Station.lieferschein` nur, ob einer 
   geht in der Oberfläche.
 - Das Verknüpfen über Name und PLZ verhindert Dubletten im Adressbuch, wenn ein Markt dort schon
   als Spender steht.
+
+## Nachtrag: eigenes Recht für den Import
+
+Stationen und Stationsfolgen aus Dateien einzulesen hat ein eigenes Recht, `touren.importieren`.
+„Touren planen“ und „Stationen anlegen, bearbeiten und löschen“ enthalten es nicht mehr: Wer den
+Fahrdienst leitet, soll planen und pflegen, aber nicht ganze Listen auf einmal überschreiben können.
+Keine mitgelieferte Rolle bekommt es; der Admin hat es immer und kann es einer Rolle geben.
