@@ -26,6 +26,20 @@
       {% if form.nur_offen %}<div data-zeigen-bei="quelle=mitglieder">{% with feld=form.nur_offen %}{% include "includes/feld.html" %}{% endwith %}</div>{% endif %}
       {% if form.kundengruppen %}<div data-zeigen-bei="quelle=kunden">{% with feld=form.kundengruppen %}{% include "includes/feld.html" %}{% endwith %}</div>{% endif %}
       {% if liste_anzahl %}<div data-zeigen-bei="quelle=liste"><p class="hinweis">Die Liste haben Sie im Adressbuch unter „Liste zusammenstellen“ gewählt. Sie gilt, bis Sie sich abmelden oder dort eine neue Liste schicken; gespeichert wird sie nicht.</p></div>{% endif %}
+      {% if form.einzelne %}
+      <div class="feld sb-einzelne" id="sb-einzelne" data-adresse="{% url 'serienbriefe:empfaenger_suchen' %}">
+        <label for="sb-einzeln-suche">Einzelne Empfänger dazunehmen</label>
+        <input type="search" id="sb-einzeln-suche" placeholder="Name eingeben …" autocomplete="off" aria-describedby="sb-einzeln-hilfe">
+        <small class="hilfe" id="sb-einzeln-hilfe">Ab zwei Buchstaben erscheinen passende Adressen aus dem Adressbuch; ein Klick nimmt sie dazu. Geht mit oder ohne Haken oben.</small>
+        <ul class="sb-einzeln-treffer" id="sb-einzeln-treffer" aria-live="polite"></ul>
+        <ul class="sb-einzeln-gewaehlt" id="sb-einzeln-gewaehlt">{% for a in einzelne %}
+          <li><input type="hidden" name="einzelne" value="{{ a.pk }}">{{ a.name }}{% if a.ort %} <small class="leise">· {{ a.ort }}</small>{% endif %}
+            <button type="button" class="knopf-klein knopf-zweitrangig" data-sb-weg aria-label="{{ a.name }} herausnehmen">×</button></li>{% endfor %}
+        </ul>
+        {% for f in form.einzelne.errors %}<p class="fehler">{{ f }}</p>{% endfor %}
+      </div>
+      <script src="{% static 'js/serienbrief_einzelne.js' %}" defer></script>
+      {% endif %}
       <div data-zeigen-bei="quelle=spender liste {{ kategorie_werte }}">{% with feld=form.nur_einwilligung %}{% include "includes/feld.html" %}{% endwith %}</div>
     </div>
     <div class="aktionsleiste">

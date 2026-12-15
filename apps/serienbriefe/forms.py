@@ -59,10 +59,15 @@ class VorlageForm(forms.ModelForm):
 class AuswahlForm(forms.Form):
     vorlage = forms.ModelChoiceField(label="Vorlage", queryset=Vorlage.objects.all())
     quelle = forms.MultipleChoiceField(
-        label="Empfänger", widget=Mehrfachauswahl(leer="– bitte anhaken –"),
+        label="Empfänger", widget=Mehrfachauswahl(leer="– bitte anhaken –"), required=False,
         help_text="Mehrere Haken ergeben eine gemeinsame Liste; jeder bekommt den Brief nur "
         "einmal.",
-        error_messages={"required": "Bitte mindestens eine Gruppe oder Kategorie anhaken."},
+    )  # fmt: skip
+    # Einzelne Adressen aus dem Adressbuch, gesucht über ``views.empfaenger_suchen``
+    # (static/js/serienbrief_einzelne.js); nur mit dem Recht ``adressen.sehen``
+    einzelne = forms.ModelMultipleChoiceField(
+        label="Einzelne Empfänger dazunehmen", required=False, queryset=None,
+        widget=forms.MultipleHiddenInput,
     )  # fmt: skip
     exemplare = forms.IntegerField(
         label="Exemplare", initial=1, min_value=1, max_value=empfaenger.EXEMPLARE_HOECHSTENS,
@@ -78,7 +83,8 @@ class AuswahlForm(forms.Form):
     )  # fmt: skip
     nur_einwilligung = forms.BooleanField(
         label="Nur mit Einwilligung (Post bzw. E-Mail)", required=False,
-        help_text="Gilt für Adresskategorien, Spender und die zusammengestellte Liste.",
+        help_text="Gilt für Adresskategorien, Spender, die zusammengestellte Liste und einzeln "
+        "Gewählte.",
     )  # fmt: skip
     mindestbetrag = forms.DecimalField(label="Mindestsumme im Jahr (Euro)",
                                        required=False, localize=True)  # fmt: skip
@@ -96,9 +102,14 @@ class AuswahlForm(forms.Form):
     def __init__(self, *args, benutzer=None, liste=0, **kwargs):
         """``liste``: Zahl der Adressen einer aus dem Adressbuch mitgebrachten Liste (0 = keine)."""
         super().__init__(*args, **kwargs)
+        from apps.adressen.models import Adresse
         from apps.kunden.models import Kundengruppe
 
         quellen = empfaenger.wahl(rollen.hat_recht(benutzer, "serienbriefe.kunden"), liste)
+        if rollen.hat_recht(benutzer, "adressen.sehen"):
+            self.fields["einzelne"].queryset = Adresse.objects.all()
+        else:
+            del self.fields["einzelne"]
         self.fields["quelle"].choices = quellen
         heute = timezone.localdate().year
         self.fields["jahr"].choices = [(j, j) for j in range(heute, heute - 6, -1)]
@@ -117,6 +128,14 @@ class AuswahlForm(forms.Form):
     def clean(self):
         daten = super().clean()
         quelle = daten.get("quelle") or []
+        einzelne = daten.get("einzelne")
+        if not quelle and not einzelne and "quelle" not in self.errors:
+            self.add_error("quelle", "Bitte mindestens eine Gruppe oder Kategorie anhaken"
+                           + (" oder einzelne Empfänger dazunehmen." if "einzelne" in self.fields
+                              else "."))  # fmt: skip
+        if empfaenger.OHNE in quelle and einzelne:
+            self.add_error("quelle", "„Ohne Empfänger“ lässt sich nicht mit einzelnen "
+                           "Empfängern verbinden.")  # fmt: skip
         if empfaenger.OHNE in quelle:  # der allgemeine Brief steht für sich und wird gedruckt
             if len(quelle) > 1:
                 self.add_error("quelle", "„Ohne Empfänger“ lässt sich nicht mit Gruppen oder "

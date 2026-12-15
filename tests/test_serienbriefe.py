@@ -288,3 +288,48 @@ def test_ein_feld_fuer_alle_empfaenger(admin, admin_client, daten):
     # mit Haken nur, wer eingewilligt hat
     mit = admin_client.post(URL, form | {"quelle": ["spender"], "nur_einwilligung": "on"})
     assert [e.name for e, _ in mit.context["liste"]] == ["Erika Muster"]
+
+
+# --- Einzelne Empfänger aus dem Adressbuch dazunehmen --------------------------------------------
+
+
+def test_einzelne_empfaenger_suchen_und_dazunehmen(admin_client, daten, pdf_text):
+    erika, baeckerei = daten
+    paula = Adresse.objects.create(art="person", anrede="Frau", vorname="Paula",
+                                   nachname="Beispiel", strasse="Gasse 4", plz="12345",
+                                   ort="Musterstadt")  # fmt: skip
+    # Suche ab zwei Zeichen, alle Wörter müssen passen
+    treffer = admin_client.get(reverse("serienbriefe:empfaenger_suchen"), {"q": "pa beis"})
+    assert f'data-sb-dazu="{paula.pk}"' in treffer.content.decode()
+    leer = admin_client.get(reverse("serienbriefe:empfaenger_suchen"), {"q": "p"})
+    assert "data-sb-dazu" not in leer.content.decode()
+    vorlage = Vorlage.objects.get(name="Dank für Spenden")
+    form = {"vorlage": vorlage.pk, "versandart": "brief", "jahr": JAHR}
+    # ganz ohne Häkchen, nur einzeln gewählt
+    antwort = admin_client.post(URL, form | {"einzelne": [paula.pk]})
+    assert [e.name for e, _ in antwort.context["liste"]] == ["Paula Beispiel"]
+    assert f'name="einzelne" value="{paula.pk}"' in antwort.content.decode()
+    # zusammen mit den Spendern: Erika nur einmal, ihre Spendensumme wird eingesetzt
+    beide = admin_client.post(URL, form | {"quelle": "spender", "einzelne": [paula.pk, erika.pk]})
+    namen = [e.name for e, _ in beide.context["liste"]]
+    assert sorted(namen) == ["Bäckerei Probe", "Erika Muster", "Paula Beispiel"]
+    pdf = admin_client.post(URL, form | {"quelle": "spender", "einzelne": [paula.pk],
+                                         "schritt": "pdf"})  # fmt: skip
+    text = pdf_text(pdf)
+    assert "Frau Beispiel" in text and "150,00" in text
+    assert "1 einzeln gewählt" in Versand.objects.get().auswahl
+    # weder Häkchen noch einzelne: Fehler
+    nichts = admin_client.post(URL, form)
+    assert "oder einzelne Empfänger dazunehmen" in nichts.content.decode()
+
+
+def test_einzelne_empfaenger_nur_mit_adressbuch(client, benutzer_mit_rolle, anmelden):
+    from apps.konten.models import Rolle
+
+    rolle = Rolle.objects.get(gruppe__name=rollen.BUERO)
+    rolle.rechte = sorted(set(rolle.rechte) - {"adressen.sehen"} | {"serienbriefe.erstellen"})
+    rolle.save()
+    anmelden(client, benutzer_mit_rolle("nora", rollen.BUERO))
+    assert "sb-einzelne" not in client.get(URL).content.decode()
+    adresse = reverse("serienbriefe:empfaenger_suchen")
+    assert client.get(adresse, {"q": "Muster"}).status_code == 403
