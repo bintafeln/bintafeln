@@ -9,5 +9,10 @@
   "danke_ja": "Dziękujemy – zmiana została zapisana. Przy następnej wizycie prosimy poprosić o nową kartę.",
   "danke_nein": "Dziękujemy za odpowiedź. Wszystko zostaje bez zmian.",
   "abgelaufen": "Ta oferta jest już nieaktualna. Wszystko zostaje bez zmian. Jeśli nadal chcą Państwo zmiany, prosimy powiedzieć nam o tym przy następnym wydawaniu.",
-  "gruss_ende": "Z poważaniem"
+  "gruss_ende": "Z poważaniem",
+  "klick": "Państwa odpowiedź dociera do nas dopiero po kliknięciu jednego z dwóch przycisków. Do tego czasu wszystko pozostaje bez zmian.",
+  "gilt_sofort": "Od teraz obowiązuje Państwa: {ziel}.",
+  "gilt_ab": "Od {ab} obowiązuje Państwa: {ziel}.",
+  "ausweis": "Prosimy o odebranie nowej karty podczas następnej wizyty.",
+  "abgelehnt": "Niestety nie możemy w tej chwili spełnić Państwa prośby o zmianę. Pozostaje dotychczasowy termin wydawania."
 }

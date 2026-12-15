@@ -9,5 +9,10 @@
   "danke_ja": "Teşekkürler – değişiklik kaydedildi. Lütfen bir sonraki gelişinizde yeni bir kart isteyin.",
   "danke_nein": "Yanıtınız için teşekkürler. Her şey olduğu gibi kalıyor.",
   "abgelaufen": "Bu teklif artık geçerli değil. Her şey olduğu gibi kalıyor. Hâlâ değiştirmek istiyorsanız lütfen bir sonraki dağıtımda bize söyleyin.",
-  "gruss_ende": "Saygılarımızla"
+  "gruss_ende": "Saygılarımızla",
+  "klick": "Cevabınız ancak iki düğmeden birine tıkladığınızda bize ulaşır. O zamana kadar her şey olduğu gibi kalır.",
+  "gilt_sofort": "Bundan sonra sizin için geçerli: {ziel}.",
+  "gilt_ab": "{ab} tarihinden itibaren sizin için geçerli: {ziel}.",
+  "ausweis": "Lütfen bir sonraki ziyaretinizde yeni bir kart isteyin.",
+  "abgelehnt": "Maalesef değişiklik talebinizi şu anda karşılayamıyoruz. Mevcut dağıtım saatiniz aynı kalıyor."
 }

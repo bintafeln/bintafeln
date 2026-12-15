@@ -9,5 +9,10 @@
   "danke_ja": "Köszönjük – a változást rögzítettük. A következő alkalommal kérjen új kártyát.",
   "danke_nein": "Köszönjük a válaszát. Minden marad, ahogy van.",
   "abgelaufen": "Ez az ajánlat már nem érvényes. Minden marad, ahogy van. Ha továbbra is váltani szeretne, szóljon nekünk a következő osztáskor.",
-  "gruss_ende": "Üdvözlettel"
+  "gruss_ende": "Üdvözlettel",
+  "klick": "Válasza csak akkor jut el hozzánk, ha a két gomb egyikére kattint. Addig minden marad a régiben.",
+  "gilt_sofort": "Mostantól Önre vonatkozik: {ziel}.",
+  "gilt_ab": "{ab}-tól/-től Önre vonatkozik: {ziel}.",
+  "ausweis": "Kérjük, a következő látogatásakor kérjen új kártyát.",
+  "abgelehnt": "Sajnos váltási kérelmét jelenleg nem tudjuk teljesíteni. Az eddigi kiosztási időpontja marad."
 }

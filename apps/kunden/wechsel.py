@@ -254,17 +254,38 @@ def vorwahl(wunsch: Wechselwunsch) -> tuple[int | None, dt.date | None]:
     return wunsch.wunsch_gruppe_id, None
 
 
-def _mailen(wunsch: Wechselwunsch, h: Haushalt | None, betreff: str, text: str) -> str:
-    """Schickt die Antwort an den Kunden; liefert, was daraus wurde (steht am Wunsch)."""
+def _antwort_texte(h: Haushalt | None, kern, antwort: str, tafel: str) -> tuple[str, str]:
+    """Text- und HTML-Fassung einer Antwort an den Kunden: immer Deutsch, darunter – wenn bekannt –
+    dasselbe in seiner Sprache (wie beim Angebot). ``kern(t)`` liefert den Inhalt aus den Texten
+    einer Sprache; die freie ``antwort`` der Verwaltung steht nur im deutschen Teil."""
+    zweite = zweitsprache(h)
+    teile_text, teile_html = [], []
+    for sprache in [None, zweite] if zweite else [None]:
+        t = texte(sprache.code if sprache else "de")
+        absaetze = [t["gruss"], kern(t), antwort if sprache is None else "",
+                    t["gruss_ende"] + (f"\nIhre {tafel}" if tafel and sprache is None
+                                       else f"\n{tafel}" if tafel else "")]  # fmt: skip
+        text = "\n\n".join(a for a in absaetze if a)
+        teile_text.append(text)
+        richtung = ' dir="rtl"' if sprache and sprache.rtl else ""
+        teile_html.append(f'<div lang="{sprache.code if sprache else "de"}"{richtung}>'
+                          f"{linebreaks(text, autoescape=True)}</div>")  # fmt: skip
+    return ("\n\n" + "–" * 20 + "\n\n").join(teile_text), "<hr>".join(teile_html)
+
+
+def _mailen(wunsch: Wechselwunsch, h: Haushalt | None, betreff: str, kern,
+            antwort: str = "") -> str:  # fmt: skip
+    """Schickt die Antwort an den Kunden (Deutsch und seine Sprache, ``_antwort_texte()``);
+    liefert, was daraus wurde (steht am Wunsch)."""
     from apps.core.models import TafelEinstellungen
 
     if h is None or not h.email.strip():
         return "keine E-Mail-Adresse – bitte anrufen oder am Einlass Bescheid sagen"
     tafel = TafelEinstellungen.laden().name
     betreff = f"{betreff} – {tafel}" if tafel else betreff
-    text = text + (f"\n\nIhre {tafel}" if tafel else "")
+    text, inhalt = _antwort_texte(h, kern, antwort, tafel)
     # gestaltet wie das Angebot
-    html, bilder = mail.gestaltet(linebreaks(text, autoescape=True), betreff)
+    html, bilder = mail.gestaltet(inhalt, betreff)
     try:
         mail.senden(betreff, text, [h.email.strip()], html=html, bilder=bilder,
                     art="kunde")  # fmt: skip
@@ -319,12 +340,15 @@ def genehmigen(wunsch: Wechselwunsch, benutzer, gruppe: Kundengruppe, ab: dt.dat
     ziel = gruppe_text(gruppe)
     wann = "ab sofort" if ab <= heute else f"ab dem {ab:%d.%m.%Y}"
     antwort = " ".join(antwort.split())[:500]
-    text = (f"Guten Tag,\n\nIhr Wunsch zu wechseln ist genehmigt. {wann.capitalize()} gilt für "
-            f"Sie: {ziel}.\nBitte lassen Sie sich beim nächsten Besuch einen neuen Ausweis geben."
-            + (f"\n\n{antwort}" if antwort else "") + "\n\nMit freundlichen Grüßen")  # fmt: skip
+
+    def kern(t):
+        gilt = (t["gilt_sofort"].format(ziel=ziel) if ab <= heute
+                else t["gilt_ab"].format(ab=f"{ab:%d.%m.%Y}", ziel=ziel))  # fmt: skip
+        return f"{t['genehmigt']}. {gilt}\n{t['ausweis']}"
+
     wunsch.status, wunsch.neue_gruppe, wunsch.ab = Wechselwunsch.Status.GENEHMIGT, ziel[:150], ab
     wunsch.entschieden_am, wunsch.entschieden_von, wunsch.antwort = timezone.now(), von, antwort
-    wunsch.mail_stand = _mailen(wunsch, h, "Ihr Wechselwunsch ist genehmigt", text)
+    wunsch.mail_stand = _mailen(wunsch, h, "Ihr Wechselwunsch ist genehmigt", kern, antwort)
     wunsch.save()
     Notiz.objects.create(
         zweck=Notiz.Zweck.WECHSEL,
@@ -341,12 +365,9 @@ def ablehnen(wunsch: Wechselwunsch, benutzer, antwort: str = "") -> Wechselwunsc
     h = Haushalt.objects.filter(kundennummer=wunsch.kundennummer).first()
     von = _name(benutzer)
     antwort = " ".join(antwort.split())[:500]
-    text = ("Guten Tag,\n\nIhren Wunsch zu wechseln können wir im Moment leider nicht "
-            "erfüllen. Es bleibt bei Ihrer bisherigen Ausgabezeit."
-            + (f"\n\n{antwort}" if antwort else "") + "\n\nMit freundlichen Grüßen")  # fmt: skip
     wunsch.status = Wechselwunsch.Status.ABGELEHNT
     wunsch.entschieden_am, wunsch.entschieden_von, wunsch.antwort = timezone.now(), von, antwort
-    wunsch.mail_stand = _mailen(wunsch, h, "Ihr Wechselwunsch", text)
+    wunsch.mail_stand = _mailen(wunsch, h, "Ihr Wechselwunsch", lambda t: t["abgelehnt"], antwort)
     wunsch.save()
     if h is not None:
         Notiz.objects.create(

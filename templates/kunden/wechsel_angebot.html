@@ -41,7 +41,7 @@
         <button type="submit" name="antwort" value="ja" class="knopf angebot-ja"{% if vorwahl == "ja" %} autofocus{% endif %}>Ja, verbindlich wechseln{% if s2 %}<span class="zweitsprache" lang="{{ s2.code }}" dir="{% if s2.rtl %}rtl{% else %}ltr{% endif %}">{{ t2.ja }}</span>{% endif %}</button>
         <button type="submit" name="antwort" value="nein" class="knopf knopf-zweitrangig"{% if vorwahl == "nein" %} autofocus{% endif %}>Nein, ich bleibe{% if s2 %}<span class="zweitsprache" lang="{{ s2.code }}" dir="{% if s2.rtl %}rtl{% else %}ltr{% endif %}">{{ t2.nein }}</span>{% endif %}</button>
       </form>
-      <p class="hinweis">Erst mit Ihrem Klick auf einen der beiden Knöpfe ist Ihre Antwort bei uns. Bis dahin bleibt alles, wie es ist.</p>
+      <p class="hinweis">Erst mit Ihrem Klick auf einen der beiden Knöpfe ist Ihre Antwort bei uns. Bis dahin bleibt alles, wie es ist.{% if s2 %}<span class="zweitsprache" lang="{{ s2.code }}" dir="{% if s2.rtl %}rtl{% else %}ltr{% endif %}">{{ t2.klick }}</span>{% endif %}</p>
       {% endif %}
     </section>
   </main>

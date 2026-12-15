@@ -586,6 +586,52 @@ def test_angebot_deutsch_und_sprache_des_kunden(admin_client, admin, lage):
     assert wechsel.zweitsprache(haushalt("300", lage["mi12"])) is None
 
 
+def test_antworten_deutsch_und_sprache_des_kunden(admin, lage):
+    """Genehmigt oder abgelehnt: zuerst Deutsch, darunter die Sprache des Kunden; die freie Antwort
+    der Verwaltung nur im deutschen Teil. Auf der Angebotsseite auch der Hinweis zum Klick."""
+    from apps.antraege import sprachen
+    from apps.core.auswahl import LAENDERCODE
+
+    land = next(name for name, code in LAENDERCODE.items()
+                if sprachen.LAND_SPRACHE.get(code) == "ar")  # fmt: skip
+    h = lage["h"]
+    Person.objects.filter(haushalt=h).update(staatsangehoerigkeit=land)
+    Haushalt.objects.filter(pk=h.pk).update(email="erika@example.org")
+    h.refresh_from_db()
+    ar = wechsel.texte("ar")
+    w = wechsel.eintragen(h, admin, "uhrzeit", "frueher", gruppe=lage["mi10"])
+    wechsel.genehmigen(w, admin, lage["mi10"], antwort="Bitte pünktlich sein.")
+    post = django_mail.outbox[-1]
+    ziel = wechsel.gruppe_text(lage["mi10"])
+    assert post.body.index(f"Ab sofort gilt für Sie: {ziel}.") < post.body.index(ar["genehmigt"])
+    assert ar["gilt_sofort"].format(ziel=ziel) in post.body and ar["ausweis"] in post.body
+    assert post.body.count("Bitte pünktlich sein.") == 1
+    html = post.alternatives[0][0]
+    assert '<div lang="ar" dir="rtl">' in html and ar["ausweis"] in html
+    w2 = wechsel.eintragen(h, admin, "stelle", stelle=lage["st_nord"], gruppe=lage["nord"])
+    wechsel.ablehnen(w2, admin, antwort="Dort ist es zu voll.")
+    post = django_mail.outbox[-1]
+    assert post.body.index("leider nicht") < post.body.index(ar["abgelehnt"])
+    assert post.body.count("Dort ist es zu voll.") == 1
+    # ohne Staatsangehörigkeit: nur Deutsch
+    Person.objects.filter(haushalt=h).update(staatsangehoerigkeit="")
+    w3 = wechsel.eintragen(h, admin, "stelle", stelle=lage["st_nord"], gruppe=lage["nord"])
+    wechsel.ablehnen(w3, admin)
+    assert ar["abgelehnt"] not in django_mail.outbox[-1].body
+
+
+def test_angebotsseite_hinweis_zweisprachig(admin_client, admin, lage):
+    from apps.antraege import sprachen
+    from apps.core.auswahl import LAENDERCODE
+
+    land = next(name for name, code in LAENDERCODE.items()
+                if sprachen.LAND_SPRACHE.get(code) == "ar")  # fmt: skip
+    Person.objects.filter(haushalt=lage["h"]).update(staatsangehoerigkeit=land)
+    w, schluessel, post = _angebot(admin_client, admin, lage)
+    seite = Client().get(reverse("kunden:wechsel_angebot", args=[schluessel])).content.decode()
+    assert "Erst mit Ihrem Klick" in seite and wechsel.texte("ar")["klick"] in seite
+
+
 def test_vorschau_vor_dem_senden(admin_client, admin, lage):
     """„Platz anbieten“ zeigt erst die Mail; gesendet wird erst mit „Jetzt senden“."""
     Haushalt.objects.filter(pk=lage["h"].pk).update(email="erika@example.org")

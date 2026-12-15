@@ -9,5 +9,10 @@
   "danke_ja": "Faleminderit – ndryshimi u regjistrua. Në vizitën tjetër kërkoni një kartë të re.",
   "danke_nein": "Faleminderit për përgjigjen. Gjithçka mbetet siç është.",
   "abgelaufen": "Kjo ofertë nuk vlen më. Gjithçka mbetet siç është. Nëse ende dëshironi të ndryshoni, na tregoni në shpërndarjen tjetër.",
-  "gruss_ende": "Me respekt"
+  "gruss_ende": "Me respekt",
+  "klick": "Përgjigja juaj na arrin vetëm kur klikoni njërin nga dy butonat. Deri atëherë gjithçka mbetet siç është.",
+  "gilt_sofort": "Që tani për ju vlen: {ziel}.",
+  "gilt_ab": "Nga {ab} për ju vlen: {ziel}.",
+  "ausweis": "Ju lutemi kërkoni një kartë të re në vizitën tuaj të ardhshme.",
+  "abgelehnt": "Fatkeqësisht për momentin nuk mund ta plotësojmë kërkesën tuaj për ndryshim. Mbetet orari juaj i deritanishëm i shpërndarjes."
 }

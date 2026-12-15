@@ -9,5 +9,10 @@
   "danke_ja": "Muchas gracias: el cambio está registrado. Pida un carné nuevo en su próxima visita.",
   "danke_nein": "Gracias por su respuesta. Todo sigue igual.",
   "abgelaufen": "Esta oferta ya no es válida. Todo sigue igual. Si todavía quiere cambiar, hable con nosotros en el próximo reparto.",
-  "gruss_ende": "Un saludo cordial"
+  "gruss_ende": "Un saludo cordial",
+  "klick": "Su respuesta solo nos llega cuando hace clic en uno de los dos botones. Hasta entonces todo sigue igual.",
+  "gilt_sofort": "A partir de ahora se aplica para usted: {ziel}.",
+  "gilt_ab": "A partir del {ab} se aplica para usted: {ziel}.",
+  "ausweis": "Por favor, pida una tarjeta nueva en su próxima visita.",
+  "abgelehnt": "Lamentablemente, en este momento no podemos atender su solicitud de cambio. Se mantiene su horario de reparto actual."
 }

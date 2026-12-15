@@ -9,5 +9,10 @@
   "danke_ja": "Mahadsanid – isbeddelka waa la diiwaangeliyay. Fadlan booqashadaada xigta weydiiso kaar cusub.",
   "danke_nein": "Waad ku mahadsan tahay jawaabtaada. Wax walba sidooda ayay ahaanayaan.",
   "abgelaufen": "Dalabkani hadda ma shaqeynayo. Wax walba sidooda ayay ahaanayaan. Haddii aad weli rabto inaad beddesho, fadlan noo sheeg qaybinta xigta.",
-  "gruss_ende": "Salaan diiran"
+  "gruss_ende": "Salaan diiran",
+  "klick": "Jawaabtaadu waxay na soo gaartaa oo kaliya marka aad gujiso mid ka mid ah labada badhan. Ilaa markaas wax walba sidooda ayay ahaanayaan.",
+  "gilt_sofort": "Hadda laga bilaabo waxaa adiga kuu khuseeya: {ziel}.",
+  "gilt_ab": "Laga bilaabo {ab} waxaa adiga kuu khuseeya: {ziel}.",
+  "ausweis": "Fadlan booqashadaada xigta weydiiso kaar cusub.",
+  "abgelehnt": "Nasiib darro hadda ma fulin karno codsigaaga beddelka. Waqtiga qaybinta ee hadda ayaa sidiisa ahaanaya."
 }

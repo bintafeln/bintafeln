@@ -9,5 +9,10 @@
   "danke_ja": "Spas – guhertin hat tomarkirin. Ji kerema xwe di hatina bê de karteke nû bixwazin.",
   "danke_nein": "Spas ji bo bersiva we. Her tişt wek xwe dimîne.",
   "abgelaufen": "Ev pêşniyar êdî derbas nabe. Her tişt wek xwe dimîne. Heke hûn hîn jî dixwazin biguherînin, ji kerema xwe di belavkirina bê de ji me re bibêjin.",
-  "gruss_ende": "Bi silavên germ"
+  "gruss_ende": "Bi silavên germ",
+  "klick": "Bersiva we tenê dema ku hûn li yek ji du bişkokan bitikînin digihîje me. Heta wê demê her tişt wekî xwe dimîne.",
+  "gilt_sofort": "Ji niha ve ji bo we derbasdar e: {ziel}.",
+  "gilt_ab": "Ji {ab} ve ji bo we derbasdar e: {ziel}.",
+  "ausweis": "Ji kerema xwe di serdana xwe ya din de qertek nû bixwazin.",
+  "abgelehnt": "Mixabin em niha nikarin daxwaza we ya guhertinê bi cih bînin. Dema belavkirinê ya we ya heyî dimîne."
 }
