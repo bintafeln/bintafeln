@@ -9,5 +9,10 @@
   "danke_ja": "Vă mulțumim – schimbarea a fost înregistrată. La următoarea vizită cereți un card nou.",
   "danke_nein": "Vă mulțumim pentru răspuns. Totul rămâne cum este.",
   "abgelaufen": "Această ofertă nu mai este valabilă. Totul rămâne cum este. Dacă doriți în continuare să schimbați, spuneți-ne la următoarea distribuire.",
-  "gruss_ende": "Cu stimă"
+  "gruss_ende": "Cu stimă",
+  "klick": "Răspunsul dumneavoastră ajunge la noi doar după ce dați clic pe unul dintre cele două butoane. Până atunci totul rămâne așa cum este.",
+  "gilt_sofort": "De acum se aplică pentru dumneavoastră: {ziel}.",
+  "gilt_ab": "Din {ab} se aplică pentru dumneavoastră: {ziel}.",
+  "ausweis": "Vă rugăm să cereți un card nou la următoarea vizită.",
+  "abgelehnt": "Din păcate, în acest moment nu putem da curs cererii dumneavoastră de schimbare. Rămâne ora de distribuire de până acum."
 }

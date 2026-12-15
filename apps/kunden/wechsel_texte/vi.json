@@ -9,5 +9,10 @@
   "danke_ja": "Cảm ơn – thay đổi đã được ghi nhận. Lần tới xin vui lòng xin thẻ mới.",
   "danke_nein": "Cảm ơn quý vị đã trả lời. Mọi thứ vẫn giữ nguyên.",
   "abgelaufen": "Đề nghị này không còn hiệu lực. Mọi thứ vẫn giữ nguyên. Nếu quý vị vẫn muốn đổi, xin nói với chúng tôi vào lần phát tới.",
-  "gruss_ende": "Trân trọng"
+  "gruss_ende": "Trân trọng",
+  "klick": "Câu trả lời của quý vị chỉ đến với chúng tôi khi quý vị bấm vào một trong hai nút. Cho đến lúc đó mọi thứ vẫn giữ nguyên.",
+  "gilt_sofort": "Từ bây giờ áp dụng cho quý vị: {ziel}.",
+  "gilt_ab": "Từ ngày {ab} áp dụng cho quý vị: {ziel}.",
+  "ausweis": "Vui lòng xin thẻ mới trong lần đến tiếp theo.",
+  "abgelehnt": "Rất tiếc, hiện tại chúng tôi không thể đáp ứng yêu cầu thay đổi của quý vị. Giờ phát hiện tại của quý vị vẫn giữ nguyên."
 }

@@ -9,5 +9,10 @@
   "danke_ja": "Vielen Dank – der Wechsel ist eingetragen. Bitte lassen Sie sich beim nächsten Besuch einen neuen Ausweis geben.",
   "danke_nein": "Danke für Ihre Antwort. Es bleibt alles, wie es ist.",
   "abgelaufen": "Dieses Angebot gilt nicht mehr. Es bleibt alles, wie es ist. Wenn Sie weiterhin wechseln möchten, sprechen Sie uns bitte bei der nächsten Ausgabe an.",
-  "gruss_ende": "Mit freundlichen Grüßen"
+  "gruss_ende": "Mit freundlichen Grüßen",
+  "klick": "Erst mit Ihrem Klick auf einen der beiden Knöpfe ist Ihre Antwort bei uns. Bis dahin bleibt alles, wie es ist.",
+  "gilt_sofort": "Ab sofort gilt für Sie: {ziel}.",
+  "gilt_ab": "Ab dem {ab} gilt für Sie: {ziel}.",
+  "ausweis": "Bitte lassen Sie sich beim nächsten Besuch einen neuen Ausweis geben.",
+  "abgelehnt": "Ihren Wunsch zu wechseln können wir im Moment leider nicht erfüllen. Es bleibt bei Ihrer bisherigen Ausgabezeit."
 }

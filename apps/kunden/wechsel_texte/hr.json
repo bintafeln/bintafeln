@@ -9,5 +9,10 @@
   "danke_ja": "Hvala – promjena je upisana. Pri sljedećem dolasku zatražite novu iskaznicu.",
   "danke_nein": "Hvala na odgovoru. Sve ostaje kako jest.",
   "abgelaufen": "Ova ponuda više ne vrijedi. Sve ostaje kako jest. Ako i dalje želite promjenu, recite nam pri sljedećoj podjeli.",
-  "gruss_ende": "Srdačan pozdrav"
+  "gruss_ende": "Srdačan pozdrav",
+  "klick": "Vaš odgovor stiže do nas tek kada kliknete na jedan od dva gumba. Do tada sve ostaje kako jest.",
+  "gilt_sofort": "Od sada za Vas vrijedi: {ziel}.",
+  "gilt_ab": "Od {ab} za Vas vrijedi: {ziel}.",
+  "ausweis": "Molimo zatražite novu karticu pri sljedećem posjetu.",
+  "abgelehnt": "Nažalost, trenutačno ne možemo ispuniti Vaš zahtjev za promjenu. Ostaje Vaše dosadašnje vrijeme podjele."
 }
