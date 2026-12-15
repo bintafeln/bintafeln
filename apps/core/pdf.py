@@ -10,8 +10,10 @@ Gedruckt wird in bintafeln nur über PDFs. Ein Dokument baut man mit ``Pdf``::
 
 import io
 import secrets
+import unicodedata
 from functools import wraps
 from html import escape
+from urllib.parse import quote
 
 from django.http import Http404, HttpResponse, JsonResponse, QueryDict
 from django.utils import timezone
@@ -229,7 +231,13 @@ class Pdf:
 def pdf_antwort(inhalt: bytes, dateiname: str) -> HttpResponse:
     """PDF zum Ansehen im Browser; nie zwischenspeichern (oft Personendaten)."""
     antwort = HttpResponse(inhalt, content_type="application/pdf")
-    antwort["Content-Disposition"] = f'inline; filename="{dateiname}"'
+    if dateiname.isascii():
+        antwort["Content-Disposition"] = f'inline; filename="{dateiname}"'
+    else:  # Umlaute im Namen (z. B. ein Name): Ersatz ohne Umlaute plus UTF-8 (RFC 6266)
+        ersatz = unicodedata.normalize("NFKD", dateiname).encode("ascii", "ignore").decode()
+        antwort["Content-Disposition"] = (
+            f"inline; filename=\"{ersatz}\"; filename*=UTF-8''{quote(dateiname)}"
+        )
     add_never_cache_headers(antwort)
     return antwort
 
