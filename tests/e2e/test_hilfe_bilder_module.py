@@ -640,8 +640,10 @@ def test_hilfe_bild_wochenuebersicht_pause(angemeldet, admin, muster):
     seite = oeffnen(angemeldet, admin, adresse)
     bereich = seite.locator("#pausen")
     felder = bereich.locator("#pause-neu input[type=text]")
-    felder.nth(0).fill(f"{heute:%d.%m.%Y}")
-    felder.nth(1).fill(f"{heute + dt.timedelta(days=7):%d.%m.%Y}")
+    # ab Montag dieser Woche: die Übersicht zeigt die laufende Woche, erste Zeile = Montag
+    montag = heute - dt.timedelta(days=heute.weekday())
+    felder.nth(0).fill(f"{montag:%d.%m.%Y}")
+    felder.nth(1).fill(f"{montag + dt.timedelta(days=7):%d.%m.%Y}")
     aufnehmen(
         seite,
         "wochenuebersicht-pause",
