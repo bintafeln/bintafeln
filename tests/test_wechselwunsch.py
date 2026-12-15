@@ -792,3 +792,27 @@ def test_migration_kennzeichnet_alte_notizen():
         "Will wechseln: früher": "wechsel", "Ausweis drucken (Umzug zu Nord)": "ausweis",
         "Kühltasche": "",
     }  # fmt: skip
+
+
+def test_angebot_im_rahmen_der_tafel_mit_logo(admin_client, admin, lage, tmp_path, settings):
+    """Die Mail hat den Balken in der Farbe der Tafel mit Namen und Logo; das Logo hängt als
+    eingebettetes Bild an der Mail (kein Abruf aus dem Internet)."""
+    import io
+
+    from django.core.files.base import ContentFile
+    from PIL import Image
+
+    from apps.core.models import TafelEinstellungen
+
+    settings.MEDIA_ROOT = str(tmp_path)
+    puffer = io.BytesIO()
+    Image.new("RGB", (8, 8), "orange").save(puffer, "PNG")
+    tafel = TafelEinstellungen.laden()
+    tafel.name = "Tafel Musterstadt"
+    tafel.logo.save("logo.png", ContentFile(puffer.getvalue()), save=True)
+    _, _, post = _angebot(admin_client, admin, lage)
+    html = post.alternatives[0][0]
+    assert 'src="cid:tafel-logo"' in html and "Tafel Musterstadt" in html
+    assert tafel.farben()["akzent"] in html
+    nachricht = post.message().as_string()
+    assert "Content-ID: <tafel-logo>" in nachricht and "multipart/related" in nachricht
