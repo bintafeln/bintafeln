@@ -92,6 +92,36 @@ def test_gleicher_nachname_anderer_vorname_kein_treffer(bestand):
     assert aufnahme.treffer(fremd) == []
 
 
+def test_doppelname_halb_angegeben_wird_erkannt():
+    """Im Antrag nur „Erika Probe“, im Kundenstamm „Erika-Marie Probe“ – gleiches Geburtsdatum,
+    gleiche E-Mail und Telefonnummer, aber umgezogen: sehr wahrscheinlich dieselbe Person."""
+    assert aufnahme.namens_aehnlichkeit("Erika", "Probe", "Erika-Marie", "Probe") > 0.9
+    h = Haushalt.objects.create(
+        kundennummer="2001", strasse="Alter Weg 3", plz="12345",
+        email="erika.probe@example.org", telefon="0151 2345678",
+    )  # fmt: skip
+    Person.objects.create(haushalt=h, ist_hauptperson=True, vorname="Erika-Marie",
+                          nachname="Probe", geburtsdatum=dt.date(1976, 1, 19))  # fmt: skip
+    a = antrag(vorname="Erika", nachname="Probe", geburtsdatum=dt.date(1976, 1, 19),
+               strasse="Neuer Weg 7", plz="12346", email="Erika.Probe@example.org",
+               telefon="+49 151 2345678")  # fmt: skip
+    t = aufnahme.treffer(a)
+    assert t and t[0]["haushalt"] == h and t[0]["stufe"] == "hoch"
+    assert {"gleiches Geburtsdatum", "gleiche E-Mail-Adresse", "gleiche Telefonnummer"} <= set(
+        t[0]["gruende"]
+    )
+
+
+def test_gleiche_email_allein_macht_keinen_fremden_zum_treffer():
+    """Über die E-Mail gefunden, aber ganz anderer Name: kein Treffer (z. B. Familienpostfach)."""
+    h = Haushalt.objects.create(kundennummer="2002", email="familie@example.org")
+    Person.objects.create(haushalt=h, ist_hauptperson=True, vorname="Paul", nachname="Beispiel",
+                          geburtsdatum=dt.date(1950, 2, 2))  # fmt: skip
+    a = antrag(vorname="Max", nachname="Muster", email="familie@example.org",
+               geburtsdatum=dt.date(1990, 1, 1))  # fmt: skip
+    assert aufnahme.treffer(a) == []
+
+
 def test_einstufung_stufen():
     assert aufnahme.einstufung(100)[0] == "hoch" and aufnahme.einstufung(80)[0] == "hoch"
     assert aufnahme.einstufung(79)[0] == "mittel" and aufnahme.einstufung(65)[0] == "mittel"

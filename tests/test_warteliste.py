@@ -1516,3 +1516,30 @@ def test_abgleich_fragt_still_nach_bis_das_neue_ergebnis_da_ist(
     fertig_rechnen()  # fertig: einmal wird ausgetauscht, danach fragt nichts mehr nach
     neu = admin_client.get(adresse + "?warten=1&alle=1")
     assert neu.status_code == 200 and "hx-trigger" not in neu.content.decode()
+
+
+def test_antrag_von_hand_einem_kunden_zuordnen(admin_client, modul_an):
+    """Kein Treffer gefunden, aber das Büro kennt den Kunden: Kundennummer eintippen und zuordnen.
+    Wirkt wie „Ja, derselbe Haushalt“ und ersetzt eine im Antrag angegebene andere Nummer."""
+    heute = timezone.localdate()
+    h = Haushalt.objects.create(kundennummer="4711", ausweis_gueltig_bis=heute - dt.timedelta(400))
+    Person.objects.create(haushalt=h, ist_hauptperson=True, vorname="Paula", nachname="Muster",
+                          geburtsdatum=dt.date(1960, 6, 6))  # fmt: skip
+    a = antrag(vorname="Erika", nachname="Beispiel", kundennummer="999")
+    ablauf.automatik()
+    teil = admin_client.get(reverse("warteliste:antrag_treffer", args=[a.pk])).content.decode()
+    assert 'id="antrag-zuordnen"' in teil and "Diesem Kunden zuordnen" in teil
+    seite = reverse("antraege:antrag", args=[a.pk])
+    daten = {"antrag": a.pk, "gleich": "1", "zuordnen": "1", "weiter": seite}
+    # unbekannte Nummer: Fehler, nichts geändert
+    antwort = admin_client.post(reverse("warteliste:abgleich_entscheiden"),
+                                {**daten, "kundennummer": "123"}, follow=True)  # fmt: skip
+    assert "gibt es im Kundenstamm nicht" in antwort.content.decode()
+    a.refresh_from_db()
+    assert a.kundennummer == "999"
+    antwort = admin_client.post(reverse("warteliste:abgleich_entscheiden"),
+                                {**daten, "kundennummer": "4711"})  # fmt: skip
+    assert antwort.status_code == 302 and antwort.url == seite
+    a.refresh_from_db()
+    assert a.kundennummer == "4711"
+    assert "derselbe Haushalt wie Kunde 4711" in a.anmerkungen.latest("pk").text

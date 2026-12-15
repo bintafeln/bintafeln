@@ -663,10 +663,13 @@ def offene_sperren(antraege, heute=None) -> dict[int, str]:
 
 
 @transaction.atomic
-def entscheiden(a, kundennummer: str, gleich: bool, von: str, heute=None) -> str:
+def entscheiden(a, kundennummer: str, gleich: bool, von: str, heute=None,
+                von_hand: bool = False) -> str:  # fmt: skip
     """Ergebnis der Prüfung eines Treffers festhalten und anwenden; liefert eine Meldung.
     Derselbe Haushalt in der Sperrzeit → Wartezeit bis zum Ende der Sperrzeit; Ausweis noch
-    gültig → Antrag als Verlängerung mit Kundennummer; sonst nur verknüpfen."""
+    gültig → Antrag als Verlängerung mit Kundennummer; sonst nur verknüpfen. ``von_hand``: die
+    Kundennummer wurde auf der Antragsseite eingetippt (kein Treffer) und gilt auch statt einer
+    schon im Antrag stehenden."""
     from apps.warteliste import vorberechnung
 
     heute = heute or timezone.localdate()
@@ -679,6 +682,8 @@ def entscheiden(a, kundennummer: str, gleich: bool, von: str, heute=None) -> str
         return f"Antrag {a.nummer}: Kunde {kundennummer} ist ein anderer Haushalt."
     h = Haushalt.objects.filter(kundennummer=kundennummer).first()
     if h is None:
+        if von_hand:
+            raise ValueError(f"Eine Kundennummer {kundennummer} gibt es im Kundenstamm nicht.")
         raise ValueError(f"Kunde {kundennummer} gibt es nicht mehr.")
     hinw = hinweise(h, h.hauptperson, heute, antrag=a)
     texte = "; ".join(x["text"] for x in hinw)
@@ -693,8 +698,8 @@ def entscheiden(a, kundennummer: str, gleich: bool, von: str, heute=None) -> str
         ergebnis = "als Verlängerung vermerkt"
     else:
         ergebnis = "mit dem Kunden verknüpft"
-    if not a.kundennummer:
-        a.kundennummer = kundennummer
+    if not a.kundennummer or von_hand:
+        a.kundennummer = h.kundennummer
     a.save(update_fields=["art", "kundennummer"])
     AbgleichEntscheidung.objects.update_or_create(
         antrag=a, kundennummer=kundennummer,

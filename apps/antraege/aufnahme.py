@@ -50,11 +50,31 @@ def _quote(a: str, b: str) -> float:
     return difflib.SequenceMatcher(None, a, b).ratio() if a and b else 0.0
 
 
+def _teil(a: str, b: str) -> float:
+    """Wie :func:`_quote`, aber ein Name, dessen Wörter alle im anderen stehen, gilt als fast
+    gleich: „Erika“ zu „Erika-Marie“, „Probe“ zu „Probe-Muster“ (Bindestriche macht ``normal()``
+    zu Leerzeichen) – Doppelnamen werden im Antrag oft nur halb angegeben."""
+    wa, wb = set(a.split()), set(b.split())
+    if wa and wb and (wa <= wb or wb <= wa):
+        return max(_quote(a, b), 0.9)
+    return _quote(a, b)
+
+
+def _ziffern(text: str) -> str:
+    """Telefonnummer zum Vergleichen: nur Ziffern, Landesvorwahl 49 wie eine führende 0."""
+    z = "".join(c for c in (text or "") if c.isdigit())
+    if z.startswith("0049"):
+        z = "0" + z[4:]
+    elif z.startswith("49") and len(z) > 10:
+        z = "0" + z[2:]
+    return z
+
+
 def _namen_paar_n(av: str, an: str, bv: str, bn: str) -> float:
     """Wie :func:`_namen_paar`, aber mit bereits normalisierten Namen (schon klein, ohne Akzente).
     Beide Hälften müssen passen: passt nur eine (z. B. gleicher Nachname, aber anderer Vorname),
     wird stark abgewertet, damit nicht schon halbe Namensgleichheit als Treffer durchgeht."""
-    vn, nn = _quote(av, bv), _quote(an, bn)
+    vn, nn = _teil(av, bv), _teil(an, bn)
     mittel = (vn + nn) / 2
     schwaecher = min(vn, nn)
     # Erst ab spürbarer Ähnlichkeit beider Hälften zählt der Name voll; darunter (z. B. zufällig
@@ -108,6 +128,21 @@ def kandidaten(av: str, an: str) -> list[tuple]:
     return [(p, normal(p.vorname), normal(p.nachname)) for p in qs]
 
 
+def _weitere(antrag) -> list[tuple]:
+    """Personen, die der Namensindex nicht findet, die aber zu anderen Angaben passen: gleiches
+    Geburtsdatum oder Haushalt mit derselben E-Mail-Adresse. So fällt auch „Erika Probe“ zu
+    „Erika-Marie Probe“ auf, deren Name zu weit vom Index-Wert abweicht."""
+    q = Q()
+    if antrag.geburtsdatum:
+        q |= Q(geburtsdatum=antrag.geburtsdatum)
+    if (antrag.email or "").strip():
+        q |= Q(haushalt__email__iexact=antrag.email.strip(), ist_hauptperson=True)
+    if not q:
+        return []
+    qs = Person.objects.filter(q).select_related("haushalt")[:200]
+    return [(p, normal(p.vorname), normal(p.nachname)) for p in qs]
+
+
 def treffer(antrag) -> list[dict]:
     """Ähnliche Haushalte, beste zuerst: {haushalt, person, punkte, gruende, stufe, stufe_text}.
     Die Vorauswahl der Personen kommt über den Trigramm-Index (:func:`kandidaten`), danach bewertet
@@ -120,7 +155,13 @@ def treffer(antrag) -> list[dict]:
                            "gruende": ["Kundennummer aus dem Antrag"]}  # fmt: skip
     plz, strasse = (antrag.plz or "").strip(), normal(antrag.strasse)
     av, an = normal(antrag.vorname), normal(antrag.nachname)
-    for p, pv, pn in kandidaten(av, an):
+    email = (antrag.email or "").strip().lower()
+    telefon = _ziffern(antrag.telefon)
+    gesehen: set[int] = set()
+    for p, pv, pn in kandidaten(av, an) + _weitere(antrag):
+        if p.pk in gesehen:
+            continue
+        gesehen.add(p.pk)
         name = _aehnlichkeit_n(av, an, pv, pn)
         if name < 0.5:
             continue
@@ -134,6 +175,12 @@ def treffer(antrag) -> list[dict]:
         if plz and h.plz == plz and _quote(strasse, normal(h.strasse)) > 0.8:
             punkte += 10
             gruende.append("gleiche Anschrift")
+        if email and (h.email or "").strip().lower() == email:
+            punkte += 15
+            gruende.append("gleiche E-Mail-Adresse")
+        if len(telefon) >= 6 and _ziffern(h.telefon) == telefon:
+            punkte += 10
+            gruende.append("gleiche Telefonnummer")
         punkte = min(punkte, 100)
         if punkte >= MIN_PUNKTE and punkte > beste.get(h.pk, {}).get("punkte", 0):
             beste[h.pk] = {"haushalt": h, "person": p, "punkte": punkte, "gruende": gruende}
