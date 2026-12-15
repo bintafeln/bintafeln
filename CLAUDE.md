@@ -291,6 +291,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Treffer der Seite in `<div id="ergebnis">`; nur dieser Bereich wird ausgetauscht.
   Jedes Filterformular bekommt `{% filter_zuruecksetzen %}` (Knopf „Zurücksetzen“; Angaben, die
   bleiben sollen, als Argumente, z. B. `"sort"`).
+  Filterzeilen (`form.filter-kompakt`) stehen am PC und Tablet in einer Zeile: Auswahlfelder nur so
+  breit wie nötig, höchstens `clamp(5rem, 9vw, 11rem)` mit „…“, aufgeklappt ganz lesbar
+  (`tests/e2e/test_filterzeile_einzeilig.py`); keine festen Breiten an einzelne Filterfelder hängen.
   Listen, aus denen man Einträge öffnet, merken Filter, Suche und Sortierung am Konto:
   `listen.filter_merken(request, liste, parameter)` am Anfang der Ansicht (Rückgabe ausliefern,
   wenn nicht `None`); Jahres- und Datumsfilter nicht merken.

@@ -1502,6 +1502,20 @@ body:has(.hintergrund) .fuss { background: var(--flaeche); }
 .listen-filter .listen-haken, .listen-filter .feld-haken label { font-size: .88rem; font-weight: 600; }
 .listen-fuss { font-size: .9rem; gap: .35rem 1rem; }
 @media (max-width: 40rem) { .filter-feld { flex: 1 1 8rem; } }
+/* Filterzeilen am PC und Tablet in einer Zeile: Auswahlfelder nur so breit wie der gewählte
+   Eintrag (field-sizing, wo der Browser es kann), sonst höchstens 11rem mit „…“ – die
+   aufgeklappte Liste zeigt die Einträge immer ganz. Das Suchfeld wächst nur in den freien Platz. */
+@media (min-width: 40.01rem) {
+  .filter-kompakt { column-gap: .35rem; }
+  .filter-kompakt .filter-feld select { width: auto; min-width: 3.5rem; max-width: clamp(5rem, 9vw, 11rem);
+    field-sizing: content; text-overflow: ellipsis; padding-right: 1.6rem; }
+  .filter-kompakt .filter-feld.filter-suche { flex: 1 1 5rem; min-width: 5rem; }
+  .filter-kompakt .filter-feld label { white-space: nowrap; }
+  /* Mehrfachauswahl (z. B. Kategorie) ebenso schmal; aufgeklappt so breit wie die Einträge */
+  .filter-kompakt .mehrfach { min-width: 5.5rem; max-width: clamp(6rem, 9vw, 11rem); }
+  .filter-kompakt .mehrfach-liste { right: auto; min-width: 100%; width: max-content; max-width: 24rem; }
+  .filter-kompakt > .knopf, .filter-kompakt > a.knopf { white-space: nowrap; padding: .3rem .65rem; }
+}
 .liste-aktionen .knopf, .titel-zeile .knopf { min-height: 2rem; padding: .3rem .9rem; font-size: .92rem; }
 .liste-aktionen { gap: .4rem .75rem; }
 .export-mail { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
