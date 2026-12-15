@@ -377,6 +377,19 @@ def test_hilfe_bild_serienbrief(angemeldet, admin, muster):
     expect(seite.get_by_role("button", name="PDF mit Briefen erzeugen (0)")).to_be_visible()
     seite.get_by_role("button", name="Alle anhaken").click()
     expect(pdf).to_be_visible()
+    # Suche: blendet nur aus; „Keinen“ gilt dann nur für die Treffer
+    suche = seite.get_by_label("Empfänger suchen")
+    zeilen = seite.locator("#sb-empfaenger li")
+    suche.fill("frischmarkt")
+    expect(zeilen.filter(visible=True)).to_have_count(1)
+    expect(seite.locator("#sb-treffer")).to_have_text("1 Treffer")
+    seite.get_by_role("button", name="Keinen").click()
+    expect(seite.get_by_role("button", name="PDF mit Briefen erzeugen (1)")).to_be_visible()
+    suche.fill("")
+    expect(zeilen.filter(visible=True)).to_have_count(2)
+    expect(seite.locator("#sb-treffer")).to_be_hidden()
+    seite.get_by_role("button", name="Alle anhaken").click()
+    expect(pdf).to_be_visible()
     raster = seite.locator(".seiten-raster")
     aufnehmen(seite, "serienbriefe-vorschau", [seite.locator(".aktionsleiste"), raster],
               Marke(seite.get_by_role("button", name="Vorschau"), "rahmen", 1),
