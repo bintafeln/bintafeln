@@ -119,3 +119,13 @@ def test_menue(admin):
     gebaeude = next(b for b in menue(anfrage) if b["titel"] == "Gebäude")
     urls = [e.get("url") for e in gebaeude["eintraege"]]
     assert urls.count(SEITE) == 1  # ein Eintrag für beide Rechte
+
+
+def test_offene_fenster_stehen_im_kasten_der_begruessung(admin_client):
+    """Die Meldung steht oben bei „Hallo …“, vor dem Schnellzugriff und den Link-Kacheln."""
+    kontakt("Fenster Büro", "on", "Büro")
+    html = admin_client.get(reverse("core:start")).content.decode()
+    hallo = html.index("<h1>Hallo")
+    meldung = html.index('id="gebaeude-startseite"')
+    ende = html.index("</section>", hallo)
+    assert hallo < meldung < ende

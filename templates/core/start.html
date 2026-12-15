@@ -22,6 +22,7 @@
   {% elif notizen_an_stelle %}
   <p class="sicherung"><a href="{% url 'kunden:notizen_an_stelle' %}">{{ notizen_an_stelle|length }} neue Notizen der Verwaltung</a> an {{ ausgabestelle.name }}.</p>
   {% endif %}
+  {% for teil in modul_begruessung %}{{ teil }}{% endfor %}
   {% for n in antworten_verwaltung %}
   <div class="sicherung"><strong>Antwort der Verwaltung</strong>{% include "kunden/_antwort_verwaltung.html" %}</div>
   {% endfor %}

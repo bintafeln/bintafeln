@@ -39,7 +39,7 @@ def menue(eintrag):
 
 
 def startseite(request):
-    """Offene Fenster und Türen auf der Startseite – für alle, die sie sehen dürfen."""
+    """Offene Fenster und Türen oben im Kasten der Begrüßung – für alle, die sie sehen dürfen."""
     from django.template.loader import render_to_string
 
     from apps.gebaeude import ablauf
@@ -181,7 +181,7 @@ MODUL = Modul(
         ),
     ),  # fmt: skip
     menue=menue,
-    startseite=startseite,
+    begruessung=startseite,
     fristen=fristen,
     anleitung=anleitung,
     kopfzeile="gebaeude/_batterie_eule_platz.html",
