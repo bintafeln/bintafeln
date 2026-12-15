@@ -238,7 +238,7 @@ def antwortmail(request, antrag, eigene: AntragText | None = None) -> tuple[str,
     kontext = _kontext("de")
     logo = kontext["tafel"].logo
     gestaltet = render_to_string(
-        "antraege/mail.html",
+        "mail/rahmen.html",
         {**kontext, "inhalt": inhalt, "betreff": betreff,
          "logo_url": request.build_absolute_uri(logo.url) if logo else ""},
     )  # fmt: skip

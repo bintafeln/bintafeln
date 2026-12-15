@@ -486,7 +486,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `MailFehler`; mit `art=` aus `mail.ARTEN`, bei Zugangsdaten `vertraulich=True` – jede Mail
   landet im Archiv `GesendeteMail`, Frist `MailEinstellungen.archiv_tage`, ADR 0124; auf Wunsch
   zusätzlich per IMAP im Ordner „Gesendet“ beim Anbieter, nie bei `vertraulich=True`, Fehler nur
-  als `GesendeteMail.ablage_fehler`, ADR 0277). Benachrichtigungen an Mitarbeitende nur über
+  als `GesendeteMail.ablage_fehler`, ADR 0277). Mails an Kunden im Rahmen der Tafel (Balken in ihrer Farbe mit Logo, Anschrift unten):
+  `mail.gestaltet(inhalt, betreff)` → `(html, bilder)`, Vorlage `templates/mail/rahmen.html`, Logo eingebettet. Benachrichtigungen an Mitarbeitende nur über
   `apps.core.benachrichtigung.melden(art, an, …, schluessel)` (Häufigkeit je Person, Erledigtes
   entfällt über `Art.offen`; neue Arten in `KERN` bzw. `Modul.benachrichtigungen`; ADR 0086). Jede Mail
   steht auf der Seite „Mail-Empfänger“ (ADR 0125): neue `Art` mit `wann` und `an` oder – bei Mails

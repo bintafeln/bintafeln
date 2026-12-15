@@ -332,3 +332,38 @@ def senden(betreff: str, text: str, an: list[str], html: str | None = None,
     if e.gesendet_ablegen and not vertraulich:  # Zugangsdaten nie ins Postfach (ADR 0277)
         ablage = _ablegen(e, nachricht.message().as_bytes(linesep="\r\n"))
     _archivieren(betreff, text, an, anhaenge, art, vertraulich, ablage=ablage)
+
+
+LOGO_CID = "tafel-logo"
+
+
+def gestaltet(inhalt, betreff: str, sprache: str = "de", rtl: bool = False):
+    """HTML-Mail im Rahmen der Tafel (``templates/mail/rahmen.html``): Balken in der Farbe der
+    Tafel mit Logo und Namen, darunter ``inhalt`` (bereits maskiertes HTML), unten die Anschrift.
+    Liefert ``(html, bilder)`` für ``senden(..., html=html, bilder=bilder)``; das Logo hängt als
+    eingebettetes Bild an der Mail und wird nie aus dem Internet geladen."""
+    import mimetypes
+    from types import SimpleNamespace
+
+    from django.template.loader import render_to_string
+    from django.utils.safestring import mark_safe
+
+    from apps.core.models import TafelEinstellungen
+
+    tafel = TafelEinstellungen.laden()
+    bilder = []
+    if tafel.logo:
+        try:
+            with tafel.logo.open("rb") as datei:
+                inhalt_logo = datei.read()
+        except OSError:  # Datei fehlt: Mail ohne Logo statt gar keine
+            inhalt_logo = b""
+        typ = mimetypes.guess_type(tafel.logo.name)[0] or "image/png"
+        if inhalt_logo and typ.startswith("image/"):
+            bilder.append((LOGO_CID, inhalt_logo, typ))
+    html = render_to_string("mail/rahmen.html", {
+        "s": SimpleNamespace(code=sprache, rtl=rtl), "tafel": tafel,
+        "tafel_name": tafel.name or "Tafel", "betreff": betreff, "inhalt": mark_safe(inhalt),  # noqa: S308 – vom Aufrufer maskiert
+        "logo_url": f"cid:{LOGO_CID}" if bilder else "",
+    })  # fmt: skip
+    return html, bilder

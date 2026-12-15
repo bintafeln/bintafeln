@@ -17,7 +17,7 @@ from pathlib import Path
 from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
-from django.utils.html import escape
+from django.utils.html import escape, linebreaks
 
 from apps.ausgabe.ampel import WOCHENTAGE, wochentage
 from apps.core import mail
@@ -261,9 +261,12 @@ def _mailen(wunsch: Wechselwunsch, h: Haushalt | None, betreff: str, text: str) 
     if h is None or not h.email.strip():
         return "keine E-Mail-Adresse – bitte anrufen oder am Einlass Bescheid sagen"
     tafel = TafelEinstellungen.laden().name
+    betreff = f"{betreff} – {tafel}" if tafel else betreff
+    text = text + (f"\n\nIhre {tafel}" if tafel else "")
+    # gestaltet wie das Angebot
+    html, bilder = mail.gestaltet(linebreaks(text, autoescape=True), betreff)
     try:
-        mail.senden(f"{betreff} – {tafel}" if tafel else betreff,
-                    text + (f"\n\nIhre {tafel}" if tafel else ""), [h.email.strip()],
+        mail.senden(betreff, text, [h.email.strip()], html=html, bilder=bilder,
                     art="kunde")  # fmt: skip
     except mail.MailFehler as fehler:
         return f"nicht gesendet: {fehler}"[:200]
@@ -473,7 +476,9 @@ def angebot_vorschau(h: Haushalt, gruppe: Kundengruppe, ab: dt.date, zusatz: str
                                link or "https://…/bestaetigen", zweite, genehmigt)  # fmt: skip
     betreff = ("Ihr Wechselwunsch ist genehmigt – bitte bestätigen" if genehmigt
                else "Wir können Ihnen einen Platz anbieten")  # fmt: skip
-    return {"betreff": f"{betreff} – {tafel}" if tafel else betreff, "text": text, "html": html,
+    betreff = f"{betreff} – {tafel}" if tafel else betreff
+    html, bilder = mail.gestaltet(html, betreff)  # Balken mit Logo und Farbe der Tafel
+    return {"betreff": betreff, "text": text, "html": html, "bilder": bilder,
             "an": h.email.strip(), "bis": bis, "zusatz": zusatz, "sprache": zweite,
             "ziel": gruppe_text(gruppe)}  # fmt: skip
 
@@ -493,7 +498,7 @@ def anbieten(wunsch: Wechselwunsch, benutzer, gruppe: Kundengruppe, ab: dt.date 
     try:
         # vertraulich: Der Link in der Mail ist der Schlüssel, er gehört nicht ins Mail-Archiv
         mail.senden(post["betreff"], post["text"], [post["an"]], html=post["html"], art="kunde",
-                    vertraulich=True)  # fmt: skip
+                    vertraulich=True, bilder=post["bilder"])  # fmt: skip
     except mail.MailFehler as fehler:
         raise WechselFehler(f"Die E-Mail ging nicht hinaus: {fehler}") from None
     wunsch.angebot_gruppe, wunsch.angebot_text, wunsch.angebot_ab = gruppe, ziel[:150], ab
