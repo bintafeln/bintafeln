@@ -4,6 +4,7 @@ import io
 
 from auditlog.models import LogEntry
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -201,7 +202,7 @@ def _auswahl_kennung(d: dict) -> str:
     teile = []
     for name in ("quelle", "versandart", "jahr", "nur_einwilligung",
                  "mindestbetrag", "mitgliedsarten", "nur_offen", "kundengruppen",
-                 "liste_ids", "exemplare"):  # fmt: skip
+                 "liste_ids", "exemplare", "einzelne"):  # fmt: skip
         wert = d.get(name)
         if hasattr(wert, "values_list"):
             wert = sorted(wert.values_list("pk", flat=True))
@@ -212,6 +213,9 @@ def _auswahl_kennung(d: dict) -> str:
 def _beschreibung(d: dict, namen: dict) -> str:
     """Für die Liste der Versände: was angehakt war, z. B. „Mitglieder, Partner · 2026“."""
     teile = [", ".join(namen.get(w, w).split(" (")[0] for w in d["quelle"])]
+    if d.get("einzelne"):
+        anzahl = len(d["einzelne"])
+        teile = [t for t in teile if t] + [f"{anzahl} einzeln gewählt"]
     if "spender" in d["quelle"] or d.get("nur_offen"):
         teile.append(str(d["jahr"]))
     if d.get("nur_offen"):
@@ -234,8 +238,13 @@ def erstellen(request):
     form = AuswahlForm(request.POST or None, benutzer=request.user, liste=len(liste_ids),
                        initial=initial)  # fmt: skip
     namen = dict(form.fields["quelle"].choices)
+    einzelne = []  # schon gewählte einzelne Empfänger wieder zeigen
+    if "einzelne" in form.fields and form.is_bound:
+        pks = [p for p in form["einzelne"].value() or [] if str(p).isdigit()]
+        einzelne = list(form.fields["einzelne"].queryset.filter(pk__in=pks)
+                        .order_by("nachname", "vorname", "organisation"))  # fmt: skip
     kontext = {
-        "form": form, "liste_anzahl": len(liste_ids),
+        "form": form, "liste_anzahl": len(liste_ids), "einzelne": einzelne,
         # Zusatzfelder erscheinen nur zu passenden Häkchen (static/js/zeigen_bei.js)
         "kategorie_werte": " ".join(w for w in namen if w.startswith(emp.KATEGORIE)),
     }  # fmt: skip
@@ -284,6 +293,16 @@ def erstellen(request):
             "mail_bereit": mail.eingerichtet(),
         }  # fmt: skip
     return render(request, "serienbriefe/erstellen.html", kontext)
+
+
+@never_cache
+@rollen.recht_erforderlich("serienbriefe.erstellen")
+def empfaenger_suchen(request):
+    """Treffer für „Einzelne Empfänger dazunehmen“ (static/js/serienbrief_einzelne.js)."""
+    if not rollen.hat_recht(request.user, "adressen.sehen"):
+        raise PermissionDenied
+    return render(request, "serienbriefe/_einzelne_treffer.html",
+                  {"treffer": emp.einzeln_finden(request.GET.get("q", ""))})  # fmt: skip
 
 
 @nicht_in_demo

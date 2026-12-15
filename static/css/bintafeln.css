@@ -2056,6 +2056,9 @@ form:has(select[name="dauer"] option[value="bis"]:checked) .aushang-felder .aush
 .sb-empfaenger label { display: flex; align-items: baseline; gap: .5rem; padding: .4rem .6rem; cursor: pointer; }
 .sb-alle { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .25rem 0; }
 .sb-alle input[type="search"] { flex: 1 1 12rem; min-width: 0; }
+.sb-einzelne { grid-column: 1 / -1; }
+.sb-einzeln-treffer, .sb-einzeln-gewaehlt { list-style: none; padding: 0; margin: .4rem 0; display: flex; flex-wrap: wrap; gap: .35rem; }
+.sb-einzeln-gewaehlt li { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .5rem; border: 1px solid var(--rand); border-radius: 1rem; background: var(--flaeche-2); }
 .sb-empfaenger li[hidden] { display: none; }
 .serienbrief-fuss { margin-top: 1rem; padding-top: .5rem; border-top: 1px solid var(--rand); font-size: .8rem; color: var(--leise); }
 

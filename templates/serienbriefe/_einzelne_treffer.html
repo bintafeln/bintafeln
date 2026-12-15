@@ -1,0 +1,1 @@
+{% for a in treffer %}<li><button type="button" class="knopf-klein knopf-zweitrangig" data-sb-dazu="{{ a.pk }}" data-sb-name="{{ a.name }}" data-sb-ort="{{ a.ort }}">+ {{ a.name }}{% if a.ort %} · {{ a.ort }}{% endif %}</button></li>{% empty %}<li class="leise">Keine passende Adresse.</li>{% endfor %}

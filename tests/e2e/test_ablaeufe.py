@@ -1265,6 +1265,37 @@ def test_serienbrief_empfaenger_mit_auswahlmenue(angemeldet, admin, muster):
     expect(gruppen).not_to_have_attribute("open", "")
 
 
+def test_serienbrief_einzelne_empfaenger_dazunehmen(angemeldet, admin, muster):
+    """Einzelne Empfänger per Namenssuche dazunehmen und wieder herausnehmen."""
+    from apps.adressen.models import Adresse
+
+    paula = Adresse.objects.create(art="person", vorname="Paula", nachname="Beispiel",
+                                   strasse="Gasse 4", plz="12345", ort="Musterstadt")  # fmt: skip
+    Adresse.objects.create(art="person", vorname="Paul", nachname="Probe", strasse="Weg 9",
+                           plz="12345", ort="Musterstadt")  # fmt: skip
+    seite = angemeldet(admin)
+    seite.goto(reverse("serienbriefe:erstellen"))
+    suche = seite.locator("#sb-einzeln-suche")
+    suche.fill("beisp")
+    knopf = seite.locator(f'[data-sb-dazu="{paula.pk}"]')
+    expect(knopf).to_be_visible()
+    expect(seite.locator("#sb-einzeln-treffer")).not_to_contain_text("Probe")
+    knopf.click()
+    gewaehlt = seite.locator("#sb-einzeln-gewaehlt li")
+    expect(gewaehlt).to_have_count(1)
+    expect(gewaehlt).to_contain_text("Paula Beispiel")
+    expect(knopf).to_be_disabled()
+    gewaehlt.locator("[data-sb-weg]").click()
+    expect(gewaehlt).to_have_count(0)
+    expect(knopf).to_be_enabled()
+    knopf.click()
+    # ohne Häkchen oben, nur die eine Person: die Vorschau zeigt sie
+    seite.locator("#id_vorlage").select_option(label="Dank für Spenden")
+    seite.get_by_role("button", name="Vorschau").click()
+    expect(seite.locator("#sb-empfaenger")).to_contain_text("Paula Beispiel")
+    expect(seite.locator("#sb-einzeln-gewaehlt li")).to_have_count(1)
+
+
 def test_serienbrief_vorlage_platzhalter_ziehen_und_antippen(angemeldet, admin):
     """Platzhalter-Kärtchen: antippen fügt an der Schreibmarke ein, ziehen an der Drop-Stelle."""
     from apps.serienbriefe.models import Vorlage

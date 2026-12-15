@@ -91,7 +91,29 @@ def zusammen(gewaehlt: list[str], d: dict, benutzer=None) -> list["Empfaenger"]:
     kategorien = AdressKategorie.objects.filter(pk__in=[p for p in pks if p.isdigit()])
     if kategorien:  # ohne Kategorie hieße die Suche „alle Adressen“
         dazu(suchen("adressen", d | {"kategorien": kategorien}, benutzer))
+    if d.get("einzelne"):  # einzeln aus dem Adressbuch dazugenommen
+        dazu(suchen("einzelne", d, benutzer))
     return erg
+
+
+EINZELN_HOECHSTENS = 30
+
+
+def einzeln_finden(text: str) -> list:
+    """Adressen für „Einzelne Empfänger dazunehmen“: alle Wörter (ab zwei Zeichen) kommen in
+    Name, Vorname, zweitem Namen oder Organisation vor."""
+    from apps.adressen.models import Adresse
+
+    woerter = [w for w in (text or "").replace(",", " ").split() if len(w) >= 2][:4]
+    if not woerter:
+        return []
+    adressen = Adresse.objects.all()
+    for w in woerter:
+        adressen = adressen.filter(Q(nachname__icontains=w) | Q(vorname__icontains=w)
+                                   | Q(organisation__icontains=w) | Q(nachname2__icontains=w)
+                                   | Q(vorname2__icontains=w))  # fmt: skip
+    return list(adressen.order_by("nachname", "vorname", "organisation", "pk")
+                [:EINZELN_HOECHSTENS])  # fmt: skip
 
 
 PLATZHALTER = [
@@ -256,13 +278,15 @@ def suchen(quelle: str, d: dict, benutzer=None) -> list[Empfaenger]:
     email = d.get("versandart") == "email"
     einwilligung = d.get("nur_einwilligung", False)
     ergebnis = []
-    if quelle in ("adressen", "spender", "liste"):
+    if quelle in ("adressen", "spender", "liste", "einzelne"):
         adressen = Adresse.objects.prefetch_related("kategorien")
         if quelle == "adressen":
             if d.get("kategorien"):
                 adressen = adressen.filter(kategorien__in=d["kategorien"])
         elif quelle == "liste":
             adressen = adressen.filter(pk__in=d.get("liste_ids") or [])
+        elif quelle == "einzelne":
+            adressen = adressen.filter(pk__in=[a.pk for a in d.get("einzelne") or []])
         else:
             mindest = d.get("mindestbetrag") or Decimal("0.01")
             adressen = adressen.annotate(
