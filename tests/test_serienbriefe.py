@@ -186,8 +186,11 @@ def test_einzelne_empfaenger_abhaken(admin_client, daten, pdf_text):
     vorschau = admin_client.post(URL, nur_erika)
     angehakt = {e.name: an for e, an in vorschau.context["liste"]}
     assert angehakt == {"Erika Muster": True, "Bäckerei Probe": False}
-    text = pdf_text(admin_client.post(URL, nur_erika | {"schritt": "pdf"}))
+    nur_erika_pdf = admin_client.post(URL, nur_erika | {"schritt": "pdf"})
+    text = pdf_text(nur_erika_pdf)
     assert "Frau Muster" in text and "Bäckerei" not in text
+    # Das PDF heißt nach der Person und dem Jahr
+    assert f'filename="Erika Muster {JAHR}.pdf"' in nur_erika_pdf["Content-Disposition"]
     assert Versand.objects.get().empfaenger == [f"a:{erika.pk}"]
     # niemand angehakt: nichts wird erzeugt
     keiner = admin_client.post(URL, form | {"auswahl_fuer": kennung, "schritt": "pdf"})

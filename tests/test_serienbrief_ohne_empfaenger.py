@@ -31,6 +31,7 @@ def test_allgemeiner_brief_ohne_anschrift(admin_client, vorlage, pdf_text):
     assert "</span> von 3 Empfängern" in vorschau
     assert "Sehr geehrte Damen und Herren," in vorschau
     antwort = admin_client.post(URL, form | {"schritt": "pdf"})
+    assert f'filename="Aushang {JAHR}.pdf"' in antwort["Content-Disposition"]
     text = pdf_text(antwort)
     # dreimal derselbe Brief, neutrale Anrede, kein Name eingesetzt
     assert text.count("Sehr geehrte Damen und Herren,") == 3

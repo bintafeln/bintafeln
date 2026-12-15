@@ -25,6 +25,18 @@ from apps.serienbriefe.models import Grafik, Versand, Vorlage
 VORSCHAU_SKALA = 1.5  # A4 ≈ 890 × 1260 Pixel: scharf auch auf hochauflösenden Bildschirmen
 
 
+_VERBOTEN = str.maketrans({z: " " for z in '/\\:*?"<>|'})
+
+
+def _dateiname(empfaenger: list, vorlage, jahr) -> str:
+    """Name des erzeugten PDFs: bei einem Empfänger sein Name und das Jahr („Erika Beispiel
+    2026.pdf“), bei mehreren oder ohne Empfänger der Name der Vorlage und das Jahr."""
+    einer = len(empfaenger) == 1 and not empfaenger[0].schluessel.startswith(emp.OHNE)
+    name = empfaenger[0].name if einer else vorlage.name
+    name = " ".join(str(name or "Brief").translate(_VERBOTEN).split())[:80]
+    return f"{name} {jahr or timezone.localdate().year}.pdf"
+
+
 @rollen.recht_erforderlich("serienbriefe.erstellen")
 def vorlagen(request):
     return render(request, "serienbriefe/vorlagen.html", {
@@ -257,7 +269,7 @@ def erstellen(request):
                                    vorlage=v.name, betreff=v.betreff,
                                    auswahl=_beschreibung(d, namen), anzahl=len(erreichbar),
                                    empfaenger=[e.schluessel for e in erreichbar])  # fmt: skip
-            return pdf_antwort(inhalt, f"serienbrief-{timezone.localdate():%Y-%m-%d}.pdf")
+            return pdf_antwort(inhalt, _dateiname(erreichbar, v, d["jahr"]))
         if schritt == "senden" and erreichbar:
             return _senden(request, v, d, erreichbar, allgemein, _beschreibung(d, namen))
         kontext |= {
