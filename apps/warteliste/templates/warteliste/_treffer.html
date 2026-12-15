@@ -19,3 +19,11 @@
 {% else %}
 <p>Kein ähnlicher Haushalt gefunden.</p>
 {% endif %}
+{% if zuordnen and "warteliste.bearbeiten" in rechte %}
+<form method="post" action="{% url 'warteliste:abgleich_entscheiden' %}" class="aktionsleiste treffer-zuordnen" id="antrag-zuordnen">
+  {% csrf_token %}<input type="hidden" name="antrag" value="{{ antrag.pk }}"><input type="hidden" name="gleich" value="1"><input type="hidden" name="zuordnen" value="1"><input type="hidden" name="weiter" value="{{ weiter|default:request.path }}">
+  <label for="zuordnen-nummer">{% if treffer %}Gehört zu einem anderen Kunden?{% else %}Gehört doch zu einem Kunden?{% endif %} Kundennummer</label>
+  <input type="text" name="kundennummer" id="zuordnen-nummer" required maxlength="20" inputmode="numeric" autocomplete="off" size="8">
+  <button type="submit" class="knopf knopf-zweitrangig">Diesem Kunden zuordnen</button>
+</form>
+{% endif %}

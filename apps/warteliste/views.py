@@ -305,7 +305,7 @@ def antrag_treffer(request, pk):
         "treffer", []
     )
     return render(request, "warteliste/_treffer.html", {
-        "treffer": treffer, "antrag": a, "entscheiden": True,
+        "treffer": treffer, "antrag": a, "entscheiden": True, "zuordnen": True,
         "weiter": reverse("antraege:antrag", args=[a.pk]),
     })  # fmt: skip
 
@@ -560,8 +560,10 @@ def abgleich_entscheiden(request):
     htmx = request.headers.get("HX-Request") == "true"
     ziel = weiter if weiter.startswith(("/warteliste/", "/antraege/")) else "warteliste:abgleich"
     try:
-        meldung = ablauf.entscheiden(a, kundennummer, request.POST.get("gleich") == "1",
-                                     _von(request))  # fmt: skip
+        meldung = ablauf.entscheiden(
+            a, kundennummer, request.POST.get("gleich") == "1", _von(request),
+            von_hand="zuordnen" in request.POST,
+        )  # fmt: skip
     except ValueError as fehler:
         messages.error(request, str(fehler))
         if htmx:  # selten; volle Seite laden, dort erscheint die Meldung
