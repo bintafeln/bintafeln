@@ -15,7 +15,13 @@ from apps.core import module, papierkorb, privatdateien
 from apps.core.models import TafelEinstellungen
 from apps.konten import rollen, views_dokumente
 from apps.personal import arbeitszeit, berechnung
-from apps.personal.forms import AbwesenheitForm, StundenForm, UrlaubsjahrForm, VertragForm
+from apps.personal.forms import (
+    AbwesenheitForm,
+    StundenForm,
+    UrlaubForm,
+    UrlaubsjahrForm,
+    VertragForm,
+)
 from apps.personal.models import (
     DOKUMENT_ORDNER,
     Abwesenheit,
@@ -242,6 +248,42 @@ def dokument_loeschen(request, pk, vertrag):
 @personal_erforderlich
 def abwesenheit_neu(request, pk):
     return _speichern(request, pk, AbwesenheitForm, "Abwesenheit eingetragen.")
+
+
+def urlaub_kachel(benutzer, heute=None, form=None) -> dict | None:
+    """Kachel „Urlaub“ auf der Adress-Seite einer festangestellten Person: Stand des Jahres,
+    kommende und die letzten drei Urlaube, Formular zum Eintragen. Nur für ``fest``."""
+    if benutzer is None or benutzer.beschaeftigung != "fest":
+        return None
+    heute = heute or timezone.localdate()
+    urlaube = benutzer.abwesenheiten.filter(art=Abwesenheit.Art.URLAUB)
+    return {
+        "person": benutzer,
+        "stand": berechnung.urlaub(benutzer, heute.year, heute),
+        "kommende": list(urlaube.filter(bis__gte=heute).order_by("von")),
+        "letzte": list(urlaube.filter(bis__lt=heute).order_by("-von")[:3]),
+        "form": form or UrlaubForm(),
+    }
+
+
+@require_POST
+@personal_erforderlich
+def urlaub_eintragen(request, pk):
+    """Urlaub von der Adress-Seite aus eintragen; zurück geht es wieder dorthin."""
+    from apps.adressen.models import Adresse
+
+    a = get_object_or_404(Adresse.objects.select_related("konto"), pk=pk)
+    p = a.konto
+    if p is None or p.beschaeftigung != "fest":
+        raise Http404
+    form = UrlaubForm(request.POST)
+    if form.is_valid():
+        form.instance.benutzer = p
+        form.save()
+        messages.success(request, "Urlaub eingetragen.")
+    else:
+        messages.error(request, f"Nicht gespeichert. {_fehlertext(form)}")
+    return redirect(f"{reverse('adressen:adresse', args=[a.pk])}#urlaub")
 
 
 @require_POST

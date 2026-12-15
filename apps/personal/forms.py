@@ -77,6 +77,24 @@ class AbwesenheitForm(forms.ModelForm):
         localized_fields = ["tage"]
 
 
+class UrlaubForm(forms.ModelForm):
+    """Nur Urlaub, eingetragen auf der Adress-Seite einer festangestellten Person."""
+
+    class Meta:
+        model = Abwesenheit
+        fields = ["von", "bis", "tage", "bemerkung"]
+        widgets = {"von": DatumEingabe(), "bis": DatumEingabe()}
+        localized_fields = ["tage"]
+
+    def clean(self):
+        daten = super().clean()
+        von, bis = daten.get("von"), daten.get("bis")
+        if von and bis and bis < von:
+            self.add_error("bis", "Das Ende liegt vor dem Beginn.")
+        self.instance.art = Abwesenheit.Art.URLAUB
+        return daten
+
+
 class UrlaubsjahrForm(forms.ModelForm):
     class Meta:
         model = Urlaubsjahr

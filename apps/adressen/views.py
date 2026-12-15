@@ -354,6 +354,11 @@ def adresse(request, pk):
     kontext["konto_rollen"] = (list(a.konto.groups.values_list("name", flat=True))
                                if a.konto_id else [])  # fmt: skip
     kontext["konto_aktiv"] = bool(a.konto_id and a.konto.is_active)
+    # Festangestellte: Urlaub ansehen und eintragen, nur mit dem Recht der Personalverwaltung
+    if a.konto_id and rollen.hat_recht(request.user, "personal.sehen"):
+        from apps.personal.views import urlaub_kachel
+
+        kontext["urlaub"] = urlaub_kachel(a.konto)
     # Regelmäßige Einsätze dieser Person (nur bei eingeschaltetem Modul, ADR 0097)
     if a.art == Adresse.Art.PERSON:
         if module.aktiv("dienstplan"):

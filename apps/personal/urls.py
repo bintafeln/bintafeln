@@ -44,6 +44,7 @@ urlpatterns = [
         name="dokument_loeschen",
     ),
     path("<int:pk>/abwesenheit/", views.abwesenheit_neu, name="abwesenheit_neu"),
+    path("adresse/<int:pk>/urlaub/", views.urlaub_eintragen, name="urlaub_eintragen"),
     path("<int:pk>/urlaubsjahr/", views.urlaubsjahr, name="urlaubsjahr"),
     path("<int:pk>/stunden/", views.stunden_neu, name="stunden_neu"),
     path("<int:pk>/<str:art>/<int:eintrag>/loeschen/", views.eintrag_loeschen, name="loeschen"),

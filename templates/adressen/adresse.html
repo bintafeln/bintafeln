@@ -87,6 +87,32 @@
   {% endif %}
 </section>
 {% endif %}
+{% if urlaub %}
+<section class="karte" id="urlaub">
+  <h2>Urlaub {{ urlaub.stand.jahr }}</h2>
+  <dl class="angaben">
+    <dt>Anspruch</dt><dd>{{ urlaub.stand.anspruch|floatformat:"-1" }} Tage{% if urlaub.stand.uebertrag %} + {{ urlaub.stand.uebertrag|floatformat:"-1" }} aus dem Vorjahr{% endif %}</dd>
+    <dt>Genommen</dt><dd>{{ urlaub.stand.genommen|floatformat:"-1" }} Tage</dd>
+    <dt>Resturlaub</dt><dd><strong{% if urlaub.stand.rest < 0 %} class="fehler"{% endif %}>{{ urlaub.stand.rest|floatformat:"-1" }} Tage</strong></dd>
+  </dl>
+  <h3>Kommende Urlaube</h3>
+  {% if urlaub.kommende %}<ul class="liste-schlicht">{% for u in urlaub.kommende %}
+    <li>{{ u.von|date:"d.m.Y" }} – {{ u.bis|date:"d.m.Y" }}{% if u.bemerkung %} <small class="leise">· {{ u.bemerkung }}</small>{% endif %}</li>{% endfor %}</ul>
+  {% else %}<p class="leise">Kein Urlaub eingetragen.</p>{% endif %}
+  {% if urlaub.letzte %}<h3>Zuletzt</h3>
+  <ul class="liste-schlicht">{% for u in urlaub.letzte %}
+    <li>{{ u.von|date:"d.m.Y" }} – {{ u.bis|date:"d.m.Y" }}{% if u.bemerkung %} <small class="leise">· {{ u.bemerkung }}</small>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  <details class="knopf-klappe" id="urlaub-eintragen">
+    <summary class="knopf">Urlaub eintragen</summary>
+    <form method="post" action="{% url 'personal:urlaub_eintragen' a.pk %}">
+      {% csrf_token %}
+      {% include "includes/formular.html" with form=urlaub.form %}
+      <button type="submit" class="knopf">Eintragen</button>
+    </form>
+  </details>
+  <p><a href="{% url 'personal:person' urlaub.person.pk %}">Alle Abwesenheiten</a></p>
+</section>
+{% endif %}
 {% if zeige_mitglied %}
 <section class="karte">
   <h2>Mitgliedschaft</h2>
