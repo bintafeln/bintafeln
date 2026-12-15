@@ -2054,7 +2054,9 @@ form:has(select[name="dauer"] option[value="bis"]:checked) .aushang-felder .aush
 .sb-empfaenger li { border-bottom: 1px solid var(--rand); }
 .sb-empfaenger li:last-child { border-bottom: 0; }
 .sb-empfaenger label { display: flex; align-items: baseline; gap: .5rem; padding: .4rem .6rem; cursor: pointer; }
-.sb-alle { display: flex; gap: .5rem; margin: .25rem 0; }
+.sb-alle { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .25rem 0; }
+.sb-alle input[type="search"] { flex: 1 1 12rem; min-width: 0; }
+.sb-empfaenger li[hidden] { display: none; }
 .serienbrief-fuss { margin-top: 1rem; padding-top: .5rem; border-top: 1px solid var(--rand); font-size: .8rem; color: var(--leise); }
 
 /* Tickets (apps/tickets) */

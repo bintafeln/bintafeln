@@ -50,10 +50,12 @@
     {% for e in ohne|slice:":20" %}{{ e.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if ohne|length > 20 %} …{% endif %}</p>{% endif %}
   {% if liste %}
   <p class="hinweis">Wer den Brief bekommt, ist angehakt. Haken entfernen nimmt einzelne heraus; es gilt für „{% if d.versandart == "email" %}E-Mails senden{% else %}PDF mit Briefen erzeugen{% endif %}“ und die nächste Vorschau.</p>
-  <p class="sb-alle"><button type="button" class="knopf knopf-zweitrangig knopf-klein" data-sb-alle="1">Alle anhaken</button>
-    <button type="button" class="knopf knopf-zweitrangig knopf-klein" data-sb-alle="0">Keinen</button></p>
+  <p class="sb-alle"><input type="search" id="sb-suche" placeholder="Name suchen …" aria-label="Empfänger suchen" autocomplete="off">
+    <button type="button" class="knopf knopf-zweitrangig knopf-klein" data-sb-alle="1">Alle anhaken</button>
+    <button type="button" class="knopf knopf-zweitrangig knopf-klein" data-sb-alle="0">Keinen</button>
+    <small class="leise" id="sb-treffer" hidden></small></p>
   <ul class="sb-empfaenger" id="sb-empfaenger">{% for e, an in liste %}
-    <li><label><input type="checkbox" name="an" value="{{ e.schluessel }}" form="sb-form"{% if an %} checked{% endif %}> {{ e.name }}{% if d.versandart == "email" %} <small class="leise">· {{ e.email }}</small>{% endif %}</label></li>{% endfor %}
+    <li data-sb-name="{{ e.name }}{% if d.versandart == "email" %} {{ e.email }}{% endif %}"><label><input type="checkbox" name="an" value="{{ e.schluessel }}" form="sb-form"{% if an %} checked{% endif %}> {{ e.name }}{% if d.versandart == "email" %} <small class="leise">· {{ e.email }}</small>{% endif %}</label></li>{% endfor %}
   </ul>
   <script src="{% static 'js/serienbrief_auswahl.js' %}" defer></script>
   {% endif %}
