@@ -2330,7 +2330,7 @@ details.amtsdokumente > summary { cursor: pointer; margin: .5rem 0; }
 button.sortieren { background: none; border: 0; padding: 0; font: inherit; font-weight: inherit; cursor: pointer; }
 .kacheln + .aktionsleiste { margin-top: .75rem; }
 .bescheinigung .status { display: inline-block; padding: .05rem .5rem; border-radius: 999px; font-size: .85rem; white-space: nowrap; }
-.status-fertig { background: #e6f4ea; color: #1e6b34; }
+.status-fertig, .marke-bescheinigt { background: #e6f4ea; color: #1e6b34; }
 .status-offen { background: #fff1c9; color: #6b4b00; }
 .bescheinigung .leise { display: block; font-size: .85rem; }
 .bescheinigung .beleg-link { display: block; font-size: .9rem; }
@@ -3253,7 +3253,7 @@ body.praesentation { margin: 0; min-height: 100vh; background: var(--flaeche); d
 :root[data-nacht] .fd-ersetzt .fd-weg { background: color-mix(in srgb, #dfc520 26%, var(--flaeche)); color: #f2e8a6; }
 :root[data-nacht] .ticket-in_arbeit { background: color-mix(in srgb, #dfac20 26%, var(--flaeche)); color: #f2dea6; }
 :root[data-nacht] .ticket-erledigt { background: color-mix(in srgb, #20df57 26%, var(--flaeche)); color: #a6f2bc; }
-:root[data-nacht] .status-fertig { background: color-mix(in srgb, #20df57 26%, var(--flaeche)); color: #a6f2bc; }
+:root[data-nacht] .status-fertig, :root[data-nacht] .marke-bescheinigt { background: color-mix(in srgb, #20df57 26%, var(--flaeche)); color: #a6f2bc; }
 :root[data-nacht] .status-offen { background: color-mix(in srgb, #dfae20 26%, var(--flaeche)); color: #f2dea6; }
 :root[data-nacht] .push-status { background: color-mix(in srgb, #20df57 26%, var(--flaeche)); color: #a6f2bc; }
 :root[data-nacht] .ruecknahme-beantragt { background: color-mix(in srgb, #dfae20 26%, var(--flaeche)); color: #f2dea6; }

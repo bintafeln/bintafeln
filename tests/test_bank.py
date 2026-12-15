@@ -2700,3 +2700,16 @@ def test_paypal_alter_zugang_wird_neu_verbunden(kasse, bank):
     kasse.get(url)
     konto = zugang.konten.get()
     assert konto.pk == alt.pk and konto.aq_id == "1" and konto.umsaetze.count() == 1
+
+
+def test_bescheinigte_spende_steht_gruen_in_der_liste(kasse, eingang):
+    """„als Spende übernommen und bescheinigt“ grün, ohne Bescheinigung wie bisher."""
+    from apps.spenden.models import Spende
+
+    spende = Spende.objects.create(adresse=_adresse(), datum=eingang.datum, betrag=eingang.betrag)
+    Umsatz.objects.filter(pk=eingang.pk).update(stand="spende", spende=spende)
+    html = kasse.get(reverse("bank:umsaetze")).content.decode()
+    assert "marke-bescheinigt" not in html
+    Spende.objects.filter(pk=spende.pk).update(verschickt_von_hand=True)
+    html = kasse.get(reverse("bank:umsaetze")).content.decode()
+    assert 'class="marke-ok marke-bescheinigt"' in html and "und bescheinigt" in html
