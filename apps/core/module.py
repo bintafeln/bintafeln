@@ -148,6 +148,10 @@ class Modul:
     # Beitrag direkt unter der Begrüßung, noch vor dem Schnellzugriff – nur für das, was die
     # Person heute als Erstes braucht (z. B. „Ihre Tour heute“): startseite_oben(request) -> HTML
     startseite_oben: Callable | None = None
+    # Meldung im Kasten der Begrüßung („Hallo …“), zwischen den anderen Meldungen – für Warnungen,
+    # die jeder, der sie sehen darf, sofort bemerken soll (z. B. offene Fenster):
+    # begruessung(request) -> HTML; das Modul prüft selbst die Rechte
+    begruessung: Callable | None = None
     # Knöpfe im Kasten „Schnellzugriff“ der Startseite: schnellzugriff(request) -> [Knopf]
     # (``apps.core.module.Knopf``); nur, was die Person darf
     schnellzugriff: Callable | None = None
@@ -350,6 +354,13 @@ def startseite(request) -> list[str]:
     module = [m for m in alle() if m.kennung in an and m.startseite]
     module.sort(key=lambda m: m.startseite_unten)  # stabil: sonst die Reihenfolge der Module
     teile = [m.startseite(request) for m in module]
+    return [t for t in teile if t]
+
+
+def begruessung(request) -> list[str]:
+    """HTML-Meldungen der Module im Kasten der Begrüßung (leere fallen weg)."""
+    an = eingeschaltet()
+    teile = [m.begruessung(request) for m in alle() if m.kennung in an and m.begruessung]
     return [t for t in teile if t]
 
 
