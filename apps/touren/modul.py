@@ -83,16 +83,21 @@ def datenimport(request):
 
 def tour_heute(request):
     """Wer heute eine Tour fährt, hat sie auf der Startseite gleich unter der Begrüßung, noch vor
-    dem Schnellzugriff: ein Tipp bis zur Navigation."""
+    dem Schnellzugriff: ein Tipp bis zur Navigation. Ist die Fahrt schon beendet, steht sie dort
+    nicht mehr."""
     from django.template.loader import render_to_string
     from django.utils import timezone
 
     from apps.konten import rollen
     from apps.touren import ablauf
+    from apps.touren.models import Fahrt
 
     if not rollen.hat_recht(request.user, "touren.fahren"):
         return ""
-    touren = ablauf.meine(request.user, timezone.localdate())
+    heute = timezone.localdate()
+    beendet = set(Fahrt.objects.filter(datum=heute, beendet_am__isnull=False)
+                  .values_list("tour_id", flat=True))  # fmt: skip
+    touren = [t for t in ablauf.meine(request.user, heute) if t.pk not in beendet]
     if not touren:
         return ""
     return render_to_string("touren/_tour_heute.html", {"touren": touren}, request=request)
