@@ -1036,3 +1036,21 @@ def test_tour_heute_steht_vor_dem_schnellzugriff(fahrer, monkeypatch):
 def test_ohne_tour_heute_keine_box_oben(fahrer):
     start = fahrer.get(reverse("core:start")).content.decode()
     assert 'id="touren-heute"' not in start
+
+
+def test_beendete_tour_verschwindet_von_der_startseite(fahrer):
+    from apps.touren.models import Fahrt
+
+    heute = timezone.localdate()
+    t = tour_mit(1, name="Sonderfahrt", datum=heute)
+    t.personen.add(fahrer.person)
+    beginn = timezone.now()
+    fahrt = Fahrt.objects.create(tour=t, tour_name=t.name, datum=heute, km_start=100,
+                                 begonnen_am=beginn)  # fmt: skip
+    # unterwegs: steht noch da
+    assert 'id="touren-heute"' in fahrer.get(reverse("core:start")).content.decode()
+    fahrt.km_ende, fahrt.beendet_am = 140, beginn
+    fahrt.save()
+    assert 'id="touren-heute"' not in fahrer.get(reverse("core:start")).content.decode()
+    # unter „Touren heute“ bleibt sie zum Nachsehen
+    assert "Sonderfahrt" in fahrer.get(reverse("touren:heute")).content.decode()
