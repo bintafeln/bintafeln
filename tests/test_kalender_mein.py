@@ -184,8 +184,11 @@ def test_erinnerung_eule_push_und_mail(benutzer_mit_rolle, gesendet, client, anm
     beisitzer.save()
     k = Kalender.objects.create(name="Vorstand", mail_erinnern=True)
     k.sehen.add(Group.objects.get(name=rollen.BEISITZER))
-    jetzt = timezone.make_aware(dt.datetime(2026, 12, 14, 18, 0))
-    t = _termin(k, "Vorstandssitzung", jetzt + dt.timedelta(hours=23), erinnern=1440, ort="Büro")
+    # relativ zu heute: die Eule zeigt nur Termine, die nicht lange vorbei sind
+    heute = timezone.localdate()
+    jetzt = timezone.make_aware(dt.datetime.combine(heute, dt.time(18, 0)))
+    beginn = timezone.make_aware(dt.datetime.combine(heute + dt.timedelta(days=1), dt.time(17, 0)))
+    t = _termin(k, "Vorstandssitzung", beginn, erinnern=1440, ort="Büro")
     _termin(k, "Ohne Erinnerung", jetzt + dt.timedelta(hours=2))
     assert erinnerungen.senden(jetzt - dt.timedelta(hours=2)) == 0  # noch zu früh
     assert erinnerungen.senden(jetzt) == 1
