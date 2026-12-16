@@ -25,6 +25,13 @@ def darf(benutzer, tour: Tour, datum: dt.date) -> bool:
     return datum == timezone.localdate() and start.darf(benutzer, tour, datum)
 
 
+def angefahren(stopp) -> bool:
+    """Schon angefahren (abgehakt oder mit Lieferschein): dann bleibt der Zusatzstopp stehen –
+    entfernen lässt er sich nur, solange die Mannschaft noch nicht dort war."""
+    return any(h.zusatz is not None and h.zusatz.pk == stopp.pk and h.angefahren
+               for h in anfahrten.stand(stopp.tour, stopp.datum))  # fmt: skip
+
+
 def naechste_stelle(tour: Tour, datum: dt.date) -> int:
     """So viele Stationen stehen vor dem nächsten offenen Halt – dort kommt „als Nächstes“ hin."""
     halte = anfahrten.stand(tour, datum)
