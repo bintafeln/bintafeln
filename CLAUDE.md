@@ -645,7 +645,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Verkauft: `Fahrzeug.verkauft_am` = Archiv (`save()` schaltet aus), nie löschen.
   Fahrten (ADR 0151): `Fahrt` je Tour und Tag mit `Fahrzeug` und Kilometerstand bei Abfahrt und
   Ankunft, Regeln nur in `apps/touren/fahrten.py` (`beginnen()`, `beenden()`, `berichtigen()`; wer
-  darf, entscheidet `start.darf()`; kein Ort wird geprüft), Fahrtenbuch in `views_fahrten.py`
+  darf, entscheidet `start.darf()`; kein Ort wird geprüft); nach dem Beenden die Seite „Geschafft!“
+  (`views_fahrten.bilanz`, Zahlen nur über `apps/touren/tourbilanz.py` – nur diese Tour an diesem Tag, nie je Person), Fahrtenbuch in `views_fahrten.py`
   (Recht `touren.fahrten`, nach Fahrzeug gruppiert); Namen von Tour und Fahrzeug stehen als Text in der Fahrt.
   „Mein Fahrzeug“ für Fahrer (ADR 0221): welches Fahrzeug, sagt nur `apps/touren/mein_fahrzeug.py`
   (`fahrzeug_von()` – heutige Fahrt auf der eigenen Tour, sonst die letzte selbst begonnene/beendete);

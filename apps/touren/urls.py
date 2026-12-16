@@ -61,6 +61,7 @@ urlpatterns = [
     path("fahrten/<int:pk>/", views_fahrten.bearbeiten, name="fahrt"),
     path("fahrten/<int:pk>/loeschen/", views_fahrten.fahrt_loeschen, name="fahrt_loeschen"),
     path("fahrten/<int:pk>/beenden/", views_fahrten.beenden, name="fahrt_beenden"),
+    path("fahrten/<int:pk>/bilanz/", views_fahrten.bilanz, name="fahrt_bilanz"),
     path("planen/", views_touren.touren, name="touren"),
     path("planen/neu/", views_touren.tour_neu, name="tour_neu"),
     path("planen/stationen-suche/", views_touren.stationen_suche, name="stationen_suche"),

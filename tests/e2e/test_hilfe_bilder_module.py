@@ -1634,6 +1634,50 @@ def test_hilfe_bild_touren_lieferschein(angemeldet, admin, muster):
     seite.set_viewport_size({"width": 1280, "height": 900})
 
 
+def test_hilfe_bild_touren_bilanz(angemeldet, admin, muster):
+    """Nach „Tour beenden“: was die Tour heute geschafft hat (tourbilanz.py)."""
+    import datetime as dt
+    from decimal import Decimal
+
+    from django.utils import timezone
+
+    from apps.core import demo_daten
+    from apps.touren import lieferscheine
+    from apps.touren.models import Fahrt, Fahrzeug, Station, Tour
+    from tests.test_touren_lieferscheine import unterschrift
+
+    _module("touren")
+    demo_daten.touren()
+    heute = timezone.localdate()
+    tour = Tour.objects.filter(halte__isnull=False).distinct().first()
+    zeichnung = lieferscheine.unterschrift_lesen(unterschrift())
+    stationen = [h.station for h in tour.halte.all()][:2] or list(Station.objects.all()[:2])
+    mengen = [
+        [("Obst/Gemüse", Decimal("6"), "kisten"), ("Backwaren", Decimal("3"), "kisten")],
+        [("Obst/Gemüse", Decimal("4"), "kisten"), ("Molkereiprodukte", Decimal("12.5"), "kg")],
+    ]
+    for station, posten in zip(stationen, mengen, strict=False):
+        lieferscheine.erstellen(station, admin, posten, zeichnung, "", tour, heute)
+    beginn = timezone.make_aware(dt.datetime.combine(heute, dt.time(8, 10)))
+    wagen = Fahrzeug.objects.first() or Fahrzeug.objects.create(name="Kühlwagen")
+    fahrt = Fahrt.objects.create(
+        tour=tour, tour_name=tour.name, datum=heute, fahrzeug=wagen, fahrzeug_name=str(wagen),
+        km_start=48210, km_ende=48268, begonnen_am=beginn,
+        beendet_am=beginn + dt.timedelta(hours=2, minutes=35),
+        beendet_von_name="admin")  # fmt: skip
+    seite = oeffnen(angemeldet, admin, reverse("touren:fahrt_bilanz", args=[fahrt.pk]))
+    seite.set_viewport_size({"width": 400, "height": 900})
+    aufnehmen(
+        seite,
+        "touren-bilanz",
+        [seite.locator("#bilanz"), seite.locator("#bilanz-gruppen")],
+        Marke(seite.locator("#bilanz .kacheln"), art="rahmen", nummer=1),
+        Marke(seite.locator("#bilanz-gruppen table"), art="rahmen", nummer=2),
+        rand=8,
+    )
+    seite.set_viewport_size({"width": 1280, "height": 900})
+
+
 def test_hilfe_bild_touren_nachricht(angemeldet, admin, muster, benutzer_mit_rolle):
     """Nachricht der Fahrdienstleitung an die Mannschaft (ADR 0168): schicken unter „Touren
     heute“ (Kurztext antippen), roter Brief bei der Mannschaft, „Gelesen“, Stand beim Büro."""
