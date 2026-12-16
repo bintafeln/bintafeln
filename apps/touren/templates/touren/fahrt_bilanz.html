@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titel %}Tour geschafft{% endblock %}
+{% block inhalt %}
+<section class="karte" id="bilanz">
+  <h1>Geschafft! {{ fahrt.tour_name }}</h1>
+  <p class="leise">{{ fahrt.datum|date:"l, d.m.Y" }}{% if fahrt.fahrzeug_name %} · {{ fahrt.fahrzeug_name }}{% endif %}</p>
+  <div class="kacheln bilanz-kacheln">
+    <div class="kachel"><span class="kachel-titel">Abgeholt</span><span class="kachel-wert">{{ kg }} kg</span>
+      <span class="kachel-unter">{{ kisten }} Kisten{% if paletten %} · {{ paletten }} Paletten{% endif %}{% if kartons %} · {{ kartons }} Kartons{% endif %}</span></div>
+    <div class="kachel"><span class="kachel-titel">Gefahren</span><span class="kachel-wert">{% if km is not None %}{{ km }} km{% else %}–{% endif %}</span>
+      {% if dauer %}<span class="kachel-unter">{{ dauer }} unterwegs</span>{% endif %}</div>
+    {% if stationen %}<div class="kachel"><span class="kachel-titel">Stationen</span><span class="kachel-wert">{{ stationen.erledigt }} von {{ stationen.gesamt }}</span>
+      <span class="kachel-unter">angefahren{% if stationen.zusatz %} · {{ stationen.zusatz }} Zusatzstopp{{ stationen.zusatz|pluralize:"s" }}{% endif %}</span></div>{% endif %}
+    <div class="kachel"><span class="kachel-titel">Lieferscheine</span><span class="kachel-wert">{{ scheine }}</span>
+      {% if abgaben %}<span class="kachel-unter">dazu {{ abgaben }} Abgabe{{ abgaben|pluralize:"n" }}</span>{% endif %}</div>
+  </div>
+  {% if ohne_gewicht %}<p class="hinweis">Paletten oder Kartons ohne eingetragenes Gewicht fehlen in den Kilogramm.</p>{% endif %}
+</section>
+{% if gruppen %}
+<section class="karte" id="bilanz-gruppen">
+  <h2>Was heute abgeholt wurde</h2>
+  <div class="tabelle-rahmen">
+  <table class="tabelle">
+    <thead><tr><th>Warengruppe</th><th>Menge</th><th class="zahl">etwa kg</th></tr></thead>
+    <tbody>{% for g in gruppen %}<tr><td>{{ g.name }}</td><td>{{ g.mengen }}</td><td class="zahl">{{ g.kg }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% if abgegeben %}
+<section class="karte" id="bilanz-abgaben">
+  <h2>Was heute abgegeben wurde</h2>
+  <div class="tabelle-rahmen">
+  <table class="tabelle">
+    <thead><tr><th>Warengruppe</th><th>Menge</th><th class="zahl">etwa kg</th></tr></thead>
+    <tbody>{% for g in abgegeben %}<tr><td>{{ g.name }}</td><td>{{ g.mengen }}</td><td class="zahl">{{ g.kg }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+<section class="karte">
+  <p>Danke für euren Einsatz!</p>
+  <p><a class="knopf tour-knopf" href="{% url 'core:start' %}">Zur Startseite</a></p>
+</section>
+{% endblock %}

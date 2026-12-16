@@ -1150,6 +1150,8 @@ input[type="checkbox"], input[type="radio"] { flex-shrink: 0; }
 .kachel-titel { color: var(--leise); font-size: .8rem; }
 .kachel-wert { font-size: 1.15rem; font-weight: 700; line-height: 1.25; }
 .kachel-unter { color: var(--leise); font-size: .75rem; line-height: 1.25; }
+/* Nach der Tour (touren/fahrt_bilanz.html): am Handy zwei Kacheln nebeneinander */
+.bilanz-kacheln { grid-template-columns: repeat(auto-fill, minmax(min(9rem, 45%), 1fr)); }
 /* Kacheln und Abschnitte je Person anordnen (ADR 0225, static/js/anordnen.js) */
 .anordnen-griff { display: none; border: 0; background: none; color: var(--leise); cursor: grab; padding: 0 .2rem;
   font-size: 1rem; line-height: 1; touch-action: none; }

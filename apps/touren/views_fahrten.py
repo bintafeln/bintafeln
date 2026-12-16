@@ -18,7 +18,7 @@ from django.views.decorators.http import require_POST
 
 from apps.core import datumstext, listenexport, papierkorb, privatdateien
 from apps.konten import rollen
-from apps.touren import fahrten, meldungen, tuev
+from apps.touren import fahrten, meldungen, start, tourbilanz, tuev
 from apps.touren import mein_fahrzeug as mein_fahrzeug_
 from apps.touren.forms import FahrzeugDokumentForm, FahrzeugForm
 from apps.touren.models import Fahrt, Fahrzeug, FahrzeugDokument, Fahrzeugmeldung, Tour
@@ -54,7 +54,20 @@ def beenden(request, pk):
     messages.success(request, f"Tour beendet: {fahrt.km} km gefahren. Danke!")
     if request.POST.get("meldung", "").strip():  # gleich mitgemeldet: Beanstandung, getankt …
         _melden(request, fahrt)
-    return redirect("touren:heute")
+    return redirect("touren:fahrt_bilanz", pk=fahrt.pk)
+
+
+@never_cache
+@fahren_recht
+def bilanz(request, pk):
+    """Nach dem Beenden: was die Tour heute geschafft hat – für die Mannschaft und das Büro."""
+    fahrt = get_object_or_404(Fahrt.objects.select_related("tour__fahrdienst_tour"), pk=pk)
+    erlaubt = rollen.hat_recht(request.user, "touren.fahrten") or (
+        fahrt.tour is not None and start.darf(request.user, fahrt.tour, fahrt.datum)
+    )
+    if not erlaubt:
+        raise PermissionDenied
+    return render(request, "touren/fahrt_bilanz.html", tourbilanz.bilanz(fahrt))
 
 
 def _melden(request, fahrt) -> bool:
