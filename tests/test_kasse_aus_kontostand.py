@@ -319,3 +319,39 @@ def test_schaetzen_braucht_recht_kundenkonto_korrigieren(
         antwort = c.post(url, {"aktion": aktion}, follow=True)
         assert "fehlt das Recht" in antwort.content.decode()
     assert not Buchung.objects.exists()
+
+
+def test_nachgetragene_besuche_setzen_letzten_besuch(kundin):
+    """„Besuche & Konto nachtragen“ zieht „Letzter Besuch“ mit – nie zurück auf früher."""
+    from apps.uebernahme import besuche_konto
+
+    kundin.letzter_besuch = dt.date(2026, 11, 10)
+    kundin.save()
+    besuche_konto.uebernehmen(
+        besuche_konto.lesen(_liste(dt.date(2026, 11, 3), "6,00", "4,50")), "Büro"
+    )
+    kundin.refresh_from_db()
+    assert kundin.letzter_besuch == dt.date(2026, 11, 10)  # älterer Besuch ändert nichts
+    besuche_konto.uebernehmen(
+        besuche_konto.lesen(_liste(dt.date(2026, 11, 17), "1,50", "3,00")), "Büro"
+    )
+    kundin.refresh_from_db()
+    assert kundin.letzter_besuch == dt.date(2026, 11, 17)
+
+
+def test_migration_zieht_letzten_besuch_nach(kundin):
+    """Bestehende Haushalte: die jüngste gespeicherte Abholung gilt, wenn sie später liegt."""
+    import importlib
+
+    from django.apps import apps
+
+    migration = importlib.import_module("apps.kunden.migrations.0067_letzter_besuch_nachziehen")
+    andere = Haushalt.objects.create(kundennummer="04712", letzter_besuch=dt.date(2026, 11, 20))
+    Abholung.objects.create(haushalt=kundin, datum=dt.date(2026, 11, 5), nachgetragen=True)
+    Abholung.objects.create(haushalt=andere, datum=dt.date(2026, 11, 1))
+    Haushalt.objects.filter(pk=kundin.pk).update(letzter_besuch=dt.date(2026, 10, 15))
+    migration.nachziehen(apps, None)
+    kundin.refresh_from_db()
+    andere.refresh_from_db()
+    assert kundin.letzter_besuch == dt.date(2026, 11, 5)
+    assert andere.letzter_besuch == dt.date(2026, 11, 20)  # nie zurück

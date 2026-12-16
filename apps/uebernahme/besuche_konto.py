@@ -250,7 +250,7 @@ def plan(zeilen: list[Zeile]) -> dict:
 def uebernehmen(zeilen: list[Zeile], von: str) -> dict:
     """Besuche als Abholungen nachtragen und den Kontostand je Kunde per Korrektur-Buchung auf den
     Wert aus der Liste setzen. In einer Transaktion; mehrfach anwendbar (idempotent)."""
-    from django.db import transaction
+    from django.db import models, transaction
 
     from apps.ausgabe import konto as konto_
     from apps.kunden.models import Abholung, Haushalt
@@ -272,6 +272,10 @@ def uebernehmen(zeilen: list[Zeile], von: str) -> dict:
                     eingetragen_von=von, nachgetragen=True,
                 )  # fmt: skip
                 besuche_neu += 1
+            # „Letzter Besuch“ am Haushalt mitziehen, wenn der Besuch jünger ist
+            Haushalt.objects.filter(pk=h.pk).filter(
+                models.Q(letzter_besuch__isnull=True) | models.Q(letzter_besuch__lt=z.datum)
+            ).update(letzter_besuch=z.datum)  # fmt: skip
 
         korrekturen = 0
         summe = Decimal("0")
