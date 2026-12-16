@@ -11,7 +11,7 @@
   {% elif versand == "test" %}<p class="hinweis"><span class="marke-warnung">Testbetrieb:</span> Der Lieferschein geht nur an die Test-Adresse, nicht an die Station.</p>
   {% elif not station.lieferschein_an %}<p class="hinweis"><span class="marke-warnung">Keine E-Mail-Adresse bei dieser Station.</span> Der Lieferschein wird gespeichert, aber nicht verschickt.</p>{% endif %}
   {% if fehler %}<p class="fehler" role="alert">{{ fehler }}</p>{% endif %}
-  <form method="post" id="lieferschein-form">
+  <form method="post" id="lieferschein-form" data-ohne-enter>
     {% csrf_token %}
     <input type="hidden" name="tag" value="{{ tag|date:'Y-m-d' }}">
     {% if tour %}<input type="hidden" name="tour" value="{{ tour.pk }}">{% endif %}
