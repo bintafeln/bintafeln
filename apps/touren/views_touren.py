@@ -217,6 +217,9 @@ def zusatzstopp_weg(request, pk):
     if not zusatz.darf(request.user, stopp.tour, stopp.datum):
         messages.error(request, "Sie können diesen Zusatzstopp nicht entfernen.")
         return redirect(ziel)
+    if zusatz.angefahren(stopp):
+        messages.error(request, "Dieser Zusatzstopp ist schon angefahren und bleibt stehen.")
+        return redirect(ziel)
     papierkorb.loeschen(request.user, "Zusatzstopp",
                         f"{stopp.station.name} ({stopp.tour}, {stopp.datum:%d.%m.%Y})", stopp,
                         recht="touren.planen")  # fmt: skip

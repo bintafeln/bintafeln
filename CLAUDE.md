@@ -659,7 +659,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   „unbekannt“ (`Fahrt.km_unbekannt`); Fahrzeug und Stand merkt sich `static/js/fahrt_km.js` bis
   zum Beginn im Gerät (localStorage `bintafeln-fahrt-…`).
   Zusatzstopps und Fortschritt (ADR 0156): `Zusatzstopp` je Tour und Tag über `apps/touren/zusatz.py`
-  (freie Adresse wird Station; Mannschaft nur an der eigenen Tour, `zusatz.darf()`); `ablauf.halte(tour,
+  (freie Adresse wird Station; Mannschaft nur an der eigenen Tour, `zusatz.darf()`; entfernen nur, solange nicht
+  `zusatz.angefahren()`); `ablauf.halte(tour,
   datum)` reiht sie als ungespeicherten `Halt` mit `h.zusatz` ein – nie `Halt` aus dieser Liste speichern.
   Fortschritt über `anfahrten.fortschritt()`. Lieferscheine sieht nur die Mannschaft der Tour
   (`lieferscheine.darf_sehen()`), das Büro alle.

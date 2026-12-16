@@ -343,3 +343,25 @@ def test_station_mehrfach_auf_der_tour(client, anmelden, lage):
     # ein Zusatzstopp an einer Station, die schon auf der Tour steht, ist ein weiterer Besuch
     zusatz.einfuegen(nord, heute, fritz, Station.objects.get(kennung="M-1"))
     assert namen(nord, heute).count("Markt 1") == 2
+
+
+def test_angefahrener_zusatzstopp_bleibt_stehen(client, anmelden, lage, benutzer_mit_rolle):
+    """Vor dem Anfahren lässt er sich entfernen, danach nicht mehr – auch nicht vom Admin."""
+    nord, heute, fritz = lage["nord"], lage["heute"], lage["fritz"]
+    hof = station(20, name="Hofladen")
+    stopp = zusatz.einfuegen(nord, heute, fritz, hof)
+    assert not zusatz.angefahren(stopp)
+    anmelden(client, fritz)
+    weg = reverse("touren:zusatzstopp_weg", args=[stopp.pk])
+    assert weg in client.get(reverse("touren:fahren", args=[nord.pk])).content.decode()
+    anfahrten.markieren(nord, hof, fritz, ABGEHOLT())
+    assert zusatz.angefahren(stopp)
+    assert weg not in client.get(reverse("touren:fahren", args=[nord.pk])).content.decode()
+    client.post(weg)
+    assert Zusatzstopp.objects.filter(pk=stopp.pk).exists()
+    admin = benutzer_mit_rolle("oberste", "Admin")
+    client.logout()
+    anmelden(client, admin)
+    antwort = client.post(weg, follow=True)
+    assert Zusatzstopp.objects.filter(pk=stopp.pk).exists()
+    assert "schon angefahren" in antwort.content.decode()
