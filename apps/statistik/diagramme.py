@@ -7,6 +7,7 @@ zusätzlich als Tabelle unter dem Diagramm. Farben sind CSS-Klassen ``reihe-0`` 
 """
 
 import math
+import re
 from html import escape
 
 from django.utils.safestring import mark_safe
@@ -32,10 +33,25 @@ def _skala(maximum: float) -> tuple[float, list[float]]:
     return schritt * 4, [schritt * i for i in range(5)]
 
 
+# Breite einer Ziffer der Achsenbeschriftung (13px) in Einheiten des Diagramms, etwas großzügig
+ZIFFER = 7.6
+_SKALA = re.compile(r'<text class="skala" x="([\d.]+)"[^>]*text-anchor="end">([^<]*)</text>')
+
+
+def _links_frei(inhalt: list[str]) -> float:
+    """Wie weit das Bild nach links reichen muss, damit lange Zahlen der Achse („200.000“) ganz
+    zu sehen sind; 0, wenn der feste Rand genügt."""
+    noetig = 0.0
+    for x, text in _SKALA.findall("".join(inhalt)):
+        noetig = max(noetig, len(text) * ZIFFER - float(x) + 2)
+    return math.ceil(noetig) if noetig > 0 else 0
+
+
 def _rahmen(titel: str, inhalt: list[str], hoehe: int = HOEHE) -> str:
     # Alle Texte aus Daten (Namen, Beschriftungen) laufen vorher durch escape().
+    frei = _links_frei(inhalt)
     return mark_safe(  # noqa: S308
-        f'<svg class="diagramm" viewBox="0 0 {BREITE} {hoehe}" role="img" '
+        f'<svg class="diagramm" viewBox="{-frei} 0 {BREITE + frei} {hoehe}" role="img" '
         f'aria-label="{escape(titel)}" preserveAspectRatio="xMidYMid meet">'
         + "".join(inhalt)
         + "</svg>"
