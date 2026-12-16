@@ -193,7 +193,9 @@ def gemeldete_notizen_streichen(p: Pruefung) -> int:
                                 erstellt_am__gte=seit).delete()[0]  # fmt: skip
 
 
-def pruefen(h: Haushalt, heute: dt.date, monate: int, e: KundenEinstellungen) -> Pruefung:
+def pruefen(h: Haushalt, heute: dt.date, monate: int, e: KundenEinstellungen,
+            frist: bool = True) -> Pruefung:  # fmt: skip
+    """``frist=False``: ohne „zu früh gemeldet“ – nur, ob der Haushalt die Bedingungen erfüllt."""
     p = Pruefung(haushalt=h, ergebnis=OK, neu_bis=neues_datum(h, heute, monate, e))
     if h.status in (Haushalt.Status.GESPERRT, *Haushalt.NICHT_MEHR):
         p.ergebnis = NEIN
@@ -202,7 +204,7 @@ def pruefen(h: Haushalt, heute: dt.date, monate: int, e: KundenEinstellungen) ->
         p.ergebnis = NEIN
         p.gruende.append("Aktive Sperre")
     ablauf, tage = h.ausweis_gueltig_bis, e.verlaengern_fruehestens_tage
-    if ablauf and tage and (ablauf - heute).days > tage:
+    if frist and ablauf and tage and (ablauf - heute).days > tage:
         # Zu früh: höchstens so viele Tage vor dem Ablauf wird verlängert
         p.ergebnis = NEIN
         p.zu_frueh = ablauf - dt.timedelta(days=tage)
@@ -255,6 +257,16 @@ def pruefen(h: Haushalt, heute: dt.date, monate: int, e: KundenEinstellungen) ->
         p.gruende.append("Geburtsdatum fehlt – bitte selbst prüfen")
     _einkommen_pruefen(p, h, e)
     return p
+
+
+def moeglich_text(h: Haushalt, heute: dt.date, e: KundenEinstellungen) -> str:
+    """Kurz für Listen: „ja“, „nein: …“ oder „prüfen: …“ – nach denselben Bedingungen wie die
+    Sammel-Verlängerung, ohne die Frist „zu früh gemeldet“."""
+    p = pruefen(h, heute, 12, e, frist=False)
+    if p.ergebnis == OK:
+        return "ja"
+    grund = "; ".join(p.gruende)
+    return f"{'nein' if p.ergebnis == NEIN else 'prüfen'}: {grund}" if grund else p.ergebnis
 
 
 EINKOMMEN_NEIN = "Einkommensart"

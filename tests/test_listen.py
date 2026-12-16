@@ -16,6 +16,7 @@ from apps.kunden.models import (
     Ausgabestelle,
     Einkommensart,
     Haushalt,
+    KundenEinstellungen,
     Kundengruppe,
     Person,
     Zugriff,
@@ -499,3 +500,24 @@ def test_spalte_notizen(admin_client, daten, benutzer_mit_rolle, anmelden, recht
     # nur mit dem Recht, Notizen zu sehen
     assert "notizen" in {s.schluessel for s in spalten.erlaubte("haushalt", {"kunden.notizen"})}
     assert "notizen" not in {s.schluessel for s in spalten.erlaubte("haushalt", set())}
+
+
+def test_ausweis_ablauf_zeigt_ob_verlaengerung_moeglich(admin_client, daten):
+    """Spalte „Verlängerung möglich“ nach den Bedingungen der Sammel-Verlängerung."""
+    e = KundenEinstellungen.laden()
+    e.verlaengern_regel, e.verlaengern_ab_alter = KundenEinstellungen.Verlaengern.ALLE, 60
+    e.verlaengern_fruehestens_tage = 30  # die Frist „zu früh“ zählt in der Liste nicht
+    e.save()
+    bis = timezone.localdate() + dt.timedelta(days=900)
+    alle = url("ausweis_ablauf", status="", ausweis_bis=f"{bis:%Y-%m-%d}")
+    antwort = admin_client.get(*alle)
+    werte = {z["nummer"]: z["werte"]["verlaengerung"] for g in antwort.context["e"].gruppen
+             for z in g["zeilen"]}  # fmt: skip
+    assert "Verlängerung möglich" in antwort.text
+    assert werte["2"] == "ja"  # allein, 70 Jahre
+    assert werte["1"].startswith("nein: Nicht alle Personen")  # Familie mit Kindern
+    e.verlaengern_regel = KundenEinstellungen.Verlaengern.EINE
+    e.save()
+    gruppen = admin_client.get(*alle).context["e"].gruppen
+    werte = {z["nummer"]: z["werte"]["verlaengerung"] for g in gruppen for z in g["zeilen"]}
+    assert werte["2"] == "ja" and werte["1"].startswith("nein: Keine Person")
