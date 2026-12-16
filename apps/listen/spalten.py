@@ -54,6 +54,20 @@ def _alter_liste(h, k):
     return [p.alter(k["heute"]) for p in h.personen.all()]
 
 
+def _verlaengerung(h, k):
+    """Ob der Ausweis nach den eingestellten Bedingungen verlängert werden kann (ADR 0068)."""
+    from django.db.models import prefetch_related_objects
+
+    from apps.kunden import verlaengerung
+    from apps.kunden.models import KundenEinstellungen
+
+    if "verlaengern_e" not in k:
+        e = KundenEinstellungen.laden()
+        prefetch_related_objects([e], "verlaengern_felder", "verlaengern_einkommensarten")
+        k["verlaengern_e"] = e
+    return verlaengerung.moeglich_text(h, k["heute"], k["verlaengern_e"])
+
+
 def _kinder_unter(h, k, grenze):
     return sum(1 for a in _alter_liste(h, k) if a is not None and a < grenze)
 
@@ -79,6 +93,7 @@ HAUSHALT = [
            lambda h, k: sum(1 for a in _alter_liste(h, k) if a is not None and a >= 67), zahl=True),
     Spalte("ausweis", "Ausweis gültig bis", lambda h, k: h.ausweis_gueltig_bis),
     Spalte("letzter_besuch", "Letzter Besuch", lambda h, k: h.letzter_besuch_zeitpunkt()),
+    Spalte("verlaengerung", "Verlängerung möglich", _verlaengerung, STAMMDATEN),
     Spalte("abholungen", "Abholungen im Zeitraum", lambda h, k: k["abholungen"].get(h.pk, 0),
            zahl=True),
     Spalte("ohne_stelle", "Abholungen ohne Ausgabestelle",

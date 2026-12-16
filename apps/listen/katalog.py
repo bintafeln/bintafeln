@@ -72,7 +72,7 @@ LISTEN = [
           filter=("stelle", "gruppe", "tag", "status", "ausweis_bis"),
           vorgaben={"status": "aktiv", "ausweis_bis": lambda h: h + dt.timedelta(days=30)},
           spalten=("kundennummer", "nachname", "vorname", "kundengruppe", "ausweis",
-                   "letzter_besuch"), sort="ausweis"),
+                   "letzter_besuch", "verlaengerung"), sort="ausweis"),
     Liste("lange_nicht", KUNDEN, "Lange nicht gekommen",
           "Haushalte, die seit dem gewählten Tag nicht abgeholt haben (oder noch nie).",
           filter=("stelle", "gruppe", "tag", "status", "besuch_vor"),
