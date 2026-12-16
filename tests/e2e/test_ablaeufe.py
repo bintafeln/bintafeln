@@ -2597,6 +2597,17 @@ def test_lieferschein_bleibt_beim_tippen_stehen(seite, angemeldet, admin):
     feld.press_sequentially("650")
     expect(feld).to_have_value("13650")
     assert seite.evaluate("scrollY") == oben
+    # auch lange nach dem letzten Zeichen rollt nichts von selbst
+    seite.wait_for_timeout(2500)
+    seite.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    seite.wait_for_function(f"window.scrollY === {oben}", timeout=10000)
+    # die Eingabetaste schickt nichts ab und springt nirgendwohin
+    adresse = seite.url
+    feld.press("Enter")
+    seite.wait_for_timeout(500)
+    assert seite.url == adresse
+    assert seite.evaluate("scrollY") == oben
+    expect(feld).to_have_value("13650")
     # Tastatur geht auf: nur die Höhe ändert sich – das Feld wird nicht neu aufgebaut
     flaeche = seite.locator("#unterschrift-flaeche")
     seite.evaluate("document.getElementById('unterschrift-flaeche').width = 5")
@@ -2608,6 +2619,40 @@ def test_lieferschein_bleibt_beim_tippen_stehen(seite, angemeldet, admin):
     seite.mouse.wheel(0, 300)
     seite.wait_for_timeout(300)
     assert seite.evaluate("scrollY") > oben
+
+
+def test_lieferschein_bleibt_beim_unterschreiben_stehen(seite, angemeldet, admin):
+    """Beim Unterschreiben rollt die Seite nicht von selbst, auch wenn vorher ein Feld den Fokus
+    hatte (static/js/stillhalten.js)."""
+    from apps.core.models import TafelEinstellungen
+    from apps.touren import ablauf
+    from apps.touren.models import Station, Tour
+
+    t = TafelEinstellungen.laden()
+    t.module = ["touren"]
+    t.save()
+    station = Station.objects.create(kennung="M-1", name="Beispielmarkt", strasse="Musterweg",
+                                     hausnummer="1", plz="12345", ort="Musterstadt")  # fmt: skip
+    tour = Tour.objects.create(name="Tour 1")
+    ablauf.halt_anhaengen(tour, station)
+    angemeldet(admin)
+    seite.set_viewport_size({"width": 390, "height": 700})
+    seite.goto(reverse("touren:fahren", args=[tour.pk]))
+    seite.get_by_role("link", name="📝 Lieferschein ausfüllen").click()
+    seite.get_by_label("Obst/Gemüse: Menge").fill("4")
+    flaeche = seite.locator("#unterschrift-flaeche")
+    flaeche.scroll_into_view_if_needed()
+    kasten = flaeche.bounding_box()
+    oben = seite.evaluate("scrollY")
+    x, y = kasten["x"] + 40, kasten["y"] + 40
+    seite.mouse.move(x, y)
+    seite.mouse.down()
+    # die Seite rutscht mitten im Unterschreiben von selbst weg
+    seite.evaluate("window.scrollTo(0, 0)")
+    seite.mouse.move(x + 80, y + 30)
+    seite.wait_for_function(f"window.scrollY === {oben}", timeout=10000)
+    seite.mouse.up()
+    expect(flaeche).to_have_class(re.compile("unterschrift-da"))
 
 
 def test_lieferschein_am_handy_unterschreiben(seite, angemeldet, admin):

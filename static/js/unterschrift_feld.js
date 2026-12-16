@@ -38,6 +38,10 @@
 
     flaeche.addEventListener("pointerdown", function (e) {
       e.preventDefault();
+      // Ein Feld, in das eben getippt wurde, gibt den Fokus ab: die Tastatur geht zu und die Seite
+      // will das Feld nicht mehr sichtbar halten, während man unterschreibt
+      var vorher = document.activeElement;
+      if (vorher && vorher !== document.body && vorher.blur) vorher.blur();
       zeichnet = true;
       flaeche.setPointerCapture(e.pointerId);
       var p = ort(e);
