@@ -1,0 +1,101 @@
+"""Spender ohne vollständige Anschrift per E-Mail um ihre Adresse bitten (ADR 0278).
+
+Ohne Straße, PLZ und Ort darf keine Zuwendungsbestätigung ausgestellt werden (ADR 0265). Wer im
+Jahr offene Geldspenden und keine vollständige Anschrift hat, steht in ``betroffene()``. Die Mail
+kommt aus der Serienbrief-Vorlage mit der Verwendung „Bitte um die Anschrift“; gesendet wird nur
+nach der Vorschau und nur an Angehakte. Jede Bitte wird als ``AnschriftAnfrage`` vermerkt. Die
+Antwort kommt als gewöhnliche Mail – die Anschrift trägt die Tafel selbst im Adressbuch ein.
+"""
+
+import re
+
+from django.utils import timezone
+
+from apps.core import mail
+from apps.spenden import bestaetigung as bst
+from apps.spenden.models import AnschriftAnfrage, Spende
+
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+
+
+def vorlage():
+    """Die Vorlage für die Bitte; None, solange keine dafür gekennzeichnet ist."""
+    from apps.serienbriefe.models import ANSCHRIFT, Vorlage
+
+    return Vorlage.objects.filter(verwendung=ANSCHRIFT).first()
+
+
+def email_im_zweck(adresse, jahr: int) -> str:
+    """E-Mail-Adresse, die bei einer Geldspende des Jahres im Zweck steht (Spender schreiben sie
+    oft in den Verwendungszweck). Nur ein Vorschlag zum Prüfen; mehrere verschiedene = keiner."""
+    gefunden = set()
+    for zweck in adresse.spenden.filter(art=Spende.Art.GELD, datum__year=jahr).exclude(
+            zweck="").values_list("zweck", flat=True):  # fmt: skip
+        gefunden |= {t.lower().rstrip(".") for t in EMAIL.findall(zweck)}
+    return gefunden.pop() if len(gefunden) == 1 else ""
+
+
+def betroffene(jahr: int) -> list[dict]:
+    """Spender mit offenen Geldspenden im Jahr, denen die vollständige Anschrift fehlt – je Zeile
+    wie in ``bestaetigung.spenderuebersicht()``, dazu ``erfragt`` (letzte Bitte) und ``vorschlag``
+    (E-Mail-Adresse aus dem Zweck, wenn beim Spender keine steht)."""
+    zeilen = [z for z in bst.spenderuebersicht(jahr)
+              if z["offen"] and not z["adresse"].anschrift_vollstaendig]  # fmt: skip
+    letzte = {}
+    for f in AnschriftAnfrage.objects.filter(
+            adresse_id__in=[z["adresse"].pk for z in zeilen]).order_by("am"):  # fmt: skip
+        letzte[f.adresse_id] = f
+    for z in zeilen:
+        a = z["adresse"]
+        z["erfragt"] = letzte.get(a.pk)
+        z["vorschlag"] = "" if a.email else email_im_zweck(a, jahr)
+    return zeilen
+
+
+def gewaehlte(jahr: int, wahl) -> list[dict]:
+    """Die angehakten Betroffenen, die eine E-Mail-Adresse haben – nur sie lassen sich fragen."""
+    wahl = {str(w) for w in wahl}
+    return [z for z in betroffene(jahr) if str(z["adresse"].pk) in wahl and z["adresse"].email]
+
+
+def email_uebernehmen(adresse, jahr: int, wer: str) -> str:
+    """Trägt die E-Mail-Adresse aus dem Zweck beim Spender ein – nur wenn dort keine steht und
+    nur genau die vorgeschlagene. Die Einwilligung für Post per E-Mail setzt das nicht."""
+    email = "" if adresse.email else email_im_zweck(adresse, jahr)
+    if email:
+        adresse.email = email
+        adresse.geaendert_am, adresse.geaendert_von = timezone.now(), wer[:150]
+        adresse.save()
+    return email
+
+
+def entwurf(adresse, jahr: int) -> tuple[str, str, str, list] | None:
+    """(Betreff, Klartext, HTML, Bilder) der Bitte an diese Adresse; None ohne Vorlage."""
+    from apps.serienbriefe import empfaenger as emp
+    from apps.serienbriefe import gestaltung
+
+    v = vorlage()
+    if v is None:
+        return None
+    return gestaltung.mail(v, emp.aus_adresse(adresse, jahr), emp.allgemein(jahr))
+
+
+def senden(zeilen: list[dict], jahr: int, benutzer) -> tuple[list, list]:
+    """Schickt die Bitte an jede Adresse der Zeilen und vermerkt sie. Liefert (gefragte Adressen,
+    [(Adresse, Fehlertext)]); ein Fehler bei einer Adresse hält die übrigen nicht auf."""
+    von = (benutzer.get_full_name() or benutzer.get_username())[:150]
+    gefragt, fehler = [], []
+    for z in zeilen:
+        a = z["adresse"]
+        inhalt = entwurf(a, jahr)
+        if inhalt is None or not a.email:
+            continue
+        betreff, text, html, bilder = inhalt
+        try:
+            mail.senden(betreff, text, [a.email], html=html, bilder=bilder, art="spenden")
+        except mail.MailFehler as e:
+            fehler.append((a, str(e)))
+            continue
+        AnschriftAnfrage.objects.create(adresse=a, an=a.email, von=von)
+        gefragt.append(a)
+    return gefragt, fehler

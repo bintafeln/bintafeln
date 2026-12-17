@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titel %}Vorschau: Anschrift erfragen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}">← Anschrift erfragen</a></p>
+  <h1>Vorschau: Anschrift erfragen</h1>
+  <p>Diese Mail geht an <strong>{{ zeilen|length }} Spender</strong>. Gezeigt ist sie so, wie {{ zeilen.0.adresse.name }} sie bekommt;
+    Anrede und Name wechseln je Empfänger. Bis Sie auf „Jetzt senden“ klicken, ist nichts verschickt.
+    Den Text ändern Sie in der Vorlage <a href="{% url 'serienbriefe:vorlage' vorlage.pk %}">„{{ vorlage.name }}“</a>.</p>
+  <dl class="versand-mail-kopf">
+    <div><dt>Betreff</dt><dd>{{ betreff }}</dd></div>
+    <div><dt>An</dt><dd>{% for z in zeilen %}{{ z.adresse.name }} &lt;{{ z.adresse.email }}&gt;{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>
+  </dl>
+  <iframe class="versand-mail" title="So sieht die E-Mail aus" sandbox srcdoc="{{ html }}"></iframe>
+  <form method="post" action="{% url 'spenden:anschrift_senden' %}" class="aktionsleiste">
+    {% csrf_token %}
+    <input type="hidden" name="jahr" value="{{ jahr }}">
+    {% for z in zeilen %}<input type="hidden" name="wahl" value="{{ z.adresse.pk }}">{% endfor %}
+    <button type="submit" class="knopf">Jetzt senden</button>
+    <a class="knopf knopf-zweitrangig" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}">Abbrechen</a>
+  </form>
+</section>
+{% endblock %}

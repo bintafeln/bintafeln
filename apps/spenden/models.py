@@ -383,7 +383,27 @@ class Ausfertigung(models.Model):
         return f"Nr. {self.bestaetigung.nummer}, unterzeichnet von {self.name_funktion}"
 
 
+class AnschriftAnfrage(models.Model):
+    """Ein Spender wurde per E-Mail um seine vollständige Anschrift gebeten (ADR 0278) – damit
+    niemand versehentlich zweimal gefragt wird."""
+
+    adresse = models.ForeignKey(Adresse, on_delete=models.CASCADE,
+                                related_name="anschrift_anfragen")  # fmt: skip
+    am = models.DateTimeField("Gefragt am", auto_now_add=True)
+    an = models.CharField("An", max_length=254)
+    von = models.CharField("Von", max_length=150, blank=True)
+
+    class Meta:
+        verbose_name = "Bitte um die Anschrift"
+        verbose_name_plural = "Bitten um die Anschrift"
+        ordering = ["-am"]
+
+    def __str__(self):
+        return f"Anschrift erfragt am {self.am:%d.%m.%Y} ({self.an})"
+
+
 auditlog.register(Spende)
+auditlog.register(AnschriftAnfrage)
 auditlog.register(Unterschrift, exclude_fields=["bild"])
 auditlog.register(Ausfertigung, exclude_fields=["datei"])
 auditlog.register(Zuwendungsbestaetigung)

@@ -64,6 +64,9 @@ def adresse_pdf(a) -> bytes:
         ("Kategorien", ", ".join(k.name for k in a.kategorien.all())),
         ("Notiz", a.notiz),
     ])  # fmt: skip
+    anfragen = [f"{f.am:%d.%m.%Y} an {f.an}" for f in a.anschrift_anfragen.all()]
+    if anfragen:
+        doc.angaben([("Per E-Mail um die Anschrift gebeten", "; ".join(anfragen))])
     doc.ueberschrift("Einwilligungen")
     doc.angaben([
         ("Post seit", _datum(a.einwilligung_post)),
