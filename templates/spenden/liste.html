@@ -11,6 +11,9 @@
       {% include "includes/herunterladen.html" %}
     </div>
   </div>
+  {% if ohne_betrag %}<p class="hinweis" id="ohne-betrag"><strong>{{ ohne_betrag }} Geldspende{{ ohne_betrag|pluralize:"n" }} über 0,00 €.</strong>
+    Das ist ein Versehen, meist aus einem Beleg ohne lesbaren Betrag. Bitte öffnen und den Betrag eintragen oder die Spende löschen.
+    {% if nur_ohne_betrag %}<a href="{% url 'spenden:liste' %}?jahr={{ jahr }}">Wieder alle zeigen</a>{% else %}<a href="{% url 'spenden:liste' %}?jahr={{ jahr }}&amp;pruefen=betrag">Nur diese zeigen</a>{% endif %}</p>{% endif %}
   <form class="filter-kompakt" method="get">
     <input type="hidden" name="sort" value="{{ sort }}">
     <div class="filter-feld"><label for="jahr">Jahr</label>

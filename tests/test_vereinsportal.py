@@ -302,6 +302,19 @@ def test_finanzexport_einlesen(export):
     )
 
 
+def test_finanzexport_beleg_ohne_betrag_wird_keine_spende():
+    """Lässt sich im Beleg kein Betrag lesen, entsteht keine Geldspende über 0 € und auch kein
+    Spender – der Beleg wird gezählt und ausgelassen."""
+    e = einlesen.finanzexport_einlesen(archiv({
+        "Export/Spenden/Spendenbeleg_000001.pdf": beleg_pdf(betrag="25,00 fünfundzwanzig"),
+        "Export/Spenden/Spendenbeleg_000002.pdf": beleg_pdf(spender=OTTO, betrag="siehe Anlage"),
+    }), "buero")  # fmt: skip
+    assert (e.neu, e.ohne_betrag) == (1, 1)
+    assert Spende.objects.count() == 1 and not Spende.objects.filter(betrag=0).exists()
+    assert Adresse.objects.count() == 1
+    assert "1 ohne lesbaren Betrag ausgelassen" in einlesen.bericht(e)
+
+
 def test_finanzexport_zweimal_einlesen_legt_nichts_doppelt_an(export):
     einlesen.finanzexport_einlesen(export, "buero")
     export.seek(0)

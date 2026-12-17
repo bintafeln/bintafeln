@@ -109,6 +109,8 @@ BESCHEINIGT = {
     "anschrift": _OFFEN & ~vollstaendig_q("adresse__"),
 }
 
+OHNE_BETRAG = {"art": Spende.Art.GELD, "betrag": 0}
+
 # Der Name, nach dem sortiert wird: Nachname, bei Organisationen deren Name
 _SORTNAME = Coalesce(NullIf("adresse__nachname", Value("")), "adresse__organisation")
 
@@ -130,6 +132,11 @@ def liste(request):
     bescheinigung = request.GET.get("bescheinigung", "")
     if bescheinigung in BESCHEINIGT:
         spenden = spenden.filter(BESCHEINIGT[bescheinigung])
+    # Geldspenden über 0 € sind ein Versehen (früher aus Belegen ohne lesbaren Betrag eingelesen)
+    ohne_betrag = Spende.objects.filter(datum__year=jahr, **OHNE_BETRAG).count()
+    nur_ohne_betrag = request.GET.get("pruefen") == "betrag"
+    if nur_ohne_betrag:
+        spenden = spenden.filter(**OHNE_BETRAG)
     spenden, kategorie = nach_kategorie(spenden, request.GET.getlist("kategorie"))
     q = request.GET.get("q", "").strip()
     if q:
@@ -178,6 +185,7 @@ def liste(request):
         "spalten_wahl": listen.spalten_wahl(request.user, "spenden", spalten, SPALTEN_FEST),
         "spalten_folge": True, "folge": listen.eigene_folge(request.user, "spenden", spalten),
         "abfrage": abfrage.urlencode(),
+        "ohne_betrag": ohne_betrag, "nur_ohne_betrag": nur_ohne_betrag,
     })  # fmt: skip
 
 

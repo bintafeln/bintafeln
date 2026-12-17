@@ -223,7 +223,8 @@ def _finanzexport(datei, von: str) -> tuple[str, dict]:
         raise einlesen.EinleseFehler(e.warum_leer())
     zahlen = {
         "neu": e.neu, "doppelt": e.doppelt, "neue_spender": e.neue_spender,
-        "versendet": e.versendet, "belege": e.belege, "ausgelassen": e.ohne_anschrift,
+        "versendet": e.versendet, "belege": e.belege,
+        "ausgelassen": e.ohne_anschrift + e.ohne_betrag,
     }  # fmt: skip
     return einlesen.bericht(e), zahlen
 
