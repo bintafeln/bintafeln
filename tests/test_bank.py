@@ -1693,6 +1693,74 @@ def test_doppelte_spenden_bereinigen(kasse, recht_geben):
     assert doppelte.paare() == []
 
 
+def test_spenden_ohne_kontoumsatz(kasse, recht_geben):
+    """Je Geldspende ohne Kontoumsatz der nächstliegende Umsatz und der Grund; zugeordnet wird
+    nur, was angehakt ist."""
+    from apps.bank import ohne_umsatz
+
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    tag = dt.date(2025, 6, 2)
+
+    def person(vor, nach):
+        return Adresse.objects.create(art="person", vorname=vor, nachname=nach)
+
+    def umsatz(nr, name, betrag, datum=tag, **mehr):
+        return Umsatz.objects.create(schluessel=f"o{nr}", datum=datum, betrag=Decimal(betrag),
+                                     name=name, **mehr)  # fmt: skip
+
+    def spende(adresse, betrag, **mehr):
+        return Spende.objects.create(adresse=adresse, datum=tag, betrag=Decimal(betrag), **mehr)
+
+    erika, otto, paula = (
+        person("Erika", "Beispiel"),
+        person("Otto", "Muster"),
+        person("Paula", "Probe"),
+    )
+    eva, max_, bar = person("Eva", "Müller"), person("Max", "Mustermann"), person("Berta", "Bar")
+    passt = spende(erika, "30")
+    u_passt = umsatz(1, "BEISPIEL, ERIKA", "30", tag + dt.timedelta(days=2))
+    spaet = spende(otto, "40")
+    u_spaet = umsatz(2, "Otto Muster", "40", tag + dt.timedelta(days=20))
+    anderer_betrag = spende(paula, "48.40")
+    u_voll = umsatz(3, "Paula Probe", "50", zweck="Spende PayPal 3")
+    umsatz(4, "", "-1.60", zweck="Gebühr zu PayPal 3", gebuehr_zu=u_voll)
+    # derselbe Spender zweimal im Adressbuch: der Umsatz hängt an der Spende des anderen Eintrags
+    eva2 = person("Eva", "Mueller")
+    u_eva = umsatz(5, "EVA MUELLER", "25")
+    bankspenden.uebernehmen(u_eva, eva2, "karla")
+    zweiter_eintrag = spende(eva, "25")
+    nichts = spende(max_, "77")
+    bargeld = spende(bar, "5", zahlungsweg="Bar")
+    # nie dabei: Verzicht (kein Geldfluss) und Spenden, die schon an einem Umsatz hängen
+    spende(erika, "99", verzicht_aufwand=True)
+    zeilen = {z.spende.pk: z for z in ohne_umsatz.zeilen(2025)}
+    assert set(zeilen) == {passt.pk, spaet.pk, anderer_betrag.pk, zweiter_eintrag.pk, nichts.pk,
+                           bargeld.pk}  # fmt: skip
+    z = zeilen[passt.pk]
+    assert (z.umsatz, z.zuordnen, z.sicher) == (u_passt, True, True)
+    z = zeilen[spaet.pk]
+    assert (z.umsatz, z.zuordnen, z.sicher) == (u_spaet, True, False) and "20 Tage" in z.grund
+    z = zeilen[anderer_betrag.pk]
+    assert (z.umsatz, z.zuordnen) == (u_voll, False) and "PayPal-Gebühr" in z.grund
+    z = zeilen[zweiter_eintrag.pk]
+    assert (z.umsatz, z.zuordnen) == (u_eva, False) and "zwei Einträgen im Adressbuch" in z.grund
+    assert zeilen[nichts.pk].umsatz is None and "Kein passender" in zeilen[nichts.pk].grund
+    assert "Bar gezahlt" in zeilen[bargeld.pk].grund
+    adresse = reverse("bank:spenden_ohne_umsatz")
+    html = kasse.get(adresse, {"jahr": 2025}).content.decode()
+    assert "6 Geldspenden ohne Kontoumsatz" in html and "Bei 2 lässt sich" in html
+    assert f'value="{passt.pk}-{u_passt.pk}" checked' in html
+    assert f'value="{spaet.pk}-{u_spaet.pk}" aria-label' in html  # ohne Haken
+    # ein nicht angebotenes Paar wird nicht zugeordnet, das angehakte schon
+    kasse.post(f"{adresse}?jahr=2025", {"paar": [f"{passt.pk}-{u_passt.pk}",
+                                                 f"{nichts.pk}-{u_spaet.pk}"]})  # fmt: skip
+    u_passt.refresh_from_db(), u_spaet.refresh_from_db()
+    assert (u_passt.spende, u_passt.stand, u_spaet.spende) == (passt, "spende", None)
+    assert passt.pk not in {z.spende.pk for z in ohne_umsatz.zeilen(2025)}
+    assert ohne_umsatz.zeilen(2024) == []
+    assert "Spenden ohne Kontoumsatz" in kasse.get(reverse("bank:hinweise")).content.decode()
+
+
 def test_doppelte_paypal_mit_und_ohne_gebuehr(kasse, recht_geben):
     """PayPal: aus dem Kontoumsatz über den vollen Betrag, anderswo über den Betrag nach Gebühr –
     dieselbe Spende. Die bleibende bekommt den vollen Betrag, außer sie ist schon bescheinigt."""

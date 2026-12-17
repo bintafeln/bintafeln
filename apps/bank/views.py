@@ -1625,6 +1625,34 @@ def doppelte_spenden(request):
 @never_cache
 @mit_umsaetzen
 @rollen.recht_erforderlich("spenden.erfassen")
+def spenden_ohne_umsatz(request):
+    """Geldspenden ohne Kontoumsatz: je Spende der nächstliegende Umsatz und der Grund; zugeordnet
+    wird nur, was angehakt ist (ADR 0196, Nachtrag)."""
+    from apps.bank import ohne_umsatz
+
+    wert = request.GET.get("jahr", "")
+    jahr = int(wert) if wert.isdigit() and 1990 < int(wert) < 2200 else timezone.localdate().year
+    zeilen = ohne_umsatz.zeilen(jahr)
+    if request.method == "POST":
+        gewaehlt = set(request.POST.getlist("paar"))
+        anzahl = ohne_umsatz.zuordnen(
+            [z for z in zeilen if z.wahl and z.wahl in gewaehlt], _wer(request)
+        )
+        hinweise_stand.veraltet()
+        messages.success(request, f"{anzahl} Kontoumsatz zugeordnet." if anzahl == 1
+                         else f"{anzahl} Kontoumsätze zugeordnet.")  # fmt: skip
+        return redirect(f"{reverse('bank:spenden_ohne_umsatz')}?jahr={jahr}")
+    jahre = sorted({d.year for d in Spende.objects.dates("datum", "year")} | {jahr}, reverse=True)
+    return render(request, "bank/spenden_ohne_umsatz.html", {
+        "zeilen": zeilen, "jahr": jahr, "jahre": jahre,
+        "moeglich": sum(1 for z in zeilen if z.zuordnen),
+        "summe": sum((z.spende.betrag for z in zeilen), 0),
+    })  # fmt: skip
+
+
+@never_cache
+@mit_umsaetzen
+@rollen.recht_erforderlich("spenden.erfassen")
 def eindeutige(request):
     """Alle eindeutigen Spenden auf einmal: erst die Liste ansehen, dann die angehakten
     übernehmen (ADR 0194)."""

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titel %}Spenden ohne Kontoumsatz {{ jahr }}{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}">← Kontoumsätze</a></p>
+  <h1>Spenden ohne Kontoumsatz {{ jahr }}</h1>
+  <p class="hinweis">Diese Geldspenden stehen in der Spendenliste, hängen aber an keinem Kontoumsatz. Je Spende zeigt
+    bintafeln den nächstliegenden Kontoumsatz und den Grund, warum er nicht von selbst zugeordnet wurde. Zugeordnet
+    wird nur, was Sie anhaken; Spenden ohne Geldfluss (Verzicht) stehen hier nicht.
+    Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
+  <form class="filter-kompakt" method="get">
+    <div class="filter-feld"><label for="jahr">Jahr</label>
+      <select name="jahr" id="jahr" onchange="this.form.submit()">{% for j in jahre %}<option value="{{ j }}"{% if j == jahr %} selected{% endif %}>{{ j }}</option>{% endfor %}</select></div>
+  </form>
+  {% if zeilen %}
+  <form method="post" id="ohne-umsatz-form">
+    {% csrf_token %}
+    <div class="tabelle-rahmen">
+    <table class="tabelle" data-sortierbar id="bank-ohne-umsatz-liste">
+      <thead><tr><th>Zuordnen</th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Datum</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Spender</button></th><th class="zahl" aria-sort="none"><button type="button" class="sortieren" data-sort="zahl">Betrag</button></th><th>Nächster Kontoumsatz</th><th>Grund</th></tr></thead>
+      <tbody>{% for z in zeilen %}
+        <tr><td>{% if z.wahl %}<input type="checkbox" name="paar" value="{{ z.wahl }}"{% if z.sicher %} checked{% endif %} aria-label="Kontoumsatz der Spende von {{ z.spende.adresse.name }} zuordnen">{% endif %}</td>
+          <td data-titel="Datum" data-wert="{{ z.spende.datum|date:'Y-m-d' }}"><a href="{% url 'spenden:bearbeiten' z.spende.pk %}">{{ z.spende.datum|date:"d.m.Y" }}</a>{% if z.spende.belegnummer %}<br><span class="leise">Beleg {{ z.spende.belegnummer }}</span>{% endif %}</td>
+          <td data-titel="Spender"><a href="{% url 'adressen:adresse' z.spende.adresse_id %}">{{ z.spende.adresse.name }}</a></td>
+          <td data-titel="Betrag" class="zahl ohne-umbruch" data-wert="{{ z.spende.betrag|stringformat:'s' }}">{{ z.spende.betrag|floatformat:2 }} €</td>
+          <td data-titel="Nächster Kontoumsatz">{% if z.umsatz %}<a href="{% url 'bank:umsatz_aendern' z.umsatz.pk %}">{{ z.umsatz.datum|date:"d.m.Y" }}</a> · <span class="ohne-umbruch">{{ z.umsatz.betrag|floatformat:2 }} €</span><br><span class="leise">{{ z.umsatz.name|default:"ohne Namen" }}{% if z.umsatz.konto_name %} · {{ z.umsatz.konto_name }}{% endif %}</span>{% else %}<span class="leise">–</span>{% endif %}</td>
+          <td data-titel="Grund">{{ z.grund }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    <p><strong>{{ zeilen|length }} Geldspende{{ zeilen|length|pluralize:"n" }} ohne Kontoumsatz, zusammen {{ summe|floatformat:2 }} €.</strong>
+      {% if moeglich %}Bei {{ moeglich }} lässt sich ein Kontoumsatz zuordnen.{% endif %}</p>
+    {% if moeglich %}<button type="submit" class="knopf">Angehakte zuordnen</button>
+    <p class="hinweis">Angehakt ist nur, wo Betrag, Name und Tag stimmen. Bei abweichendem Datum oder Namen setzen Sie
+      den Haken selbst, wenn es dieselbe Zahlung ist.</p>{% endif %}
+  </form>
+  {% else %}
+  <p>{{ jahr }} hängt jede Geldspende an einem Kontoumsatz.</p>
+  {% endif %}
+</section>
+{% endblock %}

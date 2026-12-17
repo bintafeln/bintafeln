@@ -935,6 +935,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   zugeordnet, die andere in den Papierkorb; nie bei bestätigter; PayPal: auch bei Unterschied um
   genau die Gebühr, `Paar.gebuehr` – die bleibende bekommt den vollen Betrag, außer sie ist schon bescheinigt). Der Finanzexport von WISO
   MeinVerein hängt Belege an eine gleiche Spende ohne Beleg (`einlesen._gleiche_ohne_beleg()`).
+  Geldspenden ohne Kontoumsatz mit nächstem Umsatz und Grund: `apps/bank/ohne_umsatz.py` (`zeilen(jahr)`,
+  `zuordnen()` – nur Angehaktes, nur bei gleichem Betrag).
   Umbuchungen von eigenen Konten (`spenden.umbuchung()`, `eigene()`: IBAN eines `Bankkonto` oder Name der Tafel)
   sind nie eine Spende – nie eindeutig, nie vermutlich, nie in der Auswahl. Beide Hälften einer Umbuchung sind über
   `Umsatz.gegenbuchung` verknüpft (oder `gegenbuchung_extern`), nur über `apps/bank/umbuchungen.py` (`setzen()`,

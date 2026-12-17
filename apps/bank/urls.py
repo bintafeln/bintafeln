@@ -8,6 +8,7 @@ urlpatterns = [
     path("", views.umsaetze, name="umsaetze"),
     path("eindeutige/", views.eindeutige, name="eindeutige"),
     path("doppelte-spenden/", views.doppelte_spenden, name="doppelte_spenden"),
+    path("spenden-ohne-umsatz/", views.spenden_ohne_umsatz, name="spenden_ohne_umsatz"),
     path("hinweise/", views.hinweise, name="hinweise"),
     path("lastschriften/", views.lastschriften, name="lastschriften"),
     path("lastschriften/neu/", views.lastschriften_neu, name="lastschriften_neu"),
