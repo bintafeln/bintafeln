@@ -31,6 +31,11 @@ KERN = (
          "Wenn jemand unter „Spenden → Dankesbriefe“ den Versand per Mail auslöst.",
          "Die Spenderin oder der Spender (Adresse aus dem Adressbuch).",
          ("Dankesbriefe", "spenden:dank", "spenden.bestaetigen")),
+    Mail("Bitte um die Anschrift",
+         "Wenn jemand unter „Finanzen → Spenden → Zuwendungsbestätigungen“ Spender ohne "
+         "vollständige Anschrift per Mail um ihre Adresse bittet.",
+         "Die angehakten Spender (Adresse aus dem Adressbuch).",
+         ("Zuwendungsbestätigungen", "spenden:bestaetigungen", "spenden.bestaetigen")),
     Mail("Serienbrief per Mail",
          "Wenn jemand einen Serienbrief als Mail verschickt.",
          "Die für den Brief ausgewählten Personen.",

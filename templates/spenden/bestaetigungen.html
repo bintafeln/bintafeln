@@ -93,7 +93,8 @@
   {% elif not ohne_anschrift %}<p>Alle Spender haben ihre Bescheinigung.</p>{% endif %}
   {% if ohne_anschrift %}<p class="hinweis" id="ohne-anschrift">{{ ohne_anschrift }} Spender mit offenen Spenden {{ ohne_anschrift|pluralize:"hat,haben" }} noch keine
     vollständige Anschrift (Straße, PLZ, Ort) und {{ ohne_anschrift|pluralize:"bekommt,bekommen" }} keine Bestätigung. Sobald die Anschrift im Adressbuch steht,
-    lässt sie sich hier ausstellen – Filter „Bescheinigung: offen, Anschrift fehlt“ zeigt, wer es ist.</p>{% endif %}
+    lässt sie sich hier ausstellen – Filter „Bescheinigung: offen, Anschrift fehlt“ zeigt, wer es ist.
+    <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}">Anschrift per E-Mail erfragen</a></p>{% endif %}
   </form>
   {% else %}<p>Keine Geldspenden im Jahr {{ jahr }}.</p>{% endif %}
 </section>
