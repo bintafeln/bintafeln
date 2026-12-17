@@ -37,7 +37,7 @@ KERN = (
          "Die angehakten Spender (Adresse aus dem Adressbuch).",
          ("Zuwendungsbestätigungen", "spenden:bestaetigungen", "spenden.bestaetigen")),
     Mail("Einladung an Kunden",
-         "Wenn jemand unter „Ausgabestelle → Kunden einladen“ zu einer zusätzlichen Ausgabe "
+         "Wenn jemand unter „Kunden → Kunden einladen“ zu einer zusätzlichen Ausgabe "
          "einlädt. Verschickt wird in Portionen, damit die Grenze des Mail-Anbieters hält.",
          "Die angehakten Kunden mit E-Mail-Adresse – nie Gesperrte und nie, wer keine "
          "Einladungen möchte.",
