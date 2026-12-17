@@ -14,7 +14,8 @@
     <dl class="angaben">
       <dt>Jetzt</dt><dd>{{ w.jetzt }}</dd>
       <dt>Wunsch</dt><dd><strong>{{ w.wunsch }}</strong>{% if w.anmerkung %}<br><small>{{ w.anmerkung }}</small>{% endif %}</dd>
-      <dt>Eingetragen</dt><dd>{{ w.erstellt_am|date:"d.m.Y H:i" }} von {{ w.von }}{% if w.stelle %} ({{ w.stelle.name }}){% endif %}</dd>
+{% if w.plaetze and w.plaetze.maximum is not None %}      <dt>Plätze dort</dt><dd><span class="{% if w.plaetze.voll %}marke-warnung{% else %}marke-ok{% endif %}">{{ w.plaetze.text }}</span> <small class="leise">{{ w.plaetze.belegt }} von {{ w.plaetze.maximum }} belegt{% if w.angebot_laeuft %}, davon ein Platz für diesen Kunden reserviert{% endif %}</small></dd>
+{% endif %}      <dt>Eingetragen</dt><dd>{{ w.erstellt_am|date:"d.m.Y H:i" }} von {{ w.von }}{% if w.stelle %} ({{ w.stelle.name }}){% endif %}</dd>
 {% if w.angebot_stand %}      <dt>{% if w.angebot_genehmigt %}Genehmigt{% else %}Angebot{% endif %}</dt><dd>{% if w.angebot_laeuft %}<span class="marke-ok">{% if w.angebot_genehmigt %}wartet auf Bestätigung{% else %}läuft{% endif %}</span>{% elif w.angebot_antwort == "nein" %}<span class="marke-warnung">abgelehnt</span>{% else %}<span class="marke-warnung">keine Antwort</span>{% endif %} {{ w.angebot_stand }}{% if w.angebot_laeuft %}<br><small class="leise">Der Platz ist so lange reserviert. Bestätigt der Kunde, zieht er von selbst um. Bestätigt er nicht, können Sie ihn mit „Ohne Bestätigung genehmigen“ selbst dorthin verlegen.</small>{% endif %}</dd>
 {% endif %}      <dt>Erreichbar</dt><dd>{% if w.kontakt.email %}<span class="marke-ok">E-Mail</span>{% else %}<span class="marke-warnung">keine E-Mail – kein Rückschreiben möglich</span>{% endif %}
         {% if w.kontakt.telefon %}<span class="marke-ok">Telefon</span>{% else %}<span class="marke-warnung">kein Telefon</span>{% endif %}</dd>
@@ -25,7 +26,7 @@
         <div class="filter-feld"><label for="gruppe-{{ w.pk }}">Neue Kundengruppe</label>
           <select name="gruppe" id="gruppe-{{ w.pk }}">
             <option value="">– bitte wählen –</option>
-            {% for z in w.ziele %}<option value="{{ z.gruppe.pk }}"{% if z.gruppe.pk == w.vorwahl %} selected{% endif %}>{{ z.text }}{% if z.reserviert %} (für diesen Kunden reserviert){% elif z.voll %} (inzwischen voll){% endif %}</option>{% endfor %}
+            {% for z in w.ziele %}<option value="{{ z.gruppe.pk }}"{% if z.gruppe.pk == w.vorwahl %} selected{% endif %}>{{ z.text }}{% if z.reserviert %} (für diesen Kunden reserviert){% elif z.voll %} (voll){% elif z.plaetze %} · {{ z.plaetze }}{% endif %}</option>{% endfor %}
           </select></div>
         <div class="filter-feld"><label for="ab-{{ w.pk }}">Wechsel ab</label>
           <input type="date" name="ab" id="ab-{{ w.pk }}" value="{{ w.ab_vorwahl|date:'Y-m-d' }}" min="{{ heute|date:'Y-m-d' }}"></div>
