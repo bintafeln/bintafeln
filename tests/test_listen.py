@@ -118,9 +118,12 @@ def test_vorgaben_und_filter(admin_client, daten):
     assert 'name="tag"' not in admin_client.get(*url("kunden_stelle")).text
     assert zeilen(admin_client.get(*url("buergergeld", status="aktiv",
                                         einkommensart="Bürgergeld"))) == ["1"]  # fmt: skip
-    # Vorgabe „rente“ wird auf „Altersrente“ abgebildet
+    # „Rentnerinnen und Rentner“ geht nach dem Alter (Vorgabe ab 65), nicht nach der Einkommensart
     antwort = admin_client.get(reverse("listen:liste", args=["rente"]))
-    assert antwort.context["p"]["einkommensart"] == "Altersrente" and zeilen(antwort) == ["2"]
+    assert antwort.context["p"]["alter_von"] == "65" and zeilen(antwort) == ["2"]
+    assert 'name="alter_von"' in antwort.text and 'name="einkommensart"' not in antwort.text
+    antwort = admin_client.get(*url("rente", status="aktiv", alter_von="30"))
+    assert sorted(zeilen(antwort)) == ["1", "2"]
     assert zeilen(admin_client.get(reverse("listen:liste", args=["ausweis_ablauf"]))) == ["1"]
     assert zeilen(admin_client.get(reverse("listen:liste", args=["lange_nicht"]))) == ["1", "2"]
     assert zeilen(admin_client.get(*url("grosse_haushalte", personen_ab="3"))) == ["1"]
@@ -521,3 +524,70 @@ def test_ausweis_ablauf_zeigt_ob_verlaengerung_moeglich(admin_client, daten):
     gruppen = admin_client.get(*alle).context["e"].gruppen
     werte = {z["nummer"]: z["werte"]["verlaengerung"] for g in gruppen for z in g["zeilen"]}
     assert werte["2"] == "ja" and werte["1"].startswith("nein: Keine Person")
+
+
+def test_anschriftenliste_mit_email_und_filter(admin_client, daten, benutzer_mit_rolle, anmelden):
+    """Die Anschriftenliste zeigt die E-Mail; der Filter „E-Mail“ nennt nur Haushalte mit oder ohne
+    Adresse – und nur für die, die Kontaktdaten sehen dürfen."""
+    Haushalt.objects.filter(kundennummer="1").update(email="erika@example.org")
+    antwort = admin_client.get(reverse("listen:liste", args=["anschriften"]))
+    assert [s.titel for s in antwort.context["e"].spalten][-2:] == ["Telefon", "E-Mail"]
+    assert "erika@example.org" in antwort.text and 'name="email"' in antwort.text
+    assert 'class="tabelle tabelle-passend"' in antwort.text
+    assert zeilen(admin_client.get(*url("anschriften", status="aktiv", email="mit"))) == ["1"]
+    assert zeilen(admin_client.get(*url("anschriften", status="aktiv", email="ohne"))) == ["2"]
+    antwort = admin_client.get(*url("alle_kunden", email="mit"))
+    assert zeilen(antwort) == ["1"] and antwort.context["e"].anzahl == 1
+    # ohne das Recht auf Kontaktdaten: kein Filter, und er wirkt auch nicht über die Adresse
+    from apps.konten.models import Rolle
+
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
+    b.ausgabestellen.set([daten[0]])
+    rolle = Rolle.objects.get(gruppe__name=rollen.AUSGABESTELLE)
+    rolle.rechte = sorted(set(rolle.rechte) - {"kunden.kontakt"} | {"listen.nutzen"})
+    rolle.save()
+    antwort = anmelden(Client(), b).get(*url("alle_kunden", email="mit"))
+    assert 'name="email"' not in antwort.text and sorted(zeilen(antwort)) == ["1", "2"]
+
+
+def test_kunden_mit_email_nur_mit_eigenem_recht(admin_client, daten, benutzer_mit_rolle, anmelden):
+    Haushalt.objects.filter(kundennummer="1").update(email="erika@example.org")
+    antwort = admin_client.get(reverse("listen:liste", args=["mit_email"]))
+    assert zeilen(antwort) == ["1"] and "erika@example.org" in antwort.text
+    assert "Kunden mit E-Mail-Adresse" in admin_client.get(reverse("listen:uebersicht")).text
+    # die Ausgabestelle hat „Listen“ und Kontaktdaten, aber nicht dieses Recht
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
+    b.ausgabestellen.set([daten[0]])
+    c = anmelden(Client(), b)
+    assert "listen.email" not in rollen.rechte_von(b)
+    assert "Kunden mit E-Mail-Adresse" not in c.get(reverse("listen:uebersicht")).text
+    assert c.get(reverse("listen:liste", args=["mit_email"])).status_code in (403, 404)
+
+
+def test_personenlisten_hauptpersonen_oder_angehoerige(admin_client, daten):
+    """Altersgruppen, Senioren, Rentner: vorgewählt nur die Hauptpersonen; wählbar auch nur die
+    Angehörigen oder alle. Kinderlisten zeigen weiter alle."""
+
+    def vornamen(antwort):
+        return sorted(z["werte"]["vorname"] for g in antwort.context["e"].gruppen
+                      for z in g["zeilen"])  # fmt: skip
+
+    felder = ["vorname"]
+    antwort = admin_client.get(reverse("listen:liste", args=["altersgruppen"]))
+    assert antwort.context["p"]["rolle"] == "haupt" and 'name="rolle"' in antwort.text
+    antwort = admin_client.get(*url("altersgruppen", status="aktiv", rolle="haupt", s=felder))
+    assert vornamen(antwort) == ["Erika", "Otto"]
+    antwort = admin_client.get(*url("altersgruppen", status="aktiv", rolle="angehoerige",
+                                    s=felder))  # fmt: skip
+    assert vornamen(antwort) == ["Kim", "Lou"]
+    antwort = admin_client.get(*url("altersgruppen", status="aktiv", s=felder))
+    assert vornamen(antwort) == ["Erika", "Kim", "Lou", "Otto"]
+    for kennung in ("senioren", "rente"):
+        assert admin_client.get(reverse("listen:liste", args=[kennung])).context["p"]["rolle"] \
+            == "haupt"  # fmt: skip
+    kinder = admin_client.get(reverse("listen:liste", args=["kinder_unter_6"]))
+    assert not kinder.context["p"].get("rolle") and vornamen(kinder) == ["Kim"]
+    # Haushaltslisten haben den Filter nicht
+    assert (
+        'name="rolle"' not in admin_client.get(reverse("listen:liste", args=["alle_kunden"])).text
+    )

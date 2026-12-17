@@ -32,6 +32,10 @@
           {% for n in nationen %}<option value="{{ n }}"{% if p.staatsangehoerigkeit == n %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>{% endif %}
       <div class="feld"><label for="f-ausweis">Ausweis</label>
         <select name="ausweis" id="f-ausweis">{% for w, n in ausweis_wahl %}<option value="{{ w }}"{% if p.ausweis == w %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+      {% if rolle_wahl %}<div class="feld"><label for="f-rolle">Personen</label>
+        <select name="rolle" id="f-rolle">{% for w, n in rolle_wahl %}<option value="{{ w }}"{% if p.rolle == w %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>{% endif %}
+      {% if email_wahl %}<div class="feld"><label for="f-email">E-Mail</label>
+        <select name="email" id="f-email">{% for w, n in email_wahl %}<option value="{{ w }}"{% if p.email == w %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>{% endif %}
       {% if merkmale %}<div class="feld"><label for="f-merk">Merkmal</label>
         <select name="merkmal" id="f-merk"><option value="">alle</option>
           {% for z in merkmale %}<option value="{{ z.schluessel }}"{% if p.merkmal == z.schluessel %} selected{% endif %}>{{ z.bezeichnung }}</option>{% endfor %}</select></div>
@@ -77,7 +81,7 @@
       {% if not summen %}<span class="hinweis" data-auswahl-zahl>keine ausgewählt – es gilt die ganze Liste</span>{% endif %}
     </div>
     <div class="tabelle-rahmen">
-    <table class="tabelle">
+    <table class="tabelle tabelle-passend">
       {% if summen %}
       <thead><tr><th>{% if gruppe %}Gruppe{% endif %}</th><th class="zahl">Anzahl</th>{% for t in e.zahl_titel %}<th class="zahl">{{ t }}</th>{% endfor %}</tr></thead>
       <tbody>

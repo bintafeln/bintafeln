@@ -93,6 +93,10 @@
   document.addEventListener("pointerup", zeichnenEnde, true);
   document.addEventListener("pointercancel", zeichnenEnde, true);
 
+  // Wurde schon ins Feld getippt, bevor dieses Skript geladen war (langsame Verbindung), gab es
+  // für uns kein focusin: die jetzige Stelle merken, sonst bliebe die Seite nie stehen.
+  if (eingabe(document.activeElement)) merken();
+
   window.addEventListener("scroll", spaeterPruefen, { passive: true });
   if (vv) {
     vv.addEventListener("scroll", spaeterPruefen);
