@@ -51,14 +51,18 @@ def namen(tour, tag):
 
 
 def test_vorschlag_je_tour(lage):
-    """Beliefert die Tour noch eine andere Stelle, entfällt nur der Halt – sonst fällt sie aus."""
+    """Schließt eine Station, ist „Nur dieser Halt entfällt“ vorgewählt – auch wenn die Tour nur
+    sie beliefert. Bei einer Ausgabestelle bleibt es: einzige belieferte Stelle → Tour fällt aus."""
     zeilen = schliessung.betroffene(lage["ferien"])
     assert [(z["tour"].name, z["wahl"], len(z["tage"])) for z in zeilen] == [
-        ("Mitte", "halt", 2), ("Nordtour", "ganz", 1)]  # fmt: skip
+        ("Mitte", "halt", 2), ("Nordtour", "halt", 1)]  # fmt: skip
     assert schliessung.grund(lage["ferien"]) == "Kita Sonnenschein geschlossen (Ferien)"
     # ebenso bei der Ausgabestelle: die Tour bringt dem Kindergarten weiter seine Ware
     zu = Schliesszeit.objects.create(ausgabestelle=lage["stelle"], von=MONTAG, bis=MONTAG)
     assert [(z["tour"].name, z["wahl"]) for z in schliessung.betroffene(zu)] == [("Mitte", "halt")]
+    nur_stelle = Tour.objects.create(name="Südtour", fahrtage="Mo", fahrer=lage["p"]["eva"])
+    ablauf.halt_anhaengen(nur_stelle, lage["zentrale"])
+    assert schliessung.vorschlag(nur_stelle, lage["zentrale"]) == "ganz"
 
 
 def test_eintragen_und_touren_festlegen(lage, admin_client):
@@ -223,7 +227,7 @@ def _faehrt_heute(lage):
     return next(k for k in konten if start.darf(k, lage["plan"], MITTWOCH))
 
 
-def test_mannschaft_meldet_unterwegs(lage, anmelden, gemeldet, admin_client):
+def test_mannschaft_meldet_unterwegs(lage, anmelden, gemeldet, recht_geben):
     """Wer heute auf der Tour fährt, trägt an der Station ein, dass sie schließt. Es gilt ab
     morgen mit dem Vorschlag je Tour; die Fahrdienstleitung bekommt Bescheid."""
     lage["ferien"].delete()
@@ -233,9 +237,15 @@ def test_mannschaft_meldet_unterwegs(lage, anmelden, gemeldet, admin_client):
     anmelden(client, konto)
     # der Link steht in der Tour (hier vom Büro angesehen; die Mannschaft wird erst „Seid ihr …?“
     # gefragt)
-    tour_seite = admin_client.get(reverse("touren:fahren", args=[plan.pk])).content.decode()
+    buero = Client()
+    konto_buero = next(
+        k for k in (getattr(q, "konto", None) for q in lage["p"].values())
+        if k and not ablauf.faehrt_mit(plan, MITTWOCH, ablauf.person_von(k)))  # fmt: skip
+    recht_geben(konto_buero.groups.first().name, "touren.besetzung")
+    anmelden(buero, konto_buero)
+    tour_seite = buero.get(reverse("touren:fahren", args=[plan.pk])).content.decode()
     melden = reverse("touren:schliesszeit_melden", args=[kita.pk])
-    assert f"{melden}?tour={plan.pk}" in tour_seite
+    assert f"{melden}?tour={plan.pk}&amp;tag={MITTWOCH:%Y-%m-%d}" in tour_seite
     # bei der Ausgabestelle gibt es den Link nicht
     assert reverse("touren:schliesszeit_melden", args=[lage["zentrale"].pk]) not in tour_seite
     assert "hat geschlossen" in client.get(f"{melden}?tour={plan.pk}").content.decode()
@@ -246,14 +256,17 @@ def test_mannschaft_meldet_unterwegs(lage, anmelden, gemeldet, admin_client):
     assert zeit.gemeldet_am == MITTWOCH and (zeit.von, zeit.bis) == (MITTWOCH, DIENSTAG)
     # Vorschlag übernommen: „Mitte“ beliefert auch die Ausgabestelle, die Nordtour nur die Kita
     assert {st.tour.name: st.art for st in SchliessTour.objects.all()} == {
-        "Mitte": "halt", "Nordtour": "ganz"}  # fmt: skip
+        "Mitte": "halt", "Nordtour": "halt"}  # fmt: skip
     # heute bleibt alles, wie es war – ab morgen fehlt der Halt
     assert "Kita Sonnenschein" in namen(plan, MITTWOCH)
     assert "Kita Sonnenschein" not in namen(plan, MITTWOCH + dt.timedelta(days=1))
-    assert schliessung.gestrichen(nord, MONTAG) == "Kita Sonnenschein geschlossen (Ferien)"
+    # die Nordtour fährt – ohne die Kita
+    assert schliessung.gestrichen(nord, MONTAG) == "" and "Kita Sonnenschein" not in namen(
+        nord, MONTAG
+    )
     art, betreff, text = gemeldet[0]
     assert (art, betreff) == ("touren_schliesszeit", "Schließzeit gemeldet: Kita Sonnenschein")
-    assert "11.11.2026 bis 17.11.2026" in text and "- Nordtour: Tour fällt aus" in text
+    assert "11.11.2026 bis 17.11.2026" in text and "- Nordtour: Nur dieser Halt entfällt" in text
     # dieselbe Zeit noch einmal: Hinweis statt doppelt
     antwort = client.post(melden, {"tour": plan.pk, "von": "12.11.2026", "bis": "13.11.2026"})
     assert "schon eine Schließzeit" in antwort.content.decode()
@@ -280,3 +293,74 @@ def test_melden_nur_die_mannschaft_und_nie_ausgabestellen(lage, anmelden, gemeld
         schliessung.melden(kita, MONTAG, MONTAG - dt.timedelta(days=1), "", fremd)
     with pytest.raises(schliessung.SchliessFehler):
         schliessung.melden(kita, dt.date(2026, 1, 5), dt.date(2026, 1, 9), "", fremd)
+
+
+# --- aus der Tour heraus (Nachtrag 2) ------------------------------------------------------------
+
+
+def test_buero_traegt_aus_der_tour_ein_und_kommt_zurueck(lage, admin_client):
+    """Mit dem Recht steht in der Tour „Schließzeit eintragen“: die ganze Maske, und „zurück“ führt
+    über Speichern, Übernehmen und Löschen wieder zur Tour – an die Station."""
+    lage["ferien"].delete()
+    kita, plan = lage["kita"], lage["plan"]
+    tag = f"{MITTWOCH:%Y-%m-%d}"
+    tour_seite = admin_client.get(reverse("touren:fahren", args=[plan.pk])).content.decode()
+    anhang = f"?station={kita.pk}&amp;tour={plan.pk}&amp;tag={tag}&amp;halt=3"
+    assert reverse("touren:schliesszeit_neu") + anhang in tour_seite
+    assert "Geschlossen? Melden" not in tour_seite  # wer die Maske hat, braucht die Meldung nicht
+    assert f"station={lage['zentrale'].pk}&amp;tour" not in tour_seite  # nie Ausgabestellen
+    neu = reverse("touren:schliesszeit_neu") + anhang.replace("&amp;", "&")
+    zurueck = f"{reverse('touren:fahren', args=[plan.pk])}?tag={tag}#halt-3"
+    inhalt = admin_client.get(neu).content.decode()
+    assert f'href="{zurueck}"' in inhalt and "zurück zur Tour „Mitte“" in inhalt
+    antwort = admin_client.post(neu, {"station": kita.pk, "von": "16.11.2026",
+                                      "bis": "17.11.2026"})  # fmt: skip
+    zeit = StationsSchliesszeit.objects.get()
+    weg = f"?tour={plan.pk}&tag={tag}&halt=3"
+    seite = reverse("touren:schliesszeit", args=[zeit.pk]) + weg
+    assert antwort.url == seite + "#touren-schliessung"
+    inhalt = admin_client.get(seite).content.decode()
+    assert f'href="{zurueck}"' in inhalt and "Vorgeschlagen ist „Nur dieser Halt" in inhalt
+    # vorgewählt ist „Nur dieser Halt entfällt“, auch bei der Nordtour, die nur die Kita beliefert
+    assert inhalt.count('value="halt" checked') == 2 and 'value="ganz" checked' not in inhalt
+    uebernehmen = reverse("touren:schliesszeit_touren", args=[zeit.pk]) + weg
+    assert uebernehmen.replace("&", "&amp;") in inhalt
+    antwort = admin_client.post(uebernehmen, {f"tour-{plan.pk}": "halt"})
+    assert antwort.url == seite + "#touren-schliessung"
+    antwort = admin_client.post(reverse("touren:schliesszeit_loeschen", args=[zeit.pk]) + weg)
+    assert antwort.url == zurueck
+    # ohne Tour bleibt alles wie bisher
+    assert "Schließzeiten der Stationen</a>" in admin_client.get(
+        reverse("touren:schliesszeit_neu")).content.decode()  # fmt: skip
+
+
+def test_mannschaft_meldet_noch_tage_nach_der_fahrt(lage, anmelden, gemeldet, monkeypatch):
+    """Vergessen einzutragen: Wer auf der Tour gefahren ist, meldet es noch eine Woche lang – auch
+    wenn die Tour längst erledigt ist. Nicht für kommende Tage, nicht länger zurück."""
+    lage["ferien"].delete()
+    kita, plan = lage["kita"], lage["plan"]
+    konto = _faehrt_heute(lage)
+    spaeter = MITTWOCH + dt.timedelta(days=1)
+    monkeypatch.setattr("django.utils.timezone.localdate", lambda *args: spaeter)
+    assert schliessung.darf_melden(konto, plan, kita, MITTWOCH)
+    assert not schliessung.darf_melden(konto, plan, kita, MITTWOCH - dt.timedelta(days=7))
+    assert not schliessung.meldetag(spaeter + dt.timedelta(days=1))
+    assert schliessung.meldetag(spaeter - dt.timedelta(days=7))
+    client = Client()
+    anmelden(client, konto)
+    tour = f"{reverse('touren:fahren', args=[plan.pk])}?tag={MITTWOCH:%Y-%m-%d}"
+    melden = reverse("touren:schliesszeit_melden", args=[kita.pk])
+    assert (
+        f"{melden}?tour={plan.pk}&amp;tag={MITTWOCH:%Y-%m-%d}" in client.get(tour).content.decode()
+    )
+    seite = client.get(f"{melden}?tour={plan.pk}&tag={MITTWOCH:%Y-%m-%d}").content.decode()
+    assert f'name="tag" value="{MITTWOCH:%Y-%m-%d}"' in seite and f'href="{tour}"' in seite
+    antwort = client.post(melden, {"tour": plan.pk, "tag": f"{MITTWOCH:%Y-%m-%d}",
+                                   "von": "16.11.2026", "bis": "17.11.2026"})  # fmt: skip
+    assert antwort.url == tour
+    assert StationsSchliesszeit.objects.get().gemeldet_am == spaeter
+    # für einen kommenden Tag der Tour gibt es den Link nicht
+    kommend = (
+        f"{reverse('touren:fahren', args=[plan.pk])}?tag={MITTWOCH + dt.timedelta(days=7):%Y-%m-%d}"
+    )
+    assert "Geschlossen? Melden" not in client.get(kommend).content.decode()

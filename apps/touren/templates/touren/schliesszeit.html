@@ -2,7 +2,7 @@
 {% block titel %}{% if zeit %}Schließzeit: {{ zeit.station }}{% else %}Neue Schließzeit{% endif %}{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p><a class="zurueck-knopf" href="{% url 'touren:schliesszeiten' %}">← Schließzeiten der Stationen</a></p>
+  <p>{% if zur_tour %}<a class="zurueck-knopf" href="{{ zur_tour.url }}">← zurück zur Tour „{{ zur_tour.name }}“</a>{% else %}<a class="zurueck-knopf" href="{% url 'touren:schliesszeiten' %}">← Schließzeiten der Stationen</a>{% endif %}</p>
   <h1>{% if zeit %}Schließzeit: {{ zeit.station }}{% else %}Neue Schließzeit{% endif %}</h1>
   <p class="hinweis">Für belieferte Einrichtungen und andere Stationen der Touren, die eine Zeit lang geschlossen haben – zum
     Beispiel ein Kindergarten in den Ferien. Schließzeiten der Ausgabestellen stehen unter „Ausgabestelle → Einstellungen →
@@ -16,7 +16,7 @@
   </form>
   {% if zeit %}
   <p class="hinweis">Eingetragen am {{ zeit.eingetragen_am|date:"d.m.Y" }}{% if zeit.eingetragen_von %} von {{ zeit.eingetragen_von }}{% endif %}{% if zeit.gemeldet_am %} – unterwegs gemeldet. Für die Touren gilt vorerst der Vorschlag; bitte prüfen. Der Tag der Meldung selbst bleibt, wie er war{% endif %}.</p>
-  <form method="post" action="{% url 'touren:schliesszeit_loeschen' zeit.pk %}" class="abseits" onsubmit="return confirm('Diese Schließzeit in den Papierkorb legen? Touren, die nur deshalb ausfallen, fahren wieder.')">
+  <form method="post" action="{% url 'touren:schliesszeit_loeschen' zeit.pk %}{{ anhang }}" class="abseits" onsubmit="return confirm('Diese Schließzeit in den Papierkorb legen? Touren, die nur deshalb ausfallen, fahren wieder.')">
     {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Schließzeit löschen</button>
   </form>
   {% endif %}

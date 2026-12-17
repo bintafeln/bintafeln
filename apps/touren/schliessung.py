@@ -95,8 +95,11 @@ def _beliefert(tour: Tour, tag: dt.date | None = None) -> set[int]:
 
 
 def vorschlag(tour: Tour, station: Station) -> str:
-    """Was ohne gespeicherte Wahl ausgewählt ist: „fällt aus“, wenn die Tour nur diese eine
-    Stelle beliefert – sonst entfällt nur der Halt, die anderen bekommen ihre Ware."""
+    """Was ohne gespeicherte Wahl ausgewählt ist. Schließt eine Station (Markt, Einrichtung),
+    entfällt nur der Halt – die Tour fährt. Schließt eine Ausgabestelle: „fällt aus“, wenn die Tour
+    nur diese eine Stelle beliefert, sonst entfällt auch dort nur der Halt."""
+    if not station.ausgabestelle_id:
+        return HALT
     return GANZ if _beliefert(tour) == {station.pk} else HALT
 
 
@@ -264,14 +267,25 @@ class SchliessFehler(Exception):
     """Die Meldung lässt sich nicht eintragen; der Text ist für die Person, die meldet."""
 
 
-def darf_melden(benutzer, tour: Tour, station: Station, heute: dt.date | None = None) -> bool:
-    """Unterwegs melden kann, wer heute auf dieser Tour fährt – für eine Station der Tour, die
-    keine Ausgabestelle ist (deren Schließzeiten führt die Verwaltung)."""
+NACHTRAG_TAGE = 7  # so lange nach der Fahrt kann die Mannschaft noch melden, was sie vergessen hat
+
+
+def meldetag(tag: dt.date, heute: dt.date | None = None) -> bool:
+    """Liegt der Tag der Tour so, dass ihre Mannschaft noch melden kann? Heute oder bis zu
+    ``NACHTRAG_TAGE`` zurück – nie für einen kommenden Tag."""
+    heute = heute or timezone.localdate()
+    return heute - dt.timedelta(days=NACHTRAG_TAGE) <= tag <= heute
+
+
+def darf_melden(benutzer, tour: Tour, station: Station, tag: dt.date | None = None) -> bool:
+    """Melden kann, wer an dem Tag auf dieser Tour fährt oder gefahren ist (heute oder bis zu
+    ``NACHTRAG_TAGE`` zurück) – für eine Station der Tour, die keine Ausgabestelle ist (deren
+    Schließzeiten führt die Verwaltung)."""
     from apps.touren import start
 
-    heute = heute or timezone.localdate()
-    return (not station.ausgabestelle_id and start.darf(benutzer, tour, heute)
-            and any(h.station_id == station.pk for h in ablauf.halte(tour, heute)))  # fmt: skip
+    tag = tag or timezone.localdate()
+    return (not station.ausgabestelle_id and meldetag(tag) and start.darf(benutzer, tour, tag)
+            and any(h.station_id == station.pk for h in ablauf.halte(tour, tag)))  # fmt: skip
 
 
 def melden(station: Station, von, bis, bezeichnung: str, benutzer) -> StationsSchliesszeit:

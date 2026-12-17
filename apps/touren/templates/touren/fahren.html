@@ -85,7 +85,8 @@
     {% elif h.anfahrt %}<p class="tour-schein"><span class="marke-ok">✓ angefahren</span> <small class="leise">{{ h.anfahrt.am|date:"H:i" }} Uhr</small></p>{% endif %}
     <p class="tour-halt-fuss">{% if s.telefon %}<span>📞 {{ s.telefon|anrufen }}{% if s.ansprechpartner %} <small class="leise">{{ s.ansprechpartner }}</small>{% endif %}</span>{% endif %}
       {% if "touren.stationen" in rechte %}<a class="tour-alle-angaben" href="{% url 'touren:station' s.pk %}?tour={{ tour.pk }}&amp;tag={{ tag|date:'Y-m-d' }}&amp;halt={{ forloop.counter }}">Alle Angaben</a>{% endif %}
-      {% if h.zu_melden %}<a class="tour-geschlossen-melden leise" href="{% url 'touren:schliesszeit_melden' s.pk %}?tour={{ tour.pk }}"><small>Geschlossen? Melden</small></a>{% endif %}</p>
+      {% if h.zu_melden %}<a class="tour-geschlossen-melden leise" href="{% url 'touren:schliesszeit_melden' s.pk %}?tour={{ tour.pk }}&amp;tag={{ tag|date:'Y-m-d' }}"><small>Geschlossen? Melden</small></a>{% endif %}
+      {% if h.zeit_eintragen %}<a class="tour-geschlossen-melden leise" href="{% url 'touren:schliesszeit_neu' %}?station={{ s.pk }}&amp;tour={{ tour.pk }}&amp;tag={{ tag|date:'Y-m-d' }}&amp;halt={{ forloop.counter }}"><small>Geschlossen? Schließzeit eintragen</small></a>{% endif %}</p>
     {% if h.angefahren %}</details>{% endif %}
   </li>
   {% endwith %}{% empty %}
