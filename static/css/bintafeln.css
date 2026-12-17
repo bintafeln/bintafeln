@@ -2516,6 +2516,9 @@ h1 .eule, h2 .eule { width: 2.2rem; height: 2.2rem; margin-right: .25rem; }
 }
 .ausgabe-heute-karte.stand-laeuft { border-left-color: var(--akzent); }
 .ausgabe-heute-karte.stand-fertig { border-left-color: #1d7348; }
+.ausgabe-heute-karte.stand-beendet { border-left-color: var(--leise); }
+.ausgabe-heute-karte.stand-beendet .ausgabe-heute-stand { font-weight: 600; }
+.ausgabe-heute-karte.stand-beendet .ausgabe-heute-balken span { background: var(--leise); }
 .ausgabe-heute-karte.ist-still { border-left-color: #b26a00; }
 .ausgabe-heute-karte header { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
 .ausgabe-heute-karte h3 { margin: 0; font-size: 1.05rem; }

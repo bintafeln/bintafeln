@@ -69,6 +69,20 @@ def test_lange_niemand_mehr_wird_markiert(heute):
     assert not ausgabe_heute.karten()[0].still
 
 
+def test_nach_einer_stunde_ohne_eingabe_beendet(heute):
+    """Fehlen noch Haushalte, ist aber seit einer Stunde niemand mehr eingetragen: beendet."""
+    mitte = _stelle("Mitte")
+    _abholen(mitte, 700, vor_minuten=ausgabe_heute.BEENDET_MINUTEN - 5)
+    karte = ausgabe_heute.karten()[0]
+    assert karte.stand == "laeuft" and karte.still
+    Abholung.objects.all().delete()
+    _abholen(mitte, 700, vor_minuten=ausgabe_heute.BEENDET_MINUTEN + 5)
+    karte = ausgabe_heute.karten()[0]
+    assert karte.stand == "beendet" and karte.stand_text == "beendet" and not karte.still
+    _abholen(mitte, 701)  # es geht doch weiter
+    assert ausgabe_heute.karten()[0].stand == "laeuft"
+
+
 def test_schliesszeit_heute(heute):
     mitte = _stelle("Mitte")
     Schliesszeit.objects.create(ausgabestelle=mitte, von=MITTWOCH, bis=MITTWOCH)
