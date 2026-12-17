@@ -1,0 +1,25 @@
+{# Kachel „Ausgabe heute“ auf der Startseite (ADR 0279): lädt sich alle 30 Sekunden selbst neu #}
+<section class="karte ausgabe-heute" id="ausgabe-heute" hx-get="{% url 'ausgabe:heute' %}" hx-trigger="every 30s" hx-swap="outerHTML">
+  <h2>Ausgabe heute</h2>
+  {% if ausgabe_heute %}
+  <div class="ausgabe-heute-karten">
+    {% for k in ausgabe_heute %}{% with f=k.fortschritt %}
+    <article class="ausgabe-heute-karte stand-{{ k.stand }}{% if k.still %} ist-still{% endif %}">
+      <header>
+        <h3>{{ k.stelle.name }}</h3>
+        <span class="ausgabe-heute-stand">{{ k.stand_text }}</span>
+      </header>
+      <div class="ausgabe-heute-balken" role="img" aria-label="{{ f.abgeholt }} von {{ f.erwartet }} Haushalten, {{ k.prozent }} Prozent"><span style="width: {{ k.prozent }}%"></span></div>
+      <p class="ausgabe-heute-zahl"><strong>{{ f.abgeholt }}</strong> von {{ f.erwartet }} Haushalten · {{ k.prozent }} %</p>
+      {% if f.abgeholt %}<p class="ausgabe-heute-klein">{{ k.personen }} Person{{ k.personen|pluralize:"en" }} versorgt ({{ k.erwachsene }} Erwachsene, {{ k.kinder }} Kind{{ k.kinder|pluralize:"er" }}){% if f.ausnahmen %} · {{ f.ausnahmen }} mit Ausnahme{% endif %}</p>{% endif %}
+      <p class="ausgabe-heute-letzte">{% if f.letzte %}Letzte Abholung: <strong>{{ k.letzte_uhrzeit }} Uhr</strong>{% if f.letzter_kunde|slice:":3" == "vor" or f.letzter_kunde == "gerade eben" %} ({{ f.letzter_kunde }}){% endif %}{% if k.still %} – seitdem niemand mehr{% endif %}{% elif k.geschlossen %}Laut Schließzeit ist heute geschlossen.{% else %}Heute noch keine Abholung.{% endif %}</p>
+      {% if f.sonderausgabe %}<p class="ausgabe-heute-klein">Zusätzliche Ausgabe: {{ f.sonderausgabe }}</p>{% endif %}
+      {% if f.zeilen|length > 1 %}<ul class="ausgabe-heute-gruppen">
+        {% for z in f.zeilen %}<li><span>{{ z.name }}</span><span>{{ z.abgeholt }} von {{ z.erwartet }}</span></li>{% endfor %}
+      </ul>{% endif %}
+      <p class="ausgabe-heute-links">{% if "kasse.sehen" in rechte %}<a href="{% url 'ausgabe:kasse' %}?stelle={{ k.stelle.pk }}">Kasse heute</a>{% endif %}{% if "kunden.liste" in rechte %} <a href="{% url 'kunden:ausgabestelle' k.stelle.pk %}">Ausgabestelle</a>{% endif %}</p>
+    </article>
+    {% endwith %}{% endfor %}
+  </div>
+  {% else %}<p class="leise">Heute hat keine Ausgabestelle Ausgabe.</p>{% endif %}
+</section>

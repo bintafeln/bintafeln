@@ -42,6 +42,21 @@
   fällige Wiedervorlagen oder der Stand der Sicherung – je nachdem, was Sie betrifft. Der Kasten
   <strong>Schnellzugriff</strong> bündelt Knöpfe für Häufiges, z. B. „💶 Bar buchen“, „🧾 Spende buchen“,
   „📅 Mein Kalender“ oder „🔥 Raum vorheizen“ – jeder sieht nur die Knöpfe, die er nutzen darf.</p>
+{% if "ausgabe.uebersicht" in rechte %}
+<h3>Ausgabe heute: alle Ausgabestellen auf einen Blick</h3>
+<p>An Tagen mit Ausgabe steht oben auf der Startseite die Kachel <strong>Ausgabe heute</strong>: je Ausgabestelle, die
+  heute Ausgabe hat (auch zusätzliche Ausgaben), eine Karte. Sie zeigt, wie viele Haushalte schon da waren und wie
+  viele erwartet werden, wie viele Personen damit versorgt sind, und wann dort zuletzt eine Abholung eingetragen
+  wurde. Rechts oben steht der Stand: „noch nicht begonnen“, „läuft“ oder „fertig“. Fehlen noch Haushalte und ist
+  seit einer halben Stunde niemand mehr eingetragen worden, ist die Karte orange markiert. Hat eine Ausgabestelle
+  mehrere Kundengruppen, steht darunter der Stand je Gruppe. Die Kachel aktualisiert sich alle 30 Sekunden von
+  selbst.</p>
+{% hilfe_bild "ausgabe-heute" "① Balken und Zahl: Haushalte, die schon abgeholt haben, ② wann zuletzt jemand eingetragen wurde, ③ weiter zur Kasse des Tages und zur Seite der Ausgabestelle." %}
+<p>Gezählt werden Abholungen. Zahlungen ohne Abholung und Notizen zählen nicht als „letzte Abholung“, nachgetragene
+  Besuche von einer Papierliste ebenfalls nicht. Die Kachel sieht, wer das Recht „Übersicht ‚Ausgabe heute‘ auf der
+  Startseite sehen“ hat – zunächst nur der Admin; unter „Verein → Einstellungen → Rollen und Rechte“ lässt es sich
+  weiteren Rollen geben.</p>
+{% endif %}
 <h3>Mein Konto</h3>
 <p>„Mein Konto“ öffnen Sie mit einem Klick auf Ihren Namen oben rechts (über „Abmelden“). Dort sehen Sie Ihre Rollen, ändern Ihr Passwort, richten die Zwei-Faktor-Anmeldung ein und können sich alle zu Ihnen
   gespeicherten Daten als PDF ansehen („Meine Daten ansehen“).</p>
@@ -97,6 +112,13 @@
   <kbd>30.06.26</kbd>, <kbd>30.6.26</kbd>, <kbd>30/06/2026</kbd> oder <kbd>30-06-2026</kbd> – alles wird zu
   30.06.2026, sobald Sie das Feld verlassen. Ein zweistelliges Jahr gilt bis 20 Jahre in die Zukunft als 20…,
   sonst als 19… (<kbd>15.03.80</kbd> wird 15.03.1980).</p>
+<h3>Seite aktualisieren am Tablet und Handy</h3>
+<p>Im Vollbild (Kiosk-Modus, App vom Home-Bildschirm) gibt es keinen Knopf zum Neuladen. Ziehen Sie die Seite
+  ganz oben mit dem Finger nach unten, bis „Loslassen zum Aktualisieren“ erscheint, und lassen Sie los: Die Seite
+  wird neu geladen – dieselbe Seite mit denselben Filtern, nur mit dem neuesten Stand. Das geht auf jeder Seite.
+  Steht in einem Formular noch etwas Ungespeichertes, lädt die Seite nicht neu („Erst speichern“), damit nichts
+  verloren geht.</p>
+
 <h3>Lange Auswahllisten durchsuchen</h3>
 <p>Jede Auswahlliste mit zehn oder mehr Einträgen hat ein Suchfeld: Feld anklicken oder antippen und ein paar
   Buchstaben tippen, dann bleiben nur die passenden Einträge stehen. Gesucht wird überall im Eintrag, nicht nur am

@@ -7,10 +7,12 @@
 {% else %}
 <div class="suche-liste" role="status">
   {% for g in e.gruppen %}
+  <div class="suche-gruppe bereich-{{ g.bereich }}">
   <p class="suche-bereich">{{ g.titel }}</p>
   <ul>
     {% for t in g.treffer %}<li><a href="{{ t.url }}">{{ t.titel }}{% if t.zusatz %}<small>{{ t.zusatz }}</small>{% endif %}</a></li>{% endfor %}
   </ul>
+  </div>
   {% empty %}
   <p class="suche-hinweis">Nichts gefunden für „{{ e.begriff }}“{% if e.kuerzel %} in {{ e.kuerzel.beschreibung|cut:":" }}{% endif %}.</p>
   {% endfor %}

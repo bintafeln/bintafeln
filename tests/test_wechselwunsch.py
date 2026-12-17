@@ -700,7 +700,14 @@ def test_von_der_tafel_aus_anbieten_und_vormerken(admin_client, admin, lage, rec
     assert v.wunsch.startswith("Von der Tafel vorgemerkt:") and v.wunsch_gruppe == lage["mi14"]
     assert v.anmerkung == "sobald etwas frei wird" and not django_mail.outbox
     assert Notiz.objects.filter(kundennummer="100", text__startswith="Vorgemerkt für").exists()
-    assert "inzwischen voll" in admin_client.get(LISTE).content.decode()
+    inhalt = admin_client.get(LISTE).content.decode()
+    # an der Karte steht, wie voll die gewünschte Gruppe ist; in der Auswahl die freien Plätze
+    assert "(voll)" in inhalt and '<span class="marke-warnung">voll</span>' in inhalt
+    plaetze = wechsel.plaetze(lage["mi14"])
+    assert plaetze["voll"] and f"{plaetze['belegt']} von {plaetze['maximum']} belegt" in inhalt
+    assert "freie Plätze" in inhalt or "1 freier Platz" in inhalt
+    assert [wechsel.platz_text(n) for n in (None, 0, 1, 3)] == [
+        "", "voll", "1 freier Platz", "3 freie Plätze"]  # fmt: skip
 
     # ohne das Recht: kein Link, keine Seite
     konto = benutzer_mit_rolle("emil", "Büro")

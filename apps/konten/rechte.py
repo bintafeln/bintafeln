@@ -49,6 +49,9 @@ KATALOG = [
     Recht("ausgabe.einladen", EINLASS, "Kunden per E-Mail zu einer zusätzlichen Ausgabe einladen",
           "Eine Mail an viele Kunden auf einmal. Dazu gehört, Namen und E-Mail-Adressen der "
           "Empfänger zu sehen."),
+    Recht("ausgabe.uebersicht", EINLASS, "Übersicht „Ausgabe heute“ auf der Startseite sehen",
+          "Alle Ausgabestellen mit Ausgabe am heutigen Tag: wie weit sie sind und wann dort "
+          "zuletzt jemand eingetragen wurde."),
     Recht("kasse.sehen", EINLASS, "Kasse und Kassenbericht ansehen"),
     Recht("kasse.einzelbuchungen", EINLASS, "In der Kasse Einzelbuchungen mit Kundennummer sehen"),
     Recht("konto.korrektur", EINLASS, "Kundenkonto korrigieren"),

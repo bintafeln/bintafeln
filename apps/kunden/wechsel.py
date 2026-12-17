@@ -222,6 +222,29 @@ def offene():
     return Wechselwunsch.objects.filter(status=Wechselwunsch.Status.OFFEN)
 
 
+def platz_text(frei: int | None) -> str:
+    """„3 freie Plätze“, „1 freier Platz“, „voll“ – ohne Höchstzahl nichts."""
+    if frei is None:
+        return ""
+    if frei <= 0:
+        return "voll"
+    return "1 freier Platz" if frei == 1 else f"{frei} freie Plätze"
+
+
+def plaetze(g: Kundengruppe | None) -> dict | None:
+    """Wie voll die Kundengruppe gerade ist: belegt (Haushalte, ohne beendete; laufende Angebote
+    und geplante Zuzüge zählen mit, wie in ``aufnahme.freie_gruppen``), Höchstzahl, frei, Text."""
+    from apps.kunden import gruppen as gruppen_modul
+
+    if g is None:
+        return None
+    belegt = g.haushalte.exclude(status__in=Haushalt.NICHT_MEHR).count()
+    belegt += gruppen_modul.reservierte_zugaenge().get(g.pk, 0)
+    frei = None if g.maximum is None else g.maximum - belegt
+    return {"belegt": belegt, "maximum": g.maximum, "frei": frei, "voll": frei is not None
+            and frei <= 0, "text": platz_text(frei)}  # fmt: skip
+
+
 def ziele(h: Haushalt | None, wunsch: Wechselwunsch) -> list[dict]:
     """Was beim Genehmigen zur Wahl steht: alle Kundengruppen mit freiem Platz, die gewünschte
     immer dabei (auch wenn sie inzwischen voll ist – dann mit Hinweis). Ebenso die Gruppe, die dem
@@ -230,7 +253,8 @@ def ziele(h: Haushalt | None, wunsch: Wechselwunsch) -> list[dict]:
     from apps.antraege.aufnahme import freie_gruppen
 
     liste = [
-        {"gruppe": e["gruppe"], "text": gruppe_text(e["gruppe"]), "voll": False}
+        {"gruppe": e["gruppe"], "text": gruppe_text(e["gruppe"]), "voll": False,
+         "plaetze": platz_text(e["frei"])}
         for e in freie_gruppen(h) if not e["eigene"]
     ]  # fmt: skip
     eigene = h.kundengruppe_id if h is not None else None

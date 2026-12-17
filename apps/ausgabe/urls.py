@@ -15,6 +15,7 @@ urlpatterns = [
     path("", views.empfang, name="empfang"),
     path("ausgabestelle/", views.ausgabestelle_waehlen, name="ausgabestelle"),
     path("fortschritt/", views.fortschritt, name="fortschritt"),
+    path("heute/", views.heute_kachel, name="heute"),
     path("nachtragen/", views_nachtragen.seite, name="nachtragen"),
     path("haushalt/<path:kundennummer>/abholung/", views.abholung_eintragen, name="eintragen"),
     path("haushalt/<path:kundennummer>/ausnahme/", views.ausnahme_erteilen, name="ausnahme"),

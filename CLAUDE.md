@@ -161,7 +161,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Sonderaktionen: Regeln in `apps/ausgabe/sonderaktionen.py`, `Teilnahme` an der Kundennummer,
   ADR 0032; nur mit gültigem Ausweis und ohne rote Ampel (`sonderaktionen.ausgeschlossen()`, in
   `fuer_haushalt()` und `eintragen()`; Ampel über `ampel.bewerten(…, vor_abholung=True)`, ADR 0235); Seite der Aktion: Zahlen folgen den angehakten Ausgabestellen, Kundengruppen (heutige Gruppe des Haushalts, `views_sonderaktionen._gruppen_filtern()`) und Ausgabetagen (Tag der Teilnahme, `_tage_filtern()`), ADR 0240; nachtragen für viele Haushalte über `apps/ausgabe/sonderaktion_nachtragen.py`, Gründe aus `sonderaktionen.hinderungsgrund()`, ADR 0241); aktuelle Ausgabestelle nur über `apps/ausgabe/stelle.py` (`aktuelle()`, Auswahl oben
-  im Menü, `Benutzer.gewaehlte_stelle`, Fortschritt in der Kopfzeile, ADR 0067); wer an einem
+  im Menü, `Benutzer.gewaehlte_stelle`, Fortschritt in der Kopfzeile, ADR 0067; alle Ausgabestellen des Tages als
+  Kachel „Ausgabe heute“ auf der Startseite: `apps/ausgabe/heute.py`, Zahlen nur aus `stelle.fortschritt()`, Recht
+  `ausgabe.uebersicht`, ADR 0279); wer an einem
   Tag dran ist (auch Sonderausgaben) nur über `apps/ausgabe/ausgabetag.py` (ADR 0072).
   Kunden per E-Mail zu einer zusätzlichen Ausgabe einladen (ADR 0280): Regeln nur in
   `apps/ausgabe/einladung.py` (`kandidaten()` – nie Gesperrte, Verstorbene, Abgemeldete
@@ -333,6 +335,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   versteckte Feld mit dem Namen schickt weiter JJJJ-MM-TT). Öffentliche Seiten binden `datum.js` ein.
   Getipptes großzügig lesen (ADR 0198): `apps/core/datumstext.py` (`lesen()`, `deutsch()`, auch in
   `DatumEingabe.value_from_datadict`) und dieselbe Regel in `datum.js` (`ausDeutsch()`, beim Verlassen).
+- Am Tablet und Handy lädt Herunterziehen und Loslassen jede Seite neu (`static/js/ziehen.js`, für den
+  Vollbildmodus ohne Neuladen-Knopf); nicht bei ungespeicherten Eingaben in einem POST-Formular ohne
+  `data-autosave`, nicht in Dialogen, auf der Unterschrift oder in Bereichen mit `data-ohne-ziehen`.
 - Nach dem Absenden eines Formulars an dieselbe Seite bleibt die Position (`static/js/position.js`);
   Knöpfe, deren Ergebnis weiter unten erscheint (Vorschau, Prüfen), bekommen `data-ziel="<id>"`.
   PDFs in einem neuen Fenster öffnen per Link oder GET-Formular mit `target="_blank"`
