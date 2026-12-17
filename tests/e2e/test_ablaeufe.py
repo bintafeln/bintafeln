@@ -966,9 +966,21 @@ def test_ausgabestelle_zeilen_speichern_sofort(angemeldet, admin):
     hinweis = seite.locator("#id_z-0-hinweis")
     hinweis.fill("nur gerade Wochen")
     hinweis.press("Tab")
-    expect(seite.locator("td", has=hinweis).locator(".autosave-ok")).to_be_visible()
-    zeit = AusgabestelleZeit.objects.get(ausgabestelle=stelle)
-    assert zeit.hinweis == "nur gerade Wochen"
+
+    def gespeichert():
+        """Auf das Gespeicherte warten, nicht auf „✓ gespeichert“: Der Abgleich der Zeilen baut
+        die Tabelle gleich danach neu auf und nimmt die Meldung wieder mit."""
+        for _ in range(100):
+            if AusgabestelleZeit.objects.filter(
+                ausgabestelle=stelle, hinweis="nur gerade Wochen"
+            ).exists():
+                return True
+            seite.wait_for_timeout(100)
+        return False
+
+    assert gespeichert()
+    assert AusgabestelleZeit.objects.filter(ausgabestelle=stelle).count() == 1
+    expect(zeilen).to_have_count(4)
     # entfernen: die Tabelle wird neu aufgebaut, die Zeile ist weg
     seite.locator("#id_z-0-DELETE").check()
     expect(zeilen).to_have_count(3)
