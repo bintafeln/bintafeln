@@ -328,6 +328,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   versteckte Feld mit dem Namen schickt weiter JJJJ-MM-TT). Öffentliche Seiten binden `datum.js` ein.
   Getipptes großzügig lesen (ADR 0198): `apps/core/datumstext.py` (`lesen()`, `deutsch()`, auch in
   `DatumEingabe.value_from_datadict`) und dieselbe Regel in `datum.js` (`ausDeutsch()`, beim Verlassen).
+- Am Tablet und Handy lädt Herunterziehen und Loslassen jede Seite neu (`static/js/ziehen.js`, für den
+  Vollbildmodus ohne Neuladen-Knopf); nicht bei ungespeicherten Eingaben in einem POST-Formular ohne
+  `data-autosave`, nicht in Dialogen, auf der Unterschrift oder in Bereichen mit `data-ohne-ziehen`.
 - Nach dem Absenden eines Formulars an dieselbe Seite bleibt die Position (`static/js/position.js`);
   Knöpfe, deren Ergebnis weiter unten erscheint (Vorschau, Prüfen), bekommen `data-ziel="<id>"`.
   PDFs in einem neuen Fenster öffnen per Link oder GET-Formular mit `target="_blank"`
