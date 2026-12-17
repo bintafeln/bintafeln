@@ -173,7 +173,9 @@ input::-webkit-date-and-time-value { text-align: left; margin: 0; }
 /* Listen mit frei gewählten Spalten: lange Werte (E-Mail, Straße) brechen um, damit jede gewählte
    Spalte zu sehen ist und nichts rechts aus dem Bild rutscht */
 .tabelle-passend { width: 100%; }
-.tabelle-passend td, .tabelle-passend th { overflow-wrap: anywhere; }
+.tabelle-passend td, .tabelle-passend th { overflow-wrap: anywhere; padding-left: .3rem; padding-right: .3rem; }
+/* auch die Überschrift darf umbrechen – sonst hält sie mit breiter Schrift die Spalte zu breit */
+.tabelle-passend th a.sortieren { white-space: normal; }
 /* Spaltenbreite per Ziehen (spaltenbreite.js): Griff am rechten Rand der Überschrift */
 .spalten-griff { position: absolute; top: 0; right: -3px; width: 9px; height: 100%; cursor: col-resize;
   touch-action: none; z-index: 1; }

@@ -25,6 +25,11 @@ def test_anschriftenliste_zeigt_alle_spalten_am_tablet(angemeldet, admin):
     seite.set_viewport_size({"width": 1000, "height": 750})
     seite.goto(reverse("listen:liste", args=["anschriften"]))
     seite.wait_for_load_state("networkidle")
+    # breitere Schrift als üblich: Die Liste muss auch mit einer anderen Schrift des Geräts passen
+    seite.add_style_tag(
+        content="* { font-family: 'DejaVu Sans', Verdana, sans-serif !important; "
+        "letter-spacing: .03em; }"
+    )
     masse = seite.evaluate("""() => {
         const rahmen = document.querySelector(".tabelle-rahmen");
         const kopf = [...rahmen.querySelectorAll("thead th")];
