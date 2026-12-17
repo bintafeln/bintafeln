@@ -2,6 +2,7 @@ from django.urls import path
 
 from apps.ausgabe import (
     views,
+    views_einladung,
     views_korrekturen,
     views_nachtragen,
     views_sonderaktion_nachtragen,
@@ -60,6 +61,17 @@ urlpatterns = [
         name="sonderaktion_loeschen",
     ),
     path("korrektur/<str:art>/<int:pk>/", views.korrektur_beantragen, name="korrektur_beantragen"),
+    path("einladungen/", views_einladung.liste, name="einladungen"),
+    path("einladungen/neu/", views_einladung.neu, name="einladung_neu"),
+    path("einladungen/<int:pk>/", views_einladung.ansehen, name="einladung"),
+    path("einladungen/<int:pk>/senden/", views_einladung.senden, name="einladung_senden"),
+    path("einladungen/<int:pk>/aendern/", views_einladung.aendern, name="einladung_aendern"),
+    path("einladungen/<int:pk>/stand/", views_einladung.stand, name="einladung_stand"),
+    path(
+        "haushalt/<path:kundennummer>/einladungen/",
+        views_einladung.abmelden,
+        name="einladung_abmelden",
+    ),
     path("korrekturen/", views_korrekturen.liste, name="korrekturen"),
     path(
         "korrekturen/<int:pk>/entscheiden/",

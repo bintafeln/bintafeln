@@ -163,6 +163,11 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `fuer_haushalt()` und `eintragen()`; Ampel über `ampel.bewerten(…, vor_abholung=True)`, ADR 0235); Seite der Aktion: Zahlen folgen den angehakten Ausgabestellen, Kundengruppen (heutige Gruppe des Haushalts, `views_sonderaktionen._gruppen_filtern()`) und Ausgabetagen (Tag der Teilnahme, `_tage_filtern()`), ADR 0240; nachtragen für viele Haushalte über `apps/ausgabe/sonderaktion_nachtragen.py`, Gründe aus `sonderaktionen.hinderungsgrund()`, ADR 0241); aktuelle Ausgabestelle nur über `apps/ausgabe/stelle.py` (`aktuelle()`, Auswahl oben
   im Menü, `Benutzer.gewaehlte_stelle`, Fortschritt in der Kopfzeile, ADR 0067); wer an einem
   Tag dran ist (auch Sonderausgaben) nur über `apps/ausgabe/ausgabetag.py` (ADR 0072).
+  Kunden per E-Mail zu einer zusätzlichen Ausgabe einladen (ADR 0280): Regeln nur in
+  `apps/ausgabe/einladung.py` (`kandidaten()` – nie Gesperrte, Verstorbene, Abgemeldete
+  (`EinladungAbmeldung`), jede Adresse einmal; erst Entwurf mit Vorschau, dann `starten()`; Versand
+  in Portionen über `faellige_senden()`, hält nach drei Fehlern an), Deutsch + Sprache des Kunden aus
+  `apps/ausgabe/einladung_texte/<code>.json` – neue Texte in allen Dateien; Recht `ausgabe.einladen`.
   Merkmale (Ja/Nein-Zusatzfelder am Einlass und auf dem Ausweis) in `apps/kunden/merkmale.py`,
   mitgelieferte in `FESTE_MERKMALE` (ADR 0071).
   Sammel-Verlängerung der Ausweise: Regeln in `apps/kunden/verlaengerung.py`, Bedingungen in

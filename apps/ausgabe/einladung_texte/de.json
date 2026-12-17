@@ -1,0 +1,8 @@
+{
+  "einladung": "Am {datum} ab {uhrzeit} Uhr geben wir zusätzlich Lebensmittel aus: {produkt}.",
+  "ort": "Ort: {ort}",
+  "reihe": "Sie können an diesem Tag außer der Reihe vorbeikommen.",
+  "vorrat": "Wir geben aus, solange der Vorrat reicht. Versprechen können wir nichts.",
+  "ausweis": "Bitte bringen Sie Ihren Tafelausweis mit.",
+  "abbestellen": "Sie möchten keine solchen Einladungen mehr? Antworten Sie auf diese E-Mail oder sagen Sie uns bei der Ausgabe Bescheid."
+}

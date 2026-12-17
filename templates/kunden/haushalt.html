@@ -63,7 +63,11 @@
       <dt>Anschrift</dt><dd>{{ h.strasse|default:"–" }}{% if h.plz or h.ort %}, {{ h.plz }} {{ h.ort }}{% endif %}
         {% include "includes/karte_knopf.html" %}</dd>
       {% if einstellungen.telefon_erfassen %}<dt>Telefon</dt><dd>{{ h.telefon|default:"–" }}</dd>{% endif %}
-      {% if einstellungen.email_erfassen %}<dt>E-Mail</dt><dd>{{ h.email|default:"–" }}</dd>{% endif %}
+      {% if einstellungen.email_erfassen %}<dt>E-Mail</dt><dd>{{ h.email|default:"–" }}
+        {% if h.email %}<form method="post" action="{% url 'ausgabe:einladung_abmelden' h.kundennummer %}" class="einladung-wahl">{% csrf_token %}
+          {% if keine_einladungen %}<small>Möchte keine Einladungen per E-Mail.</small> <button type="submit" name="einladungen" value="ja" class="knopf-link">Doch wieder einladen</button>
+          {% else %}<button type="submit" name="einladungen" value="nein" class="knopf-link" title="Bei Einladungen zu einer zusätzlichen Ausgabe auslassen">Möchte keine Einladungen</button>{% endif %}
+        </form>{% endif %}</dd>{% endif %}
     {% endif %}
     {% for bezeichnung, wert, art9 in haushalt_zusatz %}
       <dt>{{ bezeichnung }}{% if art9 %} <span class="marke-art9" title="besondere Kategorie (Art. 9 DSGVO)">Art. 9</span>{% endif %}</dt><dd>{{ wert }}</dd>

@@ -2463,6 +2463,17 @@ h1 .eule, h2 .eule { width: 2.2rem; height: 2.2rem; margin-right: .25rem; }
 .eulen-dialog .eule { animation: none; }
 .nachricht.ungelesen { border-left: 4px solid var(--fehler); }
 .post-lesestand { margin: .25rem 0 0; padding-left: 1.1rem; font-size: .9rem; }
+/* Kunden einladen (ADR 0280) */
+.einladung-vorschau { width: 100%; max-width: 44rem; height: 30rem; border: 1px solid var(--rand); border-radius: var(--radius); background: #fff; }
+.einladung-zahlen { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; margin-bottom: 1rem; }
+.einladung-zahlen table { width: auto; min-width: 16rem; }
+.einladung-liste { max-height: 28rem; overflow-y: auto; }
+#einladung-suche { padding: .45rem .6rem; font: inherit; color: var(--text); background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); }
+.einladung-stand { margin: 1rem 0; }
+.einladung-stand .ausgabe-heute-balken { height: .6rem; border-radius: 1rem; background: var(--flaeche-2); overflow: hidden; margin: .4rem 0; }
+.einladung-stand .ausgabe-heute-balken span { display: block; height: 100%; border-radius: 1rem; background: var(--akzent); }
+.einladung-wahl { display: block; margin-top: .15rem; font-size: .85rem; }
+
 /* Batteriewarnung (ADR 0219): Eule in der Kopfzeile, der Brief klappt darunter auf */
 .batterie-eule { position: relative; display: inline-flex; align-items: center; }
 .batterie-eule-klappe > summary { list-style: none; cursor: pointer; }

@@ -1202,6 +1202,21 @@ schaltet sie unter „Einstellungen → Systemsteuerung → Tafel und Module →
 erscheinen nirgends (kein Menü, keine Seiten, keine Rechte, keine Hilfe); ihre Daten bleiben
 erhalten. Welche bisherigen Zusatzprogramme als Module kommen, steht in `docs/altprogramme.md`.
 
+### Kunden per E-Mail einladen
+
+„Ausgabestelle → Kunden einladen“ (zunächst nur Admin, Recht „Kunden per E-Mail einladen“): bei
+einer großen Lieferung, die bald abläuft, Kunden zu einer Ausgabe außer der Reihe einladen
+(ADR 0280).
+
+- Wählbar: aktive Kunden (gültiger Ausweis, Kundengruppe; auf Wunsch nur einzelne Ausgabestellen)
+  und frühere Kunden je Jahr des Ausscheidens. Nie gesperrte oder verstorbene Kunden und nie, wer
+  auf der Kundenseite „Möchte keine Einladungen“ vermerkt hat.
+- Erst die Vorschau mit Mail und allen Empfängern zum Abhaken, dann senden. Die Mail kommt auf
+  Deutsch und darunter in der Sprache des Kunden.
+- Versand in Portionen (Vorgabe 100 Mails je Stunde), anhalten und fortsetzen möglich; nach drei
+  Fehlern hintereinander hält er von selbst an.
+- Die Empfängerliste wird 30 Tage nach der Ausgabe gelöscht.
+
 ### Aufruf (Monitor, Handy, Kiosk)
 
 Ruft die Kundinnen und Kunden im Wartebereich der Reihe nach auf (ADR 0050). Die Kundennummern

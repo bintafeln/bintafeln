@@ -37,7 +37,7 @@ def healthz(request):
 def start(request):
     from apps.antraege.models import Antrag
     from apps.antraege.models import fristen_anwenden as antragsfristen_anwenden
-    from apps.ausgabe import korrekturen, sonderaktionen
+    from apps.ausgabe import einladung, korrekturen, sonderaktionen
     from apps.ausgabe.konto import buchungsfristen_anwenden
     from apps.ausgabe.models import Korrekturwunsch
     from apps.konten import anmeldeprotokoll
@@ -53,6 +53,7 @@ def start(request):
         buchungsfristen_anwenden()
         sonderaktionen.fristen_anwenden()
         korrekturen.fristen_anwenden()
+        einladung.fristen_anwenden()
         personal.stammdaten_leeren()
         antragsfristen_anwenden()
         module.fristen_anwenden()

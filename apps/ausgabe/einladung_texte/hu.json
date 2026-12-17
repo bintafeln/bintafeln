@@ -1,0 +1,8 @@
+{
+  "einladung": "{datum} napon {uhrzeit} órától külön élelmiszert osztunk: {produkt}.",
+  "ort": "Helyszín: {ort}",
+  "reihe": "Ezen a napon soron kívül is eljöhet, akkor is, ha nem ez a szokásos napja.",
+  "vorrat": "A készlet erejéig osztunk. Semmit sem tudunk megígérni.",
+  "ausweis": "Kérjük, hozza magával a Tafel-igazolványát.",
+  "abbestellen": "Nem szeretne több ilyen meghívót kapni? Válaszoljon erre az e-mailre, vagy szóljon nekünk az osztáskor."
+}

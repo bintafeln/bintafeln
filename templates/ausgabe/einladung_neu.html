@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titel %}Neue Einladung{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a href="{% url 'ausgabe:einladungen' %}">← Kunden einladen</a></p>
+  <h1>Neue Einladung</h1>
+  <p class="hinweis">Der Text der Mail ist fest und kurz. Sie tragen nur ein, was es gibt, wann und wo. Im nächsten
+    Schritt sehen Sie die fertige Mail und alle Empfänger – gesendet wird erst, wenn Sie dort bestätigen.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for feld in form %}
+    <div class="feld{% if feld.errors %} hat-fehler{% endif %}">
+      {% if feld.name == "mit_ausweis" %}<label>{{ feld }} {{ feld.label }}</label>
+      {% else %}{{ feld.label_tag }}{{ feld }}{% endif %}
+      {% if feld.help_text %}<small class="hinweis">{{ feld.help_text }}</small>{% endif %}
+      {{ feld.errors }}
+    </div>
+    {% endfor %}
+    <p class="hinweis">Nie eingeladen werden gesperrte und verstorbene Kunden, Kunden ohne E-Mail-Adresse und alle,
+      die keine Einladungen möchten. Jede E-Mail-Adresse bekommt die Mail nur einmal.</p>
+    <p><button type="submit" class="knopf">Weiter zur Vorschau</button>
+      <a class="knopf knopf-zweitrangig" href="{% url 'ausgabe:einladungen' %}">Abbrechen</a></p>
+  </form>
+</section>
+{% endblock %}

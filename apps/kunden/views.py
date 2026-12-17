@@ -516,6 +516,13 @@ def _zusatz_anzeigen(felder, werte_) -> list[tuple[str, str, bool]]:
     return ergebnis
 
 
+def _keine_einladungen(kundennummer: str) -> bool:
+    """Der Kunde möchte keine Einladungen per E-Mail (ADR 0280)."""
+    from apps.ausgabe import einladung
+
+    return einladung.abgemeldet(kundennummer)
+
+
 @rollen.recht_erforderlich("kunden.ansehen")
 def haushalt(request, kundennummer):
     """Detailansicht eines Haushalts. Jeder Aufruf steht im Zugriffsprotokoll.
@@ -570,6 +577,7 @@ def haushalt(request, kundennummer):
             "einstellungen": einstellungen,
             "geplanter_wechsel": verlegung.offener(h),
             "angebot": wechsel.angebot_am_kunden(h.kundennummer, heute),
+            "keine_einladungen": _keine_einladungen(h.kundennummer),
             "hauptperson": next((p for p in personen if p[0].ist_hauptperson), None),
             "angehoerige": [p for p in personen if not p[0].ist_hauptperson],
             "haushalt_zusatz": haushalt_zusatz,

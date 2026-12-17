@@ -552,3 +552,114 @@ class Korrekturwunsch(models.Model):
 
 
 auditlog.register(Korrekturwunsch)
+
+
+class Einladung(models.Model):
+    """Einladung an viele Kunden per E-Mail (ADR 0280): Zu einer zusätzlichen Lieferung dürfen
+    sie an einem Tag außer der Reihe kommen. Der Text ist fest; die Tafel trägt nur ein, was es
+    gibt, wann und wo. Wer die Mail bekommt, steht je Empfänger in ``EinladungEmpfaenger``."""
+
+    class Stand(models.TextChoices):
+        ENTWURF = "entwurf", "Entwurf"
+        LAEUFT = "laeuft", "wird verschickt"
+        ANGEHALTEN = "angehalten", "angehalten"
+        FERTIG = "fertig", "verschickt"
+        VERWORFEN = "verworfen", "verworfen"
+
+    produkt = models.CharField(
+        "Was gibt es?", max_length=120,
+        help_text="Zum Beispiel „Fleisch“ oder „Joghurt und Käse“. Steht so in der Mail.",
+    )  # fmt: skip
+    datum = models.DateField("Tag")
+    uhrzeit = models.TimeField("Beginn")
+    ausgabestelle = models.ForeignKey(
+        Ausgabestelle, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+        verbose_name="Wo",
+        help_text="Name und Anschrift stehen in der Mail. Leer: kein Ort in der Mail.",
+    )  # fmt: skip
+    ort = models.CharField(max_length=300, blank=True, editable=False)  # wie er in der Mail steht
+    zusatz = models.TextField(
+        "Eigener Satz dazu", blank=True, max_length=500,
+        help_text="Steht nur im deutschen Teil der Mail.",
+    )  # fmt: skip
+    mit_ausweis = models.BooleanField(
+        "Satz „Bitte bringen Sie Ihren Tafelausweis mit.“", default=True
+    )
+    je_stunde = models.PositiveIntegerField(
+        "Höchstens … Mails je Stunde", default=100,
+        validators=[MinValueValidator(12), MaxValueValidator(2000)],
+        help_text="Viele Mail-Anbieter begrenzen, wie viele Mails ein Postfach je Stunde "
+                  "verschicken darf.",
+    )  # fmt: skip
+    auswahl = models.CharField(max_length=300, blank=True, editable=False)  # wer, als Text
+    stand = models.CharField(max_length=12, choices=Stand.choices, default=Stand.ENTWURF)
+    hinweis = models.CharField(max_length=300, blank=True, editable=False)  # warum angehalten
+    erstellt_von = models.CharField(max_length=100, blank=True, editable=False)
+    erstellt_am = models.DateTimeField(auto_now_add=True)
+    gesendet_ab = models.DateTimeField(null=True, blank=True, editable=False)
+    # festgehalten, bevor die Empfänger nach der Frist gelöscht werden
+    anzahl_gesendet = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    anzahl_fehler = models.PositiveIntegerField(null=True, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = "Einladung an Kunden"
+        verbose_name_plural = "Einladungen an Kunden"
+        ordering = ["-erstellt_am"]
+
+    def __str__(self):
+        return f"{self.produkt} am {self.datum:%d.%m.%Y}"
+
+
+auditlog.register(Einladung)
+
+
+class EinladungEmpfaenger(models.Model):
+    """Wer eine Einladung bekommt und was daraus wurde. Arbeitsdaten des Versands: Sie werden
+    einige Wochen nach dem Tag der Ausgabe gelöscht (``einladung.fristen_anwenden()``)."""
+
+    class Stand(models.TextChoices):
+        OFFEN = "offen", "noch nicht gesendet"
+        GESENDET = "gesendet", "gesendet"
+        FEHLER = "fehler", "nicht gesendet"
+
+    einladung = models.ForeignKey(Einladung, on_delete=models.CASCADE, related_name="empfaenger")
+    kundennummer = models.CharField(max_length=30)
+    name = models.CharField(max_length=200, blank=True)
+    email = models.EmailField()
+    gruppe = models.CharField(max_length=12)  # Schlüssel aus einladung.GRUPPEN
+    sprache = models.CharField(max_length=10, blank=True)  # zweite Sprache, leer = nur Deutsch
+    an = models.BooleanField(default=True)  # im Entwurf angehakt
+    stand = models.CharField(max_length=10, choices=Stand.choices, default=Stand.OFFEN)
+    fehler = models.CharField(max_length=300, blank=True)
+    gesendet_am = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Empfänger einer Einladung"
+        verbose_name_plural = "Empfänger einer Einladung"
+        ordering = ["name", "kundennummer"]
+        indexes = [
+            models.Index(fields=["einladung", "stand"]),
+            models.Index(fields=["kundennummer"]),
+        ]
+
+    def __str__(self):
+        return f"{self.kundennummer} ({self.get_stand_display()})"
+
+
+class EinladungAbmeldung(models.Model):
+    """Dieser Kunde möchte keine Einladungen per E-Mail (ADR 0280). Hängt an der Kundennummer und
+    übersteht deshalb den Import des Kundenstamms, wie Notizen."""
+
+    kundennummer = models.CharField(max_length=30, unique=True)
+    eingetragen_von = models.CharField(max_length=100, blank=True)
+    eingetragen_am = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Abmeldung von Einladungen"
+        verbose_name_plural = "Abmeldungen von Einladungen"
+
+    def __str__(self):
+        return self.kundennummer
+
+
+auditlog.register(EinladungAbmeldung)

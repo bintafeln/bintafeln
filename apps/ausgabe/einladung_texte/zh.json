@@ -1,0 +1,8 @@
+{
+  "einladung": "{datum} {uhrzeit} 起，我们将额外发放食品：{produkt}。",
+  "ort": "地点：{ort}",
+  "reihe": "这一天即使不是您平时的领取日，您也可以前来。",
+  "vorrat": "发完为止，我们无法作出保证。",
+  "ausweis": "请携带您的 Tafel 证件。",
+  "abbestellen": "不想再收到此类邀请？请回复此邮件，或在领取食品时告诉我们。"
+}
