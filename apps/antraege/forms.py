@@ -342,7 +342,7 @@ class EinstellungenForm(forms.ModelForm):
             "aktiv", "modus", "erste_nummer", *AntragEinstellungen.FELDER,
             "einwilligung_abfragen", "datenschutz_abfragen", "einverstaendnis_abfragen",
             "voraussetzungen_abfragen", "erklaerungen_abfragen",
-            "gebiet_pruefen", "gebiet_plz", "gebiet_orte", "gebiet_name",
+            "gebiet_pruefen", "gebiet_plz", "gebiet_orte", "gebiet_name", "ausland",
             "datenschutz_url",
             "impressum_url", "erklaerungen_url", "voraussetzungen_url", "einverstaendnis_url",
             "kopf_zeigen", "ueberschrift_zeigen", "fuss_zeigen", "ausweis_pruefen",

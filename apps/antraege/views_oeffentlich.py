@@ -13,7 +13,7 @@ from django.utils import timezone
 from django.utils.html import format_html, format_html_join, strip_tags
 from django.views.decorators.http import require_POST
 
-from apps.antraege import ausweis_scan, nachweise, sprachen
+from apps.antraege import ausweis_scan, herkunftsland, nachweise, sprachen
 from apps.antraege.forms import MAX_ANHAENGE, AntragForm
 from apps.antraege.models import AntragEinstellungen, AntragText, AntragVersuch
 from apps.core import besucher, html, mail
@@ -105,6 +105,10 @@ def formular(request, sprache):
     kontext["anhaenge_hinweis"] = anhaenge_hinweis(kontext["eigene"])
     if not e.aktiv:
         return render(request, "antraege/geschlossen.html", kontext)
+    # Aufruf aus dem Ausland (ADR 0281): sperren oder nur am Antrag vermerken
+    aus = "" if e.ausland == e.Gebiet.AUS else herkunftsland.ausland(besucher_ip(request))
+    if aus and e.ausland == e.Gebiet.SPERREN:
+        return _ausland(request, kontext, aus, sprache)
     form = AntragForm(request.POST or None, texte=t, einstellungen=e)
     if request.method == "POST":
         if form.ist_bot:  # so tun, als sei alles gut
@@ -123,6 +127,9 @@ def formular(request, sprache):
                 datei_fehler.append(t["fehler_pflicht"])
             if form.is_valid() and not datei_fehler:
                 antrag = form.speichern(sprache)
+                if aus:
+                    antrag.gesendet_aus = aus
+                    antrag.save(update_fields=["gesendet_aus"])
                 nachweise.anhaengen(request, antrag)
                 ausweis_scan.neuen_pruefen(antrag.pk)  # Ausweise im Hintergrund prüfen (ADR 0107)
                 request.session["antrag_nummer"] = antrag.nummer
@@ -138,6 +145,23 @@ def formular(request, sprache):
                   {**kontext, "form": form, "max_anhaenge": MAX_ANHAENGE, "nachweise": vorhanden,
                    "nachweise_pflicht": getattr(form, "nachweise_pflicht", False)
                    and not vorhanden.exists()})  # fmt: skip
+
+
+def _ausland(request, kontext, land: str, sprache: str):
+    """Statt des Formulars: „Wir nehmen nur Anmeldungen aus Deutschland an“ – auf Deutsch und in
+    der Sprache des Landes. Gezählt wird je Sitzung und Tag einmal, nur das Land."""
+    heute = timezone.localdate().isoformat()
+    if request.session.get("antrag_ausland") != heute:
+        request.session["antrag_ausland"] = heute
+        herkunftsland.zaehlen(land)
+    hinweise = []
+    for code in herkunftsland.hinweis_sprachen(land, sprache):
+        s, t = sprachen.sprache(code), sprachen.texte(code)
+        hinweise.append({"sprache": s, "text": t["ausland"], "inland": t["ausland_inland"]})
+    return render(
+        request, "antraege/ausland.html",
+        {**kontext, "hinweise": hinweise, "land": herkunftsland.landname(land)}, status=403,
+    )  # fmt: skip
 
 
 def _fehlerliste(form) -> list[tuple[str, str, str]]:

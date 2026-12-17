@@ -24,6 +24,11 @@ class Command(BaseCommand):
         gruesse = geburtstagsmail.faellige_senden()
         if gruesse:
             self.stdout.write(f"{gruesse} vorgemerkte Glückwunsch-Mail(s) verschickt.")
+        # Länderliste für „Aufrufe aus dem Ausland“ im Antragsformular, einmal je Woche (ADR 0281)
+        from apps.antraege import herkunftsland
+
+        if herkunftsland.faellig_aktualisieren():
+            self.stdout.write("Länderliste für das Antragsformular erneuert.")
         # Einladungen an Kunden: je laufender Einladung die nächste Portion (ADR 0280)
         from apps.ausgabe import einladung
 

@@ -91,5 +91,7 @@
   "gelesen_bestaetigt": "Okudum: {was}",
   "nicht_abgeschickt": "Başvurunuz henüz GÖNDERİLMEDİ!",
   "bitte_ergaenzen": "Lütfen kırmızıyla işaretlenmiş bilgileri tamamlayın veya düzeltin:",
-  "noch_offen": "Hâlâ {anzahl} zorunlu bilgi eksik – ancak bundan sonra başvuruyu gönderebilirsiniz."
+  "noch_offen": "Hâlâ {anzahl} zorunlu bilgi eksik – ancak bundan sonra başvuruyu gönderebilirsiniz.",
+  "ausland": "Yalnızca Almanya'dan yapılan başvuruları kabul ediyoruz. İsteğiniz başka bir ülkeden geliyor.",
+  "ausland_inland": "Almanya'da mısınız? O zaman lütfen bir Wi-Fi ağı kullanın veya Tafel'e şahsen gelin."
 }

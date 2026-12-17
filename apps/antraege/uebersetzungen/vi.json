@@ -91,5 +91,7 @@
   "gelesen_bestaetigt": "Tôi đã đọc: {was}",
   "nicht_abgeschickt": "Đơn của bạn CHƯA được gửi!",
   "bitte_ergaenzen": "Vui lòng bổ sung hoặc sửa các thông tin được đánh dấu màu đỏ:",
-  "noch_offen": "Còn thiếu {anzahl} thông tin bắt buộc – chỉ khi đó bạn mới có thể gửi đơn."
+  "noch_offen": "Còn thiếu {anzahl} thông tin bắt buộc – chỉ khi đó bạn mới có thể gửi đơn.",
+  "ausland": "Chúng tôi chỉ nhận đăng ký từ nước Đức. Yêu cầu của bạn đến từ một quốc gia khác.",
+  "ausland_inland": "Bạn đang ở Đức? Vậy vui lòng dùng mạng Wi-Fi hoặc đến trực tiếp Tafel."
 }

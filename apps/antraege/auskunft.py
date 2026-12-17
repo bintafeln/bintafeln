@@ -22,6 +22,11 @@ def antrag_pdf(a) -> bytes:
             ("Eingegangen am", f"{timezone.localtime(a.eingegangen_am):%d.%m.%Y %H:%M}"),
             ("Art", a.get_art_display()),
             ("Sprache", sprachen.sprache(a.sprache).deutsch),
+            *(
+                [("Gesendet aus (Land des Internetanschlusses)", a.gesendet_aus)]
+                if a.gesendet_aus
+                else []
+            ),
             ("Status", a.get_status_display()),
             ("Kundennummer", a.kundennummer),
             ("Name", f"{a.anrede} {a.vorname} {a.nachname}".strip()),

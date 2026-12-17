@@ -91,5 +91,7 @@
   "gelesen_bestaetigt": "Przeczytałem/am: {was}",
   "nicht_abgeschickt": "Twój wniosek NIE został jeszcze wysłany!",
   "bitte_ergaenzen": "Prosimy uzupełnić lub poprawić dane zaznaczone na czerwono:",
-  "noch_offen": "Brakuje jeszcze {anzahl} obowiązkowych danych – dopiero wtedy można wysłać wniosek."
+  "noch_offen": "Brakuje jeszcze {anzahl} obowiązkowych danych – dopiero wtedy można wysłać wniosek.",
+  "ausland": "Przyjmujemy zgłoszenia tylko z Niemiec. Twoje zapytanie pochodzi z innego kraju.",
+  "ausland_inland": "Jesteś w Niemczech? W takim razie skorzystaj z sieci Wi-Fi lub przyjdź do Tafel osobiście."
 }

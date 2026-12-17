@@ -18,7 +18,14 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from apps.antraege import auskunft, ausweis_pruefung, ausweis_scan, gebiet, sprachen
+from apps.antraege import (
+    auskunft,
+    ausweis_pruefung,
+    ausweis_scan,
+    gebiet,
+    herkunftsland,
+    sprachen,
+)
 from apps.antraege import uebersetzen as uebersetzen_ki
 from apps.antraege.forms import (
     AntragBearbeitenForm,
@@ -113,6 +120,7 @@ def liste(request):
     e = AntragEinstellungen.laden()
     for a in seite:
         a.gebiet_grund = gebiet.grund(e, a)
+        a.gesendet_aus_name = herkunftsland.landname(a.gesendet_aus) if a.gesendet_aus else ""
     aus = set(request.user.antraege_liste_aus or [])
     sichtbar = {k for k, _ in SPALTEN if k in SPALTEN_FEST or k not in aus}
     spalten = [(k, titel) for k, titel in SPALTEN if k in sichtbar]
@@ -198,6 +206,7 @@ def antrag(request, pk):
         "sprache": sprachen.sprache(a.sprache),
         "platz": davor.count() + 1 if a.status in Antrag.OFFEN else None,
         "gebiet_grund": gebiet.grund(e, a),
+        "gesendet_aus": herkunftsland.landname(a.gesendet_aus) if a.gesendet_aus else "",
         # Knopf „Karte“ neben der Anschrift, wie auf der Kundenseite
         "karte": karten.zeigen(anschrift),
         "karte_route": karten.route(anschrift),
@@ -887,6 +896,10 @@ def einstellungen(request):
         {
             "form": form,
             "sprachen": [(s, s.code in eigene) for s in sprachen.SPRACHEN],
+            "ausland_an": form.instance.ausland != AntragEinstellungen.Gebiet.AUS,
+            "liste_stand": herkunftsland.stand(),
+            "liste_fehler": herkunftsland.fehler(),
+            "abgewiesen": herkunftsland.abgewiesen(),
         },
     )
 

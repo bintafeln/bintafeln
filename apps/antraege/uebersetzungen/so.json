@@ -91,5 +91,7 @@
   "gelesen_bestaetigt": "Waan akhriyay: {was}",
   "nicht_abgeschickt": "Codsigaaga weli LAMA dirin!",
   "bitte_ergaenzen": "Fadlan buuxi ama sax xogta lagu calaamadeeyay casaanka:",
-  "noch_offen": "Weli {anzahl} xog oo khasab ah ayaa maqan – kaliya markaas ayaad diri kartaa codsiga."
+  "noch_offen": "Weli {anzahl} xog oo khasab ah ayaa maqan – kaliya markaas ayaad diri kartaa codsiga.",
+  "ausland": "Waxaan aqbalnaa oo keliya diiwaangelinta ka timaadda Jarmalka. Codsigaagu wuxuu ka imanayaa waddan kale.",
+  "ausland_inland": "Ma joogtaa Jarmalka? Markaa fadlan isticmaal shabakad Wi-Fi ah ama shakhsi ahaan u kaalay Tafel."
 }

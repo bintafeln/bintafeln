@@ -91,5 +91,7 @@
   "gelesen_bestaetigt": "I have read: {was}",
   "nicht_abgeschickt": "Your application has NOT been sent yet!",
   "bitte_ergaenzen": "Please complete or correct the details marked in red:",
-  "noch_offen": "{anzahl} required detail(s) still missing – only then can you send the application."
+  "noch_offen": "{anzahl} required detail(s) still missing – only then can you send the application.",
+  "ausland": "We only accept registrations from Germany. Your request comes from another country.",
+  "ausland_inland": "Are you in Germany? Then please use a Wi-Fi network or come to the Tafel in person."
 }

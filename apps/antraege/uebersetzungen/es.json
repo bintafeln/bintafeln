@@ -91,5 +91,7 @@
   "gelesen_bestaetigt": "He leído: {was}",
   "nicht_abgeschickt": "¡Su solicitud todavía NO se ha enviado!",
   "bitte_ergaenzen": "Por favor, complete o corrija los datos marcados en rojo:",
-  "noch_offen": "Faltan todavía {anzahl} datos obligatorios; solo entonces podrá enviar la solicitud."
+  "noch_offen": "Faltan todavía {anzahl} datos obligatorios; solo entonces podrá enviar la solicitud.",
+  "ausland": "Solo aceptamos inscripciones desde Alemania. Su solicitud procede de otro país.",
+  "ausland_inland": "¿Está en Alemania? Entonces utilice una red wifi o acuda en persona a la Tafel."
 }

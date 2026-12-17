@@ -91,5 +91,7 @@
   "gelesen_bestaetigt": "Pročitao/la sam: {was}",
   "nicht_abgeschickt": "Vaš zahtjev još NIJE poslan!",
   "bitte_ergaenzen": "Molimo dopunite ili ispravite podatke označene crvenom bojom:",
-  "noch_offen": "Nedostaje još {anzahl} obaveznih podataka – tek tada možete poslati zahtjev."
+  "noch_offen": "Nedostaje još {anzahl} obaveznih podataka – tek tada možete poslati zahtjev.",
+  "ausland": "Primamo samo prijave iz Njemačke. Vaš zahtjev dolazi iz druge zemlje.",
+  "ausland_inland": "Jeste li u Njemačkoj? Tada koristite Wi-Fi mrežu ili dođite osobno u Tafel."
 }

@@ -478,6 +478,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Farbe der Tafel als CSS-Variablen über `templates/includes/farben.html`
   (`apps/core/farben.py`); in CSS nur `var(--akzent)` usw., keine festen Akzentfarben.
   Einzugsgebiet (PLZ/Orte, markieren oder sperren) in `apps/antraege/gebiet.py` (ADR 0083).
+  Aufrufe aus dem Ausland (markieren oder sperren, ADR 0281) in `apps/antraege/herkunftsland.py`:
+  Länderliste holt der Server selbst (`faellig_aktualisieren()`, in Tests `_laden` ersetzen), die
+  Adresse der Besucher wird nie gespeichert, gezählt wird nur je Tag und Land; ohne Liste oder bei
+  unbekanntem Land nie abweisen. Hinweistexte `ausland`/`ausland_inland` in allen Sprachdateien.
   KI-Übersetzung der eigenen Texte nur über `apps/antraege/uebersetzen.py` (ADR 0082; in Tests
   `uebersetzen._client` ersetzen).
   Texte je Sprache in `apps/antraege/uebersetzungen/<code>.json` (Grundlage `de.json`); neue

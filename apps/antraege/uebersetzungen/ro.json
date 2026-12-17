@@ -91,5 +91,7 @@
   "gelesen_bestaetigt": "Am citit: {was}",
   "nicht_abgeschickt": "Cererea dumneavoastră NU a fost încă trimisă!",
   "bitte_ergaenzen": "Vă rugăm să completați sau să corectați datele marcate cu roșu:",
-  "noch_offen": "Mai lipsesc {anzahl} date obligatorii – abia apoi puteți trimite cererea."
+  "noch_offen": "Mai lipsesc {anzahl} date obligatorii – abia apoi puteți trimite cererea.",
+  "ausland": "Acceptăm înscrieri numai din Germania. Solicitarea dumneavoastră vine din altă țară.",
+  "ausland_inland": "Sunteți în Germania? Atunci vă rugăm să folosiți o rețea Wi-Fi sau să veniți personal la Tafel."
 }

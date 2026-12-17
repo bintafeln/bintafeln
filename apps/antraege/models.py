@@ -99,6 +99,13 @@ class AntragEinstellungen(models.Model):
         help_text="Steht in der Meldung im Formular, z. B. „Essen“: „Wir nehmen nur Anträge "
         "aus Essen an.“",
     )  # fmt: skip
+    # Aufrufe aus dem Ausland: Land des Internetanschlusses (apps/antraege/herkunftsland.py)
+    ausland = models.CharField(
+        "Aufrufe aus dem Ausland", max_length=10, choices=Gebiet.choices, default=Gebiet.AUS,
+        help_text="Kommt der Aufruf nicht aus Deutschland, wird der Antrag markiert oder das "
+        "Formular gar nicht gezeigt. Achtung: Wer in Deutschland mit einer ausländischen "
+        "SIM-Karte surft, gilt als „aus dem Ausland“ – im WLAN nicht.",
+    )  # fmt: skip
     datenschutz_url = models.URLField("Link zur Datenschutzerklärung", blank=True)
     # Pflicht-Häkchen vor dem Absenden; ist ein Link eingetragen, steht er darunter
     einwilligung_abfragen = models.BooleanField(
@@ -302,6 +309,9 @@ class Antrag(models.Model):
     eingegangen_am = models.DateTimeField("Eingegangen am", default=timezone.now, db_index=True)
     art = models.CharField("Art", max_length=15, choices=Art.choices, default=Art.NEU)
     sprache = models.CharField("Sprache", max_length=5, choices=sprachen.AUSWAHL, default="de")
+    # Ländercode, wenn das Formular aus dem Ausland abgeschickt wurde (nur das Land, nie die
+    # Adresse; nur wenn die Tafel die Prüfung eingeschaltet hat – ADR 0281)
+    gesendet_aus = models.CharField("Gesendet aus (Land)", max_length=2, blank=True)
     status = models.CharField("Status", max_length=15, choices=Status.choices, default=Status.NEU)
     abgeschlossen_am = models.DateTimeField("Abgeschlossen am", null=True, blank=True)
     kundennummer = models.CharField("Kundennummer", max_length=20, blank=True)
@@ -474,6 +484,23 @@ class AntragAnmerkung(models.Model):
         return f"Anmerkung vom {timezone.localtime(self.zeitpunkt):%d.%m.%Y}"
 
 
+class AuslandAbweisung(models.Model):
+    """Wie oft das Formular Aufrufe aus dem Ausland abgewiesen hat: je Tag und Land nur die
+    Zahl – nie die Adresse der Besucher (ADR 0281)."""
+
+    tag = models.DateField()
+    land = models.CharField(max_length=2)
+    anzahl = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "Abgewiesene Aufrufe aus dem Ausland"
+        verbose_name_plural = "Abgewiesene Aufrufe aus dem Ausland"
+        constraints = [models.UniqueConstraint(fields=["tag", "land"], name="ausland_tag_land")]
+
+    def __str__(self):
+        return f"{self.tag:%d.%m.%Y} {self.land}: {self.anzahl}"
+
+
 class AntragVersuch(models.Model):
     """Missbrauchsschutz: Absendeversuche je Adresse, nur als Prüfsumme, nach einem Tag weg."""
 
@@ -524,6 +551,9 @@ def fristen_anwenden(jetzt=None) -> int:
     from apps.antraege import nachweise  # liegen gebliebene Nachweis-Entwürfe wegräumen
 
     nachweise.aufraeumen(jetzt)
+    from apps.antraege import herkunftsland
+
+    herkunftsland.fristen_anwenden(timezone.localtime(jetzt).date())
     # „neu“ gilt nur für den eingestellten Zeitraum ab Eingang; danach wird ein noch unberührter
     # Antrag auf „in Bearbeitung“ gesetzt (nur Statuswechsel, keine Löschung). 0 = aus.
     if e.neu_nach_tagen:

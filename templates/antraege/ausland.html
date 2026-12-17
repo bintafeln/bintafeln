@@ -1,0 +1,12 @@
+{% extends "antraege/oeffentlich.html" %}
+{% block inhalt %}
+<section class="karte">
+  {% if e.ueberschrift_zeigen %}<h1>{{ ueberschrift }}</h1>{% endif %}
+  {% for h in hinweise %}
+  <div class="antrag-ausland" lang="{{ h.sprache.code }}" dir="{% if h.sprache.rtl %}rtl{% else %}ltr{% endif %}">
+    <p><strong>{{ h.text }}</strong>{% if forloop.first and land %} ({{ land }}){% endif %}</p>
+    <p>{{ h.inland }}</p>
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}

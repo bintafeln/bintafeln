@@ -1747,7 +1747,7 @@ def test_einstellungen_und_texte(admin_client, benutzer_mit_rolle):
     werte = {f: "optional" for f in AntragEinstellungen.FELDER}
     werte |= {"aktiv": "on", "modus": "beides",
               "neu_nach_tagen": 0, "erledigt_nach_tagen": 0, "papierkorb_nach_tagen": 90,
-              "max_je_stunde": 5, "erste_nummer": 4201, "gebiet_pruefen": "aus",
+              "max_je_stunde": 5, "erste_nummer": 4201, "gebiet_pruefen": "aus", "ausland": "aus",
               "datenschutz_url": "tafel.example.org/ds",
               "erklaerungen_url": "tafel.example.org/ausgabe",
               "voraussetzungen_url": "https://tafel.example.org/wer",
@@ -2020,7 +2020,7 @@ def test_ki_schluessel_speichern(admin_client):
     werte = {f: "optional" for f in AntragEinstellungen.FELDER}
     werte |= {"modus": "beides", "neu_nach_tagen": 0, "erledigt_nach_tagen": 0,
               "papierkorb_nach_tagen": 90, "max_je_stunde": 5, "gebiet_pruefen": "aus",
-              "erste_nummer": 1}  # fmt: skip
+              "ausland": "aus", "erste_nummer": 1}  # fmt: skip
     admin_client.post(url, werte | {"ki_schluessel": "sk-erfunden"})
     e = AntragEinstellungen.laden()
     assert "sk-erfunden" not in e.ki_schluessel_verschluesselt and uebersetzen.verfuegbar()

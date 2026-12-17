@@ -46,6 +46,7 @@
     <dt>Name</dt><dd>{{ a.anrede }} {{ a.vorname }} {{ a.nachname }}</dd>
     <dt>Geburtsdatum</dt><dd>{{ a.geburtsdatum|date:"d.m.Y"|default:"–" }}</dd>
     <dt>Anschrift</dt><dd>{{ a.strasse|default:"–" }}{% if a.plz or a.ort %}, {{ a.plz }} {{ a.ort }}{% endif %} {% include "includes/karte_knopf.html" %}{% if gebiet_grund %} <span class="marke-warnung" title="Liegt nicht im Einzugsgebiet (Anträge einstellen). Nach dem Korrigieren der PLZ bzw. des Ortes verschwindet der Hinweis.">{{ gebiet_grund }}</span>{% endif %}</dd>
+    {% if gesendet_aus %}<dt>Gesendet aus</dt><dd><span class="marke-warnung" title="Land des Internetanschlusses, von dem das Formular abgeschickt wurde. Wer in Deutschland mit einer ausländischen SIM-Karte surft, steht hier auch.">{{ gesendet_aus }}</span></dd>{% endif %}
     <dt>Telefon</dt><dd>{{ a.telefon|default:"–" }}</dd>
     <dt>E-Mail</dt><dd>{{ a.email|default:"–" }}</dd>
     {% if a.familienstand %}<dt>Familienstand</dt><dd>{{ a.familienstand }}</dd>{% endif %}

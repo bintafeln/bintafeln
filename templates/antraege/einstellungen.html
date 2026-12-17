@@ -15,6 +15,23 @@
     <button type="submit" class="knopf">Speichern</button>
   </form>
 </section>
+{% if ausland_an %}
+<section class="karte" id="ausland">
+  <h2>Aufrufe aus dem Ausland</h2>
+  <p class="hinweis">Das Land erkennt bintafeln am Internetanschluss, mit einer Länderliste, die dieser Server einmal
+    in der Woche selbst holt. Die Adresse der Besucher geht dabei an keinen fremden Dienst und wird nicht gespeichert.
+    Ohne Liste oder bei unbekanntem Land wird niemand abgewiesen.</p>
+  {% if liste_stand %}<p>Länderliste vom {{ liste_stand|date:"d.m.Y" }}.</p>
+  {% else %}<p class="sicherung sicherung-veraltet">Die Länderliste ist noch nicht da. Sie wird in den nächsten Minuten geholt; bis dahin wird niemand abgewiesen oder markiert.</p>{% endif %}
+  {% if liste_fehler %}<p class="sicherung sicherung-fehler">Die Länderliste ließ sich zuletzt nicht holen ({{ liste_fehler }}). bintafeln versucht es in einigen Stunden wieder{% if liste_stand %} und nimmt solange die vorhandene Liste{% endif %}.</p>{% endif %}
+  <h3>Abgewiesene Aufrufe der letzten 30 Tage</h3>
+  {% if abgewiesen %}
+  <table class="tabelle"><thead><tr><th>Land</th><th class="zahl">Aufrufe</th></tr></thead>
+    <tbody>{% for land, n in abgewiesen %}<tr><td>{{ land }}</td><td class="zahl">{{ n }}</td></tr>{% endfor %}</tbody></table>
+  <p class="hinweis">Gezählt wird nur Tag, Land und Zahl – je Besuch einmal am Tag.</p>
+  {% else %}<p class="hinweis">Bisher keine.</p>{% endif %}
+</section>
+{% endif %}
 <section class="karte">
   <h2>Datenschutz, Impressum, Einverständniserklärung</h2>
   <p class="hinweis">Die Texte zu Datenschutz, Impressum und Einverständnis gelten für die ganze Tafel und stehen

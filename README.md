@@ -976,6 +976,15 @@ Menschen können sich online anmelden oder ihre Berechtigung verlängern (ADR 00
   annehmen* lehnt das Formular mit einer Meldung in der gewählten Sprache ab. Ob es die
   Anschrift wirklich gibt, prüft bintafeln nicht, weil Anschriften dafür an einen fremden Dienst
   gehen müssten (ADR 0083);
+  „Aufrufe aus dem Ausland“ (Vorgabe: nicht prüfen, ADR 0281): *annehmen, aber markieren*
+  zeigt am Antrag „aus … gesendet“, *nicht annehmen* zeigt statt des Formulars den Hinweis,
+  dass nur Anträge aus Deutschland angenommen werden – auf Deutsch und in der Sprache des
+  Landes. Das Land wird am Internetanschluss erkannt, mit einer freien Länderliste, die der
+  Server einmal in der Woche selbst holt (dafür muss er `github.com` erreichen; andere Quelle
+  über `BINTAFELN_LAENDERLISTE_V4`/`…_V6`). Die Adresse der Besucher geht an keinen fremden
+  Dienst und wird nicht gespeichert, gezählt wird nur je Tag und Land. Ohne Liste oder bei
+  unbekanntem Land wird niemand abgewiesen. Grenzen: ausländische SIM-Karten und VPN-Dienste
+  (wer hier wohnt, kann abgewiesen werden; wer einen deutschen VPN-Dienst nutzt, kommt durch);
   festlegen, wer bei neuen Anträgen eine Mail bekommt. Danach „Online-Anträge annehmen“
   einschalten.
 - **Adresse für die Webseite der Tafel:** `https://<domain>/antrag/`. Die Seite ist in

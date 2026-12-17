@@ -91,5 +91,7 @@
   "gelesen_bestaetigt": "Elolvastam: {was}",
   "nicht_abgeschickt": "A kérelmét még NEM küldte el!",
   "bitte_ergaenzen": "Kérjük, egészítse ki vagy javítsa a pirossal jelölt adatokat:",
-  "noch_offen": "Még {anzahl} kötelező adat hiányzik – csak ezután küldheti el a kérelmet."
+  "noch_offen": "Még {anzahl} kötelező adat hiányzik – csak ezután küldheti el a kérelmet.",
+  "ausland": "Csak Németországból fogadunk jelentkezéseket. Az Ön kérése egy másik országból érkezik.",
+  "ausland_inland": "Németországban tartózkodik? Akkor kérjük, használjon Wi-Fi-hálózatot, vagy jöjjön el személyesen a Tafelhez."
 }
