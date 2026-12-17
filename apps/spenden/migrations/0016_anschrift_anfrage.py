@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("adressen", "0026_abo_zeitraum"),
+        ("adressen", "0002_kategorien"),
         ("spenden", "0015_ohne_bescheinigung"),
     ]
 
