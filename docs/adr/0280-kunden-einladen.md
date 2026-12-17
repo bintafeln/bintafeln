@@ -10,7 +10,7 @@ der Sprache des Kunden. Mail-Anbieter lassen nur eine begrenzte Zahl Mails je St
 ## Entscheidung
 
 - **Regeln** nur in `apps/ausgabe/einladung.py`, Seiten in `views_einladung.py`, Menü
-  „Ausgabestelle → Kunden einladen“, eigenes Recht `ausgabe.einladen` (zunächst nur der Admin).
+  „Kunden → Kunden einladen“, eigenes Recht `ausgabe.einladen` (zunächst nur der Admin).
 - **Wer:** `kandidaten()` – „aktiv“ = gültiger Ausweis und Kundengruppe (auf Wunsch nur einzelne
   Ausgabestellen); frühere Kunden je Jahr des Ausscheidens (dieses und die drei davor) und ohne
   bekanntes Jahr. Nie: gesperrt, verstorben, laufende Sperre, „möchte keine Einladungen“

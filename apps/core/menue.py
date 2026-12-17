@@ -191,6 +191,7 @@ def menue(request) -> list[dict]:
         ("kunden.wechsel_entscheiden", wechsel),
         ("kunden.notizen_loeschen", _eintrag("Notizen", "kunden:notizen")),
         ("kunden.anmerkungen", _eintrag("Anmerkungen", "kunden:anmerkungen")),
+        ("ausgabe.einladen", _eintrag("Kunden einladen", "ausgabe:einladungen")),
     ], vorn=True)  # fmt: skip
     antraege_zahl = None  # Abzeichen des Bereichs „Anträge und Warteliste“: nur die offenen Anträge
     if "antraege.sehen" in darf:
@@ -379,7 +380,6 @@ def menue(request) -> list[dict]:
     dazu("Ausgabestelle", [
         ("sonderaktionen.verwalten", _eintrag("Sonderaktionen", "ausgabe:sonderaktionen")),
         ("korrekturen.entscheiden", _eintrag("Korrekturwünsche", "ausgabe:korrekturen")),
-        ("ausgabe.einladen", _eintrag("Kunden einladen", "ausgabe:einladungen")),
     ])  # fmt: skip
     gruppen_einstellungen.setdefault(BEREICH_DER_GRUPPE["Anträge"], []).insert(
         0, ("einstellungen.antraege", _eintrag("Anträge", "antraege:einstellungen"))

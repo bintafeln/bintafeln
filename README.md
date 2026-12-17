@@ -1213,7 +1213,7 @@ erhalten. Welche bisherigen Zusatzprogramme als Module kommen, steht in `docs/al
 
 ### Kunden per E-Mail einladen
 
-„Ausgabestelle → Kunden einladen“ (zunächst nur Admin, Recht „Kunden per E-Mail einladen“): bei
+„Kunden → Kunden einladen“ (zunächst nur Admin, Recht „Kunden per E-Mail einladen“): bei
 einer großen Lieferung, die bald abläuft, Kunden zu einer Ausgabe außer der Reihe einladen
 (ADR 0280).
 
