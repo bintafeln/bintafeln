@@ -51,6 +51,10 @@ von Hand löschte. Sie tragen jetzt einen `Notiz.zweck`: `wechsel` für alle Not
   sobald kein Wunsch mehr offen und kein Wechsel mehr geplant ist und der Kunde an einem Tag **nach** der Notiz, der
   Entscheidung und dem Tag des Wechsels abgeholt hat. Am Tag der Entscheidung zählt ein Besuch noch nicht, weil der
   Wunsch oft erst nach der Abholung eingetragen wird. Das Angebot unter „Angaben“ endet ebenso beim nächsten Besuch.
+  Die Notizen vor der letzten Entscheidung gehen zusätzlich 14 Tage nach ihr auch ohne Besuch
+  (`VORGANG_NOTIZEN_TAGE`); die Entscheidung selbst bleibt bis zum Besuch. Lehnt die Verwaltung nach einem
+  unbeantwortet abgelaufenen Angebot ab (`keine_antwort()`), heißt die Notiz „Kein Wechsel, da Kunde auf Mail nicht
+  reagiert hat.“
 - `ausweis`: bleibt, bis ein Ausweis des Kunden gedruckt wird (`an_stelle.ausweis_gedruckt()`); beim Druck mit
   gemeldetem Ausweis wird sie als gestrichen festgehalten und kommt beim Zurücknehmen wieder, sonst geht sie in den
   Papierkorb.

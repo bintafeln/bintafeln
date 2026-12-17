@@ -365,6 +365,7 @@ def ablehnen(wunsch: Wechselwunsch, benutzer, antwort: str = "") -> Wechselwunsc
     h = Haushalt.objects.filter(kundennummer=wunsch.kundennummer).first()
     von = _name(benutzer)
     antwort = " ".join(antwort.split())[:500]
+    stumm = keine_antwort(wunsch)
     wunsch.status = Wechselwunsch.Status.ABGELEHNT
     wunsch.entschieden_am, wunsch.entschieden_von, wunsch.antwort = timezone.now(), von, antwort
     wunsch.mail_stand = _mailen(wunsch, h, "Ihr Wechselwunsch", lambda t: t["abgelehnt"], antwort)
@@ -373,9 +374,22 @@ def ablehnen(wunsch: Wechselwunsch, benutzer, antwort: str = "") -> Wechselwunsc
         Notiz.objects.create(
             zweck=Notiz.Zweck.WECHSEL,
             kundennummer=h.kundennummer, benutzer=benutzer, verfasst_von=von[:100],
-            text=("Wechselwunsch abgelehnt" + (f": {antwort}" if antwort else "."))[:1000],
+            text=(_ohne_antwort_text(wunsch) if stumm else
+                  "Wechselwunsch abgelehnt" + (f": {antwort}" if antwort else "."))[:1000],
         )  # fmt: skip
     return wunsch
+
+
+def keine_antwort(wunsch: Wechselwunsch, heute: dt.date | None = None) -> bool:
+    """Platz angeboten, der Kunde hat bis zum Ende der Frist nicht per E-Mail reagiert."""
+    heute = heute or timezone.localdate()
+    return bool(wunsch.angebot_am and not wunsch.angebot_antwort
+                and wunsch.angebot_bis and wunsch.angebot_bis < heute)  # fmt: skip
+
+
+def _ohne_antwort_text(wunsch: Wechselwunsch) -> str:
+    """Für den Einlass deutlich: kein Wechsel, weil der Kunde nicht reagiert hat."""
+    return "Kein Wechsel, da Kunde auf Mail nicht reagiert hat."
 
 
 # --- Platz per E-Mail anbieten, der Kunde bestätigt über einen Link (ADR 0175) -----------------
@@ -617,12 +631,18 @@ def _letzter_besuch(kundennummer: str) -> dt.date:
     return tag or dt.date.min
 
 
+VORGANG_NOTIZEN_TAGE = 14  # so lange bleiben die früheren Notizen eines entschiedenen Vorgangs
+
+
 def erledigte_notizen(heute: dt.date | None = None) -> list[Notiz]:
     """Notizen zum Wechselwunsch oder Platzangebot, die weg können: Der Vorgang ist entschieden
     (kein offener Wunsch, kein geplanter Wechsel mehr) und der Kunde hat nach der Notiz, der
-    Entscheidung und dem Tag des Wechsels zum ersten Mal wieder abgeholt. „Ausweis drucken“
-    gehört nicht dazu – das verschwindet erst, wenn der Ausweis gedruckt ist
+    Entscheidung und dem Tag des Wechsels zum ersten Mal wieder abgeholt. Die früheren Notizen des
+    Vorgangs („Will wechseln“, „Platz angeboten“ …) gehen außerdem 14 Tage nach der Entscheidung,
+    auch ohne Besuch; die Notiz mit der Entscheidung selbst bleibt bis zum Besuch. „Ausweis
+    drucken“ gehört nicht dazu – das verschwindet erst, wenn der Ausweis gedruckt ist
     (``an_stelle.ausweis_gedruckt()``)."""
+    heute = heute or timezone.localdate()
     notizen = list(Notiz.objects.filter(zweck=Notiz.Zweck.WECHSEL))
     nummern = {n.kundennummer for n in notizen}
     if not nummern:
@@ -634,17 +654,27 @@ def erledigte_notizen(heute: dt.date | None = None) -> list[Notiz]:
                                                  erledigt_am__isnull=True)
                  .values_list("haushalt__kundennummer", flat=True))  # fmt: skip
     entschieden: dict[str, dt.date] = {}
+    zuletzt: dict[str, dt.datetime] = {}  # wann zuletzt entschieden wurde
     for w in Wechselwunsch.objects.filter(kundennummer__in=nummern, entschieden_am__isnull=False):
         tag = max(timezone.localtime(w.entschieden_am).date(), w.ab or dt.date.min)
         entschieden[w.kundennummer] = max(tag, entschieden.get(w.kundennummer, dt.date.min))
+        if w.kundennummer not in zuletzt or w.entschieden_am > zuletzt[w.kundennummer]:
+            zuletzt[w.kundennummer] = w.entschieden_am
+    grenze = heute - dt.timedelta(days=VORGANG_NOTIZEN_TAGE)
+
+    def frueher_und_alt(n) -> bool:
+        am = zuletzt.get(n.kundennummer)
+        return bool(am and n.erstellt_am < am and timezone.localtime(am).date() <= grenze)
+
     besuch = dict(Abholung.objects.filter(haushalt__kundennummer__in=nummern)
                   .values_list("haushalt__kundennummer").annotate(m=Max("datum")))  # fmt: skip
     nie = dt.date.min
     return [
         n for n in notizen
         if n.kundennummer not in offen
-        and besuch.get(n.kundennummer, nie)
-        > max(timezone.localtime(n.erstellt_am).date(), entschieden.get(n.kundennummer, nie))
+        and (besuch.get(n.kundennummer, nie)
+             > max(timezone.localtime(n.erstellt_am).date(), entschieden.get(n.kundennummer, nie))
+             or frueher_und_alt(n))
     ]  # fmt: skip
 
 
