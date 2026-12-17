@@ -1,0 +1,8 @@
+{
+  "einladung": "On {datum} from {uhrzeit} we are handing out extra food: {produkt}.",
+  "ort": "Place: {ort}",
+  "reihe": "On this day you may come even if it is not your regular day.",
+  "vorrat": "We hand out food while supplies last. We cannot promise anything.",
+  "ausweis": "Please bring your Tafel card.",
+  "abbestellen": "You do not want such invitations any more? Reply to this e-mail or tell us when you come to collect food."
+}

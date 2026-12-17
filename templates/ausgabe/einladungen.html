@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titel %}Kunden einladen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Kunden einladen</h1>
+  <p class="hinweis">Kommt eine große Lieferung, die schnell verteilt werden muss? Hier laden Sie Ihre Kunden per
+    E-Mail ein, an einem Tag außer der Reihe zu kommen. Die Mail ist kurz, im Rahmen Ihrer Tafel gestaltet und
+    steht auf Deutsch und in der Sprache des Kunden.</p>
+  <p><a class="knopf" href="{% url 'ausgabe:einladung_neu' %}">Neue Einladung</a></p>
+  {% if einladungen %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle">
+    <thead><tr><th>Was</th><th>Tag</th><th>Wo</th><th>Stand</th><th class="zahl">Gesendet</th><th class="zahl">Fehler</th><th>Von</th></tr></thead>
+    <tbody>{% for e in einladungen %}<tr>
+      <td><a href="{% url 'ausgabe:einladung' e.pk %}">{{ e.produkt }}</a></td>
+      <td>{{ e.datum|date:"d.m.Y" }}, {{ e.uhrzeit|time:"H:i" }} Uhr</td>
+      <td>{{ e.ausgabestelle.name|default:"–" }}</td>
+      <td>{{ e.get_stand_display }}</td>
+      <td class="zahl">{{ e.zahlen.gesendet }}{% if e.zahlen.gesamt %} von {{ e.zahlen.gesamt }}{% endif %}</td>
+      <td class="zahl">{{ e.zahlen.fehler|default:"–" }}</td>
+      <td>{{ e.erstellt_von }}, {{ e.erstellt_am|date:"d.m.Y" }}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% else %}<p class="hinweis">Bisher wurde noch keine Einladung verschickt.</p>{% endif %}
+</section>
+{% endblock %}

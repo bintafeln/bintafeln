@@ -24,6 +24,12 @@ class Command(BaseCommand):
         gruesse = geburtstagsmail.faellige_senden()
         if gruesse:
             self.stdout.write(f"{gruesse} vorgemerkte Glückwunsch-Mail(s) verschickt.")
+        # Einladungen an Kunden: je laufender Einladung die nächste Portion (ADR 0280)
+        from apps.ausgabe import einladung
+
+        einladungen = einladung.faellige_senden()
+        if einladungen:
+            self.stdout.write(f"{einladungen} Einladung(en) an Kunden verschickt.")
         # Abgelaufene Anmeldungen beenden und im Anmeldeprotokoll eintragen (ADR 0254)
         from apps.konten import sitzungen
 

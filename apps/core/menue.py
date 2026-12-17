@@ -379,6 +379,7 @@ def menue(request) -> list[dict]:
     dazu("Ausgabestelle", [
         ("sonderaktionen.verwalten", _eintrag("Sonderaktionen", "ausgabe:sonderaktionen")),
         ("korrekturen.entscheiden", _eintrag("Korrekturwünsche", "ausgabe:korrekturen")),
+        ("ausgabe.einladen", _eintrag("Kunden einladen", "ausgabe:einladungen")),
     ])  # fmt: skip
     gruppen_einstellungen.setdefault(BEREICH_DER_GRUPPE["Anträge"], []).insert(
         0, ("einstellungen.antraege", _eintrag("Anträge", "antraege:einstellungen"))

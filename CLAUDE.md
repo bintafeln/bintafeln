@@ -165,6 +165,11 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Kachel „Ausgabe heute“ auf der Startseite: `apps/ausgabe/heute.py`, Zahlen nur aus `stelle.fortschritt()`, Recht
   `ausgabe.uebersicht`, ADR 0279); wer an einem
   Tag dran ist (auch Sonderausgaben) nur über `apps/ausgabe/ausgabetag.py` (ADR 0072).
+  Kunden per E-Mail zu einer zusätzlichen Ausgabe einladen (ADR 0280): Regeln nur in
+  `apps/ausgabe/einladung.py` (`kandidaten()` – nie Gesperrte, Verstorbene, Abgemeldete
+  (`EinladungAbmeldung`), jede Adresse einmal; erst Entwurf mit Vorschau, dann `starten()`; Versand
+  in Portionen über `faellige_senden()`, hält nach drei Fehlern an), Deutsch + Sprache des Kunden aus
+  `apps/ausgabe/einladung_texte/<code>.json` – neue Texte in allen Dateien; Recht `ausgabe.einladen`.
   Merkmale (Ja/Nein-Zusatzfelder am Einlass und auf dem Ausweis) in `apps/kunden/merkmale.py`,
   mitgelieferte in `FESTE_MERKMALE` (ADR 0071).
   Sammel-Verlängerung der Ausweise: Regeln in `apps/kunden/verlaengerung.py`, Bedingungen in

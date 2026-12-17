@@ -1,0 +1,8 @@
+{
+  "einladung": "No dia {datum}, a partir das {uhrzeit}, distribuímos alimentos adicionais: {produkt}.",
+  "ort": "Local: {ort}",
+  "reihe": "Nesse dia pode vir mesmo que não seja o seu dia habitual.",
+  "vorrat": "Distribuímos enquanto houver stock. Não podemos garantir nada.",
+  "ausweis": "Por favor, traga o seu cartão da Tafel.",
+  "abbestellen": "Não quer receber mais convites como este? Responda a este e-mail ou diga-nos na distribuição."
+}

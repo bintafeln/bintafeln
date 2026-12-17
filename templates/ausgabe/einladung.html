@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titel %}Einladung: {{ e.produkt }}{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a href="{% url 'ausgabe:einladungen' %}">← Kunden einladen</a></p>
+  <h1>{{ e.produkt }} am {{ e.datum|date:"d.m.Y" }}, {{ e.uhrzeit|time:"H:i" }} Uhr</h1>
+  <p class="hinweis">{% if e.ort %}{{ e.ort }} · {% endif %}{{ e.auswahl }} · angelegt von {{ e.erstellt_von }} am {{ e.erstellt_am|date:"d.m.Y H:i" }}</p>
+
+  {% if entwurf %}
+  {% if mail_fehlt %}<p class="sicherung sicherung-fehler">Es ist noch kein Mailserver eingerichtet („Post und Formulare → Einstellungen → E-Mail“). Ohne ihn kann die Einladung nicht gesendet werden.</p>{% endif %}
+  <p class="sicherung"><strong>Noch nichts gesendet.</strong> Prüfen Sie die Mail und die Empfänger. Gesendet wird erst mit dem Knopf ganz unten.</p>
+  {% else %}
+  {% include "ausgabe/_einladung_stand.html" %}
+  <form method="post" action="{% url 'ausgabe:einladung_aendern' e.pk %}" class="knopf-reihe">{% csrf_token %}
+    {% if laeuft %}<button type="submit" name="aktion" value="anhalten" class="knopf knopf-zweitrangig">Versand anhalten</button>{% endif %}
+    {% if e.stand == "angehalten" %}<button type="submit" name="aktion" value="fortsetzen" class="knopf">Versand fortsetzen</button>{% endif %}
+    {% if fehlgeschlagen and not laeuft %}<button type="submit" name="aktion" value="erneut" class="knopf knopf-zweitrangig">Nicht gesendete noch einmal versuchen</button>{% endif %}
+  </form>
+  {% endif %}
+
+  <h2>So sieht die Mail aus</h2>
+  <p><strong>Betreff:</strong> {{ betreff }}</p>
+  {% if sprachen %}<p class="hinweis">Zweite Sprache in der Vorschau:
+    <a href="?"{% if not sprache %} aria-current="true"{% endif %}>nur Deutsch</a>{% for code, name in sprachen %} · <a href="?sprache={{ code }}"{% if sprache == code %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}</p>{% endif %}
+  <iframe class="einladung-vorschau" title="Vorschau der Mail" sandbox srcdoc="{{ vorschau|force_escape }}"></iframe>
+  <p class="hinweis">Ihr Logo steht in der echten Mail oben im Balken; die Vorschau zeigt es nicht.</p>
+
+  <h2>Empfänger</h2>
+  <div class="einladung-zahlen">
+    <table class="tabelle"><thead><tr><th>Gruppe</th><th class="zahl">Anzahl</th></tr></thead>
+      <tbody>{% for name, n in je_gruppe %}<tr><td>{{ name }}</td><td class="zahl">{{ n }}</td></tr>{% endfor %}</tbody></table>
+    <table class="tabelle"><thead><tr><th>Sprache der Mail</th><th class="zahl">Anzahl</th></tr></thead>
+      <tbody>{% for name, n in je_sprache %}<tr><td>{% if name == "nur Deutsch" %}{{ name }}{% else %}Deutsch und {{ name }}{% endif %}</td><td class="zahl">{{ n }}</td></tr>{% endfor %}</tbody></table>
+  </div>
+
+  {% if entwurf %}
+  <form method="post" action="{% url 'ausgabe:einladung_senden' e.pk %}" id="einladung-form">
+    {% csrf_token %}
+    <p class="sb-alle"><input type="search" id="einladung-suche" placeholder="Name, Kundennummer oder E-Mail suchen …" aria-label="Empfänger suchen" autocomplete="off">
+      <button type="button" class="knopf knopf-zweitrangig" data-einladung-alle="1">Alle anhaken</button>
+      <button type="button" class="knopf knopf-zweitrangig" data-einladung-alle="0">Keinen</button>
+      <span id="einladung-anzahl" class="hinweis"></span></p>
+    <div class="tabelle-rahmen einladung-liste">
+    <table class="tabelle" id="einladung-empfaenger">
+      <thead><tr><th></th><th>Kundennr.</th><th>Name</th>{% if "kunden.kontakt" in rechte %}<th>E-Mail</th>{% endif %}<th>Gruppe</th><th>Zweite Sprache</th></tr></thead>
+      <tbody>{% for x in empfaenger %}<tr data-suche="{{ x.kundennummer }} {{ x.name }} {{ x.email }}">
+        <td><input type="checkbox" name="an" value="{{ x.pk }}" checked aria-label="{{ x.name }} einladen"></td>
+        <td>{{ x.kundennummer }}</td><td>{{ x.name|default:"–" }}</td>
+        {% if "kunden.kontakt" in rechte %}<td>{{ x.email }}</td>{% endif %}
+        <td>{{ x.gruppe_text }}</td><td>{{ x.sprache_text|default:"–" }}</td>
+      </tr>{% endfor %}</tbody>
+    </table>
+    </div>
+    {% if not empfaenger %}<p class="sicherung sicherung-fehler">In den gewählten Gruppen hat niemand eine E-Mail-Adresse.</p>{% endif %}
+    <p class="hinweis">Höchstens {{ e.je_stunde }} Mails je Stunde: Der Versand an alle dauert etwa {{ stunden }} Stunde{{ stunden|pluralize:"n" }} und läuft von selbst weiter, auch wenn Sie die Seite schließen.</p>
+    <p class="knopf-reihe">
+      <button type="submit" class="knopf" id="einladung-senden"{% if not empfaenger %} disabled{% endif %} data-bestaetigen="Die Einladung jetzt an die angehakten Kunden senden? Das lässt sich nicht zurückholen.">Einladung an die Angehakten senden</button>
+      <button type="submit" class="knopf knopf-zweitrangig" formaction="{% url 'ausgabe:einladung_aendern' e.pk %}" name="aktion" value="verwerfen">Verwerfen</button>
+    </p>
+  </form>
+  <script src="{% static 'js/einladung.js' %}" defer></script>
+  {% else %}
+  {% if fehlgeschlagen %}
+  <h3>Nicht gesendet</h3>
+  <div class="tabelle-rahmen">
+  <table class="tabelle">
+    <thead><tr><th>Kundennr.</th><th>Name</th>{% if "kunden.kontakt" in rechte %}<th>E-Mail</th>{% endif %}<th>Grund</th></tr></thead>
+    <tbody>{% for x in fehlgeschlagen %}<tr><td><a href="{% url 'kunden:haushalt' x.kundennummer %}">{{ x.kundennummer }}</a></td><td>{{ x.name|default:"–" }}</td>{% if "kunden.kontakt" in rechte %}<td>{{ x.email }}</td>{% endif %}<td>{{ x.fehler }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% endif %}
+  {% if not empfaenger %}<p class="hinweis">Die Liste der Empfänger ist nach {{ empfaenger_tage }} Tagen gelöscht worden.</p>{% endif %}
+  {% endif %}
+</section>
+{% endblock %}

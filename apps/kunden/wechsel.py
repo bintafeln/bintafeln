@@ -441,11 +441,15 @@ def texte(code: str) -> dict[str, str]:
 def zweitsprache(h: Haushalt | None):
     """Sprache zur Staatsangehörigkeit der Hauptperson (wie bei den Mails der Anträge); ``None``,
     wenn das Deutsch ist oder nichts bekannt."""
+    return zweitsprache_von(h.hauptperson if h else None)
+
+
+def zweitsprache_von(hp):
+    """Wie ``zweitsprache()``, für eine schon geladene Hauptperson (Listen mit vielen Kunden)."""
     from types import SimpleNamespace
 
     from apps.antraege import sprachen
 
-    hp = h.hauptperson if h else None
     if not hp or not hp.staatsangehoerigkeit:
         return None
     code = sprachen.mail_sprachen(

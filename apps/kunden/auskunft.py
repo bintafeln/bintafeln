@@ -131,6 +131,31 @@ def kunde_pdf(h: Haushalt) -> bytes:
         breiten=[0.14, 0.66, 0.2],
     )  # fmt: skip
 
+    from apps.ausgabe.models import EinladungAbmeldung, EinladungEmpfaenger
+
+    einladungen = (
+        EinladungEmpfaenger.objects.filter(kundennummer=h.kundennummer, an=True)
+        .exclude(stand=EinladungEmpfaenger.Stand.OFFEN)
+        .select_related("einladung")
+    )
+    abmeldung = EinladungAbmeldung.objects.filter(kundennummer=h.kundennummer).first()
+    if einladungen or abmeldung:
+        doc.ueberschrift("Einladungen per E-Mail")
+        if abmeldung:
+            doc.absatz(
+                "Möchte keine Einladungen per E-Mail (vermerkt am "
+                f"{_datum(timezone.localdate(abmeldung.eingetragen_am))})."
+            )
+        if einladungen:
+            doc.tabelle(
+                ["Datum", "Einladung", "An", "Stand"],
+                [[_datum(timezone.localdate(x.gesendet_am)) if x.gesendet_am else "",
+                  f"{x.einladung.produkt} am {_datum(x.einladung.datum)}", x.email,
+                  x.get_stand_display()]
+                 for x in einladungen],
+                breiten=[0.14, 0.4, 0.3, 0.16],
+            )  # fmt: skip
+
     doc.ueberschrift("Wechselwünsche")
     doc.tabelle(
         ["Datum", "Wunsch", "Stand"],
