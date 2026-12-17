@@ -39,6 +39,9 @@ MODUL = Modul(
          "Nur Kunden der eigenen Ausgabestellen; Stammdaten und Kontaktdaten nur mit den Rechten "
          "dazu. Jeder Export steht im Zugriffsprotokoll."),
         ("listen.teilen", "Eigene Listen für alle speichern", ""),
+        ("listen.email", "Liste „Kunden mit E-Mail-Adresse“ sehen",
+         "Alle Haushalte mit E-Mail-Adresse auf einen Blick. Zunächst nur der Admin; dazu gehört "
+         "das Recht, Anschrift, Telefon und E-Mail zu sehen."),
     ),
     vorgaben={"Büro": ("listen.nutzen", "listen.teilen"), "Ausgabestelle": ("listen.nutzen",)},
     kapitel=(("listen", "Listen", ("listen.nutzen",)),),

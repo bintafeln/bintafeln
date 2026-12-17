@@ -27,6 +27,10 @@ from apps.listen.katalog import Liste
 
 STATUS = [("", "alle"), ("aktiv", "aktiv"), ("nicht_aktiv", "nicht aktiv (pausiert, gesperrt, "
           "beendet)"), *[(w, n) for w, n in Haushalt.Status.choices if w != "aktiv"]]  # fmt: skip
+# Personenlisten: nur die Hauptpersonen (die Kunden selbst), nur ihre Angehörigen oder alle
+ROLLE = [("", "Hauptpersonen und Angehörige"), ("haupt", "nur Hauptpersonen"),
+         ("angehoerige", "nur Angehörige")]  # fmt: skip
+EMAIL = [("", "alle"), ("mit", "mit E-Mail-Adresse"), ("ohne", "ohne E-Mail-Adresse")]
 AUSWEIS = [
     ("", "alle"),
     ("gueltig", "gültig"),
@@ -133,6 +137,9 @@ def _haushalte(benutzer, p):
         qs = qs.filter(ausweis_gueltig_bis__gte=heute)
     elif p.get("ausweis") == "ungueltig":
         qs = qs.filter(Q(ausweis_gueltig_bis__lt=heute) | Q(ausweis_gueltig_bis__isnull=True))
+    # mit oder ohne E-Mail-Adresse – nur für die, die Kontaktdaten sehen dürfen
+    if p.get("email") in ("mit", "ohne") and rollen.hat_recht(benutzer, "kunden.kontakt"):
+        qs = qs.exclude(email="") if p["email"] == "mit" else qs.filter(email="")
     if (tag := _datum(p.get("besuch_vor"))) is not None:
         qs = qs.filter(Q(letzter_besuch__lt=tag) | Q(letzter_besuch__isnull=True))
     if (tag := _datum(p.get("seit_ab"))) is not None:
@@ -216,10 +223,15 @@ def objekte(liste: Liste, benutzer, p, mit_abholungen=False,
     nat = p.get("staatsangehoerigkeit", "")
     mw = merkmal_wahl(benutzer, p)
     person_merkmal = mw if mw and mw[0].gilt_fuer == Zusatzfeld.GiltFuer.PERSON else None
+    rolle = p.get("rolle", "")
     personen = []
     for h in hh:
         for person in h.personen.all():
             person.haushalt = h  # schon geladen, keine weitere Abfrage
+            if rolle == "haupt" and not person.ist_hauptperson:
+                continue
+            if rolle == "angehoerige" and person.ist_hauptperson:
+                continue
             alter = person.alter(heute)
             if (von is not None or bis is not None) and alter is None:
                 continue

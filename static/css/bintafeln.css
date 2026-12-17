@@ -170,6 +170,10 @@ input::-webkit-date-and-time-value { text-align: left; margin: 0; }
 
 .filter { display: flex; flex-direction: column; gap: .25rem; margin-bottom: 1rem; }
 .tabelle-rahmen { overflow-x: auto; position: relative; }
+/* Listen mit frei gewählten Spalten: lange Werte (E-Mail, Straße) brechen um, damit jede gewählte
+   Spalte zu sehen ist und nichts rechts aus dem Bild rutscht */
+.tabelle-passend { width: 100%; }
+.tabelle-passend td, .tabelle-passend th { overflow-wrap: anywhere; }
 /* Spaltenbreite per Ziehen (spaltenbreite.js): Griff am rechten Rand der Überschrift */
 .spalten-griff { position: absolute; top: 0; right: -3px; width: 9px; height: 100%; cursor: col-resize;
   touch-action: none; z-index: 1; }
