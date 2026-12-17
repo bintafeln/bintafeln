@@ -91,5 +91,7 @@
   "gelesen_bestaetigt": "Min xwend: {was}",
   "nicht_abgeschickt": "Serlêdana te hîn NEHATIYE şandin!",
   "bitte_ergaenzen": "Ji kerema xwe agahiyên bi sor nîşankirî temam bike an rast bike:",
-  "noch_offen": "Hîn {anzahl} agahiyên mecbûrî kêm in – tenê piştî wê tu dikarî serlêdanê bişînî."
+  "noch_offen": "Hîn {anzahl} agahiyên mecbûrî kêm in – tenê piştî wê tu dikarî serlêdanê bişînî.",
+  "ausland": "Em tenê qeydên ji Almanyayê qebûl dikin. Daxwaza we ji welatekî din tê.",
+  "ausland_inland": "Hûn li Almanyayê ne? Wê demê ji kerema xwe toreke Wi-Fi bi kar bînin an bi xwe werin Tafelê."
 }

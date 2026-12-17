@@ -91,5 +91,7 @@
   "gelesen_bestaetigt": "我已阅读：{was}",
   "nicht_abgeschickt": "您的申请尚未发送！",
   "bitte_ergaenzen": "请补充或更正以红色标出的信息：",
-  "noch_offen": "还有 {anzahl} 项必填信息未填写——填写完毕后才能发送申请。"
+  "noch_offen": "还有 {anzahl} 项必填信息未填写——填写完毕后才能发送申请。",
+  "ausland": "我们只接受来自德国的登记。您的访问来自其他国家。",
+  "ausland_inland": "您在德国吗？那么请使用无线网络（Wi-Fi），或亲自前往 Tafel。"
 }

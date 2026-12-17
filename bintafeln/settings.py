@@ -32,6 +32,9 @@ DEMO_PASSWORT = umgebung.text("BINTAFELN_DEMO_PASSWORT", "")
 # Installation (die des Herausgebers) Meldungen annimmt
 VERZEICHNIS_URL = umgebung.text("BINTAFELN_VERZEICHNIS_URL", "") or programm.VERZEICHNIS_URL
 VERZEICHNIS_EMPFANG = umgebung.schalter("BINTAFELN_VERZEICHNIS_EMPFANG", False)
+# Länderliste der Internetadressen für „Aufrufe aus dem Ausland“ im Antragsformular (ADR 0281)
+LAENDERLISTE_V4 = umgebung.text("BINTAFELN_LAENDERLISTE_V4", "") or programm.LAENDERLISTE_V4
+LAENDERLISTE_V6 = umgebung.text("BINTAFELN_LAENDERLISTE_V6", "") or programm.LAENDERLISTE_V6
 # Kalender-Server (CalDAV) im eigenen Netz, die der Betreiber freigibt (ADR 0250)
 KALENDER_SERVER = [h.lower() for h in umgebung.liste("BINTAFELN_KALENDER_SERVER")]
 # Dienst „abruf“ für das Vereinsportal (ADR 0127); ohne Schlüssel gibt es nur das Hochladen

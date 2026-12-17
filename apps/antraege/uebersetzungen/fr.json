@@ -91,5 +91,7 @@
   "gelesen_bestaetigt": "J’ai lu : {was}",
   "nicht_abgeschickt": "Votre demande n'a PAS encore été envoyée !",
   "bitte_ergaenzen": "Veuillez compléter ou corriger les informations marquées en rouge :",
-  "noch_offen": "Il manque encore {anzahl} information(s) obligatoire(s) – ensuite seulement vous pourrez envoyer la demande."
+  "noch_offen": "Il manque encore {anzahl} information(s) obligatoire(s) – ensuite seulement vous pourrez envoyer la demande.",
+  "ausland": "Nous n'acceptons que les inscriptions provenant d'Allemagne. Votre demande provient d'un autre pays.",
+  "ausland_inland": "Vous êtes en Allemagne ? Utilisez alors un réseau Wi-Fi ou venez en personne à la Tafel."
 }

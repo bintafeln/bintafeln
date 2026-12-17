@@ -91,5 +91,7 @@
   "gelesen_bestaetigt": "Eu li: {was}",
   "nicht_abgeschickt": "O seu pedido ainda NÃO foi enviado!",
   "bitte_ergaenzen": "Por favor, complete ou corrija os dados assinalados a vermelho:",
-  "noch_offen": "Faltam ainda {anzahl} dados obrigatórios – só depois poderá enviar o pedido."
+  "noch_offen": "Faltam ainda {anzahl} dados obrigatórios – só depois poderá enviar o pedido.",
+  "ausland": "Só aceitamos inscrições a partir da Alemanha. O seu pedido vem de outro país.",
+  "ausland_inland": "Está na Alemanha? Então utilize uma rede Wi-Fi ou venha pessoalmente à Tafel."
 }

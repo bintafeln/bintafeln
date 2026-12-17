@@ -91,5 +91,7 @@
   "gelesen_bestaetigt": "Ho letto: {was}",
   "nicht_abgeschickt": "La sua domanda NON è ancora stata inviata!",
   "bitte_ergaenzen": "Completi o corregga i dati segnati in rosso:",
-  "noch_offen": "Mancano ancora {anzahl} dati obbligatori: solo dopo potrà inviare la domanda."
+  "noch_offen": "Mancano ancora {anzahl} dati obbligatori: solo dopo potrà inviare la domanda.",
+  "ausland": "Accettiamo solo iscrizioni dalla Germania. La sua richiesta proviene da un altro Paese.",
+  "ausland_inland": "Si trova in Germania? Allora utilizzi una rete Wi-Fi oppure venga di persona alla Tafel."
 }
