@@ -1136,6 +1136,9 @@ input[type="checkbox"], input[type="radio"] { flex-shrink: 0; }
 .legende-farbe.reihe-2 { background: #1baf7a; } .legende-farbe.reihe-3 { background: #eda100; }
 .legende-farbe.reihe-4 { background: #e87ba4; } .legende-farbe.reihe-5 { background: #008300; }
 .legende-farbe.reihe-6 { background: #6250d6; } .legende-farbe.reihe-7 { background: #e34948; }
+/* Zwei Grafiken nebeneinander, am Handy untereinander (Seite einer Ausgabestelle) */
+.diagramm-paar { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 0 1.5rem; }
+.diagramm-paar > div { min-width: 0; }
 .diagramm-rahmen { margin: .5rem 0; }
 .diagramm { width: 100%; height: auto; display: block; font-family: inherit; }
 .diagramm .gitter { stroke: #e1e0d9; stroke-width: 1; }

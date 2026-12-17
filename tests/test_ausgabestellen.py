@@ -127,3 +127,32 @@ def test_kundengruppen_der_stelle_fuehren_zum_bearbeiten(client, admin_client, b
     anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
     seite = client.get(reverse("kunden:ausgabestelle", args=[s.pk])).content.decode()
     assert "Mi 10:00" in seite and ziel not in seite and "Alle Kundengruppen" not in seite
+
+
+def test_abholungen_auf_der_seite(admin_client, client, anmelden, benutzer_mit_rolle, recht_nehmen):
+    """Die Seite zeigt, wann und wie viel abgeholt wurde – nur Zahlen, nur mit Statistik-Recht."""
+    from apps.kunden.models import Abholung, Haushalt
+
+    s = Ausgabestelle.objects.create(name="Nord")
+    andere = Ausgabestelle.objects.create(name="Süd")
+    h = Haushalt.objects.create(kundennummer="4711")
+    heute = dt.date.today()
+    for tage, stelle, uhr in ((1, s, 10), (1, s, 11), (8, s, 10), (1, andere, 9)):
+        Abholung.objects.create(
+            haushalt=h, datum=heute - dt.timedelta(days=tage), uhrzeit=dt.time(uhr, 15),
+            ausgabestelle=stelle,
+        )  # fmt: skip
+    url = reverse("kunden:ausgabestelle", args=[s.pk])
+    seite = admin_client.get(url).content.decode()
+    assert "<strong>3</strong> Abholungen an <strong>2</strong> Ausgabetagen" in seite
+    for text in ("Je Monat", "Je Wochentag", "Je Uhrzeit", "Letzte Ausgabetage", "10:15 Uhr",
+                 "11:15 Uhr", f"?stelle={s.pk}"):  # fmt: skip
+        assert text in seite, text
+    assert "4711" not in seite  # nie einzelne Kunden
+    leer = admin_client.get(reverse("kunden:ausgabestelle", args=[andere.pk])).content.decode()
+    assert "<strong>1</strong> Abholungen" in leer
+    recht_nehmen(rollen.BUERO, "statistik.sehen")
+    client.logout()
+    anmelden(client, benutzer_mit_rolle("berta", rollen.BUERO))
+    ohne = client.get(url)
+    assert ohne.status_code == 200 and 'id="abholungen"' not in ohne.content.decode()
