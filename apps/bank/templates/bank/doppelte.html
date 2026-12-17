@@ -6,7 +6,8 @@
   <h1>Doppelte Spenden bereinigen</h1>
   <p class="hinweis">Diese Spenden stehen zweimal in der Spendenliste: einmal aus dem Kontoumsatz angelegt, einmal aus
     einem anderen Programm wie WISO MeinVerein eingelesen – gleicher Spender, gleicher Betrag, höchstens 7 Tage
-    auseinander. Beim Bereinigen <strong>bleibt die eingelesene Spende</strong> (mit Beleg und Versandvermerk), der
+    auseinander. Bei PayPal auch, wenn die eine den vollen Betrag trägt und die andere den Betrag nach Abzug der
+    PayPal-Gebühr. Beim Bereinigen <strong>bleibt die eingelesene Spende</strong> (mit Beleg und Versandvermerk), der
     Kontoumsatz wird ihr zugeordnet und bleibt unter Finanzen → Konten → Kontoumsätze stehen. Nur die aus dem
     Kontoumsatz angelegte Spende geht in den Papierkorb und lässt sich dort wiederherstellen.
     Mehr dazu im <a href="{% url 'core:hilfe' %}#bank">Handbuch</a>.</p>
@@ -19,7 +20,7 @@
       <tbody>{% for p in paare %}
         <tr><td>{% if p.blockiert %}<span class="leise">{{ p.blockiert }}</span>{% else %}<input type="checkbox" name="paar" value="{{ p.weg.pk }}-{{ p.bleibt.pk }}" checked aria-label="Spende von {{ p.bleibt.adresse.name }} bereinigen">{% endif %}</td>
           <td data-titel="Spender"><a href="{% url 'adressen:adresse' p.bleibt.adresse_id %}">{{ p.bleibt.adresse.name }}</a></td>
-          <td data-titel="Betrag" class="zahl ohne-umbruch" data-wert="{{ p.bleibt.betrag|stringformat:'s' }}">{{ p.bleibt.betrag|floatformat:2 }} €</td>
+          <td data-titel="Betrag" class="zahl ohne-umbruch" data-wert="{{ p.betrag_danach|stringformat:'s' }}">{{ p.betrag_danach|floatformat:2 }} €{% if p.gebuehr %}<br><small class="leise paypal-gebuehr">{% if p.betrag_bleibt %}bleibt wie bescheinigt; Kontoumsatz {{ p.weg.betrag|floatformat:2 }} €{% else %}voller Betrag; bisher {{ p.bleibt.betrag|floatformat:2 }} € ohne die PayPal-Gebühr von {{ p.gebuehr|floatformat:2 }} €{% endif %}</small>{% endif %}</td>
           <td data-titel="Bleibt" data-wert="{{ p.bleibt.datum|date:'Y-m-d' }}"><a href="{% url 'spenden:bearbeiten' p.bleibt.pk %}">{{ p.bleibt.datum|date:"d.m.Y" }}</a>{% if p.bleibt.belegnummer %} <span class="leise">Beleg {{ p.bleibt.belegnummer }}</span>{% endif %}{% if p.bleibt.fremdbeleg %}<br><span class="leise">{{ p.bleibt.get_fremdbeleg_display }}</span>{% endif %}</td>
           <td data-titel="Geht in den Papierkorb" data-wert="{{ p.weg.datum|date:'Y-m-d' }}"><a href="{% url 'spenden:bearbeiten' p.weg.pk %}">{{ p.weg.datum|date:"d.m.Y" }}</a>{% if p.umsatz %}<br><span class="leise">Kontoumsatz: {{ p.umsatz.name }}, {{ p.umsatz.zweck|truncatechars:60 }}</span>{% else %}<br><span class="leise">aus einer Sammellastschrift</span>{% endif %}</td>
           <td data-titel="Abstand" class="zahl" data-wert="{{ p.abstand }}">{{ p.abstand }} Tag{% if p.abstand != 1 %}e{% endif %}</td></tr>
@@ -28,7 +29,10 @@
     </div>
     <p><strong>{{ paare|length }} doppelte Spenden, zusammen {{ summe|floatformat:2 }} €.</strong></p>
     <button type="submit" class="knopf">Angehakte bereinigen</button>
-    <p class="hinweis">Haken entfernen, wo es zwei verschiedene Spenden sind – dann bleibt beides stehen.</p>
+    <p class="hinweis">Haken entfernen, wo es zwei verschiedene Spenden sind – dann bleibt beides stehen.
+      Unterscheiden sich die Beträge um die PayPal-Gebühr, bekommt die bleibende Spende den vollen Betrag: So viel hat
+      der Spender gegeben, die Gebühr ist eine Ausgabe der Tafel. Ist ihre Bescheinigung schon verschickt oder
+      ausgestellt, bleibt der bescheinigte Betrag stehen.</p>
   </form>
   {% else %}
   <p>Im Augenblick stehen keine Spenden doppelt in der Spendenliste.</p>
