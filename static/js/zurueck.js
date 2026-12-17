@@ -78,6 +78,8 @@
     schreiben(UNTERWEGS, Date.now()); // auch der gewöhnliche Weg zurück ist keine neue Herkunft
     var zu = herkunft();
     if (!zu || knopf.dataset.zurueckFest !== undefined) return;
+    // Führt der Knopf ohnehin dorthin, gilt sein eigener Link – samt Sprungmarke (z. B. „#halt-3“)
+    if (pfad(knopf.getAttribute("href")) === pfad(zu)) return;
     e.preventDefault();
     location.assign(zu);
   });
