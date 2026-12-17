@@ -30,6 +30,7 @@
     <p><a class="knopf" href="{% url 'ausgabe:empfang' %}">Zum Einlass</a></p>
   {% endif %}
 </section>
+{% if ausgabe_heute %}{% include "ausgabe/_heute.html" %}{% endif %}
 {% for teil in modul_startseite_oben %}{{ teil }}{% endfor %}
 {% if schnellzugriff %}<section class="karte" id="schnellzugriff">
   <h2>Schnellzugriff</h2>

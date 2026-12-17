@@ -161,7 +161,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Sonderaktionen: Regeln in `apps/ausgabe/sonderaktionen.py`, `Teilnahme` an der Kundennummer,
   ADR 0032; nur mit gültigem Ausweis und ohne rote Ampel (`sonderaktionen.ausgeschlossen()`, in
   `fuer_haushalt()` und `eintragen()`; Ampel über `ampel.bewerten(…, vor_abholung=True)`, ADR 0235); Seite der Aktion: Zahlen folgen den angehakten Ausgabestellen, Kundengruppen (heutige Gruppe des Haushalts, `views_sonderaktionen._gruppen_filtern()`) und Ausgabetagen (Tag der Teilnahme, `_tage_filtern()`), ADR 0240; nachtragen für viele Haushalte über `apps/ausgabe/sonderaktion_nachtragen.py`, Gründe aus `sonderaktionen.hinderungsgrund()`, ADR 0241); aktuelle Ausgabestelle nur über `apps/ausgabe/stelle.py` (`aktuelle()`, Auswahl oben
-  im Menü, `Benutzer.gewaehlte_stelle`, Fortschritt in der Kopfzeile, ADR 0067); wer an einem
+  im Menü, `Benutzer.gewaehlte_stelle`, Fortschritt in der Kopfzeile, ADR 0067; alle Ausgabestellen des Tages als
+  Kachel „Ausgabe heute“ auf der Startseite: `apps/ausgabe/heute.py`, Zahlen nur aus `stelle.fortschritt()`, Recht
+  `ausgabe.uebersicht`, ADR 0279); wer an einem
   Tag dran ist (auch Sonderausgaben) nur über `apps/ausgabe/ausgabetag.py` (ADR 0072).
   Merkmale (Ja/Nein-Zusatzfelder am Einlass und auf dem Ausweis) in `apps/kunden/merkmale.py`,
   mitgelieferte in `FESTE_MERKMALE` (ADR 0071).
