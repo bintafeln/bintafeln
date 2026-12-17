@@ -29,3 +29,17 @@ Spende; Buchungstag und Spendendatum weichen dabei oft um ein paar Tage ab. Jede
 Fest 7 Tage, wie beim Übernehmen aus dem Kontoumsatz: Monatsspender mit gleichem Betrag würden bei
 einem größeren Abstand mit dem Vormonat verwechselt. Gelöscht wird nur über den Papierkorb und nur
 nach Ansicht; Bargeld- und Sachspenden ohne Kontoumsatz bleiben unberührt.
+
+## Nachtrag: PayPal mit und ohne Gebühr
+
+Problem: PayPal-Spenden standen doppelt, ohne dass die Seite sie fand – aus dem Kontoumsatz über
+den vollen Betrag, anderswo über den Betrag nach Abzug der Gebühr.
+
+Entscheidung: Ein Paar ist auch, was sich genau um die PayPal-Gebühr des Umsatzes
+(`Umsatz.gebuehren`) unterscheidet (`Paar.gebuehr`). Beim Bereinigen bekommt die bleibende Spende
+den vollen Betrag; ist ihre Bescheinigung schon verschickt oder ausgestellt, bleibt der
+bescheinigte Betrag.
+
+Begründung: Gespendet wurde der volle Betrag, die Gebühr ist eine Ausgabe der Tafel (ADR 0209).
+Eine schon erteilte Bescheinigung darf bintafeln nicht nachträglich unrichtig machen. Nur die
+genaue Gebühr zählt, kein „ungefähr gleicher“ Betrag, und bereinigt wird weiter nur nach Ansicht.

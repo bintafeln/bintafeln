@@ -1693,6 +1693,44 @@ def test_doppelte_spenden_bereinigen(kasse, recht_geben):
     assert doppelte.paare() == []
 
 
+def test_doppelte_paypal_mit_und_ohne_gebuehr(kasse, recht_geben):
+    """PayPal: aus dem Kontoumsatz über den vollen Betrag, anderswo über den Betrag nach Gebühr –
+    dieselbe Spende. Die bleibende bekommt den vollen Betrag, außer sie ist schon bescheinigt."""
+    from apps.bank import doppelte
+
+    recht_geben(rollen.BUERO, "spenden.erfassen")
+    erika = Adresse.objects.create(art="person", vorname="Erika", nachname="Beispiel")
+    otto = Adresse.objects.create(art="person", vorname="Otto", nachname="Muster")
+    tag = dt.date(2025, 6, 2)
+
+    def zahlung(nr, adresse, **netto):
+        u = Umsatz.objects.create(schluessel=f"p{nr}", datum=tag, betrag=Decimal("50"),
+                                  name="E", zweck=f"Spende PayPal {nr}")  # fmt: skip
+        Umsatz.objects.create(schluessel=f"g{nr}", datum=tag, betrag=Decimal("-1.60"),
+                              zweck=f"Gebühr zu PayPal {nr}", gebuehr_zu=u)  # fmt: skip
+        voll = bankspenden.uebernehmen(u, adresse, "karla")
+        ohne = Spende.objects.create(adresse=adresse, datum=tag, betrag=Decimal("48.40"), **netto)
+        return u, voll, ohne
+
+    u1, voll1, ohne1 = zahlung(1, erika)
+    u2, voll2, ohne2 = zahlung(2, otto, fremdbeleg=Spende.Fremdbeleg.VERSENDET)
+    # ein anderer Unterschied als die Gebühr ist kein Paar
+    Spende.objects.create(adresse=erika, datum=tag, betrag=Decimal("48.00"))
+    paare = {p.weg.pk: p for p in doppelte.paare()}
+    assert set(paare) == {voll1.pk, voll2.pk}
+    assert paare[voll1.pk].gebuehr == Decimal("1.60")
+    assert (paare[voll1.pk].betrag_danach, paare[voll2.pk].betrag_danach) == (
+        Decimal("50"), Decimal("48.40"))  # fmt: skip
+    html = kasse.get(reverse("bank:doppelte_spenden")).content.decode()
+    assert "ohne die PayPal-Gebühr von 1,60 €" in html and "bleibt wie bescheinigt" in html
+    assert doppelte.zusammenfuehren(list(paare.values()), kasse.benutzer) == 2
+    ohne1.refresh_from_db(), ohne2.refresh_from_db(), u1.refresh_from_db(), u2.refresh_from_db()
+    assert (ohne1.betrag, u1.spende) == (Decimal("50"), ohne1)
+    assert (ohne2.betrag, u2.spende) == (Decimal("48.40"), ohne2)  # schon verschickt: bleibt
+    assert not Spende.objects.filter(pk__in=[voll1.pk, voll2.pk]).exists()
+    assert doppelte.paare() == []
+
+
 def test_doppelte_mit_bestaetigung_und_ohne_haken(kasse, recht_geben):
     from apps.bank import doppelte
 
