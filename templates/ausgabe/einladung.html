@@ -26,6 +26,47 @@
   <iframe class="einladung-vorschau" title="Vorschau der Mail" sandbox srcdoc="{{ vorschau|force_escape }}"></iframe>
   <p class="hinweis">Ihr Logo steht in der echten Mail oben im Balken; die Vorschau zeigt es nicht.</p>
 
+  {% if entwurf %}
+  <details class="einladung-text" id="text"{% if e.eigener_text %} open{% endif %}>
+    <summary>Text ändern{% if e.eigener_text %} <span class="marke-ok">eigener Text</span>{% endif %}</summary>
+    <form method="post" action="{% url 'ausgabe:einladung_text' e.pk %}">{% csrf_token %}
+      <p><label for="einladung-eigener-text">Text der Mail (deutsch), zwischen Anrede und Gruß</label>
+        <textarea id="einladung-eigener-text" name="text" rows="9" maxlength="3000">{{ text }}</textarea></p>
+      <p class="hinweis">Platzhalter setzt bintafeln ein: {% for p in platzhalter %}<code>{{ p }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}. Der Satz zum Abbestellen steht immer darunter.</p>
+      <p class="knopf-reihe">
+        <button type="submit" name="aktion" value="speichern" class="knopf">Text übernehmen</button>
+        {% if e.eigener_text %}<button type="submit" name="aktion" value="standard" class="knopf knopf-zweitrangig">Wieder die festen Sätze</button>{% endif %}
+      </p>
+      <p><label for="einladung-fassung-name">Als Fassung zum Wiederverwenden speichern</label>
+        <input type="text" id="einladung-fassung-name" name="name" maxlength="80" placeholder="Name, z. B. Fleisch vor Feiertagen" list="einladung-fassungen-namen">
+        <datalist id="einladung-fassungen-namen">{% for f in fassungen %}<option value="{{ f.name }}">{% endfor %}</datalist>
+        <button type="submit" name="aktion" value="fassung_speichern" class="knopf knopf-zweitrangig">Als Fassung speichern</button></p>
+      <p class="hinweis">Ein schon vorhandener Name überschreibt diese Fassung.</p>
+    </form>
+    {% if fassungen %}
+    <form method="post" action="{% url 'ausgabe:einladung_text' e.pk %}">{% csrf_token %}
+      <p><label for="einladung-fassung">Gespeicherte Fassung</label>
+        <select id="einladung-fassung" name="fassung" required>
+          <option value="">– bitte wählen –</option>
+          {% for f in fassungen %}<option value="{{ f.pk }}">{{ f.name }} ({{ f.geaendert_am|date:"d.m.Y" }}{% if f.uebersetzungen %}, {{ f.uebersetzungen|length }} Sprache{{ f.uebersetzungen|length|pluralize:"n" }}{% endif %})</option>{% endfor %}
+        </select>
+        <button type="submit" name="aktion" value="fassung_laden" class="knopf knopf-zweitrangig">Fassung übernehmen</button>
+        <button type="submit" name="aktion" value="fassung_loeschen" class="knopf knopf-zweitrangig" data-bestaetigen="Diese Fassung in den Papierkorb legen?">Fassung löschen</button></p>
+    </form>
+    {% endif %}
+    {% if uebersetzt %}
+    <h3>Ihr Text in den Sprachen der Empfänger</h3>
+    <ul>{% for name, da in uebersetzt %}<li>{{ name }}: {% if da %}übersetzt{% else %}noch die festen Sätze dieser Sprache{% endif %}</li>{% endfor %}</ul>
+    <form method="post" action="{% url 'ausgabe:einladung_uebersetzen' e.pk %}">{% csrf_token %}
+      <p><button type="submit" class="knopf knopf-zweitrangig"{% if not ki %} disabled{% endif %}>Text in diese Sprachen übersetzen</button></p>
+      {% if not ki %}<p class="hinweis">Für die Übersetzung fehlt der API-Schlüssel („Anträge und Warteliste → Einstellungen → Anträge“).</p>
+      {% else %}<p class="hinweis">Übersetzt wird mit KI (Claude von Anthropic). Sehen Sie sich das Ergebnis oben in der Vorschau an, bevor Sie senden.</p>{% endif %}
+    </form>
+    {% endif %}
+  </details>
+  {% elif e.eigener_text %}<p class="hinweis">Diese Einladung ging mit eigenem Text hinaus.</p>
+  {% endif %}
+
   <h2>Empfänger</h2>
   <div class="einladung-zahlen">
     <table class="tabelle"><thead><tr><th>Gruppe</th><th class="zahl">Anzahl</th></tr></thead>

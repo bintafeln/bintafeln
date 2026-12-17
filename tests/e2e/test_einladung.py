@@ -2,6 +2,7 @@
 das Bild für das Handbuch. Werkzeug und Anleitung in ``hilfe_bilder.py``."""
 
 import datetime as dt
+import re
 
 from django.core import mail as django_mail
 from django.urls import reverse
@@ -92,3 +93,21 @@ def test_hilfe_bild_einladung_vorschau(angemeldet, admin, muster):
         Marke(seite.locator("#einladung-senden"), nummer=4, von="unten", laenge=30),
     ]
     aufnehmen(seite, "einladung-vorschau", [seite.locator("section.karte").first], *marken)
+
+
+def test_text_aendern_und_als_fassung_speichern(angemeldet, admin, muster):
+    """Der Text lässt sich im Entwurf ändern; die Vorschau zeigt ihn, die Fassung ist wählbar."""
+    e = _entwurf(admin)
+    seite = oeffnen(angemeldet, admin, reverse("ausgabe:einladung", args=[e.pk]))
+    seite.locator("details.einladung-text > summary").click()
+    feld = seite.get_by_label("Text der Mail (deutsch)")
+    expect(feld).to_have_value(re.compile(r"\{datum\}"))
+    feld.fill("Am {datum} ab {uhrzeit} Uhr verteilen wir {produkt}. Kommen Sie gern vorbei.")
+    seite.get_by_label("Als Fassung zum Wiederverwenden speichern").fill("Kurz und freundlich")
+    seite.get_by_role("button", name="Als Fassung speichern").click()
+    expect(seite.locator(".marke-ok", has_text="eigener Text")).to_be_visible()
+    mail = seite.frame_locator(".einladung-vorschau")
+    expect(mail.get_by_text("Kommen Sie gern vorbei.")).to_be_visible()
+    expect(seite.get_by_label("Gespeicherte Fassung")).to_contain_text("Kurz und freundlich")
+    e.refresh_from_db()
+    assert e.eigener_text.startswith("Am {datum}") and e.stand == Einladung.Stand.ENTWURF

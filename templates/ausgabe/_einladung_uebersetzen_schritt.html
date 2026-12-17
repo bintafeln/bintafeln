@@ -1,0 +1,2 @@
+<li>{% if fehler %}⚠️ {{ s.deutsch }}: {{ fehler }}{% elif fertig %}✓ <a href="{% url 'ausgabe:einladung' e.pk %}?sprache={{ s.code }}">{{ s.deutsch }}</a>{% else %}⚠️ {{ s.deutsch }}: Die Übersetzung kam nicht vollständig an (ein Platzhalter fehlte). Es bleiben die festen Sätze dieser Sprache.{% endif %}</li>
+{% if naechste %}{% include "ausgabe/_einladung_uebersetzen_naechste.html" with s=naechste %}{% else %}<li><strong>Fertig.</strong> <a href="{% url 'ausgabe:einladung' e.pk %}">Zurück zur Einladung</a> – dort zeigt die Vorschau jede Sprache.</li>{% endif %}

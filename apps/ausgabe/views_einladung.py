@@ -5,12 +5,13 @@ from collections import Counter
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from apps.antraege import sprachen
 from apps.ausgabe import einladung
 from apps.ausgabe.forms_einladung import EinladungForm
-from apps.ausgabe.models import Einladung, EinladungEmpfaenger
+from apps.ausgabe.models import Einladung, EinladungEmpfaenger, EinladungFassung
 from apps.core import mail
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
@@ -66,6 +67,11 @@ def ansehen(request, pk):
     S = EinladungEmpfaenger.Stand
     return render(request, "ausgabe/einladung.html", {
         "e": e, "entwurf": entwurf, "zahlen": z,
+        "text": einladung.aktueller_text(e), "platzhalter": einladung.PLATZHALTER,
+        "fassungen": einladung.fassungen() if entwurf else [],
+        "uebersetzt": [(_sprachname(c), c in e.uebersetzungen) for c in vorhandene]
+        if e.eigener_text else [],
+        "ki": _ki().verfuegbar(),
         "empfaenger": empfaenger if entwurf else [x for x in empfaenger if x.an],
         "fehlgeschlagen": [x for x in empfaenger if x.an and x.stand == S.FEHLER],
         "je_gruppe": [(namen.get(k, k).split(" (")[0], n) for k, n in je_gruppe.items()],
@@ -78,6 +84,91 @@ def ansehen(request, pk):
         "stunden": einladung.dauer_stunden(e, z["offen"]),
         "laeuft": e.stand == Einladung.Stand.LAEUFT,
         "prozent": round(100 * z["gesendet"] / z["gesamt"]) if z["gesamt"] else 0,
+    })  # fmt: skip
+
+
+def _ki():
+    from apps.antraege import uebersetzen
+
+    return uebersetzen
+
+
+@require_POST
+@einladen
+def text(request, pk):
+    """Text des Entwurfs ändern, auf die festen Sätze zurücksetzen, als Fassung speichern, eine
+    Fassung laden oder löschen."""
+    e = get_object_or_404(Einladung, pk=pk)
+    aktion = request.POST.get("aktion", "speichern")
+    try:
+        if aktion == "standard":
+            einladung.text_zuruecksetzen(e)
+            messages.success(request, "Es gelten wieder die festen Sätze in allen Sprachen.")
+        elif aktion in ("fassung_laden", "fassung_loeschen"):
+            f = get_object_or_404(EinladungFassung, pk=request.POST.get("fassung") or 0)
+            if aktion == "fassung_laden":
+                einladung.fassung_laden(e, f)
+                messages.success(request, f"Die Fassung „{f.name}“ ist übernommen.")
+            else:
+                einladung.fassung_loeschen(f, request.user)
+                messages.success(request, f"Die Fassung „{f.name}“ liegt im Papierkorb.")
+        else:
+            eigen = einladung.text_setzen(e, request.POST.get("text", ""))
+            if aktion == "fassung_speichern":
+                f = einladung.fassung_speichern(e, request.POST.get("name", ""), request.user)
+                messages.success(request, f"Der Text ist als Fassung „{f.name}“ gespeichert.")
+            elif eigen:
+                messages.success(
+                    request,
+                    "Der Text ist gespeichert. Kunden mit zweiter Sprache bekommen darunter die "
+                    "festen Sätze ihrer Sprache, bis Sie den Text übersetzen lassen.",
+                )
+            else:
+                messages.success(request, "Der Text entspricht den festen Sätzen.")
+    except ValueError as fehler:
+        messages.error(request, str(fehler))
+    return redirect(f"{reverse('ausgabe:einladung', args=[e.pk])}#text")
+
+
+@require_POST
+@nicht_in_demo
+@einladen
+def uebersetzen(request, pk):
+    """Startet die KI-Übersetzung des eigenen Texts; die Seite holt die Sprachen der Empfänger
+    nacheinander (htmx)."""
+    e = get_object_or_404(Einladung, pk=pk)
+    codes = einladung.sprachen_der_empfaenger(e)
+    if e.stand != Einladung.Stand.ENTWURF or not e.eigener_text or not codes:
+        messages.info(request, "Hier gibt es nichts zu übersetzen.")
+        return redirect("ausgabe:einladung", e.pk)
+    if not _ki().verfuegbar():
+        messages.error(
+            request,
+            "Für die Übersetzung fehlt der API-Schlüssel („Anträge und Warteliste → "
+            "Einstellungen → Anträge“).",
+        )
+        return redirect("ausgabe:einladung", e.pk)
+    return render(request, "ausgabe/einladung_uebersetzen.html", {
+        "e": e, "s": sprachen.sprache(codes[0]),
+    })  # fmt: skip
+
+
+@require_POST
+@nicht_in_demo
+@einladen
+def uebersetzen_sprache(request, pk, sprache):
+    e = get_object_or_404(Einladung, pk=pk)
+    codes = einladung.sprachen_der_empfaenger(e)
+    if sprache not in codes:
+        return redirect("ausgabe:einladung", e.pk)
+    try:
+        fertig, fehler = einladung.uebersetzen(e, sprache), ""
+    except (_ki().UebersetzungsFehler, ValueError) as fehler_:
+        fertig, fehler = False, str(fehler_)
+    i = codes.index(sprache)
+    return render(request, "ausgabe/_einladung_uebersetzen_schritt.html", {
+        "e": e, "s": sprachen.sprache(sprache), "fertig": fertig, "fehler": fehler,
+        "naechste": sprachen.sprache(codes[i + 1]) if i + 1 < len(codes) else None,
     })  # fmt: skip
 
 

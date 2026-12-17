@@ -279,3 +279,124 @@ def test_vorschau_steht_maskiert_im_rahmen(heute, stelle, gruppe, admin, admin_c
     seite = admin_client.get(reverse("ausgabe:einladung", args=[e.pk])).content.decode()
     rahmen = seite.split('class="einladung-vorschau"')[1].split("</iframe>")[0]
     assert "&lt;" in rahmen and "<p" not in rahmen and "Fleisch" in rahmen
+
+
+def test_eigener_text_statt_der_festen_saetze(heute, stelle):
+    e = _einladung(stelle)
+    e.ort = einladung.ort_text(stelle)
+    e.save()
+    standard = einladung.standard_text(e)
+    assert "{datum}" in standard and "{ort}" in standard and "Bitte Taschen mitbringen." in standard
+    assert not einladung.text_setzen(e, standard + "\n") and e.eigener_text == ""
+    assert einladung.text_setzen(e, "Am {datum} um {uhrzeit} Uhr gibt es {produkt}.\r\nOrt: {ort}")
+    deutsch, arabisch = einladung.mail_texte(e, "ar")[0].split("–" * 20)
+    assert "Am Mittwoch, 23.12.2026 um 13:00 Uhr gibt es Fleisch." in deutsch
+    assert "Ort: Ausgabestelle Mitte" in deutsch and "außer der Reihe" not in deutsch
+    assert "Guten Tag" in deutsch and "keine solchen Einladungen" in deutsch  # Rahmen bleibt
+    # ohne Übersetzung: die festen Sätze dieser Sprache, nie der deutsche Text allein
+    assert "23.12.2026" in arabisch and "gibt es Fleisch" not in arabisch
+    e.uebersetzungen = {"ar": "نص {datum} {uhrzeit} {produkt} {ort}", "uk": "ohne Platzhalter"}
+    e.save()
+    assert "نص 23.12.2026 13:00 Fleisch Ausgabestelle Mitte" in einladung.mail_texte(e, "ar")[0]
+    # unvollständige Übersetzung zählt nicht
+    assert "ohne Platzhalter" not in einladung.mail_texte(e, "uk")[0]
+    einladung.text_setzen(e, "Neuer Text am {datum}.")
+    assert e.uebersetzungen == {}  # geänderter Text verliert seine Übersetzungen
+    einladung.text_zuruecksetzen(e)
+    assert "außer der Reihe" in einladung.mail_texte(e)[0]
+
+
+@pytest.mark.parametrize("text, meldung", [
+    ("  ", "leer"), ("Am {tag} gibt es {produkt}", "{tag}"), ("x" * 3001, "zu lang"),
+])  # fmt: skip
+def test_eigener_text_wird_geprueft(heute, stelle, text, meldung):
+    e = _einladung(stelle)
+    e.save()
+    with pytest.raises(ValueError, match=meldung):
+        einladung.text_setzen(e, text)
+    e.stand = Einladung.Stand.LAEUFT
+    with pytest.raises(ValueError, match="schon abgeschickt"):
+        einladung.text_setzen(e, "Am {datum}.")
+
+
+def test_fassungen_speichern_laden_loeschen(heute, stelle, gruppe, admin, admin_client):
+    from apps.ausgabe.models import EinladungFassung
+    from apps.core.models import PapierkorbEintrag
+
+    _kunde(1, gruppe)
+    e = einladung.entwurf(_einladung(stelle), admin, ["aktiv"])
+    url = reverse("ausgabe:einladung_text", args=[e.pk])
+    seite = admin_client.get(reverse("ausgabe:einladung", args=[e.pk])).content.decode()
+    assert "Text ändern" in seite and "{datum}" in seite
+    admin_client.post(url, {"aktion": "fassung_speichern", "name": " Fleisch  vor Feiertagen ",
+                            "text": "Am {datum} gibt es {produkt}."})  # fmt: skip
+    f = EinladungFassung.objects.get()
+    assert f.name == "Fleisch vor Feiertagen" and f.text == "Am {datum} gibt es {produkt}."
+    e.refresh_from_db()
+    e.uebersetzungen = {"uk": "Український текст {datum} {produkt}"}
+    e.save()
+    # gleicher Name (auch anders geschrieben) überschreibt, samt Übersetzungen
+    admin_client.post(url, {"aktion": "fassung_speichern", "name": "fleisch vor feiertagen",
+                            "text": "Am {datum} gibt es {produkt}."})  # fmt: skip
+    f = EinladungFassung.objects.get()
+    assert f.uebersetzungen == {"uk": "Український текст {datum} {produkt}"}
+    neu = einladung.entwurf(_einladung(stelle), admin, ["aktiv"])
+    antwort = admin_client.post(reverse("ausgabe:einladung_text", args=[neu.pk]),
+                                {"aktion": "fassung_laden", "fassung": f.pk})  # fmt: skip
+    assert antwort.status_code == 302
+    neu.refresh_from_db()
+    assert neu.eigener_text == f.text and neu.uebersetzungen == f.uebersetzungen
+    assert "Am Mittwoch, 23.12.2026 gibt es Fleisch." in einladung.mail_texte(neu)[0]
+    fehler = admin_client.post(url, {"aktion": "speichern", "text": "Am {tag}"}, follow=True)
+    assert "Unbekannter Platzhalter" in fehler.content.decode()
+    admin_client.post(url, {"aktion": "standard"})
+    e.refresh_from_db()
+    assert e.eigener_text == ""
+    admin_client.post(url, {"aktion": "fassung_loeschen", "fassung": f.pk})
+    assert not EinladungFassung.objects.exists() and PapierkorbEintrag.objects.count() == 1
+
+
+def test_eigenen_text_uebersetzen(heute, stelle, gruppe, admin, admin_client, monkeypatch):
+    from apps.antraege import uebersetzen as ki
+
+    _kunde(1, gruppe)
+    _kunde(2, gruppe, land="Ukraine")
+    e = einladung.entwurf(_einladung(stelle), admin, ["aktiv"])
+    assert einladung.sprachen_der_empfaenger(e) == ["uk"]
+    start = reverse("ausgabe:einladung_uebersetzen", args=[e.pk])
+    assert admin_client.post(start).status_code == 302  # ohne eigenen Text nichts zu tun
+    einladung.text_setzen(e, "Am {datum} gibt es {produkt}.")
+    monkeypatch.setattr(ki, "verfuegbar", lambda: True)
+    gefragt = []
+
+    def falsch(texte, code, zweck=""):
+        gefragt.append((texte, code))
+        return {}  # Platzhalter fehlten: nichts übernommen
+
+    monkeypatch.setattr(ki, "uebersetzen", falsch)
+    seite = admin_client.post(start).content.decode()
+    schritt = reverse("ausgabe:einladung_uebersetzen_sprache", args=[e.pk, "uk"])
+    assert schritt in seite and "Ukrainisch" in seite
+    antwort = admin_client.post(schritt).content.decode()
+    assert "nicht vollständig" in antwort and "Fertig" in antwort
+    assert gefragt == [({"text": "Am {datum} gibt es {produkt}."}, "uk")]  # nur der Text
+    fertig = {"text": "Текст {datum} {produkt}"}
+    monkeypatch.setattr(ki, "uebersetzen", lambda texte, code, zweck="": fertig)
+    assert "✓" in admin_client.post(schritt).content.decode()
+    e.refresh_from_db()
+    assert e.uebersetzungen == {"uk": "Текст {datum} {produkt}"}
+    assert "Текст 23.12.2026 Fleisch" in einladung.mail_texte(e, "uk")[0]
+    zeigt = admin_client.get(reverse("ausgabe:einladung", args=[e.pk])).content.decode()
+    assert "Ukrainisch: übersetzt" in zeigt
+
+    def kaputt(texte, code, zweck=""):
+        raise ki.UebersetzungsFehler("Keine Verbindung zum Übersetzungsdienst.")
+
+    monkeypatch.setattr(ki, "uebersetzen", kaputt)
+    assert "Keine Verbindung" in admin_client.post(schritt).content.decode()
+    assert (
+        admin_client.post(
+            reverse("ausgabe:einladung_uebersetzen_sprache", args=[e.pk, "ar"])
+        ).status_code
+        == 302
+    )  # keine Sprache der Empfänger

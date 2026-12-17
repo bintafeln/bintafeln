@@ -591,6 +591,10 @@ class Einladung(models.Model):
         help_text="Viele Mail-Anbieter begrenzen, wie viele Mails ein Postfach je Stunde "
                   "verschicken darf.",
     )  # fmt: skip
+    # Eigener Text statt der festen Sätze (ADR 0280, Nachtrag): deutsch, mit Platzhaltern; die
+    # Übersetzungen dazu je Sprache. Leer = die festen Sätze in allen Sprachen.
+    eigener_text = models.TextField(blank=True, editable=False)
+    uebersetzungen = models.JSONField(default=dict, blank=True, editable=False)
     auswahl = models.CharField(max_length=300, blank=True, editable=False)  # wer, als Text
     stand = models.CharField(max_length=12, choices=Stand.choices, default=Stand.ENTWURF)
     hinweis = models.CharField(max_length=300, blank=True, editable=False)  # warum angehalten
@@ -611,6 +615,28 @@ class Einladung(models.Model):
 
 
 auditlog.register(Einladung)
+
+
+class EinladungFassung(models.Model):
+    """Gespeicherter Text einer Einladung zum Wiederverwenden (ADR 0280, Nachtrag): deutsch mit
+    Platzhaltern, dazu die Übersetzungen, soweit vorhanden. Enthält nie Angaben zu Kunden."""
+
+    name = models.CharField("Name", max_length=80, unique=True)
+    text = models.TextField("Text")
+    uebersetzungen = models.JSONField(default=dict, blank=True)
+    geaendert_von = models.CharField(max_length=100, blank=True)
+    geaendert_am = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Fassung des Einladungstexts"
+        verbose_name_plural = "Fassungen des Einladungstexts"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+auditlog.register(EinladungFassung)
 
 
 class EinladungEmpfaenger(models.Model):
