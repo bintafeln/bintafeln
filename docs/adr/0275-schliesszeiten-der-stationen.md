@@ -58,6 +58,19 @@ für die Mannschaft der Tour: `schliessung.darf_melden()`).
 - Ausgabestellen sind ausgenommen: Ihre Schließzeiten wirken auch auf Einlass und Beitrag und
   bleiben bei der Verwaltung.
 
+## Nachtrag: aus der Tour heraus, nachträglich, Vorgabe „Nur dieser Halt entfällt“
+
+- Wer `touren.schliesszeiten` hat, kommt in der Tour bei jeder Station (nie Ausgabestellen) über
+  „Geschlossen? Schließzeit eintragen“ in die ganze Maske. Die Adresse trägt Tour, Tag und Halt
+  mit (`views_schliessung._aus_tour()`); „zurück“ führt deshalb auch nach Speichern, Übernehmen und
+  Löschen wieder an die Station in der Tour. Fahrer wüssten sonst nicht, wie sie zurückkommen.
+- Die Mannschaft meldet nicht nur am Tag der Fahrt, sondern bis zu sieben Tage danach
+  (`schliessung.NACHTRAG_TAGE`, `meldetag()`), auch wenn die Tour beendet ist – nie für einen
+  kommenden Tag.
+- Schließt eine Station, ist „Nur dieser Halt entfällt“ vorgewählt (`vorschlag()`), auch wenn die
+  Tour nur sie beliefert: Eine Tour fällt nur aus, wenn jemand das ausdrücklich wählt. Bei
+  Ausgabestellen bleibt die bisherige Vorgabe.
+
 ## Noch nicht enthalten
 
 Schließzeiten der Selbstabholer folgen in einem eigenen Schritt.
