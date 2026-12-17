@@ -2012,6 +2012,9 @@ form:has(select[name="dauer"] option[value="bis"]:checked) .aushang-felder .aush
 .suchwahl-suche { width: 100%; font: inherit; padding: .4rem .6rem; border: 1px solid var(--rand);
   border-radius: var(--radius); margin-bottom: .35rem; background: var(--flaeche); color: var(--text); }
 .suchwahl-liste { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+/* Fingerbedienung: oben am Bildschirm, größere Zeilen zum Antippen, Schrift ab 16px (sonst zoomt das iPhone) */
+.suchwahl-oben .suchwahl-suche { font-size: max(1rem, 16px); padding: .6rem .7rem; }
+.suchwahl-oben .suchwahl-liste li { padding: .6rem .6rem; }
 .suchwahl-liste li { padding: .3rem .5rem; border-radius: 6px; cursor: pointer; }
 .suchwahl-liste li[hidden] { display: none; }
 .suchwahl-liste li.gewaehlt { font-weight: 700; }
