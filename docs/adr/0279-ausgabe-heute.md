@@ -17,6 +17,9 @@ irgendwo seit Längerem niemand mehr eingetragen wurde, ließ sich nur nacheinan
 - „Letzte Abholung“ ist die letzte eingetragene Abholung; Zahlungen ohne Abholung, Notizen und
   nachgetragene Besuche zählen nicht. Fehlen noch Haushalte und liegt sie länger als
   `STILL_MINUTEN` (30) zurück, wird die Karte dezent markiert.
+- Nachtrag: Liegt sie länger als `BEENDET_MINUTEN` (60) zurück, gilt die Ausgabe als „beendet“
+  statt „läuft“ – nicht jede Ausgabestelle erreicht alle erwarteten Haushalte. Eine neue Abholung
+  macht daraus wieder „läuft“.
 - Eigenes Recht `ausgabe.uebersicht`, das zunächst keine mitgelieferte Rolle hat – also nur der
   Admin. Die Tafel kann es weiteren Rollen geben.
 - Die Kachel lädt sich alle 30 Sekunden selbst neu (htmx, `ausgabe:heute`).

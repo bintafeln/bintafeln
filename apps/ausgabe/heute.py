@@ -16,6 +16,8 @@ from apps.kunden.models import Ausgabestelle, Haushalt, KundenEinstellungen
 RECHT = "ausgabe.uebersicht"
 # So lange ohne neue Abholung, obwohl noch Haushalte fehlen: Die Karte wird dezent markiert
 STILL_MINUTEN = 30
+# So lange ohne neue Abholung: Die Ausgabe gilt als beendet, auch wenn noch Haushalte fehlen
+BEENDET_MINUTEN = 60
 
 
 @dataclass
@@ -40,7 +42,11 @@ class Karte:
         f = self.fortschritt
         if not f.abgeholt:
             return "geschlossen" if self.geschlossen else "offen"
-        return "fertig" if not f.offen else "laeuft"
+        if not f.offen:
+            return "fertig"
+        if f.letzte and timezone.now() - f.letzte > dt.timedelta(minutes=BEENDET_MINUTEN):
+            return "beendet"
+        return "laeuft"
 
     @property
     def stand_text(self) -> str:
@@ -48,6 +54,7 @@ class Karte:
             "geschlossen": "heute geschlossen",
             "offen": "noch nicht begonnen",
             "laeuft": "läuft",
+            "beendet": "beendet",
             "fertig": "fertig",
         }[self.stand]
 
