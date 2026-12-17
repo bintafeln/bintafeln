@@ -2498,6 +2498,32 @@ h1 .eule, h2 .eule { width: 2.2rem; height: 2.2rem; margin-right: .25rem; }
 .eulen-dialog .eule { animation: none; }
 .nachricht.ungelesen { border-left: 4px solid var(--fehler); }
 .post-lesestand { margin: .25rem 0 0; padding-left: 1.1rem; font-size: .9rem; }
+/* Kachel „Ausgabe heute“ auf der Startseite (ADR 0279) */
+.ausgabe-heute-karten { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.ausgabe-heute-karte {
+  border: 1px solid var(--rand); border-left: 6px solid var(--leise); border-radius: var(--radius);
+  padding: .75rem 1rem; background: var(--flaeche);
+}
+.ausgabe-heute-karte.stand-laeuft { border-left-color: var(--akzent); }
+.ausgabe-heute-karte.stand-fertig { border-left-color: #1d7348; }
+.ausgabe-heute-karte.ist-still { border-left-color: #b26a00; }
+.ausgabe-heute-karte header { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.ausgabe-heute-karte h3 { margin: 0; font-size: 1.05rem; }
+.ausgabe-heute-stand { font-size: .8rem; color: var(--leise); white-space: nowrap; }
+.ausgabe-heute-karte.stand-fertig .ausgabe-heute-stand { color: #1d7348; font-weight: 600; }
+.ausgabe-heute-karte.ist-still .ausgabe-heute-letzte { color: #8a5200; }
+.ausgabe-heute-balken { height: .6rem; border-radius: 1rem; background: var(--flaeche-2); overflow: hidden; margin: .6rem 0 .4rem; }
+.ausgabe-heute-balken span { display: block; height: 100%; border-radius: 1rem; background: var(--akzent); }
+.ausgabe-heute-karte.stand-fertig .ausgabe-heute-balken span { background: #1d7348; }
+.ausgabe-heute-karte p { margin: .2rem 0; }
+.ausgabe-heute-zahl strong { font-size: 1.3rem; }
+.ausgabe-heute-klein, .ausgabe-heute-letzte { font-size: .88rem; color: var(--leise); }
+.ausgabe-heute-letzte strong { color: var(--text); }
+.ausgabe-heute-gruppen { list-style: none; margin: .5rem 0 0; padding: .4rem 0 0; border-top: 1px solid var(--rand); font-size: .85rem; }
+.ausgabe-heute-gruppen li { display: flex; justify-content: space-between; gap: .75rem; padding: .1rem 0; }
+.ausgabe-heute-links { margin-top: .5rem !important; font-size: .9rem; }
+.ausgabe-heute-links a { margin-right: .9rem; }
+
 /* Batteriewarnung (ADR 0219): Eule in der Kopfzeile, der Brief klappt darunter auf */
 .batterie-eule { position: relative; display: inline-flex; align-items: center; }
 .batterie-eule-klappe > summary { list-style: none; cursor: pointer; }
@@ -3699,3 +3725,9 @@ a.kal-termin:hover { background: color-mix(in srgb, var(--kal, var(--leise)) 28%
   .tabelle tr.wl-zeile-orange { background: rgba(235, 140, 20, .16); }
   .tabelle tr[class*="wl-zeile-"] > td, .tabelle tr:has(.sperr-hinweis) > td { background: none; }
 }
+
+:root[data-nacht] .ausgabe-heute-karte.stand-fertig { border-left-color: #4fbf85; }
+:root[data-nacht] .ausgabe-heute-karte.stand-fertig .ausgabe-heute-stand { color: #6fd39c; }
+:root[data-nacht] .ausgabe-heute-karte.stand-fertig .ausgabe-heute-balken span { background: #4fbf85; }
+:root[data-nacht] .ausgabe-heute-karte.ist-still { border-left-color: #e0a040; }
+:root[data-nacht] .ausgabe-heute-karte.ist-still .ausgabe-heute-letzte { color: #e7b469; }

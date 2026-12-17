@@ -238,6 +238,15 @@ def fortschritt(request):
     return render(request, "ausgabe/_fortschritt.html")
 
 
+@never_cache
+@rollen.recht_erforderlich("ausgabe.uebersicht")
+def heute_kachel(request):
+    """Kachel „Ausgabe heute“ frisch (HTMX, alle 30 Sekunden; ADR 0279)."""
+    from apps.ausgabe import heute
+
+    return render(request, "ausgabe/_heute.html", {"ausgabe_heute": heute.karten()})
+
+
 def _gemeldet(antwort):
     """Ereignis für die Seite: Am Einlass hat sich etwas geändert (z. B. Abholung eingetragen).
     Wer darauf hört (etwa der Aufruf-Kasten unter dem Menü), lädt sich sofort neu."""

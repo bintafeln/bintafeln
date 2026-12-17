@@ -46,6 +46,9 @@ KATALOG = [
           "Auch an späteren Tagen. Ohne dieses Recht geht am Einlass nur ein Korrekturwunsch."),
     Recht("korrekturen.entscheiden", EINLASS, "Korrekturwünsche vom Einlass entscheiden",
           "Wer dieses Recht hat, bekommt neue Korrekturwünsche per Mail."),
+    Recht("ausgabe.uebersicht", EINLASS, "Übersicht „Ausgabe heute“ auf der Startseite sehen",
+          "Alle Ausgabestellen mit Ausgabe am heutigen Tag: wie weit sie sind und wann dort "
+          "zuletzt jemand eingetragen wurde."),
     Recht("kasse.sehen", EINLASS, "Kasse und Kassenbericht ansehen"),
     Recht("kasse.einzelbuchungen", EINLASS, "In der Kasse Einzelbuchungen mit Kundennummer sehen"),
     Recht("konto.korrektur", EINLASS, "Kundenkonto korrigieren"),
