@@ -515,3 +515,16 @@ def test_vordruck_werte_stehen_mittig_im_kasten(monkeypatch):
     gesetzt.clear()
     unten = v.feldkasten(300, "Sachzuwendung", ["sehr langer Text " * 60], 30)
     assert unten > 330 and gesetzt[-1][1] <= unten - 4  # Kasten wächst, Text bleibt drin
+
+
+def test_liste_warnt_vor_geldspenden_ueber_null(admin_client, spender):
+    """Eine Geldspende über 0 € ist ein Versehen: Die Liste nennt die Anzahl und zeigt sie auf
+    Wunsch allein."""
+    liste = reverse("spenden:liste")
+    Spende.objects.create(adresse=spender, datum=dt.date(2026, 2, 3), betrag=Decimal("30"))
+    assert 'id="ohne-betrag"' not in admin_client.get(liste, {"jahr": 2026}).content.decode()
+    null = Spende.objects.create(adresse=spender, datum=dt.date(2026, 2, 4), betrag=Decimal("0"))
+    seite = admin_client.get(liste, {"jahr": 2026})
+    assert "1 Geldspende über 0,00 €" in seite.content.decode()
+    nur = admin_client.get(liste, {"jahr": 2026, "pruefen": "betrag"})
+    assert [s.pk for s in nur.context["seite"]] == [null.pk]

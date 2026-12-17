@@ -78,6 +78,7 @@ class Ergebnis:
     neue_spender: int = 0
     doppelt: int = 0
     ohne_anschrift: int = 0
+    ohne_betrag: int = 0  # Beleg ohne lesbaren Betrag: nie als Spende über 0 € anlegen
     versendet: int = 0
     berichtigt: int = 0  # galten als versendet, sind es laut Übersicht aber nicht
     mit_uebersicht: bool = False
@@ -115,6 +116,8 @@ def bericht(e: Ergebnis) -> str:
         teile.append(f"{e.neue_spender} Spender neu ins Adressbuch aufgenommen")
     if e.ohne_anschrift:
         teile.append(f"{e.ohne_anschrift} ohne vollständige Anschrift ausgelassen")
+    if e.ohne_betrag:
+        teile.append(f"{e.ohne_betrag} ohne lesbaren Betrag ausgelassen – bitte von Hand erfassen")
     if e.ohne_versandspalten:
         teile.append(OHNE_SPALTEN)
     else:
@@ -495,6 +498,9 @@ def finanzexport_einlesen(datei, von: str) -> Ergebnis:
         inhalt = archiv.read(eintrag)
         nummer = belegnummer(name)
         spende = nach_nummer.get(nummer) if nummer else None
+        if spende is None and not angaben.betrag:
+            ergebnis.ohne_betrag += 1  # eine Geldspende über 0 € gibt es nicht
+            continue
         if spende is None:
             # dieselbe Spende schon ohne Beleg erfasst (von Hand oder aus dem Kontoumsatz):
             # Beleg daran hängen statt eine zweite anlegen; Datum wie auf dem Beleg

@@ -932,7 +932,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   in der Liste steht.
   Doppelte Spenden (ADR 0196): `apps/bank/doppelte.py` (`paare()` – Spende am Umsatz + gleiche
   ohne Umsatz, höchstens `TAGE`; `zusammenfuehren()` – die eingelesene bleibt, der Umsatz wird ihr
-  zugeordnet, die andere in den Papierkorb; nie bei bestätigter). Der Finanzexport von WISO
+  zugeordnet, die andere in den Papierkorb; nie bei bestätigter; PayPal: auch bei Unterschied um
+  genau die Gebühr, `Paar.gebuehr` – die bleibende bekommt den vollen Betrag, außer sie ist schon bescheinigt). Der Finanzexport von WISO
   MeinVerein hängt Belege an eine gleiche Spende ohne Beleg (`einlesen._gleiche_ohne_beleg()`).
   Geldspenden ohne Kontoumsatz mit nächstem Umsatz und Grund: `apps/bank/ohne_umsatz.py` (`zeilen(jahr)`,
   `zuordnen()` – nur Angehaktes, nur bei gleichem Betrag).
