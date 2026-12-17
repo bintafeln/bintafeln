@@ -138,6 +138,8 @@ def test_oberflaeche(admin_client, client, daten):
     kurz = admin_client.get(URL, {"q": "mül"}, **HX).content.decode()
     assert "<html" not in kurz and "Erika Müller · Kunde 1001" in kurz
     assert reverse("kunden:haushalt", args=["1001"]) in kurz and "Alle Treffer anzeigen" in kurz
+    # jeder Bereich in eigener Farbe: die Gruppe trägt die Klasse ihres Bereichs
+    assert '<div class="suche-gruppe bereich-kunden">' in kurz
     assert "mindestens 3 Zeichen" in admin_client.get(URL, {"q": "mü"}, **HX).content.decode()
     assert "n bescheid" in admin_client.get(URL, {"q": "?"}, **HX).content.decode()
     assert admin_client.get(URL, {"q": ""}, **HX).content.decode().strip() == ""

@@ -1268,6 +1268,29 @@ input[type="checkbox"], input[type="radio"] { flex-shrink: 0; }
 .kopf .suche-liste a:hover, .kopf .suche-liste a:focus { background: var(--erfolg); }
 .suche-liste small { display: block; color: var(--leise); font-size: .82rem; }
 .suche-bereich { margin: .35rem 1rem .15rem; font-size: .8rem; font-weight: 700; text-transform: uppercase; color: var(--leise); }
+/* Bereiche in der Trefferliste farbig trennen: kräftige Überschrift als Band, Streifen links an jedem Treffer */
+.suche-gruppe { --bereich-farbe: var(--leise); margin-top: .5rem; }
+.suche-gruppe:first-child { margin-top: 0; }
+.suche-gruppe .suche-bereich {
+  position: sticky; top: -.5rem; z-index: 1; margin: 0 0 .15rem; padding: .35rem 1rem;
+  font-size: .9rem; letter-spacing: .04em; color: #fff; background: var(--bereich-farbe);
+}
+.suche-liste .suche-gruppe a { border-left: 6px solid var(--bereich-farbe); }
+.suche-liste .suche-gruppe a:hover, .suche-liste .suche-gruppe a:focus {
+  background: color-mix(in srgb, var(--bereich-farbe) 16%, var(--flaeche));
+}
+.bereich-programm { --bereich-farbe: #2c5c94; }
+.bereich-listen { --bereich-farbe: #5a3f99; }
+.bereich-kunden { --bereich-farbe: #1d7348; }
+.bereich-notizen { --bereich-farbe: #7a6400; }
+.bereich-anmerkungen { --bereich-farbe: #7d4f22; }
+.bereich-anschrift { --bereich-farbe: #0b6e78; }
+.bereich-kontakt { --bereich-farbe: #4f6b12; }
+.bereich-dokumente { --bereich-farbe: #66707a; }
+.bereich-antraege { --bereich-farbe: #b2341c; }
+.bereich-mitarbeitende { --bereich-farbe: #a1286f; }
+.bereich-adressen { --bereich-farbe: #0063a8; }
+.bereich-hilfe { --bereich-farbe: #3a3f47; }
 .suche-hinweis { margin: .35rem 1rem; font-size: .92rem; }
 .kopf .suche-alle { margin: .25rem 0 0; border-top: 1px solid var(--rand); font-size: .92rem; }
 .kopf .suche-alle a { display: inline-block; color: var(--akzent-dunkel); text-decoration: underline; }
