@@ -622,8 +622,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `schliessung._soll()` (auch: alle belieferten Stellen zu), den Fahrerplan zieht nur
   `_plan_abgleichen()` nach. Abschnitt unter einer Pflege-Liste des Kerns: `Modul.liste_seite`.
   Unterwegs gemeldet („Geschlossen? Melden“ in der Tour): `schliessung.melden()`/`darf_melden()` –
-  gilt mit dem Vorschlag je Tour, aber nie am Tag der Meldung (`gemeldet_am`, `_gilt()`); nie für
-  Ausgabestellen; Mail an die Fahrdienstleitung über die Benachrichtigung `touren_schliesszeit`.
+  am Tag der Fahrt und bis `NACHTRAG_TAGE` danach; gilt mit dem Vorschlag je Tour (`vorschlag()`: bei
+  Stationen immer „Nur dieser Halt entfällt“), aber nie am Tag der Meldung (`gemeldet_am`, `_gilt()`); nie für
+  Ausgabestellen; mit `touren.schliesszeiten` stattdessen die ganze Maske, Rückweg zur Tour über
+  `views_schliessung._aus_tour()`; Mail an die Fahrdienstleitung über die Benachrichtigung `touren_schliesszeit`.
   Abholtouren (ADR 0148): `touren.Tour` = Stationsfolge über
   `Halt`, `fahrdienst.Tour` bleibt der Personalplan; Regeln nur in `apps/touren/ablauf.py`
   (`faehrt_am()`, `halte()`, `besetzung()` – aus dem Fahrerplan, sonst `Tour.personen`; dieselbe

@@ -2,6 +2,7 @@
 (ADR 0234). Alle Daten sind erfunden; Werkzeug in ``hilfe_bilder.py``."""
 
 import datetime as dt
+import re
 
 from django.urls import reverse
 from django.utils import timezone
@@ -152,7 +153,14 @@ def test_hilfe_bild_geschlossen_melden(angemeldet, admin, muster):
     tour = Tour.objects.create(name="Kurzfristig Süd", datum=heute)
     ablauf.halt_anhaengen(tour, kita)
     seite = oeffnen(angemeldet, admin, reverse("touren:fahren", args=[tour.pk]))
-    seite.get_by_role("link", name="Geschlossen? Melden").click()
+    # wer Schließzeiten eintragen darf, kommt aus der Tour in die ganze Maske – und wieder zurück
+    seite.get_by_role("link", name="Geschlossen? Schließzeit eintragen").click()
+    expect(seite.get_by_role("heading", name="Neue Schließzeit")).to_be_visible()
+    seite.get_by_role("link", name="zurück zur Tour").click()
+    expect(seite).to_have_url(re.compile(rf"/{tour.pk}/.*#halt-1$"))
+    # die Mannschaft ohne dieses Recht meldet über die kleine Seite
+    melden = reverse("touren:schliesszeit_melden", args=[kita.pk])
+    seite.goto(seite.url.split("/touren/")[0] + f"{melden}?tour={tour.pk}")
     bis = heute + dt.timedelta(days=14)
     seite.locator("#schliesszeit-melden input[type=text]").nth(1).fill(f"{bis:%d.%m.%Y}")
     aufnehmen(
