@@ -69,4 +69,28 @@
   {% if "einstellungen.listen" in rechte %}<p><a href="{% url 'kunden:liste' 'kundengruppen' %}">Alle Kundengruppen</a> · <a href="{% url 'kunden:listeneintrag_neu' 'kundengruppen' %}">Neue Kundengruppe</a></p>{% endif %}
 </section>
 </div>
+{% if abholungen %}
+<section class="karte breit" id="abholungen">
+  <div class="liste-kopf">
+    <h2>Abholungen</h2>
+    <a class="link-klein" href="{% url 'statistik:uebersicht' %}?stelle={{ s.pk }}">Ganze Statistik dieser Ausgabestelle</a>
+  </div>
+  {% if abholungen.gesamt %}
+  <p>In den letzten zwölf Monaten: <strong>{{ abholungen.gesamt }}</strong> Abholungen an <strong>{{ abholungen.tage }}</strong> Ausgabetagen, im Schnitt <strong>{{ abholungen.schnitt }}</strong> je Ausgabetag.</p>
+  <h3>Je Monat</h3>
+  <figure class="diagramm-rahmen">{{ abholungen.monate }}</figure>
+  <div class="diagramm-paar">
+    {% if abholungen.wochentage %}<div><h3>Je Wochentag</h3><figure class="diagramm-rahmen">{{ abholungen.wochentage }}</figure></div>{% endif %}
+    {% if abholungen.stunden %}<div><h3>Je Uhrzeit</h3><figure class="diagramm-rahmen">{{ abholungen.stunden }}</figure></div>{% endif %}
+  </div>
+  <h3>Letzte Ausgabetage</h3>
+  <div class="tabelle-rahmen">
+  <table class="tabelle kompakt">
+    <thead><tr><th>Tag</th><th class="zahl">Abholungen</th><th>Erste</th><th>Letzte</th></tr></thead>
+    <tbody>{% for t in abholungen.letzte %}<tr><td>{{ t.datum|date:"D, d.m.Y" }}</td><td class="zahl">{{ t.n }}</td><td>{% if t.von %}{{ t.von|time:"H:i" }} Uhr{% else %}–{% endif %}</td><td>{% if t.bis %}{{ t.bis|time:"H:i" }} Uhr{% else %}–{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% else %}<p class="hinweis">In den letzten zwölf Monaten ist hier keine Abholung eingetragen.</p>{% endif %}
+</section>
+{% endif %}
 {% endblock %}

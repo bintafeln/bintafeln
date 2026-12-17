@@ -5,12 +5,12 @@ from urllib.parse import quote_plus
 
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Max, Min, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from apps.konten import rollen
-from apps.kunden import verlegung
+from apps.kunden import verlegung, zugang
 from apps.kunden.forms_bearbeiten import AusgabestelleForm, KontakteFormset, ZeitenFormset
 from apps.kunden.models import Ausgabestelle, Haushalt, Kundengruppe
 
@@ -51,7 +51,45 @@ def ausgabestelle(request, pk):
     gruppen = stelle.kundengruppe_set.filter(aktiv=True).annotate(belegt=aktiv).order_by("name")
     return render(request, "kunden/ausgabestelle.html", {
         "s": stelle, "gruppen": gruppen, "karte": karten_links(stelle),
+        "abholungen": abholungen_der_stelle(request.user, stelle, timezone.localdate()),
     })  # fmt: skip
+
+
+def abholungen_der_stelle(benutzer, stelle: Ausgabestelle, heute: dt.date) -> dict | None:
+    """Wann und wie viel an dieser Ausgabestelle abgeholt wurde: die letzten zwölf Monate als
+    Grafiken, dazu die letzten Ausgabetage. Nur Zahlen, nie einzelne Kunden. Nur mit dem Recht
+    für die Statistik und nur für Ausgabestellen, die das Konto sehen darf; sonst ``None``."""
+    from apps.statistik import auswertung as aw
+    from apps.statistik import diagramme
+
+    if not rollen.hat_recht(benutzer, "statistik.sehen"):
+        return None
+    erlaubt = zugang.stellen(benutzer)
+    if erlaubt is not None and stelle not in erlaubt:
+        return None
+    z = aw.zeitraeume(heute)["12monate"]
+    nur = [stelle]
+    alle = aw.abholungen(z, nur)
+    tage = list(
+        alle.values("datum")
+        .annotate(n=Count("pk"), von=Min("uhrzeit"), bis=Max("uhrzeit"))
+        .order_by("-datum")
+    )
+    gesamt = sum(t["n"] for t in tage)
+    monate = list(zip([name for _, name in aw.perioden(z)], aw.verlauf(alle, z), strict=True))
+    wochentage = [(name, n) for name, n in aw.je_wochentag(z, nur) if n]
+    stunden = aw.je_stunde(z, nur)
+    return {
+        "gesamt": gesamt,
+        "tage": len(tage),
+        "schnitt": round(gesamt / len(tage)) if tage else 0,
+        "letzte": tage[:10],
+        "monate": diagramme.saeulen(monate, "Abholungen je Monat") if gesamt else "",
+        "wochentage": diagramme.saeulen(wochentage, "Abholungen je Wochentag", farbe=1)
+        if wochentage
+        else "",
+        "stunden": diagramme.saeulen(stunden, "Abholungen je Uhrzeit", farbe=2) if stunden else "",
+    }
 
 
 @rollen.recht_erforderlich("kunden.bearbeiten")
