@@ -33,4 +33,4 @@ def test_hilfe_bild_anschrift_erfragen(angemeldet, admin, muster):
               Marke(seite.get_by_label("Erika Beispiel auswählen"), "pfeil", 1),
               Marke(seite.get_by_role("button", name="übernehmen"), "pfeil", 2, von="rechts"),
               Marke(seite.get_by_role("button", name="Angehakte um die Anschrift bitten …"),
-                    "pfeil", 3))  # fmt: skip
+                    "pfeil", 3, von="rechts"))  # fmt: skip
