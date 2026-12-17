@@ -1,11 +1,15 @@
-// Auswahlfelder mit data-suchwahl: statt der Liste des Browsers (die beim Tippen nur zum ersten
+// Auswahlfelder mit Suchfeld: statt der Liste des Browsers (die beim Tippen nur zum ersten
 // Buchstaben springt) klappt eine Liste mit Suchfeld auf. Tippen grenzt ein – gesucht wird überall
-// im Eintrag, also findet „Kfz“ auch „Fahrzeuge › Kfz-Steuern“. ↑/↓ wählt, Enter übernimmt, Esc
-// schließt. Auf Geräten mit Fingerbedienung bleibt die gewohnte Auswahl des Geräts.
+// im Eintrag, also findet „Kfz“ auch „Fahrzeuge › Kfz-Steuern“ und „Rott“ die „Grundschule im
+// Musterrott“. ↑/↓ wählt, Enter übernimmt, Esc schließt.
+// Gilt auf jeder Seite von selbst für jede einfache Auswahl ab LANG Einträgen und für jede mit
+// data-suchwahl; data-ohne-suchwahl nimmt ein Feld aus. Auch am Tablet und Handy: dort steht die
+// Liste oben am Bildschirmrand, damit die Tastatur sie nicht verdeckt.
 // Mit data-suchwahl-neu="<Adresse>" bietet die Liste an, das Getippte als neuen Eintrag anzulegen:
 // POST name=… an die Adresse, Antwort {wert, text} oder {fehler} (Grund als Satz).
 (function () {
   "use strict";
+  var LANG = 10;
   var offen = null; // { feld, kasten, suche, liste, zeilen, aktiv }
 
   function grob() {
@@ -118,7 +122,7 @@
   function waehlen(zeile) {
     if (zeile === offen.neu) { anlegen(); return; }
     var feld = offen.feld, wert = zeile.dataset.wert;
-    schliessen(true);
+    schliessen(!offen.fest); // am Tablet nicht zurück ins Feld: das Gerät klappte sonst seine Liste auf
     if (feld.value === wert) return;
     feld.value = wert;
     feld.dispatchEvent(new Event("input", { bubbles: true }));
@@ -176,7 +180,15 @@
     kasten.style.width = breite + "px";
     kasten.style.left = Math.max(8, Math.min(r.left, window.innerWidth - breite - 8)) + "px";
     var unten = window.innerHeight - r.bottom, oben = r.top;
-    if (unten < 260 && oben > unten) { // zu wenig Platz darunter: nach oben aufklappen
+    if (grob()) {
+      // Fingerbedienung: oben am Bildschirm, die Tastatur des Geräts nimmt die untere Hälfte
+      kasten.classList.add("suchwahl-oben");
+      breite = Math.min(window.innerWidth - 16, 640);
+      kasten.style.width = breite + "px";
+      kasten.style.left = Math.max(8, (window.innerWidth - breite) / 2) + "px";
+      kasten.style.top = "8px";
+      liste.style.maxHeight = Math.max(120, Math.round(window.innerHeight * 0.38)) + "px";
+    } else if (unten < 260 && oben > unten) { // zu wenig Platz darunter: nach oben aufklappen
       liste.style.maxHeight = Math.max(120, Math.min(oben - 80, 420)) + "px";
       kasten.style.bottom = (window.innerHeight - r.top + 2) + "px";
     } else {
@@ -185,7 +197,7 @@
     }
 
     offen = { feld: feld, kasten: kasten, suche: suche, liste: liste, zeilen: zeilen, leer: leer,
-              neu: neu, aktiv: null };
+              neu: neu, aktiv: null, breite: window.innerWidth, fest: grob() };
     feld.setAttribute("aria-expanded", "true");
     var gewaehlt = zeilen.findIndex(function (z) { return z.classList.contains("gewaehlt"); });
     markieren(gewaehlt < 0 ? 0 : gewaehlt);
@@ -210,8 +222,9 @@
 
   function feldVon(e) {
     var f = e.target;
-    return f && f.tagName === "SELECT" && f.hasAttribute("data-suchwahl") && !f.disabled &&
-      !f.multiple && !grob() ? f : null;
+    if (!f || f.tagName !== "SELECT" || f.disabled || f.multiple) return null;
+    if (f.hasAttribute("data-ohne-suchwahl")) return null;
+    return f.hasAttribute("data-suchwahl") || f.options.length >= LANG ? f : null;
   }
 
   document.addEventListener("mousedown", function (e) {
@@ -224,6 +237,22 @@
     }
   }, true);
 
+  // Fingerbedienung: Das Gerät öffnet seine eigene Liste schon beim Antippen, noch vor „mousedown“.
+  // Deshalb das Antippen selbst abfangen – aber nur ein Tippen, kein Wischen über das Feld.
+  var tipp = null;
+  document.addEventListener("touchstart", function (e) {
+    var b = e.changedTouches[0];
+    tipp = feldVon(e) ? { feld: e.target, x: b.clientX, y: b.clientY } : null;
+  }, { capture: true, passive: true });
+  document.addEventListener("touchend", function (e) {
+    var start = tipp, b = e.changedTouches[0];
+    tipp = null;
+    if (!start || start.feld !== e.target) return;
+    if (Math.abs(b.clientX - start.x) > 10 || Math.abs(b.clientY - start.y) > 10) return;
+    e.preventDefault(); // weder die Liste des Geräts noch nachgereichte Mausereignisse
+    if (offen && offen.feld === start.feld) schliessen(false); else oeffnen(start.feld, "");
+  }, { capture: true, passive: false });
+
   document.addEventListener("keydown", function (e) {
     var feld = feldVon(e);
     if (!feld || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -234,8 +263,12 @@
     oeffnen(feld, zeichen ? e.key : "");
   }, true);
 
-  window.addEventListener("resize", function () { schliessen(false); });
+  window.addEventListener("resize", function () {
+    // Die Tastatur des Geräts ändert nur die Höhe – dann bleibt die Liste offen
+    if (offen && window.innerWidth !== offen.breite) schliessen(false);
+  });
   document.addEventListener("scroll", function (e) { // die Seite rollt weg: zu (nicht die Liste selbst)
-    if (offen && !offen.kasten.contains(e.target)) schliessen(false);
+    // oben am Bildschirm festgemacht stört Rollen nicht (das Gerät rollt, wenn die Tastatur kommt)
+    if (offen && !offen.fest && !offen.kasten.contains(e.target)) schliessen(false);
   }, true);
 })();

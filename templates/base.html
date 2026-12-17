@@ -20,6 +20,7 @@
   <script src="{% static 'js/fehler_live.js' %}" defer></script>
   <script src="{% static 'js/fokus.js' %}" defer></script>
   <script src="{% static 'js/mehrfachauswahl.js' %}" defer></script>
+  <script src="{% static 'js/suchwahl.js' %}" defer></script>
   <script src="{% static 'js/datum.js' %}" defer></script>
   <script src="{% static 'js/zeigen_bei.js' %}" defer></script>
   <script src="{% static 'js/pdf_fenster.js' %}" defer></script>
@@ -32,6 +33,7 @@
   <script src="{% static 'js/reihenfolge.js' %}" defer></script>
   <script src="{% static 'js/anordnen.js' %}" defer></script>
   <script src="{% static 'js/eulenpost.js' %}" defer></script>
+  <script src="{% static 'js/ziehen.js' %}" defer></script>
   {% if menue %}<script src="{% static 'js/menue_einfahren.js' %}"></script>{% endif %}
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% if menue %} class="mit-menue"{% endif %}{% if user.is_authenticated %} data-ansicht-stand="{{ user.ansicht_stand }}" data-pdf-vorschau="{% url 'core:druck_vorschau' %}"{% if pdf_im_fenster %} data-pdf-fenster="1"{% endif %}{% endif %}>

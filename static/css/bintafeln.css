@@ -1272,6 +1272,29 @@ input[type="checkbox"], input[type="radio"] { flex-shrink: 0; }
 .kopf .suche-liste a:hover, .kopf .suche-liste a:focus { background: var(--erfolg); }
 .suche-liste small { display: block; color: var(--leise); font-size: .82rem; }
 .suche-bereich { margin: .35rem 1rem .15rem; font-size: .8rem; font-weight: 700; text-transform: uppercase; color: var(--leise); }
+/* Bereiche in der Trefferliste farbig trennen: kräftige Überschrift als Band, Streifen links an jedem Treffer */
+.suche-gruppe { --bereich-farbe: var(--leise); margin-top: .5rem; }
+.suche-gruppe:first-child { margin-top: 0; }
+.suche-gruppe .suche-bereich {
+  position: sticky; top: -.5rem; z-index: 1; margin: 0 0 .15rem; padding: .35rem 1rem;
+  font-size: .9rem; letter-spacing: .04em; color: #fff; background: var(--bereich-farbe);
+}
+.suche-liste .suche-gruppe a { border-left: 6px solid var(--bereich-farbe); }
+.suche-liste .suche-gruppe a:hover, .suche-liste .suche-gruppe a:focus {
+  background: color-mix(in srgb, var(--bereich-farbe) 16%, var(--flaeche));
+}
+.bereich-programm { --bereich-farbe: #2c5c94; }
+.bereich-listen { --bereich-farbe: #5a3f99; }
+.bereich-kunden { --bereich-farbe: #1d7348; }
+.bereich-notizen { --bereich-farbe: #7a6400; }
+.bereich-anmerkungen { --bereich-farbe: #7d4f22; }
+.bereich-anschrift { --bereich-farbe: #0b6e78; }
+.bereich-kontakt { --bereich-farbe: #4f6b12; }
+.bereich-dokumente { --bereich-farbe: #66707a; }
+.bereich-antraege { --bereich-farbe: #b2341c; }
+.bereich-mitarbeitende { --bereich-farbe: #a1286f; }
+.bereich-adressen { --bereich-farbe: #0063a8; }
+.bereich-hilfe { --bereich-farbe: #3a3f47; }
 .suche-hinweis { margin: .35rem 1rem; font-size: .92rem; }
 .kopf .suche-alle { margin: .25rem 0 0; border-top: 1px solid var(--rand); font-size: .92rem; }
 .kopf .suche-alle a { display: inline-block; color: var(--akzent-dunkel); text-decoration: underline; }
@@ -1656,7 +1679,14 @@ a.fd-ich { font-weight: 600; text-decoration: underline dotted; }
 .wechsel-wahl { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .75rem; }
 .wechsel-warnung { margin: .25rem 0 .75rem; }
 .wechsel-karte { border: 1px solid var(--rand); border-radius: var(--radius); padding: .75rem 1rem; margin: 0 0 1rem; }
-.wechsel-entscheiden .filter-kompakt { margin-top: .85rem; }
+.wechsel-entscheiden .filter-kompakt { margin-top: .85rem; align-items: flex-start; gap: .5rem 1rem; }
+/* Kundengruppe und Datum gleich hoch und auf einer Linie; die Gruppe so breit, dass man sie lesen kann */
+.wechsel-entscheiden .filter-kompakt .filter-feld select { width: 100%; min-width: min(22rem, 100%); max-width: 100%;
+  field-sizing: fixed; }
+.wechsel-entscheiden .filter-kompakt .filter-feld:first-child { flex: 1 1 22rem; max-width: 36rem; }
+.wechsel-entscheiden .filter-kompakt .filter-feld select, .wechsel-entscheiden .filter-kompakt .filter-feld input,
+.wechsel-entscheiden .filter-kompakt .datum-feld .datum-kalender { min-height: 2.4rem; height: 2.4rem; box-sizing: border-box; }
+.wechsel-entscheiden .filter-kompakt .filter-feld label { display: block; line-height: 1.3; margin-bottom: .15rem; white-space: nowrap; }
 .wechsel-karte h3 { margin: 0 0 .4rem; }
 .mail-vorschau { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 1rem 0; padding: 1rem;
   background: var(--flaeche-2); border: 1px solid var(--rand); border-radius: var(--radius); unicode-bidi: plaintext; }
@@ -2003,6 +2033,11 @@ form:has(select[name="dauer"] option[value="bis"]:checked) .aushang-felder .aush
 .feld .mehrfach-eintrag input { width: auto; min-height: 0; padding: 0; margin: 0; }
 .mehrfach-eintrag:hover { background: var(--erfolg); }
 .feld .mehrfach .mehrfach-eintrag[hidden], .mehrfach .mehrfach-eintrag[hidden] { display: none; }
+/* Seite herunterziehen = neu laden (static/js/ziehen.js): Hinweis oben in der Mitte */
+.ziehen-anzeige { position: fixed; top: 0; left: 50%; z-index: 1000; padding: .5rem 1rem; border-radius: 999px;
+  background: var(--flaeche); color: var(--text); border: 1px solid var(--rand); box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+  font-size: .95rem; white-space: nowrap; pointer-events: none; }
+.ziehen-anzeige.bereit { border-color: var(--akzent); font-weight: 600; }
 /* Auswahl mit Suchfeld (static/js/suchwahl.js): Liste unter dem Feld, Tippen grenzt ein */
 .suchwahl {
   position: fixed; z-index: 60; padding: .5rem; background: var(--flaeche); color: var(--text);
@@ -2011,6 +2046,9 @@ form:has(select[name="dauer"] option[value="bis"]:checked) .aushang-felder .aush
 .suchwahl-suche { width: 100%; font: inherit; padding: .4rem .6rem; border: 1px solid var(--rand);
   border-radius: var(--radius); margin-bottom: .35rem; background: var(--flaeche); color: var(--text); }
 .suchwahl-liste { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+/* Fingerbedienung: oben am Bildschirm, größere Zeilen zum Antippen, Schrift ab 16px (sonst zoomt das iPhone) */
+.suchwahl-oben .suchwahl-suche { font-size: max(1rem, 16px); padding: .6rem .7rem; }
+.suchwahl-oben .suchwahl-liste li { padding: .6rem .6rem; }
 .suchwahl-liste li { padding: .3rem .5rem; border-radius: 6px; cursor: pointer; }
 .suchwahl-liste li[hidden] { display: none; }
 .suchwahl-liste li.gewaehlt { font-weight: 700; }

@@ -328,6 +328,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   versteckte Feld mit dem Namen schickt weiter JJJJ-MM-TT). Öffentliche Seiten binden `datum.js` ein.
   Getipptes großzügig lesen (ADR 0198): `apps/core/datumstext.py` (`lesen()`, `deutsch()`, auch in
   `DatumEingabe.value_from_datadict`) und dieselbe Regel in `datum.js` (`ausDeutsch()`, beim Verlassen).
+- Am Tablet und Handy lädt Herunterziehen und Loslassen jede Seite neu (`static/js/ziehen.js`, für den
+  Vollbildmodus ohne Neuladen-Knopf); nicht bei ungespeicherten Eingaben in einem POST-Formular ohne
+  `data-autosave`, nicht in Dialogen, auf der Unterschrift oder in Bereichen mit `data-ohne-ziehen`.
 - Nach dem Absenden eines Formulars an dieselbe Seite bleibt die Position (`static/js/position.js`);
   Knöpfe, deren Ergebnis weiter unten erscheint (Vorschau, Prüfen), bekommen `data-ziel="<id>"`.
   PDFs in einem neuen Fenster öffnen per Link oder GET-Formular mit `target="_blank"`
@@ -622,8 +625,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `schliessung._soll()` (auch: alle belieferten Stellen zu), den Fahrerplan zieht nur
   `_plan_abgleichen()` nach. Abschnitt unter einer Pflege-Liste des Kerns: `Modul.liste_seite`.
   Unterwegs gemeldet („Geschlossen? Melden“ in der Tour): `schliessung.melden()`/`darf_melden()` –
-  gilt mit dem Vorschlag je Tour, aber nie am Tag der Meldung (`gemeldet_am`, `_gilt()`); nie für
-  Ausgabestellen; Mail an die Fahrdienstleitung über die Benachrichtigung `touren_schliesszeit`.
+  am Tag der Fahrt und bis `NACHTRAG_TAGE` danach; gilt mit dem Vorschlag je Tour (`vorschlag()`: bei
+  Stationen immer „Nur dieser Halt entfällt“), aber nie am Tag der Meldung (`gemeldet_am`, `_gilt()`); nie für
+  Ausgabestellen; mit `touren.schliesszeiten` stattdessen die ganze Maske, Rückweg zur Tour über
+  `views_schliessung._aus_tour()`; Mail an die Fahrdienstleitung über die Benachrichtigung `touren_schliesszeit`.
   Abholtouren (ADR 0148): `touren.Tour` = Stationsfolge über
   `Halt`, `fahrdienst.Tour` bleibt der Personalplan; Regeln nur in `apps/touren/ablauf.py`
   (`faehrt_am()`, `halte()`, `besetzung()` – aus dem Fahrerplan, sonst `Tour.personen`; dieselbe
@@ -950,8 +955,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Lange Listen mit einer Auswahl je Zeile (Kategorie in den Kontoumsätzen): Einträge einmal als
   `<template id>` auf der Seite, das Feld bekommt `data-optionen="<id>"`, gefüllt beim Antippen über
   `static/js/auswahl_nachladen.js`; „alle“ zeigt dort höchstens `views.ALLE_HOECHSTENS` (1.000) Zeilen.
-  Auswahl mit Suchfeld statt der Liste des Browsers: `<select data-suchwahl>` (`static/js/suchwahl.js` – sucht
-  überall im Eintrag, füllt `data-optionen` selbst; am Handy bleibt die Auswahl des Geräts; mit
+  Auswahl mit Suchfeld statt der Liste des Browsers (`static/js/suchwahl.js`, auf jeder Seite): von selbst für
+  jede einfache Auswahl ab zehn Einträgen, sonst `<select data-suchwahl>`, nie mit `data-ohne-suchwahl` – sucht
+  überall im Eintrag, füllt `data-optionen` selbst; auch am Tablet und Handy (dort oben am Bildschirm); mit
   `data-suchwahl-neu="<Adresse>"` legt sie das Getippte als neuen Eintrag an – Kategorien über
   `views.kategorie_neu`/`kategorien.neu_anlegen()`, „Ober > Unter“ = Unterkategorie).
   Kategorie für viele angehakte Umsätze: `kategorien.viele_setzen()` (lässt aus, was `kategorien.hindernis()`

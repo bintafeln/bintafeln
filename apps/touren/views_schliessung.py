@@ -20,6 +20,20 @@ from apps.touren.models import Station, StationsSchliesszeit, Tour
 RECHT = "touren.schliesszeiten"
 
 
+def _aus_tour(request) -> tuple[dict | None, str]:
+    """Kommt jemand aus einer Tour hierher, führt „zurück“ wieder dorthin (an die Station). Dazu
+    der Anhang für die Adressen dieser Seite, damit der Weg über Speichern und Übernehmen hält."""
+    from apps.touren.views import _zur_tour
+
+    zur_tour = _zur_tour(request)
+    if zur_tour is None:
+        return None, ""
+    anhang = zur_tour["anhang"]
+    if request.GET.get("halt", "").isdigit():
+        anhang += f"&halt={int(request.GET['halt'])}"
+    return zur_tour, anhang
+
+
 def _wahl_speichern(request, zeit) -> None:
     wahl = {}
     for z in schliessung.betroffene(zeit):
@@ -57,6 +71,7 @@ def liste(request):
 @rollen.recht_erforderlich(RECHT)
 def bearbeiten(request, pk=None):
     zeit = get_object_or_404(StationsSchliesszeit, pk=pk) if pk else None
+    zur_tour, anhang = _aus_tour(request)
     start = {}
     if zeit is None and request.GET.get("station", "").isdigit():
         start["station"] = Station.objects.filter(pk=int(request.GET["station"]),
@@ -70,13 +85,13 @@ def bearbeiten(request, pk=None):
         if zeit is None:
             messages.success(request, "Schließzeit eingetragen. Legen Sie unten fest, was für "
                              "die Touren gilt.")  # fmt: skip
-        return redirect(reverse("touren:schliesszeit", args=[neu.pk])
+        return redirect(reverse("touren:schliesszeit", args=[neu.pk]) + anhang
                         + ("" if zeit else "#touren-schliessung"))  # fmt: skip
     return render(request, "touren/schliesszeit.html", {
-        "form": form, "zeit": zeit,
+        "form": form, "zeit": zeit, "zur_tour": zur_tour, "anhang": anhang,
         "s": zeit, "zeilen": schliessung.betroffene(zeit) if zeit else [],
         "station": zeit.station if zeit else None, "darf": True,
-        "aktion": reverse("touren:schliesszeit_touren", args=[zeit.pk]) if zeit else "",
+        "aktion": (reverse("touren:schliesszeit_touren", args=[zeit.pk]) + anhang) if zeit else "",
     })  # fmt: skip
 
 
@@ -85,7 +100,8 @@ def bearbeiten(request, pk=None):
 def touren_uebernehmen(request, pk):
     zeit = get_object_or_404(StationsSchliesszeit, pk=pk)
     _wahl_speichern(request, zeit)
-    return redirect(reverse("touren:schliesszeit", args=[zeit.pk]) + "#touren-schliessung")
+    return redirect(reverse("touren:schliesszeit", args=[zeit.pk]) + _aus_tour(request)[1]
+                    + "#touren-schliessung")  # fmt: skip
 
 
 @require_POST
@@ -95,23 +111,33 @@ def loeschen(request, pk):
     papierkorb.loeschen(request.user, "Schließzeit einer Station", str(zeit), zeit, recht=RECHT)
     messages.success(request, f"Schließzeit „{zeit}“ in den Papierkorb gelegt. Touren, die nur "
                      "deshalb ausfielen, fahren wieder.")  # fmt: skip
-    return redirect("touren:schliesszeiten")
+    zur_tour = _aus_tour(request)[0]
+    return redirect(zur_tour["url"] if zur_tour else reverse("touren:schliesszeiten"))
 
 
 @never_cache
 @rollen.recht_erforderlich("touren.fahren")
 def melden(request, pk):
-    """Unterwegs: Die Mannschaft trägt ein, dass eine Station ihrer Tour geschlossen hat. Die
-    Tour von heute fährt wie geplant; die Fahrdienstleitung bekommt Bescheid."""
+    """Die Mannschaft trägt ein, dass eine Station ihrer Tour geschlossen hat – unterwegs oder bis
+    zu einer Woche danach (``?tag=``). Die Tour von heute fährt wie geplant; die Fahrdienstleitung
+    bekommt Bescheid."""
+    import datetime as dt
+
     from django.utils import timezone
 
     wert = request.POST.get("tour") or request.GET.get("tour") or ""
     tour = Tour.objects.filter(pk=int(wert)).first() if wert.isdigit() else None
     station = get_object_or_404(Station, pk=pk)
-    if tour is None or not schliessung.darf_melden(request.user, tour, station):
-        messages.error(request, "Melden kann, wer heute auf der Tour zu dieser Station fährt.")
+    heute = timezone.localdate()
+    try:
+        tag = dt.date.fromisoformat(request.POST.get("tag") or request.GET.get("tag") or "")
+    except ValueError:
+        tag = heute
+    if tour is None or not schliessung.darf_melden(request.user, tour, station, tag):
+        messages.error(request, "Melden kann, wer auf der Tour zu dieser Station fährt oder in "
+                       "den letzten Tagen gefahren ist.")  # fmt: skip
         return redirect("touren:heute")
-    ziel = reverse("touren:fahren", args=[tour.pk])
+    ziel = reverse("touren:fahren", args=[tour.pk]) + ("" if tag == heute else f"?tag={tag}")
     form = SchliesszeitMeldenForm(request.POST or None,
                                   initial={"von": timezone.localdate()})  # fmt: skip
     if request.method == "POST" and form.is_valid():
@@ -126,6 +152,6 @@ def melden(request, pk):
                              "geplant.")  # fmt: skip
             return redirect(ziel)
     return render(request, "touren/schliesszeit_melden.html", {
-        "form": form, "station": station, "tour": tour, "zurueck": ziel,
+        "form": form, "station": station, "tour": tour, "zurueck": ziel, "tag": tag,
         "vorhanden": station.schliesszeiten.filter(bis__gte=timezone.localdate()),
     })  # fmt: skip
