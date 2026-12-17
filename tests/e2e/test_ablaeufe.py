@@ -2580,6 +2580,58 @@ def test_routenvorschau_in_der_planung(seite, angemeldet, admin):
     expect(seite.get_by_text("Sobald Stationen gewählt sind")).to_be_visible()
 
 
+def _ruhige_stelle(seite) -> int:
+    """Wo die Seite steht, sobald sie zur Ruhe gekommen ist: Kurz nach dem Laden rückt manches
+    noch um ein paar Pixel, und stillhalten.js holt die Seite erst kurz danach zurück."""
+    return seite.evaluate(
+        """() => new Promise((fertig) => {
+            let alt = window.scrollY, ruhig = 0;
+            const takt = setInterval(() => {
+                if (window.scrollY !== alt) { alt = window.scrollY; ruhig = 0; return; }
+                if (++ruhig >= 5) { clearInterval(takt); fertig(alt); }
+            }, 100);
+        })"""
+    )
+
+
+def test_lieferschein_bleibt_stehen_wenn_das_skript_spaet_kommt(seite, angemeldet, admin):
+    """Auf langsamer Verbindung steht man schon im Feld, bevor stillhalten.js geladen ist – auch
+    dann bleibt die Seite beim Tippen stehen."""
+    import time
+
+    from apps.core.models import TafelEinstellungen
+    from apps.touren import ablauf
+    from apps.touren.models import Station, Tour
+
+    t = TafelEinstellungen.laden()
+    t.module = ["touren"]
+    t.save()
+    station = Station.objects.create(kennung="M-1", name="Beispielmarkt", strasse="Musterweg",
+                                     hausnummer="1", plz="12345", ort="Musterstadt")  # fmt: skip
+    tour = Tour.objects.create(name="Tour 1")
+    ablauf.halt_anhaengen(tour, station)
+    angemeldet(admin)
+    seite.set_viewport_size({"width": 390, "height": 700})
+    seite.goto(reverse("touren:fahren", args=[tour.pk]))
+
+    def verzoegert(route):
+        time.sleep(1.5)
+        route.continue_()
+
+    seite.route("**/stillhalten*.js", verzoegert)
+    with seite.expect_response("**/stillhalten*.js") as geladen:
+        seite.get_by_role("link", name="📝 Lieferschein ausfüllen").click(no_wait_after=True)
+        feld = seite.get_by_label("Obst/Gemüse: Menge")
+        feld.click()  # das Skript ist noch unterwegs
+    assert geladen.value.ok
+    seite.wait_for_load_state("load")
+    oben = _ruhige_stelle(seite)
+    feld.press_sequentially("13")
+    seite.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    seite.wait_for_function(f"window.scrollY === {oben}", timeout=10000)
+    expect(feld).to_have_value("13")
+
+
 def test_lieferschein_bleibt_beim_tippen_stehen(seite, angemeldet, admin):
     """Beim Tippen einer Menge springt die Seite nicht woandershin (static/js/stillhalten.js),
     und die Tastatur (nur die Höhe ändert sich) baut das Unterschriftsfeld nicht neu auf."""
@@ -2600,7 +2652,8 @@ def test_lieferschein_bleibt_beim_tippen_stehen(seite, angemeldet, admin):
     seite.get_by_role("link", name="📝 Lieferschein ausfüllen").click()
     feld = seite.get_by_label("Obst/Gemüse: Menge")
     feld.click()
-    oben = seite.evaluate("scrollY")
+    seite.wait_for_load_state("load")  # stillhalten.js wird nachgeladen (defer)
+    oben = _ruhige_stelle(seite)
     # die Seite rutscht nach einem Zeichen von selbst nach unten (wie manche Handys es tun)
     feld.press_sequentially("13")
     seite.evaluate("window.scrollTo(0, document.body.scrollHeight)")
@@ -2652,10 +2705,17 @@ def test_lieferschein_bleibt_beim_unterschreiben_stehen(seite, angemeldet, admin
     seite.goto(reverse("touren:fahren", args=[tour.pk]))
     seite.get_by_role("link", name="📝 Lieferschein ausfüllen").click()
     seite.get_by_label("Obst/Gemüse: Menge").fill("4")
+    seite.wait_for_load_state("load")  # stillhalten.js wird nachgeladen (defer)
     flaeche = seite.locator("#unterschrift-flaeche")
-    flaeche.scroll_into_view_if_needed()
+    # zur Unterschrift rollen wie von Hand (Mausrad) – das Feld mit der Menge hat noch den Fokus,
+    # ein Rollen ohne eigenes Zutun nähme die Seite zurück
+    seite.mouse.move(195, 350)
+    seite.mouse.wheel(0, flaeche.bounding_box()["y"] - 250)
+    seite.wait_for_timeout(900)
+    expect(flaeche).to_be_in_viewport()
     kasten = flaeche.bounding_box()
-    oben = seite.evaluate("scrollY")
+    oben = _ruhige_stelle(seite)
+    assert oben > 0
     x, y = kasten["x"] + 40, kasten["y"] + 40
     seite.mouse.move(x, y)
     seite.mouse.down()
