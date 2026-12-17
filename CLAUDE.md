@@ -963,6 +963,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Filter gemerkt über `listen.filter_merken(…, views.FILTER)` – hier ausnahmsweise mit Zeitraum (frei gewählt, kein Jahr).
   Seiten, die von einer Zeile wegführen („Als Spende“), bekommen `?zurueck=<Adresse der Liste>` mit und
   leiten danach genau dorthin (`views._zurueck_zur_liste()`); die Höhe stellt `listen_position.js` her.
+  Der Knopf oben links (`<a class="zurueck-knopf">`, jede Seite hat einen mit der üblichen Liste als
+  Ziel) führt über `static/js/zurueck.js` dorthin, woher man kam, und heißt dann „← Zurück“; soll er
+  immer sein festes Ziel behalten, `data-zurueck-fest`.
   Lange Listen mit einer Auswahl je Zeile (Kategorie in den Kontoumsätzen): Einträge einmal als
   `<template id>` auf der Seite, das Feld bekommt `data-optionen="<id>"`, gefüllt beim Antippen über
   `static/js/auswahl_nachladen.js`; „alle“ zeigt dort höchstens `views.ALLE_HOECHSTENS` (1.000) Zeilen.
