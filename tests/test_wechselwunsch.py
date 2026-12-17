@@ -862,3 +862,44 @@ def test_angebot_im_rahmen_der_tafel_mit_logo(admin_client, admin, lage, tmp_pat
     assert tafel.farben()["akzent"] in html
     nachricht = post.message().as_string()
     assert "Content-ID: <tafel-logo>" in nachricht and "multipart/related" in nachricht
+
+
+def test_ablehnen_ohne_antwort_auf_das_angebot_sagt_es_deutlich(admin_client, admin, lage):
+    """Hat der Kunde auf das Angebot nicht reagiert, steht das für den Einlass in der Notiz."""
+    w, _, _ = _angebot(admin_client, admin, lage)
+    Wechselwunsch.objects.filter(pk=w.pk).update(
+        angebot_bis=timezone.localdate() - dt.timedelta(days=1))  # fmt: skip
+    w.refresh_from_db()
+    assert wechsel.keine_antwort(w)
+    wechsel.ablehnen(w, admin)
+    texte = _zweck(lage["h"], Notiz.Zweck.WECHSEL)
+    assert "Kein Wechsel, da Kunde auf Mail nicht reagiert hat." in texte
+    assert not any(t.startswith("Wechselwunsch abgelehnt") for t in texte)
+
+
+def test_ablehnen_ohne_angebot_bleibt_wie_bisher(admin, lage):
+    Kundengruppe.objects.filter(pk=lage["mi14"].pk).update(maximum=2)
+    Haushalt.objects.filter(pk=lage["h"].pk).update(email="erika@example.org")
+    lage["h"].refresh_from_db()
+    w = wechsel.eintragen(lage["h"], admin, "uhrzeit", "spaeter", gruppe=lage["mi14"])
+    assert not wechsel.keine_antwort(w)
+    wechsel.ablehnen(w, admin)
+    assert "Wechselwunsch abgelehnt." in _zweck(lage["h"], Notiz.Zweck.WECHSEL)
+
+
+def test_fruehere_notizen_des_vorgangs_gehen_nach_14_tagen(admin, lage):
+    """Ohne Besuch: „Will wechseln“ & Co. gehen 14 Tage nach der Entscheidung, die Entscheidung
+    selbst bleibt bis zum nächsten Besuch."""
+    h = lage["h"]
+    Kundengruppe.objects.filter(pk=lage["mi14"].pk).update(maximum=2)
+    Haushalt.objects.filter(pk=h.pk).update(email="erika@example.org")
+    h.refresh_from_db()
+    w = wechsel.eintragen(h, admin, "uhrzeit", "spaeter", gruppe=lage["mi14"])
+    Notiz.objects.filter(kundennummer=h.kundennummer).update(
+        erstellt_am=timezone.now() - dt.timedelta(days=1))  # fmt: skip
+    wechsel.ablehnen(w, admin)
+    heute = timezone.localdate()
+    assert wechsel.erledigte_notizen(heute + dt.timedelta(days=13)) == []
+    weg = wechsel.erledigte_notizen(heute + dt.timedelta(days=14))
+    assert weg and all(n.text.startswith("Will wechseln") for n in weg)
+    assert not any(n.text.startswith("Wechselwunsch abgelehnt") for n in weg)

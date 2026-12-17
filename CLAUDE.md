@@ -192,6 +192,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Sprache des Kunden: Texte in `apps/kunden/wechsel_texte/<code>.json` – neue Texte in allen Dateien.
   Vor dem Senden immer die Vorschau (`angebot_vorschau()`); nur freie Plätze (`angebot_pruefen()`).
   Von der Tafel aus (Kundenseite, Art `tafel`): `von_uns_anbieten()`, volle Gruppe nur `vormerken()`.
+  Ablehnen nach unbeantwortet abgelaufenem Angebot (`wechsel.keine_antwort()`): Notiz „Kein Wechsel, da Kunde auf
+  Mail nicht reagiert hat.“; frühere Notizen des Vorgangs gehen 14 Tage nach der Entscheidung auch ohne Besuch.
   Auf der Kundenseite unter „Angaben“: `wechsel.angebot_am_kunden()` (läuft / bis 14 Tage nach
   Antwort oder Ablauf); Zusage auf anderem Weg trägt die Verwaltung über
   `angebot_zusage_eintragen()` ein (Recht `kunden.wechsel_entscheiden`).
