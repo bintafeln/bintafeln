@@ -29,3 +29,16 @@ Spende; Buchungstag und Spendendatum weichen dabei oft um ein paar Tage ab. Jede
 Fest 7 Tage, wie beim Übernehmen aus dem Kontoumsatz: Monatsspender mit gleichem Betrag würden bei
 einem größeren Abstand mit dem Vormonat verwechselt. Gelöscht wird nur über den Papierkorb und nur
 nach Ansicht; Bargeld- und Sachspenden ohne Kontoumsatz bleiben unberührt.
+
+## Nachtrag: Spenden ohne Kontoumsatz
+
+Problem: Viele Geldspenden hingen an keinem Kontoumsatz, und niemand sah, warum.
+
+Entscheidung: Die Seite „Spenden ohne Kontoumsatz“ (`apps/bank/ohne_umsatz.py`) zeigt je Jahr diese
+Spenden mit dem nächstliegenden Kontoumsatz und dem Grund (Datum, Betrag, anderer Name, zweiter
+Eintrag im Adressbuch, kein Umsatz). Zugeordnet wird über `spenden.zuordnen()` und nur, was
+angehakt ist; vorbelegt ist der Haken nur, wenn Betrag, Name und Tag stimmen.
+
+Begründung: Dieselben strengen Regeln wie beim Übernehmen bleiben; die Seite macht nur sichtbar,
+was knapp daneben liegt, und überlässt die Entscheidung den Menschen. Bei abweichendem Betrag wird
+nichts zugeordnet – der Betrag einer Spende wird nie stillschweigend geändert.

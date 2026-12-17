@@ -18,6 +18,7 @@
     <button type="button" class="knopf knopf-zweitrangig knopf-klein" id="bank-erneut-pruefen"
       hx-get="{% url 'bank:hinweise' %}" hx-target="#bank-hinweise" hx-swap="outerHTML"
       hx-indicator="#bank-hinweise">Erneut prüfen</button>
+    {% if "spenden.erfassen" in rechte %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:spenden_ohne_umsatz' %}">Spenden ohne Kontoumsatz</a>{% endif %}
     {% if zeit %}<span class="leise" id="bank-hinweise-stand">Stand: {{ zeit|date:"d.m.Y H:i" }} Uhr</span>{% endif %}
     <span class="bank-laedt-nur-waehrend leise" role="status">Prüfe …</span></p>
 </div>
