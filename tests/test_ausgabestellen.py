@@ -113,3 +113,17 @@ def test_leere_zeilen_werden_uebergangen(admin_client, admin):
         "name": "Ost", "z-TOTAL_FORMS": "1", "z-0-art": "Ausgabe", "z-0-wochentag": "",
         "k-TOTAL_FORMS": "1", "k-0-zustaendigkeit": "", "k-0-benutzer": ""}))  # fmt: skip
     assert antwort.status_code == 302 and not s.kontakte.exists() and not s.zeiten.exists()
+
+
+def test_kundengruppen_der_stelle_fuehren_zum_bearbeiten(client, admin_client, benutzer_mit_rolle,
+                                                         anmelden):  # fmt: skip
+    s = Ausgabestelle.objects.create(name="Mitte")
+    g = Kundengruppe.objects.create(name="Mi 10:00", kuerzel="M10", ausgabestelle=s, maximum=30)
+    ziel = reverse("kunden:listeneintrag", args=["kundengruppen", g.pk])
+    seite = admin_client.get(reverse("kunden:ausgabestelle", args=[s.pk])).content.decode()
+    assert seite.count(f'href="{ziel}"') == 2 and "Alle Kundengruppen" in seite
+    assert admin_client.get(ziel).status_code == 200
+    # ohne das Recht, Kundengruppen zu pflegen: nur lesen
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
+    seite = client.get(reverse("kunden:ausgabestelle", args=[s.pk])).content.decode()
+    assert "Mi 10:00" in seite and ziel not in seite and "Alle Kundengruppen" not in seite

@@ -91,3 +91,11 @@ def test_abschnitt_auf_der_seite_zugeklappt(admin_client):
     seite = admin_client.get(reverse("core:start")).content.decode()
     assert seite.count("<summary>Einstellungen</summary>") == 7
     assert '<details class="menue-gruppe" name="menue-gruppe" open>' not in seite
+
+
+def test_kunden_stehen_direkt_unter_der_ausgabestelle(admin):
+    alle = [m.rsplit(".", 1)[-1] for m in settings.BINTAFELN_MODULE]
+    folge = list(_menue(admin, module=alle))
+    i = folge.index("Ausgabestelle")
+    assert folge[i + 1 : i + 4] == ["Kunden", "Anträge und Warteliste", "Dienstpläne"]
+    assert folge.index("Touren") > i + 3  # Hauptbereiche der Module weiter nach den Dienstplänen

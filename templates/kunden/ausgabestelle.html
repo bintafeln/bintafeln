@@ -62,10 +62,11 @@
   <h2>Kundengruppen</h2>
   {% if gruppen %}
   <table class="tabelle kompakt">
-    <thead><tr><th>Kundengruppe</th><th>Termin</th><th class="zahl">Haushalte</th></tr></thead>
-    <tbody>{% for g in gruppen %}<tr><td>{{ g.name }}</td><td>{{ g.wochentage|default:"–" }}{% if g.uhrzeit %} {{ g.uhrzeit|time:"H:i" }}{% endif %}</td><td class="zahl">{{ g.belegt }}{% if g.maximum %} von {{ g.maximum }}{% endif %}</td></tr>{% endfor %}</tbody>
+    <thead><tr><th>Kundengruppe</th><th>Termin</th><th class="zahl">Haushalte</th>{% if "einstellungen.listen" in rechte %}<th></th>{% endif %}</tr></thead>
+    <tbody>{% for g in gruppen %}<tr><td>{% if "einstellungen.listen" in rechte %}<a href="{% url 'kunden:listeneintrag' 'kundengruppen' g.pk %}">{{ g.name }}</a>{% else %}{{ g.name }}{% endif %}</td><td>{{ g.wochentage|default:"–" }}{% if g.uhrzeit %} {{ g.uhrzeit|time:"H:i" }}{% endif %}</td><td class="zahl">{{ g.belegt }}{% if g.maximum %} von {{ g.maximum }}{% endif %}</td>{% if "einstellungen.listen" in rechte %}<td><a href="{% url 'kunden:listeneintrag' 'kundengruppen' g.pk %}">ändern</a></td>{% endif %}</tr>{% endfor %}</tbody>
   </table>
   {% else %}<p class="hinweis">Keine aktiven Kundengruppen.</p>{% endif %}
+  {% if "einstellungen.listen" in rechte %}<p><a href="{% url 'kunden:liste' 'kundengruppen' %}">Alle Kundengruppen</a> · <a href="{% url 'kunden:listeneintrag_neu' 'kundengruppen' %}">Neue Kundengruppe</a></p>{% endif %}
 </section>
 </div>
 {% endblock %}

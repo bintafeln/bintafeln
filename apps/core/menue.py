@@ -71,12 +71,13 @@ def menue(request) -> list[dict]:
     # oben ohne Überschrift. Module hängen sich mit "Bereich" oder "Bereich/Abschnitt" ein.
     inhalt = {
         "Ausgabestelle": {"": [], "Wochenübersicht": []},
-        # Dienstpläne aller Art unter einem Punkt; die Module hängen sich als Abschnitt ein
-        "Dienstpläne": {"": [], "Verteilung": [], "Fahrdienst": []},
+        # „Kunden“ steht direkt unter „Ausgabestelle“, vor den Dienstplänen
         "Kunden": {"": []},
         # „Anträge und Warteliste“ ist ein eigener Hauptbereich (direkt unter „Kunden“); sein
         # Abzeichen zeigt nur die Zahl der aktuellen Anträge, nicht zusätzlich die Abgleich-Fälle.
         "Anträge und Warteliste": {"": []},
+        # Dienstpläne aller Art unter einem Punkt; die Module hängen sich als Abschnitt ein
+        "Dienstpläne": {"": [], "Verteilung": [], "Fahrdienst": []},
         # Post zwischen Verwaltung und Ausgabestellen (ADR 0216), Serienbriefe und Formulare
         # zum Ausdrucken (ADR 0267)
         POST: {"": [], "Serienbriefe": [], "Formulare": []},

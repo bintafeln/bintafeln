@@ -211,7 +211,8 @@ def test_dienstplaene_unter_einem_punkt(admin):
     assert "Aushang-Monitore" in gruppen["Monitore"]
     assert "Aushang-Monitore" not in titel(b["Ausgabestelle"])["Einstellungen"]
     assert "Aushang-Monitore" not in titel(b["Dienstpläne"])["Einstellungen"]
-    assert list(b).index("Dienstpläne") == list(b).index("Ausgabestelle") + 1
+    # „Kunden“ und „Anträge und Warteliste“ stehen zwischen Ausgabestelle und Dienstplänen
+    assert list(b).index("Dienstpläne") == list(b).index("Ausgabestelle") + 3
 
 
 def test_ausgabe_sieht_keine_warteliste_und_stempeln_nur_wer_stempelt(benutzer_mit_rolle):
