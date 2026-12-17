@@ -18,15 +18,30 @@ def _jahr(wert) -> int:
     return int(wert) if str(wert or "").isdigit() else timezone.localdate().year
 
 
-def _zur_liste(jahr: int):
-    return redirect(f"{reverse('spenden:anschrift')}?jahr={jahr}")
+def _nur(wert) -> str:
+    """Nummer der einen Adresse, wenn die Seite nur für sie geöffnet wurde (von der Spende aus)."""
+    return str(wert) if str(wert or "").isdigit() else ""
+
+
+def _zur_liste(jahr: int, nur: str = ""):
+    return redirect(
+        f"{reverse('spenden:anschrift')}?jahr={jahr}" + (f"&adresse={nur}" if nur else "")
+    )
 
 
 @rollen.recht_erforderlich("spenden.bestaetigen")
 def liste(request):
+    """Alle Betroffenen des Jahres – mit ``?adresse=`` nur diese eine Person, mit ``?q=`` gesucht
+    (Name, Ort, E-Mail-Adresse)."""
     jahr = _jahr(request.GET.get("jahr"))
+    nur, q = _nur(request.GET.get("adresse")), request.GET.get("q", "").strip()
+    alle = anschrift.betroffene(jahr)
+    zeilen, sort = anschrift.sortieren(
+        anschrift.eingrenzen(alle, nur, q), request.GET.get("sort", "")
+    )
     return render(request, "spenden/anschrift.html", {
-        "jahr": jahr, "jahre": _jahre(), "zeilen": anschrift.betroffene(jahr),
+        "jahr": jahr, "jahre": _jahre(), "zeilen": zeilen, "gesamt": len(alle), "nur": nur, "q": q,
+        "sort": sort,
         "vorlage": anschrift.vorlage(),
     })  # fmt: skip
 
@@ -35,10 +50,10 @@ def liste(request):
 @require_POST
 def email(request, pk):
     """E-Mail-Adresse aus dem Zweck beim Spender eintragen (nur mit dem Recht aufs Adressbuch)."""
-    jahr = _jahr(request.POST.get("jahr"))
+    jahr, nur = _jahr(request.POST.get("jahr")), _nur(request.POST.get("adresse"))
     if not rollen.hat_recht(request.user, "adressen.bearbeiten"):
         messages.error(request, "Dafür fehlt Ihnen das Recht, Adressen zu bearbeiten.")
-        return _zur_liste(jahr)
+        return _zur_liste(jahr, nur)
     a = get_object_or_404(Adresse, pk=pk)
     wer = request.user.get_full_name() or request.user.get_username()
     neu = anschrift.email_uebernehmen(a, jahr, wer)
@@ -46,25 +61,25 @@ def email(request, pk):
         messages.success(request, f"E-Mail-Adresse {neu} bei {a.name} eingetragen.")
     else:
         messages.error(request, "Es gibt keine E-Mail-Adresse zum Übernehmen.")
-    return _zur_liste(jahr)
+    return _zur_liste(jahr, nur)
 
 
 @rollen.recht_erforderlich("spenden.bestaetigen")
 @require_POST
 def vorschau(request):
     """Zeigt die Mail, wie sie die erste angehakte Person bekommt, und alle Empfänger."""
-    jahr = _jahr(request.POST.get("jahr"))
+    jahr, nur = _jahr(request.POST.get("jahr")), _nur(request.POST.get("adresse"))
     zeilen = anschrift.gewaehlte(jahr, request.POST.getlist("wahl"))
     if anschrift.vorlage() is None:
         messages.error(request, "Es gibt noch keine Vorlage mit der Verwendung "
                                 "„Bitte um die Anschrift“.")  # fmt: skip
-        return _zur_liste(jahr)
+        return _zur_liste(jahr, nur)
     if not zeilen:
         messages.error(request, "Bitte mindestens einen Spender mit E-Mail-Adresse anhaken.")
-        return _zur_liste(jahr)
+        return _zur_liste(jahr, nur)
     betreff, _, html, bilder = anschrift.entwurf(zeilen[0]["adresse"], jahr)
     return render(request, "spenden/anschrift_vorschau.html", {
-        "jahr": jahr, "zeilen": zeilen, "betreff": betreff,
+        "jahr": jahr, "nur": nur, "zeilen": zeilen, "betreff": betreff,
         "html": versand._mit_bildern(html, bilder), "vorlage": anschrift.vorlage(),
     })  # fmt: skip
 
@@ -73,7 +88,7 @@ def vorschau(request):
 @rollen.recht_erforderlich("spenden.bestaetigen")
 @require_POST
 def senden(request):
-    jahr = _jahr(request.POST.get("jahr"))
+    jahr, nur = _jahr(request.POST.get("jahr")), _nur(request.POST.get("adresse"))
     zeilen = anschrift.gewaehlte(jahr, request.POST.getlist("wahl"))
     gefragt, fehler = anschrift.senden(zeilen, jahr, request.user)
     if gefragt:
@@ -83,4 +98,4 @@ def senden(request):
         messages.error(request, f"{a.name}: {text}")
     if not gefragt and not fehler:
         messages.error(request, "Es wurde nichts gesendet.")
-    return _zur_liste(jahr)
+    return _zur_liste(jahr, nur)

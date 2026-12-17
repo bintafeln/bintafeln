@@ -19,7 +19,7 @@
     </dl>
     {% if verschicken.anschrift_fehlt %}
     <p class="spende-kopf-knoepfe spende-verschicken"><span class="marke-warnung">{{ verschicken.anschrift_fehlt }}</span>
-      {% if "spenden.bestaetigen" in rechte %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'spenden:anschrift' %}?jahr={{ s.datum.year }}">Anschrift per E-Mail erfragen</a>{% endif %}</p>
+      {% if "spenden.bestaetigen" in rechte %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'spenden:anschrift' %}?jahr={{ s.datum.year }}&adresse={{ s.adresse_id }}">Anschrift per E-Mail erfragen</a>{% endif %}</p>
     {% elif verschicken %}
     <p class="spende-kopf-knoepfe spende-verschicken">
       <a class="knopf" href="{% url 'spenden:versenden' s.pk %}">{{ verschicken.text }}</a>

@@ -254,6 +254,8 @@ def test_bestaetigungen_fuer_angehakte_ausstellen_und_oeffnen(admin_client, eins
     url = reverse("spenden:ausstellen") + "?jahr=2026"
     seite = admin_client.get(reverse("spenden:bestaetigungen"), {"jahr": 2026}).content.decode()
     assert 'name="adresse"' in seite and "Ausgewählte ausstellen" in seite
+    # die Knöpfe stehen über der Liste (bei vielen Spendern sonst weit unten)
+    assert seite.index("Ausgewählte ausstellen") < seite.index('id="offen-tabelle"')
     assert "Nach Nachname / Organisation sortieren" in seite
     # nichts angehakt: Meldung, nichts ausgestellt
     antwort = admin_client.post(url, {"auswahl": "1"}, follow=True)
