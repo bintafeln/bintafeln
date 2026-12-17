@@ -2,7 +2,7 @@
 {% block titel %}Vorschau: Anschrift erfragen{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a class="zurueck-knopf" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}">← Anschrift erfragen</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}{% if nur %}&adresse={{ nur }}{% endif %}">← Anschrift erfragen</a></p>
   <h1>Vorschau: Anschrift erfragen</h1>
   <p>Diese Mail geht an <strong>{{ zeilen|length }} Spender</strong>. Gezeigt ist sie so, wie {{ zeilen.0.adresse.name }} sie bekommt;
     Anrede und Name wechseln je Empfänger. Bis Sie auf „Jetzt senden“ klicken, ist nichts verschickt.
@@ -14,10 +14,10 @@
   <iframe class="versand-mail" title="So sieht die E-Mail aus" sandbox srcdoc="{{ html }}"></iframe>
   <form method="post" action="{% url 'spenden:anschrift_senden' %}" class="aktionsleiste">
     {% csrf_token %}
-    <input type="hidden" name="jahr" value="{{ jahr }}">
+    <input type="hidden" name="jahr" value="{{ jahr }}">{% if nur %}<input type="hidden" name="adresse" value="{{ nur }}">{% endif %}
     {% for z in zeilen %}<input type="hidden" name="wahl" value="{{ z.adresse.pk }}">{% endfor %}
     <button type="submit" class="knopf">Jetzt senden</button>
-    <a class="knopf knopf-zweitrangig" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}">Abbrechen</a>
+    <a class="knopf knopf-zweitrangig" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}{% if nur %}&adresse={{ nur }}{% endif %}">Abbrechen</a>
   </form>
 </section>
 {% endblock %}

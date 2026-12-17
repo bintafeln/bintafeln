@@ -116,3 +116,52 @@ def test_links_und_rechte(client, admin_client, benutzer_mit_rolle, anmelden, la
     assert client.post(reverse("spenden:anschrift_senden"),
                        {"jahr": JAHR, "wahl": [lage["mit"].pk]}).status_code == 403  # fmt: skip
     assert not django_mail.outbox
+
+
+def test_suche_und_nur_eine_person(lage, admin_client):
+    """Die Liste lässt sich durchsuchen; von der Spende aus steht nur diese eine Person da."""
+    mit, zweck, ohne = lage["mit"], lage["zweck"], lage["ohne"]
+    alle = anschrift.betroffene(JAHR)
+    assert [z["adresse"] for z in anschrift.eingrenzen(alle, q="muster")] == [
+        zweck
+    ]  # auch Zweck-Mail
+    assert [z["adresse"] for z in anschrift.eingrenzen(alle, q="erika probe")] == [ohne]
+    assert len(anschrift.eingrenzen(alle, q="")) == 3
+    seite = admin_client.get(LISTE + "&q=beispiel").content.decode()
+    assert mit.name in seite and ohne.name not in seite and "1 von 3 Spendern" in seite
+    assert (
+        'name="q"' in seite
+        and "Kein Spender passt" in admin_client.get(LISTE + "&q=xyz").content.decode()
+    )
+    # von der Seite der Spende: nur die eine Person, kein Suchfeld, Weg zur ganzen Liste
+    spende = Spende.objects.get(adresse=mit)
+    bearbeiten = admin_client.get(reverse("spenden:bearbeiten", args=[spende.pk])).content.decode()
+    assert f"jahr={JAHR}&adresse={mit.pk}" in bearbeiten
+    nur = admin_client.get(LISTE + f"&adresse={mit.pk}").content.decode()
+    assert mit.name in nur and ohne.name not in nur and zweck.name not in nur
+    assert 'id="q"' not in nur and "Alle 3 ohne Anschrift anzeigen" in nur
+    # Vorschau und Senden bleiben bei der einen Person
+    wahl = {"jahr": JAHR, "wahl": [mit.pk], "adresse": mit.pk}
+    assert (
+        f"adresse={mit.pk}"
+        in admin_client.post(reverse("spenden:anschrift_vorschau"), wahl).content.decode()
+    )
+    antwort = admin_client.post(reverse("spenden:anschrift_senden"), wahl)
+    assert antwort.url.endswith(f"?jahr={JAHR}&adresse={mit.pk}")
+
+
+def test_liste_sortieren(lage, admin_client):
+    """Nach Name, Vorname und Summe der offenen Spenden – große Beträge nach oben."""
+    Spende.objects.create(art="geld", adresse=lage["ohne"], datum=TAG, betrag=D("500"))
+    alle = anschrift.betroffene(JAHR)
+
+    def namen(sort):
+        zeilen, verwendet = anschrift.sortieren(alle, sort)
+        return [z["adresse"].nachname for z in zeilen], verwendet
+
+    assert namen("") == (["Beispiel", "Muster", "Probe"], "name")
+    assert namen("-name") == (["Probe", "Muster", "Beispiel"], "-name")
+    assert namen("-summe")[0][0] == "Probe" and namen("summe")[0][-1] == "Probe"
+    assert namen("-anzahl")[0][0] == "Probe" and namen("unsinn")[1] == "name"
+    seite = admin_client.get(LISTE + "&sort=-summe").content.decode()
+    assert seite.index("Probe") < seite.index("Beispiel") and "sort=summe" in seite

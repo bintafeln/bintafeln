@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static liste %}
 {% block titel %}Anschrift erfragen{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
@@ -11,30 +11,51 @@
     {% if vorlage %}Der Text kommt aus der Serienbrief-Vorlage <a href="{% url 'serienbriefe:vorlage' vorlage.pk %}">„{{ vorlage.name }}“</a>.
     {% else %}<strong>Es gibt noch keine <a href="{% url 'serienbriefe:vorlagen' %}">Serienbrief-Vorlage</a> mit der Verwendung „Bitte um die Anschrift“.</strong>{% endif %}</p>
 
-  <form method="get" class="filter filter-kompakt" data-sofort>
-    <label>Jahr <select name="jahr">{% for j in jahre %}<option value="{{ j }}"{% if j == jahr %} selected{% endif %}>{{ j }}</option>{% endfor %}</select></label>
-    <button type="submit" class="knopf knopf-zweitrangig">Anzeigen</button>
+  {% if nur %}
+  <p class="meldung" role="status">Hier steht nur die Person, von deren Spende Sie kommen.
+    <a href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}">Alle {{ gesamt }} ohne Anschrift anzeigen</a></p>
+  {% else %}
+  <form method="get" class="filter-kompakt filter-eng">
+    <div class="filter-feld"><label for="jahr">Jahr</label>
+      <input type="hidden" name="sort" value="{{ sort }}">
+      <select name="jahr" id="jahr" onchange="this.form.submit()">{% for j in jahre %}<option value="{{ j }}"{% if j == jahr %} selected{% endif %}>{{ j }}</option>{% endfor %}</select></div>
+    <div class="filter-feld filter-suche"><label for="q">Suche</label>
+      <input type="search" name="q" id="q" value="{{ q }}" placeholder="Name, Ort, E-Mail" {% live_suche %}></div>
+    <button type="submit" class="knopf">Suchen</button>
+    {% filter_zuruecksetzen "jahr" "sort" %}
   </form>
+  {% endif %}
 
-  {% if zeilen %}
   <form method="post" action="{% url 'spenden:anschrift_vorschau' %}" id="anschrift-form">
     {% csrf_token %}
-    <input type="hidden" name="jahr" value="{{ jahr }}">
+    <input type="hidden" name="jahr" value="{{ jahr }}">{% if nur %}<input type="hidden" name="adresse" value="{{ nur }}">{% endif %}
   </form>
+  {% if gesamt %}
+  <div class="aktionsleiste aktionsleiste-haftend">
+    <button type="submit" form="anschrift-form" class="knopf"{% if not vorlage %} disabled{% endif %}>Angehakte um die Anschrift bitten …</button>
+  </div>
+  {% endif %}
+  <div id="ergebnis">
+  {% if zeilen %}
   <div class="tabelle-rahmen">
   <table class="tabelle">
     <thead><tr><th class="auswahl"><input type="checkbox" data-alle="wahl" form="anschrift-form" aria-label="Alle auswählen" title="alle / keine"></th>
-      <th>Spender</th><th class="zahl">Offene Spenden</th><th class="zahl">Summe</th><th>E-Mail</th><th>Schon gefragt</th></tr></thead>
+      {% sortkopf "Nachname / Organisation" "name" sort %}
+      {% sortkopf "Vorname" "vorname" sort %}
+      {% sortkopf "Offene Spenden" "anzahl" sort "zahl" %}
+      {% sortkopf "Summe" "summe" sort "zahl" %}
+      <th>E-Mail</th><th>Schon gefragt</th></tr></thead>
     <tbody>
     {% for z in zeilen %}{% with a=z.adresse %}
     <tr>
       <td class="auswahl">{% if a.email %}<input type="checkbox" name="wahl" value="{{ a.pk }}" form="anschrift-form" aria-label="{{ a.name }} auswählen"{% if not z.erfragt %} checked{% endif %}>{% endif %}</td>
-      <td>{% if "adressen.sehen" in rechte %}<a href="{% url 'adressen:adresse' a.pk %}">{{ a.name }}</a>{% else %}{{ a.name }}{% endif %}</td>
+      {% with nachname=a.nachname|default:a.organisation|default:a.name %}<td>{% if "adressen.sehen" in rechte %}<a href="{% url 'adressen:adresse' a.pk %}">{{ nachname }}</a>{% else %}{{ nachname }}{% endif %}</td>{% endwith %}
+      <td>{{ a.vorname }}</td>
       <td class="zahl">{{ z.offen }}</td>
       <td class="zahl">{{ z.offen_summe|floatformat:"2g" }} €</td>
       <td>{% if a.email %}{{ a.email }}
         {% elif z.vorschlag %}<span class="leise">im Zweck: {{ z.vorschlag }}</span>
-          {% if "adressen.bearbeiten" in rechte %}<form method="post" action="{% url 'spenden:anschrift_email' a.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="jahr" value="{{ jahr }}"><button type="submit" class="knopf knopf-zweitrangig knopf-klein">übernehmen</button></form>{% endif %}
+          {% if "adressen.bearbeiten" in rechte %}<form method="post" action="{% url 'spenden:anschrift_email' a.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="jahr" value="{{ jahr }}">{% if nur %}<input type="hidden" name="adresse" value="{{ nur }}">{% endif %}<button type="submit" class="knopf knopf-zweitrangig knopf-klein">übernehmen</button></form>{% endif %}
         {% else %}<span class="leise">keine E-Mail-Adresse</span>{% endif %}</td>
       <td>{% if z.erfragt %}{{ z.erfragt.am|date:"d.m.Y" }}{% if z.erfragt.von %} <span class="leise">({{ z.erfragt.von }})</span>{% endif %}{% else %}–{% endif %}</td>
     </tr>
@@ -42,11 +63,11 @@
     </tbody>
   </table>
   </div>
-  <div class="aktionsleiste">
-    <button type="submit" form="anschrift-form" class="knopf"{% if not vorlage %} disabled{% endif %}>Angehakte um die Anschrift bitten …</button>
-  </div>
-  <p class="hilfe">Angehakt sind alle mit E-Mail-Adresse, die noch nicht gefragt wurden. Gesendet wird erst nach der Vorschau.</p>
+  <p class="hilfe">{% if not nur %}{{ zeilen|length }} von {{ gesamt }} Spendern. {% endif %}Angehakt sind alle mit E-Mail-Adresse, die noch nicht gefragt wurden. Gesendet wird erst nach der Vorschau.</p>
+  {% elif nur %}<p>Dieser Person fehlt im Jahr {{ jahr }} keine Anschrift für offene Spenden.</p>
+  {% elif gesamt %}<p>Kein Spender passt zur Suche.</p>
   {% else %}<p>Im Jahr {{ jahr }} fehlt keinem Spender mit offenen Spenden die Anschrift.</p>{% endif %}
+  </div>
 </section>
 <script src="{% static 'js/auswahl.js' %}" defer></script>
 {% endblock %}

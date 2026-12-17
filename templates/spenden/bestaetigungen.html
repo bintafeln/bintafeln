@@ -51,6 +51,16 @@
   </form>
   <form method="post" action="{% url 'spenden:ausstellen' %}?{{ zurueck }}" id="offen-form">
   {% csrf_token %}
+  {% if offen_anzahl or ohne_anschrift %}
+  {# oben und beim Rollen angeheftet: bei vielen Spendern stünden die Knöpfe sonst weit unten #}
+  <div class="aktionsleiste aktionsleiste-haftend" id="offen-aktionen">
+  {% if offen_anzahl %}
+    <button type="submit" name="auswahl" value="1" class="knopf"{% if fehlt %} disabled{% endif %}>Ausgewählte ausstellen</button>
+    <button type="submit" name="alle" value="1" class="knopf knopf-zweitrangig"{% if fehlt %} disabled{% endif %} onclick="return confirm('Für alle {{ offen_anzahl }} Spender mit offenen Spenden eine Bestätigung ausstellen?')">Alle {{ offen_anzahl }} offenen ausstellen</button>
+  {% endif %}
+    {% if ohne_anschrift %}<a class="knopf knopf-zweitrangig" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}">Anschrift per E-Mail erfragen ({{ ohne_anschrift }})</a>{% endif %}
+  </div>
+  {% endif %}
   <div id="ergebnis">
   {% if spender %}
   <div class="tabelle-rahmen">
@@ -85,16 +95,10 @@
   <p class="hinweis">{{ spender|length }} von {{ alle_spender|length }} Spendern.</p>
   {% else %}<p>Kein Spender passt zu Filter und Suche.</p>{% endif %}
   </div>
-  {% if offen_anzahl %}
-  <div class="aktionsleiste">
-    <button type="submit" name="auswahl" value="1" class="knopf"{% if fehlt %} disabled{% endif %}>Ausgewählte ausstellen</button>
-    <button type="submit" name="alle" value="1" class="knopf knopf-zweitrangig"{% if fehlt %} disabled{% endif %} onclick="return confirm('Für alle {{ offen_anzahl }} Spender mit offenen Spenden eine Bestätigung ausstellen?')">Alle {{ offen_anzahl }} offenen ausstellen</button>
-  </div>
-  {% elif not ohne_anschrift %}<p>Alle Spender haben ihre Bescheinigung.</p>{% endif %}
+  {% if not offen_anzahl and not ohne_anschrift %}<p>Alle Spender haben ihre Bescheinigung.</p>{% endif %}
   {% if ohne_anschrift %}<p class="hinweis" id="ohne-anschrift">{{ ohne_anschrift }} Spender mit offenen Spenden {{ ohne_anschrift|pluralize:"hat,haben" }} noch keine
     vollständige Anschrift (Straße, PLZ, Ort) und {{ ohne_anschrift|pluralize:"bekommt,bekommen" }} keine Bestätigung. Sobald die Anschrift im Adressbuch steht,
-    lässt sie sich hier ausstellen – Filter „Bescheinigung: offen, Anschrift fehlt“ zeigt, wer es ist.
-    <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}">Anschrift per E-Mail erfragen</a></p>{% endif %}
+    lässt sie sich hier ausstellen – Filter „Bescheinigung: offen, Anschrift fehlt“ zeigt, wer es ist. Der Knopf „Anschrift per E-Mail erfragen“ steht oben über der Liste.</p>{% endif %}
   </form>
   {% else %}<p>Keine Geldspenden im Jahr {{ jahr }}.</p>{% endif %}
 </section>

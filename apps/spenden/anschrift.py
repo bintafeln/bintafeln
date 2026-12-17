@@ -52,6 +52,43 @@ def betroffene(jahr: int) -> list[dict]:
     return zeilen
 
 
+def eingrenzen(zeilen: list[dict], nur: str = "", q: str = "") -> list[dict]:
+    """Die Betroffenen einer Person (``nur`` = Nummer der Adresse) oder die zur Suche passenden –
+    jedes Wort der Suche muss in Name, Ort oder E-Mail-Adresse vorkommen."""
+    if nur:
+        return [z for z in zeilen if str(z["adresse"].pk) == str(nur)]
+    worte = q.casefold().split()
+    if not worte:
+        return zeilen
+
+    def text(z):
+        a = z["adresse"]
+        return " ".join([a.name, a.ort or "", a.email or "", z["vorschlag"]]).casefold()
+
+    return [z for z in zeilen if all(w in text(z) for w in worte)]
+
+
+def _nachname(a) -> str:
+    return (a.nachname or a.organisation or a.name or "").casefold()
+
+
+# Sortierbare Spalten der Liste (Schlüssel wie in ?sort=…, mit „-“ absteigend)
+SORTIERUNG = {
+    "name": lambda z: (_nachname(z["adresse"]), (z["adresse"].vorname or "").casefold()),
+    "vorname": lambda z: ((z["adresse"].vorname or "").casefold(), _nachname(z["adresse"])),
+    "anzahl": lambda z: (z["offen"], _nachname(z["adresse"])),
+    "summe": lambda z: (z["offen_summe"], _nachname(z["adresse"])),
+}
+
+
+def sortieren(zeilen: list[dict], sort: str) -> tuple[list[dict], str]:
+    """Die Zeilen in der gewählten Reihenfolge und der tatsächlich verwendete Sortierwert."""
+    schluessel = sort.lstrip("-")
+    if schluessel not in SORTIERUNG:
+        sort = schluessel = "name"
+    return sorted(zeilen, key=SORTIERUNG[schluessel], reverse=sort.startswith("-")), sort
+
+
 def gewaehlte(jahr: int, wahl) -> list[dict]:
     """Die angehakten Betroffenen, die eine E-Mail-Adresse haben – nur sie lassen sich fragen."""
     wahl = {str(w) for w in wahl}
