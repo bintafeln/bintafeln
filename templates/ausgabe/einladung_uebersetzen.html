@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titel %}Einladung übersetzen{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a class="zurueck-knopf" href="{% url 'ausgabe:einladung' e.pk %}">← Einladung</a></p>
+  <h1>Text der Einladung übersetzen</h1>
+  <p class="hinweis">Ihr Text geht nacheinander je Sprache an Claude (Anthropic) – nur der Text, keine Angaben zu
+    Kunden. Bitte die Seite offen lassen, bis „Fertig“ erscheint. Gesendet wird dabei nichts.</p>
+  <ul class="uebersetzen-liste" aria-live="polite">
+    {% include "ausgabe/_einladung_uebersetzen_naechste.html" %}
+  </ul>
+</section>
+{% endblock %}

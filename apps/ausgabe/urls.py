@@ -68,6 +68,17 @@ urlpatterns = [
     path("einladungen/<int:pk>/senden/", views_einladung.senden, name="einladung_senden"),
     path("einladungen/<int:pk>/aendern/", views_einladung.aendern, name="einladung_aendern"),
     path("einladungen/<int:pk>/stand/", views_einladung.stand, name="einladung_stand"),
+    path("einladungen/<int:pk>/text/", views_einladung.text, name="einladung_text"),
+    path(
+        "einladungen/<int:pk>/uebersetzen/",
+        views_einladung.uebersetzen,
+        name="einladung_uebersetzen",
+    ),
+    path(
+        "einladungen/<int:pk>/uebersetzen/<slug:sprache>/",
+        views_einladung.uebersetzen_sprache,
+        name="einladung_uebersetzen_sprache",
+    ),
     path(
         "haushalt/<path:kundennummer>/einladungen/",
         views_einladung.abmelden,

@@ -9,6 +9,7 @@ alle fünf Minuten über ``benachrichtigungen_senden``)."""
 
 import datetime as dt
 import json
+import re
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -19,7 +20,12 @@ from django.template.defaultfilters import linebreaks
 from django.utils import timezone
 from django.utils.html import escape
 
-from apps.ausgabe.models import Einladung, EinladungAbmeldung, EinladungEmpfaenger
+from apps.ausgabe.models import (
+    Einladung,
+    EinladungAbmeldung,
+    EinladungEmpfaenger,
+    EinladungFassung,
+)
 from apps.core import mail, spiegel
 from apps.kunden.models import Haushalt, Sperre
 
@@ -164,6 +170,148 @@ def _tag(e: Einladung, deutsch: bool) -> str:
     return f"{WOCHENTAGE[e.datum.weekday()]}, {datum}" if deutsch else datum
 
 
+# --- Eigener Text und gespeicherte Fassungen (ADR 0280, Nachtrag) ---------------------------
+
+PLATZHALTER = ["{datum}", "{uhrzeit}", "{produkt}", "{ort}"]
+TEXT_HOECHSTENS = 3000
+ZWECK = "ihre Einladung an Kunden zu einer zusätzlichen Lebensmittelausgabe per E-Mail"
+_KLAMMER = re.compile(r"\{[^{}\n]*\}")
+
+
+def _mitte(e: Einladung, code: str) -> list[str]:
+    """Die festen Sätze zwischen Gruß und Schluss, noch mit Platzhaltern."""
+    t = texte(code)
+    return [
+        t["einladung"],
+        t["ort"] if e.ort else "",
+        t["reihe"] + " " + t["vorrat"],
+        t["ausweis"] if e.mit_ausweis else "",
+    ]
+
+
+def standard_text(e: Einladung) -> str:
+    """Der deutsche Text, wie ihn bintafeln ohne eigene Änderung schreibt (Anfang zum Ändern)."""
+    return "\n\n".join(a for a in [*_mitte(e, "de"), e.zusatz.strip()] if a)
+
+
+def aktueller_text(e: Einladung) -> str:
+    return e.eigener_text or standard_text(e)
+
+
+def text_pruefen(text: str) -> str:
+    """Bereinigter Text; ``ValueError`` mit verständlicher Meldung, wenn er so nicht geht."""
+    text = "\n".join(z.rstrip() for z in text.replace("\r\n", "\n").strip().split("\n"))
+    if not text:
+        raise ValueError("Der Text ist leer.")
+    if len(text) > TEXT_HOECHSTENS:
+        raise ValueError(f"Der Text ist zu lang (höchstens {TEXT_HOECHSTENS} Zeichen).")
+    fremd = sorted({k for k in _KLAMMER.findall(text) if k not in PLATZHALTER})
+    if fremd:
+        raise ValueError(
+            f"Unbekannter Platzhalter {', '.join(fremd)}. Möglich sind: {', '.join(PLATZHALTER)}."
+        )
+    return text
+
+
+def _nur_entwurf(e: Einladung) -> None:
+    if e.stand != Einladung.Stand.ENTWURF:
+        raise ValueError("Diese Einladung ist schon abgeschickt; der Text lässt sich nicht ändern.")
+
+
+def text_setzen(e: Einladung, text: str) -> bool:
+    """Eigener Text für diesen Entwurf. Entspricht er den festen Sätzen, bleibt es bei ihnen (und
+    bei deren Übersetzungen). Ein geänderter Text verliert seine Übersetzungen – sie passten
+    nicht mehr. Liefert, ob jetzt ein eigener Text gilt."""
+    _nur_entwurf(e)
+    text = text_pruefen(text)
+    if text == standard_text(e):
+        text = ""
+    if text != e.eigener_text:
+        e.eigener_text, e.uebersetzungen = text, {}
+        e.save(update_fields=["eigener_text", "uebersetzungen"])
+    return bool(text)
+
+
+def text_zuruecksetzen(e: Einladung) -> None:
+    _nur_entwurf(e)
+    e.eigener_text, e.uebersetzungen = "", {}
+    e.save(update_fields=["eigener_text", "uebersetzungen"])
+
+
+def _passend(uebersetzungen, text: str) -> dict[str, str]:
+    """Nur Übersetzungen mit denselben Platzhaltern wie der deutsche Text."""
+    soll = set(_KLAMMER.findall(text))
+    return {
+        str(code): str(u)
+        for code, u in (uebersetzungen or {}).items()
+        if isinstance(u, str) and u.strip() and set(_KLAMMER.findall(u)) == soll
+    }
+
+
+def fassungen():
+    return EinladungFassung.objects.all()
+
+
+def fassung_speichern(e: Einladung, name: str, benutzer) -> EinladungFassung:
+    """Legt den Text dieses Entwurfs unter ``name`` ab; eine Fassung gleichen Namens wird
+    überschrieben."""
+    name = " ".join(name.split())[:80]
+    if not name:
+        raise ValueError("Bitte einen Namen für die Fassung eintragen.")
+    f = EinladungFassung.objects.filter(name__iexact=name).first() or EinladungFassung(name=name)
+    f.text = aktueller_text(e)
+    f.uebersetzungen = _passend(e.uebersetzungen, f.text) if e.eigener_text else {}
+    f.geaendert_von = benutzer.get_full_name() or benutzer.get_username()
+    f.save()
+    return f
+
+
+def fassung_laden(e: Einladung, f: EinladungFassung) -> None:
+    """Übernimmt Text und Übersetzungen einer Fassung in diesen Entwurf."""
+    _nur_entwurf(e)
+    text = text_pruefen(f.text)
+    e.eigener_text = "" if text == standard_text(e) else text
+    e.uebersetzungen = _passend(f.uebersetzungen, text) if e.eigener_text else {}
+    e.save(update_fields=["eigener_text", "uebersetzungen"])
+
+
+def fassung_loeschen(f: EinladungFassung, benutzer) -> None:
+    from apps.core import papierkorb
+
+    papierkorb.loeschen(benutzer, "Fassung des Einladungstexts", f.name, f, recht=RECHT)
+
+
+def sprachen_der_empfaenger(e: Einladung) -> list[str]:
+    """Zweite Sprachen, in denen diese Einladung hinausgeht."""
+    return sorted(set(e.empfaenger.exclude(sprache="").values_list("sprache", flat=True)))
+
+
+def uebersetzen(e: Einladung, code: str) -> bool:
+    """Übersetzt den eigenen Text mit KI (ADR 0082) in die Sprache ``code`` und merkt ihn am
+    Entwurf. Nur der Text der Tafel verlässt den Server, nie Angaben zu Kunden. Liefert, ob eine
+    vollständige Übersetzung (mit allen Platzhaltern) ankam."""
+    from apps.antraege import uebersetzen as ki
+
+    _nur_entwurf(e)
+    if spiegel.aktiv():
+        raise ki.UebersetzungsFehler(spiegel.STILL)
+    if not e.eigener_text or code == "de":
+        return False
+    neu = ki.uebersetzen({"text": e.eigener_text}, code, zweck=ZWECK).get("text", "")
+    e.refresh_from_db(fields=["uebersetzungen", "eigener_text"])
+    if not _passend({code: neu}, e.eigener_text):
+        return False
+    e.uebersetzungen = {**e.uebersetzungen, code: neu}
+    e.save(update_fields=["uebersetzungen"])
+    return True
+
+
+def _einsetzen(text: str, e: Einladung, deutsch: bool) -> str:
+    werte = {"{datum}": _tag(e, deutsch), "{uhrzeit}": f"{e.uhrzeit:%H:%M}",
+             "{produkt}": e.produkt, "{ort}": e.ort}  # fmt: skip
+    return _KLAMMER.sub(lambda m: werte.get(m.group(0), m.group(0)), text)
+
+
 def betreff(e: Einladung) -> str:
     from apps.core.models import TafelEinstellungen
 
@@ -175,7 +323,9 @@ def betreff(e: Einladung) -> str:
 def mail_texte(e: Einladung, sprache: str = "") -> tuple[str, str]:
     """Text- und HTML-Fassung (Inhalt für ``mail.gestaltet()``): immer Deutsch, darunter – wenn
     angegeben – dasselbe in der zweiten Sprache. Produkt und Ort bleiben, wie sie eingetragen
-    sind; der eigene Satz der Tafel steht nur im deutschen Teil."""
+    sind; der eigene Satz der Tafel steht nur im deutschen Teil. Mit eigenem Text (``eigener_text``)
+    steht er statt der festen Sätze; in der zweiten Sprache seine Übersetzung, und wo es keine
+    gibt, die festen Sätze dieser Sprache."""
     from apps.antraege import sprachen
     from apps.core.models import TafelEinstellungen
     from apps.kunden import wechsel
@@ -183,17 +333,20 @@ def mail_texte(e: Einladung, sprache: str = "") -> tuple[str, str]:
     tafel = TafelEinstellungen.laden().name
     zweite = sprachen.sprache(sprache) if sprache and sprache != "de" else None
     teile_text, teile_html = [], []
+    passend = _passend(e.uebersetzungen, e.eigener_text) if e.eigener_text else {}
     for s in [None, zweite] if zweite else [None]:
         code = s.code if s else "de"
         t, gruss = texte(code), wechsel.texte(code)
+        eigener = e.eigener_text if s is None else passend.get(code, "")
+        if not e.eigener_text:
+            mitte = [*_mitte(e, code), e.zusatz.strip() if s is None else ""]
+        elif eigener:
+            mitte = [eigener]
+        else:
+            mitte = _mitte(e, code)
         absaetze = [
             gruss["gruss"],
-            t["einladung"].format(datum=_tag(e, s is None), uhrzeit=f"{e.uhrzeit:%H:%M}",
-                                  produkt=e.produkt),
-            t["ort"].format(ort=e.ort) if e.ort else "",
-            t["reihe"] + " " + t["vorrat"],
-            t["ausweis"] if e.mit_ausweis else "",
-            e.zusatz.strip() if s is None else "",
+            *[_einsetzen(a, e, s is None) for a in mitte],
             gruss["gruss_ende"] + (f"\n{tafel}" if tafel else ""),
             t["abbestellen"],
         ]  # fmt: skip

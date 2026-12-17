@@ -47,3 +47,25 @@ zusätzliche Ausgabe (ADR 0072).
 Die Sätze in den anderen Sprachen sind nicht von Muttersprachlern geprüft. Ob die Tafel ihre
 Kunden ohne ausdrückliche Einwilligung einladen darf, entscheidet sie selbst; die Abmeldung je
 Kunde ist dafür vorgesehen.
+
+## Nachtrag: eigener Text und gespeicherte Fassungen
+
+Problem: Die festen Sätze passen nicht zu jedem Anlass; die Tafel möchte den Text selbst schreiben
+und gute Texte wiederverwenden, ohne die Sprachen der Kunden zu verlieren.
+
+Entscheidung:
+
+- Im Entwurf lässt sich der Text zwischen Anrede und Gruß frei ändern (`Einladung.eigener_text`,
+  Platzhalter `{datum}`, `{uhrzeit}`, `{produkt}`, `{ort}`; unbekannte Platzhalter werden abgelehnt).
+  Anrede, Gruß und der Satz zum Abbestellen bleiben fest.
+- Texte lassen sich als Fassung unter einem Namen speichern (`EinladungFassung`), in einen Entwurf
+  laden, überschreiben und in den Papierkorb löschen. Eine Fassung enthält nie Angaben zu Kunden.
+- Zweite Sprache: Zu einem eigenen Text gibt es je Sprache eine Übersetzung
+  (`Einladung.uebersetzungen`), auf Knopfdruck mit der KI-Übersetzung aus ADR 0082 – nur für die
+  Sprachen der Empfänger, nur mit denselben Platzhaltern, nie von selbst. Wo keine Übersetzung
+  vorliegt, stehen die festen Sätze dieser Sprache. Ein geänderter Text verliert seine Übersetzungen.
+
+Begründung: Wer den Text frei schreibt, soll trotzdem jeden Kunden in seiner Sprache erreichen. Die
+festen Sätze als Rückfall stellen sicher, dass niemand nur einen deutschen Text bekommt, den er nicht
+lesen kann. Übersetzt wird nur auf Wunsch, weil dabei der Text die Installation verlässt und die
+Tafel das Ergebnis vor dem Senden ansehen soll.

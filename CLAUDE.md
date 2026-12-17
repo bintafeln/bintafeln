@@ -170,6 +170,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   (`EinladungAbmeldung`), jede Adresse einmal; erst Entwurf mit Vorschau, dann `starten()`; Versand
   in Portionen über `faellige_senden()`, hält nach drei Fehlern an), Deutsch + Sprache des Kunden aus
   `apps/ausgabe/einladung_texte/<code>.json` – neue Texte in allen Dateien; Recht `ausgabe.einladen`.
+  Eigener Text im Entwurf (`Einladung.eigener_text`, nur über `text_setzen()`/`text_pruefen()` – feste
+  Platzhalter `PLATZHALTER`), gespeicherte `EinladungFassung`; zweite Sprache nur aus
+  `Einladung.uebersetzungen` (`einladung.uebersetzen()` auf Knopfdruck, ADR 0082), sonst die festen
+  Sätze dieser Sprache – ein geänderter Text verliert seine Übersetzungen.
   Merkmale (Ja/Nein-Zusatzfelder am Einlass und auf dem Ausweis) in `apps/kunden/merkmale.py`,
   mitgelieferte in `FESTE_MERKMALE` (ADR 0071).
   Sammel-Verlängerung der Ausweise: Regeln in `apps/kunden/verlaengerung.py`, Bedingungen in
