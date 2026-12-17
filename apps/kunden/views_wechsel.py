@@ -142,6 +142,7 @@ def liste(request):
             if w.haushalt is None:
                 continue  # Kunde einer anderen Ausgabestelle oder nicht mehr vorhanden
             w.ziele = wechsel.ziele(w.haushalt, w)
+            w.plaetze = wechsel.plaetze(w.wunsch_gruppe or w.angebot_gruppe)
             w.vorwahl, ab = wechsel.vorwahl(w)
             w.ab_vorwahl = max(ab or heute, heute)
             w.kontakt = wechsel.erreichbar(w.haushalt)
