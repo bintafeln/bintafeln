@@ -328,3 +328,38 @@ def test_beidseitiger_druck_jedes_schreiben_auf_neuem_blatt(einstellungen, vorla
     assert n2 > n1 and n2 % 2 == 0
     # jedes Schreiben beginnt auf einer ungeraden Seite: Brief und Bestätigung je zwei Seiten
     assert n2 == 2 * sum(1 + len(d.bestaetigungen) for d in danke)
+
+
+def test_hinweis_nur_fuer_spender_ohne_email(spender):
+    """Wer keine E-Mail-Adresse hat, bekommt im Brief den Hinweis, alle anderen nichts."""
+    from types import SimpleNamespace
+
+    from apps.serienbriefe import empfaenger as emp
+    from apps.serienbriefe import gestaltung
+    from apps.spenden.models import HINWEIS_OHNE_EMAIL, SpendenEinstellungen
+
+    einmal, oft = spender  # „oft“ hat eine E-Mail-Adresse, „einmal“ nicht
+    assert oft.email and not einmal.email
+    vorlage = SimpleNamespace(
+        betreff="Danke", text="<p>{anrede}</p><p>{hinweis_email}</p><p>Gruß</p>"
+    )
+    allgemein = emp.allgemein(JAHR)
+
+    def html(adresse):
+        return gestaltung.brief(vorlage, emp.aus_adresse(adresse, JAHR), allgemein)[1]
+
+    assert HINWEIS_OHNE_EMAIL in html(einmal)
+    mit = html(oft)
+    assert "per E-Mail" not in mit and "{hinweis_email}" not in mit
+    assert mit.count("<p") == 2  # der leere Absatz bleibt nicht stehen
+    # eigener Text der Tafel; leer = kein Hinweis, auch ohne E-Mail-Adresse
+    e = SpendenEinstellungen.laden()
+    e.hinweis_ohne_email = "Bitte nennen Sie uns Ihre Mailadresse."
+    e.save()
+    assert "Bitte nennen Sie uns Ihre Mailadresse." in html(einmal)
+    assert emp.beispiel()["hinweis_email"] == "Bitte nennen Sie uns Ihre Mailadresse."
+    e.hinweis_ohne_email = ""
+    e.save()
+    assert html(einmal).count("<p") == 2
+    # andere Empfänger (z. B. ohne Adresse) lassen die Stelle leer
+    assert "{hinweis_email}" not in gestaltung.einsetzen("<p>x {hinweis_email}</p>", allgemein)

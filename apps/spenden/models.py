@@ -10,6 +10,12 @@ from django.db import models, transaction
 
 from apps.adressen.models import Adresse, als_spender_markieren
 
+HINWEIS_OHNE_EMAIL = (
+    "Übrigens: Zuwendungsbestätigungen können wir auch per E-Mail verschicken. Wenn Sie Ihre "
+    "Bestätigung künftig auf diesem Weg erhalten möchten, teilen Sie uns bitte Ihre "
+    "E-Mail-Adresse mit."
+)
+
 
 class SpendenEinstellungen(models.Model):
     """Angaben der Tafel für Zuwendungsbestätigungen (Singleton)."""
@@ -66,6 +72,12 @@ class SpendenEinstellungen(models.Model):
         "Dankesbrief beiliegen sollen. Ausschalten, wenn Zuwendungsbestätigungen und Dankesbriefe "
         "nur noch aus bintafeln kommen: Dann verschwinden Menüpunkt und Auswahl beim Dankesbrief; "
         "schon hochgeladene Belege bleiben, bis sie gelöscht werden.",
+    )  # fmt: skip
+    hinweis_ohne_email = models.TextField(
+        "Hinweis im Brief an Spender ohne E-Mail-Adresse", blank=True, default=HINWEIS_OHNE_EMAIL,
+        help_text="Diesen Text setzt der Platzhalter „Hinweis ohne E-Mail“ in Serienbriefe und "
+        "Dankesbriefe ein, aber nur bei Empfängern, bei denen im Adressbuch keine E-Mail-Adresse "
+        "steht. Bei allen anderen bleibt die Stelle leer. Leer = kein Hinweis.",
     )  # fmt: skip
     maschinell_angezeigt = models.BooleanField(
         "Maschinelle Erstellung dem Finanzamt angezeigt", default=False,
