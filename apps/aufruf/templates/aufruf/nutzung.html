@@ -17,16 +17,18 @@
   </form>
   <div class="kacheln" id="nutzung-kennzahlen">
     <div class="kachel"><span class="kachel-titel">Handy: Haushalte</span><span class="kachel-wert">{{ gesamt.handy }}</span>
-      <span class="kachel-unter">{% if gesamt.abholende %}{{ gesamt.anteil_handy }} der {{ gesamt.abholende }} Abholenden{% else %}an den Tagen im Zeitraum{% endif %}</span></div>
+      <span class="kachel-unter">{% if gesamt.abholende_handy %}{{ gesamt.anteil_handy }} der {{ gesamt.abholende_handy }} Abholenden dort{% else %}an den Tagen im Zeitraum{% endif %}</span></div>
     <div class="kachel"><span class="kachel-titel">Handys neu eingerichtet</span><span class="kachel-wert">{{ gesamt.neu_aushang|add:gesamt.neu_ausweis }}</span>
       <span class="kachel-unter">{{ gesamt.neu_aushang }} über den Aushang · {{ gesamt.neu_ausweis }} über den Ausweis</span></div>
     <div class="kachel"><span class="kachel-titel">Push eingeschaltet</span><span class="kachel-wert">{{ gesamt.push }}</span>
       <span class="kachel-unter">Handys, im Zeitraum</span></div>
     <div class="kachel"><span class="kachel-titel">Kiosk: Haushalte</span><span class="kachel-wert">{{ gesamt.kiosk }}</span>
-      <span class="kachel-unter">{% if gesamt.abholende %}{{ gesamt.anteil_kiosk }} der {{ gesamt.abholende }} Abholenden{% else %}an den Tagen im Zeitraum{% endif %}</span></div>
+      <span class="kachel-unter">{% if gesamt.abholende_kiosk %}{{ gesamt.anteil_kiosk }} der {{ gesamt.abholende_kiosk }} Abholenden dort{% else %}an den Tagen im Zeitraum{% endif %}</span></div>
   </div>
-  <p class="hinweis">Haushalte zählen je Tag: Wer an drei Ausgabetagen scannt, steht hier dreimal. „Abholende“ sind die
-    Haushalte mit einer Abholung an dem Tag; sind Abholungen nach der Löschfrist schon gelöscht, fehlt der Anteil.</p>
+  <p class="hinweis">Haushalte zählen je Tag: Wer an drei Ausgabetagen scannt, steht hier dreimal. „Abholende dort“ sind die
+    Haushalte mit einer Abholung an dem Tag – gezählt nur an Ausgabestellen, an denen Handy bzw. Kiosk im Zeitraum
+    genutzt wurde, und dort erst ab dem ersten gezählten Tag. Ausgabestellen ohne Kiosk oder ohne „Wartezeit aufs
+    Handy“ drücken den Anteil so nicht. Sind Abholungen nach der Löschfrist schon gelöscht, fehlt der Anteil.</p>
 </section>
 {% if svg %}<section class="karte breit"><h2>Verlauf je Tag</h2><figure class="diagramm-rahmen">{{ svg }}</figure></section>{% endif %}
 <section class="karte breit">
