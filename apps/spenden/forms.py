@@ -116,8 +116,10 @@ class SpendenEinstellungenForm(forms.ModelForm):
         model = SpendenEinstellungen
         fields = ["koerperschaft", "anschrift", "zwecke", "grundlage", "finanzamt", "steuernummer",
                   "bescheid_vom", "veranlagungszeitraum", "mitgliedsbeitraege_abziehbar",
-                  "ort", "naechste_nummer", "maschinell_angezeigt", "belege_hochladen"]  # fmt: skip
-        widgets = {"bescheid_vom": DatumEingabe(), "zwecke": forms.Textarea(attrs={"rows": 3})}
+                  "ort", "naechste_nummer", "maschinell_angezeigt", "belege_hochladen",
+                  "hinweis_ohne_email"]  # fmt: skip
+        widgets = {"bescheid_vom": DatumEingabe(), "zwecke": forms.Textarea(attrs={"rows": 3}),
+                   "hinweis_ohne_email": forms.Textarea(attrs={"rows": 3})}  # fmt: skip
 
 
 class DankForm(forms.Form):

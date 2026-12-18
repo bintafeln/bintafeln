@@ -1071,6 +1071,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `apps/serienbriefe/gestaltung.py` (`brief()`, `mail()`, `flowables()`); PDF in `brief.py`.
   Live-Vorschau neben dem Editor: `views.vorlage_bild` (erste Seite als PNG über pypdfium2,
   Seitenzahl im Kopf `X-Seiten`), geladen von `static/js/brief_vorschau.js`.
+  Platzhalter `{hinweis_email}`: Text aus `SpendenEinstellungen.hinweis_ohne_email`, nur bei Empfängern
+  ohne E-Mail-Adresse (`empfaenger.hinweis_email()`); leer nimmt er seinen Absatz mit (`OHNE_ABSATZ`).
   Grafiken (ADR 0138): `Grafik` + `apps/serienbriefe/grafiken.py` (`speichern()` verkleinert und
   speichert ohne Metadaten neu, `aus_src()` nur eigene Adressen, `fuer_mail()` → `cid:`); im Text
   `<img src="…/grafiken/<pk>/" width="25%|50%|100%">`; Mails mit Bildern über

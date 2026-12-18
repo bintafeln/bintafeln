@@ -45,7 +45,7 @@ def beispiel_pdf(versand: Versand) -> bytes:
     """Der Brief, wie er verschickt wurde, mit einem erfundenen Empfänger."""
     v = vorlage(versand)
     beispiel = emp.Empfaenger("vorschau", "Erika Beispiel", emp.BEISPIEL_ANSCHRIFT,
-                              "erika@example.org", emp.BEISPIEL)  # fmt: skip
+                              "erika@example.org", emp.beispiel())  # fmt: skip
     allgemein = emp.allgemein(timezone.localtime(versand.am).year)
     betreff, html = gestaltung.brief(v, beispiel, allgemein)
     return briefe_pdf([(beispiel.anschrift, betreff, html)], v)
