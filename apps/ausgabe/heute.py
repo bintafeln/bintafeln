@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from django.utils import timezone
 
+from apps.ausgabe import ausgabetag
 from apps.ausgabe import stelle as stelle_wahl
 from apps.ausgabe.models import Schliesszeit
 from apps.konten import rollen
@@ -27,6 +28,11 @@ class Karte:
     erwachsene: int
     kinder: int
     geschlossen: bool = False  # heute liegt in einer Schließzeit der Ausgabestelle
+    beginn: dt.time | None = None  # früheste Uhrzeit der Kundengruppen, die heute dran sind
+
+    @property
+    def beginn_text(self) -> str:
+        return f"{self.beginn:%H:%M}" if self.beginn else ""
 
     @property
     def prozent(self) -> int:
@@ -91,6 +97,13 @@ def _personen(stelle, heute: dt.date) -> tuple[int, int]:
     return erwachsene, kinder
 
 
+def _beginn(stelle, heute: dt.date) -> dt.time | None:
+    """Wann die Ausgabe heute beginnt: die früheste Uhrzeit der Kundengruppen, die heute hier
+    dran sind (auch bei zusätzlichen Ausgaben). None, wenn bei keiner eine Uhrzeit steht."""
+    zeiten = [g.uhrzeit for g in ausgabetag.gruppen_am(stelle, heute) if g.uhrzeit]
+    return min(zeiten) if zeiten else None
+
+
 def karten(heute: dt.date | None = None) -> list[Karte]:
     """Je Ausgabestelle mit Ausgabe heute (auch zusätzliche Ausgaben) eine Karte, nach Namen."""
     heute = heute or timezone.localdate()
@@ -102,5 +115,6 @@ def karten(heute: dt.date | None = None) -> list[Karte]:
         if f is None:
             continue
         erwachsene, kinder = _personen(s, heute) if f.abgeholt else (0, 0)
-        ergebnis.append(Karte(s, f, erwachsene, kinder, Schliesszeit.am(s, heute) is not None))
+        geschlossen = Schliesszeit.am(s, heute) is not None
+        ergebnis.append(Karte(s, f, erwachsene, kinder, geschlossen, _beginn(s, heute)))
     return ergebnis

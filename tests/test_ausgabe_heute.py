@@ -112,3 +112,19 @@ def test_ohne_ausgabetag_keine_kachel(heute, admin_client):
     _stelle("Süd", tage="Do")
     assert ausgabe_heute.karten() == []
     assert "Ausgabe heute" not in admin_client.get(reverse("core:start")).content.decode()
+
+
+def test_beginn_der_ausgabe_steht_auf_der_karte(heute, admin_client):
+    """Die früheste Uhrzeit der Kundengruppen, die heute dran sind; ohne Uhrzeit steht nichts."""
+    mitte = _stelle("Mitte")
+    _stelle("Nord", start=800)
+    Kundengruppe.objects.filter(ausgabestelle=mitte).update(uhrzeit=dt.time(13, 0))
+    Kundengruppe.objects.create(name="Mitte früh", ausgabestelle=mitte, wochentage="Mi",
+                                uhrzeit=dt.time(12, 30))  # fmt: skip
+    Kundengruppe.objects.create(name="Mitte Do", ausgabestelle=mitte, wochentage="Do",
+                                uhrzeit=dt.time(9, 0))  # fmt: skip
+    m, n = ausgabe_heute.karten()
+    assert (m.beginn, m.beginn_text) == (dt.time(12, 30), "12:30")
+    assert n.beginn is None and n.beginn_text == ""
+    seite = admin_client.get(reverse("ausgabe:heute")).content.decode()
+    assert seite.count("ausgabe-heute-beginn") == 1 and "Beginn 12:30 Uhr" in seite
