@@ -209,6 +209,12 @@ class KundenEinstellungen(models.Model):
         help_text="Keins angehakt = das Merkzeichen spielt keine Rolle. Sonst muss im "
         "Schwerbehindertenausweis mindestens eines der angehakten stehen.",
     )  # fmt: skip
+    sb_immer_merkzeichen = models.CharField(
+        "oder – bei jedem Grad – eines dieser Merkzeichen", max_length=100, blank=True,
+        help_text="Wer eines der angehakten Merkzeichen hat, gilt als schwerbehindert, auch wenn "
+        "sein Grad der Behinderung unter der Grenze oben liegt (z. B. GdB 80 mit „G“). Keins "
+        "angehakt = es zählen nur Grad und Merkzeichen darüber.",
+    )  # fmt: skip
     sb_ausweis_vorgelegt = models.BooleanField(
         "und Schwerbehindertenausweis vorgelegt", default=False,
         help_text="Nur wer den Ausweis gezeigt hat (Haken an der Person) gilt als schwerbehindert.",

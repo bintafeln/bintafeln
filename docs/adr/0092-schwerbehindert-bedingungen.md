@@ -12,6 +12,10 @@ einem höheren Grad, nur mit bestimmten Merkzeichen oder nur, wenn der Ausweis g
   also wie bisher), `sb_merkzeichen` (leer = egal, sonst mindestens eines davon) und
   `sb_ausweis_vorgelegt` (Haken „Schwerbehindertenausweis vorgelegt“ an der Person, Zusatzfeld
   `sb_ausweis`, Art. 9).
+- Nachtrag: `sb_immer_merkzeichen` – Merkzeichen, die bei jedem Grad genügen (z. B. GdB 80 mit
+  „G“, wenn die Grenze sonst höher liegt). Wer eines davon hat, braucht weder `sb_ab_gdb` noch
+  `sb_merkzeichen`; „Ausweis vorgelegt“ gilt weiter. Leer = wie bisher. Welche Merkzeichen das
+  sind, wählt die Tafel – nichts davon steht fest im Code.
 - Die Regel steht nur in `merkmale.gilt_schwerbehindert()`; `gdb_setzen()` (Antrag, Bearbeiten)
   nutzt sie. Ändern sich die Bedingungen, setzt `merkmale.neu_bewerten()` das Merkmal bei allen
   Personen mit GdB neu. Personen ohne GdB (von Hand oder aus dem Import) behalten ihren Wert.

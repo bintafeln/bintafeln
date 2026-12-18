@@ -241,6 +241,16 @@ def test_bedingungen_fuer_schwerbehindert(haushalt):
     assert not merkmale.gilt_schwerbehindert(80, "Bl", True, e)  # falsches Merkzeichen
     assert not merkmale.gilt_schwerbehindert(80, "G (erheblich gehbehindert)", False, e)
     assert merkmale.gilt_schwerbehindert(80, "G (erheblich gehbehindert)", True, e)
+    # Merkzeichen, die bei jedem Grad genügen: GdB unter der Grenze, aber „G“, „H“ oder „B“
+    e.sb_ab_gdb, e.sb_merkzeichen, e.sb_immer_merkzeichen = 100, "", "G, H, B"
+    assert not merkmale.gilt_schwerbehindert(80, "", True, e)
+    assert not merkmale.gilt_schwerbehindert(80, "RF", True, e)
+    assert merkmale.gilt_schwerbehindert(80, "G", True, e)
+    assert merkmale.gilt_schwerbehindert(30, "B (Begleitperson berechtigt)", True, e)
+    assert not merkmale.gilt_schwerbehindert(80, "G", False, e)  # Ausweis bleibt nötig
+    assert not merkmale.gilt_schwerbehindert(0, "G", True, e)  # keine Behinderung
+    assert merkmale.gilt_schwerbehindert(100, "", True, e)
+    e.sb_ab_gdb, e.sb_merkzeichen, e.sb_immer_merkzeichen = 70, "G, aG", ""
 
     ohne_gdb = Person.objects.create(haushalt=haushalt, vorname="Ohne", nachname="Grad",
                                      zusatz={"schwerbehindert": True})  # fmt: skip
@@ -264,6 +274,7 @@ def test_einstellungen_bewerten_neu(haushalt, admin_client):
     url = reverse("kunden:einstellungen")
     seite = admin_client.get(url).content.decode()
     assert 'name="sb_ab_gdb"' in seite and 'name="sb_merkzeichen"' in seite
+    assert 'name="sb_immer_merkzeichen"' in seite
     from apps.kunden.forms import KundenEinstellungenForm
 
     daten = {k: v for k, v in KundenEinstellungenForm(instance=KundenEinstellungen.laden())
