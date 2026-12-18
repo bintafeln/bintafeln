@@ -20,6 +20,12 @@ class KundenEinstellungenForm(forms.ModelForm):
         help_text=KundenEinstellungen._meta.get_field("sb_merkzeichen").help_text,
     )  # fmt: skip
 
+    sb_immer_merkzeichen = forms.MultipleChoiceField(
+        label=KundenEinstellungen._meta.get_field("sb_immer_merkzeichen").verbose_name,
+        required=False, widget=forms.CheckboxSelectMultiple,
+        help_text=KundenEinstellungen._meta.get_field("sb_immer_merkzeichen").help_text,
+    )  # fmt: skip
+
     class Meta:
         model = KundenEinstellungen
         fields = [
@@ -54,6 +60,7 @@ class KundenEinstellungenForm(forms.ModelForm):
             "krankmeldung",
             "sb_ab_gdb",
             "sb_merkzeichen",
+            "sb_immer_merkzeichen",
             "sb_ausweis_vorgelegt",
         ]
         widgets = {
@@ -68,6 +75,8 @@ class KundenEinstellungenForm(forms.ModelForm):
         self.fields["export_felder"].choices = export.auswahl()
         self.fields["sb_merkzeichen"].choices = [(c, f"{c} ({b})") for c, b in MERKZEICHEN]
         self.initial["sb_merkzeichen"] = merkzeichen_liste(self.instance.sb_merkzeichen)
+        self.fields["sb_immer_merkzeichen"].choices = self.fields["sb_merkzeichen"].choices
+        self.initial["sb_immer_merkzeichen"] = merkzeichen_liste(self.instance.sb_immer_merkzeichen)
         self.initial["export_felder"] = self.instance.export_felder or export.VORGABE
         if not self.instance.status_nach_ausweis:
             from apps.kunden import status
@@ -83,6 +92,9 @@ class KundenEinstellungenForm(forms.ModelForm):
 
     def clean_sb_merkzeichen(self):
         return ", ".join(merkzeichen_liste(", ".join(self.cleaned_data["sb_merkzeichen"])))
+
+    def clean_sb_immer_merkzeichen(self):
+        return ", ".join(merkzeichen_liste(", ".join(self.cleaned_data["sb_immer_merkzeichen"])))
 
     def clean_export_felder(self):
         from apps.kunden import export

@@ -71,7 +71,9 @@ def einstellungen(request):
 
             n = gruppen.regel_anwenden()
             text += f" Status nach dem Ausweis umgestellt: {n} Kunde{'n' if n != 1 else ''}."
-        if {"sb_ab_gdb", "sb_merkzeichen", "sb_ausweis_vorgelegt"} & set(form.changed_data):
+        if {"sb_ab_gdb", "sb_merkzeichen", "sb_immer_merkzeichen", "sb_ausweis_vorgelegt"} & set(
+            form.changed_data
+        ):
             n = merkmale.neu_bewerten()
             text += f" „Schwerbehindert“ bei {n} Person{'en' if n != 1 else ''} neu gesetzt."
         messages.success(request, text)

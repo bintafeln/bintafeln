@@ -140,11 +140,16 @@ def gilt_schwerbehindert(gdb, merkzeichen, vorgelegt, einstellungen=None) -> boo
     from apps.kunden.models import KundenEinstellungen
 
     e = einstellungen or KundenEinstellungen.laden()
-    if gdb is None or gdb == "" or int(gdb) < e.sb_ab_gdb:
+    if gdb is None or gdb == "" or not int(gdb):
         return False
-    noetig = merkzeichen_liste(e.sb_merkzeichen)
-    if noetig and not set(noetig) & set(merkzeichen_liste(merkzeichen or "")):
-        return False
+    hat = set(merkzeichen_liste(merkzeichen or ""))
+    # Merkzeichen, die bei jedem Grad genügen (z. B. GdB 80 mit „G“)
+    if not set(merkzeichen_liste(e.sb_immer_merkzeichen)) & hat:
+        if int(gdb) < e.sb_ab_gdb:
+            return False
+        noetig = merkzeichen_liste(e.sb_merkzeichen)
+        if noetig and not set(noetig) & hat:
+            return False
     return bool(vorgelegt) or not e.sb_ausweis_vorgelegt
 
 
