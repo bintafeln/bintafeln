@@ -569,9 +569,38 @@ def test_nutzung_zaehlt_ausweis_code_und_kiosk(client, mitte):
     andere = haushalt(g, "110")
     Abholung.objects.create(haushalt=andere, datum=heute(), ausgabestelle=stelle)
     z = nutzung.gesamt(heute(), heute())
-    assert (z.kiosk, z.abholende, z.anteil_kiosk, z.anteil_handy) == (1, 2, "50 %", "50 %")
+    assert (z.kiosk, z.abholende_kiosk, z.anteil_kiosk) == (1, 2, "50 %")
+    assert (z.abholende_handy, z.anteil_handy) == (2, "50 %")
     assert [x.name for x in nutzung.je_stelle(heute(), heute())] == [stelle.name]
     assert nutzung.gesamt(heute() - dt.timedelta(days=9), heute() - dt.timedelta(days=1)).kiosk == 0
+
+
+def test_nutzung_vergleicht_nur_mit_ausgabestellen_die_es_nutzen(mitte):
+    """Ausgabestellen ohne Kiosk und frühere Tage drücken den Anteil nicht."""
+    from apps.aufruf import nutzung
+
+    gestern, vorher = heute() - dt.timedelta(days=1), heute() - dt.timedelta(days=5)
+    nord, g_nord = stelle_mit("Nord")
+    for nummer in ("201", "202", "203"):  # Nord hat keinen Kiosk, aber Abholungen
+        Abholung.objects.create(
+            haushalt=haushalt(g_nord, nummer), datum=heute(), ausgabestelle=nord
+        )
+    for nummer, tag in (("101", vorher), ("102", gestern), ("103", heute()), ("104", heute())):
+        Abholung.objects.create(haushalt=Haushalt.objects.get(kundennummer=nummer), datum=tag,
+                                ausgabestelle=mitte)  # fmt: skip
+    nutzung.zaehlen(mitte, "kiosk", gestern)
+    nutzung.zaehlen(mitte, "kiosk")
+    nutzung.zaehlen(nord, "handy_haushalte")
+    z = nutzung.gesamt(vorher, heute())
+    # Kiosk: nur Mitte ab gestern (1 + 2 Abholende), Handy: nur Nord heute (3)
+    assert (z.kiosk, z.abholende_kiosk, z.anteil_kiosk) == (2, 3, "67 %")
+    assert (z.handy, z.abholende_handy, z.anteil_handy) == (1, 3, "33 %")
+    je = {x.name: x for x in nutzung.je_stelle(vorher, heute())}
+    assert (je["Mitte"].abholende_kiosk, je["Mitte"].abholende_handy) == (3, 0)
+    assert (je["Nord"].abholende_kiosk, je["Nord"].anteil_kiosk) == (0, "–")
+    tage = {x.name: x for x in nutzung.je_tag(vorher, heute())}
+    assert tage[f"{heute():%d.%m.%Y}"].abholende_kiosk == 2
+    assert nutzung.gesamt(vorher, heute(), mitte).abholende_kiosk == 3
 
 
 def test_nutzung_seite_nur_mit_recht(admin_client, mitte):

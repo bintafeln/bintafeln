@@ -16,6 +16,9 @@ den laufenden Tag, und je Handy ist nur vermerkt, wann es eingerichtet und zulet
   des Tages. Es entsteht keine Liste, wer wann gescannt hat.
 - Die Seite „Nutzung von Handy und Kiosk“ zeigt die Zahlen für einen Zeitraum, je Tag und je
   Ausgabestelle, daneben die Haushalte mit einer Abholung an dem Tag und den Anteil.
+  Nachtrag: Verglichen wird nur mit Ausgabestellen, an denen Handy bzw. Kiosk im Zeitraum genutzt
+  wurde, und dort erst ab dem ersten gezählten Tag (`nutzung.Abholende`) – nicht überall sind
+  Handy und Kiosk in Betrieb, und gezählt wird erst seit Einführung der Seite.
 - Eigenes Recht `aufruf.nutzung`, das keine mitgelieferte Rolle bekommt – zunächst sieht die Seite
   nur der Admin.
 
