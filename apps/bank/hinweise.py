@@ -5,7 +5,11 @@ Das Prüfen dauert bei vielen Umsätzen. Das letzte Ergebnis wird deshalb gemerk
 angezeigt (mit „Stand“); neu geprüft wird nur auf „Erneut prüfen“, wenn neue Umsätze
 dazugekommen sind (Abruf, Datei, Barkasse), nach dem Übernehmen vieler Spenden auf einmal oder
 wenn der Stand älter als ``GUELTIG`` ist – nicht nach jeder einzelnen Spende. Die Seiten hinter
-den Hinweisen prüfen ohnehin frisch."""
+den Hinweisen prüfen ohnehin frisch.
+
+Ausnahme: Wie viele offene Eingänge „Spende“ im Verwendungszweck haben, ist schnell gezählt und
+steht deshalb immer frisch da – ist der letzte erledigt, verschwindet der Hinweis sofort. Hat sich
+die Zahl geändert, gilt auch der Rest als veraltet."""
 
 import datetime as dt
 
@@ -45,12 +49,17 @@ def gemerkt() -> dict | None:
     stand = cache.get(SCHLUESSEL)
     if not stand:
         return None
+    from apps.bank import auswahl
+
     stand = dict(stand)
+    mit_wort = auswahl.offene().count()
     stand["veraltet"] = (
         stand.get("veraltet", False)
         or timezone.now() - stand["zeit"] > GUELTIG
         or _neuester() != stand["neuester"]
+        or mit_wort != stand["mit_wort"]
     )
+    stand["mit_wort"] = mit_wort
     return stand
 
 

@@ -2095,16 +2095,25 @@ def test_hinweise_werden_gemerkt(kasse, stammspender, recht_geben):
     # danach sofort da, ohne neu zu prüfen
     html = kasse.get(liste).content.decode()
     assert "1 offener Eingang ist eindeutig" in html and "Stand:" in html
-    assert 'hx-trigger="load"' not in html
-    # eine einzelne Spende von Hand ändert nichts daran – das alte Ergebnis bleibt stehen
+    assert 'hx-trigger="load"' not in html and "1 offener Eingang hat „Spende“" in html
+    # ein Eingang ohne „Spende“ im Zweck von Hand erledigt: das alte Ergebnis bleibt stehen
+    ohne = _eingang("g0", "20.00", zweck="Danke")
+    hinweise.pruefen()
+    ohne.stand = Umsatz.Stand.UEBERGANGEN
+    ohne.save()
+    assert 'hx-trigger="load"' not in kasse.get(liste).content.decode()
+    # der offene Eingang mit „Spende“ ist erledigt: dieser Hinweis verschwindet sofort, der Rest
+    # wird neu geprüft
     a.stand = Umsatz.Stand.UEBERGANGEN
     a.save()
     html = kasse.get(liste).content.decode()
-    assert "1 offener Eingang ist eindeutig" in html and 'hx-trigger="load"' not in html
+    assert "hat „Spende“ im Verwendungszweck" not in html and 'hx-trigger="load"' in html
+    assert "eindeutig" in html  # das übrige alte Ergebnis bleibt sichtbar, bis neu geprüft ist
+    hinweise.pruefen()
     # ein neuer Umsatz: das alte bleibt sichtbar, daneben wird neu geprüft
     _eingang("g2", "30.00")
     html = kasse.get(liste).content.decode()
-    assert "1 offener Eingang ist eindeutig" in html and 'hx-trigger="load"' in html
+    assert 'hx-trigger="load"' in html
     hinweise.pruefen()
     assert 'hx-trigger="load"' not in kasse.get(liste).content.decode()
     # viele auf einmal übernommen: beim nächsten Öffnen neu prüfen
