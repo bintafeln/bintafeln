@@ -42,6 +42,8 @@ def test_hilfe_bild_ausgabe_heute(angemeldet, admin, muster):
     n = Kundengruppe.objects.create(kuerzel="N", name="Gruppe Nord", ausgabestelle=nord,
                                     wochentage=alle)  # fmt: skip
     _haushalte(n, 300, 9)
+    Kundengruppe.objects.filter(ausgabestelle=mitte).update(uhrzeit=dt.time(12, 30))
+    Kundengruppe.objects.filter(ausgabestelle=nord).update(uhrzeit=dt.time(10, 0))
     _abgeholt(mitte, range(100, 111), vor_minuten=3)
     _abgeholt(mitte, range(200, 204), vor_minuten=5)
     _abgeholt(nord, range(300, 309), vor_minuten=48)

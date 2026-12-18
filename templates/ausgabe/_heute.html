@@ -6,7 +6,10 @@
     {% for k in ausgabe_heute %}{% with f=k.fortschritt %}
     <article class="ausgabe-heute-karte stand-{{ k.stand }}{% if k.still %} ist-still{% endif %}">
       <header>
-        <h3>{{ k.stelle.name }}</h3>
+        <div>
+          <h3>{{ k.stelle.name }}</h3>
+          {% if k.beginn_text %}<small class="ausgabe-heute-beginn">Beginn {{ k.beginn_text }} Uhr</small>{% endif %}
+        </div>
         <span class="ausgabe-heute-stand">{{ k.stand_text }}</span>
       </header>
       <div class="ausgabe-heute-balken" role="img" aria-label="{{ f.abgeholt }} von {{ f.erwartet }} Haushalten, {{ k.prozent }} Prozent"><span style="width: {{ k.prozent }}%"></span></div>
