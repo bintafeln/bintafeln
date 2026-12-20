@@ -298,7 +298,7 @@ def test_fristen_menue_und_auskunft(team, admin_client, pdf_text):
     assert plan.fristen_anwenden(dt.date(2026, 11, 1)) == 2
     assert Ausfall.objects.count() == 1 and not Ersatz.objects.exists()
     start = admin_client.get(reverse("core:start")).content.decode()
-    assert "Fahrerplan" in start and "Fahrdienst: Touren und Springer" in start
+    assert "Plan Fahrdienst" in start and "Fahrdienst: Touren und Springer" in start
     text = pdf_text(admin_client.get(reverse("konten:auskunft", args=[p["kai"].konto.pk])))
     assert "Fahrdienst" in text and "Steele" in text and "Urlaub" in text
 

@@ -382,9 +382,11 @@ def test_station_geloescht_lieferschein_bleibt(admin):
 
 def test_admin_stellt_ein(admin_client):
     """Der Admin entscheidet über Versand und Aufbewahrung; Warengruppen, Fahrzeuge, Zentrale
-    und den Text der Mail richtet ein, wer Touren plant („Touren → Einrichten“)."""
+    und den Text der Mail richtet ein, wer Touren plant („Dienstpläne und Touren → Einrichten“)."""
     seite = admin_client.get(reverse("touren:einstellungen")).content.decode()
-    assert "Mailversand, Karte und Aufbewahrung" in seite and "Warengruppen</h2>" not in seite
+    assert (
+        "Touren: Mailversand, Karte und Aufbewahrung" in seite and "Warengruppen</h2>" not in seite
+    )
     assert reverse("touren:einrichten") in seite
     admin_client.post(reverse("touren:einstellungen"), {
         "versand": "aus", "aufbewahrung_jahre": "6"})  # fmt: skip

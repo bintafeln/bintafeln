@@ -32,8 +32,9 @@ def _teile(bereich):
 def test_jeder_bereich_hat_seine_einstellungen_zuletzt(admin):
     alle = [m.rsplit(".", 1)[-1] for m in settings.BINTAFELN_MODULE]
     b = _menue(admin, module=alle)
-    for name in ("Ausgabestelle", "Dienstpläne", "Touren", "Gebäude", "Kunden",
-                 "Anträge und Warteliste", "Verein", "Finanzen", "Auswertungen"):  # fmt: skip
+    for name in ("Ausgabestelle", "Dienstpläne und Touren", "Gebäude", "Kunden",
+                 "Anträge und Warteliste", "Verein", "Finanzen",
+                 "Statistik und Listen"):  # fmt: skip
         assert list(_teile(b[name]))[-1] == "Einstellungen", name
     assert list(_teile(b["Einstellungen"])) == [
         "Systemsteuerung",
@@ -97,9 +98,9 @@ def test_kunden_stehen_direkt_unter_der_ausgabestelle(admin):
     alle = [m.rsplit(".", 1)[-1] for m in settings.BINTAFELN_MODULE]
     folge = list(_menue(admin, module=alle))
     i = folge.index("Ausgabestelle")
-    assert folge[i + 1 : i + 7] == [
-        "Kunden", "Finanzen", "Auswertungen", "Verein", "Post und Formulare",
-        "Anträge und Warteliste",
+    assert folge[i + 1 : i + 9] == [
+        "Kunden", "Finanzen", "Kalender", "Dienstpläne und Touren", "Gebäude",
+        "Statistik und Listen", "Verein", "Anträge und Warteliste",
     ]  # fmt: skip
-    # Dienstpläne und die Hauptbereiche der Module folgen dahinter, vor den Einstellungen
-    assert i + 6 < folge.index("Dienstpläne") < folge.index("Touren") < folge.index("Einstellungen")
+    # „Post und Formulare“ steht zuletzt, direkt vor den Einstellungen
+    assert folge[folge.index("Einstellungen") - 1] == "Post und Formulare"

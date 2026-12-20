@@ -374,13 +374,17 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   nur einmal (`tests/test_menue.py`). Klick-Folgen in Texten immer vollständig, wie man sie
   klickt: „Verein → Einstellungen → Adresskategorien“, nie „Einstellungen → Adresskategorien“
   (derselbe Test prüft Vorlagen, Handbuch und Meldungen gegen das Menü); das laufende Verwalten der Ausgabe (Sonderaktionen,
-  Korrekturwünsche) steht direkt unter „Ausgabestelle“, nicht im Abschnitt „Einstellungen“; Fahrdienst und Dienstplan unter „Dienstpläne“.
-  Reihenfolge der Hauptbereiche: `menue.HAUPT_FOLGE` (Ausgabestelle, Kunden, Finanzen, Auswertungen, Verein,
-  Post und Formulare, Anträge und Warteliste); Dienstpläne und Bereiche der Module folgen dahinter.
-  Ein Modul kann einen eigenen Hauptbereich mitbringen (er steht nach den Dienstplänen; mit
-  `Modul.menue_unten` unter „Einstellungen“, so „Tickets“): „Touren“
+  Korrekturwünsche) steht direkt unter „Ausgabestelle“, nicht im Abschnitt „Einstellungen“; Dienstpläne und alles zu den Touren im
+  gemeinsamen Hauptbereich „Dienstpläne und Touren“ (ADR 0282, `menue.DIENSTE`): oben ohne Überschrift
+  „Meine Einsätze“, „Plan Verteilung“, „Plan Fahrdienst“, darunter der Abschnitt „Touren“.
+  Reihenfolge der Hauptbereiche: `menue.HAUPT_FOLGE` (Ausgabestelle, Kunden, Finanzen, Kalender,
+  Dienstpläne und Touren, Gebäude, Statistik und Listen, Verein, Anträge und Warteliste); weitere
+  Bereiche der Module folgen dahinter, „Post und Formulare“ steht immer zuletzt vor „Einstellungen“.
+  Eine Zwischenüberschrift darf in Klick-Folgen fehlen („Dienstpläne und Touren → Touren heute“).
+  Ein Modul kann einen eigenen Hauptbereich mitbringen (mit
+  `Modul.menue_unten` unter „Einstellungen“, so „Tickets“). Abschnitt „Touren“
   mit allem zur Tourenplanung, auch „Einrichten“ (Warengruppen, Fahrzeuge, Zentrale – Recht
-  `touren.planen`, `views_lieferscheine.einrichten`); unter „Touren → Einstellungen“ steht nur, was
+  `touren.planen`, `views_lieferscheine.einrichten`); unter „Dienstpläne und Touren → Einstellungen“ steht nur, was
   der Admin entscheidet (Mailversand, Kartenschlüssel, ECO, Aufbewahrung).
   Abschnitte unter „Verein“ in fester Reihenfolge (`menue.VEREIN_FOLGE`). Alles mit Geld steht im
   eigenen Hauptbereich „Finanzen“ (ADR 0208, `menue.FINANZEN_FOLGE`): „Konten“ (Kontoumsätze,
@@ -858,7 +862,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   „Daten importieren“ statt eigener Menüpunkte), `Modul.nach_aufnahme` (Weg zurück nach dem
   Aufnahme-Assistenten, z. B. zur Terminliste der Warteliste), `Modul.antrag_status` (der eine Status
   oben auf der Antragsseite, ADR 0139), `Modul.monitorinhalte`/`Modul.auf_monitor` (Seite vorübergehend auf einem Kundenmonitor, ADR 0269; dieselben Inhalte per Link auf einem anderen Bildschirm ohne Anmeldung: `apps/core/bildschirmlink.py`, `BildschirmLink` mit Code und Dauer, nur mit dem Recht des Inhalts, ADR 0271), `Modul.meine_einsaetze` (eigene Einsätze eines Dienstplans als
-  Abschnitt der einen Seite „Dienstpläne → Meine Einsätze“ – kein eigener Menüpunkt je Modul). Programmname nur in
+  Abschnitt der einen Seite „Dienstpläne und Touren → Meine Einsätze“ – kein eigener Menüpunkt je Modul). Programmname nur in
   `bintafeln/programm.py`; die Kopfzeile kürzt `static/js/kopfzeile.js` über `.kuerz-1…5`.
   Übersicht der übernommenen Altprogramme: `docs/altprogramme.md`.
 - Kontoumsätze bei der Bank abholen (ADR 0186): Banking nur im optionalen Dienst `bank`

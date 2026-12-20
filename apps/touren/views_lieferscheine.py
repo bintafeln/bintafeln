@@ -171,7 +171,7 @@ def loeschen(request, pk):
 @einstellen
 def einstellungen(request):
     """Was nur der Admin entscheidet: Lieferscheine an/aus, Mailversand, Google-Schlüssel,
-    ECO-Plattform, Aufbewahrung. Alles Übrige steht unter „Touren → Einrichten“."""
+    ECO-Plattform, Aufbewahrung. Alles Übrige steht unter „Dienstpläne und Touren → Einrichten“."""
     form = EinstellungenForm(request.POST or None, instance=TourenEinstellungen.laden())
     if request.method == "POST" and form.is_valid():
         form.save()

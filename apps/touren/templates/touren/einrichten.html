@@ -3,7 +3,7 @@
 {% block inhalt %}
 <section class="karte">
   <h1>Touren einrichten</h1>
-  <p class="hinweis">Zentrale, Warengruppen, die Liste „Was war an der Station?“ und Fahrzeuge.{% if darf_einstellen %} Mailversand, Karte und Aufbewahrung stehen unter <a href="{% url 'touren:einstellungen' %}">Touren → Einstellungen</a>.{% else %} Ob Lieferscheine per E-Mail verschickt werden, stellt der Admin ein.{% endif %}</p>
+  <p class="hinweis">Zentrale, Warengruppen, die Liste „Was war an der Station?“ und Fahrzeuge.{% if darf_einstellen %} Mailversand, Karte und Aufbewahrung stehen unter <a href="{% url 'touren:einstellungen' %}">Dienstpläne und Touren → Einstellungen</a>.{% else %} Ob Lieferscheine per E-Mail verschickt werden, stellt der Admin ein.{% endif %}</p>
   <form method="post" data-autosave>
     {% csrf_token %}<input type="hidden" name="einrichten" value="1">
     {% include "includes/formular.html" %}
@@ -54,7 +54,7 @@
 </section>
 <section class="karte" id="meldestaende">
   <h2>Meldungen zum Fahrzeug: Stände</h2>
-  <p class="hinweis">Unter „Touren → Meldungen zum Fahrzeug“ und auf der Startseite setzen Sie je Meldung einen dieser Stände (Reihenfolge mit ↑/↓ oder am Griff ⠿). Ein Stand mit „Schließt ab“ (z. B. „Behoben“) erledigt die Meldung; die anderen („In Arbeit“, „Bei der nächsten Wartung“) lassen sie offen, sodass die Fahrer sie weiter sehen. Nicht mehr gebrauchte Stände ausschalten; schon gesetzte bleiben stehen.</p>
+  <p class="hinweis">Unter „Dienstpläne und Touren → Meldungen zum Fahrzeug“ und auf der Startseite setzen Sie je Meldung einen dieser Stände (Reihenfolge mit ↑/↓ oder am Griff ⠿). Ein Stand mit „Schließt ab“ (z. B. „Behoben“) erledigt die Meldung; die anderen („In Arbeit“, „Bei der nächsten Wartung“) lassen sie offen, sodass die Fahrer sie weiter sehen. Nicht mehr gebrauchte Stände ausschalten; schon gesetzte bleiben stehen.</p>
   <form method="post" action="#meldestaende" data-autosave>
     {% csrf_token %}<input type="hidden" name="meldestaende" value="1">
     {{ meldestaende.management_form }}

@@ -1,4 +1,4 @@
-"""„Touren → Mein Fahrzeug“ und das nach Fahrzeug gruppierte Fahrtenbuch (ADR 0221).
+"""„Dienstpläne und Touren → Mein Fahrzeug“ und das nach Fahrzeug gruppierte Fahrtenbuch (ADR 0221).
 Alle Daten sind erfunden."""
 
 import datetime as dt

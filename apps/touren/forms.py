@@ -325,7 +325,7 @@ class EinstellungenForm(forms.ModelForm):
 
 
 class EinrichtenForm(forms.ModelForm):
-    """Was die Fahrdienstleitung selbst einrichtet (Menü „Touren → Einrichten“)."""
+    """Was die Fahrdienstleitung selbst einrichtet (Menü „Dienstpläne und Touren → Einrichten“)."""
 
     class Meta:
         model = TourenEinstellungen

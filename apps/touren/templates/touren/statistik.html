@@ -18,11 +18,11 @@
     </div>{% endfor %}
   </div>
   <p class="hinweis">Mengen aus den Lieferscheinen, Fahrten und Kilometer aus dem Fahrtenbuch. Kisten sind in Kilogramm
-    umgerechnet (allgemein {{ kiste_kg }} kg je Kiste; je Warengruppe unter „Touren → Einrichten“ einstellbar), Paletten
+    umgerechnet (allgemein {{ kiste_kg }} kg je Kiste; je Warengruppe unter „Dienstpläne und Touren → Einrichten“ einstellbar), Paletten
     und Kartons mit dem dort eingetragenen Gewicht. Eine
     Auswertung je Person gibt es bewusst nicht. Jede Grafik gibt es auch als Tabelle und als CSV; ein Klick zeigt sie groß.</p>
   {% if k.ohne_gewicht %}<p class="meldung warning" id="ohne-gewicht">{% if k.ohne_gewicht.paletten %}{{ k.ohne_gewicht.paletten }} Palette(n){% endif %}{% if k.ohne_gewicht.paletten and k.ohne_gewicht.kartons %} und {% endif %}{% if k.ohne_gewicht.kartons %}{{ k.ohne_gewicht.kartons }} Karton(s){% endif %}
-    fehlen in den Kilogramm, weil dafür kein Gewicht eingetragen ist. Tragen Sie es unter „Touren → Einrichten“ ein
+    fehlen in den Kilogramm, weil dafür kein Gewicht eingetragen ist. Tragen Sie es unter „Dienstpläne und Touren → Einrichten“ ein
     (Durchschnittsgewicht einer Palette bzw. eines Kartons), dann rechnet die Statistik sie mit.</p>{% endif %}
 </section>
 {% with kacheln="touren.kacheln" %}{% include "includes/anordnen_hinweis.html" %}{% endwith %}

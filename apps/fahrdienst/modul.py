@@ -6,8 +6,8 @@ from apps.core.module import Aushangseite, Modul
 
 def menue(eintrag):
     return [
-        ("Dienstpläne/Fahrdienst", [
-            ("fahrdienst.sehen", eintrag("Fahrerplan", "fahrdienst:plan", genau=True)),
+        ("Dienstpläne und Touren", [
+            ("fahrdienst.sehen", eintrag("Plan Fahrdienst", "fahrdienst:plan", genau=True)),
         ]),
         ("Einstellungen/Dienstpläne", [
             ("fahrdienst.planen", eintrag("Fahrdienst: Touren und Springer",

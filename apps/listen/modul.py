@@ -5,7 +5,7 @@ from apps.core.module import Modul
 
 def menue(eintrag):
     return [
-        ("Auswertungen", [
+        ("Statistik und Listen", [
             ("listen.nutzen", eintrag("Listen", "listen:uebersicht", genau=True)),
         ]),
     ]  # fmt: skip
