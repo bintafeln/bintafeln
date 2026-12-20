@@ -121,11 +121,11 @@ def alle_bereiche(benutzer, module=()):
 
 
 def test_neue_ordnung_fuer_die_verwaltung(admin):
-    """Start, Ausgabestelle, Kunden, Verein, Finanzen, Auswertungen, Einstellungen, Hilfe."""
+    """Start, Ausgabestelle, Kunden, Finanzen, Auswertungen, Verein, Post, Anträge, …, Hilfe."""
     b = alle_bereiche(admin, ["abrechnung", "wochenuebersicht", "listen", "warteliste"])
-    assert list(b) == ["Start", "Ausgabestelle", "Kunden", "Anträge und Warteliste",
-                       "Post und Formulare",
-                       "Verein", "Finanzen", "Auswertungen", "Einstellungen", "Hilfe"]  # fmt: skip
+    assert list(b) == ["Start", "Ausgabestelle", "Kunden", "Finanzen", "Auswertungen", "Verein",
+                       "Post und Formulare", "Anträge und Warteliste",
+                       "Einstellungen", "Hilfe"]  # fmt: skip
     abschnitte = {a["titel"]: [e["titel"] for e in a["eintraege"]]
                   for a in b["Ausgabestelle"]["abschnitte"]}  # fmt: skip
     assert abschnitte[""][:2] == ["Einlass", "Kasse"]
@@ -211,8 +211,10 @@ def test_dienstplaene_unter_einem_punkt(admin):
     assert "Aushang-Monitore" in gruppen["Monitore"]
     assert "Aushang-Monitore" not in titel(b["Ausgabestelle"])["Einstellungen"]
     assert "Aushang-Monitore" not in titel(b["Dienstpläne"])["Einstellungen"]
-    # „Kunden“ und „Anträge und Warteliste“ stehen zwischen Ausgabestelle und Dienstplänen
-    assert list(b).index("Dienstpläne") == list(b).index("Ausgabestelle") + 3
+    # Die Dienstpläne folgen nach den festen Hauptbereichen, vor den Einstellungen
+    folge = list(b)
+    assert folge.index("Anträge und Warteliste") < folge.index("Dienstpläne")
+    assert folge.index("Dienstpläne") < folge.index("Einstellungen")
 
 
 def test_ausgabe_sieht_keine_warteliste_und_stempeln_nur_wer_stempelt(benutzer_mit_rolle):
@@ -476,4 +478,6 @@ def test_finanzen_ist_ein_eigener_hauptbereich(admin):
     assert verein["Einstellungen"] == ["Adresskategorien", "Mitglieder", "Rollen und Rechte",
                                        "Wer darf was?", "Fristen und Dokumente",
                                        "Arbeitszeiterfassung"]  # fmt: skip
-    assert list(b).index("Finanzen") == list(b).index("Verein") + 1
+    # Finanzen steht gleich nach „Kunden“, vor Auswertungen und Verein
+    assert list(b).index("Finanzen") == list(b).index("Kunden") + 1
+    assert list(b).index("Finanzen") < list(b).index("Verein")

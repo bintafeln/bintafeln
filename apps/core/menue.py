@@ -16,6 +16,17 @@ VEREIN_FOLGE = ("Mitglieder", "Adressen", "Team")
 POST = "Post und Formulare"
 # Alles, was mit Geld zu tun hat, steht im eigenen Hauptbereich „Finanzen“ (ADR 0208)
 FINANZEN_FOLGE = ("Konten", "Spenden")
+# Reihenfolge der Hauptbereiche nach „Start“; was hier nicht steht (Dienstpläne, Bereiche der
+# Module), folgt dahinter in der bisherigen Reihenfolge – vor „Einstellungen“ und „Hilfe“.
+HAUPT_FOLGE = (
+    "Ausgabestelle",
+    "Kunden",
+    "Finanzen",
+    "Auswertungen",
+    "Verein",
+    POST,
+    "Anträge und Warteliste",
+)
 # Die Einstellungen eines Bereichs stehen in seinem Abschnitt „Einstellungen“ (ADR 0218). Gruppen
 # der Einstellungen, die anders heißen als ihr Hauptbereich:
 EINSTELLUNGEN = "Einstellungen"
@@ -399,7 +410,9 @@ def menue(request) -> list[dict]:
         {"titel": "Start", "eintraege": [_eintrag("Start", "core:start", genau=True)]},
     ]
     nach_einstellungen = []
-    for titel, abschnitte in inhalt.items():
+    folge = [t for t in HAUPT_FOLGE if t in inhalt] + [t for t in inhalt if t not in HAUPT_FOLGE]
+    for titel in folge:
+        abschnitte = inhalt[titel]
         adressen = set()
         teile = [{"titel": a, "eintraege": sichtbar_machen(e, adressen)}
                  for a, e in abschnitte.items()]  # fmt: skip
