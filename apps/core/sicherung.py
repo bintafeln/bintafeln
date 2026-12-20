@@ -1,5 +1,6 @@
 """Liest den Status der Sicherung, den der Dienst "backup" schreibt."""
 
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -111,3 +112,23 @@ def anfordern(auftrag, von: str) -> None:
     auftrag.angefordert_am = timezone.now()
     auftrag.angefordert_von = von
     auftrag.save(update_fields=["angefordert_am", "angefordert_von"])
+
+
+NAME = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}$")
+
+
+def belegt(ordner: Path | None = None) -> tuple[int, int] | None:
+    """Anzahl und Größe (Bytes) der Sicherungen, die auf dem Server liegen – für die Seite
+    „Speicher und Fotos“. ``None``, wenn der Ordner hier nicht zu sehen ist."""
+    ordner = Path(ordner or Path(settings.SICHERUNG_STATUSDATEI).parent)
+    try:
+        staende = [p for p in ordner.iterdir() if p.is_dir() and NAME.match(p.name)]
+    except OSError:
+        return None
+    groesse = 0
+    for stand in staende:
+        try:
+            groesse += sum(d.stat().st_size for d in stand.iterdir() if d.is_file())
+        except OSError:
+            continue
+    return len(staende), groesse

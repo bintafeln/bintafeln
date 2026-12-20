@@ -40,9 +40,12 @@
       {% for z in bestand %}<tr><td>Dateien „{{ z.ordner }}“ ({{ z.anzahl }})</td><td class="zahl">{{ z.bytes|filesizeformat }}</td></tr>{% endfor %}
       <tr class="summe"><th>Dateien gesamt</th><th class="zahl">{{ dateien|filesizeformat }}</th></tr>
       {% if originale %}<tr><td>Aufbewahrte Originale</td><td class="zahl">{{ originale|filesizeformat }}</td></tr>{% endif %}
+      {% if sicherungen.0 %}<tr><td>Sicherungen auf dem Server ({{ sicherungen.0 }})</td><td class="zahl">{{ sicherungen.1|filesizeformat }}</td></tr>{% endif %}
     </tbody>
   </table>
-  <p class="hinweis">Die Sicherungen brauchen zusätzlich Platz, je nach Anzahl der aufbewahrten Stände.</p>
+  <p class="hinweis">Jede Sicherung enthält alle Daten und Dateien noch einmal. Wie viele Stände aufbewahrt werden, legen Sie unter
+    <a href="{% url 'core:sicherungen' %}">Einstellungen → Systemsteuerung → Sicherungen</a> fest. Von den Sicherungen,
+    die ein Update vorher anlegt, bleiben nur die letzten zwei.</p>
   <p><a class="knopf knopf-zweitrangig" href="{% url 'core:dateien' %}">Alle Dateien ansehen</a></p>
 </section>
 

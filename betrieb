@@ -202,10 +202,19 @@ Beim Umzug: den Sicherungsordner nach sicherungen/ kopieren und
 EOF
 }
 
+# befehl_sichern [update]: „update“ kennzeichnet die Sicherung als eine vor einem Update – von
+# denen bleiben nur die letzten zwei, sie verdrängen die regelmäßigen nicht.
 befehl_sichern() {
+    local anlass="${1:-}"
     schluessel_eingetragen || fehler "Kein Sicherungsschlüssel eingetragen. Zuerst: ./betrieb schluessel"
     hinweis "Sicherung wird erstellt"
-    docker compose run --rm -T backup jetzt
+    docker compose run --rm -T -e "SICHERUNG_ANLASS=$anlass" backup jetzt
+}
+
+# Bau-Zwischenspeicher von Docker: Was seit drei Tagen kein Bau mehr gebraucht hat, fällt weg.
+# Ohne das wächst er mit jedem Update um einige hundert MB. Ein Fehler hier hält nichts auf.
+bau_speicher_aufraeumen() {
+    docker builder prune -f --filter until=72h > /dev/null 2>&1 || true
 }
 
 # Langer Zufallstext; openssl, wo vorhanden (im Dienst updater gibt es es nicht)
@@ -394,7 +403,7 @@ befehl_update() {
         # zwischen denen der Hauptinstallation und gälte in der nächsten Nacht als die neueste.
         echo "Notfall-Kopie: vor dem Update wird nicht gesichert."
     elif schluessel_eingetragen; then
-        befehl_sichern
+        befehl_sichern update
     else
         echo "Es ist noch kein Sicherungsschlüssel eingetragen, vor dem Update wird nicht gesichert."
         nachfragen "Ohne Sicherung fortfahren?" || exit 1
@@ -435,6 +444,7 @@ befehl_update_fortsetzen() {
         # Nur Images ohne Namen: die durch den Neubau ersetzten Stände. Ältere Versionen lassen
         # sich jederzeit wieder aus dem Repository bauen.
         docker image prune -f
+        bau_speicher_aufraeumen
         befehl_status
         return 0
     fi
@@ -462,6 +472,7 @@ auf_vorigen_stand_zurueck() {
     BINTAFELN_BAU_STAND=$(date +%F) docker compose build --pull
     if docker compose up -d --wait; then
         docker image prune -f
+        bau_speicher_aufraeumen
         befehl_status
         echo
         fehler "Das Update ist fehlgeschlagen; bintafeln läuft wieder auf dem vorigen Stand ${vorher_version}. Ihre Daten sind unverändert. Bitte das Protokoll prüfen und das Problem melden."
