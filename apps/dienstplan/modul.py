@@ -6,9 +6,10 @@ from apps.core.module import Aushangseite, Modul
 
 def menue(eintrag):
     return [
-        ("Dienstpläne/Verteilung", [
+        ("Dienstpläne und Touren", [
+            # steht vor dem Plan des Fahrdienstes
             ("dienstplan.sehen",
-             eintrag("Dienstplan der Verteilung", "dienstplan:plan", genau=True)),
+             eintrag("Plan Verteilung", "dienstplan:plan", genau=True) | {"rang": -1}),
         ]),
         ("Einstellungen/Dienstpläne", [
             ("dienstplan.planen", eintrag("Verteilung: Aufgaben und Besetzung",

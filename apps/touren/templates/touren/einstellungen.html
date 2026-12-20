@@ -3,7 +3,7 @@
 {% block inhalt %}
 <section class="karte">
   <h1>Touren: Mailversand, Karte und Aufbewahrung</h1>
-  <p class="hinweis">Hier steht, was nur der Admin entscheidet. Warengruppen, Fahrzeuge und die Zentrale richtet die Fahrdienstleitung unter <a href="{% url 'touren:einrichten' %}">Touren → Einrichten</a> ein.</p>
+  <p class="hinweis">Hier steht, was nur der Admin entscheidet. Warengruppen, Fahrzeuge und die Zentrale richtet die Fahrdienstleitung unter <a href="{% url 'touren:einrichten' %}">Dienstpläne und Touren → Einrichten</a> ein.</p>
   <form method="post" data-autosave>
     {% csrf_token %}
     {% include "includes/formular.html" %}

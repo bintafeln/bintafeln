@@ -22,7 +22,7 @@ def test_tickets_unter_einstellungen(admin_user, benutzer_mit_rolle):
     t.save()
     alle = namen(admin_user)
     assert alle.index("Tickets") == alle.index("Einstellungen") + 1
-    assert alle.index("Touren") == alle.index("Dienstpläne") + 1
+    assert "Dienstpläne und Touren" in alle and "Touren" not in alle
     assert alle.index("Tickets") < alle.index("Hilfe")
     # wer keine Einstellungen sieht, hat „Tickets“ trotzdem unten, vor der Hilfe
     ohne = namen(benutzer_mit_rolle("helferin", rollen.AUSGABESTELLE))

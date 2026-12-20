@@ -1,5 +1,6 @@
-"""„Touren → Touren heute“: Wer nicht mitfährt, öffnet eine Tour zum Ansehen – auch mit dem Recht,
-die Besetzung zu ändern, kommt nicht erst die Frage „Seid ihr …?“. Alle Daten sind erfunden."""
+"""„Dienstpläne und Touren → Touren heute“: Wer nicht mitfährt, öffnet eine Tour zum Ansehen –
+auch mit dem Recht, die Besetzung zu ändern, kommt nicht erst die Frage „Seid ihr …?“.
+Alle Daten sind erfunden."""
 
 import pytest
 from django.urls import reverse

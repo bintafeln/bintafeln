@@ -179,11 +179,12 @@ erfundenen Haushalten; wie man eine eigene einrichtet, steht in
   markierte Element noch da ist.
 - **Menü links** mit wenigen, aufklappbaren Bereichen: Start, **Ausgabestelle** (Einlass, Kasse,
   Kundenliste, Abrechnung, Wochenübersicht, Sonderaktionen, Korrekturwünsche, alle
-  Ausgabestellen), **Kunden** (mit Anträgen und Warteliste), **Verein** (Mitglieder,
-  Adressen, Team), **Post und Formulare** (Post an und von den Ausgabestellen, Serienbriefe,
-  Formulare), **Finanzen** (Konten: Kontoumsätze, Personalkosten, Lastschriften;
-  Spenden), **Auswertungen** (Statistik, Listen), Einstellungen, Hilfe.
-  „Meine Arbeitszeit“ steht nur bei Mitarbeitenden, die stempeln, unter „Dienstpläne“ (ohne Dienstplan-Module direkt im Menü); „Mein
+  Ausgabestellen), **Kunden**, **Finanzen** (Konten: Kontoumsätze, Personalkosten,
+  Lastschriften; Spenden), **Kalender**, **Dienstpläne und Touren** (Meine Einsätze, Plan
+  Verteilung, Plan Fahrdienst, darunter alles zu den Touren), **Gebäude**, **Statistik und
+  Listen**, **Verein** (Mitglieder, Adressen, Team), **Anträge und Warteliste**, **Post und
+  Formulare** (Post an und von den Ausgabestellen, Serienbriefe, Formulare), Einstellungen, Hilfe.
+  „Meine Arbeitszeit“ steht nur bei Mitarbeitenden, die stempeln, unter „Dienstpläne und Touren“; „Mein
   Konto“ öffnet der eigene Name oben rechts. Module hängen sich in die passenden Bereiche ein
   (`apps/core/menue.py`). Der Knopf « oben im Menü fährt es ein, » holt es zurück (Wahl bleibt im
   Browser, `static/js/menue_einfahren.js`). Ein Bereich klappt erst seine Einträge und Untergruppen auf, eine
@@ -1425,7 +1426,7 @@ Ersetzt den gedruckten Fahrerplan mit den gelben Aufklebern (ADR 0074).
 - **Fahrerplan** (Recht „Fahrerplan sehen“, Vorgabe Fahrer, Beifahrer, Büro): ein Monat, Zeilen
   die Fahrtage, Spalten die Touren mit Fahrer und Beifahrern. Wer ausfällt, ist gelb markiert und
   der Platz „offen“; ein Ersatz steht grün daneben.
-- **Feste Besetzung** je Tour und Wochentag unter „Dienstpläne → Einstellungen → Fahrdienst:
+- **Feste Besetzung** je Tour und Wochentag unter „Dienstpläne und Touren → Einstellungen → Fahrdienst:
   Touren und Springer“ (Recht „Fahrdienst planen“, Vorgabe Büro); daraus entsteht jede Woche der
   Plan. Dazu Springer (auf jeder Tour, auf Wunsch nur an bestimmten Tagen), Fahrtage, Feiertage.
 - **Wer im Fahrdienst mitfährt**, wird an der Person im **Adressbuch** eingestellt (ADR 0097):
@@ -1479,12 +1480,12 @@ Führt die Fahrer am Handy durch ihre Abholtour (ADR 0147, 0148): Stationen – 
 Lieferanten, Lager … – in einer eigenen Liste, Touren als Stationsfolge, Navigation in Google
 Maps. Lieferscheine bauen darauf auf.
 
-- **Unterwegs** („Touren → Touren heute“, Recht „Touren sehen und fahren“, Vorgabe
+- **Unterwegs** („Dienstpläne und Touren → Touren heute“, Recht „Touren sehen und fahren“, Vorgabe
   Büro, Fahrer, Beifahrer): die Touren des Tages, die eigene oben und zusätzlich auf der
   Startseite. In der Tour je Station eine Karte mit Anschrift, Abholzeit, Anfahrt, Telefon und
   dem Knopf „Navigation starten“. „Ganze Tour in Google Maps“ öffnet alle Stationen als Route
   (höchstens zehn je Link, längere Touren in Abschnitten).
-- **Touren planen** („Touren → Touren planen“, Recht „Touren planen“, Vorgabe Büro): Stationen anhängen, mit ↑/↓ ordnen, je Station
+- **Touren planen** („Dienstpläne und Touren → Touren planen“, Recht „Touren planen“, Vorgabe Büro): Stationen anhängen, mit ↑/↓ ordnen, je Station
   auf Wochentage beschränken. Eine Tour nimmt Fahrtage und Besetzung **aus dem Fahrerplan**
   (mit Ersatz und Ausfällen) oder ist eine **eigene Tour** mit eigenen Fahrtagen und Personen.
 - **Kurzfristige Tour** für einen Tag: Personen (Fahrer, Beifahrer, Angestellte) und Stationen
@@ -1495,13 +1496,13 @@ Maps. Lieferscheine bauen darauf auf.
   in Kisten, kg, Paletten oder Kartons, Anmerkung, Unterschrift mit dem Finger. Der Lieferschein bekommt eine
   fortlaufende Nummer, liegt als PDF verschlüsselt in bintafeln und geht per E-Mail nur an die
   Station. Ohne E-Mail-Adresse oder bei einem Versandfehler bleibt er gespeichert und „nicht
-  verschickt“; das Büro sendet unter „Touren → Lieferscheine“ nach. Warengruppen,
-  Mailtext, Aufbewahrung (Vorgabe 10 Jahre) und der Hauptschalter unter „Touren → Einrichten“ und „Touren → Einstellungen →
-  Mailversand, Karte und Aufbewahrung“ (Admin); je Station abschaltbar.
+  verschickt“; das Büro sendet unter „Dienstpläne und Touren → Lieferscheine“ nach. Warengruppen,
+  Mailtext, Aufbewahrung (Vorgabe 10 Jahre) und der Hauptschalter unter „Dienstpläne und Touren → Einrichten“ und
+  „Dienstpläne und Touren → Einstellungen → Touren: Mailversand, Karte und Aufbewahrung“ (Admin); je Station abschaltbar.
 - **Stationsfolgen importieren:** `tourstationen.csv` nach
   [docs/importformat-touren.md](docs/importformat-touren.md); je Tour ersetzt die Datei die
   Stationsfolge.
-- **Stationen** („Touren → Stationen“, Recht „Stationen sehen und hinnavigieren“,
+- **Stationen** („Dienstpläne und Touren → Stationen“, Recht „Stationen sehen und hinnavigieren“,
   Vorgabe Büro, Fahrer, Beifahrer): Name, Art, Kette, Anschrift mit Ortsteil, Telefon,
   Ansprechpartner, Öffnungszeiten, Abholtage und -zeit, Anfahrt für die Fahrer. Filter nach Art
   und Stand, Suche, auch über die Suche im Seitenkopf.
@@ -1520,7 +1521,7 @@ Maps. Lieferscheine bauen darauf auf.
   oder alle aktiven Stationen auf einmal; legt eine Organisation an oder verknüpft eine
   vorhandene mit gleichem Namen und gleicher PLZ. Märkte, Bäckereien und Lieferanten bekommen
   die Kategorie „Märkte und Lieferanten“, Einrichtungen „Soziale Einrichtung“ (Namen unter
-  „Touren → Einstellungen → Mailversand, Karte und Aufbewahrung“). Danach gleichen sich Station
+  „Dienstpläne und Touren → Einstellungen → Touren: Mailversand, Karte und Aufbewahrung“). Danach gleichen sich Station
   und Adresse in beide Richtungen ab (ADR 0184): Name, Ansprechpartner, Anschrift, Telefon,
   E-Mail – jeweils die gerade geänderte Angabe. Ist die Station eine Ausgabestelle der Tafel,
   gleichen sich Ausgabestelle, Station und Adresse ab.
@@ -1530,7 +1531,7 @@ Maps. Lieferscheine bauen darauf auf.
 Ersetzt den ausgehängten Papierplan der Ausgabe (ADR 0077), wie der Fahrdienst aufgebaut.
 
 - **Je Ausgabestelle** einzeln zuschaltbar, mit beliebigen Ausgabetagen (z. B. Mo, Mi, Fr), je Tag
-  eine **Teamleitung** und „Abmeldungen unter“ (Telefon). Einstellungen unter „Dienstpläne →
+  eine **Teamleitung** und „Abmeldungen unter“ (Telefon). Einstellungen unter „Dienstpläne und Touren →
   Einstellungen → Verteilung: Aufgaben und Besetzung“ (Recht „Dienstplan planen“, Vorgabe Büro).
 - **Aufgaben** je Ausgabetag mit Uhrzeit (z. B. Teamleitung 09:00–15:00, Kasse, 4× Obst, Springer),
   „muss besetzt sein“ abschaltbar; „Übernehmen von“ kopiert einen anderen Tag; „Standard-Aufgaben
@@ -1540,7 +1541,7 @@ Ersetzt den ausgehängten Papierplan der Ausgabe (ADR 0077), wie der Fahrdienst 
   Helfer“ markieren und auf aktiv stellen. Aktive Helfer stehen im Dienstplan und im Fahrdienst zur
   Auswahl; wer ein Konto hat, sieht den Plan und meldet sich selbst ab. Die Einstellungsseite zeigt
   die aktiven Helfer und verlinkt ins Adressbuch.
-- **Plan** „Dienstpläne → Verteilung → Dienstplan der Verteilung“: Ausgabestelle, Ausgabetag und Monat wählen; Zeilen Aufgaben,
+- **Plan** „Dienstpläne und Touren → Plan Verteilung“: Ausgabestelle, Ausgabetag und Monat wählen; Zeilen Aufgaben,
   Spalten Termine. Ausfall (krank, Urlaub, Sonstiges, wie lange) selbst oder durch die Teamleitung;
   der Platz steht dann „offen“, Ersatz (nur wer frei ist) oder Gast eintragen.
 - **Benachrichtigung** per E-Mail an die Teamleitung des betroffenen Tages (sonst an alle, die
@@ -1948,7 +1949,7 @@ zeigt sie bildschirmfüllend, „← Zurück“ schließt und lässt die Seite a
   PDF enthält alle Kennzahlen und jeden Abschnitt als Tabelle, Abschnitte mit einer Zahlenreihe
   zusätzlich als Säulendiagramm; im laufenden Jahr bis heute. Mit gewählter Ausgabestelle nur
   deren Zahlen. Gut als Grundlage für Mitgliederversammlung, Vorstand oder Förderanträge.
-- **Verbandsstatistik** (Menü „Auswertungen → Verbandsstatistik“, ADR 0081): die jährliche
+- **Verbandsstatistik** (Menü „Statistik und Listen → Verbandsstatistik“, ADR 0081): die jährliche
   Abfrage des Dachverbands (Fragen 2.1–2.7, 3.1–3.3, 5.1) für einen Stichmonat (Vorgabe Juni) mit
   Vergleich zum Vorjahresmonat und Stufen −3 … +3; Kund:innen, Kinder, Erwachsene, Senior:innen ab
   63, Geflüchtete aus der Ukraine, Staatsangehörigkeiten, Haushalte nach Einkommensart,

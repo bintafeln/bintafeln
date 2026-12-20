@@ -51,7 +51,7 @@ def auf_monitor(request, inhalt, daten):
 
 def menue(eintrag):
     return [
-        ("Auswertungen", [
+        ("Statistik und Listen", [
             ("aufruf.nutzung", eintrag("Nutzung von Handy und Kiosk", "aufruf:nutzung")),
         ]),
         ("Einstellungen/Monitore", [

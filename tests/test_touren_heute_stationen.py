@@ -1,5 +1,5 @@
-"""„Touren → Touren heute“: Beim Überfahren einer Tourkarte stehen ihre Stationen der Reihe nach
-mit Name und Straße. Alle Daten sind erfunden."""
+"""„Dienstpläne und Touren → Touren heute“: Beim Überfahren einer Tourkarte stehen ihre
+Stationen der Reihe nach mit Name und Straße. Alle Daten sind erfunden."""
 
 import pytest
 from django.urls import reverse

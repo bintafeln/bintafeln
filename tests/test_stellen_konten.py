@@ -250,14 +250,14 @@ def test_dienstplan_nur_wenn_admin_fuer_stelle_einschaltet(admin_client, mitte):
     tablet.post(ANMELDEN, {"username": "Carnaper Tisch", "password": PW})
     plan = reverse("dienstplan:plan")
     # Standard: nicht im Menü und nicht erreichbar
-    assert "Dienstplan der Verteilung" not in tablet.get(reverse("core:start")).content.decode()
+    assert "Plan Verteilung" not in tablet.get(reverse("core:start")).content.decode()
     assert tablet.get(plan).status_code == 403
     # Admin schaltet ihn für diese Ausgabestelle ein
     admin_client.post(reverse("konten:stelle", args=[mitte.pk]), {"aktion": "dienstplan_an"})
     mitte.refresh_from_db()
     assert mitte.dienstplan_sichtbar
     # Jetzt sichtbar und erreichbar
-    assert "Dienstplan der Verteilung" in tablet.get(reverse("core:start")).content.decode()
+    assert "Plan Verteilung" in tablet.get(reverse("core:start")).content.decode()
     assert tablet.get(plan).status_code == 200
     # Und wieder ausschaltbar
     admin_client.post(reverse("konten:stelle", args=[mitte.pk]), {"aktion": "dienstplan_aus"})

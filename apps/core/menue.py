@@ -16,21 +16,33 @@ VEREIN_FOLGE = ("Mitglieder", "Adressen", "Team")
 POST = "Post und Formulare"
 # Alles, was mit Geld zu tun hat, steht im eigenen Hauptbereich „Finanzen“ (ADR 0208)
 FINANZEN_FOLGE = ("Konten", "Spenden")
-# Reihenfolge der Hauptbereiche nach „Start“; was hier nicht steht (Dienstpläne, Bereiche der
-# Module), folgt dahinter in der bisherigen Reihenfolge – vor „Einstellungen“ und „Hilfe“.
+# Dienstpläne und alles zu den Touren stehen in einem Hauptbereich (ADR 0282)
+DIENSTE = "Dienstpläne und Touren"
+STATISTIK = "Statistik und Listen"
+# Reihenfolge der Hauptbereiche nach „Start“ (ADR 0282); was hier nicht steht (weitere Bereiche
+# der Module), folgt dahinter. „Post und Formulare“ steht immer zuletzt, direkt vor
+# „Einstellungen“ und „Hilfe“.
 HAUPT_FOLGE = (
     "Ausgabestelle",
     "Kunden",
     "Finanzen",
-    "Auswertungen",
+    "Kalender",
+    DIENSTE,
+    "Gebäude",
+    STATISTIK,
     "Verein",
-    POST,
     "Anträge und Warteliste",
 )
 # Die Einstellungen eines Bereichs stehen in seinem Abschnitt „Einstellungen“ (ADR 0218). Gruppen
 # der Einstellungen, die anders heißen als ihr Hauptbereich:
 EINSTELLUNGEN = "Einstellungen"
-BEREICH_DER_GRUPPE = {"Ausgabe": "Ausgabestelle", "Anträge": "Anträge und Warteliste"}
+BEREICH_DER_GRUPPE = {
+    "Ausgabe": "Ausgabestelle",
+    "Anträge": "Anträge und Warteliste",
+    "Dienstpläne": DIENSTE,
+    "Touren": DIENSTE,
+    "Auswertungen": STATISTIK,
+}
 
 
 def _eintrag(titel, name, *args, extern=False, genau=False):
@@ -66,7 +78,8 @@ def menue(request) -> list[dict]:
             if (recht is None or recht in darf) and e["url"] not in adressen:
                 sichtbar.append(e)
                 adressen.add(e["url"])
-        return sichtbar
+        # „rang“ am Eintrag (Vorgabe 0) zieht ihn im Abschnitt nach vorn, sonst wie eingetragen
+        return sorted(sichtbar, key=lambda e: e.get("rang", 0))
 
     def zahl_von(eintraege):
         # Zahlen an Einträgen stehen zusammengezählt auch am Bereich (zugeklappt sichtbar)
@@ -87,14 +100,14 @@ def menue(request) -> list[dict]:
         # „Anträge und Warteliste“ ist ein eigener Hauptbereich (direkt unter „Kunden“); sein
         # Abzeichen zeigt nur die Zahl der aktuellen Anträge, nicht zusätzlich die Abgleich-Fälle.
         "Anträge und Warteliste": {"": []},
-        # Dienstpläne aller Art unter einem Punkt; die Module hängen sich als Abschnitt ein
-        "Dienstpläne": {"": [], "Verteilung": [], "Fahrdienst": []},
+        # Dienstpläne aller Art oben ohne Überschrift, darunter der Abschnitt „Touren“
+        DIENSTE: {"": [], "Touren": []},
         # Post zwischen Verwaltung und Ausgabestellen (ADR 0216), Serienbriefe und Formulare
         # zum Ausdrucken (ADR 0267)
         POST: {"": [], "Serienbriefe": [], "Formulare": []},
         "Verein": {"Mitglieder": [], "Adressen": [], "Team": []},
         "Finanzen": {"Konten": [], "Spenden": []},
-        "Auswertungen": {"": []},
+        STATISTIK: {"": []},
     }  # fmt: skip
     # Bereiche, deren Abschnitte sich einzeln auf- und zuklappen (viele Einträge)
     aufklappbar = {"Verein", "Finanzen"}
@@ -106,7 +119,7 @@ def menue(request) -> list[dict]:
             neu = {}
             for name, abschnitte in inhalt.items():
                 neu[name] = abschnitte
-                if name == "Dienstpläne":
+                if name == DIENSTE:
                     neu[titel] = {}
             neu.setdefault(titel, {})
             inhalt.clear()
@@ -134,7 +147,8 @@ def menue(request) -> list[dict]:
                     dazu(titel, eintraege)
     # Eigene Einsätze aller Dienstpläne auf einer Seite – ein Eintrag, nicht einer je Modul
     if darf & module.einsaetze_rechte():
-        dazu("Dienstpläne", [(None, _eintrag("Meine Einsätze", "core:meine_einsaetze"))])
+        einsaetze = _eintrag("Meine Einsätze", "core:meine_einsaetze") | {"rang": -3}
+        dazu(DIENSTE, [(None, einsaetze)])
 
     # Ausgabestelle: was die Ausgabestellen täglich brauchen; Module (z. B. Abrechnung) stehen
     # hinter Einlass, Kasse und Kundenliste
@@ -169,8 +183,8 @@ def menue(request) -> list[dict]:
         ("einlass.nutzen", _eintrag("Nachricht an die Verwaltung", "kunden:an_verwaltung")),
     ])  # fmt: skip
     if darf_stempeln(b):  # nur, wer selbst stempelt; steht bei den Dienstplänen
-        dazu("Dienstpläne", [
-            (None, _eintrag("Meine Arbeitszeit", "personal:meine_arbeitszeit")),
+        dazu(DIENSTE, [
+            (None, _eintrag("Meine Arbeitszeit", "personal:meine_arbeitszeit") | {"rang": -2}),
         ])  # fmt: skip
 
     nachrichten = _eintrag("Nachrichten der Ausgabestellen", "kunden:nachrichten")
@@ -291,7 +305,7 @@ def menue(request) -> list[dict]:
         teile = inhalt[bereich]
         folge = [a for a in fest if a in teile] + [a for a in teile if a not in fest]
         inhalt[bereich] = {a: teile[a] for a in folge}
-    dazu("Auswertungen", [
+    dazu(STATISTIK, [
         ("statistik.sehen", _eintrag("Statistik", "statistik:uebersicht", genau=True)),
         ("statistik.sehen", _eintrag("Verbandsstatistik", "statistik:verband")),
     ], vorn=True)  # fmt: skip
@@ -410,7 +424,8 @@ def menue(request) -> list[dict]:
         {"titel": "Start", "eintraege": [_eintrag("Start", "core:start", genau=True)]},
     ]
     nach_einstellungen = []
-    folge = [t for t in HAUPT_FOLGE if t in inhalt] + [t for t in inhalt if t not in HAUPT_FOLGE]
+    folge = [t for t in HAUPT_FOLGE if t in inhalt]
+    folge += [t for t in inhalt if t not in HAUPT_FOLGE and t != POST] + [POST]
     for titel in folge:
         abschnitte = inhalt[titel]
         adressen = set()

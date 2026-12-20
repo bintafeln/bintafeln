@@ -102,7 +102,7 @@ UNTERSEITEN = [
         "Jahresbericht",
         "statistik:jahresbericht",
         ("statistik.sehen",),
-        "Auswertungen › Statistik",
+        "Statistik und Listen › Statistik",
         "Bericht Jahr PDF Zahlen",
     ),
     Unterseite(

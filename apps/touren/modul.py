@@ -7,9 +7,9 @@ from apps.core.module import Modul
 
 
 def menue(eintrag):
-    """Alles zu den Touren steht im eigenen Hauptbereich „Touren“ – auch das, was die
-    Fahrdienstleitung einrichtet. Unter „Touren → Einstellungen“ bleibt nur, was der Admin
-    entscheidet (Mailversand, Karte, Aufbewahrung)."""
+    """Alles zu den Touren steht im Abschnitt „Touren“ des Bereichs „Dienstpläne und Touren“ –
+    auch das, was die Fahrdienstleitung einrichtet. Unter „Dienstpläne und Touren → Einstellungen“
+    bleibt nur, was der Admin entscheidet (Mailversand, Karte, Aufbewahrung)."""
     from apps.touren.models import TourenEinstellungen
 
     eco = []
@@ -19,7 +19,7 @@ def menue(eintrag):
         eco = [("touren.fahren", eintrag("ECO-Plattform", "touren:eco", extern=True) | {
             "fremd": True})]  # fmt: skip
     return [
-        ("Touren", [
+        ("Dienstpläne und Touren/Touren", [
             ("touren.fahren", eintrag("Touren heute", "touren:heute", genau=True)),
             ("touren.fahren", eintrag("Mein Fahrzeug", "touren:mein_fahrzeug")),
             ("touren.planen", eintrag("Touren planen", "touren:touren")),
@@ -35,7 +35,7 @@ def menue(eintrag):
             *eco,
         ]),
         ("Einstellungen/Touren", [
-            ("einstellungen.touren", eintrag("Mailversand, Karte und Aufbewahrung",
+            ("einstellungen.touren", eintrag("Touren: Mailversand, Karte und Aufbewahrung",
                                              "touren:einstellungen")),
         ]),
     ]  # fmt: skip
