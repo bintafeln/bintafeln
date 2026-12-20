@@ -23,3 +23,11 @@ Die beiden Maßnahmen beheben die eigentliche Ursache (veraltetes Token aus eine
 oder gecachten Seite) an der Stelle, an der sie auftritt, ohne den CSRF-Schutz zu schwächen: Eine
 abgelaufene Anmeldung führt nun zurück zur Anmeldung statt in eine Sackgasse. Die Logik liegt an
 einer Stelle (`apps/core/fehler.py`) und gilt für jede fehlgeschlagene CSRF-Prüfung im Programm.
+
+## Nachtrag: Angemeldete landen auf der Startseite
+
+Angemeldete sahen bisher die Seite „Kein Zugriff“ mit der Bitte, neu zu laden – von dort ging es
+nur über das Menü weiter. Jetzt führt eine fehlgeschlagene Prüfung sie direkt auf die Startseite,
+mit dem Hinweis, dass die Seite zu lange offen war und die letzte Eingabe nicht gespeichert wurde.
+Anfragen, die eine Seite im Hintergrund schickt (sofortiges Speichern, htmx), bekommen weiter den
+Status 403: Sie würden die Startseite sonst für ein gelungenes Speichern halten.
