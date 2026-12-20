@@ -72,7 +72,14 @@ def einsetzen(text: str, werte: dict) -> str:
         wert = werte.get(treffer.group(1))
         return treffer.group(0) if wert is None else str(escape(zeichen.bereinigen(str(wert))))
 
-    return str(bereinigen(re.sub(r"\{(\w+)\}", ersetzen, als_html(text))))
+    from apps.serienbriefe.empfaenger import OHNE_ABSATZ
+
+    html = als_html(text)
+    for name in OHNE_ABSATZ:  # bleibt der Hinweis leer, bleibt auch kein leerer Absatz stehen
+        if werte.get(name) == "":
+            leer = r"(?:\s|&nbsp;|<br\s*/?>)*"
+            html = re.sub(rf"<p[^>]*>{leer}\{{{name}\}}{leer}</p>", "", html)
+    return str(bereinigen(re.sub(r"\{(\w+)\}", ersetzen, html)))
 
 
 LOGO_CID = "tafel-logo"

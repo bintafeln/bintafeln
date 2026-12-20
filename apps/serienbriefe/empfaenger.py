@@ -125,6 +125,8 @@ PLATZHALTER = [
     ("spendensumme", "Geldspenden im gewählten Jahr"),
     ("anzahl_spenden", "Anzahl der Spenden (Dankesbriefe)"),
     ("spendendaten", "Daten der Spenden, z. B. „15.01.2026, 15.02.2026“ (Dankesbriefe)"),
+    ("hinweis_email", "Hinweis, dass Zuwendungsbestätigungen auch per E-Mail kommen können – "
+     "erscheint nur bei Empfängern ohne E-Mail-Adresse (Text in den Spenden-Einstellungen)"),
     ("kundennummer", "Kundennummer"),
     ("alter", "Alter am Geburtstag (nur im Glückwunsch zum Geburtstag)"),
     ("jahr", "gewähltes Jahr"), ("datum", "heutiges Datum"), ("tafel", "Name der Tafel"),
@@ -137,7 +139,8 @@ NAMEN = {
     "organisation": "Organisation", "mitgliedsnummer": "Mitgliedsnummer",
     "jahresbeitrag": "Jahresbeitrag", "beitrag_offen": "Offener Beitrag",
     "spendensumme": "Spendensumme", "anzahl_spenden": "Anzahl Spenden",
-    "spendendaten": "Spendendaten", "kundennummer": "Kundennummer", "alter": "Alter",
+    "spendendaten": "Spendendaten", "hinweis_email": "Hinweis ohne E-Mail",
+    "kundennummer": "Kundennummer", "alter": "Alter",
     "jahr": "Jahr",
     "datum": "Heutiges Datum", "tafel": "Name der Tafel",
 }  # fmt: skip
@@ -150,6 +153,22 @@ BEISPIEL = {
     "anzahl_spenden": "2", "spendendaten": "15.01., 15.06.", "kundennummer": "1234",
     "alter": "60",
 }  # fmt: skip
+# Platzhalter, die bei manchen Empfängern leer bleiben und dann ihren ganzen Absatz mitnehmen
+OHNE_ABSATZ = ("hinweis_email",)
+
+
+def hinweis_email(email: str) -> str:
+    """Der Hinweis aus den Spenden-Einstellungen – nur für Empfänger ohne E-Mail-Adresse."""
+    from apps.spenden.models import SpendenEinstellungen
+
+    return "" if email else SpendenEinstellungen.laden().hinweis_ohne_email.strip()
+
+
+def beispiel() -> dict:
+    """Werte des erfundenen Empfängers der Vorschau; der Hinweis ist dort zu sehen."""
+    return BEISPIEL | {"hinweis_email": hinweis_email("")}
+
+
 BEISPIEL_ANSCHRIFT = ["Frau Erika Beispiel", "Musterweg 1", "12345 Musterstadt"]
 
 BEITRAGS_PLATZHALTER = {"jahresbeitrag", "beitrag_offen"}
@@ -265,6 +284,7 @@ def _aus_adresse(a, jahr: int, **mehr) -> Empfaenger:
     werte = anreden | {
         "name": a.name, "vorname": a.vorname, "nachname": a.nachname,
         "organisation": a.organisation, "spendensumme": _euro(summe["s"]),
+        "hinweis_email": hinweis_email(a.email),
     } | mehr  # fmt: skip
     return Empfaenger(f"a:{a.pk}", a.name, a.anschrift_zeilen, a.email, werte)
 

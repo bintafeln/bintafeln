@@ -70,7 +70,7 @@ def _vorschau_pdf(request, frei_zeichnen=True) -> bytes:
                 freie_grafiken=frei.lesen(d.get("freie_grafiken", "")) if frei_zeichnen else [],
                 )  # fmt: skip
     beispiel = emp.Empfaenger("vorschau", "Erika Beispiel", emp.BEISPIEL_ANSCHRIFT,
-                              "erika@example.org", emp.BEISPIEL)  # fmt: skip
+                              "erika@example.org", emp.beispiel())  # fmt: skip
     betreff, html = gestaltung.brief(v, beispiel, _allgemein(timezone.localdate().year))
     return briefe_pdf([(beispiel.anschrift, betreff, html)], v)
 
