@@ -1063,7 +1063,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   (`--flaeche`, `--flaeche-2`, `--text`, `--rand`); eine neue Regel mit fester heller Fläche bekommt
   dort ein dunkles Gegenstück. PDFs, Unterschriftsfelder und Vorschauen bleiben hell.
 - Überraschungen auf der Anmeldeseite an Festtagen: `apps/core/anlaesse.py` und
-  `templates/includes/anlass.html` (SVG + CSS, kein JavaScript; ADR 0079).
+  `templates/includes/anlass.html` (SVG + CSS, kein JavaScript; ADR 0079); zusätzlich einmal je Tag
+  und Gerät auf der ersten angemeldeten Seite (`anlaesse.nach_anmeldung()`, `{% anlass_einmal %}`; in
+  Tests über `anlaesse.NACH_ANMELDUNG` aus).
 - Serienbriefe (ADR 0047, 0088): Vorlagen-Text und Fußzeile als bereinigtes HTML aus
   `static/js/html_editor.js` (Platzhalter gespeichert als `{name}`, im Editor als Feld über
   `data-platzhalter`, Kärtchen mit `data-platzhalter-karte`; Namen in `empfaenger.NAMEN`).

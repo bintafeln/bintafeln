@@ -436,8 +436,9 @@ class AnmeldeEinstellungen(models.Model):
         "Kleine Überraschungen an Festtagen", default=True,
         help_text="Auf der Anmeldeseite fliegen zu Halloween Fledermäuse, zu Karneval "
         "Luftschlangen, zu Ostern hoppelt der Osterhase und zu Nikolaus und Weihnachten kommt der "
-        "Nikolaus vorbei – einmal je Aufruf (ADR 0079). Im Advent steht auf manchen Seiten ein "
-        "kleines Gesteck in der Ecke, zu Ostern ein Osterei (ADR 0260).",
+        "Nikolaus vorbei – auch einmal am Tag auf der ersten Seite nach der Anmeldung "
+        "(ADR 0079). Im Advent steht auf manchen Seiten ein kleines Gesteck in der Ecke, zu "
+        "Ostern ein Osterei (ADR 0260).",
     )  # fmt: skip
     schmuck_prozent = models.PositiveSmallIntegerField(
         "Festtags-Schmuck auf etwa … % der Seiten", default=25,

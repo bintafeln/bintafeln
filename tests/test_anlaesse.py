@@ -175,3 +175,34 @@ def test_schmuck_auf_der_seite(client, admin, anmelden, heute):
     # nicht auf der Anmeldeseite (dort gibt es die großen Überraschungen)
     client.logout()
     assert 'class="schmuck ' not in client.get(ANMELDEN + "?schmuck=advent").content.decode()
+
+
+def test_ueberraschung_auf_der_ersten_seite_nach_der_anmeldung(
+    client, admin, anmelden, heute, monkeypatch
+):
+    """Auf der Anmeldeseite sieht sie kaum jemand – sie kommt einmal je Tag und Gerät wieder."""
+    monkeypatch.setattr("apps.core.anlaesse.NACH_ANMELDUNG", True)
+    anmelden(client, admin)
+    heute(dt.date(2026, 12, 22))
+    assert "anlass-weihnachten" in client.get("/").content.decode()
+    # am selben Tag auf diesem Gerät nur einmal, auch auf anderen Seiten
+    assert "anlass-" not in client.get("/").content.decode()
+    assert "anlass-" not in client.get("/konto/").content.decode()
+    # nachgeladene Teile einer Seite verbrauchen sie nicht
+    heute(dt.date(2026, 12, 23))
+    client.get("/", headers={"HX-Request": "true"})
+    assert "anlass-weihnachten" in client.get("/").content.decode()
+    # kein Festtag: nichts; Vorschau geht immer und merkt nichts
+    heute(dt.date(2026, 7, 1))
+    assert "anlass-" not in client.get("/").content.decode()
+    assert "anlass-ostern" in client.get("/?anlass=ostern").content.decode()
+    assert "anlass-ostern" in client.get("/?anlass=ostern").content.decode()
+    # abgeschaltet: nichts, und der Tag bleibt für später frei
+    heute(dt.date(2026, 12, 24))
+    e = AnmeldeEinstellungen.laden()
+    e.ueberraschungen = False
+    e.save()
+    assert "anlass-" not in client.get("/").content.decode()
+    e.ueberraschungen = True
+    e.save()
+    assert "anlass-weihnachten" in client.get("/").content.decode()
