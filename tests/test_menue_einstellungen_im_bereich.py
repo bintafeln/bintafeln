@@ -97,5 +97,9 @@ def test_kunden_stehen_direkt_unter_der_ausgabestelle(admin):
     alle = [m.rsplit(".", 1)[-1] for m in settings.BINTAFELN_MODULE]
     folge = list(_menue(admin, module=alle))
     i = folge.index("Ausgabestelle")
-    assert folge[i + 1 : i + 4] == ["Kunden", "Anträge und Warteliste", "Dienstpläne"]
-    assert folge.index("Touren") > i + 3  # Hauptbereiche der Module weiter nach den Dienstplänen
+    assert folge[i + 1 : i + 7] == [
+        "Kunden", "Finanzen", "Auswertungen", "Verein", "Post und Formulare",
+        "Anträge und Warteliste",
+    ]  # fmt: skip
+    # Dienstpläne und die Hauptbereiche der Module folgen dahinter, vor den Einstellungen
+    assert i + 6 < folge.index("Dienstpläne") < folge.index("Touren") < folge.index("Einstellungen")
