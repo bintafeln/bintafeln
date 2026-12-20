@@ -83,7 +83,8 @@ def _dienstplan():
     Ausgabestelle.objects.filter(name=beispiel.STELLE).delete()
     stelle = DienstStelle.objects.get(ausgabestelle=mitte)
     heute = timezone.localdate()
-    freitag = plan.ausgabetage(stelle, heute, heute + dt.timedelta(days=14), "Fr")[0]
+    # Fünf Wochen voraus: Um den Jahreswechsel fallen zwei Freitage nacheinander auf Feiertage
+    freitag = plan.ausgabetage(stelle, heute, heute + dt.timedelta(days=35), "Fr")[0]
     aufgaben = stelle.aufgaben.filter(wochentag="Fr")
     obst = aufgaben.filter(name="Obst").first()
     gemuese = aufgaben.filter(name="Gemüse").first()
