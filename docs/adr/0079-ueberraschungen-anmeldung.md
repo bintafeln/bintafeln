@@ -28,3 +28,13 @@ freundliche Überraschung schön – ohne die Anmeldung zu stören oder zusätzl
 
 Reines CSS mit eingebetteten SVGs ist klein, wartbar, ohne neue Abhängigkeit und ohne Folgen für
 Datenschutz oder Barrierefreiheit. Die Anmeldung bleibt voll bedienbar.
+
+## Nachtrag: auch nach der Anmeldung
+
+Auf der Anmeldeseite allein sah die Überraschung kaum jemand: Das Gerät fährt hoch, die Seite lädt,
+und bis jemand davorsteht, ist die Animation vorbei; Tablets mit laufender Anmeldung zeigen die
+Anmeldeseite gar nicht. Deshalb zieht sie zusätzlich über die erste Seite, die jemand an einem
+Festtag angemeldet öffnet – einmal je Tag und Gerät, gemerkt in der Sitzung
+(`anlaesse.nach_anmeldung()`, Baustein `{% anlass_einmal %}` in `base.html`). Nachgeladene Teile
+einer Seite lösen sie nicht aus. Sie nimmt weiter keine Klicks an, bleibt bei „Bewegung reduzieren“
+aus und folgt derselben Einstellung.

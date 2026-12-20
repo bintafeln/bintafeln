@@ -4,6 +4,10 @@
 Zufallswerte (Höhen, Verzögerungen, Farben) für die Vorlage ``includes/anlass.html``. Alles ist
 reines CSS mit gezeichneten SVG-Figuren, läuft einmal je Aufruf und bleibt bei „Bewegung
 reduzieren“ aus. Abschaltbar in den Anmelde-Einstellungen.
+
+Auf der Anmeldeseite allein sieht sie kaum jemand: Das Gerät fährt hoch, die Seite lädt, und bis
+jemand davorsteht, ist alles vorbei. Deshalb zieht sie zusätzlich über die erste Seite, die jemand
+angemeldet öffnet – einmal je Tag und Gerät (``nach_anmeldung()``).
 """
 
 import datetime as dt
@@ -24,6 +28,8 @@ SCHMUCK = {
     "ostern": ("Osterei", "Schöne Ostertage"),
 }
 SCHMUCK_ANTEIL = None  # nur für Tests: fester Anteil statt der Einstellung der Tafel
+NACH_ANMELDUNG = True  # nur für Tests: aus, damit Abläufe und Handbuch-Bilder gleich bleiben
+GESEHEN = "anlass_gesehen"  # Sitzung: Tag, an dem die Überraschung auf diesem Gerät lief
 FARBEN = ["#e63946", "#f4a261", "#2a9d8f", "#457b9d", "#e9c46a", "#9b5de5", "#f15bb5", "#00bbf9"]
 
 
@@ -139,3 +145,30 @@ def fuer_anmeldung(request) -> dict:
     else:
         name = None
     return {"anlass": name, "szene": szene(name)} if name else {}
+
+
+def nach_anmeldung(request) -> dict:
+    """Kontext für die erste Seite, die jemand an einem Festtag angemeldet öffnet: einmal je Tag
+    und Gerät (gemerkt in der Sitzung), nie in nachgeladenen Teilen einer Seite.
+    ``?anlass=ostern`` zeigt einen Anlass zur Vorschau, ohne etwas zu merken."""
+    from django.utils import timezone
+
+    from apps.konten.models import AnmeldeEinstellungen
+
+    if not getattr(request, "user", None) or not request.user.is_authenticated:
+        return {}
+    if request.headers.get("HX-Request"):
+        return {}
+    vorschau = request.GET.get("anlass", "")
+    if vorschau in ANLAESSE:
+        return {"anlass": vorschau, "szene": szene(vorschau)}
+    if not NACH_ANMELDUNG:
+        return {}
+    heute = timezone.localdate()
+    name = anlass(heute)
+    if not name or request.session.get(GESEHEN) == heute.isoformat():
+        return {}
+    if not AnmeldeEinstellungen.laden().ueberraschungen:
+        return {}
+    request.session[GESEHEN] = heute.isoformat()
+    return {"anlass": name, "szene": szene(name)}

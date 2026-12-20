@@ -28,6 +28,7 @@ def ohne_schmuck(monkeypatch):
     """Der Festtags-Schmuck (ADR 0260) erscheint zufällig und läge in Tests und Handbuch-Bildern
     mal hier, mal nicht. Tests, die ihn prüfen, setzen den Anteil oder nutzen die Vorschau."""
     monkeypatch.setattr("apps.core.anlaesse.SCHMUCK_ANTEIL", 0)
+    monkeypatch.setattr("apps.core.anlaesse.NACH_ANMELDUNG", False)
 
 
 @pytest.fixture(autouse=True)
