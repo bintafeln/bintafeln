@@ -129,7 +129,7 @@ Mit diesen drei Dingen lässt sich bintafeln auf jedem frischen Server wieder au
 
 Der Befehl zeigt den privaten Schlüssel einmal an. Er gehört in den Passwortmanager und ausgedruckt in den Tresor – am besten an zwei Orte, nie auf den Server.
 
-**Zeitplan**: Einstellungen → Systemsteuerung → Sicherungen. Dort stehen die Sicherungsaufträge (wann, wohin, wie viele Stände aufbewahrt werden) und der Knopf „Jetzt sichern“. Ziel kann auch eine angeschlossene Platte oder ein eingehängter Netzwerkspeicher sein.
+**Zeitplan**: Einstellungen → Systemsteuerung → Sicherungen. Dort stehen die Sicherungsaufträge (wann, wohin, wie viele Stände aufbewahrt werden) und der Knopf „Jetzt sichern“. Ziel kann auch eine angeschlossene Platte oder ein eingehängter Netzwerkspeicher sein. Jede Sicherung enthält alle Daten und Dateien noch einmal; wie viel Platz die Sicherungen auf dem Server belegen, zeigt Einstellungen → Systemsteuerung → Speicher und Fotos. Von den Sicherungen, die ein Update vorher anlegt, bleiben nur die letzten zwei; sie zählen bei der Aufbewahrung der regelmäßigen Sicherungen nicht mit. Nach jedem Update räumt bintafeln außerdem den Zwischenspeicher auf, den Docker beim Bauen anlegt.
 
 **Stand prüfen**: Die Startseite zeigt allen Admins, wann zuletzt gesichert wurde: bis 5 Tage grün, bis 10 Tage gelb, darüber rot. Eine rote Anzeige ist ein Notfall.
 

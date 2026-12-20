@@ -116,6 +116,7 @@ def seite(request):
         "originale": sum(z["originale"] for z in bestand),
         "datenbank": _datenbank_groesse(),
         "sicherung_frisch": _sicherung_frisch(),
+        "sicherungen": sicherung.belegt(),
         "tafel_bilder": tafel_bilder(),
     })  # fmt: skip
 

@@ -28,6 +28,11 @@ ZIEL="$STANDARD_ZIEL"
 MEDIEN=/daten/media
 PRIVATER_SCHLUESSEL=/schluessel
 ANZAHL="${SICHERUNG_ANZAHL:-14}"
+# Sicherungen, die ein Update vorher anlegt (SICHERUNG_ANLASS=update), tragen die Marke
+# .vor_update und zählen für sich: Es bleiben nur so viele, damit viele Updates an einem Tag
+# weder die Platte füllen noch die regelmäßigen Sicherungen verdrängen.
+UPDATE_ANZAHL="${SICHERUNG_UPDATE_ANZAHL:-2}"
+ANLASS="${SICHERUNG_ANLASS:-}"
 TAGE=0
 SCHLUESSEL="${SICHERUNG_SCHLUESSEL:-}"
 NAMENSMUSTER='^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{6}$'
@@ -73,6 +78,8 @@ status_schreiben() {
 einstellungen_pruefen() {
     echo "$ANZAHL" | grep -Eq '^[0-9]+$' || fehler "Anzahl muss eine Zahl sein, nicht '$ANZAHL'."
     echo "$TAGE" | grep -Eq '^[0-9]+$' || fehler "Tage müssen eine Zahl sein, nicht '$TAGE'."
+    echo "$UPDATE_ANZAHL" | grep -Eq '^[0-9]+$' \
+        || fehler "Anzahl der Update-Sicherungen muss eine Zahl sein, nicht '$UPDATE_ANZAHL'."
 }
 
 name_pruefen() {
@@ -100,18 +107,30 @@ als_zahl() {
 }
 
 # Behält die neueste Sicherung immer; ältere fallen weg, wenn sie über ANZAHL hinausgehen
-# (0 = keine Grenze) oder älter als TAGE Tage sind (0 = keine Grenze).
+# (0 = keine Grenze) oder älter als TAGE Tage sind (0 = keine Grenze). Sicherungen vor einem
+# Update (Marke .vor_update) zählen nicht bei ANZAHL mit, sondern für sich bis UPDATE_ANZAHL.
 aufraeumen() {
     grenze=0
     if [ "$TAGE" -gt 0 ]; then
         grenze=$(als_zahl "$(date -d "@$(( $(date +%s) - TAGE * 86400 ))" '+%Y-%m-%d_%H%M%S')")
     fi
+    stelle=0
     nummer=0
+    updates=0
     for alt in $(find "$ZIEL" -mindepth 1 -maxdepth 1 -type d | sed 's|.*/||' \
                  | grep -E "$NAMENSMUSTER" | sort -r); do
-        nummer=$((nummer + 1))
-        [ "$nummer" -eq 1 ] && continue
-        if { [ "$ANZAHL" -gt 0 ] && [ "$nummer" -gt "$ANZAHL" ]; } \
+        stelle=$((stelle + 1))
+        if [ -e "$ZIEL/$alt/.vor_update" ]; then
+            updates=$((updates + 1))
+            zaehler=$updates
+            hoechstens=$UPDATE_ANZAHL
+        else
+            nummer=$((nummer + 1))
+            zaehler=$nummer
+            hoechstens=$ANZAHL
+        fi
+        [ "$stelle" -eq 1 ] && continue
+        if { [ "$hoechstens" -gt 0 ] && [ "$zaehler" -gt "$hoechstens" ]; } \
             || { [ "$grenze" -gt 0 ] && [ "$(als_zahl "$alt")" -lt "$grenze" ]; }; then
             rm -rf "${ZIEL:?}/$alt"
             log "Alte Sicherung $alt in $ZIEL gelöscht."
@@ -143,6 +162,9 @@ sichern() {
         chmod 644 "$arbeit"/*
         chmod 755 "$arbeit"
         mv "$arbeit" "$ZIEL/$name"
+        if [ "$ANLASS" = update ]; then
+            : > "$ZIEL/$name/.vor_update"
+        fi
         status_schreiben ok "Sicherung $name erstellt." "$(zeitstempel)"
         aufraeumen
         log "Sicherung $name erstellt."

@@ -128,3 +128,24 @@ def test_ohne_empfaenger_keine_mail(admin_client, platte, monkeypatch):
 def test_steht_bei_den_mail_empfaengern(admin_client):
     seite = admin_client.get(reverse("core:mail_empfaenger")).content.decode()
     assert "Festplatte des Servers wird voll" in seite
+
+
+def test_seite_zeigt_den_platz_der_sicherungen(admin_client, platte, settings, tmp_path):
+    """Sicherungen auf dem Server stehen mit Anzahl und Größe unter „Belegter Platz“."""
+    from apps.core import sicherung
+
+    settings.SICHERUNG_STATUSDATEI = tmp_path / "status.txt"
+    assert sicherung.belegt() == (0, 0)
+    assert "Sicherungen auf dem Server" not in admin_client.get(SEITE).content.decode()
+    for name in ("2031-03-12_023000", "2031-03-13_023000"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "datenbank.age").write_bytes(b"x" * 2048)
+    (tmp_path / ".2031-03-14_023000.unvollstaendig").mkdir()  # zählt nicht
+    (tmp_path / "status.txt").write_text("ergebnis=ok")
+    assert sicherung.belegt() == (2, 4096)
+    seite = admin_client.get(SEITE).content.decode()
+    assert "Sicherungen auf dem Server (2)" in seite and "4,0\xa0KB" in seite
+    # Ordner nicht zu sehen (z. B. ohne den Dienst): keine Zeile, kein Fehler
+    settings.SICHERUNG_STATUSDATEI = tmp_path / "fehlt" / "status.txt"
+    assert sicherung.belegt() is None
+    assert "Sicherungen auf dem Server" not in admin_client.get(SEITE).content.decode()

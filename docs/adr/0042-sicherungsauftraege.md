@@ -35,3 +35,15 @@ ohne die Kommandozeile zu benutzen.
 Die Weboberfläche bekommt keine weiteren Rechte auf dem Server; sie schreibt nur Daten, die der
 ohnehin vorhandene Dienst ausführt. Verschlüsselung, Dateiaufbau und Wiederherstellung bleiben
 unverändert. `/media` und `/mnt` sind die üblichen Orte für eingehängte Medien unter Debian.
+
+## Nachtrag: Sicherungen vor einem Update zählen für sich
+
+Vor jedem Update entsteht eine Sicherung. An Tagen mit vielen Updates lagen dadurch mehrere volle
+Stände vom selben Tag auf dem Server: Sie füllten die Festplatte und verdrängten über die Anzahl
+der Aufbewahrung die älteren, regelmäßigen Stände. Deshalb kennzeichnet `./betrieb update` seine
+Sicherung (`SICHERUNG_ANLASS=update`, Marke `.vor_update` im Ordner des Stands). Solche Stände
+zählen bei der Anzahl des Auftrags nicht mit; von ihnen bleiben die letzten zwei
+(`SICHERUNG_UPDATE_ANZAHL`). Die neueste Sicherung bleibt wie bisher immer, eine Frist in Tagen gilt
+für alle. Nach einem Update fällt außerdem weg, was im Bau-Zwischenspeicher von Docker seit drei
+Tagen nicht mehr gebraucht wurde. Die Seite „Speicher und Fotos“ zeigt Anzahl und Größe der
+Sicherungen auf dem Server (`sicherung.belegt()`).

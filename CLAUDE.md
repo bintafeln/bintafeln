@@ -567,7 +567,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   könnten, um andere auszusperren, mit `nicht_in_demo` sperren.
   Sicherungsskript im Dienst `backup`: `docker/backup/sicherung.sh`; es liest die
   Sicherungsaufträge (`SicherungsAuftrag`, ADR 0042) per psql aus der Datenbank und meldet den
-  Stand zurück. Update aus der Oberfläche: `apps/core/update.py` tauscht nur Dateien mit dem
+  Stand zurück. Sicherungen vor einem Update (`befehl_sichern update`, Marke `.vor_update`) zählen
+  für sich: nur die letzten zwei bleiben (`aufraeumen()`). Update aus der Oberfläche: `apps/core/update.py` tauscht nur Dateien mit dem
   Dienst `updater` (`docker/updater/updater.sh`) aus; bintafeln selbst bekommt nie Zugriff auf
   Docker (ADR 0043). Warnung bei wichtigen Updates (ADR 0084): `update.warnung()`, Stufe aus
   dem PR-Label (`sicherheit`, `wichtig`, `neue-funktion`) als `stufe=…` im Tag, später bekannte
