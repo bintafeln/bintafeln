@@ -8,14 +8,19 @@
       <header>
         <div>
           <h3>{{ k.stelle.name }}</h3>
-          {% if k.beginn_text %}<small class="ausgabe-heute-beginn">Beginn {{ k.beginn_text }} Uhr</small>{% endif %}
+          {% if k.beginn_text and k.stand != "geschlossen" %}<small class="ausgabe-heute-beginn">Beginn {{ k.beginn_text }} Uhr</small>{% endif %}
         </div>
         <span class="ausgabe-heute-stand">{{ k.stand_text }}</span>
       </header>
+      {% if k.stand == "geschlossen" %}
+      <p class="ausgabe-heute-zu"><strong>Heute geschlossen</strong></p>
+      <p class="ausgabe-heute-letzte">Für heute ist eine Schließzeit eingetragen{% if f.erwartet %} – {{ f.erwartet }} Haushalt{{ f.erwartet|pluralize:"e" }} wäre{{ f.erwartet|pluralize:"n" }} sonst dran{% endif %}.</p>
+      {% else %}
       <div class="ausgabe-heute-balken" role="img" aria-label="{{ f.abgeholt }} von {{ f.erwartet }} Haushalten, {{ k.prozent }} Prozent"><span style="width: {{ k.prozent }}%"></span></div>
       <p class="ausgabe-heute-zahl"><strong>{{ f.abgeholt }}</strong> von {{ f.erwartet }} Haushalten · {{ k.prozent }} %</p>
       {% if f.abgeholt %}<p class="ausgabe-heute-klein">{{ k.personen }} Person{{ k.personen|pluralize:"en" }} versorgt ({{ k.erwachsene }} Erwachsene, {{ k.kinder }} Kind{{ k.kinder|pluralize:"er" }}){% if f.ausnahmen %} · {{ f.ausnahmen }} mit Ausnahme{% endif %}</p>{% endif %}
-      <p class="ausgabe-heute-letzte">{% if f.letzte %}Letzte Abholung: <strong>{{ k.letzte_uhrzeit }} Uhr</strong>{% if f.letzter_kunde|slice:":3" == "vor" or f.letzter_kunde == "gerade eben" %} ({{ f.letzter_kunde }}){% endif %}{% if k.still %} – seitdem niemand mehr{% endif %}{% elif k.geschlossen %}Laut Schließzeit ist heute geschlossen.{% else %}Heute noch keine Abholung.{% endif %}</p>
+      <p class="ausgabe-heute-letzte">{% if f.letzte %}Letzte Abholung: <strong>{{ k.letzte_uhrzeit }} Uhr</strong>{% if f.letzter_kunde|slice:":3" == "vor" or f.letzter_kunde == "gerade eben" %} ({{ f.letzter_kunde }}){% endif %}{% if k.still %} – seitdem niemand mehr{% endif %}{% else %}Heute noch keine Abholung.{% endif %}{% if k.geschlossen %} Laut Schließzeit ist heute geschlossen.{% endif %}</p>
+      {% endif %}
       {% if f.sonderausgabe %}<p class="ausgabe-heute-klein">Zusätzliche Ausgabe: {{ f.sonderausgabe }}</p>{% endif %}
       {% if f.zeilen|length > 1 %}<ul class="ausgabe-heute-gruppen">
         {% for z in f.zeilen %}<li><span>{{ z.name }}</span><span>{{ z.abgeholt }} von {{ z.erwartet }}</span></li>{% endfor %}

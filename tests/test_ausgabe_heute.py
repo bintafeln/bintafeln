@@ -90,6 +90,19 @@ def test_schliesszeit_heute(heute):
     assert k.geschlossen and k.stand_text == "heute geschlossen"
 
 
+def test_schliesszeit_steht_gross_in_der_kachel(heute, admin_client):
+    """„Heute geschlossen“ steht deutlich in der Kachel – statt Beginn, Balken und „0 von …“."""
+    mitte = _stelle("Mitte")
+    Schliesszeit.objects.create(ausgabestelle=mitte, von=MITTWOCH, bis=MITTWOCH)
+    seite = admin_client.get(reverse("ausgabe:heute")).content.decode()
+    assert "<strong>Heute geschlossen</strong>" in seite
+    assert "ausgabe-heute-balken" not in seite and "Beginn " not in seite
+    _abholen(mitte, 700)  # kommt doch jemand, zählt die Kachel wie sonst
+    seite = admin_client.get(reverse("ausgabe:heute")).content.decode()
+    assert "<strong>Heute geschlossen</strong>" not in seite and "ausgabe-heute-balken" in seite
+    assert "Laut Schließzeit ist heute geschlossen." in seite
+
+
 def test_startseite_zeigt_die_kachel_nur_mit_recht(
     heute, client, anmelden, recht_geben, benutzer_mit_rolle
 ):
