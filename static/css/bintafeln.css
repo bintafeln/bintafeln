@@ -2548,6 +2548,9 @@ h1 .eule, h2 .eule { width: 2.2rem; height: 2.2rem; margin-right: .25rem; }
 .ausgabe-heute-karte.stand-fertig .ausgabe-heute-balken span { background: #1d7348; }
 .ausgabe-heute-karte p { margin: .2rem 0; }
 .ausgabe-heute-zahl strong { font-size: 1.3rem; }
+/* Schließzeit heute: steht groß in der Kachel, nicht nur klein oben rechts */
+.ausgabe-heute-zu { margin: .6rem 0 .2rem; padding: .45rem .7rem; border-radius: .4rem; background: #f7e1e1; color: #8a1f1f; font-size: 1.15rem; }
+.ausgabe-heute-karte.stand-geschlossen .ausgabe-heute-stand { color: #8a1f1f; font-weight: 600; }
 .ausgabe-heute-klein, .ausgabe-heute-letzte { font-size: .88rem; color: var(--leise); }
 .ausgabe-heute-letzte strong { color: var(--text); }
 .ausgabe-heute-gruppen { list-style: none; margin: .5rem 0 0; padding: .4rem 0 0; border-top: 1px solid var(--rand); font-size: .85rem; }
@@ -3759,6 +3762,8 @@ a.kal-termin:hover { background: color-mix(in srgb, var(--kal, var(--leise)) 28%
 
 :root[data-nacht] .ausgabe-heute-karte.stand-fertig { border-left-color: #4fbf85; }
 :root[data-nacht] .ausgabe-heute-karte.stand-fertig .ausgabe-heute-stand { color: #6fd39c; }
+:root[data-nacht] .ausgabe-heute-zu { background: #4a2323; color: #f3b5b5; }
+:root[data-nacht] .ausgabe-heute-karte.stand-geschlossen .ausgabe-heute-stand { color: #f3b5b5; }
 :root[data-nacht] .ausgabe-heute-karte.stand-fertig .ausgabe-heute-balken span { background: #4fbf85; }
 :root[data-nacht] .ausgabe-heute-karte.ist-still { border-left-color: #e0a040; }
 :root[data-nacht] .ausgabe-heute-karte.ist-still .ausgabe-heute-letzte { color: #e7b469; }
