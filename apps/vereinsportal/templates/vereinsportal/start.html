@@ -25,7 +25,7 @@
         {% csrf_token %}
         <label for="{{ finanzexport.finanzexport.id_for_label }}">{{ finanzexport.finanzexport.label }}</label>
         {{ finanzexport.finanzexport }}
-        <button type="submit" class="knopf{% if abruf_verfuegbar and darf_abrufen %} knopf-zweitrangig{% endif %}" data-erklaerung="Liest die gewählte Datei sofort ein, ohne Vorschau. Aus dem Finanzexport entstehen neue Spenden und, wo nötig, neue Adressen; Belege, die schon da sind, kommen nicht doppelt.">Finanzexport einlesen</button>
+        <button type="submit" class="knopf{% if abruf_verfuegbar and darf_abrufen %} knopf-zweitrangig{% endif %}" data-erklaerung="Liest die gewählte Datei sofort ein, ohne Vorschau. Aus dem Finanzexport (ZIP) entstehen neue Spenden und, wo nötig, neue Adressen; Belege, die schon da sind, kommen nicht doppelt. Eine Excel-Datei vermerkt nur den Versand.">Finanzexport einlesen</button>
       </form>
       <form method="post" enctype="multipart/form-data" class="aktionsleiste" id="spenderliste-form">
         {% csrf_token %}
