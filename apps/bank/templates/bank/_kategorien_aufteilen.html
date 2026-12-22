@@ -1,4 +1,9 @@
 {# „Auf Kategorien aufteilen“ (ADR 0247) – braucht u und a; Skript aufteilen_rechner.js #}
+{% if a.spender_seite %}
+<p class="spende-wege"><strong>Nur Spenden mehrerer Personen?</strong> Dann brauchen Sie keine Kategorien:
+  <a class="knopf" href="{% url 'bank:spender_aufteilen' u.pk %}?zurueck={{ a.zurueck|urlencode }}">Auf mehrere Spender aufteilen</a>
+  <span class="leise">– dort tragen Sie nur Spender und Betrag ein.</span></p>
+{% endif %}
 <form method="post" action="{% url 'bank:kategorien_aufteilen' u.pk %}" id="kategorien-form" data-aufteilen data-gesamt="{{ u.betrag|stringformat:'.2f' }}">
   {% csrf_token %}
   <input type="hidden" name="zurueck" value="{{ a.zurueck }}">

@@ -30,6 +30,7 @@ from apps.bank import (
     konten,
     personalkosten,
     sammel,
+    spender_teilen,
     umbuchungen,
 )
 from apps.bank import hinweise as hinweise_stand
@@ -596,6 +597,10 @@ def umsaetze(request):
         u.sammel = darf_sammel and (u.teile_anzahl or sammel.anzahl(u))
         u.aufteilbar = not u.kategorie_teile and aufteilen.aufteilbar(
             u, sammelteile=bool(u.teile_anzahl), personen=u.pk in mit_personen)  # fmt: skip
+        # „Auf Spender aufteilen“ gleich in der Liste: bei offenen Eingängen und bei Einnahmen,
+        # die von Hand eingetragen sind (Barkasse – die haben immer schon eine Kategorie)
+        u.spender_teilbar = (u.aufteilbar and u.betrag > 0 and not u.spende_id
+                             and (u.von_hand or u.stand == Umsatz.Stand.OFFEN))  # fmt: skip
         # bei vermutlichen Spenden: eindeutig – oder warum nicht
         if (darf_spende and len(seite) <= GRUND_HOECHSTENS and u.vermutlich
                 and u.stand == Umsatz.Stand.OFFEN and not u.sammel):  # fmt: skip
@@ -1222,8 +1227,6 @@ def kategorien_aufteilen(request, pk):
 def spender_aufteilen(request, pk):
     """Einen Eingang in einem Schritt auf mehrere Spender aufteilen: je Zeile Spender und Betrag,
     beim Speichern entstehen alle Spenden (``spender_teilen``)."""
-    from apps.bank import spender_teilen
-
     umsatz = get_object_or_404(Umsatz, pk=pk)
     zurueck = _zurueck_zum_umsatz(
         request.POST.get("zurueck") or request.GET.get("zurueck", ""), umsatz)  # fmt: skip
@@ -1301,6 +1304,8 @@ def _aufteilen_maske(request, umsatz, vorhanden, zurueck, wahl=None, auto=True) 
             "auto": auto and not vorhanden, "zurueck": zurueck,
             # „Spende“ als Wahl: nur bei Eingängen und nur für die, die Spenden erfassen dürfen
             "spende_wahl": hat_spende or (darf_spende and umsatz.betrag > 0),
+            # der kurze Weg für lauter Spenden: nur Spender und Betrag, ohne Kategorien
+            "spender_seite": darf_spende and spender_teilen.moeglich(umsatz),
             "spende_gesperrt": hat_spende and not darf_spende,
             "spendenteile": [t for t in vorhanden if t.ist_spende], "darf_spende": darf_spende,
             "SPENDE": aufteilen.SPENDE}  # fmt: skip

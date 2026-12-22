@@ -315,9 +315,13 @@ def test_spender_in_einem_schritt(buero, erika, beitrag):
     """Je Zeile Spender und Betrag – beim Speichern entstehen alle Spenden, ohne Kategorien und
     ohne weitere Seiten. Wer nicht im Adressbuch steht, wird angelegt."""
     u = Umsatz.objects.create(schluessel="m1", datum=TAG, betrag=D("150.00"), name="Sammlung",
-                              zweck="Barspenden", kategorie=beitrag,
+                              zweck="Barspenden", kategorie=beitrag, von_hand=True,
                               stand=Umsatz.Stand.UEBERGANGEN)  # fmt: skip
     seite = reverse("bank:spender_aufteilen", args=[u.pk])
+    # der Weg dorthin steht in der Liste (offener Eingang) und oben in der Kategorien-Maske
+    assert seite in buero.get(reverse("bank:umsaetze"), {"stand": "alle"}).content.decode()
+    maske = buero.get(reverse("bank:kategorien_aufteilen", args=[u.pk])).content.decode()
+    assert "Nur Spenden mehrerer Personen?" in maske and seite in maske
     inhalt = buero.get(seite).content.decode()
     assert "Auf mehrere Spender aufteilen" in inhalt and inhalt.count('name="spender"') == 6
     # „Mehr Zeilen“ speichert nichts und behält die Eingaben
