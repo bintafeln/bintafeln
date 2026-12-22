@@ -135,7 +135,10 @@ def lernen(umsaetze) -> int:
     Damit gelten sie als erledigt – außer ein Eingang trägt „Spende“ im Verwendungszweck: Der
     bleibt offen, damit keine Spende übersehen wird."""
     anzahl = 0
-    for umsatz in umsaetze.filter(kategorie__isnull=True).exclude(name=""):
+    # ganz auf Spenden aufgeteilte Umsätze haben mit Absicht keine Kategorie
+    for umsatz in umsaetze.filter(kategorie__isnull=True, kategorieteile__isnull=True).exclude(
+        name=""
+    ):
         if _nicht_zu_lernen(umsatz):
             continue
         vorbild = (Umsatz.objects.filter(_richtung(umsatz), name__iexact=_empfaenger(umsatz),

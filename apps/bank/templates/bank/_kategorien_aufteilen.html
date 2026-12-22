@@ -21,10 +21,11 @@
     drücken „Speichern“: Solange die Summe noch nicht stimmt, kommt die Seite mit zwei leeren Zeilen mehr zurück.</p>
   {% if a.spende_wahl %}<p class="hinweis">Ist ein Teil des Eingangs eine Spende, wählen Sie in dieser Zeile „Spende“ und tragen den
     Betrag der Spende ein. Nach dem Speichern wählen Sie, wer gespendet hat – daraus entsteht eine Spende über genau diesen
-    Betrag. Stammt der Eingang von mehreren Spendern, bekommt jeder eine eigene Zeile „Spende“.</p>{% endif %}
+    Betrag. Stammt der Eingang von mehreren Spendern, bekommt jeder eine eigene Zeile „Spende“ – auch der ganze Betrag
+    darf so aus Spenden bestehen, eine Kategorie braucht es dann nicht.</p>{% endif %}
   {% if a.spende_gesperrt %}<p class="meldung warnung">Ein Teil dieses Umsatzes ist eine Spende. Die Aufteilung ändert nur, wer Spenden erfassen darf.</p>{% else %}
   <button type="submit" class="knopf">Speichern</button>
   {% if a.vorhanden %}<button type="submit" name="aufheben" value="1" class="knopf knopf-zweitrangig" formnovalidate
-    onclick="return confirm('Die Aufteilung aufheben? Der Umsatz steht dann nur noch in „{{ u.kategorie }}“.{% if a.spendenteile %} Die Spende aus dieser Aufteilung kommt in den Papierkorb.{% endif %}')">Aufteilung aufheben</button>{% endif %}
+    onclick="return confirm('Die Aufteilung aufheben?{% if u.kategorie_id %} Der Umsatz steht dann nur noch in „{{ u.kategorie }}“.{% endif %}{% if a.spendenteile %} Die Spende aus dieser Aufteilung kommt in den Papierkorb.{% endif %}')">Aufteilung aufheben</button>{% endif %}
   {% endif %}
 </form>

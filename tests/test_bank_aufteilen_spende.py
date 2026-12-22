@@ -103,8 +103,7 @@ def test_vorhandene_spende_zuordnen_statt_doppelt(beitrag, erika, wer):
 
 
 @pytest.mark.parametrize("zeilen,meldung", [
-    ([(S, D("150"))], "mindestens eine Kategorie"),
-    ([(S, D("100")), (S, D("50"))], "mindestens eine Kategorie"),
+    ([(S, D("150"))], "mindestens zwei Zeilen"),
     ([(S, D("100")), (0, D("40"))], "ergeben 140,00"),
 ])  # fmt: skip
 def test_was_nicht_geht(beitrag, wer, zeilen, meldung):
@@ -242,3 +241,36 @@ def test_ohne_recht_keine_spende(recht_geben, recht_nehmen, anmelden, client, be
     client.post(adresse, {"aufheben": "1"})
     assert Kategorieteil.objects.count() == 2
     assert "nur, wer Spenden erfassen darf" in client.get(adresse).content.decode()
+
+
+def test_ganzer_betrag_auf_mehrere_spender(beitrag, erika, wer):
+    """Eine Bareinzahlung mit den Spenden mehrerer Personen: nur Spendenteile, keine Kategorie."""
+    u = _eingang()
+    aufteilen.aufteilen(u, [(S, D("100")), (S, D("50"))], "buero", wer)
+    u.refresh_from_db()
+    assert aufteilen.nur_spenden(u) and u.kategorie_id is None
+    assert u.stand == Umsatz.Stand.UEBERGANGEN  # entschieden, steht nicht mehr bei den offenen
+    assert sorted(t.betrag for t in u.kategorieteile.all()) == [D("50"), D("100")]
+    assert aufteilen.offener_spendenteil(u) is not None
+    assert aufteilen.spenden_summe(Umsatz.objects.filter(pk=u.pk)) == D("150")
+    # gelernt wird für einen solchen Umsatz keine Kategorie
+    _eingang(kategorie=beitrag)  # gleicher Name, hat eine Kategorie
+    assert kategorien.lernen(Umsatz.objects.filter(pk=u.pk)) == 0
+    # aufgehoben: wieder ein offener Eingang
+    aufteilen.aufheben(u, wer)
+    u.refresh_from_db()
+    assert not u.kategorieteile.exists() and u.stand == Umsatz.Stand.OFFEN
+
+
+def test_ganz_auf_spender_in_der_maske(buero, erika):
+    """Die Maske nimmt zwei Zeilen „Spende“ ohne Kategorie und führt zur Wahl des Spenders; im
+    Filter „ohne Kategorie“ steht der Umsatz danach nicht."""
+    u = _eingang()
+    adresse = reverse("bank:kategorien_aufteilen", args=[u.pk])
+    antwort = buero.post(adresse, {"kategorie_0": S, "betrag_0": "100", "kategorie_1": S,
+                                   "betrag_1": "50"})  # fmt: skip
+    assert antwort.status_code == 302 and "teil=" in antwort["Location"]
+    assert u.kategorieteile.filter(ist_spende=True).count() == 2
+    liste = buero.get(reverse("bank:umsaetze"), {"kategorie": "ohne"})
+    assert u not in list(liste.context["seite"])
+    assert "Aufteilung aufheben?" in buero.get(adresse).content.decode()
