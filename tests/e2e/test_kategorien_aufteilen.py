@@ -26,7 +26,7 @@ def test_kategorien_aufteilen(angemeldet, admin):
     seite = angemeldet(admin)
     # über „ändern“: das Formular steht zum Aufklappen auf der Seite
     seite.goto(reverse("bank:umsatz_aendern", args=[u.pk]))
-    seite.get_by_text("Auf mehrere Kategorien aufteilen").click()
+    seite.get_by_text("Auf mehrere Kategorien oder Spender aufteilen").click()
     betrag = [seite.get_by_label(f"Betrag {i}") for i in (1, 2)]
     kategorie = [seite.get_by_label(f"Kategorie {i}") for i in (1, 2)]
     anzeige = seite.locator(".aufteilen-rechner")

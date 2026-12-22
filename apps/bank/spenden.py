@@ -465,7 +465,10 @@ def email_eintragen(umsatz: Umsatz, adresse: Adresse, wer: str) -> bool:
 def _abschliessen(umsatz: Umsatz, spende: Spende, wer: str, email: bool = True) -> None:
     umsatz.stand, umsatz.spende = Umsatz.Stand.SPENDE, spende
     umsatz.bearbeitet_von, umsatz.bearbeitet_am = wer[:150], timezone.now()
-    umsatz.save(update_fields=["stand", "spende", "bearbeitet_von", "bearbeitet_am"])
+    # eine Spende hat keine Kategorie – sonst zählte sie bei der Kategorie und bei den Spenden
+    umsatz.kategorie, umsatz.kategorie_gelernt = None, False
+    umsatz.save(update_fields=["stand", "spende", "bearbeitet_von", "bearbeitet_am", "kategorie",
+                               "kategorie_gelernt"])  # fmt: skip
     if email:
         email_eintragen(umsatz, spende.adresse, wer)
 

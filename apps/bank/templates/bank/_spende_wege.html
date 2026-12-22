@@ -1,0 +1,12 @@
+{# Einnahme, die eine Spende ist: die zwei Wege dorthin – braucht u (Umsatz) und spende_wege #}
+{% if spende_wege %}
+<div class="spende-wege" id="spende-wege">
+  <h2>Ist das eine Spende?</h2>
+  <p class="hinweis">Eine Kategorie allein macht aus der Einnahme keine Spende. Damit sie beim Spender steht und eine
+    Zuwendungsbestätigung bekommen kann, wählen Sie hier, wer gespendet hat.</p>
+  <div class="aktionsleiste">
+    <a class="knopf" href="{% url 'bank:spende' u.pk %}?zurueck={{ spende_wege|urlencode }}">Als Spende übernehmen (ein Spender)</a>
+    <a class="knopf knopf-zweitrangig" href="{% url 'bank:kategorien_aufteilen' u.pk %}?spender=1&amp;zurueck={{ spende_wege|urlencode }}">Auf mehrere Spender aufteilen</a>
+  </div>
+</div>
+{% endif %}

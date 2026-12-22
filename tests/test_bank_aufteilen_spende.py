@@ -274,3 +274,32 @@ def test_ganz_auf_spender_in_der_maske(buero, erika):
     liste = buero.get(reverse("bank:umsaetze"), {"kategorie": "ohne"})
     assert u not in list(liste.context["seite"])
     assert "Aufteilung aufheben?" in buero.get(adresse).content.decode()
+
+
+def test_barkasse_einnahme_wird_spende(buero, erika, beitrag, recht_geben, wer):
+    """Eine Einnahme in der Barkasse hat immer eine Kategorie und damit in der Liste keinen Knopf
+    mehr. Auf der Seite der Buchung stehen deshalb die zwei Wege zum Spender."""
+    recht_geben(rollen.BUERO, "bank.kasse")
+    kasse = Bankkonto.objects.create(bezeichnung="Barkasse")
+    u = Umsatz.objects.create(konto=kasse, konto_name="Barkasse", schluessel="bar1", datum=TAG,
+                              betrag=D("150.00"), name="Sammlung", zweck="Barspenden",
+                              von_hand=True, kategorie=beitrag,
+                              stand=Umsatz.Stand.UEBERGANGEN)  # fmt: skip
+    seite = reverse("bank:kasse_buchung_aendern", args=[u.pk])
+    inhalt = buero.get(seite).content.decode()
+    assert "Ist das eine Spende?" in inhalt and "Auf mehrere Spender aufteilen" in inhalt
+    assert reverse("bank:spende", args=[u.pk]) in inhalt
+    # „Auf mehrere Spender aufteilen“ öffnet die Maske mit zwei Zeilen „Spende“
+    maske = buero.get(reverse("bank:kategorien_aufteilen", args=[u.pk]), {"spender": "1"})
+    assert [z[0] for z in maske.context["a"]["zeilen"][:2]] == [S, S]
+    # ein Spender für den ganzen Betrag: die Buchung wird Spende und verliert ihre Kategorie
+    spende = bankspenden.uebernehmen(u, erika, "buero")
+    u.refresh_from_db()
+    assert u.stand == Umsatz.Stand.SPENDE and u.spende == spende and u.kategorie_id is None
+    assert "Ist das eine Spende?" not in buero.get(seite).content.decode()
+    # eine Ausgabe bekommt die Knöpfe nie
+    aus = Umsatz.objects.create(konto=kasse, konto_name="Barkasse", schluessel="bar2", datum=TAG,
+                                betrag=D("-20.00"), name="Markt Muster", von_hand=True,
+                                kategorie=beitrag, stand=Umsatz.Stand.UEBERGANGEN)  # fmt: skip
+    anders = buero.get(reverse("bank:kasse_buchung_aendern", args=[aus.pk])).content.decode()
+    assert "Ist das eine Spende?" not in anders
