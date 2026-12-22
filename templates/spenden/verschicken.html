@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block titel %}Bescheinigungen verschicken {{ jahr }}{% endblock %}
+{% load static %}
+{% block inhalt %}
+<section class="karte breit versand-seite">
+  <p><a class="zurueck-knopf" href="{% url 'spenden:liste' %}">← Spendenliste</a></p>
+  <h1>Bescheinigungen verschicken {{ jahr }}</h1>
+  {% include "spenden/_verschicken_schritte.html" %}
+  <form method="get" class="filter-kompakt" data-sofort>
+    <div class="filter-feld"><label for="jahr">Jahr der Spenden</label>
+      <select name="jahr" id="jahr" onchange="this.form.submit()">{% for j in jahre %}<option value="{{ j }}"{% if j == jahr %} selected{% endif %}>{{ j }}</option>{% endfor %}</select></div>
+    <noscript><button type="submit" class="knopf knopf-zweitrangig">Zeigen</button></noscript>
+  </form>
+  <p class="hinweis">Hier stehen alle Spender, denen für {{ jahr }} noch eine Zuwendungsbestätigung zu schicken ist –
+    von selbst sortiert nach dem Weg. Was in WISO MeinVerein schon verschickt ist oder „keine Bescheinigung gewünscht“
+    trägt, fehlt hier. Mehrere Spenden eines Spenders ergeben eine Sammelbestätigung. Angehakt ist zunächst
+    <strong>niemand</strong>; vor dem Senden kommt immer eine Vorschau.</p>
+  {% if angaben_fehlen %}<p class="meldung warnung">Für Zuwendungsbestätigungen fehlen noch Angaben in den Einstellungen der Spenden: {{ angaben_fehlen|join:", " }}. Solange lässt sich nichts ausstellen.</p>{% endif %}
+  {% if not unterschrift %}<p class="hinweis">Sie haben keine Unterschrift hinterlegt („Mein Konto“): Die Bestätigungen werden ohne Unterschrift ausgestellt.</p>{% endif %}
+  <nav class="reiter" aria-label="Gruppen">
+    <a href="#email">✉ Per E-Mail ({{ email|length }})</a>
+    <a href="#brief">🖨 Per Post ({{ brief|length }})</a>
+    <a href="#fehlt">Geht noch nicht ({{ fehlt|length }})</a>
+  </nav>
+</section>
+
+<section class="karte breit" id="email">
+  <h2>✉ Per E-Mail – {{ email|length }} Spender, {{ summe.email|floatformat:2 }} €</h2>
+  {% if not mail_eingerichtet %}<p class="meldung warnung">Es ist noch kein Mailserver eingerichtet. Deshalb stehen alle Spender unter „Per Post“.</p>
+  {% elif email %}
+  <p class="hinweis">Anschrift vollständig und E-Mail-Adresse vorhanden: Der Dankesbrief ist der Text der Mail, die Bestätigung hängt als PDF an.</p>
+  <form method="post" id="form-email">{% csrf_token %}<input type="hidden" name="weg" value="email">
+    <div class="aktionsleiste aktionsleiste-haftend">
+      <button type="submit" class="knopf"{% if angaben_fehlen %} disabled{% endif %} data-erklaerung="Zeigt zuerst für jeden angehakten Spender die E-Mail und die Bestätigung. Ausgestellt und gesendet wird erst danach.">Weiter: angehakte E-Mails ansehen</button>
+    </div>
+  </form>
+  {% include "spenden/_verschicken_tabelle.html" with zeilen=email weg="email" form="form-email" %}
+  {% else %}<p>Niemand – für {{ jahr }} ist per E-Mail nichts mehr zu verschicken.</p>{% endif %}
+</section>
+
+<section class="karte breit" id="brief">
+  <h2>🖨 Per Post – {{ brief|length }} Spender, {{ summe.brief|floatformat:2 }} €</h2>
+  {% if brief %}
+  <p class="hinweis">Anschrift vollständig, aber keine E-Mail-Adresse: Sie bekommen ein PDF zum Drucken, je Spender Dankesbrief und Bestätigung hintereinander.</p>
+  <form method="post" id="form-brief">{% csrf_token %}<input type="hidden" name="weg" value="brief">
+    <div class="aktionsleiste aktionsleiste-haftend">
+      <button type="submit" class="knopf"{% if angaben_fehlen %} disabled{% endif %} data-erklaerung="Zeigt zuerst für jeden angehakten Spender den Brief und die Bestätigung. Ausgestellt wird erst danach.">Weiter: angehakte Briefe ansehen</button>
+    </div>
+  </form>
+  {% include "spenden/_verschicken_tabelle.html" with zeilen=brief weg="brief" form="form-brief" %}
+  {% else %}<p>Niemand – für {{ jahr }} ist per Post nichts mehr zu verschicken.</p>{% endif %}
+</section>
+
+<section class="karte breit" id="fehlt">
+  <h2>Geht noch nicht – {{ fehlt|length }} Spender, {{ summe.fehlt|floatformat:2 }} €</h2>
+  {% if fehlt %}
+  <p class="hinweis">Ohne vollständige Anschrift darf keine Zuwendungsbestätigung ausgestellt werden. Tragen Sie die Anschrift im Adressbuch nach – oder fragen Sie per E-Mail danach.</p>
+  <p class="aktionsleiste"><a class="knopf knopf-zweitrangig" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}" data-erklaerung="Öffnet die Liste der Spender ohne vollständige Anschrift. Dort wählen Sie aus, wen Sie per E-Mail um die Anschrift bitten – hier wird noch nichts gesendet.">Anschrift per E-Mail erfragen</a></p>
+  <div class="tabelle-rahmen">
+  <table class="tabelle" id="tabelle-fehlt">
+    <thead><tr><th>Nachname / Organisation</th><th>Vorname</th><th>E-Mail</th><th class="zahl">Spenden</th><th class="zahl">Summe</th></tr></thead>
+    <tbody>{% for z in fehlt %}
+      <tr>
+        <td data-titel="Nachname / Organisation">{% if "adressen.sehen" in rechte %}<a href="{% url 'adressen:adresse' z.adresse.pk %}">{{ z.adresse.nachname|default:z.adresse.organisation|default:z.adresse.name }}</a>{% else %}{{ z.adresse.nachname|default:z.adresse.organisation|default:z.adresse.name }}{% endif %}</td>
+        <td data-titel="Vorname">{{ z.adresse.vorname }}</td>
+        <td data-titel="E-Mail">{{ z.adresse.email|default:"–" }}</td>
+        <td data-titel="Spenden" class="zahl">{{ z.anzahl }}</td>
+        <td data-titel="Summe" class="zahl ohne-umbruch">{{ z.summe|floatformat:2 }} €</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% else %}<p>Niemand – alle Spender mit offenen Spenden haben eine vollständige Anschrift.</p>{% endif %}
+</section>
+<script src="{% static 'js/auswahl.js' %}" defer></script>
+{% endblock %}

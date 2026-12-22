@@ -550,6 +550,39 @@ def test_hilfe_bild_unterschrift(angemeldet, admin, muster):
                     laenge=40))  # fmt: skip
 
 
+def test_hilfe_bild_bescheinigungen_verschicken(angemeldet, admin, muster):
+    from apps.core import geheimnis
+    from apps.core.models import MailEinstellungen
+
+    e = SpendenEinstellungen.laden()
+    e.koerperschaft, e.anschrift = "Tafel Musterstadt e. V.", "Marktweg 1, 12345 Musterstadt"
+    e.zwecke = "mildtätiger Zwecke im Sinne des § 53 AO"
+    e.finanzamt, e.steuernummer = "Musterstadt", "12/345/67890"
+    e.bescheid_vom, e.veranlagungszeitraum = dt.date(JAHR - 1, 3, 1), "2021 bis 2023"
+    e.unterzeichnet_von, e.ort = "Clara Beispiel, Vorsitzende", "Musterstadt"
+    e.save()
+    m = MailEinstellungen.laden()
+    m.server, m.port, m.benutzer, m.absender = "mail.example.org", 587, "tafel", "t@example.org"
+    m.passwort_verschluesselt = geheimnis.verschluesseln("erfunden")
+    m.save()
+    probe, markt, verein = _spender()
+    for tag in (dt.date(JAHR, 1, 15), dt.date(JAHR, 2, 15)):
+        Spende.objects.create(adresse=probe, datum=tag, betrag=Decimal("50"))
+    Spende.objects.create(adresse=markt, datum=dt.date(JAHR, 3, 2), betrag=Decimal("250"))
+    Spende.objects.create(adresse=verein, datum=dt.date(JAHR, 4, 20), betrag=Decimal("100"))
+    seite = oeffnen(angemeldet, admin, reverse("spenden:verschicken"))
+    _ohne_menue(seite)
+    per_mail = seite.locator("#email")
+    aufnehmen(seite, "bescheinigungen-verschicken",
+              [seite.locator("section.karte").first, per_mail, seite.locator("#brief")],
+              Marke(seite.locator("#jahr"), nummer=1, von="rechts", laenge=30),
+              Marke(seite.locator("nav.reiter"), "rahmen", 2),
+              Marke(per_mail.locator("thead input[type=checkbox]"), nummer=3, von="links",
+                    laenge=30),
+              Marke(per_mail.get_by_role("button", name="Weiter: angehakte E-Mails ansehen"),
+                    nummer=4, von="rechts", laenge=40))  # fmt: skip
+
+
 def test_hilfe_bild_zuwendungsbestaetigungen(angemeldet, admin, muster):
     e = SpendenEinstellungen.laden()
     e.koerperschaft, e.anschrift = "Tafel Musterstadt e. V.", "Marktweg 1, 12345 Musterstadt"

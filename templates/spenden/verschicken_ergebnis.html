@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titel %}Ergebnis: Bescheinigungen verschicken{% endblock %}
+{% block inhalt %}
+<section class="karte breit versand-seite">
+  <h1>Ergebnis</h1>
+  {% include "spenden/_verschicken_schritte.html" %}
+  {% if fertig %}
+  <p class="meldung erfolg">{% if weg == "email" %}{{ fertig|length }} E-Mail{{ fertig|length|pluralize:"s" }} mit Zuwendungsbestätigung {{ fertig|length|pluralize:"ist,sind" }} gesendet.{% else %}{{ fertig|length }} Bestätigung{{ fertig|length|pluralize:"en" }} {{ fertig|length|pluralize:"ist,sind" }} ausgestellt und als Brief vermerkt.{% endif %}</p>
+  {% else %}<p class="meldung warnung">Es wurde nichts {% if weg == "email" %}gesendet{% else %}ausgestellt{% endif %}.</p>{% endif %}
+
+  {% if teile %}
+  <h2>Jetzt drucken</h2>
+  <p>Je Spender stehen Dankesbrief und Bestätigung hintereinander{% if teile|length > 1 %}; je PDF höchstens {{ je_pdf }} Briefe{% endif %}. Die PDFs gibt es hier, solange Sie angemeldet bleiben und keinen neuen Lauf beginnen – einzelne Briefe finden Sie später bei den Zuwendungsbestätigungen.</p>
+  <p class="aktionsleiste">{% for t in teile %}<a class="knopf" href="{% url 'spenden:verschicken_briefe' t %}" target="_blank">🖨 PDF zum Drucken{% if teile|length > 1 %} – Teil {{ t }}{% endif %}</a> {% endfor %}</p>
+  {% endif %}
+
+  {% if fehler %}
+  <h2>Nicht möglich ({{ fehler|length }})</h2>
+  <ul>{% for name, grund in fehler %}<li><strong>{{ name }}</strong>: {{ grund }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if uebrig %}
+  <h2>Noch offen ({{ uebrig|length }})</h2>
+  <p>{% if lauf.angehalten %}Der Versand hat angehalten: {{ lauf.angehalten }} {% endif %}Diese Spender stehen weiter in der Übersicht:</p>
+  <ul>{% for name in uebrig %}<li>{{ name }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  {% if fertig %}
+  <details><summary>{% if weg == "email" %}Gesendet an{% else %}Ausgestellt für{% endif %} ({{ fertig|length }})</summary>
+    <ul>{% for b in fertig %}<li>Nr. {{ b.nummer }} · {{ b.adresse.name }} · {{ b.betrag|floatformat:2 }} €{% if weg == "email" %} · {{ b.versandt_an }}{% endif %}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  <p class="aktionsleiste">
+    <a class="knopf{% if teile %} knopf-zweitrangig{% endif %}" href="{% url 'spenden:verschicken' %}?jahr={{ jahr }}">Zurück zur Übersicht – was ist noch offen?</a>
+    <a class="knopf knopf-zweitrangig" href="{% url 'spenden:bestaetigungen' %}?jahr={{ jahr }}&amp;ansicht=ausgestellt">Ausgestellte Bestätigungen</a>
+  </p>
+</section>
+{% endblock %}
