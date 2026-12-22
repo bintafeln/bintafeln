@@ -22,6 +22,7 @@ from collections import defaultdict
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Q
 
 from apps.bank.dienst import BankFehler
 from apps.bank.models import Kategorieteil, Umsatz
@@ -186,6 +187,13 @@ def nur_spenden(umsatz: Umsatz) -> bool:
     """Ob der Umsatz ganz auf Spenden aufgeteilt ist (keine Kategorie dabei)."""
     alle = list(umsatz.kategorieteile.all())
     return bool(alle) and all(t.ist_spende for t in alle)
+
+
+def nur_spenden_q() -> Q:
+    """Umsätze, die ganz auf Spenden aufgeteilt sind – für die Liste zählen sie als Spende, auch
+    wenn ihr gespeicherter Stand „keine Spende“ heißt (der ganze Umsatz ist keine *eine* Spende)."""
+    return Q(pk__in=Kategorieteil.objects.filter(ist_spende=True).values("umsatz_id")) & ~Q(
+        pk__in=Kategorieteil.objects.filter(ist_spende=False).values("umsatz_id"))  # fmt: skip
 
 
 def spenden_summe(umsaetze) -> Decimal:
