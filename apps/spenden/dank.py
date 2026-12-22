@@ -101,6 +101,37 @@ def werte(d: Dank, jahr: int) -> emp.Empfaenger:
                             spendendaten=daten)  # fmt: skip
 
 
+def vorschau(d: Dank, vorlage, jahr: int, allgemein: dict, per_mail: bool,
+             mit_bestaetigungen: bool, mit_belegen: bool) -> dict:  # fmt: skip
+    """Was dieser Spender bekäme – ohne etwas zu senden, auszustellen oder zu vermerken: bei
+    E-Mail ``mail`` (an, Betreff, HTML mit eingebetteten Grafiken), sonst ``seiten`` (der Brief
+    als Bilder); dazu die Namen der ``anlagen``."""
+    from apps.spenden import versand
+
+    e = werte(d, jahr)
+    ergebnis = {"anlagen": anlagen_namen(d, jahr, mit_bestaetigungen, mit_belegen)}
+    if per_mail:
+        betreff, _text, html, eingebettet = gestaltung.mail(vorlage, e, allgemein)
+        ergebnis["mail"] = {"an": d.adresse.email, "betreff": betreff,
+                            "html": versand._mit_bildern(html, eingebettet)}  # fmt: skip
+    else:
+        brief = briefe_pdf([(e.anschrift, *gestaltung.brief(vorlage, e, allgemein))], vorlage)
+        ergebnis["seiten"] = versand.bilder(brief)
+    return ergebnis
+
+
+def anlagen_namen(d: Dank, jahr: int, mit_bestaetigungen: bool, mit_belegen: bool) -> list[str]:
+    """Die Anlagen eines Spenders in Worten, für die Vorschau – nichts wird dafür ausgestellt."""
+    namen = []
+    if mit_bestaetigungen:
+        namen += [f"Zuwendungsbestätigung Nr. {b.nummer}" for b in d.bestaetigungen]
+        if bst.offene_geldspenden(d.adresse, jahr).exists():
+            namen.append("Zuwendungsbestätigung (wird erst beim Senden bzw. Erstellen ausgestellt)")
+    if mit_belegen:
+        namen += [_dateiname(b.dateiname) for b in _beizulegende(d)]
+    return namen
+
+
 def anlagen(d: Dank, mit_bestaetigungen: bool, mit_belegen: bool) -> list[tuple[str, bytes]]:
     """PDF-Anlagen eines Spenders als (Dateiname, Inhalt)."""
     liste = []

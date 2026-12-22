@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titel %}Dankesbriefe – Vorschau{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'spenden:dank' %}" data-zurueck-fest>← Dankesbriefe</a></p>
+  <h1>Dankesbriefe – Vorschau vor dem {% if per_mail %}Senden{% else %}Erstellen{% endif %}</h1>
+  <p class="meldung" role="status">Noch ist <strong>nichts {% if per_mail %}gesendet{% else %}erstellt{% endif %}</strong>.
+    {% if per_mail %}{{ empfaenger|length }} Spender {{ empfaenger|length|pluralize:"bekommt,bekommen" }} eine E-Mail{% else %}Für {{ empfaenger|length }} Spender entsteht ein Brief{% endif %} –
+    so wie unten gezeigt, jeweils mit den eigenen Angaben.</p>
+  <form method="post" action="{% url 'spenden:dank' %}" id="dank-pruefen">
+    {% csrf_token %}
+    {% for name, wert in felder %}<input type="hidden" name="{{ name }}" value="{{ wert }}">{% endfor %}
+    {% for pk in adressen %}<input type="hidden" name="adresse" value="{{ pk }}">{% endfor %}
+    {# gilt beim Blättern; die Knöpfe unten schicken ihr eigenes „schritt“ danach und gewinnen #}
+    <input type="hidden" name="schritt" value="{% if per_mail %}pruefen_mail{% else %}pruefen_pdf{% endif %}">
+    <div class="aktionsleiste dank-blaettern" id="dank-blaettern">
+      <button type="submit" name="zeige" value="{{ davor|default_if_none:0 }}" class="knopf knopf-zweitrangig"{% if davor is None %} disabled{% endif %} data-ziel="dank-blaettern">← Voriger</button>
+      <strong>{{ nummer }} von {{ empfaenger|length }}: {{ x.adresse.name }}</strong>
+      <button type="submit" name="zeige" value="{{ danach|default_if_none:zeige }}" class="knopf knopf-zweitrangig"{% if danach is None %} disabled{% endif %} data-ziel="dank-blaettern">Nächster →</button>
+    </div>
+    {% if inhalt.mail %}
+    <dl class="versand-mail-kopf">
+      <div><dt>An</dt><dd>{{ inhalt.mail.an }}</dd></div>
+      <div><dt>Betreff</dt><dd>{{ inhalt.mail.betreff }}</dd></div>
+      <div><dt>Anhänge</dt><dd>{% for name in inhalt.anlagen %}{{ name }}{% if not forloop.last %}, {% endif %}{% empty %}keine{% endfor %}</dd></div>
+    </dl>
+    <iframe class="versand-mail" title="So sieht die E-Mail aus" sandbox srcdoc="{{ inhalt.mail.html }}"></iframe>
+    {% else %}
+    <p><strong>Anlagen:</strong> {% for name in inhalt.anlagen %}{{ name }}{% if not forloop.last %}, {% endif %}{% empty %}keine{% endfor %}</p>
+    <div class="versand-bilder">
+      {% for bild in inhalt.seiten %}<figure class="versand-seite-bild"><img src="{{ bild }}" alt="Dankesbrief, Seite {{ forloop.counter }}"></figure>{% endfor %}
+    </div>
+    {% endif %}
+    <details><summary>Alle {{ empfaenger|length }} Empfänger</summary>
+      <p>{% for e in empfaenger %}{{ e.adresse.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p></details>
+    <div class="aktionsleiste versand-aktionen">
+      {% if per_mail %}
+      <button type="submit" name="schritt" value="senden" class="knopf" title="Verschickt jetzt eine E-Mail an jeden der {{ empfaenger|length }} Spender. Das lässt sich nicht zurücknehmen.">Jetzt {{ empfaenger|length }} E-Mail{{ empfaenger|length|pluralize:"s" }} senden</button>
+      {% else %}
+      <button type="submit" name="schritt" value="pdf" class="knopf" formtarget="_blank" title="Erstellt die {{ empfaenger|length }} Briefe als ein PDF zum Drucken. Die Spenden gelten danach als bedankt.">{{ empfaenger|length }} Brief{{ empfaenger|length|pluralize:"e" }} als PDF erstellen</button>
+      {% endif %}
+      <button type="submit" name="schritt" value="vorschau" class="knopf knopf-abbrechen">← Zurück zur Liste, nichts {% if per_mail %}senden{% else %}erstellen{% endif %}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
