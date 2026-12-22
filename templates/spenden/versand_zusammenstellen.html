@@ -53,7 +53,7 @@
         {% if not standard %}Eine Vorlage mit der Verwendung „Dank für eine Geldspende“ bzw. „Dank für eine Sachspende“ wird hier von selbst vorgewählt (Post und Formulare → Serienbriefe → Vorlagen und Versände).{% endif %}</p>
     </div>
     <div class="aktionsleiste">
-      <button type="submit" class="knopf">Weiter zur Vorschau</button>
+      <button type="submit" class="knopf" data-erklaerung="Zeigt genau das, was der Spender bekäme. Bis dahin ist nichts ausgestellt und nichts verschickt.">Weiter zur Vorschau</button>
       <a class="knopf knopf-abbrechen" href="{% url 'spenden:bearbeiten' s.pk %}?versand=abgebrochen">Abbrechen, Spende behalten</a>
     </div>
   </form>

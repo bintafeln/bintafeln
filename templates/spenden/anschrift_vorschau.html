@@ -16,7 +16,7 @@
     {% csrf_token %}
     <input type="hidden" name="jahr" value="{{ jahr }}">{% if nur %}<input type="hidden" name="adresse" value="{{ nur }}">{% endif %}
     {% for z in zeilen %}<input type="hidden" name="wahl" value="{{ z.adresse.pk }}">{% endfor %}
-    <button type="submit" class="knopf">Jetzt senden</button>
+    <button type="submit" class="knopf" data-erklaerung="Verschickt die E-Mail jetzt an alle gezeigten Spender. Das lässt sich nicht zurücknehmen.">Jetzt senden</button>
     <a class="knopf knopf-zweitrangig" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}{% if nur %}&adresse={{ nur }}{% endif %}">Abbrechen</a>
   </form>
 </section>

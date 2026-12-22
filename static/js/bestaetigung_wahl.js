@@ -31,8 +31,12 @@
       klein.textContent = "(" + j.pks.length + (j.pks.length > 1 ? " Spenden, " : " Spende, ") +
         euro(j.cent) + ")";
       a.appendChild(klein);
+      a.setAttribute("data-erklaerung", "Öffnet den Vorgang für genau diese " + j.pks.length +
+        (j.pks.length > 1 ? " angehakten Spenden" : " angehakte Spende") +
+        ": erst zusammenstellen, dann die Vorschau. Ausgestellt und verschickt wird erst dort.");
       ziel.appendChild(a);
     });
+    if (window.erklaerungen) window.erklaerungen();
     var leer = document.getElementById("bestaetigung-leer");
     if (leer) leer.hidden = ziel.childElementCount > 0;
   }

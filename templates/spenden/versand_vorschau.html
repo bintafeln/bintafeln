@@ -66,12 +66,12 @@
 
   <div class="aktionsleiste versand-aktionen">
     {% if weg == "email" %}
-    <button type="submit" name="aktion" value="senden" class="knopf">Jetzt per E-Mail senden</button>
+    <button type="submit" name="aktion" value="senden" class="knopf" data-erklaerung="Stellt die Bestätigung aus, falls noch nicht geschehen, und verschickt sie sofort per E-Mail an den Spender – so wie oben gezeigt.">Jetzt per E-Mail senden</button>
     {% else %}
-    <button type="submit" name="aktion" value="drucken" class="knopf">{% if plan.bestaetigung %}Zum Drucken öffnen{% else %}Ausstellen und zum Drucken öffnen{% endif %}</button>
+    <button type="submit" name="aktion" value="drucken" class="knopf" data-erklaerung="Stellt die Bestätigung aus, falls noch nicht geschehen, und zeigt sie als PDF zum Drucken. Per E-Mail wird nichts verschickt.">{% if plan.bestaetigung %}Zum Drucken öffnen{% else %}Ausstellen und zum Drucken öffnen{% endif %}</button>
     {% endif %}
     <a class="knopf knopf-zweitrangig" href="{% url 'spenden:versenden' s.pk %}?weg={{ weg }}&amp;vorlage={{ vorlage_wert }}{% if plan.nur_wert %}&amp;nur={{ plan.nur_wert }}{% endif %}">← Zurück</a>
-    <button type="submit" name="aktion" value="abbrechen" class="knopf knopf-abbrechen" formnovalidate>Abbrechen, nichts verschicken</button>
+    <button type="submit" name="aktion" value="abbrechen" class="knopf knopf-abbrechen" formnovalidate data-erklaerung="Bricht ab: Es wird nichts ausgestellt und nichts verschickt.">Abbrechen, nichts verschicken</button>
   </div>
   </form>
 </section>

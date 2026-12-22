@@ -62,10 +62,10 @@
   {# oben und beim Rollen angeheftet: bei vielen Spendern stünden die Knöpfe sonst weit unten #}
   <div class="aktionsleiste aktionsleiste-haftend" id="offen-aktionen">
   {% if offen_anzahl %}
-    <button type="submit" name="auswahl" value="1" class="knopf"{% if fehlt %} disabled{% endif %}>Ausgewählte ausstellen</button>
-    <button type="submit" name="alle" value="1" class="knopf knopf-zweitrangig"{% if fehlt %} disabled{% endif %} onclick="return confirm('Für alle {{ offen_anzahl }} Spender mit offenen Spenden eine Bestätigung ausstellen?')">Alle {{ offen_anzahl }} offenen ausstellen</button>
+    <button type="submit" name="auswahl" value="1" class="knopf"{% if fehlt %} disabled{% endif %} data-erklaerung="Stellt für jeden angehakten Spender eine Zuwendungsbestätigung über seine offenen Geldspenden des Jahres aus und vergibt die Nummern. Verschickt wird dabei nichts – danach öffnen Sie die Bestätigungen als PDF.">Ausgewählte ausstellen</button>
+    <button type="submit" name="alle" value="1" class="knopf knopf-zweitrangig"{% if fehlt %} disabled{% endif %} onclick="return confirm('Für alle {{ offen_anzahl }} Spender mit offenen Spenden eine Bestätigung ausstellen?')" data-erklaerung="Stellt nach einer Rückfrage für alle {{ offen_anzahl }} Spender mit offenen Geldspenden eine Zuwendungsbestätigung aus – auch für die, die gerade nicht auf dieser Seite stehen. Verschickt wird dabei nichts.">Alle {{ offen_anzahl }} offenen ausstellen</button>
   {% endif %}
-    {% if ohne_anschrift %}<a class="knopf knopf-zweitrangig" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}">Anschrift per E-Mail erfragen ({{ ohne_anschrift }})</a>{% endif %}
+    {% if ohne_anschrift %}<a class="knopf knopf-zweitrangig" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}" data-erklaerung="Öffnet die Liste der Spender ohne vollständige Anschrift. Dort wählen Sie aus, wen Sie per E-Mail um die Anschrift bitten – hier wird noch nichts gesendet.">Anschrift per E-Mail erfragen ({{ ohne_anschrift }})</a>{% endif %}
   </div>
   {% endif %}
   <div id="ergebnis">
@@ -93,7 +93,7 @@
           {% if z.offen %}<span class="status status-offen">{{ z.offen }} offen ({{ z.offen_summe|floatformat:2 }} €)</span>
             <span class="leise">{% if z.offen == 1 %}Einzelbestätigung{% else %}Sammelbestätigung{% endif %} aus bintafeln</span>{% endif %}
         </td>
-        <td data-titel="Aktion">{% if z.offen and a.anschrift_vollstaendig %}<button type="submit" name="einzeln" value="{{ a.pk }}" class="link-knopf"{% if fehlt %} disabled{% endif %}>ausstellen</button>{% elif z.offen %}<span class="leise" title="Ohne vollständige Anschrift gibt es keine Zuwendungsbestätigung">erst Anschrift eintragen</span>{% endif %}</td>
+        <td data-titel="Aktion">{% if z.offen and a.anschrift_vollstaendig %}<button type="submit" name="einzeln" value="{{ a.pk }}" class="link-knopf"{% if fehlt %} disabled{% endif %} data-erklaerung="Stellt sofort die Zuwendungsbestätigung für diesen Spender aus (alle offenen Geldspenden des Jahres). Verschickt wird dabei nichts.">ausstellen</button>{% elif z.offen %}<span class="leise" title="Ohne vollständige Anschrift gibt es keine Zuwendungsbestätigung">erst Anschrift eintragen</span>{% endif %}</td>
       </tr>
     {% endwith %}{% endfor %}
     </tbody>
@@ -154,14 +154,14 @@
         <td data-titel="Ausgestellt" data-wert="{{ b.ausgestellt_am|date:'Y-m-d' }}">{{ b.ausgestellt_am|date:"d.m.Y" }} · {{ b.ausgestellt_von }}</td>
         <td data-titel="Unterschrift">{% if b.storniert_am %}–{% elif b.ausfertigung %}{{ b.ausfertigung.name_funktion }}{% else %}<span class="leise">von Hand</span>{% endif %}</td>
         <td data-titel="Betrag" class="zahl" data-wert="{{ b.betrag|unlocalize }}">{{ b.betrag|floatformat:2 }} €</td>
-        <td data-titel="Aktion">{% if not b.storniert_am and unterschrift and b.ausfertigung.unterzeichner_id != request.user.pk %}<form method="post" action="{% url 'spenden:neu_unterschreiben' b.nummer %}" class="inline" onsubmit="return confirm('Bestätigung Nr. {{ b.nummer }} mit Ihrer Unterschrift neu ausfertigen? Nummer und Inhalt bleiben gleich.')">{% csrf_token %}<button type="submit" class="link-knopf">mit meiner Unterschrift</button></form> {% endif %}{% if not b.storniert_am %}<form method="post" action="{% url 'spenden:stornieren' b.nummer %}" class="inline" onsubmit="return confirm('Bestätigung Nr. {{ b.nummer }} stornieren? Die Nummer bleibt vergeben.')">{% csrf_token %}<button type="submit" class="link-knopf">stornieren</button></form>{% endif %} <form method="post" action="{% url 'spenden:bestaetigung_loeschen' b.nummer %}" class="inline" onsubmit="return confirm('Bestätigung Nr. {{ b.nummer }} löschen? Sie kommt in den Papierkorb, ihre Spenden sind wieder offen. Die Nummer wird nicht neu vergeben.')">{% csrf_token %}<button type="submit" class="link-knopf gefahr">löschen</button></form></td>
+        <td data-titel="Aktion">{% if not b.storniert_am and unterschrift and b.ausfertigung.unterzeichner_id != request.user.pk %}<form method="post" action="{% url 'spenden:neu_unterschreiben' b.nummer %}" class="inline" onsubmit="return confirm('Bestätigung Nr. {{ b.nummer }} mit Ihrer Unterschrift neu ausfertigen? Nummer und Inhalt bleiben gleich.')">{% csrf_token %}<button type="submit" class="link-knopf" data-erklaerung="Fertigt diese Bestätigung nach einer Rückfrage mit Ihrer hinterlegten Unterschrift neu aus. Nummer und Inhalt bleiben gleich.">mit meiner Unterschrift</button></form> {% endif %}{% if not b.storniert_am %}<form method="post" action="{% url 'spenden:stornieren' b.nummer %}" class="inline" onsubmit="return confirm('Bestätigung Nr. {{ b.nummer }} stornieren? Die Nummer bleibt vergeben.')">{% csrf_token %}<button type="submit" class="link-knopf" data-erklaerung="Storniert die Bestätigung nach einer Rückfrage: Die Nummer bleibt vergeben, das PDF trägt den Vermerk STORNIERT, die Spenden lassen sich neu bestätigen. Richtig, wenn der Spender sie schon bekommen hat.">stornieren</button></form>{% endif %} <form method="post" action="{% url 'spenden:bestaetigung_loeschen' b.nummer %}" class="inline" onsubmit="return confirm('Bestätigung Nr. {{ b.nummer }} löschen? Sie kommt in den Papierkorb, ihre Spenden sind wieder offen. Die Nummer wird nicht neu vergeben.')">{% csrf_token %}<button type="submit" class="link-knopf gefahr" data-erklaerung="Legt die Bestätigung nach einer Rückfrage in den Papierkorb; ihre Spenden sind wieder offen, die Nummer wird nicht neu vergeben. Nur für fehlerhafte Bestätigungen, die noch nicht beim Spender sind.">löschen</button></form></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
   {% include "includes/blaettern.html" with seite=ausgestellt zurueck=seite_zurueck weiter=seite_weiter zurueck_text="← Zurück" weiter_text="Weiter →" %}
-  <div class="aktionsleiste"><button type="submit" form="pdf-form" class="knopf knopf-zweitrangig">Ausgewählte als PDF öffnen</button></div>
+  <div class="aktionsleiste"><button type="submit" form="pdf-form" class="knopf knopf-zweitrangig" data-erklaerung="Öffnet die angehakten Bestätigungen zusammen in einem PDF zum Drucken. Es wird nichts verschickt und nichts geändert.">Ausgewählte als PDF öffnen</button></div>
   {% else %}<p>Noch keine.</p>{% endif %}
 </section>
 {% endif %}

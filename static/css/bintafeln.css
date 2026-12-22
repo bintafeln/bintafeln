@@ -3581,6 +3581,15 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
 .versand-wahl fieldset { border: 1px solid var(--rand); border-radius: var(--radius); padding: .6rem 1rem; margin: 1rem 0; }
 .versand-wahl .auswahl-zeile { display: flex; align-items: center; gap: .5rem; margin: .35rem 0; }
 .versand-teil { margin: 1.25rem 0; }
+/* Erklärung an Knöpfen (erklaerung.js): Sprechblase beim Überfahren, am Tablet ein „?“ daneben.
+   Hintergrund und Schrift aus den Variablen getauscht – so passt sie hell wie im Nachtmodus. */
+.erklaerung-blase { position: fixed; z-index: 1000; max-width: min(24rem, calc(100vw - 16px)); padding: .5rem .7rem;
+  border-radius: var(--radius); background: var(--text); color: var(--flaeche); font-size: .9rem; line-height: 1.35;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .25); pointer-events: none; }
+.erklaerung-blase[hidden] { display: none; }
+.erklaerung-frage { width: 1.6rem; height: 1.6rem; margin-left: .15rem; padding: 0; border: 1px solid var(--rand);
+  border-radius: 50%; background: var(--flaeche); color: var(--text); font-weight: 700; cursor: pointer;
+  vertical-align: middle; }
 .dank-blaettern { align-items: center; }
 .dank-blaettern button[disabled] { opacity: .45; }
 .versand-bilder { display: flex; flex-wrap: wrap; gap: 1rem; }

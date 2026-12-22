@@ -197,7 +197,7 @@
   {% endif %}
   {% endif %}
   <div class="aktionsleiste">
-    {% if "spenden.erfassen" in rechte and spenden %}<button type="submit" form="spenden-auswahl" class="knopf knopf-gefahr" id="spenden-loeschen">Angehakte in den Papierkorb</button>{% endif %}
+    {% if "spenden.erfassen" in rechte and spenden %}<button type="submit" form="spenden-auswahl" class="knopf knopf-gefahr" id="spenden-loeschen" data-erklaerung="Legt die angehakten Spenden nach einer Rückfrage in den Papierkorb. Dort lassen sie sich wiederherstellen.">Angehakte in den Papierkorb</button>{% endif %}
     {% if "spenden.erfassen" in rechte %}<a class="knopf" href="{% url 'spenden:neu' %}?adresse={{ a.pk }}">Spende erfassen</a>{% endif %}
     {% if "spenden.bestaetigen" in rechte and spenden %}<a class="knopf knopf-zweitrangig" href="{% url 'spenden:bestaetigungen' %}">Alle Zuwendungsbestätigungen</a>{% endif %}
   </div>

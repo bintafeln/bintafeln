@@ -339,6 +339,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   versteckte Feld mit dem Namen schickt weiter JJJJ-MM-TT). Öffentliche Seiten binden `datum.js` ein.
   Getipptes großzügig lesen (ADR 0198): `apps/core/datumstext.py` (`lesen()`, `deutsch()`, auch in
   `DatumEingabe.value_from_datadict`) und dieselbe Regel in `datum.js` (`ausDeutsch()`, beim Verlassen).
+- Erklärung an Knöpfen (ADR 0283): Jeder Knopf mit gewichtiger Wirkung (senden, ausstellen, löschen,
+  stornieren, vieles auf einmal ändern) bekommt `data-erklaerung="…"` – ein bis zwei Sätze, was beim
+  Drücken geschieht, ob Rückfrage oder Vorschau kommt und ob es sich zurücknehmen lässt; nur
+  schreiben, was der Code wirklich tut. `static/js/erklaerung.js` zeigt die Sprechblase (Maus,
+  Tastatur; am Tablet ein „?“ daneben), per Skript erzeugte Knöpfe rufen `window.erklaerungen()`.
+  Kein `title` dafür; gewöhnliche Knöpfe (Suchen, Speichern, Zurück) bleiben ohne.
 - Am Tablet und Handy lädt Herunterziehen und Loslassen jede Seite neu (`static/js/ziehen.js`, für den
   Vollbildmodus ohne Neuladen-Knopf); nicht bei ungespeicherten Eingaben in einem POST-Formular ohne
   `data-autosave`, nicht in Dialogen, auf der Unterschrift oder in Bereichen mit `data-ohne-ziehen`.

@@ -12,7 +12,7 @@
   <form method="post">
     {% csrf_token %}
     {% include "includes/formular.html" %}
-    <div class="aktionsleiste"><button type="submit" name="schritt" value="vorschau" class="knopf" data-ziel="ergebnis-vorschau">Vorschau</button></div>
+    <div class="aktionsleiste"><button type="submit" name="schritt" value="vorschau" class="knopf" data-ziel="ergebnis-vorschau" data-erklaerung="Zeigt die Liste der Spender, die einen Dankesbrief bekämen. Es wird nichts gesendet, ausgestellt oder vermerkt.">Vorschau</button></div>
 
     {% if danke is not None %}
     <h2 id="ergebnis-vorschau">{{ danke|length }} Spender</h2>
@@ -54,8 +54,8 @@
       fertigen Brief (zum Durchblättern für jeden angehakten Spender). Gesendet bzw. erstellt wird erst dort mit
       einem eigenen Knopf – bis dahin wird nichts verschickt, ausgestellt oder vermerkt.</p>
     <div class="aktionsleiste">
-      {% if per_brief %}<button type="submit" name="schritt" value="pruefen_pdf" class="knopf" title="Zeigt zuerst die fertigen Briefe der angehakten Spender. Das PDF entsteht erst im nächsten Schritt.">Angehakte Briefe ansehen … ({{ per_brief|length }} per Brief)</button>{% endif %}
-      {% if per_mail %}{% if mail_bereit %}<button type="submit" name="schritt" value="pruefen_mail" class="knopf" title="Zeigt zuerst die fertigen E-Mails der angehakten Spender. Gesendet wird erst im nächsten Schritt.">Angehakte E-Mails ansehen … ({{ per_mail|length }} per E-Mail)</button>{% else %}<span class="hinweis">{% if "einstellungen.mail" in rechte %}Für E-Mails bitte zuerst unter „Post und Formulare → Einstellungen → E-Mail“ einen Mailserver einrichten.{% else %}Für E-Mails ist noch kein Mailserver eingerichtet.{% endif %}</span>{% endif %}{% endif %}
+      {% if per_brief %}<button type="submit" name="schritt" value="pruefen_pdf" class="knopf" data-erklaerung="Zeigt zuerst die fertigen Briefe der angehakten Spender. Das PDF entsteht erst im nächsten Schritt.">Angehakte Briefe ansehen … ({{ per_brief|length }} per Brief)</button>{% endif %}
+      {% if per_mail %}{% if mail_bereit %}<button type="submit" name="schritt" value="pruefen_mail" class="knopf" data-erklaerung="Zeigt zuerst die fertigen E-Mails der angehakten Spender. Gesendet wird erst im nächsten Schritt.">Angehakte E-Mails ansehen … ({{ per_mail|length }} per E-Mail)</button>{% else %}<span class="hinweis">{% if "einstellungen.mail" in rechte %}Für E-Mails bitte zuerst unter „Post und Formulare → Einstellungen → E-Mail“ einen Mailserver einrichten.{% else %}Für E-Mails ist noch kein Mailserver eingerichtet.{% endif %}</span>{% endif %}{% endif %}
     </div>
     <p class="hinweis">Zuwendungsbestätigungen für Sachspenden stellen Sie wie bisher einzeln aus.</p>
     {% else %}

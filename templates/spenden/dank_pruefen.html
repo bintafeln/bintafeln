@@ -35,11 +35,11 @@
       <p>{% for e in empfaenger %}{{ e.adresse.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p></details>
     <div class="aktionsleiste versand-aktionen">
       {% if per_mail %}
-      <button type="submit" name="schritt" value="senden" class="knopf" title="Verschickt jetzt eine E-Mail an jeden der {{ empfaenger|length }} Spender. Das lässt sich nicht zurücknehmen.">Jetzt {{ empfaenger|length }} E-Mail{{ empfaenger|length|pluralize:"s" }} senden</button>
+      <button type="submit" name="schritt" value="senden" class="knopf" data-erklaerung="Verschickt jetzt eine E-Mail an jeden der {{ empfaenger|length }} Spender. Das lässt sich nicht zurücknehmen.">Jetzt {{ empfaenger|length }} E-Mail{{ empfaenger|length|pluralize:"s" }} senden</button>
       {% else %}
-      <button type="submit" name="schritt" value="pdf" class="knopf" formtarget="_blank" title="Erstellt die {{ empfaenger|length }} Briefe als ein PDF zum Drucken. Die Spenden gelten danach als bedankt.">{{ empfaenger|length }} Brief{{ empfaenger|length|pluralize:"e" }} als PDF erstellen</button>
+      <button type="submit" name="schritt" value="pdf" class="knopf" formtarget="_blank" data-erklaerung="Erstellt die {{ empfaenger|length }} Briefe als ein PDF zum Drucken. Die Spenden gelten danach als bedankt.">{{ empfaenger|length }} Brief{{ empfaenger|length|pluralize:"e" }} als PDF erstellen</button>
       {% endif %}
-      <button type="submit" name="schritt" value="vorschau" class="knopf knopf-abbrechen">← Zurück zur Liste, nichts {% if per_mail %}senden{% else %}erstellen{% endif %}</button>
+      <button type="submit" name="schritt" value="vorschau" class="knopf knopf-abbrechen" data-erklaerung="Führt zurück zur Liste der Spender. Nichts wird gesendet oder erstellt, die Haken bleiben.">← Zurück zur Liste, nichts {% if per_mail %}senden{% else %}erstellen{% endif %}</button>
     </div>
   </form>
 </section>
