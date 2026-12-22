@@ -9,14 +9,14 @@
   {% if darf_verlaengern or ausweise_gemeldet %}<div class="aktionen">
     {% if darf_verlaengern %}<a class="knopf" href="{% url 'kunden:verlaengern' %}">Gemeldete Ausweise zusammen prüfen und verlängern</a>{% endif %}
     {% if ausweise_gemeldet and not ausweise_besondere %}<a class="knopf" href="{% url 'kunden:ausweise_auswahl' %}?gemeldet=1" target="_blank" rel="noopener"
-      data-erklaerung="Öffnet ein PDF mit allen gemeldeten Ausweisen. Die Meldungen gelten damit sofort als erledigt, und die Ausgabestellen bekommen die Notiz „Neuer Ausweis ist gedruckt“. Unter „Zuletzt gedruckte Ausweise“ lässt sich der Druck zurücknehmen."
+      data-erklaerung="Öffnet ein PDF mit allen gemeldeten Ausweisen. Die Meldungen gelten damit sofort als erledigt, und die Ausgabestellen bekommen die Notiz „Neuer Ausweis ist gedruckt“. Der Druck lässt sich danach weiter unten auf dieser Seite als Ganzes zurücknehmen."
       onclick="setTimeout(() => location.reload(), 1500)">Alle gemeldeten Ausweise drucken ({{ ausweise_gemeldet }})</a>{% endif %}
     {% if ausweise_besondere %}
     {% if ausweise_uebrige %}<a class="knopf" href="{% url 'kunden:ausweise_auswahl' %}?gemeldet=1&amp;sb=ohne" target="_blank" rel="noopener"
-      data-erklaerung="Öffnet ein PDF mit den gemeldeten Ausweisen ohne die für Schwerbehinderte; deren Meldungen bleiben offen. Die gedruckten gelten sofort als erledigt, und die Ausgabestellen bekommen eine Notiz. Unter „Zuletzt gedruckte Ausweise“ lässt sich der Druck zurücknehmen."
+      data-erklaerung="Öffnet ein PDF mit den gemeldeten Ausweisen ohne die für Schwerbehinderte; deren Meldungen bleiben offen. Die gedruckten gelten sofort als erledigt, und die Ausgabestellen bekommen eine Notiz. Der Druck lässt sich danach weiter unten auf dieser Seite als Ganzes zurücknehmen."
       onclick="setTimeout(() => location.reload(), 1500)">Gemeldete Ausweise drucken – ohne Schwerbehinderte ({{ ausweise_uebrige }})</a>{% endif %}
     <a class="knopf{% if ausweise_uebrige %} knopf-zweitrangig{% endif %}" href="{% url 'kunden:ausweise_auswahl' %}?gemeldet=1&amp;sb=nur" target="_blank" rel="noopener"
-      data-erklaerung="Öffnet ein PDF nur mit den gemeldeten Ausweisen für Schwerbehinderte (anderer Ausweis im Drucker). Diese Meldungen gelten sofort als erledigt, und die Ausgabestellen bekommen eine Notiz. Unter „Zuletzt gedruckte Ausweise“ lässt sich der Druck zurücknehmen."
+      data-erklaerung="Öffnet ein PDF nur mit den gemeldeten Ausweisen für Schwerbehinderte (anderer Ausweis im Drucker). Diese Meldungen gelten sofort als erledigt, und die Ausgabestellen bekommen eine Notiz. Der Druck lässt sich danach weiter unten auf dieser Seite als Ganzes zurücknehmen."
       onclick="setTimeout(() => location.reload(), 1500)">Nur Ausweise für Schwerbehinderte drucken ({{ ausweise_besondere }})</a>
     {% endif %}
   </div>{% endif %}

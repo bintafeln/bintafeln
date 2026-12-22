@@ -35,7 +35,7 @@
         auf einen neuen Server).{% if not sicherung_frisch %} <em>Nur möglich, wenn eine Server-Sicherung von heute vorliegt („./betrieb sichern“).</em>{% endif %}</span></label>
     <label class="recht"><input type="checkbox" name="bestaetigt" value="ja"><span>Ja, beim Ersetzen alle bisherigen Daten löschen.</span></label>
     {% endif %}
-    <button type="submit" class="knopf" data-erklaerung="Liest die geprüfte Datei sofort ein, ohne weitere Rückfrage. „Aktualisieren“ fügt hinzu und überschreibt, löscht aber nichts; „Vollständig ersetzen“ löscht vorher alle Daten dieser Installation.">Jetzt einlesen</button>
+    <button type="submit" class="knopf" data-erklaerung="Liest die geprüfte Datei sofort ein, ohne weitere Rückfrage. Je nach Ihrer Wahl darüber wird hinzugefügt und überschrieben, ohne etwas zu löschen – oder es werden vorher alle Daten dieser Installation gelöscht und ersetzt.">Jetzt einlesen</button>
   </form>
   <form method="post" action="{% url 'core:daten_verwerfen' %}" class="abseits">
     {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Verwirft die geprüfte Datei. An den Daten dieser Installation ändert sich nichts.">Verwerfen</button>
