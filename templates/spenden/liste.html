@@ -14,7 +14,7 @@
   {% if ohne_betrag %}<p class="hinweis" id="ohne-betrag"><strong>{{ ohne_betrag }} Geldspende{{ ohne_betrag|pluralize:"n" }} über 0,00 €.</strong>
     Das ist ein Versehen, meist aus einem Beleg ohne lesbaren Betrag. Bitte öffnen und den Betrag eintragen oder die Spende löschen.
     {% if nur_ohne_betrag %}<a href="{% url 'spenden:liste' %}?jahr={{ jahr }}">Wieder alle zeigen</a>{% else %}<a href="{% url 'spenden:liste' %}?jahr={{ jahr }}&amp;pruefen=betrag">Nur diese zeigen</a>{% endif %}</p>{% endif %}
-  <form class="filter-kompakt" method="get">
+  <form class="filter-kompakt" method="get" id="spenden-filter">
     <input type="hidden" name="sort" value="{{ sort }}">
     <div class="filter-feld"><label for="jahr">Jahr</label>
       <select name="jahr" id="jahr" onchange="this.form.submit()">{% for j in jahre %}<option value="{{ j }}"{% if j == jahr %} selected{% endif %}>{{ j }}</option>{% endfor %}</select></div>
@@ -75,9 +75,11 @@
   <div class="liste-aktionen">
     <span class="hinweis">{{ seite.paginator.count }} Spende{{ seite.paginator.count|pluralize:"n" }}</span>
     <span class="hinweis" data-auswahl-zahl="auswahl"></span>
+    {# gehört zum Filterformular oben; hier unten, damit die Filterzeile einzeilig bleibt #}
+    <label class="je-seite">Je Seite <select name="je" id="je" form="spenden-filter" onchange="this.form.submit()" data-ohne-suchwahl>{% for w in je_wahl %}<option value="{{ w }}"{% if je == w %} selected{% endif %}>{{ w }}</option>{% endfor %}</select></label>
   </div>
   {% url 'spenden:spalten' as spalten_aktion %}{% include "includes/spalten_wahl.html" %}
-  {% blaettern seite %}
+  {% blaettern seite enden=True begrenzt=begrenzt %}
   <div class="tabelle-rahmen">
   {% spaltenfolge folge %}<table class="tabelle">
     <thead><tr><th class="auswahl"><input type="checkbox" data-alle="id" form="auswahl" aria-label="Alle auswählen" title="alle / keine"></th>{% spalte "datum" %}{% sortkopf "Datum" "datum" sort %}{% spalte "spender" %}{% if "spender" in sichtbar %}{% sortkopf "Nachname / Organisation" "spender" sort %}{% sortkopf "Vorname" "vorname" sort %}{% endif %}{% include "includes/adress_spalten_kopf.html" %}{% spalte "art" %}{% if "art" in sichtbar %}{% sortkopf "Art" "art" sort %}{% endif %}{% spalte "betrag" %}{% if "betrag" in sichtbar %}{% sortkopf "Betrag/Wert" "betrag" sort "zahl" %}{% endif %}{% spalte "bezeichnung" %}{% if "bezeichnung" in sichtbar %}{% sortkopf "Bezeichnung / Zweck" "zweck" sort %}{% endif %}{% spalte "bestaetigung" %}{% if "bestaetigung" in sichtbar %}{% sortkopf "Bescheinigung" "bescheinigung" sort %}{% endif %}</tr></thead>
@@ -112,7 +114,7 @@
     </tbody>
   </table>{% endspaltenfolge %}
   </div>
-  {% blaettern seite %}
+  {% blaettern seite enden=True begrenzt=begrenzt %}
 </div>
 </section>
 <script src="{% static 'js/auswahl.js' %}" defer></script>

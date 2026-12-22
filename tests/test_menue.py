@@ -477,7 +477,8 @@ def test_finanzen_ist_ein_eigener_hauptbereich(admin):
                                   "Umsätze aus Datei einlesen", "Personalkosten",
                                   "Lastschriften", "DATEV-Export", "Finanzbericht"]  # fmt: skip
     assert finanzen["Spenden"] == [
-        "Spendenliste", "Spendenentwicklung", "Spende erfassen", "Zuwendungsbestätigungen",
+        "Spendenliste", "Spendenentwicklung", "Spende erfassen", "Bescheinigungen verschicken",
+        "Zuwendungsbestätigungen",
         "Dankesbriefe", "Spenden importieren", "Dauerspender", "Dauerspender einlesen",
         "Belege hochladen", "Aus WISO MeinVerein einlesen",
     ]  # fmt: skip

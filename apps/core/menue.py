@@ -255,6 +255,8 @@ def menue(request) -> list[dict]:
         ("spenden.sehen", _eintrag("Spendenliste", "spenden:liste", genau=True)),
         ("spenden.sehen", _eintrag("Spendenentwicklung", "spenden:entwicklung")),
         ("spenden.erfassen", _eintrag("Spende erfassen", "spenden:neu")),
+        ("spenden.bestaetigen",
+         _eintrag("Bescheinigungen verschicken", "spenden:verschicken")),
         ("spenden.bestaetigen", _eintrag("Zuwendungsbestätigungen", "spenden:bestaetigungen")),
         ("spenden.bestaetigen", _eintrag("Dankesbriefe", "spenden:dank")),
         ("spenden.erfassen", _eintrag("Spenden importieren", "spenden:importieren")),

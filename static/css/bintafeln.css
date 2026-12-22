@@ -220,6 +220,8 @@ ul.angaben li { margin: .3rem 0; }
 .marke-art9 { background: #ece4f7; }
 .zeile-aktiv td { background: #fdf0f0; }
 .bemerkung { border-bottom: 1px solid var(--rand); margin-bottom: .75rem; }
+.je-seite { margin-left: auto; display: inline-flex; align-items: center; gap: .4rem; color: var(--leise); }
+.je-seite select { width: auto; }
 .blaettern { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem 0; flex-wrap: wrap; }
 .blaettern-paar { display: flex; gap: .5rem; flex-wrap: nowrap; }
 /* Feste, gleich breite Kästchen, damit voriger/nächster nicht je nach Nummernlänge
@@ -3591,6 +3593,7 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
   border-radius: 50%; background: var(--flaeche); color: var(--text); font-weight: 700; cursor: pointer;
   vertical-align: middle; }
 .dank-blaettern { align-items: center; }
+.versand-fortschritt progress { display: block; width: min(100%, 30rem); height: 1.1rem; margin-top: .4rem; accent-color: var(--akzent); }
 .dank-blaettern button[disabled] { opacity: .45; }
 .versand-bilder { display: flex; flex-wrap: wrap; gap: 1rem; }
 .versand-seite-bild { margin: 0; width: min(100%, 26rem); }

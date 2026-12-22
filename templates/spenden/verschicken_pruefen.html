@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block titel %}Vorschau: Bescheinigungen verschicken{% endblock %}
+{% block inhalt %}
+<section class="karte breit versand-seite">
+  <p><a class="zurueck-knopf" href="{% url 'spenden:verschicken' %}?jahr={{ jahr }}#{{ weg }}" data-zurueck-fest>← Zurück zur Auswahl</a></p>
+  <h1>{% if weg == "email" %}{{ anzahl }} E-Mail{{ anzahl|pluralize:"s" }}{% else %}{{ anzahl }} Brief{{ anzahl|pluralize:"e" }}{% endif %} ansehen</h1>
+  {% include "spenden/_verschicken_schritte.html" %}
+  <p>So sieht genau das aus, was die gewählten Spender bekommen{% if weg == "email" %} – per E-Mail, die Bestätigung als PDF im Anhang{% else %} – ausgedruckt per Post{% endif %}.
+    <strong>Bis hierher ist nichts ausgestellt und nichts gesendet.</strong> Blättern Sie durch, so weit Sie mögen; ein Klick auf ein Bild vergrößert es.</p>
+
+  <form method="post" class="versand-vorlage-wahl" data-sofort>
+    {% csrf_token %}<input type="hidden" name="zeige" value="{{ zeige }}">
+    <label for="versand-vorlage">Dankesbrief</label>
+    <select name="vorlage" id="versand-vorlage">
+      {% for v in vorlagen %}<option value="{{ v.pk }}"{% if vorlage_wert == v.pk|stringformat:"s" %} selected{% endif %}>{{ v.name }}{% if standard and v.pk == standard.pk %} (Vorgabe){% endif %}</option>{% endfor %}
+      <option value="0"{% if vorlage_wert == "0" %} selected{% endif %}>Ohne Dankesbrief – nur die Bestätigung</option>
+    </select>
+    <button type="submit" class="knopf knopf-zweitrangig">Anderen Brief zeigen</button>
+    <small class="hilfe">Gilt für alle {{ anzahl }} Spender dieses Laufs. Die Vorgabe legen Sie an der Vorlage fest (Verwendung „Dank für eine Geldspende{% if weg == "email" %} per E-Mail{% endif %}“).</small>
+  </form>
+
+  <nav class="blaettern dank-blaettern" aria-label="Spender" id="spender-blaettern">
+    <span>{% if vor is not None %}<a class="knopf knopf-zweitrangig" href="?zeige={{ vor }}#spender-blaettern">← Voriger</a>{% endif %}</span>
+    <span>Spender {{ nummer }} von {{ anzahl }}{% if inhalt %}: <strong>{{ inhalt.plan.adresse.name }}</strong>{% endif %}</span>
+    <span>{% if nach is not None %}<a class="knopf knopf-zweitrangig" href="?zeige={{ nach }}#spender-blaettern">Nächster →</a>{% endif %}</span>
+  </nav>
+
+  {% if not inhalt %}
+  <p class="meldung warnung">Für diesen Spender lässt sich gerade keine Bestätigung ausstellen (z. B. weil sich seit der Auswahl etwas geändert hat). Er wird beim Versand übersprungen und steht danach im Ergebnis.</p>
+  {% else %}
+  <p class="leise">{% if inhalt.plan.bestaetigung %}Die Bestätigung Nr. {{ inhalt.plan.bestaetigung.nummer }} ist schon ausgestellt und wird unverändert verschickt.{% else %}{% if inhalt.plan.sammel %}Sammelbestätigung über {{ inhalt.plan.spenden|length }} Spenden{% else %}Einzelbestätigung{% endif %}, {{ inhalt.plan.summe|floatformat:2 }} € – die Nummer wird erst beim Ausstellen vergeben{% if unterschrift %}, mit Ihrer hinterlegten Unterschrift{% endif %}.{% endif %}</p>
+  {% if inhalt.mail %}
+  <section class="versand-teil" id="versand-mail">
+    <h2>E-Mail</h2>
+    <dl class="versand-mail-kopf">
+      <div><dt>An</dt><dd>{{ inhalt.mail.an }}</dd></div>
+      <div><dt>Betreff</dt><dd>{{ inhalt.mail.betreff }}</dd></div>
+      <div><dt>Anhang</dt><dd>Zuwendungsbestätigung als PDF</dd></div>
+    </dl>
+    <iframe class="versand-mail" title="So sieht die E-Mail aus" sandbox srcdoc="{{ inhalt.mail.html }}"></iframe>
+  </section>
+  {% endif %}
+  <section class="versand-teil">
+    <h2>{% if weg == "email" %}Anhang der E-Mail{% else %}Im Umschlag{% endif %}</h2>
+    <div class="versand-bilder">
+      {% for titel, seiten in inhalt.teile %}{% for bild in seiten %}
+      <figure class="versand-seite-bild">
+        <figcaption>{{ titel }}{% if seiten|length > 1 %}, Seite {{ forloop.counter }} von {{ seiten|length }}{% endif %}</figcaption>
+        <label class="versand-bild">
+          <input type="checkbox" class="versand-gross" aria-label="{{ titel }}, Seite {{ forloop.counter }} vergrößern">
+          <img src="{{ bild }}" alt="{{ titel }}, Seite {{ forloop.counter }}">
+        </label>
+      </figure>
+      {% endfor %}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <form method="post" action="{% url 'spenden:verschicken_lauf' %}" class="aktionsleiste versand-aktionen" id="verschicken-start">
+    {% csrf_token %}
+    {% if weg == "email" %}
+    <button type="submit" class="knopf" onclick="return confirm('{{ anzahl }} E-Mail{{ anzahl|pluralize:"s" }} mit Zuwendungsbestätigung jetzt senden?')" data-erklaerung="Stellt nach einer Rückfrage für alle {{ anzahl }} Spender die Bestätigung aus und verschickt sie sofort per E-Mail – so wie oben gezeigt. Gesendete Mails lassen sich nicht zurückholen.">{{ anzahl }} E-Mail{{ anzahl|pluralize:"s" }} jetzt senden</button>
+    {% else %}
+    <button type="submit" class="knopf" onclick="return confirm('Für {{ anzahl }} Spender die Bestätigung ausstellen und als Brief vermerken?')" data-erklaerung="Stellt nach einer Rückfrage für alle {{ anzahl }} Spender die Bestätigung aus und vermerkt sie als per Brief verschickt. Danach öffnen Sie das PDF zum Drucken; per E-Mail wird nichts verschickt.">{{ anzahl }} Brief{{ anzahl|pluralize:"e" }} ausstellen</button>
+    {% endif %}
+    <a class="knopf knopf-abbrechen" href="{% url 'spenden:verschicken' %}?jahr={{ jahr }}#{{ weg }}" data-erklaerung="Zurück zur Auswahl: Es wird nichts ausgestellt und nichts verschickt.">Abbrechen, nichts verschicken</a>
+  </form>
+</section>
+{% endblock %}

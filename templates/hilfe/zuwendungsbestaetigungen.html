@@ -1,5 +1,35 @@
 {% load handbuch %}<p>Zuwendungsbestätigungen („Spendenquittungen“) erstellt bintafeln als PDF nach den amtlichen Mustern. Menü: „Spenden →
   Zuwendungsbestätigungen“.</p>
+<h3>Bescheinigungen für das ganze Jahr verschicken</h3>
+<p>Der kürzeste Weg, allen Spendern ihre Bestätigung zu schicken: „Finanzen → Spenden → Bescheinigungen verschicken“.
+  Die Seite führt in vier Schritten – auswählen, ansehen, senden bzw. ausstellen, Ergebnis.</p>
+<ol>
+  <li><strong>Auswählen:</strong> Oben das Jahr. Darunter stehen alle Spender, denen noch eine Bestätigung zu schicken
+    ist, von selbst in drei Gruppen:
+    <strong>Per E-Mail</strong> (Anschrift vollständig, E-Mail-Adresse vorhanden),
+    <strong>Per Post</strong> (Anschrift vollständig, keine E-Mail-Adresse) und
+    <strong>Geht noch nicht</strong> (Anschrift fehlt – von dort geht es zu „Anschrift per E-Mail erfragen“).
+    Angehakt ist zunächst niemand; das Kästchen im Tabellenkopf hakt die ganze Gruppe an. Was in WISO MeinVerein schon
+    verschickt ist oder „keine Bescheinigung gewünscht“ trägt, steht hier nicht. Auch Bestätigungen, die schon
+    ausgestellt, aber noch nicht verschickt sind, stehen hier – mit ihrer Nummer.</li>
+  <li><strong>Ansehen:</strong> „Weiter: angehakte E-Mails ansehen“ bzw. „… Briefe ansehen“ zeigt für jeden gewählten
+    Spender genau das, was er bekommt: die Mail bzw. den Brief und die Bestätigung. Mit „Nächster →“ blättern Sie
+    durch. Bis hierher ist nichts ausgestellt und nichts gesendet. Unter „Dankesbrief“ wählen Sie eine andere Vorlage
+    für den ganzen Lauf.</li>
+  <li><strong>Senden bzw. ausstellen:</strong> „… E-Mails jetzt senden“ stellt nach einer Rückfrage die Bestätigungen aus
+    und verschickt sie; der Dankesbrief ist der Text der Mail, die Bestätigung hängt als PDF an. „… Briefe ausstellen“
+    stellt aus und vermerkt den Versand per Brief. Die Seite arbeitet in Portionen von selbst weiter – bitte offen
+    lassen. „Hier anhalten“ stoppt; was schon erledigt ist, bleibt.</li>
+  <li><strong>Ergebnis:</strong> Wie viele verschickt sind, bei wem es nicht ging und warum. Für Briefe gibt es hier das
+    <strong>PDF zum Drucken</strong> – je Spender Dankesbrief und Bestätigung hintereinander (ab 100 Briefen in
+    mehreren Teilen). „Zurück zur Übersicht“ zeigt, was noch offen ist.</li>
+</ol>
+{% hilfe_bild "bescheinigungen-verschicken" "① Jahr wählen, ② die drei Gruppen, ③ alle einer Gruppe anhaken, ④ erst ansehen – gesendet wird danach." %}
+<p>Für Brief und Mail gelten <strong>zwei Dankesbriefe</strong>: Bei den Serienbrief-Vorlagen bekommt der Brief die
+  Verwendung „Dank für eine Geldspende“, der Text für Mails „Dank für eine Geldspende per E-Mail“. Gibt es keine eigene
+  Vorlage für Mails, nimmt bintafeln die des Briefs. Lässt sich eine Mail nicht senden, hält der Versand an und sagt,
+  warum; „Weiter senden“ versucht es noch einmal. Scheitert dieselbe Mail wieder, kommt sie zu „Nicht möglich“, und die
+  übrigen gehen hinaus – ihre Bestätigung ist dann ausgestellt, aber nicht verschickt und steht wieder in der Übersicht.</p>
 <h3>So sieht die Bestätigung aus</h3>
 <p>Die Bestätigung sieht aus wie der bekannte Vordruck: gerahmte Kästen für den Aussteller (Name und Anschrift der Tafel
   in einer Zeile), den Zuwendenden und den Betrag – in Ziffern, ziffernweise in Buchstaben (z. B.
@@ -46,7 +76,7 @@
   <li>Die Seite hat oben drei <strong>Ansichten</strong> zum Umschalten, jede mit ihrer Anzahl: <strong>„Spender“</strong>
     (die Liste oben), <strong>„Sachspenden ohne Bestätigung“</strong> und <strong>„Ausgestellt“</strong>. So muss
     niemand durch hunderte Spender rollen, um zu den ausgestellten Bestätigungen zu kommen. Lange Listen zeigen 100
-    Zeilen je Seite; darunter blättern Sie mit „Weiter →“. Die Haken gelten für die Seite, die Sie sehen.</li>
+    Zeilen je Seite; unter „Je Seite“ wählen Sie 25, 50, 100, 250, 500 oder alle. Über und unter der Liste blättern Sie mit „Weiter →“ oder springen mit „Letzte ⏭“ ans Ende. Die Haken gelten für die Seite, die Sie sehen.</li>
   <li>Sachspenden mit Wert stehen in der Ansicht „Sachspenden ohne Bestätigung“ und werden einzeln bestätigt.</li>
 </ul>
 {% hilfe_bild "zuwendungsbestaetigungen-ausstellen" "① Jahr wählen, ② für einen Spender „ausstellen“, ③ angehakte ausstellen oder ④ „Alle … offenen ausstellen“; ⑤ ohne Anschrift keine Bestätigung, ⑥ Spaltenüberschrift anklicken zum Sortieren, ⑦ schon über WISO MeinVerein verschickt – nichts mehr zu tun." %}
