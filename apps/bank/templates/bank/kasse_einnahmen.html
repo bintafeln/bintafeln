@@ -21,8 +21,8 @@
         <td data-titel="Ausgaben" class="zahl ohne-umbruch">{{ v.ausgaben|floatformat:2 }} €</td>
         <td data-titel="Bleibt" class="zahl ohne-umbruch"><strong>{{ v.saldo|floatformat:2 }} €</strong></td>
         <td><form method="post">{% csrf_token %}<input type="hidden" name="abrechnung" value="{{ v.abrechnung.pk }}">
-          <button type="submit" name="buchen" value="1" class="knopf knopf-klein">Buchen</button>
-          <button type="submit" name="beiseite" value="1" class="link leise" onclick="return confirm('Diese Abrechnung nicht in einer Kasse buchen? Sie wird dann nicht mehr vorgeschlagen.')">Nicht buchen</button></form></td>
+          <button type="submit" name="buchen" value="1" class="knopf knopf-klein" data-erklaerung="Bucht Einnahmen und Ausgaben dieser bestätigten Abrechnung als zwei Buchungen in das Konto ohne Bank. Die Abrechnung wird danach nicht mehr vorgeschlagen.">Buchen</button>
+          <button type="submit" name="beiseite" value="1" class="link leise" onclick="return confirm('Diese Abrechnung nicht in einer Kasse buchen? Sie wird dann nicht mehr vorgeschlagen.')" data-erklaerung="Nimmt diese Abrechnung nach einer Rückfrage aus den Vorschlägen, ohne etwas zu buchen – z. B. weil das Geld direkt zur Bank ging.">Nicht buchen</button></form></td>
       </tr>
     {% endfor %}</tbody>
   </table>

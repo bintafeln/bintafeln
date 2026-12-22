@@ -31,7 +31,7 @@
       <div class="feld"><label for="a-plz">PLZ</label><input type="text" name="plz" id="a-plz" value="{{ anschrift_frage.plz }}" maxlength="10"></div>
       <div class="feld"><label for="a-ort">Ort</label><input type="text" name="ort" id="a-ort" value="{{ anschrift_frage.ort }}" maxlength="100"></div>
       <p class="hinweis">Aus dem Verwendungszweck gelesen – bitte prüfen und wenn nötig berichtigen.</p>
-      <button type="submit" class="knopf">Diese Anschrift ins Adressbuch übernehmen</button>
+      <button type="submit" class="knopf" data-erklaerung="Trägt die Anschrift aus den Feldern darüber bei dieser Adresse im Adressbuch ein. Bitte vorher prüfen – sie ist aus dem Verwendungszweck gelesen.">Diese Anschrift ins Adressbuch übernehmen</button>
     </form>
     {% endif %}
     <form method="post">
@@ -71,7 +71,7 @@
       <span class="leise">– {{ a.grund }}{% if a.spenden_bisher %} · {{ a.spenden_bisher }} Spende{{ a.spenden_bisher|pluralize:"n" }} bisher{% else %} · noch keine Spende{% endif %}</span></label>
       {% if titel_bank and not a.titel and a.art == "person" %}<div class="leise titel-hinweis">Laut Bank „{{ titel_bank }}“ – im Adressbuch steht kein Titel.{% if darf_anlegen %} <label><input type="checkbox" name="titel_{{ a.pk }}" value="{{ titel_bank }}"> „{{ titel_bank }}“ ins Adressbuch übernehmen</label>{% endif %}</div>{% endif %}</div>
     {% endfor %}
-    <button type="submit" class="knopf">Als Spende übernehmen</button>
+    <button type="submit" class="knopf" data-erklaerung="Legt aus diesem Umsatz eine Spende bei der gewählten Adresse an; eine vorhandene gleiche Spende wird zugeordnet statt doppelt angelegt. Die Zuordnung lässt sich später am Umsatz zurücknehmen.">Als Spende übernehmen</button>
   </form>
   {% else %}
   <p class="hinweis">Im Adressbuch steht niemand mit diesem Namen.</p>
@@ -91,7 +91,7 @@
     {% for a in treffer %}
     <div class="feld feld-haken"><label><input type="radio" name="adresse" value="{{ a.pk }}" required> <strong>{{ a.voller_name }}</strong>{% if a.anschrift %}, {{ a.anschrift }}{% endif %} <span class="leise">Nr. {{ a.nummer_anzeige }}</span></label></div>
     {% endfor %}
-    <button type="submit" class="knopf">Als Spende übernehmen</button>
+    <button type="submit" class="knopf" data-erklaerung="Legt aus diesem Umsatz eine Spende bei der gewählten Adresse an; eine vorhandene gleiche Spende wird zugeordnet statt doppelt angelegt. Die Zuordnung lässt sich später am Umsatz zurücknehmen.">Als Spende übernehmen</button>
   </form>
   {% else %}<p class="hinweis">Nichts gefunden.</p>{% endif %}
   {% endif %}
@@ -106,7 +106,7 @@
       <input type="hidden" name="aktion" value="neu">
       <p class="hinweis">Der Name ist aus dem Umsatz vorbelegt; Banken schreiben ihn unterschiedlich – bitte prüfen. Ebenso die E-Mail-Adresse, wenn der Umsatz eine nennt (bei PayPal fast immer). Die Anschrift braucht es für die Zuwendungsbestätigung; sie lässt sich auch später im Adressbuch nachtragen.</p>
       {% include "includes/formular.html" with form=neu %}
-      <button type="submit" class="knopf">Anlegen und als Spende übernehmen</button>
+      <button type="submit" class="knopf" data-erklaerung="Legt mit den Angaben darüber eine neue Adresse im Adressbuch an und bucht diesen Umsatz als Spende dieser Adresse. Die Zuordnung lässt sich später am Umsatz zurücknehmen.">Anlegen und als Spende übernehmen</button>
     </form>
   </details>
   {% endif %}

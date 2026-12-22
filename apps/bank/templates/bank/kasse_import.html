@@ -88,7 +88,7 @@
     {% elif vorschau.anfangsbestand %}
     <p class="leise">Den Eröffnungssaldo aus der Datei ({{ vorschau.anfangsbestand }} €) braucht ein Bankkonto nicht: Den Kontostand liefert die Bank, bintafeln rechnet von dort zurück.</p>
     {% endif %}
-    <button type="submit" name="uebernehmen" value="1" class="knopf" id="einlesen-uebernehmen">{{ vorschau.anzahl.neu }} neue Umsätze übernehmen{% if vorschau.fast %} (dazu die angehakten){% endif %}</button>
+    <button type="submit" name="uebernehmen" value="1" class="knopf" id="einlesen-uebernehmen" data-erklaerung="Übernimmt die neuen Umsätze aus der Datei in dieses Konto; schon Vorhandenes kommt nicht doppelt hinein. Das Einlesen lässt sich danach als Ganzes zurücknehmen.">{{ vorschau.anzahl.neu }} neue Umsätze übernehmen{% if vorschau.fast %} (dazu die angehakten){% endif %}</button>
     <a class="knopf knopf-zweitrangig" href="?neu=1">Andere Datei wählen</a>
   </form>
   {% else %}
@@ -104,7 +104,7 @@
     <thead><tr><th>Am</th><th>Datei</th><th>Von</th><th class="zahl">Umsätze</th><th></th></tr></thead>
     <tbody>{% for e in einlesungen %}
       <tr><td data-titel="Am" class="ohne-umbruch">{{ e.am|date:"d.m.Y, H:i" }}</td><td data-titel="Datei">{{ e.datei|default:"–" }}</td><td data-titel="Von">{{ e.von|default:"–" }}</td><td data-titel="Umsätze" class="zahl">{{ e.noch }}</td>
-        <td><form method="post" action="{% url 'bank:einlesung_zuruecknehmen' e.pk %}" onsubmit="return confirm(this.dataset.frage)" data-frage="Alle {{ e.noch }} Umsätze dieses Einlesens in den Papierkorb legen?">{% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig knopf-klein">Zurücknehmen</button></form>
+        <td><form method="post" action="{% url 'bank:einlesung_zuruecknehmen' e.pk %}" onsubmit="return confirm(this.dataset.frage)" data-frage="Alle {{ e.noch }} Umsätze dieses Einlesens in den Papierkorb legen?">{% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig knopf-klein" data-erklaerung="Legt nach einer Rückfrage alle Umsätze dieses Einlesens, die noch da sind, in den Papierkorb. Dort lassen sie sich wiederherstellen.">Zurücknehmen</button></form>
           <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'bank:einlesung_pruefen' e.pk %}">Prüfen</a></td></tr>
     {% endfor %}</tbody>
   </table>

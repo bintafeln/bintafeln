@@ -38,10 +38,10 @@
           <td data-titel="Buchung">
             {% if v.doppelt %}
             <small>Diese Rechnung ist doppelt hochgeladen: {% if v.doppelt.umsatz_id %}Dieselbe Rechnung hängt schon an der Buchung vom {{ v.doppelt.umsatz.datum|date:"d.m.Y" }} ({{ v.doppelt.umsatz.betrag|floatformat:2 }} €).{% else %}Sie steht weiter oben oder unten noch einmal.{% endif %}</small>
-            <br><button type="submit" class="knopf knopf-zweitrangig knopf-klein" formaction="{% url 'bank:rechnung_entfernen' v.beleg.pk %}?zurueck={% url 'bank:rechnungen_vorschlaege' %}" formnovalidate>Doppelte entfernen</button>
+            <br><button type="submit" class="knopf knopf-zweitrangig knopf-klein" formaction="{% url 'bank:rechnung_entfernen' v.beleg.pk %}?zurueck={% url 'bank:rechnungen_vorschlaege' %}" formnovalidate data-erklaerung="Legt diese doppelt hochgeladene Rechnung ohne weitere Rückfrage in den Papierkorb. Dort lässt sie sich wiederherstellen.">Doppelte entfernen</button>
             {% elif v.belegt %}
             <small><strong>Vermutlich doppelt:</strong> Die passende Buchung vom {{ v.belegt.datum|date:"d.m.Y" }} ({{ v.belegt.betrag|floatformat:2 }} €, {{ v.belegt.name|default:"ohne Namen"|truncatechars:40 }}) hat schon einen Beleg{% for b in v.belegt.belege.all %}{% if forloop.first %}: {% else %}, {% endif %}<a href="{% url 'bank:beleg' b.pk %}" target="_blank">{{ b.dateiname|default:"Datei"|truncatechars:60 }}</a>{% endfor %}. Bitte vergleichen.</small>
-            <br><button type="submit" class="knopf knopf-zweitrangig knopf-klein" formaction="{% url 'bank:rechnung_entfernen' v.beleg.pk %}?zurueck={% url 'bank:rechnungen_vorschlaege' %}" formnovalidate>Diese Rechnung entfernen</button>
+            <br><button type="submit" class="knopf knopf-zweitrangig knopf-klein" formaction="{% url 'bank:rechnung_entfernen' v.beleg.pk %}?zurueck={% url 'bank:rechnungen_vorschlaege' %}" formnovalidate data-erklaerung="Legt diese Rechnung ohne weitere Rückfrage in den Papierkorb. Dort lässt sie sich wiederherstellen.">Diese Rechnung entfernen</button>
             {% elif v.kandidaten %}
             <select name="umsatz_{{ v.beleg.pk }}" aria-label="Buchung für {{ v.beleg.dateiname }}">
               <option value="">– nicht zuordnen –</option>
@@ -57,7 +57,7 @@
     </table>
     </div>
     <div class="aktionsleiste">
-      <button type="submit" class="knopf">Angehakte zuordnen</button>
+      <button type="submit" class="knopf" data-erklaerung="Hängt die angehakten Rechnungen als Beleg an die jeweils gewählte Buchung. Eine Zuordnung lässt sich später an der Buchung wieder lösen.">Angehakte zuordnen</button>
     </div>
   </form>
   {% elif not ungelesen %}

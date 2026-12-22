@@ -156,11 +156,11 @@
     <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
     <label for="kategorie-sammeln-wahl">Angehakte einordnen als</label>
     <select name="kategorie" id="kategorie-sammeln-wahl" data-optionen="bank-kategorien" data-suchwahl data-suchwahl-neu="{% url 'bank:kategorie_neu' %}" required><option value="">– Kategorie wählen –</option></select>
-    <button type="submit" class="knopf knopf-klein">Kategorie setzen</button>
+    <button type="submit" class="knopf knopf-klein" data-erklaerung="Setzt die gewählte Kategorie bei allen angehakten Umsätzen. Ausgelassen wird, was als Spende übernommen, aufgeteilt oder Personen zugeordnet ist.">Kategorie setzen</button>
   </form>
   {% if darf_spende %}<form id="als-spenden" class="liste-aktionen" method="post" action="{% url 'bank:angehakte_als_spenden' %}" data-liste-loeschen data-eins="Umsatz" data-viele="Umsätze" data-tun="als Spenden ansehen" data-wofuer="als Spenden übernommen werden sollen" data-hinweis="Danach sehen Sie je Zeile den vorgewählten Spender und entscheiden selbst. Ausgaben, Umbuchungen und schon erledigte Umsätze bleiben draußen.">{% csrf_token %}
     <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
-    <button type="submit" class="knopf knopf-zweitrangig knopf-klein">Angehakte als Spenden übernehmen …</button>
+    <button type="submit" class="knopf knopf-zweitrangig knopf-klein" data-erklaerung="Öffnet zuerst eine Übersicht der angehakten Umsätze mit dem jeweils vorgeschlagenen Spender. Übernommen wird erst dort, hier ändert sich noch nichts.">Angehakte als Spenden übernehmen …</button>
   </form>{% endif %}{% endif %}
   {% blaettern seite zusatz="Umsätze" %}
   {% if kategorie_summen %}

@@ -21,7 +21,7 @@
     {% endfor %}</tbody>
   </table>
   </div>
-  {% if doppelte_moeglich %}<button type="submit" class="knopf" onclick="return confirm('Die angehakten Umsätze in den Papierkorb legen?')">Angehakte in den Papierkorb</button>{% endif %}
+  {% if doppelte_moeglich %}<button type="submit" class="knopf" onclick="return confirm('Die angehakten Umsätze in den Papierkorb legen?')" data-erklaerung="Legt die angehakten, doppelt hineingekommenen Umsätze nach einer Rückfrage in den Papierkorb. Dort lassen sie sich wiederherstellen.">Angehakte in den Papierkorb</button>{% endif %}
   </form>
   {% else %}<p>Kein Umsatz dieses Einlesens steht doppelt im Konto.</p>{% endif %}
 
@@ -41,7 +41,7 @@
     {% endfor %}</tbody>
   </table>
   </div>
-  {% if gebuehren_moeglich %}<button type="submit" class="knopf" onclick="return confirm('Bei den angehakten Zahlungen die Gebühr abtrennen und den vollen Betrag eintragen?')">Angehakte berichtigen</button>{% endif %}
+  {% if gebuehren_moeglich %}<button type="submit" class="knopf" onclick="return confirm('Bei den angehakten Zahlungen die Gebühr abtrennen und den vollen Betrag eintragen?')" data-erklaerung="Trennt nach einer Rückfrage bei den angehakten Zahlungen die Gebühr als eigene Buchung ab und trägt bei der Zahlung den vollen Betrag ein.">Angehakte berichtigen</button>{% endif %}
   </form>
   {% else %}<p>Keine Zahlung dieses Einlesens hat noch eine Gebühr im Verwendungszweck offen.</p>{% endif %}
 </section>

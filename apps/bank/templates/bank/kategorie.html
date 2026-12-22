@@ -14,7 +14,7 @@
   <form method="post" class="aktionsleiste" onsubmit="return confirm('Die Kategorie in den Papierkorb legen? Ihre Umsätze sind danach ohne Kategorie.')">
     {% csrf_token %}
     <input type="hidden" name="aktion" value="loeschen">
-    <button type="submit" class="knopf knopf-gefahr">In den Papierkorb</button>
+    <button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt die Kategorie nach einer Rückfrage in den Papierkorb. Ihre Umsätze bleiben, stehen danach aber ohne Kategorie da.">In den Papierkorb</button>
   </form>
 </section>
 {% endblock %}

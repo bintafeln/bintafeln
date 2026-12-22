@@ -31,6 +31,6 @@
   {% if a.spende_gesperrt %}<p class="meldung warnung">Ein Teil dieses Umsatzes ist eine Spende. Die Aufteilung ändert nur, wer Spenden erfassen darf.</p>{% else %}
   <button type="submit" class="knopf">Speichern</button>
   {% if a.vorhanden %}<button type="submit" name="aufheben" value="1" class="knopf knopf-zweitrangig" formnovalidate
-    onclick="return confirm('Die Aufteilung aufheben?{% if u.kategorie_id %} Der Umsatz steht dann nur noch in „{{ u.kategorie }}“.{% endif %}{% if a.spendenteile %} Die Spende aus dieser Aufteilung kommt in den Papierkorb.{% endif %}')">Aufteilung aufheben</button>{% endif %}
+    onclick="return confirm('Die Aufteilung aufheben?{% if u.kategorie_id %} Der Umsatz steht dann nur noch in „{{ u.kategorie }}“.{% endif %}{% if a.spendenteile %} Die Spende aus dieser Aufteilung kommt in den Papierkorb.{% endif %}')" data-erklaerung="Hebt nach einer Rückfrage die Aufteilung dieses Umsatzes auf mehrere Kategorien auf. Der Umsatz selbst bleibt.">Aufteilung aufheben</button>{% endif %}
   {% endif %}
 </form>

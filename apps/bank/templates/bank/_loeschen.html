@@ -5,5 +5,5 @@
       onsubmit="return confirm('Diesen Umsatz ({{ u.datum|date:"d.m.Y" }}, {{ u.betrag|floatformat:2 }} €) in den Papierkorb legen?')">
   {% csrf_token %}
   <input type="hidden" name="zurueck" value="{{ zurueck }}">
-  <button type="submit" class="knopf knopf-zweitrangig">In den Papierkorb legen</button>
+  <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Legt diesen Umsatz nach einer Rückfrage in den Papierkorb, z. B. wenn er doppelt in der Liste steht. Dort lässt er sich wiederherstellen.">In den Papierkorb legen</button>
 </form>
