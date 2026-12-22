@@ -14,9 +14,9 @@ werden. „Auswertungen“ sagte nicht, was darin steht.
   „Touren“ mit allem, was bisher im Bereich „Touren“ stand; zuletzt „Einstellungen“ mit den
   Einstellungen beider.
 - „Auswertungen“ heißt **„Statistik und Listen“**.
-- Reihenfolge: Start, Ausgabestelle, Kunden, Finanzen, Kalender, Dienstpläne und Touren, Gebäude,
-  Statistik und Listen, Verein, Anträge und Warteliste, Post und Formulare, Einstellungen, darunter
-  wie bisher Tickets, Papierkorb, Hilfe.
+- Reihenfolge: Start, Ausgabestelle, Kunden, Finanzen, Verein, Kalender, Dienstpläne und Touren,
+  Gebäude, Statistik und Listen, Anträge und Warteliste, Post und Formulare, Einstellungen, darunter
+  wie bisher Tickets, Papierkorb, Hilfe. (Nachtrag: „Verein“ steht direkt unter „Finanzen“.)
 
 ## Begründung
 

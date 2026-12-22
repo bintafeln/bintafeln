@@ -26,11 +26,11 @@ HAUPT_FOLGE = (
     "Ausgabestelle",
     "Kunden",
     "Finanzen",
+    "Verein",
     "Kalender",
     DIENSTE,
     "Gebäude",
     STATISTIK,
-    "Verein",
     "Anträge und Warteliste",
 )
 # Die Einstellungen eines Bereichs stehen in seinem Abschnitt „Einstellungen“ (ADR 0218). Gruppen

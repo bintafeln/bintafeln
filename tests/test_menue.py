@@ -121,10 +121,10 @@ def alle_bereiche(benutzer, module=()):
 
 
 def test_neue_ordnung_fuer_die_verwaltung(admin):
-    """Start, Ausgabestelle, Kunden, Finanzen, Statistik und Listen, Verein, Anträge, Post, …"""
+    """Start, Ausgabestelle, Kunden, Finanzen, Verein, Statistik und Listen, Anträge, Post, …"""
     b = alle_bereiche(admin, ["abrechnung", "wochenuebersicht", "listen", "warteliste"])
-    assert list(b) == ["Start", "Ausgabestelle", "Kunden", "Finanzen", "Statistik und Listen",
-                       "Verein", "Anträge und Warteliste", "Post und Formulare",
+    assert list(b) == ["Start", "Ausgabestelle", "Kunden", "Finanzen", "Verein",
+                       "Statistik und Listen", "Anträge und Warteliste", "Post und Formulare",
                        "Einstellungen", "Hilfe"]  # fmt: skip
     abschnitte = {a["titel"]: [e["titel"] for e in a["eintraege"]]
                   for a in b["Ausgabestelle"]["abschnitte"]}  # fmt: skip
@@ -212,8 +212,9 @@ def test_dienstplaene_unter_einem_punkt(admin):
     assert "Aushang-Monitore" not in titel(b["Dienstpläne und Touren"])["Einstellungen"]
     # Die Dienstpläne stehen gleich nach den Finanzen, vor Statistik und Verein
     folge = list(b)
-    assert folge.index("Dienstpläne und Touren") == folge.index("Finanzen") + 1
-    assert folge.index("Dienstpläne und Touren") < folge.index("Verein")
+    assert folge.index("Verein") == folge.index("Finanzen") + 1
+    assert folge.index("Dienstpläne und Touren") == folge.index("Verein") + 1
+    assert folge.index("Dienstpläne und Touren") > folge.index("Verein")
 
 
 def test_ausgabe_sieht_keine_warteliste_und_stempeln_nur_wer_stempelt(benutzer_mit_rolle):
@@ -341,7 +342,8 @@ def test_touren_im_bereich_der_dienstplaene(admin, benutzer_mit_rolle):
 
 
 def test_post_steht_direkt_vor_den_einstellungen(admin):
-    """Kalender, Dienstpläne und Touren, Gebäude nach den Finanzen; „Post und Formulare“ zuletzt."""
+    """Verein direkt unter den Finanzen, dann Kalender, Dienstpläne und Touren, Gebäude; „Post und
+    Formulare“ zuletzt."""
     from django.conf import settings
 
     t = TafelEinstellungen.laden()
@@ -349,8 +351,8 @@ def test_post_steht_direkt_vor_den_einstellungen(admin):
     t.save()
     namen = [b["titel"] for b in menue_fuer(admin)]
     i = namen.index("Finanzen")
-    assert namen[i + 1 : i + 6] == ["Kalender", "Dienstpläne und Touren", "Gebäude",
-                                    "Statistik und Listen", "Verein"]  # fmt: skip
+    assert namen[i + 1 : i + 6] == ["Verein", "Kalender", "Dienstpläne und Touren", "Gebäude",
+                                    "Statistik und Listen"]  # fmt: skip
     assert namen[namen.index("Einstellungen") - 1] == "Post und Formulare"
 
 
@@ -492,4 +494,4 @@ def test_finanzen_ist_ein_eigener_hauptbereich(admin):
                                        "Arbeitszeiterfassung"]  # fmt: skip
     # Finanzen steht gleich nach „Kunden“, vor Auswertungen und Verein
     assert list(b).index("Finanzen") == list(b).index("Kunden") + 1
-    assert list(b).index("Finanzen") < list(b).index("Verein")
+    assert list(b).index("Verein") == list(b).index("Finanzen") + 1
