@@ -27,7 +27,7 @@
         <td data-titel="Aktion">
           <form method="post" action="{% url 'konten:kategorie_loeschen' k.pk %}" class="inline"
                 onsubmit="return confirm(this.dataset.frage)" data-frage="Dokumentkategorie „{{ k.name }}“ löschen?">
-            {% csrf_token %}<button type="submit" class="link">löschen</button>
+            {% csrf_token %}<button type="submit" class="link" data-erklaerung="Legt die Dokumentkategorie nach einer Rückfrage in den Papierkorb. Enthält sie noch Dokumente, bleibt sie erhalten.">löschen</button>
           </form>
         </td>
       </tr>

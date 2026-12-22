@@ -9,8 +9,8 @@
     {% if p.ersatz %}<dt>Für diesen Tag</dt><dd>{% if p.gast %}{{ p.gast }} (Gast){% else %}{{ p.ersatz.person.name }}{% endif %} (eingetragen von {{ p.ersatz.eingetragen_von }})</dd>{% endif %}
     {% if p.ausfall %}<dt>Fällt aus</dt><dd>{{ p.ausfall.person.name }}: {{ p.ausfall.get_grund_display }}{% if p.ausfall.anmerkung %} – {{ p.ausfall.anmerkung }}{% endif %}
       ({{ p.ausfall.von|date:"d.m." }}{% if p.ausfall.bis != p.ausfall.von %}–{{ p.ausfall.bis|date:"d.m.Y" }}{% endif %})
-      {% if not p.ausfall.gesund_ab %}<form method="post" action="{% url 'fahrdienst:ausfall_gesund' p.ausfall.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="weiter" value="{{ zurueck }}"><button type="submit" class="link">wieder gesund</button></form>{% else %}<span class="hinweis">wieder da ab {{ p.ausfall.gesund_ab|date:"d.m.Y" }}</span>{% endif %}
-      <form method="post" action="{% url 'fahrdienst:ausfall_loeschen' p.ausfall.pk %}" class="inline" onsubmit="return confirm('Ausfall zurücknehmen? Wirklich löschen?')">{% csrf_token %}<input type="hidden" name="weiter" value="{{ zurueck }}"><button type="submit" class="link">zurücknehmen</button></form></dd>{% endif %}
+      {% if not p.ausfall.gesund_ab %}<form method="post" action="{% url 'fahrdienst:ausfall_gesund' p.ausfall.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="weiter" value="{{ zurueck }}"><button type="submit" class="link" data-erklaerung="Beendet den Ausfall ab heute – ohne Rückfrage: Die Person steht wieder auf ihren eigenen Plätzen; wo schon ein Ersatz eingetragen ist, bleibt der Ersatz.">wieder gesund</button></form>{% else %}<span class="hinweis">wieder da ab {{ p.ausfall.gesund_ab|date:"d.m.Y" }}</span>{% endif %}
+      <form method="post" action="{% url 'fahrdienst:ausfall_loeschen' p.ausfall.pk %}" class="inline" onsubmit="return confirm('Ausfall zurücknehmen? Wirklich löschen?')">{% csrf_token %}<input type="hidden" name="weiter" value="{{ zurueck }}"><button type="submit" class="link" data-erklaerung="Nimmt den Ausfall nach einer Rückfrage zurück. Er liegt danach im Papierkorb und lässt sich dort wiederherstellen.">zurücknehmen</button></form></dd>{% endif %}
   </dl>
   {% if p.wer and not p.ausfall %}
   {# Eine Maske, ein Knopf: Ausfall melden – ohne Ersatz oder gleich mit, beides für dieselbe Zeit #}
@@ -35,7 +35,7 @@
       {% if not springer and not weitere %}<small class="fehler">An diesem Tag ist niemand frei.</small>{% endif %}
       <small>Mit Ersatz bei mehreren Wochen: an jedem Fahrtag in dieser Zeit, an dem {{ p.wer.name }} auf diesem Platz {% if p.ersatz %}eingetragen{% else %}fest eingeteilt{% endif %} ist. Tage, an denen der Ersatz nicht frei ist oder schon jemand anderes einspringt, bleiben aus und werden danach genannt. Einen Ersatz kann man auch später eintragen.</small>
     </div>
-    <button type="submit" class="knopf" id="fd-melden">Ausfall melden (ohne Ersatz)</button>
+    <button type="submit" class="knopf" id="fd-melden" data-erklaerung="Trägt den Ausfall ohne Rückfrage ein und – wenn gewählt – gleich den Ersatz für dieselbe Zeit. Die Fahrdienstleitung wird benachrichtigt, soweit E-Mail oder Telegram eingerichtet sind.">Ausfall melden (ohne Ersatz)</button>
   </form>
   {% else %}
   <form method="post" id="fd-ersatz">
@@ -73,7 +73,7 @@
   {% if p.ersatz %}
   <form method="post" class="abseits" onsubmit="return confirm('Eintrag zurücknehmen?')">
     {% csrf_token %}<input type="hidden" name="benutzer" value="">
-    <button type="submit" class="knopf knopf-zweitrangig">Eintrag zurücknehmen</button>
+    <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Nimmt nach einer Rückfrage den für diesen Tag eingetragenen Ersatz oder Gast wieder heraus. Der Eintrag wird gelöscht, nicht in den Papierkorb gelegt.">Eintrag zurücknehmen</button>
   </form>
   {% endif %}
 </section>

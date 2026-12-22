@@ -25,7 +25,7 @@
       <input type="text" name="hinweis" id="hinweis" maxlength="300" value="{{ hinweis }}" placeholder="z. B. 3 Paletten Joghurt, Rampe hinten"></div>
     <div class="feld"><label for="stelle">Wann?</label>
       <select name="stelle" id="stelle"><option value="naechste">als Nächstes</option><option value="ende">am Ende der Tour</option></select></div>
-    <button type="submit" class="knopf tour-knopf">Zusatzstopp einfügen</button>
+    <button type="submit" class="knopf tour-knopf" data-erklaerung="Fügt den Stopp für diesen Tag in die Tour ein. Fahren Sie nicht selbst mit, bekommt die Mannschaft dazu einen Hinweis, den sie bestätigen muss. Entfernen lässt sich der Stopp, solange er nicht angefahren ist.">Zusatzstopp einfügen</button>
   </form>
 </section>
 {% endblock %}

@@ -24,7 +24,7 @@
   </form>
   {% if b.pk %}
   <form method="post" action="{% url 'personal:zeit_loeschen' p.pk b.pk %}" class="abseits" onsubmit="return confirm('Zeitbuchung löschen?')">
-    {% csrf_token %}<button type="submit" class="link">Zeitbuchung löschen</button>
+    {% csrf_token %}<button type="submit" class="link" data-erklaerung="Legt die Zeitbuchung nach einer Rückfrage in den Papierkorb. Dort lässt sie sich wiederherstellen.">Zeitbuchung löschen</button>
   </form>
   {% endif %}
   <p class="hinweis">Jede Korrektur steht mit Namen im Änderungsprotokoll.</p>

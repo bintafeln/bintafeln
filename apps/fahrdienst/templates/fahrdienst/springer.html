@@ -11,7 +11,7 @@
   </form>
   {% if springer %}
   <form method="post" action="{% url 'fahrdienst:springer_loeschen' springer.pk %}" class="abseits" onsubmit="return confirm('„{{ springer|escapejs }}“ wirklich als Springer löschen?')">
-    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Kein Springer mehr</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Nimmt die Person nach einer Rückfrage aus der Liste der Springer. Der Eintrag liegt danach im Papierkorb und lässt sich dort wiederherstellen; die Person selbst bleibt.">Kein Springer mehr</button>
   </form>
   {% endif %}
 </section>

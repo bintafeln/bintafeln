@@ -17,7 +17,7 @@
   {% if zeit %}
   <p class="hinweis">Eingetragen am {{ zeit.eingetragen_am|date:"d.m.Y" }}{% if zeit.eingetragen_von %} von {{ zeit.eingetragen_von }}{% endif %}{% if zeit.gemeldet_am %} – unterwegs gemeldet. Für die Touren gilt vorerst der Vorschlag; bitte prüfen. Der Tag der Meldung selbst bleibt, wie er war{% endif %}.</p>
   <form method="post" action="{% url 'touren:schliesszeit_loeschen' zeit.pk %}{{ anhang }}" class="abseits" onsubmit="return confirm('Diese Schließzeit in den Papierkorb legen? Touren, die nur deshalb ausfallen, fahren wieder.')">
-    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Schließzeit löschen</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt die Schließzeit nach einer Rückfrage in den Papierkorb. Touren, die nur ihretwegen ausfallen, fahren wieder.">Schließzeit löschen</button>
   </form>
   {% endif %}
 </section>

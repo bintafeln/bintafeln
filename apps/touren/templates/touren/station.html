@@ -42,7 +42,7 @@
   </div>
   <p class="hinweis">Angelegt am {{ s.angelegt_am|date:"d.m.Y" }}{% if s.geaendert_am %}, zuletzt geändert am {{ s.geaendert_am|date:"d.m.Y H:i" }} von {{ s.geaendert_von }}{% endif %}.</p>
   {% if not s.ausgabestelle %}<form method="post" action="{% url 'touren:loeschen' s.pk %}" class="abseits" onsubmit="return confirm('Station „{{ s.name|escapejs }}“ in den Papierkorb legen?')">
-    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Station löschen</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt die Station nach einer Rückfrage in den Papierkorb. Dort lässt sie sich wiederherstellen.">Station löschen</button>
   </form>{% endif %}
   {% endif %}
 </section>

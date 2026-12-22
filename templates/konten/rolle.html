@@ -46,7 +46,7 @@
 <section class="karte breit">
   <form method="post" action="{% url 'konten:rolle_loeschen' rolle.pk %}" onsubmit="return confirm(this.dataset.frage)"
         data-frage="Rolle „{{ rolle }}“ löschen? Alle Konten verlieren diese Rolle.">
-    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Rolle löschen</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt die Rolle nach einer Rückfrage in den Papierkorb; alle Konten verlieren sie damit. Dort lässt sie sich wiederherstellen.">Rolle löschen</button>
   </form>
 </section>
 {% endif %}

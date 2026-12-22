@@ -45,7 +45,7 @@
     <div class="feld"><label for="km_start">Kilometerstand bei Abfahrt</label>
       <input type="text" inputmode="numeric" pattern="[0-9 .]*" name="km_start" id="km_start" required autocomplete="off">
       <small class="hilfe" id="km-letzter" hidden></small></div>
-    <button type="submit" class="knopf tour-knopf">Fahrt beginnen</button>
+    <button type="submit" class="knopf tour-knopf" data-erklaerung="Beginnt die Fahrt mit dem eingetragenen Kilometerstand – ohne Rückfrage – und trägt sie ins Fahrtenbuch ein. Den Kilometerstand berichtigen kann danach nur, wer das Fahrtenbuch führt.">Fahrt beginnen</button>
   </form>
 </section>
 {% endif %}
@@ -56,7 +56,7 @@
       <div><h2>{{ s.name }}{% if h.besuche > 1 %} <span class="marke-rolle">{{ h.durchgang }}. Anfahrt</span>{% endif %}{% if h.zusatz %} <span class="marke-warnung">Zusatzstopp</span>{% endif %}</h2>
         <address>{{ s.strasse_hausnummer }}, {{ s.plz }} {{ s.ort }}{% if s.ortsteil %} ({{ s.ortsteil }}){% endif %}</address></div></div>
     {% if h.zusatz %}<div class="notiz tour-zusatz" id="zusatz-{{ h.zusatz.pk }}"><p class="notiz-text">{% if h.zusatz.hinweis %}<strong>{{ h.zusatz.hinweis }}</strong><br>{% endif %}<small class="leise">eingefügt {{ h.zusatz.angelegt_am|date:"H:i" }} Uhr von {{ h.zusatz.angelegt_von_name }}{% if h.zusatz.vom_buero %} · {% if h.zusatz.gesehen_am %}gesehen {{ h.zusatz.gesehen_am|date:"H:i" }} Uhr von {{ h.zusatz.gesehen_von_name }}{% else %}<span class="marke-warnung">von der Mannschaft noch nicht gesehen</span>{% endif %}{% endif %}</small></p>
-      {% if darf_zusatz and not h.angefahren %}<form method="post" action="{% url 'touren:zusatzstopp_weg' h.zusatz.pk %}" onsubmit="return confirm('Zusatzstopp „{{ s.name|escapejs }}“ entfernen?')">{% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig knopf-klein">Zusatzstopp entfernen</button></form>{% endif %}</div>{% endif %}
+      {% if darf_zusatz and not h.angefahren %}<form method="post" action="{% url 'touren:zusatzstopp_weg' h.zusatz.pk %}" onsubmit="return confirm('Zusatzstopp „{{ s.name|escapejs }}“ entfernen?')">{% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig knopf-klein" data-erklaerung="Nimmt den Zusatzstopp nach einer Rückfrage von der Tour. Er liegt danach im Papierkorb und lässt sich dort wiederherstellen.">Zusatzstopp entfernen</button></form>{% endif %}</div>{% endif %}
     {% if h.angefahren %}{# Schon angefahren: grün und eingeklappt; aufklappen, wenn man noch einmal hin muss #}
     <p class="tour-erledigt-zeile">✓ Erledigt{% if h.anfahrt %} · {% if h.anfahrt.umstand %}<strong>{{ h.anfahrt.umstand }}</strong>{% else %}hier waren wir{% endif %} · {{ h.anfahrt.am|date:"H:i" }} Uhr{% if h.anfahrt.anmerkung %}<br><span class="tour-umstand-anmerkung">„{{ h.anfahrt.anmerkung }}“</span>{% endif %}{% elif h.schein %} · Lieferschein Nr. {{ h.schein.nummer }}{% endif %}</p>
     <details class="tour-erledigt-mehr"><summary>Noch einmal hin? Angaben und Navigation zeigen</summary>{% endif %}
@@ -67,7 +67,7 @@
     {% elif h.schein_moeglich %}<a class="knopf knopf-zweitrangig tour-knopf" href="{% url 'touren:lieferschein' s.pk %}?tour={{ tour.pk }}&amp;tag={{ tag|date:'Y-m-d' }}">📝 Lieferschein ausfüllen</a>{% endif %}
     {% if fahrt_moeglich %}
     <form method="post" action="{% url 'touren:angefahren' tour.pk s.pk %}">{% csrf_token %}<input type="hidden" name="durchgang" value="{{ h.durchgang }}">
-      {% if h.anfahrt %}<p class="tour-schein"><span class="marke-ok">✓ {{ h.anfahrt.umstand|default:"Hier waren wir" }}</span> <small class="leise">{{ h.anfahrt.am|date:"H:i" }} Uhr</small> <button type="submit" name="zurueck" value="1" class="knopf knopf-zweitrangig knopf-klein">zurücknehmen</button></p>
+      {% if h.anfahrt %}<p class="tour-schein"><span class="marke-ok">✓ {{ h.anfahrt.umstand|default:"Hier waren wir" }}</span> <small class="leise">{{ h.anfahrt.am|date:"H:i" }} Uhr</small> <button type="submit" name="zurueck" value="1" class="knopf knopf-zweitrangig knopf-klein" data-erklaerung="Nimmt das Abhaken ohne Rückfrage zurück: Die Station ist wieder offen, Umstand und Anmerkung dazu sind gelöscht.">zurücknehmen</button></p>
       {% elif not h.schein %}{% if umstaende %}
       <details class="tour-umstand">
         <summary class="knopf knopf-zweitrangig tour-knopf">✓ Ohne Lieferschein abhaken</summary>
@@ -115,7 +115,7 @@
     <summary>Zwischendurch etwas zum Fahrzeug melden</summary>
     <form method="post" action="{% url 'touren:fahrt_melden' fahrt.pk %}">{% csrf_token %}
       {% include "touren/_meldung_felder.html" with nr="2" %}
-      <button type="submit" class="knopf knopf-zweitrangig tour-knopf">Meldung abschicken</button>
+      <button type="submit" class="knopf knopf-zweitrangig tour-knopf" data-erklaerung="Trägt die Meldung zum Fahrzeug ein; die Fahrdienstleitung sieht sie bei den offenen Meldungen. Die Tour läuft weiter.">Meldung abschicken</button>
     </form>
   </details>
 </section>
@@ -129,7 +129,7 @@
   <p class="hinweis">Damit verschwinden die Einträge auch aus Fahrtenbuch, Lieferscheinliste und Statistik; der Kilometerstand des Fahrzeugs geht auf den Stand davor zurück. Die Tour selbst und ihre Stationen bleiben. Schon verschickte Lieferschein-Mails lassen sich nicht zurückholen. Aus dem Papierkorb lässt sich alles gemeinsam wiederherstellen.</p>
   <form method="post" action="{% url 'touren:tourtag_zuruecksetzen' tour.pk %}" onsubmit="return confirm('Wirklich alles vom {{ tag|date:"d.m.Y" }} zu dieser Tour zurücksetzen?')">{% csrf_token %}
     <input type="hidden" name="tag" value="{{ tag|date:'Y-m-d' }}">
-    <button type="submit" class="knopf knopf-gefahr">Tourtag zurücksetzen</button>
+    <button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt nach einer Rückfrage alles in den Papierkorb, was an diesem Tag zu der Tour eingetragen wurde, und stellt den Kilometerstand des Fahrzeugs zurück. Aus dem Papierkorb lässt sich alles gemeinsam wiederherstellen; schon verschickte Mails bleiben verschickt.">Tourtag zurücksetzen</button>
   </form>
 </details>
 {% endif %}

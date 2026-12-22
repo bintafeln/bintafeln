@@ -18,7 +18,7 @@
   <form method="post" action="{% url 'fahrdienst:telegram' %}" class="aktionsleiste">
     {% csrf_token %}
     <button type="submit" name="aktion" value="suchen" class="knopf knopf-zweitrangig">Chats suchen</button>
-    <button type="submit" name="aktion" value="test" class="knopf knopf-zweitrangig">Testnachricht senden</button>
+    <button type="submit" name="aktion" value="test" class="knopf knopf-zweitrangig" data-erklaerung="Schickt sofort eine Testnachricht an alle eingetragenen Telegram-Chats. Sonst ändert sich nichts.">Testnachricht senden</button>
   </form>
 </section>
 
@@ -65,8 +65,8 @@
     erfundenen Konten können sich nicht anmelden und lassen sich hier wieder entfernen.</p>
   <form method="post" action="{% url 'fahrdienst:beispiel' %}" class="aktionsleiste">
     {% csrf_token %}
-    <button type="submit" name="aktion" value="anlegen" class="knopf knopf-zweitrangig">{% if beispiel %}Beispiel neu würfeln{% else %}Beispiel anlegen{% endif %}</button>
-    {% if beispiel %}<button type="submit" name="aktion" value="entfernen" class="knopf knopf-gefahr" onclick="return confirm('Beispiel wirklich löschen? Die erfundenen Konten und ihre Einteilungen werden entfernt.')">Beispiel entfernen</button>{% endif %}
+    <button type="submit" name="aktion" value="anlegen" class="knopf knopf-zweitrangig" data-erklaerung="Legt ohne Rückfrage Beispiel-Touren mit erfundenen Fahrern und Beifahrern an und verteilt sie zufällig auf die Fahrtage. Ein schon vorhandenes Beispiel wird dabei ersetzt.">{% if beispiel %}Beispiel neu würfeln{% else %}Beispiel anlegen{% endif %}</button>
+    {% if beispiel %}<button type="submit" name="aktion" value="entfernen" class="knopf knopf-gefahr" onclick="return confirm('Beispiel wirklich löschen? Die erfundenen Konten und ihre Einteilungen werden entfernt.')" data-erklaerung="Löscht nach einer Rückfrage die erfundenen Personen mit ihren Konten und Einteilungen – endgültig, nicht in den Papierkorb. Echte Personen bleiben.">Beispiel entfernen</button>{% endif %}
   </form>
 </section>
 
@@ -74,7 +74,7 @@
   <h2>Aktuelle und kommende Ausfälle</h2>
   <ul>
     {% for a in ausfaelle %}<li>{{ a.person.name }}: {{ a.von|date:"d.m.Y" }}{% if a.bis != a.von %} bis {{ a.bis|date:"d.m.Y" }}{% endif %} ({{ a.get_grund_display }}{% if a.anmerkung %}, {{ a.anmerkung }}{% endif %})
-      <form method="post" action="{% url 'fahrdienst:ausfall_loeschen' a.pk %}" class="inline" onsubmit="return confirm('Ausfall wirklich löschen?')">{% csrf_token %}<input type="hidden" name="weiter" value="{% url 'fahrdienst:einstellungen' %}"><button type="submit" class="link">löschen</button></form></li>
+      <form method="post" action="{% url 'fahrdienst:ausfall_loeschen' a.pk %}" class="inline" onsubmit="return confirm('Ausfall wirklich löschen?')">{% csrf_token %}<input type="hidden" name="weiter" value="{% url 'fahrdienst:einstellungen' %}" data-erklaerung="Nimmt den Ausfall nach einer Rückfrage zurück. Er liegt danach im Papierkorb und lässt sich dort wiederherstellen."><button type="submit" class="link">löschen</button></form></li>
     {% empty %}<li>Keine.</li>{% endfor %}
   </ul>
   <p><a class="knopf knopf-zweitrangig" href="{% url 'fahrdienst:ausfall' %}">Ausfall eintragen</a></p>

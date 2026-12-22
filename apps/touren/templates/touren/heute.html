@@ -43,7 +43,7 @@
                placeholder="z. B. Bitte im Büro anrufen" autocomplete="off">
         <datalist id="nachricht-kurztexte">{% for k in kurztexte %}<option value="{{ k }}">{% endfor %}</datalist></div>
       {% if kurztexte %}<p class="tour-kurztexte">{% for k in kurztexte %}<button type="button" class="knopf knopf-zweitrangig knopf-klein" data-kurztext="{{ k }}" onclick="document.getElementById('nachricht-text').value = this.dataset.kurztext; document.getElementById('nachricht-text').focus()">{{ k }}</button>{% endfor %}</p>{% endif %}
-      <button type="submit" class="knopf">Schicken</button>
+      <button type="submit" class="knopf" data-erklaerung="Schickt den Text ohne Rückfrage an die Mannschaft der gewählten Tour oder aller Touren des Tages. Sie bekommt ihn, sobald sie die Fahrt begonnen hat. Zurückholen lässt sich die Nachricht nicht.">Schicken</button>
     </form>
     <p class="hinweis">{% if not ist_heute %}Die Nachricht gilt für <strong>{{ tag|date:"l, d.m.Y" }}</strong>. {% endif %}Die Mannschaft bekommt die Nachricht, <strong>sobald sie die Fahrt begonnen hat</strong> – vorher wartet sie. Sie kommt aufs Handy (wenn dort Benachrichtigungen eingeschaltet sind) und
       als roten Brief über jeder Seite, bis jemand „Gelesen“ tippt. Bleibt eine Nachricht unten „noch nicht bestätigt“, bitte anrufen.</p>

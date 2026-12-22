@@ -10,8 +10,8 @@
     {% if p.ersatz %}<dt>An diesem Tag</dt><dd>{% if p.gast %}{{ p.gast }} (Gast){% else %}{{ p.ersatz.helfer }}{% endif %} (eingetragen von {{ p.ersatz.eingetragen_von }})</dd>{% endif %}
     {% if p.ausfall %}<dt>Fällt aus</dt><dd>{{ p.ausfall.helfer }}: {{ p.ausfall.get_grund_display }}{% if p.ausfall.anmerkung %} – {{ p.ausfall.anmerkung }}{% endif %}
       ({{ p.ausfall.von|date:"d.m." }}{% if p.ausfall.bis != p.ausfall.von %}–{{ p.ausfall.bis|date:"d.m.Y" }}{% endif %})
-      {% if not p.ausfall.gesund_ab %}<form method="post" action="{% url 'dienstplan:ausfall_gesund' p.ausfall.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}"><button type="submit" class="link">wieder gesund</button></form>{% else %}<span class="hinweis">wieder da ab {{ p.ausfall.gesund_ab|date:"d.m.Y" }}</span>{% endif %}
-      <form method="post" action="{% url 'dienstplan:ausfall_loeschen' p.ausfall.pk %}" class="inline" onsubmit="return confirm('Ausfall zurücknehmen? Wirklich löschen?')">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}"><button type="submit" class="link">zurücknehmen</button></form></dd>{% endif %}
+      {% if not p.ausfall.gesund_ab %}<form method="post" action="{% url 'dienstplan:ausfall_gesund' p.ausfall.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}"><button type="submit" class="link" data-erklaerung="Beendet den Ausfall ab heute – ohne Rückfrage: Die Person steht wieder auf ihren eigenen Plätzen; wo schon ein Ersatz eingetragen ist, bleibt der Ersatz.">wieder gesund</button></form>{% else %}<span class="hinweis">wieder da ab {{ p.ausfall.gesund_ab|date:"d.m.Y" }}</span>{% endif %}
+      <form method="post" action="{% url 'dienstplan:ausfall_loeschen' p.ausfall.pk %}" class="inline" onsubmit="return confirm('Ausfall zurücknehmen? Wirklich löschen?')">{% csrf_token %}<input type="hidden" name="weiter" value="{{ request.get_full_path }}"><button type="submit" class="link" data-erklaerung="Nimmt den Ausfall nach einer Rückfrage zurück. Er liegt danach im Papierkorb und lässt sich dort wiederherstellen.">zurücknehmen</button></form></dd>{% endif %}
   </dl>
   {% if p.wer and not p.ausfall %}
   <form method="post" action="{% url 'dienstplan:ausfall' %}">
@@ -25,7 +25,7 @@
       <select name="grund" id="dp-grund">{% for wert, text in ausfall_form.fields.grund.choices %}<option value="{{ wert }}">{{ text }}</option>{% endfor %}</select></div>
     <div class="feld"><label for="dp-dauer">Wie lange?</label>
       <select name="dauer" id="dp-dauer">{% for wert, text in ausfall_form.fields.dauer.choices %}<option value="{{ wert }}">{{ text }}</option>{% endfor %}</select></div>
-    <button type="submit" class="knopf">Ausfall melden (ohne Ersatz)</button>
+    <button type="submit" class="knopf" data-erklaerung="Trägt den Ausfall ohne Rückfrage ein; der Platz steht dann im Plan als offen. Die Teamleitung wird benachrichtigt, soweit E-Mail oder Telegram eingerichtet sind.">Ausfall melden (ohne Ersatz)</button>
   </form>
   <h2 class="abseits">Oder gleich einen Ersatz eintragen</h2>
   {% endif %}
@@ -51,7 +51,7 @@
   {% if p.ersatz %}
   <form method="post" class="abseits" onsubmit="return confirm('Eintrag zurücknehmen?')">
     {% csrf_token %}<input type="hidden" name="helfer" value="">
-    <button type="submit" class="knopf knopf-zweitrangig">Eintrag zurücknehmen</button>
+    <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Nimmt nach einer Rückfrage den für diesen Tag eingetragenen Ersatz oder Gast wieder heraus. Der Eintrag wird gelöscht, nicht in den Papierkorb gelegt.">Eintrag zurücknehmen</button>
   </form>
   {% endif %}
   <p class="hinweis abseits"><a href="{% url 'dienstplan:stelle' p.aufgabe.stelle.ausgabestelle_id %}?tag={{ p.aufgabe.wochentag }}">Feste Besetzung für jeden {{ tagname }} ändern</a></p>
