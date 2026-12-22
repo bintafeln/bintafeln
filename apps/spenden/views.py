@@ -998,9 +998,13 @@ def dank(request):
     danke = danken.auswahl(d["jahr"], d["art"], d["nur_offen"])
     per_mail = [x for x in danke if d["mail"] and x.per_mail]
     per_brief = [x for x in danke if x not in per_mail]
-    schritt = request.POST.get("schritt", "vorschau")
+    # der zuletzt gesendete Wert gilt: Die Vorschauseite hat ein verstecktes Feld vor den Knöpfen
+    schritt = (request.POST.getlist("schritt") or ["vorschau"])[-1]
     von = request.user.get_username()
-    if schritt in ("pdf", "senden") and "mit_auswahl" in request.POST:
+    pruefen = schritt in ("pruefen_mail", "pruefen_pdf")
+    if schritt == "vorschau" and "mit_auswahl" in request.POST:  # zurück aus der Brief-Vorschau
+        kontext["angehakt"] = {int(pk) for pk in request.POST.getlist("adresse") if pk.isdigit()}
+    if (schritt in ("pdf", "senden") or pruefen) and "mit_auswahl" in request.POST:
         # Von der Seite: nur die angehakten Spender, in der Reihenfolge der Tabelle (so wird
         # auch gedruckt). Ohne das Feld (direkter Aufruf) gelten alle.
         gewaehlt = [int(pk) for pk in request.POST.getlist("adresse") if pk.isdigit()]
@@ -1010,14 +1014,18 @@ def dank(request):
         zeigen = kontext | {"danke": danke, "per_mail": per_mail, "per_brief": per_brief, "d": d}
         per_mail = [x for x in auswahl if id(x) in mail_ids]
         per_brief = [x for x in auswahl if id(x) not in mail_ids]
-        if not (per_brief if schritt == "pdf" else per_mail):
-            weg = "per Brief" if schritt == "pdf" else "per E-Mail"
+        als_brief = schritt in ("pdf", "pruefen_pdf")
+        zeigen["angehakt"] = {x.adresse.pk for x in auswahl}
+        if not (per_brief if als_brief else per_mail):
+            weg = "per Brief" if als_brief else "per E-Mail"
             messages.error(
                 request,
                 f"Unter den angehakten Spendern ist keiner für den Versand {weg}."
                 if auswahl else "Bitte zuerst mindestens einen Spender anhaken.",
             )  # fmt: skip
             return render(request, "spenden/dank.html", zeigen)
+        if pruefen:
+            return _dank_pruefen(request, d, per_brief if als_brief else per_mail, not als_brief)
     if schritt in ("pdf", "senden") and d["mit_bestaetigungen"]:
         fehler = danken.fehlende_ausstellen(per_brief if schritt == "pdf" else per_mail,
                                             d["jahr"], von, request.user)  # fmt: skip
@@ -1041,6 +1049,24 @@ def dank(request):
         return _dank_senden(request, form, per_mail)
     kontext |= {"danke": danke, "per_mail": per_mail, "per_brief": per_brief, "d": d}
     return render(request, "spenden/dank.html", kontext)
+
+
+def _dank_pruefen(request, d, empfaenger, per_mail):
+    """Die Zwischenseite vor dem Senden bzw. Erstellen: der fertige Brief eines Spenders zum
+    Durchblättern und erst hier der Knopf, der wirklich sendet. Nichts wird dabei verändert."""
+    zeige = request.POST.get("zeige", "")
+    zeige = min(max(int(zeige), 0), len(empfaenger) - 1) if zeige.isdigit() else 0
+    x = empfaenger[zeige]
+    inhalt = danken.vorschau(x, d["vorlage"], d["jahr"], _allgemein(d["jahr"]), per_mail,
+                             d["mit_bestaetigungen"], d.get("mit_belegen", False))  # fmt: skip
+    ohne = {"csrfmiddlewaretoken", "schritt", "zeige", "adresse"}
+    return render(request, "spenden/dank_pruefen.html", {
+        "inhalt": inhalt, "x": x, "empfaenger": empfaenger, "per_mail": per_mail,
+        "zeige": zeige, "nummer": zeige + 1, "davor": zeige - 1 if zeige else None,
+        "danach": zeige + 1 if zeige + 1 < len(empfaenger) else None,
+        "felder": [(n, w) for n, werte in request.POST.lists() if n not in ohne for w in werte],
+        "adressen": request.POST.getlist("adresse"),
+    })  # fmt: skip
 
 
 @nicht_in_demo

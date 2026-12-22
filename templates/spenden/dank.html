@@ -7,8 +7,8 @@
   <h1>Dankesbriefe an Spender</h1>
   <p class="hinweis">Je Spender ein Brief aus einer <a href="{% url 'serienbriefe:vorlagen' %}">Serienbrief-Vorlage</a>,
     auf Wunsch mit Zuwendungsbestätigung aus bintafeln{% if belege_hochladen %} und mit hochgeladenen Belegen, z. B. aus WISO MeinVerein
-    (<a href="{% url 'spenden:belege' %}">Belege hochladen</a>){% endif %}. Erst „Vorschau“, dann PDF erstellen bzw. senden;
-    danach gelten die Spenden als bedankt.</p>
+    (<a href="{% url 'spenden:belege' %}">Belege hochladen</a>){% endif %}. Erst „Vorschau“ (die Liste der Spender), dann die
+    fertigen Briefe ansehen, dann PDF erstellen bzw. senden; danach gelten die Spenden als bedankt.</p>
   <form method="post">
     {% csrf_token %}
     {% include "includes/formular.html" %}
@@ -37,7 +37,7 @@
         <tbody>
           {% for x in danke %}
           <tr>
-            <td class="auswahl"><input type="checkbox" name="adresse" value="{{ x.adresse.pk }}" aria-label="{{ x.adresse.name }} auswählen"></td>
+            <td class="auswahl"><input type="checkbox" name="adresse" value="{{ x.adresse.pk }}"{% if x.adresse.pk in angehakt %} checked{% endif %} aria-label="{{ x.adresse.name }} auswählen"></td>
             <td><a href="{% url 'adressen:adresse' x.adresse.pk %}">{{ x.adresse.nachname|default:x.adresse.organisation|default:x.adresse.name }}</a></td>
             <td>{{ x.adresse.vorname }}</td>
             <td class="zahl">{{ x.anzahl_im_jahr }}</td>
@@ -50,14 +50,12 @@
         </tbody>
       </table>
     </div>
-    <p class="hinweis"><strong>Wichtig:</strong> Die Liste oben ist die Vorschau – sie zeigt, wer einen Brief bekäme, nicht
-      den fertigen Brief. „Angehakte E-Mails senden“ verschickt <strong>sofort</strong> an alle angehakten Spender, ohne
-      weitere Rückfrage. „Angehakte Briefe als PDF erstellen“ öffnet die Briefe zum Ansehen und Drucken; die Spenden
-      gelten danach als bedankt, und mit dem Haken „Zuwendungsbestätigungen aus bintafeln beilegen“ sind fehlende
-      Bestätigungen dann ausgestellt.</p>
+    <p class="hinweis"><strong>Vor dem Senden kommt immer eine Vorschau:</strong> Beide Knöpfe zeigen zuerst den
+      fertigen Brief (zum Durchblättern für jeden angehakten Spender). Gesendet bzw. erstellt wird erst dort mit
+      einem eigenen Knopf – bis dahin wird nichts verschickt, ausgestellt oder vermerkt.</p>
     <div class="aktionsleiste">
-      {% if per_brief %}<button type="submit" name="schritt" value="pdf" class="knopf" formtarget="_blank" title="Erstellt die Briefe der angehakten Spender als ein PDF zum Drucken. Die Spenden gelten danach als bedankt.">Angehakte Briefe als PDF erstellen ({{ per_brief|length }} per Brief)</button>{% endif %}
-      {% if per_mail %}{% if mail_bereit %}<button type="submit" name="schritt" value="senden" class="knopf" title="Verschickt sofort eine E-Mail an jeden angehakten Spender – ohne weitere Vorschau oder Rückfrage.">Angehakte E-Mails senden ({{ per_mail|length }} per E-Mail)</button>{% else %}<span class="hinweis">{% if "einstellungen.mail" in rechte %}Für E-Mails bitte zuerst unter „Post und Formulare → Einstellungen → E-Mail“ einen Mailserver einrichten.{% else %}Für E-Mails ist noch kein Mailserver eingerichtet.{% endif %}</span>{% endif %}{% endif %}
+      {% if per_brief %}<button type="submit" name="schritt" value="pruefen_pdf" class="knopf" title="Zeigt zuerst die fertigen Briefe der angehakten Spender. Das PDF entsteht erst im nächsten Schritt.">Angehakte Briefe ansehen … ({{ per_brief|length }} per Brief)</button>{% endif %}
+      {% if per_mail %}{% if mail_bereit %}<button type="submit" name="schritt" value="pruefen_mail" class="knopf" title="Zeigt zuerst die fertigen E-Mails der angehakten Spender. Gesendet wird erst im nächsten Schritt.">Angehakte E-Mails ansehen … ({{ per_mail|length }} per E-Mail)</button>{% else %}<span class="hinweis">{% if "einstellungen.mail" in rechte %}Für E-Mails bitte zuerst unter „Post und Formulare → Einstellungen → E-Mail“ einen Mailserver einrichten.{% else %}Für E-Mails ist noch kein Mailserver eingerichtet.{% endif %}</span>{% endif %}{% endif %}
     </div>
     <p class="hinweis">Zuwendungsbestätigungen für Sachspenden stellen Sie wie bisher einzeln aus.</p>
     {% else %}

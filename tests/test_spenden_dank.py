@@ -17,7 +17,12 @@ from apps.core.pdf import Pdf
 from apps.konten import rollen
 from apps.serienbriefe.models import Versand, Vorlage
 from apps.spenden import dank
-from apps.spenden.models import Spende, SpendenBeleg, SpendenEinstellungen
+from apps.spenden.models import (
+    Spende,
+    SpendenBeleg,
+    SpendenEinstellungen,
+    Zuwendungsbestaetigung,
+)
 
 pytestmark = pytest.mark.django_db
 JAHR = 2025
@@ -171,7 +176,9 @@ def test_dankesbriefe_als_pdf(admin_client, einstellungen, vorlage, spender, pdf
     tabelle = seite.split('id="dank-tabelle"')[1].split("</table>")[0]
     assert tabelle.count('name="adresse"') == 2 and " checked" not in tabelle
     assert "Angehakt ist zunächst <strong>niemand</strong>" in seite
-    assert "Hochgeladene Belege</th>" in seite and "ohne\n      weitere Rückfrage" in seite
+    assert (
+        "Hochgeladene Belege</th>" in seite and "Vor dem Senden kommt immer eine Vorschau" in seite
+    )
     antwort = admin_client.post(url, daten | {"schritt": "pdf"})
     text = pdf_text(antwort)
     assert "Sehr geehrte Frau Muster" in text and "2 Spende(n) am 15.01.2025, 15.02.2025" in text
@@ -198,7 +205,7 @@ def test_dankesbriefe_nur_fuer_angehakte_in_der_reihenfolge_der_seite(
              "mit_auswahl": "1"}  # fmt: skip
     seite = admin_client.post(url, daten | {"schritt": "vorschau"}).content.decode()
     assert seite.count('name="adresse"') == 2 and "data-sortierbar" in seite
-    assert "Nachname / Organisation" in seite and "Angehakte Briefe als PDF erstellen" in seite
+    assert "Nachname / Organisation" in seite and "Angehakte Briefe ansehen" in seite
     # nichts angehakt: Meldung, nichts gilt als bedankt
     seite = admin_client.post(url, daten | {"schritt": "pdf"}).content.decode()
     assert "mindestens einen Spender anhaken" in seite
@@ -368,3 +375,52 @@ def test_hinweis_nur_fuer_spender_ohne_email(spender):
     assert html(einmal).count("<p") == 2
     # andere Empfänger (z. B. ohne Adresse) lassen die Stelle leer
     assert "{hinweis_email}" not in gestaltung.einsetzen("<p>x {hinweis_email}</p>", allgemein)
+
+
+def test_vorschau_des_briefs_vor_dem_senden(admin_client, einstellungen, vorlage, spender):
+    """Vor dem Senden bzw. Erstellen zeigt eine Zwischenseite den fertigen Brief; dabei wird
+    nichts gesendet, ausgestellt oder vermerkt. Erst ihr Knopf führt aus."""
+    einmal, oft = spender
+    for a in (einmal, oft):
+        Adresse.objects.filter(pk=a.pk).update(email=f"spender{a.pk}@example.org",
+                                               einwilligung_email=dt.date(JAHR, 1, 1))  # fmt: skip
+    m = MailEinstellungen.laden()
+    m.server, m.port, m.benutzer, m.absender = "mail.example.org", 587, "tafel", "t@example.org"
+    m.passwort_verschluesselt = geheimnis.verschluesseln("erfunden")
+    m.save()
+    url = reverse("spenden:dank")
+    daten = {"vorlage": vorlage.pk, "jahr": JAHR, "art": "alle", "nur_offen": "on",
+             "mit_bestaetigungen": "on", "mail": "on", "mit_auswahl": "1"}  # fmt: skip
+    liste = admin_client.post(url, daten | {"schritt": "vorschau"}).content.decode()
+    assert 'value="pruefen_mail"' in liste and 'value="senden"' not in liste
+    # ohne Haken keine Vorschau
+    leer = admin_client.post(url, daten | {"schritt": "pruefen_mail"}).content.decode()
+    assert "Bitte zuerst mindestens einen Spender anhaken." in leer
+    wahl = daten | {"adresse": [einmal.pk, oft.pk]}
+    seite = admin_client.post(url, wahl | {"schritt": "pruefen_mail"}).content.decode()
+    assert "Noch ist <strong>nichts gesendet</strong>" in seite and "1 von 2" in seite
+    assert f"spender{einmal.pk}@example.org" in seite and "wird erst beim Senden" in seite
+    assert seite.count('name="adresse"') == 2 and 'name="schritt" value="senden"' in seite
+    zweite = admin_client.post(url, wahl | {"schritt": "pruefen_mail", "zeige": "1"})
+    assert "2 von 2" in zweite.content.decode()
+    assert not postfach.outbox and not Zuwendungsbestaetigung.objects.exists()
+    assert not Spende.objects.filter(bedankt_am__isnull=False).exists()
+    # zurück zur Liste: die Haken bleiben
+    zurueck = admin_client.post(url, wahl | {"schritt": ["pruefen_mail", "vorschau"]})
+    assert zurueck.content.decode().count(" checked aria-label") == 2
+    # erst der Knopf der Vorschauseite sendet (sein „schritt“ kommt nach dem versteckten Feld)
+    admin_client.post(url, wahl | {"schritt": ["pruefen_mail", "senden"]})
+    assert len(postfach.outbox) == 2
+    assert Spende.objects.filter(bedankt_am__isnull=False).exists()
+
+
+def test_vorschau_des_briefs_vor_dem_pdf(admin_client, einstellungen, vorlage, spender):
+    einmal, oft = spender
+    daten = {"vorlage": vorlage.pk, "jahr": JAHR, "art": "alle", "nur_offen": "on",
+             "mit_auswahl": "1", "adresse": [oft.pk], "schritt": "pruefen_pdf"}  # fmt: skip
+    seite = admin_client.post(reverse("spenden:dank"), daten).content.decode()
+    assert (
+        "Noch ist <strong>nichts erstellt</strong>" in seite and "data:image/png;base64," in seite
+    )
+    assert 'name="schritt" value="pdf"' in seite and "1 von 1" in seite
+    assert not Spende.objects.filter(bedankt_am__isnull=False).exists()
