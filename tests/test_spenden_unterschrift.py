@@ -228,12 +228,16 @@ def test_seiten_nur_die_eigene_unterschrift(
     b = spender.bestaetigungen.get()
     assert b.ausfertigungen.get().unterzeichner == vera
     url = reverse("spenden:neu_unterschreiben", args=[b.nummer])
-    uebersicht = als_otto.get(reverse("spenden:bestaetigungen") + f"?jahr={JAHR}").content.decode()
+    uebersicht = als_otto.get(
+        reverse("spenden:bestaetigungen") + f"?jahr={JAHR}&ansicht=ausgestellt"
+    ).content.decode()
     assert url not in uebersicht  # ohne eigene Unterschrift kein Knopf
     antwort = als_otto.post(url, follow=True)
     assert "eigene Unterschrift hinterlegen" in antwort.content.decode()
     als_otto.post(seite, {"name_funktion": "Otto Ordner, Kassenwart", "bild": bild()})
-    uebersicht = als_otto.get(reverse("spenden:bestaetigungen") + f"?jahr={JAHR}").content.decode()
+    uebersicht = als_otto.get(
+        reverse("spenden:bestaetigungen") + f"?jahr={JAHR}&ansicht=ausgestellt"
+    ).content.decode()
     assert url in uebersicht and "Vera Vorstand, 1. Vorsitzende" in uebersicht
     antwort = als_otto.post(url, follow=True)
     assert "trägt jetzt Ihre Unterschrift" in antwort.content.decode()
