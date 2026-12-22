@@ -118,7 +118,7 @@
       <p class="hinweis">Übernimmt Titel, Freigabe und die aktuellen Einstellungen (Filter, Spalten, Sortierung) in diese gespeicherte Liste.</p>
     </form>
     <form method="post" action="{% url 'listen:eigene_loeschen' eigene.pk %}" class="abseits" onsubmit="return confirm('Gespeicherte Liste „{{ eigene.titel|escapejs }}“ löschen?')">
-      {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Diese gespeicherte Liste löschen</button>
+      {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt diese gespeicherte Liste nach einer Rückfrage in den Papierkorb. Die Daten, die sie zeigt, bleiben unberührt.">Diese gespeicherte Liste löschen</button>
     </form>
   </details>
 </section>

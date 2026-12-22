@@ -10,7 +10,7 @@ Kacheln zurück (kacheln = deren Kennung).{% endcomment %}
     <input type="hidden" name="zuruecksetzen" value="1">
     {% if kacheln %}<input type="hidden" name="auch" value="{{ kacheln }}">{% endif %}
     <input type="hidden" name="weiter" value="{{ request.get_full_path }}">
-    <button type="submit" class="link link-klein">Anordnung zurücksetzen</button>
+    <button type="submit" class="link link-klein" data-erklaerung="Stellt sofort die ursprüngliche Anordnung dieser Seite wieder her. Ihre eigene Anordnung geht dabei verloren; andere Personen betrifft das nicht.">Anordnung zurücksetzen</button>
   </form>
   {% endif %}
 </div>

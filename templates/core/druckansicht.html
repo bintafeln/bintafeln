@@ -22,7 +22,7 @@
         {% if empfaenger %}<select name="an" id="druck-an">{% for adresse, text in empfaenger %}<option value="{{ adresse }}">{{ text }}</option>{% endfor %}</select>{% endif %}
         {% if mail_frei %}<label for="druck-frei">oder an</label>
         <input type="email" name="an_frei" id="druck-frei" placeholder="andere E-Mail-Adresse" autocomplete="email" inputmode="email">{% endif %}
-        <button type="submit" class="knopf">Senden</button>
+        <button type="submit" class="knopf" data-erklaerung="Schickt dieses PDF sofort als Anhang an die gewählte oder eingetragene E-Mail-Adresse. Das lässt sich nicht zurücknehmen.">Senden</button>
       </form>
       <iframe name="druck-mail-ergebnis" title="Ergebnis des Versands" class="druck-mail-ergebnis"></iframe>
     </details>

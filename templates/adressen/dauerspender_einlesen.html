@@ -50,7 +50,7 @@
         </tbody>
       </table>
       </div>
-      <p><button type="submit" class="knopf knopf-gefahr">Angehakte austragen</button></p>
+      <p><button type="submit" class="knopf knopf-gefahr" data-erklaerung="Nimmt nach einer Rückfrage bei den angehakten Adressen das Spenden-Abo und den eingelesenen Verlauf heraus; IBAN und Mandat bleiben. Das lässt sich nicht zurücknehmen.">Angehakte austragen</button></p>
     </form>
   </details>
   {% endif %}
@@ -119,7 +119,7 @@
     </table>
     </div>
     {% endif %}
-    <p><button type="submit" class="knopf">Eintragen</button>
+    <p><button type="submit" class="knopf" data-erklaerung="Trägt die Spenden-Abos der Liste für ihren Zeitraum ein, ohne weitere Rückfrage; neue Adressen entstehen dabei nicht. Wo ein Haken zum Streichen sitzt, wird für diesen Zeitraum „kein Abo“ vermerkt.">Eintragen</button>
       <a class="knopf knopf-zweitrangig" href="{% url 'adressen:dauerspender_einlesen' %}">Abbrechen</a></p>
   </form>
   {% endif %}

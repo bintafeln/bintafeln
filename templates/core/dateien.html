@@ -50,7 +50,7 @@
     auch nicht im Papierkorb – etwa nach einem abgebrochenen Hochladen. Gelöscht werden nur solche, die älter als ein Tag
     sind.{% if not sicherung_frisch %} <strong>Erst möglich, wenn eine Sicherung höchstens 24 Stunden alt ist.</strong>{% endif %}</p>
   <form method="post" onsubmit="return confirm('Verwaiste Dateien endgültig löschen? Ja / Nein')">{% csrf_token %}
-    <button type="submit" name="aktion" value="verwaiste" class="knopf knopf-zweitrangig"{% if not sicherung_frisch %} disabled{% endif %}>Verwaiste Dateien löschen</button></form>
+    <button type="submit" name="aktion" value="verwaiste" class="knopf knopf-zweitrangig"{% if not sicherung_frisch %} disabled{% endif %} data-erklaerung="Löscht nach einer Rückfrage endgültig alle Dateien, die zu keinem Datensatz mehr gehören und älter als ein Tag sind. Das lässt sich nicht zurücknehmen.">Verwaiste Dateien löschen</button></form>
 </section>
 {% endif %}
 {% endblock %}

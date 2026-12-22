@@ -20,7 +20,7 @@
     <input type="hidden" name="quelle" value="mitglieder">
     <div class="filter-feld"><label for="vorlage">Vorlage</label>
       <select name="vorlage" id="vorlage">{% for v in vorlagen %}<option value="{{ v.pk }}">{{ v.name }}</option>{% endfor %}</select></div>
-    <div class="filter-feld"><button type="submit" class="knopf">Einladung als Serienbrief</button></div>
+    <div class="filter-feld"><button type="submit" class="knopf" data-erklaerung="Öffnet den Serienbrief mit der gewählten Vorlage und den Mitgliedern als Empfänger. Gesendet wird dabei noch nichts.">Einladung als Serienbrief</button></div>
   </form>
   {% else %}
   <p class="hinweis">Noch keine Vorlage. Legen Sie die Einladung unter Post und Formulare → Serienbriefe → Vorlagen und Versände an.</p>

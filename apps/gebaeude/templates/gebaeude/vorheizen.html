@@ -30,7 +30,7 @@
         {% else %}geplant{% endif %}
         {% if p.gestartet_am %}<br><small>zuletzt {{ p.gestartet_am|date:"d.m." }} {{ p.gestartet_am|time:"H:i" }} Uhr{% if p.aussen is not None %} bei {{ p.aussen|floatformat:1 }} °C{% endif %}</small>{% endif %}
         {% if p.meldung %}<br><small class="fehler">{{ p.meldung }}</small>{% endif %}</td>
-      <td><form method="post" action="{% url 'gebaeude:vorheizen_loeschen' p.pk %}">{% csrf_token %}<button type="submit" class="knopf knopf-klein knopf-gefahr">Löschen</button></form></td>
+      <td><form method="post" action="{% url 'gebaeude:vorheizen_loeschen' p.pk %}">{% csrf_token %}<button type="submit" class="knopf knopf-klein knopf-gefahr" data-erklaerung="Legt diesen Eintrag zum Vorheizen sofort, ohne Rückfrage, in den Papierkorb. Dort lässt er sich wiederherstellen.">Löschen</button></form></td>
     </tr>
     {% endfor %}
     </tbody>

@@ -71,13 +71,13 @@
   <p>Wendet die Einstellungen oben auf schon gespeicherte Fotos an (je Klick bis zu 200). Die Originale bleiben
     daneben liegen; mit geänderten Einstellungen lässt sich jederzeit neu aus dem Original verkleinern. „Nicht
     verkleinern“ stellt die Originale wieder her.</p>
-  <form method="post">{% csrf_token %}<button type="submit" name="aktion" value="verkleinern" class="knopf knopf-zweitrangig">Verkleinern</button></form>
+  <form method="post">{% csrf_token %}<button type="submit" name="aktion" value="verkleinern" class="knopf knopf-zweitrangig" data-erklaerung="Verkleinert sofort bis zu 200 schon gespeicherte Fotos nach den Einstellungen oben. Die Originale bleiben daneben liegen.">Verkleinern</button></form>
   {% if originale %}
   <h3>Originale löschen</h3>
   <p>Gibt {{ originale|filesizeformat }} frei. Danach lassen sich die Fotos nicht mehr in voller Größe herstellen.
     {% if not sicherung_frisch %}<strong>Erst möglich, wenn eine Sicherung höchstens 24 Stunden alt ist.</strong>{% endif %}</p>
   <form method="post" onsubmit="return confirm('Originale endgültig löschen?')">{% csrf_token %}
-    <button type="submit" name="aktion" value="originale" class="knopf knopf-zweitrangig"{% if not sicherung_frisch %} disabled{% endif %}>Originale löschen</button></form>
+    <button type="submit" name="aktion" value="originale" class="knopf knopf-zweitrangig"{% if not sicherung_frisch %} disabled{% endif %} data-erklaerung="Löscht nach einer Rückfrage endgültig die aufbewahrten Originale der verkleinerten Fotos. Danach lassen sich die Fotos nicht mehr in voller Größe herstellen.">Originale löschen</button></form>
   {% endif %}
 </section>
 {% endblock %}

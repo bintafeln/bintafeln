@@ -83,13 +83,13 @@
 </section>
 {% endfor %}
 <section class="karte">
-  <button type="submit" name="aktion" value="weiter" class="knopf">Prüfen und abgleichen</button>
+  <button type="submit" name="aktion" value="weiter" class="knopf" data-erklaerung="Prüft die Daten und zeigt den Abgleich mit dem Bestand. Übernommen wird erst im nächsten Schritt.">Prüfen und abgleichen</button>
   <button type="submit" name="aktion" value="aktualisieren" class="knopf knopf-zweitrangig">Ansicht aktualisieren</button>
   <p class="hinweis">„Ansicht aktualisieren“ nach dem Ändern von Art oder Überschriftenzeile: Die Zuordnung wird dann neu vorgeschlagen.</p>
 </section>
 </form>
 <form method="post" action="{% url 'datenimport:verwerfen' sitzung.pk %}" class="karte">
   {% csrf_token %}
-  <button type="submit" class="knopf knopf-zweitrangig">Import verwerfen</button>
+  <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Bricht den Import ab und löscht die hochgeladenen Daten. Übernommen wird nichts.">Import verwerfen</button>
 </form>
 {% endblock %}

@@ -29,7 +29,7 @@
       <img src="{{ b.bild.url }}" alt="" loading="lazy">
       <span>{{ b.get_bereich_display }}</span>
       <form method="post" action="{% url 'core:hintergrund_entfernen' b.pk %}">{% csrf_token %}
-        <button type="submit" class="knopf knopf-zweitrangig">Entfernen</button></form>
+        <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Entfernt dieses Hintergrundbild sofort, ohne Rückfrage. Es liegt danach im Papierkorb und lässt sich dort wiederherstellen.">Entfernen</button></form>
     </li>
     {% endfor %}
   </ul>
