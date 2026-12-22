@@ -40,6 +40,12 @@ class Plan:
     spenden: list = field(default_factory=list)  # kommen auf die Bestätigung
     hindernis: str = ""
     anschrift_fehlt: bool = False  # Hindernis ist die fehlende Anschrift
+    nur: frozenset | None = None  # von Hand ausgewählte Spenden statt aller offenen des Jahres
+
+    @property
+    def nur_wert(self) -> str:
+        """Die Auswahl für Adressen und versteckte Felder („3,7“), leer ohne Auswahl."""
+        return ",".join(str(pk) for pk in sorted(self.nur)) if self.nur else ""
 
     @property
     def adresse(self):
@@ -62,8 +68,16 @@ class VersandFehler(ValueError):
     pass
 
 
-def planen(spende: Spende) -> Plan:
-    """Welche Bestätigung zu dieser Spende gehört – vorhanden oder neu – oder warum keine."""
+def nur_lesen(wert: str | None) -> frozenset | None:
+    """Die von Hand getroffene Auswahl aus der Adresse („3,7“) – ``None`` ohne brauchbare."""
+    pks = frozenset(int(t) for t in (wert or "").split(",") if t.isdigit())
+    return pks or None
+
+
+def planen(spende: Spende, nur: frozenset | None = None) -> Plan:
+    """Welche Bestätigung zu dieser Spende gehört – vorhanden oder neu – oder warum keine.
+    ``nur``: statt aller offenen Geldspenden des Jahres nur diese (auf der Adressseite angehakt);
+    die Spende selbst gehört immer dazu."""
     p = Plan(spende)
     if spende.bestaetigt:
         p.bestaetigung = spende.bestaetigung
@@ -95,6 +109,10 @@ def planen(spende: Spende) -> Plan:
     if spende not in offen:
         p.hindernis = ("Für diese Spende stellt bintafeln keine Bestätigung aus (z. B. ein nicht "
                        "abziehbarer Mitgliedsbeitrag oder ohne Betrag).")  # fmt: skip
+    if nur is not None:
+        gewaehlt = [s for s in offen if s.pk in nur or s.pk == spende.pk]
+        if len(gewaehlt) < len(offen):  # sonst ist es ohnehin alles
+            p.nur, offen = frozenset(s.pk for s in gewaehlt), gewaehlt
     p.spenden = offen
     return p
 
@@ -112,7 +130,8 @@ def fuer_adresse(adresse) -> list[dict]:
             if offen:
                 summe = sum(s.betrag or 0 for s in offen)
                 erg.append({"jahr": jahr, "spende": offen[0], "anzahl": len(offen),
-                            "summe": summe, "nummer": None})  # fmt: skip
+                            "summe": summe, "nummer": None,
+                            "pks": [s.pk for s in offen]})  # fmt: skip
     fertig = (Zuwendungsbestaetigung.objects
               .filter(spenden__adresse=adresse, storniert_am__isnull=True, versandt_am__isnull=True)
               .distinct().order_by("-nummer"))  # fmt: skip
@@ -149,7 +168,8 @@ def _ausstellen(p: Plan, von: str, benutzer, ausfertigen: bool) -> Zuwendungsbes
     try:
         if p.spende.art == Spende.Art.SACH:
             return bst.sach_ausstellen(p.spende, von, benutzer, ausfertigen=ausfertigen)
-        return bst.geld_ausstellen(p.adresse, p.jahr, von, benutzer, ausfertigen=ausfertigen)
+        return bst.geld_ausstellen(p.adresse, p.jahr, von, benutzer, ausfertigen=ausfertigen,
+                                   nur=p.nur)  # fmt: skip
     except bst.BestaetigungsFehler as grund:
         raise VersandFehler(str(grund)) from grund
 

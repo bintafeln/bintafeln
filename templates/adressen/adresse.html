@@ -165,7 +165,7 @@
     <tbody>
     {% for s in spenden %}
       <tr>
-        {% if "spenden.erfassen" in rechte %}<td>{% if not s.bestaetigt %}<input type="checkbox" name="spende" value="{{ s.pk }}" form="spenden-auswahl" aria-label="Spende vom {{ s.datum|date:'d.m.Y' }} anhaken">{% endif %}</td>{% endif %}
+        {% if "spenden.erfassen" in rechte %}<td>{% if not s.bestaetigt %}<input type="checkbox" name="spende" value="{{ s.pk }}" form="spenden-auswahl" aria-label="Spende vom {{ s.datum|date:'d.m.Y' }} anhaken"{% if s.pk in bestaetigbar %} data-bestaetigbar data-jahr="{{ s.datum.year }}" data-betrag="{{ s.betrag|stringformat:'.2f' }}"{% endif %}>{% endif %}</td>{% endif %}
         <td data-titel="Datum" data-wert="{{ s.datum|date:'Y-m-d' }}">{% if "spenden.erfassen" in rechte %}<a href="{% url 'spenden:bearbeiten' s.pk %}">{{ s.datum|date:"d.m.Y" }}</a>{% else %}{{ s.datum|date:"d.m.Y" }}{% endif %}</td>
         <td data-titel="Art">{{ s.get_art_display }}{% if s.mitgliedsbeitrag %} (Mitgliedsbeitrag){% endif %}</td>
         <td data-titel="Betrag/Wert" class="zahl" data-wert="{{ s.betrag|default:0|stringformat:'s' }}">{% if s.betrag %}{{ s.betrag|floatformat:2 }} €{% else %}–{% endif %}</td>
@@ -178,10 +178,23 @@
   </div>
   {% else %}<p>Noch keine Spenden.</p>{% endif %}
   {% if bescheinigungen %}
+  {% if "spenden.erfassen" in rechte %}
+  {# eine Box für alle Jahre: angeboten wird nur, was links angehakt ist (bestaetigung_wahl.js) #}
+  <div class="bestaetigung-box" id="bescheinigungen" data-adresse="{% url 'spenden:versenden' 0 %}">
+    <h3>Zuwendungsbestätigung erstellen und verschicken</h3>
+    {% if bestaetigbar %}<p class="hinweis" id="bestaetigung-leer">Haken Sie links die Spenden an, die auf die Bestätigung sollen.
+      Mehrere Spenden eines Jahres ergeben eine Sammelbestätigung; was Sie nicht anhaken, bleibt offen.</p>
+    <div class="aktionsleiste" id="bestaetigung-wahl" aria-live="polite"></div>{% endif %}
+    {% for b in bescheinigungen %}{% if b.nummer %}<div class="aktionsleiste"><a class="knopf knopf-zweitrangig" href="{% url 'spenden:versenden' b.spende.pk %}">Bestätigung Nr. {{ b.nummer }} verschicken <small>({{ b.anzahl }} Spende{{ b.anzahl|pluralize:"n" }}, {{ b.summe|floatformat:2 }} €)</small></a></div>{% endif %}{% endfor %}
+    <p class="hinweis">Erst sehen Sie die Vorschau, dann wird per E-Mail gesendet oder zum Drucken ausgestellt.</p>
+  </div>
+  <script src="{% static 'js/bestaetigung_wahl.js' %}" defer></script>
+  {% else %}
   <div class="aktionsleiste" id="bescheinigungen">
     {% for b in bescheinigungen %}<a class="knopf" href="{% url 'spenden:versenden' b.spende.pk %}">{% if b.nummer %}Bestätigung Nr. {{ b.nummer }} verschicken{% else %}{% if b.anzahl > 1 %}Sammelbestätigung{% else %}Bestätigung{% endif %} {{ b.jahr }} erstellen und verschicken{% endif %} <small>({{ b.anzahl }} Spende{{ b.anzahl|pluralize:"n" }}, {{ b.summe|floatformat:2 }} €)</small></a>{% endfor %}
   </div>
   <p class="hinweis">Erst sehen Sie die Vorschau, dann wird per E-Mail gesendet oder zum Drucken ausgestellt. Eine Sammelbestätigung umfasst immer alle offenen Geldspenden des Jahres.</p>
+  {% endif %}
   {% endif %}
   <div class="aktionsleiste">
     {% if "spenden.erfassen" in rechte and spenden %}<button type="submit" form="spenden-auswahl" class="knopf knopf-gefahr" id="spenden-loeschen">Angehakte in den Papierkorb</button>{% endif %}

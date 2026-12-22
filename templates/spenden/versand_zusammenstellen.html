@@ -16,6 +16,9 @@
   <p>Die Spende ist schon mit <strong>Zuwendungsbestätigung Nr. {{ plan.bestaetigung.nummer }}</strong> bestätigt.
     Sie wird noch einmal verschickt, so wie sie ausgestellt ist.
     {% if plan.bestaetigung.versandt_am %}Zuletzt verschickt am {{ plan.bestaetigung.versandt_am|date:"d.m.Y" }} ({{ plan.bestaetigung.get_versandt_weg_display }}{% if plan.bestaetigung.versandt_an %} an {{ plan.bestaetigung.versandt_an }}{% endif %}).{% endif %}</p>
+  {% elif plan.sammel and plan.nur %}
+  <p>Es wird eine <strong>Sammelbestätigung</strong> über die {{ plan.spenden|length }} angehakten Spenden aus
+    {{ plan.jahr }} ausgestellt. Weitere offene Spenden dieses Jahres bleiben offen:</p>
   {% elif plan.sammel %}
   <p>{{ s.adresse.name }} hat {{ plan.jahr }} noch weitere Spenden ohne Bestätigung. Deshalb wird eine
     <strong>Sammelbestätigung</strong> über alle {{ plan.spenden|length }} Spenden ausgestellt:</p>
@@ -29,6 +32,7 @@
   </table></div>
 
   <form method="get" action="{% url 'spenden:versand_vorschau' s.pk %}" class="versand-wahl">
+    {% if plan.nur_wert %}<input type="hidden" name="nur" value="{{ plan.nur_wert }}">{% endif %}
     <fieldset>
       <legend>Wie verschicken?</legend>
       <label class="auswahl-zeile"><input type="radio" name="weg" value="email"{% if weg == "email" %} checked{% endif %}{% if not mail_moeglich %} disabled{% endif %}>

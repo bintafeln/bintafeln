@@ -346,6 +346,9 @@ def adresse(request, pk):
             from apps.spenden import versand
 
             kontext["bescheinigungen"] = versand.fuer_adresse(a)
+            # Geldspenden, die sich anhaken und zusammen bestätigen lassen
+            kontext["bestaetigbar"] = {
+                pk for b in kontext["bescheinigungen"] for pk in b.get("pks", ())}  # fmt: skip
     if rollen.hat_recht(request.user, "adressen.bankdaten"):
         kontext["bank"] = getattr(a, "bank", None)
         kontext["zeige_bank"] = True

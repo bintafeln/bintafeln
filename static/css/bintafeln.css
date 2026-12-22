@@ -3121,6 +3121,12 @@ a.heiz-name:hover { color: var(--akzent); }
 .spende-wege { border: 1px solid var(--rand); border-left: 4px solid var(--akzent);
   border-radius: var(--radius); padding: .6rem .9rem; margin: 1rem 0; background: var(--flaeche); }
 .spende-wege h2 { margin: 0 0 .3rem; font-size: 1.05rem; }
+/* Adressseite: eine Box für die Zuwendungsbestätigung zu den angehakten Spenden */
+.bestaetigung-box { border: 1px solid var(--rand); border-left: 4px solid var(--akzent);
+  border-radius: var(--radius); padding: .6rem .9rem; margin: 1rem 0; background: var(--flaeche); }
+.bestaetigung-box h3 { margin: 0 0 .3rem; font-size: 1.05rem; }
+.bestaetigung-box .hinweis { margin: .3rem 0; }
+.bestaetigung-box .knopf small { margin-left: .35rem; }
 /* Umsatzliste: Eingang ganz auf Spender aufgeteilt – Namen erst beim Aufklappen */
 .spender-liste > summary { cursor: pointer; color: var(--leise); }
 .spender-liste .spender-zeile { display: block; }
