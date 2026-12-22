@@ -33,7 +33,10 @@ def test_spender_aufteilen(angemeldet, admin, tmp_path):
     seite.get_by_role("link", name="Auf mehrere Spender aufteilen").click()
     name = [seite.get_by_label(f"Spender {i}") for i in (1, 2)]
     betrag = [seite.get_by_label(f"Betrag {i}") for i in (1, 2)]
-    name[0].press_sequentially("Erika")
+    # htmx lädt mit „defer“: erst tippen, wenn es das Feld angeschlossen hat – sonst fragt
+    # das Tippen keine Vorschläge ab
+    seite.wait_for_function("window.htmx && document.readyState === 'complete'")
+    name[0].press_sequentially("Erika", delay=40)
     seite.get_by_role("button", name="Erika Beispiel").click()
     expect(name[0]).to_have_value("Erika Beispiel")
     expect(seite.locator("#sp-zus-1")).to_contain_text("Musterweg 1")
