@@ -545,7 +545,8 @@ def test_bestaetigungen_drei_ansichten_und_blaettern(admin_client, einstellungen
                                  betrag=Decimal("40"), beschreibung="Regal")  # fmt: skip
     url = reverse("spenden:bestaetigungen")
     eins = admin_client.get(url, {"jahr": jahr}).content.decode()
-    assert "3 Spender · 3 bereit zum Ausstellen" in eins and "Sachspenden ohne Bestätigung (1)" in eins
+    assert "3 Spender · 3 bereit zum Ausstellen" in eins
+    assert "Sachspenden ohne Bestätigung (1)" in eins
     assert "Ausgestellt (0)" in eins
     assert 'id="offen-tabelle"' in eins and 'id="ausgestellt-tabelle"' not in eins
     assert "Regal" not in eins
