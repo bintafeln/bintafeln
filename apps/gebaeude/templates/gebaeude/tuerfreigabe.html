@@ -16,7 +16,7 @@
       <span class="hinweis">4 bis 20 Ziffern, vorn ist ein „+“ erlaubt. Leerzeichen und Bindestriche fallen weg.</span></p>
     <p class="feld"><label for="tuer-name">Name (freiwillig)</label>
       <input type="text" id="tuer-name" name="name" value="{{ nummer.name }}" maxlength="50" autocomplete="off"></p>
-    <p class="feld-breit"><button type="submit" class="knopf">Hinzufügen</button></p>
+    <p class="feld-breit"><button type="submit" class="knopf" data-erklaerung="Trägt die Rufnummer in die Liste der Nummern ein, die die Tür per Anruf öffnen dürfen. Wirksam wird das, sobald Home Assistant sich meldet – meist in unter einer Minute.">Hinzufügen</button></p>
   </form>
 </section>
 {% endblock %}

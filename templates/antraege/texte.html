@@ -37,7 +37,7 @@
   {% if ki %}
   <form method="post" action="{% url 'antraege:uebersetzen' %}" onsubmit="return confirm('Die gespeicherten deutschen Texte werden in alle 28 anderen Sprachen übersetzt und ersetzen dort die entsprechenden eigenen Texte. Weiter?')">
     {% csrf_token %}
-    <button type="submit" class="knopf knopf-zweitrangig">Mit KI in alle Sprachen übersetzen</button>
+    <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Übersetzt nach einer Rückfrage die gespeicherten deutschen Texte mit KI in alle anderen Sprachen. Die entsprechenden eigenen Texte dort werden dabei ersetzt.">Mit KI in alle Sprachen übersetzen</button>
     <p class="hinweis">Übersetzt die gespeicherten Texte oben mit Claude (Anthropic); HTML und Platzhalter wie
       {nummer} bleiben erhalten. Nur diese Texte verlassen den Server, nie Angaben aus Anträgen. Vorher speichern.</p>
   </form>

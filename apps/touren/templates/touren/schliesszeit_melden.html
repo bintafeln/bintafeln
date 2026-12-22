@@ -10,7 +10,7 @@
   <form method="post" id="schliesszeit-melden">{% csrf_token %}<input type="hidden" name="tour" value="{{ tour.pk }}"><input type="hidden" name="tag" value="{{ tag|date:'Y-m-d' }}">
     {% if form.non_field_errors %}<p class="fehler">{{ form.non_field_errors|join:" " }}</p>{% endif %}
     {% for feld in form %}<div class="feld">{{ feld.label_tag }}{{ feld }}{% if feld.errors %}<small class="fehler">{{ feld.errors|join:" " }}</small>{% endif %}</div>{% endfor %}
-    <button type="submit" class="knopf tour-knopf">Als geschlossen eintragen</button>
+    <button type="submit" class="knopf tour-knopf" data-erklaerung="Trägt die Schließzeit ein und gibt der Fahrdienstleitung Bescheid. Für die Touren gilt sie erst ab morgen; ändern kann sie danach die Fahrdienstleitung.">Als geschlossen eintragen</button>
   </form>
 </section>
 {% endblock %}

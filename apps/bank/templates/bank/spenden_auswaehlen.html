@@ -60,7 +60,7 @@
     </div>
     {% endif %}
     <p><strong>{{ zeilen|length }} Eingänge auf dieser Seite, zusammen {{ summe|floatformat:2 }} €</strong>{% if anzahl > zeilen|length %} – insgesamt {{ anzahl }} {% if angehakt %}angehakte offene Eingänge{% else %}offene Eingänge mit „Spende“{% endif %}{% endif %}.</p>
-    <button type="submit" class="knopf">Angehakte als Spenden übernehmen</button>
+    <button type="submit" class="knopf" data-erklaerung="Legt für jede angehakte Zeile eine Spende beim gewählten Spender an; eine vorhandene gleiche Spende wird zugeordnet statt doppelt angelegt. Bescheinigt oder verschickt wird dabei nichts.">Angehakte als Spenden übernehmen</button>
     {% if seite > 1 %}<a class="knopf knopf-zweitrangig" href="?seite={{ seite|add:'-1' }}&amp;sort={{ sort }}{{ angehakt_param }}">Vorige 100</a>{% endif %}
     {% if weiter %}<a class="knopf knopf-zweitrangig" href="?seite={{ seite|add:'1' }}&amp;sort={{ sort }}{{ angehakt_param }}">Nächste 100</a>{% endif %}
     <p class="hinweis">Jede Übernahme lässt sich später unter Finanzen → Konten → Kontoumsätze über „ändern“ zurücknehmen.</p>

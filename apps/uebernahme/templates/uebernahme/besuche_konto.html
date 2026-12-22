@@ -36,7 +36,7 @@
               hx-disabled-elt="this">Prüfen (Probelauf)</button>
       {% if darf_buchen %}
       <button type="submit" name="aktion" value="uebernehmen" class="knopf"
-              onclick="return confirm('Besuche nachtragen und die Kontostände jetzt genau auf die Werte aus der Liste setzen?')">Übernehmen</button>
+              onclick="return confirm('Besuche nachtragen und die Kontostände jetzt genau auf die Werte aus der Liste setzen?')" data-erklaerung="Trägt nach einer Rückfrage die Besuche aus der Liste nach und setzt die Kontostände genau auf die Werte der Liste. Vorher zeigt „Prüfen“, was geschehen würde, ohne etwas zu buchen.">Übernehmen</button>
       {% endif %}
     </div>
     <p class="hinweis">Erst <strong>„Prüfen“</strong> (Probelauf, bucht nichts) – das Ergebnis erscheint
@@ -66,7 +66,7 @@
     <p class="hinweis">Bei vielen Kunden dauert das einige Minuten; die Seite rechnet in Portionen und lädt sich
       dabei von selbst neu.</p>
     <button type="submit" class="knopf"
-            onclick="return confirm('Frühere Abgleiche jetzt in Kassenbuchungen umrechnen?')">Nachrechnen</button>
+            onclick="return confirm('Frühere Abgleiche jetzt in Kassenbuchungen umrechnen?')" data-erklaerung="Rechnet nach einer Rückfrage die früheren Abgleiche in Kassenbuchungen um, in Portionen. Die Kontostände bleiben dabei, wie sie sind.">Nachrechnen</button>
     {% endif %}
   </form>
   {% else %}
@@ -113,7 +113,7 @@
     <button type="submit" class="knopf knopf-zweitrangig">Weiter schätzen</button>
     {% else %}
     <button type="submit" class="knopf"
-            onclick="return confirm('Für {{ schaetzen.offen.anzahl }} alte Abholung(en) den Beitrag als geschätzte Bareinnahme buchen? Die Kontostände bleiben unverändert; die Schätzung lässt sich wieder entfernen.')">Schätzen</button>
+            onclick="return confirm('Für {{ schaetzen.offen.anzahl }} alte Abholung(en) den Beitrag als geschätzte Bareinnahme buchen? Die Kontostände bleiben unverändert; die Schätzung lässt sich wieder entfernen.')" data-erklaerung="Bucht nach einer Rückfrage für jede alte Abholung ohne Kassendaten den Beitrag als bar gezahlt, gekennzeichnet als „geschätzt“. Die Kontostände bleiben unverändert; die Schätzung lässt sich wieder entfernen.">Schätzen</button>
     {% endif %}
   </form>
   {% endif %}
@@ -126,7 +126,7 @@
     {% csrf_token %}
     <input type="hidden" name="aktion" value="schaetzung_entfernen">
     <button type="submit" class="knopf knopf-zweitrangig"
-            onclick="return confirm('Alle {{ schaetzen.geschaetzt }} geschätzten Buchungen wieder entfernen? Die Kontostände bleiben unverändert.')">Schätzung wieder entfernen</button>
+            onclick="return confirm('Alle {{ schaetzen.geschaetzt }} geschätzten Buchungen wieder entfernen? Die Kontostände bleiben unverändert.')" data-erklaerung="Entfernt nach einer Rückfrage alle geschätzten Buchungen wieder. Die Kontostände bleiben unverändert.">Schätzung wieder entfernen</button>
   </form>
   {% endif %}
   {% endif %}

@@ -18,7 +18,7 @@
   {% if ungelesen %}
   <form method="post" class="aktionsleiste" id="rechnungen-umbenennen"{% if liest %} data-von-selbst{% endif %}>
     {% csrf_token %}
-    <button type="submit" name="aktion" value="lesen" class="knopf knopf-zweitrangig">Rechnungen lesen und umbenennen</button>
+    <button type="submit" name="aktion" value="lesen" class="knopf knopf-zweitrangig" data-erklaerung="Liest die Rechnungen – auch schon zugeordnete – und benennt sie nach Händler, Datum, Betrag und Nummer um. Die Dateien selbst bleiben unverändert; der hochgeladene Name bleibt gemerkt.">Rechnungen lesen und umbenennen</button>
     <span><strong>{{ ungelesen }}</strong> Rechnung{{ ungelesen|pluralize:"en" }} noch nicht gelesen{% if not texterkennung %} (auf diesem Server fehlt die Texterkennung: Fotos und Scans behalten ihren Namen){% endif %}.
       <span data-lesen-stand hidden>Wird gelesen … die Seite liest von selbst weiter, bis alle gelesen sind.</span></span>
   </form>
@@ -39,7 +39,7 @@
         <td data-titel="Aktionen" class="aktionen">
           <a class="knopf knopf-klein" href="{% url 'bank:rechnung_zuordnen' b.pk %}">Buchung zuordnen</a>
           <form method="post" action="{% url 'bank:rechnung_entfernen' b.pk %}" onsubmit="return confirm('Diese Datei in den Papierkorb legen?')">{% csrf_token %}
-            <button type="submit" class="knopf knopf-zweitrangig knopf-klein">entfernen</button></form>
+            <button type="submit" class="knopf knopf-zweitrangig knopf-klein" data-erklaerung="Legt diese Datei nach einer Rückfrage in den Papierkorb. Dort lässt sie sich wiederherstellen.">entfernen</button></form>
         </td>
       </tr>
     {% endfor %}</tbody>

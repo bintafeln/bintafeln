@@ -20,13 +20,13 @@
     <span class="leise">Ausgewählte:</span>
     <button type="submit" form="ausweis-sammel" name="aktion" value="uebernehmen" class="knopf knopf-klein"
             onclick="return confirm('Bei allen ausgewählten Fällen den im Ausweis erkannten Staat übernehmen?')"
-            title="Erkannten Staat übernehmen (nur wo ein Land erkannt wurde)">✓ Übernehmen</button>
+            data-erklaerung="Übernimmt nach einer Rückfrage bei allen ausgewählten Fällen den im Ausweis erkannten Staat in den Antrag und hakt sie ab. Fälle ohne erkanntes Land werden übersprungen.">✓ Übernehmen</button>
     <button type="submit" form="ausweis-sammel" name="aktion" value="verwerfen" class="knopf knopf-klein knopf-zweitrangig"
             onclick="return confirm('Alle ausgewählten Fälle abhaken, ohne etwas zu übernehmen?')"
-            title="Abhaken – Antrag bleibt wie angegeben">✕ Nicht übernehmen / abhaken</button>
+            data-erklaerung="Hakt nach einer Rückfrage alle ausgewählten Fälle ab, ohne etwas zu übernehmen. Die Anträge bleiben, wie sie angegeben wurden.">✕ Nicht übernehmen / abhaken</button>
     <button type="submit" form="ausweis-sammel" name="aktion" value="amtsdokument" class="knopf knopf-klein knopf-zweitrangig"
             onclick="return confirm('Alle ausgewählten Fälle als Bescheid (Amtsdokument) einordnen?')"
-            title="Als Bescheid (Amtsdokument) einordnen und abhaken">📄 Als Bescheid</button>
+            data-erklaerung="Ordnet nach einer Rückfrage alle ausgewählten Fälle als Bescheid (Amtsdokument, kein Ausweis) ein und hakt sie ab. An den Angaben im Antrag ändert sich nichts.">📄 Als Bescheid</button>
     <span class="hinweis" data-auswahl-zahl="ausweis-sammel"></span>
   </div>
   <p class="hinweis">Mehrere Fälle anhaken und oben gemeinsam entscheiden – oder je Fall die Knöpfe

@@ -35,7 +35,7 @@
     <div class="feld"><label for="begruendung">Begründung (steht bei der Sperre und am Einlass)</label>
       <input type="text" name="begruendung" id="begruendung" maxlength="300" value="{{ begruendung }}" required></div>
     <div class="aktionsleiste">
-      <button type="submit" class="knopf knopf-gefahr">Kunden herausnehmen</button>
+      <button type="submit" class="knopf knopf-gefahr" data-erklaerung="Beendet den Ausweis zu gestern und sperrt den Kunden bis zum {{ bis|date:'d.m.Y' }}; er fällt aus der Kundengruppe. Eine weitere Rückfrage kommt nicht – zurücknehmen lässt es sich auf der Kundenseite.">Kunden herausnehmen</button>
       <a href="{% url 'kunden:haushalt' h.kundennummer %}" class="knopf knopf-abbrechen">Abbrechen</a>
     </div>
   </form>

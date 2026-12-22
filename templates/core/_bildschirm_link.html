@@ -5,7 +5,7 @@
   <a href="{% url 'core:bildschirm_link' b.pk %}" class="aufmon-knopf" title="Link und QR-Code noch einmal zeigen">Link zeigen</a>
   <form method="post" action="{% url 'core:bildschirm_ende' b.pk %}" class="aufmon-ende">
     {% csrf_token %}<input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
-    <button type="submit">Link beenden</button>
+    <button type="submit" data-erklaerung="Beendet den Link sofort, ohne Rückfrage: Der andere Bildschirm zeigt die Seite gleich nicht mehr, der Link ist danach wertlos.">Link beenden</button>
   </form>
   {% empty %}
   <a href="{{ neu }}" class="aufmon-knopf" title="Auf einem Fernseher, Beamer-PC oder Tablet zeigen und von hier steuern">🔗 Auf anderem Bildschirm zeigen</a>

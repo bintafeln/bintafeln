@@ -29,7 +29,7 @@
     <input type="hidden" name="bestaetigt" value="1">
     {% for pk in ids %}<input type="hidden" name="ids" value="{{ pk }}">{% endfor %}
     {% for name, wert in felder %}<input type="hidden" name="{{ name }}" value="{{ wert }}">{% endfor %}
-    {% if anzahl %}<button type="submit" class="knopf">Jetzt senden</button>{% endif %}
+    {% if anzahl %}<button type="submit" class="knopf" data-erklaerung="Lädt die oben mit ✓ gezeigten Personen jetzt zum Termin ein und trägt das ein; E-Mails gehen so hinaus, wie in der Tabelle angegeben. Gesendete Mails lassen sich nicht zurückholen.">Jetzt senden</button>{% endif %}
     <a class="knopf knopf-abbrechen" href="{% url 'warteliste:liste' %}">Abbrechen</a>
   </form>
   {% if not anzahl %}<p class="fehler">Von den ausgewählten Anträgen kann niemand eingeladen werden.</p>{% endif %}

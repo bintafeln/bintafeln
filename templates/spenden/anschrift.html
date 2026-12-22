@@ -32,7 +32,7 @@
   </form>
   {% if gesamt %}
   <div class="aktionsleiste aktionsleiste-haftend">
-    <button type="submit" form="anschrift-form" class="knopf"{% if not vorlage %} disabled{% endif %}>Angehakte um die Anschrift bitten …</button>
+    <button type="submit" form="anschrift-form" class="knopf"{% if not vorlage %} disabled{% endif %} data-erklaerung="Zeigt zuerst die E-Mail, die die angehakten Spender bekämen. Gesendet wird erst im nächsten Schritt.">Angehakte um die Anschrift bitten …</button>
   </div>
   {% endif %}
   <div id="ergebnis">

@@ -22,7 +22,7 @@
   </form>
   {% if eintrag.pk %}
   <form method="post" action="{% url 'core:formular_loeschen' eintrag.pk %}" class="abseits" onsubmit="return confirm('Formular in den Papierkorb legen?')">
-    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Formular löschen</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt dieses Formular nach einer Rückfrage in den Papierkorb. Dort lässt es sich wiederherstellen.">Formular löschen</button>
   </form>
   {% endif %}
 </section>

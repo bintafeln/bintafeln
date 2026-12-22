@@ -85,7 +85,7 @@
   <form method="post" action="{% url 'ausgabe:sonderaktion_loeschen' aktion.pk %}" class="abseits"
         onsubmit="return confirm(this.dataset.frage)"
         data-frage="Sonderaktion „{{ aktion }}“ mit {{ gesamt.anzahl }} Teilnahme(n) in den Papierkorb legen?">
-    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Sonderaktion löschen</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt die Sonderaktion samt allen Teilnahmen nach einer Rückfrage in den Papierkorb. Dort lässt sie sich wiederherstellen.">Sonderaktion löschen</button>
   </form>
 </section>
 {% endblock %}

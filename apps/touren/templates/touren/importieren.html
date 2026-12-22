@@ -44,7 +44,7 @@
   <div class="aktionsleiste">
     {% if bericht.etwas_zu_tun %}
     <form method="post" class="inline">{% csrf_token %}<input type="hidden" name="schritt" value="uebernehmen">
-      <button type="submit" class="knopf">Übernehmen ({{ bericht.neu|length }} neu, {{ bericht.geaendert|length }} aktualisiert)</button></form>
+      <button type="submit" class="knopf" data-erklaerung="Legt die neuen Stationen an und überschreibt bei den geänderten die Angaben mit denen aus der Datei – ohne weitere Rückfrage. Gelöscht wird dabei keine Station.">Übernehmen ({{ bericht.neu|length }} neu, {{ bericht.geaendert|length }} aktualisiert)</button></form>
     {% endif %}
     <a class="knopf knopf-abbrechen" href="{% url 'touren:importieren' %}">Andere Datei wählen</a>
   </div>

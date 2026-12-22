@@ -62,7 +62,7 @@
       Datum ab.{% elif ablehnung == "pausieren" %}Wer die Bedingung nicht erfüllt, wird pausiert und bekommt eine Notiz.{% endif %}</p>
     {% if ablehnung != "anzeigen" %}<p><label class="auswahl"><input type="checkbox" name="an_stelle" value="1"> Notiz zu nicht
       verlängerten Ausweisen auch auf die Startseite der Ausgabestelle schicken</label></p>{% endif %}
-    <button type="submit" class="knopf">Ausgewählte ausführen</button>
+    <button type="submit" class="knopf" data-erklaerung="Führt für alle Kunden auf einmal aus, was Sie je Zeile gewählt haben: Ausweis verlängern oder ablehnen. Eine weitere Rückfrage kommt nicht; jede Änderung steht in der Historie des Haushalts.">Ausgewählte ausführen</button>
   </form>
   {% endif %}
 </section>
@@ -93,7 +93,7 @@
   </table>
   </div>
   {% if darf_drucken %}<form method="get" action="{% url 'kunden:ausweise_auswahl' %}" id="ausweise-drucken" target="_blank">
-    <button type="submit" class="knopf">Angehakte Ausweise drucken (PDF)</button></form>{% endif %}
+    <button type="submit" class="knopf" data-erklaerung="Öffnet die angehakten Ausweise als ein PDF. Hat eine Ausgabestelle dazu „Neuen Ausweis drucken“ gemeldet, gilt diese Meldung damit als erledigt, und die Ausgabestelle bekommt eine Notiz.">Angehakte Ausweise drucken (PDF)</button></form>{% endif %}
 </section>
 {% endif %}
 {% endblock %}

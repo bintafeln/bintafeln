@@ -42,7 +42,7 @@
     {% csrf_token %}
     <label for="an">Testmail senden an</label>
     <input type="email" name="an" id="an" value="{{ user.email }}">
-    <button type="submit" name="testmail" value="1" class="knopf knopf-zweitrangig">Testmail senden</button>
+    <button type="submit" name="testmail" value="1" class="knopf knopf-zweitrangig" data-erklaerung="Schickt sofort eine kurze Testmail an die eingetragene Adresse – über den gespeicherten Mailserver. Ob es geklappt hat, steht danach hier.">Testmail senden</button>
   </form>
   {% else %}
   <p class="hinweis">Der Test ist möglich, sobald Server und Absender gespeichert sind.</p>

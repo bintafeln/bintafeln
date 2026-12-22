@@ -33,7 +33,7 @@
         <td data-titel="Ergebnis">{% if d.gleich %}derselbe Haushalt – {% endif %}{{ d.ergebnis }}</td>
         <td data-titel="Von">{{ d.am|date:"d.m.Y H:i" }} · {{ d.von }}</td>
         <td><form method="post" action="{% url 'warteliste:abgleich_entscheiden' %}">{% csrf_token %}
-          <button type="submit" name="zuruecknehmen" value="{{ d.pk }}" class="knopf knopf-zweitrangig">Zurücknehmen</button></form></td>
+          <button type="submit" name="zuruecknehmen" value="{{ d.pk }}" class="knopf knopf-zweitrangig" data-erklaerung="Nimmt die Prüfung ohne Rückfrage zurück: Der Treffer steht wieder in der Liste zum Prüfen. Eine schon gesetzte Wartezeit bleibt bestehen.">Zurücknehmen</button></form></td>
       </tr>
     {% endfor %}
     </tbody>

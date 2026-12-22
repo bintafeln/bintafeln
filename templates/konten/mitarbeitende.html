@@ -76,7 +76,7 @@
       <select name="rolle" aria-label="Rolle" required>
         {% for r in vergebbare_rollen %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
       </select>
-      <button type="submit" class="knopf knopf-zweitrangig">Für Ausgewählte anwenden</button>
+      <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Fügt allen angehakten Konten die gewählte Rolle hinzu oder nimmt sie ihnen – je nach Auswahl links. Die übrigen Rollen bleiben; mit der umgekehrten Auswahl machen Sie es rückgängig.">Für Ausgewählte anwenden</button>
     </form>
     {% endif %}
   </div>

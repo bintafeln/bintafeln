@@ -9,7 +9,7 @@
   <form method="post">
     {% csrf_token %}
     {% include "includes/formular.html" %}
-    <button type="submit" class="knopf">Ausfall melden</button>
+    <button type="submit" class="knopf" data-erklaerung="Trägt den Ausfall ohne Rückfrage ein; die betroffenen Plätze stehen im Plan als offen. Die Teamleitung wird benachrichtigt, soweit E-Mail oder Telegram eingerichtet sind.">Ausfall melden</button>
   </form>
 </section>
 {% endblock %}

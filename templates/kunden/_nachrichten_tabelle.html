@@ -20,7 +20,7 @@
           <input type="hidden" name="nachricht" value="{{ n.pk }}">{% if weiter %}<input type="hidden" name="weiter" value="{{ weiter }}">{% endif %}
           <label for="antwort-{{ n.pk }}">Antwort an {{ n.stelle.name|default:"die Ausgabestelle" }}</label>
           <textarea name="antwort" id="antwort-{{ n.pk }}" rows="2" maxlength="900" required></textarea>
-          <button type="submit" class="knopf">Antwort senden</button>
+          <button type="submit" class="knopf" data-erklaerung="Die Antwort erscheint als Notiz auf der Startseite der Ausgabestelle; die Nachricht gilt danach als erledigt. Der Kunde selbst bekommt nichts.">Antwort senden</button>
           <small class="hilfe">Erscheint auf der Startseite der Ausgabestelle; die Nachricht ist danach erledigt.</small>
         </form>
       </details>{% endif %}

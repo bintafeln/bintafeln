@@ -40,7 +40,7 @@
       <button type="submit" name="aktion" value="pruefen" class="knopf knopf-zweitrangig"
               hx-post="{% url 'antraege:antraege_importieren' %}" hx-target="#bericht"
               hx-swap="innerHTML" hx-disabled-elt="this">Prüfen (Probelauf)</button>
-      <button type="submit" name="aktion" value="uebernehmen" class="knopf"
+      <button type="submit" name="aktion" value="uebernehmen" class="knopf" data-erklaerung="Legt nach einer Rückfrage die Anträge aus der Datei an. Mit „Prüfen (Probelauf)“ sehen Sie vorher den Bericht, ohne dass etwas angelegt wird."
               onclick="return confirm('Die Anträge aus der Datei jetzt anlegen?')">Übernehmen</button>
     </div>
     <p class="hinweis">Erst <strong>„Prüfen“</strong> (Probelauf, legt nichts an) – das Ergebnis

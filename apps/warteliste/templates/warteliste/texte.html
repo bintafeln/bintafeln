@@ -11,7 +11,7 @@
   {% if eigene_deutsch %}
     {% if ki %}<form method="post" action="{% url 'warteliste:uebersetzen' %}" onsubmit="return confirm('Die geänderten deutschen Texte werden in alle 28 Sprachen übersetzt und ersetzen dort die eigenen Übersetzungen dieser Texte. Weiter?')">
       {% csrf_token %}
-      <button type="submit" class="knopf">Geänderte Texte mit KI in alle Sprachen übersetzen</button>
+      <button type="submit" class="knopf" data-erklaerung="Übersetzt nach einer Rückfrage die geänderten deutschen Texte mit KI in alle Sprachen. Die eigenen Übersetzungen dieser Texte werden dabei ersetzt.">Geänderte Texte mit KI in alle Sprachen übersetzen</button>
       <p class="hinweis">Nur die Texte der Tafel gehen an Claude (Anthropic), nie Angaben aus Anträgen.</p>
     </form>
     {% else %}<p class="hinweis">Mit einem API-Schlüssel unter „Anträge einstellen“ lassen sich die geänderten Texte

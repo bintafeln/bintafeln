@@ -48,7 +48,7 @@
     <tbody>{% for p in papiere %}
       <tr><td data-titel="Papier"><a href="{% url 'touren:fahrzeug_papier' p.pk %}" target="_blank"><strong>{{ p.titel }}</strong> ansehen</a></td>
         <td data-titel="Hochgeladen">{{ p.hochgeladen_am|date:"d.m.Y" }}{% if p.hochgeladen_von_name %} von {{ p.hochgeladen_von_name }}{% endif %}</td>
-        <td data-titel="Aktionen">{% if darf_aendern %}<form method="post" action="{% url 'touren:fahrzeug_papier_weg' p.pk %}" onsubmit="return confirm('„{{ p.titel|escapejs }}“ entfernen? Es kommt in den Papierkorb.')">{% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig knopf-klein">Entfernen</button></form>{% endif %}</td></tr>
+        <td data-titel="Aktionen">{% if darf_aendern %}<form method="post" action="{% url 'touren:fahrzeug_papier_weg' p.pk %}" onsubmit="return confirm('„{{ p.titel|escapejs }}“ entfernen? Es kommt in den Papierkorb.')">{% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig knopf-klein" data-erklaerung="Entfernt dieses Papier nach einer Rückfrage vom Fahrzeug. Es liegt danach im Papierkorb und lässt sich dort wiederherstellen.">Entfernen</button></form>{% endif %}</td></tr>
     {% endfor %}</tbody>
   </table></div>
   {% else %}<p class="hinweis">Noch nichts hinterlegt.</p>{% endif %}

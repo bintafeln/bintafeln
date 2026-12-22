@@ -16,7 +16,7 @@
 <section class="karte breit">
   <form method="post" action="{% url 'wochenuebersicht:eigene_loeschen' e.pk %}">
     {% csrf_token %}
-    <button type="submit" class="knopf knopf-gefahr">Liste löschen</button>
+    <button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt die Liste ohne Rückfrage in den Papierkorb. Dort lässt sie sich wiederherstellen.">Liste löschen</button>
   </form>
 </section>
 {% endif %}

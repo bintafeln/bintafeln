@@ -73,7 +73,7 @@
     <p>{% for titel, anzahl in haengt %}{{ anzahl }} × {{ titel }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
     {% endif %}
 
-    <button type="submit" class="knopf" onclick="return confirm('Diese {{ adressen|length }} Adressen zu einer zusammenführen?')">Zusammenführen</button>
+    <button type="submit" class="knopf" onclick="return confirm('Diese {{ adressen|length }} Adressen zu einer zusammenführen?')" data-erklaerung="Macht nach einer Rückfrage aus diesen Adressen eine: Was an den anderen hängt, wandert zu der, die bleibt. Die anderen Adressen kommen in den Papierkorb.">Zusammenführen</button>
     <a class="knopf knopf-zweitrangig" href="{% url 'adressen:liste' %}">Abbrechen</a>
   </form>
   {% endif %}

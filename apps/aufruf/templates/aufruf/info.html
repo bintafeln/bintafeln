@@ -14,7 +14,7 @@
   </form>
   {% if info %}
   <form method="post" action="{% url 'aufruf:info_loeschen' info.pk %}" onsubmit="return confirm('Info löschen?');">
-    {% csrf_token %}<button type="submit" class="knopf knopf-abbrechen">Info löschen</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-abbrechen" data-erklaerung="Löscht die Info nach einer Rückfrage endgültig, samt ihrer Datei. Sie kommt nicht in den Papierkorb.">Info löschen</button>
   </form>
   {% endif %}
 </section>

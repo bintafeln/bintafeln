@@ -29,7 +29,7 @@
   <form method="post" class="aktionsleiste" onsubmit="return confirm('Die Aufteilung zurücknehmen? Die dabei angelegten Spenden gehen in den Papierkorb.')">
     {% csrf_token %}
     <a class="knopf" href="{% url 'bank:umsaetze' %}">← Zurück zu den Kontoumsätzen</a>
-    <button type="submit" class="knopf knopf-gefahr">Aufteilung zurücknehmen</button>
+    <button type="submit" class="knopf knopf-gefahr" data-erklaerung="Nimmt nach einer Rückfrage die Aufteilung zurück: Die dabei angelegten Spenden gehen in den Papierkorb, der Umsatz ist wieder offen.">Aufteilung zurücknehmen</button>
   </form>
 
   {% else %}
@@ -75,7 +75,7 @@
     </div>
     <div class="aktionsleiste">
       <button type="submit" name="aktion" value="pruefen" class="knopf knopf-zweitrangig" data-ziel="sammel-summe">Summe neu berechnen</button>
-      <button type="submit" name="aktion" value="aufteilen" class="knopf">Auf diese Spender aufteilen</button>
+      <button type="submit" name="aktion" value="aufteilen" class="knopf" data-erklaerung="Legt für jedes angehakte Spenden-Abo eine Spende an und hängt sie an diesen Umsatz – nur wenn die Summe genau stimmt. Die Aufteilung lässt sich danach zurücknehmen.">Auf diese Spender aufteilen</button>
     </div>
     <p class="hinweis">Aufgeteilt wird nur, wenn die Summe auf den Cent stimmt. Je Spender entsteht eine Geldspende mit
       dem Datum des Eingangs; steht dieselbe Spende schon in der Spendenliste (z. B. aus WISO MeinVerein), wird sie

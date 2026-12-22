@@ -27,9 +27,8 @@
       <input type="time" id="gm-uhrzeit" name="uhrzeit" value="{{ uhrzeit|time:'H:i' }}" required class="zahl-eingabe">
       <small class="hilfe">Der Server schickt zur gewählten Zeit oder wenige Minuten danach.</small></div>{% endif %}
     <div class="aktionsleiste">
-      <button type="submit" class="knopf"{% if not a.email or not mail_bereit %} disabled{% endif %}>{% if kuenftig %}{% if vorgemerkt %}Änderung speichern{% else %}Am Geburtstag senden{% endif %}{% else %}Senden{% endif %}</button>
-      <button type="submit" name="aktion" value="vorschau" class="knopf knopf-zweitrangig" formnovalidate data-ziel="gm-vorschau"
-              title="Zeigt die ganze Mail, wie sie ankommt; sendet nichts">Vorschau</button>
+      <button type="submit" class="knopf"{% if not a.email or not mail_bereit %} disabled{% endif %} data-erklaerung="{% if kuenftig %}Merkt die Mail mit diesem Text vor: Sie geht am Geburtstag zur gewählten Uhrzeit von selbst hinaus. Bis dahin können Sie sie hier ändern oder die Vormerkung löschen.{% else %}Schickt die Mail sofort an die Person – ohne Rückfrage. Das lässt sich nicht zurücknehmen.{% endif %}">{% if kuenftig %}{% if vorgemerkt %}Änderung speichern{% else %}Am Geburtstag senden{% endif %}{% else %}Senden{% endif %}</button>
+      <button type="submit" name="aktion" value="vorschau" class="knopf knopf-zweitrangig" formnovalidate data-ziel="gm-vorschau" data-erklaerung="Zeigt die ganze Mail, wie sie ankommt. Es wird nichts gesendet und nichts vorgemerkt.">Vorschau</button>
       <a class="knopf knopf-abbrechen" href="{% url zurueck %}">Abbrechen</a>
     </div>
   </form>
@@ -43,7 +42,7 @@
   {% if kuenftig and vorgemerkt %}
   <form method="post" class="gm-loeschen">
     {% csrf_token %}<input type="hidden" name="aktion" value="loeschen">
-    <button type="submit" class="knopf knopf-gefahr">Vormerkung löschen</button>
+    <button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt die Vormerkung ohne Rückfrage in den Papierkorb: Am Geburtstag geht dann keine Mail von selbst hinaus.">Vormerkung löschen</button>
   </form>{% endif %}
 </section>
 {% endblock %}

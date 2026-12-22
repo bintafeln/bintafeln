@@ -34,7 +34,7 @@
   <p class="sicherung">Noch kein Abo-Link.</p>
   {% endif %}
   <div class="aktionsleiste">
-    <form method="post" action="{% url 'kalender:abo_neu' %}" class="inline">{% csrf_token %}<button class="knopf{% if abo %} knopf-zweitrangig{% endif %}">{% if abo %}Neuen Abo-Link erzeugen{% else %}Abo-Link erzeugen{% endif %}</button></form>
-    {% if abo %}<form method="post" action="{% url 'kalender:abo_ende' %}" class="inline">{% csrf_token %}<button class="knopf knopf-gefahr">Abo beenden</button></form>{% endif %}
+    <form method="post" action="{% url 'kalender:abo_neu' %}" class="inline">{% csrf_token %}<button class="knopf{% if abo %} knopf-zweitrangig{% endif %}" data-erklaerung="{% if abo %}Erzeugt ohne Rückfrage einen neuen Abo-Link. Der bisherige gilt sofort nicht mehr – Geräte, die ihn nutzen, brauchen den neuen.{% else %}Erzeugt Ihren persönlichen Abo-Link und zeigt ihn an. Wer den Link hat, sieht diese Termine.{% endif %}">{% if abo %}Neuen Abo-Link erzeugen{% else %}Abo-Link erzeugen{% endif %}</button></form>
+    {% if abo %}<form method="post" action="{% url 'kalender:abo_ende' %}" class="inline">{% csrf_token %}<button class="knopf knopf-gefahr" data-erklaerung="Beendet das Abo ohne Rückfrage: Der Link gilt sofort nicht mehr. Einen neuen können Sie jederzeit erzeugen.">Abo beenden</button></form>{% endif %}
   </div>
 </div>

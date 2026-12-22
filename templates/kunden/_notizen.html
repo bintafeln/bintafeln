@@ -12,7 +12,7 @@
               onsubmit="return confirm('Diese Notiz löschen?')">
         {% endif %}
           {% csrf_token %}
-          <button type="submit" class="link-knopf" aria-label="Notiz vom {{ n.erstellt_am|date:'d.m.Y H:i' }} löschen">löschen</button>
+          <button type="submit" class="link-knopf" data-erklaerung="Legt die Notiz nach einer Rückfrage in den Papierkorb. Dort lässt sie sich wiederherstellen." aria-label="Notiz vom {{ n.erstellt_am|date:'d.m.Y H:i' }} löschen">löschen</button>
         </form>
         {% endif %}
       </div>

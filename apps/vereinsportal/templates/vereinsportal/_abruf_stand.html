@@ -31,7 +31,7 @@
   <form hx-post="{% url 'vereinsportal:abruf_stand' %}" hx-target="#abruf-stand">{% csrf_token %}<input type="hidden" name="aktion" value="verwerfen"><button type="submit" class="knopf knopf-zweitrangig">Meldung schließen</button></form>
   {% endif %}
   {% if aktiv %}
-  <form hx-post="{% url 'vereinsportal:abruf_stand' %}" hx-target="#abruf-stand">{% csrf_token %}<input type="hidden" name="aktion" value="abbrechen"><button type="submit" class="knopf knopf-zweitrangig">Abruf abbrechen</button></form>
+  <form hx-post="{% url 'vereinsportal:abruf_stand' %}" hx-target="#abruf-stand">{% csrf_token %}<input type="hidden" name="aktion" value="abbrechen"><button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Bricht den laufenden Abruf sofort ab, ohne Rückfrage. Er steht danach als abgebrochen in der Liste der bisherigen Abrufe.">Abruf abbrechen</button></form>
   {% endif %}
 
   <h2 class="abruf-titel">Bisherige Abrufe</h2>

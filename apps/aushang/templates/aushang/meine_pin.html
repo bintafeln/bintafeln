@@ -17,7 +17,7 @@
   {% if eintrag %}
   <form method="post" class="abseits" onsubmit="return confirm('PIN löschen? Am Monitor können Sie dann nichts mehr eintragen.')">
     {% csrf_token %}
-    <button type="submit" name="aktion" value="loeschen" class="knopf knopf-zweitrangig">PIN löschen</button>
+    <button type="submit" name="aktion" value="loeschen" class="knopf knopf-zweitrangig" data-erklaerung="Löscht Ihre PIN nach einer Rückfrage; am Monitor können Sie dann nichts mehr eintragen. Eine neue PIN können Sie hier jederzeit festlegen.">PIN löschen</button>
   </form>
   {% endif %}
 </section>

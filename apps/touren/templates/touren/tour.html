@@ -62,7 +62,7 @@
     <a class="knopf knopf-zweitrangig" href="{% url 'touren:fahren' tour.pk %}" aria-describedby="fahreransicht-hilfe">📱 Fahreransicht öffnen</a>
     {% if not aus_fahrerplan %}
     <form method="post" action="{% url 'touren:tour_senden' tour.pk %}" class="inline" onsubmit="return confirm('Die Tour mit allen Stationen jetzt per E-Mail an die gewählten Personen schicken?')">{% csrf_token %}
-      <button type="submit" class="knopf">✉ An die Fahrer schicken</button></form>
+      <button type="submit" class="knopf" data-erklaerung="Schickt nach einer Rückfrage die Tour mit allen Stationen per E-Mail an alle, die für sie eingetragen sind und eine E-Mail-Adresse haben. Wer keine hat, wird danach genannt.">✉ An die Fahrer schicken</button></form>
     {% endif %}
   </div>
   <p class="hinweis" id="fahreransicht-hilfe">„Fahreransicht“ zeigt die Tour so, wie Fahrer und Beifahrer sie unterwegs auf dem Handy sehen – zum Nachsehen, ob alles stimmt.{% if tour.gesendet_am %} Zuletzt an die Fahrer geschickt am {{ tour.gesendet_am|date:"d.m.Y H:i" }}.{% endif %}</p>
@@ -90,7 +90,7 @@
           <form method="post" action="{% url 'touren:halt_aendern' h.pk %}" class="inline tour-folge">{% csrf_token %}
             <button type="submit" name="aktion" value="hoch" class="knopf knopf-zweitrangig knopf-klein" aria-label="{{ h.station.name }} früher"{% if forloop.first %} disabled{% endif %}>↑</button>
             <button type="submit" name="aktion" value="runter" class="knopf knopf-zweitrangig knopf-klein" aria-label="{{ h.station.name }} später"{% if forloop.last %} disabled{% endif %}>↓</button>
-            <button type="submit" name="aktion" value="entfernen" class="knopf knopf-zweitrangig knopf-klein" aria-label="{{ h.station.name }} von der Tour nehmen" onclick="return confirm('„{{ h.station.name|escapejs }}“ von der Tour nehmen? Die Station selbst bleibt.')">✕</button>
+            <button type="submit" name="aktion" value="entfernen" class="knopf knopf-zweitrangig knopf-klein" aria-label="{{ h.station.name }} von der Tour nehmen" onclick="return confirm('„{{ h.station.name|escapejs }}“ von der Tour nehmen? Die Station selbst bleibt.')" data-erklaerung="Nimmt die Station nach einer Rückfrage von dieser Tour. Die Station selbst bleibt und lässt sich wieder anhängen.">✕</button>
           </form></td>
       </tr>
     {% endfor %}</tbody>
@@ -111,7 +111,7 @@
 </section>
 <section class="karte">
   <form method="post" action="{% url 'touren:tour_loeschen' tour.pk %}" class="abseits" onsubmit="return confirm('Tour „{{ tour.name|escapejs }}“ in den Papierkorb legen? Die Stationen selbst bleiben.')">
-    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Tour löschen</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt die Tour nach einer Rückfrage in den Papierkorb; dort lässt sie sich wiederherstellen. Die Stationen selbst bleiben.">Tour löschen</button>
   </form>
 </section>
 {% endif %}

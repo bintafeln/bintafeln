@@ -38,7 +38,7 @@
   <div class="aktionsleiste">
     {% if bericht.neu %}
     <form method="post" class="inline">{% csrf_token %}<input type="hidden" name="schritt" value="uebernehmen">
-      <button type="submit" class="knopf">{{ bericht.neu|length }} Adresse{{ bericht.neu|length|pluralize:"n" }} übernehmen</button></form>
+      <button type="submit" class="knopf" data-erklaerung="Legt die geprüften neuen Adressen sofort im Adressbuch an, ohne weitere Rückfrage. Schon vorhandene und fehlerhafte Zeilen bleiben außen vor.">{{ bericht.neu|length }} Adresse{{ bericht.neu|length|pluralize:"n" }} übernehmen</button></form>
     {% endif %}
     <a class="knopf knopf-abbrechen" href="{% url 'datenimport:start' %}?ziel=adressen">Andere Datei wählen</a>
   </div>

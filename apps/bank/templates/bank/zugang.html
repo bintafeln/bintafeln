@@ -83,7 +83,7 @@
   <form method="post" class="aktionsleiste">
     {% csrf_token %}
     <input type="hidden" name="aktion" value="loeschen">
-    <button type="submit" class="knopf knopf-zweitrangig" onclick="return confirm('Diesen Zugang löschen? Schon abgeholte Umsätze bleiben.')">{% if paypal %}PayPal-Zugang löschen{% else %}Bankzugang löschen{% endif %}</button>
+    <button type="submit" class="knopf knopf-zweitrangig" onclick="return confirm('Diesen Zugang löschen? Schon abgeholte Umsätze bleiben.')" data-erklaerung="Löscht diesen Zugang nach einer Rückfrage endgültig – er kommt nicht in den Papierkorb. Schon abgeholte Umsätze bleiben.">{% if paypal %}PayPal-Zugang löschen{% else %}Bankzugang löschen{% endif %}</button>
   </form>
   {% endif %}
 </section>

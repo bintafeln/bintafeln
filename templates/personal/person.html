@@ -109,7 +109,7 @@
         <td data-titel="Anmerkung">{{ a.bemerkung|default:"–" }}</td>
         <td data-titel="Aktion">
           <form method="post" action="{% url 'personal:loeschen' p.pk 'abwesenheit' a.pk %}" class="inline" onsubmit="return confirm('Eintrag löschen?')">
-            {% csrf_token %}<input type="hidden" name="jahr" value="{{ jahr }}"><button type="submit" class="link">löschen</button>
+            {% csrf_token %}<input type="hidden" name="jahr" value="{{ jahr }}"><button type="submit" class="link" data-erklaerung="Legt die Abwesenheit nach einer Rückfrage in den Papierkorb. Dort lässt sie sich wiederherstellen.">löschen</button>
           </form>
         </td>
       </tr>
@@ -174,7 +174,7 @@
         <td data-titel="Anmerkung">{{ s.bemerkung|default:"–" }}</td>
         <td data-titel="Aktion">
           <form method="post" action="{% url 'personal:loeschen' p.pk 'stunden' s.pk %}" class="inline" onsubmit="return confirm('Eintrag löschen?')">
-            {% csrf_token %}<input type="hidden" name="jahr" value="{{ jahr }}"><button type="submit" class="link">löschen</button>
+            {% csrf_token %}<input type="hidden" name="jahr" value="{{ jahr }}"><button type="submit" class="link" data-erklaerung="Legt den Eintrag nach einer Rückfrage in den Papierkorb. Dort lässt er sich wiederherstellen.">löschen</button>
           </form>
         </td>
       </tr>

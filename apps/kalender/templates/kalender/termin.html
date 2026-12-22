@@ -30,12 +30,12 @@
     {% if am %}
     <form method="post" action="{% url 'kalender:termin_loeschen' t.pk %}" onsubmit="return confirm('Nur den Termin am {{ am|date:"d.m.Y" }} löschen? Die übrige Serie bleibt.');">
       {% csrf_token %}<input type="hidden" name="nur" value="einen"><input type="hidden" name="am" value="{{ am_text }}">
-      <button class="knopf knopf-gefahr">Nur diesen Termin am {{ am|date:"d.m.Y" }} löschen</button>
+      <button class="knopf knopf-gefahr" data-erklaerung="Löscht nach einer Rückfrage nur den Termin an diesem Tag; die übrige Serie bleibt. Er kommt nicht in den Papierkorb{% if t.kalender.ist_caldav %} und verschwindet auch beim Kalender-Anbieter{% endif %}.">Nur diesen Termin am {{ am|date:"d.m.Y" }} löschen</button>
     </form>
     {% endif %}
     <form method="post" action="{% url 'kalender:termin_loeschen' t.pk %}" onsubmit="return confirm('{% if t.wiederholung or t.abweichung_von %}Die ganze Serie löschen?{% else %}Termin löschen?{% endif %}');">
       {% csrf_token %}
-      <button class="knopf knopf-gefahr">{% if t.wiederholung or t.abweichung_von %}Ganze Serie löschen{% else %}Löschen{% endif %}</button>
+      <button class="knopf knopf-gefahr" data-erklaerung="{% if t.kalender.besitzer_id %}Löscht {% if t.wiederholung or t.abweichung_von %}die ganze Serie{% else %}den Termin{% endif %} nach einer Rückfrage endgültig – nichts kommt in den Papierkorb.{% elif t.kalender.ist_caldav %}Löscht {% if t.wiederholung or t.abweichung_von %}die ganze Serie{% else %}den Termin{% endif %} nach einer Rückfrage – auch beim Kalender-Anbieter. Das lässt sich nicht zurücknehmen.{% else %}Legt {% if t.wiederholung or t.abweichung_von %}die ganze Serie{% else %}den Termin{% endif %} nach einer Rückfrage in den Papierkorb. Dort ist die Wiederherstellung möglich.{% endif %}">{% if t.wiederholung or t.abweichung_von %}Ganze Serie löschen{% else %}Löschen{% endif %}</button>
     </form>
   </div>
   {% endif %}

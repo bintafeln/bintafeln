@@ -9,7 +9,7 @@ Rollen. Zahlungen und Sonderaktionen bleiben bei ihrer Karte.{% endcomment %}
   {% if darf_zuruecknehmen %}
   <form method="post" action="{% url 'ausgabe:zuruecknehmen' a.pk %}" hx-post="{% url 'ausgabe:zuruecknehmen' a.pk %}"
         hx-target="#einlass" hx-confirm="Abholung von {{ a.uhrzeit|time:'H:i' }} Uhr zurücknehmen?">
-    {% csrf_token %}<button type="submit" class="knopf knopf-ruecknahme">↩ Abholung zurücknehmen</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-ruecknahme" data-erklaerung="Nimmt die heutige Abholung nach einer Rückfrage zurück: Sie wird gelöscht (nicht in den Papierkorb), eine zugehörige Buchung ebenfalls, der Kontostand zieht nach. Danach lässt sich die Abholung neu eintragen.">↩ Abholung zurücknehmen</button>
   </form>
   {% elif offen %}
   <p class="ruecknahme-beantragt">⏳ Rücknahme beantragt ({{ offen.grund }}) – wartet auf Entscheidung.</p>
@@ -31,7 +31,7 @@ Rollen. Zahlungen und Sonderaktionen bleiben bei ihrer Karte.{% endcomment %}
         <label for="anmerkung-abholung-{{ a.pk }}">Anmerkung (optional)</label>
         <textarea name="anmerkung" id="anmerkung-abholung-{{ a.pk }}" rows="2" maxlength="300"></textarea>
       </div>
-      <button type="submit" class="knopf">Rücknahme beantragen</button>
+      <button type="submit" class="knopf" data-erklaerung="Schickt die Bitte um Rücknahme an die Personen, die darüber entscheiden dürfen. Die Abholung bleibt eingetragen, bis entschieden ist.">Rücknahme beantragen</button>
     </form>
   </details>
   {% endif %}

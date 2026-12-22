@@ -17,7 +17,7 @@
     {% csrf_token %}
     <input type="hidden" name="teil" value="hochladen">
     <input type="file" name="datei" accept=".csv,.txt,.xlsx" aria-label="Datei mit den Konten" required>
-    <button type="submit" class="knopf">Einlesen</button>
+    <button type="submit" class="knopf" data-erklaerung="Liest die Kontenliste aus der gewählten Datei ein: neue Konten kommen dazu, vorhandene werden aktualisiert. Gelöscht wird dabei nichts.">Einlesen</button>
   </form>
 
   <h3>Konto von Hand eintragen</h3>
@@ -78,7 +78,7 @@
           <td data-titel="Nummer">{{ k.nummer }}</td><td data-titel="Bezeichnung">{{ k.bezeichnung }}</td></tr>
       {% endfor %}</tbody>
     </table></div>
-    <div class="aktionsleiste"><button type="submit" class="knopf knopf-gefahr">Angehakte löschen</button></div>
+    <div class="aktionsleiste"><button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt die angehakten Konten ohne weitere Rückfrage in den Papierkorb. Dort lassen sie sich wiederherstellen.">Angehakte löschen</button></div>
   </form>
   {% else %}<p class="leise">Noch keine Konten.</p>{% endif %}
 </section>

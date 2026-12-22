@@ -15,7 +15,7 @@
   <form method="post" action="{% url 'dienstplan:telegram' %}" class="aktionsleiste">
     {% csrf_token %}
     <button type="submit" name="aktion" value="suchen" class="knopf knopf-zweitrangig">Chats suchen</button>
-    <button type="submit" name="aktion" value="test" class="knopf knopf-zweitrangig">Testnachricht senden</button>
+    <button type="submit" name="aktion" value="test" class="knopf knopf-zweitrangig" data-erklaerung="Schickt sofort eine Testnachricht an alle eingetragenen Telegram-Chats. Sonst ändert sich nichts.">Testnachricht senden</button>
   </form>
 </section>
 
@@ -68,8 +68,8 @@
     4× Gemüse, 3× Springer), alle Plätze mit erfundenen Namen besetzt. „Beispiel entfernen“ löscht nur das Erfundene.</p>
   <form method="post" action="{% url 'dienstplan:beispiel' %}" class="aktionsleiste">
     {% csrf_token %}
-    <button type="submit" name="aktion" value="anlegen" class="knopf knopf-zweitrangig">{% if beispiel %}Beispiel neu würfeln{% else %}Beispiel anlegen{% endif %}</button>
-    {% if beispiel %}<button type="submit" name="aktion" value="entfernen" class="knopf knopf-gefahr" onclick="return confirm('Beispiel wirklich löschen?')">Beispiel entfernen</button>{% endif %}
+    <button type="submit" name="aktion" value="anlegen" class="knopf knopf-zweitrangig" data-erklaerung="Legt ohne Rückfrage die Beispiel-Ausgabestelle mit Aufgaben und erfundenen Helfern an. Ein schon vorhandenes Beispiel wird dabei ersetzt.">{% if beispiel %}Beispiel neu würfeln{% else %}Beispiel anlegen{% endif %}</button>
+    {% if beispiel %}<button type="submit" name="aktion" value="entfernen" class="knopf knopf-gefahr" onclick="return confirm('Beispiel wirklich löschen?')" data-erklaerung="Löscht nach einer Rückfrage die erfundenen Helfer mit ihren Konten und ihrer Besetzung – endgültig, nicht in den Papierkorb. Echte Personen bleiben.">Beispiel entfernen</button>{% endif %}
   </form>
 </section>
 {% endblock %}

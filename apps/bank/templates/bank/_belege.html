@@ -7,7 +7,7 @@
     <form method="post" action="{% url 'bank:rechnung_loesen' b.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="zurueck" value="{{ belege_zurueck }}">
       <button type="submit" class="link leise" title="Die Rechnung bleibt erhalten und steht wieder unter „Rechnungen und Belege“">Zuordnung lösen</button></form>
     <form method="post" action="{% url 'bank:rechnung_entfernen' b.pk %}" class="inline" onsubmit="return confirm('Diese Datei in den Papierkorb legen?')">{% csrf_token %}<input type="hidden" name="zurueck" value="{{ belege_zurueck }}">
-      <button type="submit" class="link leise">entfernen</button></form></li>
+      <button type="submit" class="link leise" data-erklaerung="Nimmt diese Datei nach einer Rückfrage von der Buchung weg. Die Datei liegt danach im Papierkorb und lässt sich dort wiederherstellen.">entfernen</button></form></li>
 {% endfor %}</ul>
 {% else %}
 <p class="leise">Noch keine Rechnung an dieser Buchung.</p>

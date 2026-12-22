@@ -13,8 +13,8 @@
   <form method="post" action="{% url 'warteliste:dublette' %}" class="aktionsleiste"
         hx-post="{% url 'warteliste:dublette' %}" hx-target="#paar-{{ p.a.pk }}-{{ p.b.pk }}" hx-swap="outerHTML">
     {% csrf_token %}<input type="hidden" name="a" value="{{ p.a.pk }}"><input type="hidden" name="b" value="{{ p.b.pk }}">
-    <button type="submit" name="aktion" value="b_streichen" class="knopf">{{ p.b.nummer }} streichen ({{ p.a.nummer }} behalten)</button>
-    <button type="submit" name="aktion" value="a_streichen" class="knopf knopf-zweitrangig">{{ p.a.nummer }} streichen ({{ p.b.nummer }} behalten)</button>
+    <button type="submit" name="aktion" value="b_streichen" class="knopf" data-erklaerung="Streicht diesen Antrag ohne Rückfrage von der Warteliste: Er kommt in die Streichungsliste und gilt als abgelehnt. Beim anderen Antrag wird das vermerkt.">{{ p.b.nummer }} streichen ({{ p.a.nummer }} behalten)</button>
+    <button type="submit" name="aktion" value="a_streichen" class="knopf knopf-zweitrangig" data-erklaerung="Streicht diesen Antrag ohne Rückfrage von der Warteliste: Er kommt in die Streichungsliste und gilt als abgelehnt. Beim anderen Antrag wird das vermerkt.">{{ p.a.nummer }} streichen ({{ p.b.nummer }} behalten)</button>
     <button type="submit" name="aktion" value="ignorieren" class="knopf knopf-abbrechen">Keine Dublette</button>
   </form>
 </section>

@@ -55,7 +55,7 @@
           {% if abr.offen and darf_fuehren %}
           <a href="{% url 'abrechnung:posten_bearbeiten' p.pk %}">bearbeiten</a> ·
           <form method="post" action="{% url 'abrechnung:posten_loeschen' p.pk %}" class="inline" onsubmit="return confirm('Diese Ausgabe löschen?')">
-            {% csrf_token %}<button type="submit" class="link-knopf">löschen</button>
+            {% csrf_token %}<button type="submit" class="link-knopf" data-erklaerung="Löscht diese Ausgabe samt Quittung nach einer Rückfrage endgültig – sie kommt nicht in den Papierkorb. Das geht nur, solange die Abrechnung nicht eingereicht ist.">löschen</button>
           </form>
           {% elif darf_fuehren %}<span class="hinweis" title="Bearbeiten und Löschen sind gesperrt, bis das Einreichen zurückgenommen oder die Abrechnung zurückgegeben wird">bereits abgeschickt</span>
           {% endif %}
@@ -85,7 +85,7 @@
   <form method="post" action="{% url 'abrechnung:aktion' abr.pk 'einreichen' %}" onsubmit="return confirm('Abrechnung {{ kurz|escapejs }} ({{ name|escapejs }}) einreichen? Solange das Büro sie nicht bestätigt hat, können Sie das Einreichen noch zurücknehmen.')">
     {% csrf_token %}
     {% include "includes/formular.html" with form=einreichen_form %}
-    <button type="submit" class="knopf">Einreichen</button>
+    <button type="submit" class="knopf" data-erklaerung="Reicht die Abrechnung nach einer Rückfrage zur Prüfung ein und hält die Einnahmen aus der Kasse fest. Solange sie nicht bestätigt ist, können Sie sie selbst wieder öffnen.">Einreichen</button>
   </form>
   {% endif %}
 
@@ -93,7 +93,7 @@
   <h2>Noch etwas ändern?</h2>
   <p class="hinweis">Solange das Büro die Abrechnung nicht bestätigt hat, können Sie das Einreichen zurücknehmen, die Abrechnung ändern und danach erneut einreichen.</p>
   <form method="post" action="{% url 'abrechnung:aktion' abr.pk 'zuruecknehmen' %}">
-    {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig">Einreichen zurücknehmen</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Öffnet die Abrechnung ohne Rückfrage wieder: Sie können sie ändern und müssen sie danach erneut einreichen.">Einreichen zurücknehmen</button>
   </form>
   {% endif %}
 
@@ -102,14 +102,14 @@
   <div class="aktionsleiste">
     {% if abr.status == "eingereicht" %}
     <form method="post" action="{% url 'abrechnung:aktion' abr.pk 'bestaetigen' %}" class="inline">
-      {% csrf_token %}<button type="submit" class="knopf">Bestätigen</button>
+      {% csrf_token %}<button type="submit" class="knopf" data-erklaerung="Bestätigt die eingereichte Abrechnung – ohne Rückfrage. Die Ausgabestelle kann sie dann nicht mehr selbst öffnen; über „An die Ausgabestelle zurückgeben“ lässt sie sich wieder öffnen.">Bestätigen</button>
     </form>
     {% endif %}
   </div>
   <form method="post" action="{% url 'abrechnung:aktion' abr.pk 'zurueckgeben' %}">
     {% csrf_token %}
     {% include "includes/formular.html" with form=rueckgabe_form %}
-    <button type="submit" class="knopf knopf-zweitrangig">An die Ausgabestelle zurückgeben</button>
+    <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Öffnet die Abrechnung mit dem angegebenen Grund wieder für die Ausgabestelle. Eine Bestätigung wird dabei aufgehoben; die Abrechnung muss neu eingereicht werden.">An die Ausgabestelle zurückgeben</button>
   </form>
   {% endif %}
 </section>

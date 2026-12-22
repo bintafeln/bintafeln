@@ -24,7 +24,7 @@
   </form>
   {% if m.pk %}
   <form method="post" action="{% url 'mitglieder:loeschen' m.pk %}" class="abseits" onsubmit="return confirm('Mitgliedschaft löschen? Adresse und Zahlungen bleiben erhalten.')">
-    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Mitgliedschaft löschen</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt die Mitgliedschaft nach einer Rückfrage in den Papierkorb; dort lässt sie sich wiederherstellen. Adresse und Zahlungen bleiben erhalten.">Mitgliedschaft löschen</button>
   </form>
   {% endif %}
 </section>

@@ -16,7 +16,7 @@
           {% if "kunden.dokumente_verwalten" in rechte %}
           <form method="post" action="{% url 'kunden:dokument_loeschen' d.pk %}" class="inline"
                 onsubmit="return confirm('Dokument „{{ d.titel|escapejs }}“ in den Papierkorb legen?')">
-            {% csrf_token %}<button type="submit" class="link-knopf">löschen</button>
+            {% csrf_token %}<button type="submit" class="link-knopf" data-erklaerung="Legt das Dokument nach einer Rückfrage in den Papierkorb. Dort lässt es sich wiederherstellen.">löschen</button>
           </form>
           {% endif %}
         </td>

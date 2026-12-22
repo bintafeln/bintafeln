@@ -56,7 +56,7 @@
   <form method="post" id="abruf-form">
     {% csrf_token %}
     {% include "includes/formular.html" %}
-    <button type="submit" class="knopf">Abruf starten</button>
+    <button type="submit" class="knopf" data-erklaerung="Startet den Abruf mit Ihren eigenen Zugangsdaten für den gewählten Zeitraum. Was er holt, wird danach ohne weitere Rückfrage eingelesen: Neue Spenden und neue Spender kommen dazu.">Abruf starten</button>
   </form>
   {% endif %}
   <div id="abruf-stand">{% include "vereinsportal/_abruf_stand.html" %}</div>

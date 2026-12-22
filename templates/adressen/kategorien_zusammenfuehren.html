@@ -31,7 +31,7 @@
       {% csrf_token %}
       <input type="hidden" name="weg" value="{{ weg.pk }}">
       <input type="hidden" name="bleibt" value="{{ bleibt.pk }}">
-      <button type="submit" class="knopf">„{{ weg.name }}“ mit „{{ bleibt.name }}“ zusammenführen</button>
+      <button type="submit" class="knopf" data-erklaerung="Gibt allen Adressen mit „{{ weg.name }}“ die Kategorie „{{ bleibt.name }}“, ohne weitere Rückfrage. „{{ weg.name }}“ kommt danach in den Papierkorb.">„{{ weg.name }}“ mit „{{ bleibt.name }}“ zusammenführen</button>
     </form>
   {% endif %}
   </div>

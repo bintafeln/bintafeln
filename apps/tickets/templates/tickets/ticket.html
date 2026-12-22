@@ -36,7 +36,7 @@
   </form>
   <p class="hinweis">Die meldende Person bekommt Bescheid, wenn sich der Status ändert oder jemand antwortet.</p>
   <form method="post" action="{% url 'tickets:loeschen' t.pk %}" class="abseits" onsubmit="return confirm('Ticket in den Papierkorb legen?')">
-    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Löschen</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt das Ticket nach einer Rückfrage in den Papierkorb. Dort lässt es sich wiederherstellen.">Löschen</button>
   </form>
 </section>
 {% endif %}

@@ -69,7 +69,7 @@
     {% if aushang.aktiv %}<a class="knopf" href="{{ link }}" target="_blank" rel="noopener">Vorschau ↗</a>{% endif %}
     <form method="post" onsubmit="return confirm('Der bisherige Link zeigt danach nichts mehr an. Weiter?')">
       {% csrf_token %}
-      <button type="submit" name="aktion" value="schluessel" class="knopf knopf-zweitrangig">Neuen Link erzeugen</button>
+      <button type="submit" name="aktion" value="schluessel" class="knopf knopf-zweitrangig" data-erklaerung="Erzeugt nach einer Rückfrage einen neuen Link für diesen Monitor. Der bisherige Link zeigt danach nichts mehr an und muss am Monitor ersetzt werden; zurückholen lässt er sich nicht.">Neuen Link erzeugen</button>
     </form>
   </div>
   <p class="hinweis">Tipp: Den Browser des Monitor-PCs gleich im Vollbild starten, z. B. Chrome mit
@@ -79,7 +79,7 @@
 <section class="karte">
   <form method="post" action="{% url 'aushang:loeschen' aushang.pk %}" onsubmit="return confirm('„{{ aushang|escapejs }}“ in den Papierkorb legen?')">
     {% csrf_token %}
-    <button type="submit" class="knopf knopf-zweitrangig">Aushang-Monitor löschen</button>
+    <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Legt den Aushang-Monitor nach einer Rückfrage in den Papierkorb. Dort lässt er sich wiederherstellen.">Aushang-Monitor löschen</button>
   </form>
 </section>
 {% endblock %}

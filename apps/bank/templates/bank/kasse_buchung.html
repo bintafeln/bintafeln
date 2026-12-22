@@ -67,7 +67,7 @@
         <li>
           <a href="{% url 'bank:beleg' b.pk %}" target="_blank">📄 Beleg {{ forloop.counter }} ansehen</a>
           <span class="leise">{{ b.hochgeladen_am|date:"d.m.Y" }}{% if b.hochgeladen_von_name %}, {{ b.hochgeladen_von_name }}{% endif %}</span>
-          <button type="submit" form="beleg-weg-{{ b.pk }}" class="link leise" onclick="return confirm('Diesen Beleg in den Papierkorb legen?')">entfernen</button>
+          <button type="submit" form="beleg-weg-{{ b.pk }}" class="link leise" onclick="return confirm('Diesen Beleg in den Papierkorb legen?')" data-erklaerung="Nimmt diesen Beleg nach einer Rückfrage von der Buchung weg. Er liegt danach im Papierkorb und lässt sich dort wiederherstellen.">entfernen</button>
         </li>
       {% endfor %}</ul>
       {% elif umsatz %}<p class="leise">Noch kein Beleg.</p>{% endif %}

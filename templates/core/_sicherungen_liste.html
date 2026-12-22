@@ -25,7 +25,7 @@
   {% elif a.ergebnis == "ok" %}<p class="meldung" role="status">✓ {{ a.meldung }}</p>{% endif %}
   <div class="aktionsleiste">
     <form method="post" action="{% url 'core:sicherung_jetzt' a.pk %}" class="inline">
-      {% csrf_token %}<button type="submit" class="knopf"{% if a.laeuft_seit or a.angefordert_am %} disabled{% endif %}>Jetzt sichern</button>
+      {% csrf_token %}<button type="submit" class="knopf"{% if a.laeuft_seit or a.angefordert_am %} disabled{% endif %} data-erklaerung="Fordert die Sicherung dieses Auftrags sofort an; sie startet in wenigen Sekunden im Hintergrund. Wie sie ausgegangen ist, steht danach hier beim Auftrag.">Jetzt sichern</button>
     </form>
     <a class="knopf knopf-zweitrangig" href="{% url 'core:sicherungsauftrag' a.pk %}">Bearbeiten</a>
   </div>

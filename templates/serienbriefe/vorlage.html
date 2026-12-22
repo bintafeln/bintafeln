@@ -74,7 +74,7 @@
     {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig" title="Legt eine Kopie an und öffnet sie; diese Vorlage bleibt, wie sie ist">Vorlage duplizieren</button>
   </form>
   <form method="post" action="{% url 'serienbriefe:vorlage_loeschen' v.pk %}" class="abseits" onsubmit="return confirm('Vorlage löschen?')">
-    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Vorlage löschen</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt diese Vorlage nach einer Rückfrage in den Papierkorb. Dort lässt sie sich wiederherstellen.">Vorlage löschen</button>
   </form>
   {% endif %}
 </section>

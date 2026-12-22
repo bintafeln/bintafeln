@@ -14,7 +14,7 @@ Erwartet: nummer, zurueck (Adresse, zu der es danach zurückgeht). Anliegen aus 
     <div class="feld"><label for="text-{{ nummer|slugify }}">Nachricht (bei „Sonstiges“ nötig)</label>
       <textarea name="text" id="text-{{ nummer|slugify }}" rows="3" maxlength="1000"></textarea></div>
     <div class="aktionsleiste">
-      <button type="submit" class="knopf">Senden</button>
+      <button type="submit" class="knopf" data-erklaerung="Schickt die Nachricht mit der Kundennummer an die Verwaltung. Der Kunde selbst bekommt nichts.">Senden</button>
       <button type="button" class="knopf knopf-zweitrangig" onclick="this.closest('dialog').close()">Abbrechen</button>
     </div>
   </form>
