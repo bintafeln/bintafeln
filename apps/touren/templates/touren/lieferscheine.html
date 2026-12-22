@@ -33,9 +33,9 @@
         <td data-titel="Verschickt">{% if ls.gesendet_am %}{{ ls.gesendet_am|date:"d.m.Y H:i" }}<br><small class="leise">{{ ls.gesendet_an }}</small>{% else %}<span class="marke-warnung">nein</span>{% if ls.mail_fehler %}<br><small class="leise">{{ ls.mail_fehler }}</small>{% endif %}{% endif %}</td>
         <td data-titel="Aktionen">
           <form method="post" action="{% url 'touren:lieferschein_senden' ls.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
-            <button type="submit" class="knopf knopf-zweitrangig knopf-klein">{% if ls.gesendet_am %}Erneut senden{% else %}Senden{% endif %}</button></form>
+            <button type="submit" class="knopf knopf-zweitrangig knopf-klein" data-erklaerung="Schickt das PDF dieses Lieferscheins ohne Rückfrage per E-Mail an die Adresse der Station (im Testbetrieb nur an die Test-Adresse). Ist der Versand ausgeschaltet oder fehlt die Adresse, wird nichts verschickt.">{% if ls.gesendet_am %}Erneut senden{% else %}Senden{% endif %}</button></form>
           <form method="post" action="{% url 'touren:lieferschein_loeschen' ls.pk %}" class="inline" onsubmit="return confirm('Lieferschein Nr. {{ ls.nummer }} in den Papierkorb legen?')">{% csrf_token %}
-            <button type="submit" class="knopf knopf-zweitrangig knopf-klein" aria-label="Lieferschein {{ ls.nummer }} löschen">🗑</button></form>
+            <button type="submit" class="knopf knopf-zweitrangig knopf-klein" aria-label="Lieferschein {{ ls.nummer }} löschen" data-erklaerung="Legt den Lieferschein nach einer Rückfrage in den Papierkorb; dort lässt er sich wiederherstellen. Eine schon verschickte E-Mail bleibt verschickt.">🗑</button></form>
         </td>
       </tr>
     {% endfor %}

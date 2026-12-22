@@ -21,9 +21,9 @@
   </dl>
   <form method="post" class="inline">
     {% csrf_token %}
-    {% if konto.is_active %}<button type="submit" name="aktion" value="sperren" class="knopf knopf-gefahr">Konto sperren</button>
-    {% else %}<button type="submit" name="aktion" value="entsperren" class="knopf">Konto entsperren</button>{% endif %}
-    {% if anmeldung_gesperrt %}<button type="submit" name="aktion" value="anmeldesperre_aufheben" class="knopf" title="Zu viele falsche Passwörter: Die Anmeldung ist vorübergehend gesperrt. Hier sofort wieder erlauben.">Anmelde-Sperre aufheben</button>{% endif %}
+    {% if konto.is_active %}<button type="submit" name="aktion" value="sperren" class="knopf knopf-gefahr" data-erklaerung="Sperrt das Konto dieser Ausgabestelle sofort – ohne Rückfrage: Eine Anmeldung damit ist nicht mehr möglich. Hier lässt es sich wieder entsperren.">Konto sperren</button>
+    {% else %}<button type="submit" name="aktion" value="entsperren" class="knopf" data-erklaerung="Erlaubt die Anmeldung mit dem Konto dieser Ausgabestelle sofort wieder. Das Passwort bleibt.">Konto entsperren</button>{% endif %}
+    {% if anmeldung_gesperrt %}<button type="submit" name="aktion" value="anmeldesperre_aufheben" class="knopf" data-erklaerung="Hebt die vorübergehende Sperre nach zu vielen falschen Passwörtern sofort auf – ohne Rückfrage. Das Passwort bleibt, wie es ist.">Anmelde-Sperre aufheben</button>{% endif %}
   </form>
   <h3>Dienstplan</h3>
   <p>{% if s.dienstplan_sichtbar %}<span class="marke-ok">Wird auf dem Tablet gezeigt.</span> Das Tablet-Konto sieht den Dienstplan und die eigenen Dienste.{% else %}Das Tablet-Konto sieht den Dienstplan <strong>nicht</strong>.{% endif %}</p>

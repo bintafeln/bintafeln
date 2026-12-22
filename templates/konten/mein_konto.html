@@ -28,7 +28,7 @@
           {% csrf_token %}
           <div class="feld"><label for="notfall-code">Code aus der App oder Notfallcode *</label>
             <input type="text" name="code" id="notfall-code" autocomplete="one-time-code" inputmode="text" required></div>
-          <button type="submit" class="knopf knopf-zweitrangig" title="Die bisherigen Notfallcodes werden dabei ungültig.">Neue Notfallcodes erzeugen</button>
+          <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Erzeugt mit einem gültigen Code neue Notfallcodes und zeigt sie an. Die bisherigen Notfallcodes werden dabei ungültig.">Neue Notfallcodes erzeugen</button>
         </form>
       {% else %}
         <p class="sicherung">Nicht eingerichtet.{% if zwei_faktor_pflicht %} Für Ihre Rolle ist sie Pflicht.{% endif %}</p>
@@ -123,14 +123,14 @@
     {% csrf_token %}
     <div class="feld"><label for="neu-code">Code aus der App oder Notfallcode *</label>
       <input type="text" name="code" id="neu-code" autocomplete="one-time-code" inputmode="text" required></div>
-    <button type="submit" class="knopf knopf-zweitrangig">Zwei-Faktor neu einrichten</button>
+    <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Führt mit einem gültigen Code zur neuen Einrichtung. Die bisherige App und die alten Notfallcodes gelten, bis die neue Einrichtung bestätigt ist.">Zwei-Faktor neu einrichten</button>
   </form>
   {% if not zwei_faktor_pflicht %}
   <h2>Zwei-Faktor abschalten</h2>
   <form method="post" action="{% url 'konten:zwei_faktor_abschalten' %}">
     {% csrf_token %}
     {% include "includes/formular.html" %}
-    <button type="submit" class="knopf knopf-zweitrangig">Zwei-Faktor abschalten</button>
+    <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Schaltet mit einem gültigen Code die Zwei-Faktor-Anmeldung ab – ohne weitere Rückfrage. App, Notfallcodes und vertraute Geräte werden entfernt; einrichten können Sie sie später neu.">Zwei-Faktor abschalten</button>
   </form>
   {% endif %}
 
@@ -143,10 +143,10 @@
   <ul>
     {% for g in geraete %}
     <li>{{ g.bezeichnung|default:"Gerät" }} · seit {{ g.angelegt_am|date:"d.m.Y" }} · gültig bis {{ g.gueltig_bis|date:"d.m.Y H:i" }}{% if g.zuletzt_am %} · zuletzt {{ g.zuletzt_am|date:"d.m.Y" }}{% endif %}
-      <form method="post" action="{% url 'konten:geraet_entfernen' g.pk %}" class="inline">{% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig">Entfernen</button></form></li>
+      <form method="post" action="{% url 'konten:geraet_entfernen' g.pk %}" class="inline">{% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Nimmt dieses Gerät ohne Rückfrage aus den vertrauten Geräten: Dort ist bei der nächsten Anmeldung wieder ein Code nötig.">Entfernen</button></form></li>
     {% endfor %}
   </ul>
-  <form method="post" action="{% url 'konten:geraete_entfernen' %}">{% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig">Alle entfernen</button></form>
+  <form method="post" action="{% url 'konten:geraete_entfernen' %}">{% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Entfernt ohne Rückfrage alle vertrauten Geräte: Bei der nächsten Anmeldung ist überall wieder ein Code nötig.">Alle entfernen</button></form>
   {% else %}
   <p>Keine.{% if not vertrauen_tage %} Die Tafel hat diese Möglichkeit ausgeschaltet.{% endif %}</p>
   {% endif %}

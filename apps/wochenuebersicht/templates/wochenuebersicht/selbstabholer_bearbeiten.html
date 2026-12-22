@@ -45,7 +45,7 @@
   {% for p in pausen %}
   <div class="hinweis pause-zeile"><strong>{{ p.von|date:"d.m.Y" }} – {{ p.bis|date:"d.m.Y" }}</strong>{% if p.bezeichnung %} ({{ p.bezeichnung }}){% endif %}
     · eingetragen{% if p.eingetragen_von %} von {{ p.eingetragen_von }}{% endif %} am {{ p.eingetragen_am|date:"d.m.Y" }} ·
-    <form method="post" action="{% url 'wochenuebersicht:selbstabholer_pause_loeschen' p.pk %}" class="inline" onsubmit="return confirm('Diesen Zeitraum löschen?')">{% csrf_token %}<button type="submit" class="link">löschen</button></form></div>
+    <form method="post" action="{% url 'wochenuebersicht:selbstabholer_pause_loeschen' p.pk %}" class="inline" onsubmit="return confirm('Diesen Zeitraum löschen?')">{% csrf_token %}<button type="submit" class="link" data-erklaerung="Legt den Zeitraum nach einer Rückfrage in den Papierkorb. Dort lässt er sich wiederherstellen.">löschen</button></form></div>
   {% empty %}<p class="leise">Kein laufender oder kommender Zeitraum eingetragen.</p>
   {% endfor %}
   <form method="post" action="{% url 'wochenuebersicht:selbstabholer_pause' s.pk %}" id="pause-neu">
@@ -68,7 +68,7 @@
   <div class="notiz">
     <p class="notiz-text">{{ n.text|linebreaksbr }}</p>
     <div class="hinweis">{{ n.erstellt_am|date:"d.m.Y H:i" }} Uhr{% if n.verfasst_von %} · {{ n.verfasst_von }}{% endif %} ·
-      <form method="post" action="{% url 'wochenuebersicht:selbstabholer_notiz_loeschen' n.pk %}" class="inline" onsubmit="return confirm('Notiz löschen?')">{% csrf_token %}<button type="submit" class="link">löschen</button></form></div>
+      <form method="post" action="{% url 'wochenuebersicht:selbstabholer_notiz_loeschen' n.pk %}" class="inline" onsubmit="return confirm('Notiz löschen?')">{% csrf_token %}<button type="submit" class="link" data-erklaerung="Legt die Notiz nach einer Rückfrage in den Papierkorb. Dort lässt sie sich wiederherstellen.">löschen</button></form></div>
   </div>
   {% empty %}
   <p class="hinweis">Noch keine Notizen.</p>
@@ -78,7 +78,7 @@
 <section class="karte breit">
   <form method="post" action="{% url 'wochenuebersicht:selbstabholer_loeschen' s.pk %}" onsubmit="return confirm('„{{ s.name|escapejs }}“ samt Ansprechpersonen und Notizen löschen?');">
     {% csrf_token %}
-    <button type="submit" class="knopf knopf-gefahr">Selbstabholer löschen</button>
+    <button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt den Selbstabholer nach einer Rückfrage in den Papierkorb. Dort lässt er sich wiederherstellen.">Selbstabholer löschen</button>
   </form>
 </section>
 {% endif %}

@@ -28,7 +28,7 @@
   <h2>Zugang entfernen</h2>
   <p class="hinweis">Der Zugang kommt mit seinen Kalendern in den Papierkorb. Beim Anbieter bleibt alles, wie es ist.</p>
   <form method="post" action="{% url 'kalender:zugang_loeschen' z.pk %}" onsubmit="return confirm('Zugang mit seinen Kalendern entfernen?');">
-    {% csrf_token %}<button class="knopf knopf-gefahr">Zugang entfernen</button>
+    {% csrf_token %}<button class="knopf knopf-gefahr" data-erklaerung="Legt den Zugang nach einer Rückfrage mit seinen Kalendern in den Papierkorb. Beim Anbieter bleibt alles, wie es ist.">Zugang entfernen</button>
   </form>
 </section>
 {% endif %}

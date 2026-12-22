@@ -12,7 +12,7 @@
   {% if tour %}<p><a class="knopf knopf-zweitrangig" href="{% url 'fahrdienst:besetzung' tour.pk %}">Besetzung festlegen</a></p>{% endif %}
   {% if tour %}
   <form method="post" action="{% url 'fahrdienst:tour_loeschen' tour.pk %}" class="abseits" onsubmit="return confirm('Tour „{{ tour.name|escapejs }}“ wirklich löschen? Sie kommt mit ihrer festen Besetzung in den Papierkorb.')">
-    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Tour löschen</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt die Tour nach einer Rückfrage mit ihrer festen Besetzung in den Papierkorb. Dort lässt sie sich wiederherstellen.">Tour löschen</button>
   </form>
   {% endif %}
 </section>

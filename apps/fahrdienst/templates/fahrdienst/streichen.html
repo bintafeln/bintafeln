@@ -14,7 +14,7 @@
   {% else %}
   <form method="post" onsubmit="return confirm('Die Tour fährt an diesem Tag doch? Die Mannschaft bekommt Bescheid, wenn sie schon benachrichtigt war.')">
     {% csrf_token %}<input type="hidden" name="aktion" value="aufheben">
-    <button type="submit" class="knopf knopf-zweitrangig">Streichung aufheben – Tour fährt doch</button>
+    <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Hebt die Streichung nach einer Rückfrage auf: Die Tour fährt an diesem Tag wieder. War die Mannschaft schon benachrichtigt, bekommt sie Bescheid.">Streichung aufheben – Tour fährt doch</button>
   </form>
   {% endif %}
   {% else %}
@@ -32,7 +32,7 @@
       <input type="text" name="anmerkung" id="streich-anmerkung" maxlength="150">
     </div>
     <p class="hinweis">Die Eingeplanten bekommen eine Nachricht aufs Handy, sobald der Tag höchstens zwei Wochen entfernt ist, und am Vortag eine Erinnerung.</p>
-    <button type="submit" class="knopf">Tour an diesem Tag streichen</button>
+    <button type="submit" class="knopf" data-erklaerung="Streicht die Tour an diesem Tag – ohne Rückfrage. Die Eingeplanten haben dann frei und werden wie oben beschrieben benachrichtigt. Die Streichung lässt sich auf dieser Seite wieder aufheben.">Tour an diesem Tag streichen</button>
   </form>
   {% endif %}
 </section>

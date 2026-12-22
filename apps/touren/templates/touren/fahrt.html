@@ -22,7 +22,7 @@
   <h2>Fahrt löschen</h2>
   <p class="hinweis">Nimmt die Fahrt ganz aus dem Fahrtenbuch, z. B. eine Testfahrt. Sie kommt in den Papierkorb. War es die letzte Fahrt des Fahrzeugs, geht dessen Kilometerstand auf den Stand davor zurück. Lieferscheine der Tour bleiben.</p>
   <form method="post" action="{% url 'touren:fahrt_loeschen' fahrt.pk %}" onsubmit="return confirm('Diese Fahrt wirklich löschen?')">{% csrf_token %}
-    <button type="submit" class="knopf knopf-gefahr">Fahrt löschen</button>
+    <button type="submit" class="knopf knopf-gefahr" data-erklaerung="Nimmt die Fahrt nach einer Rückfrage aus dem Fahrtenbuch. Sie liegt danach im Papierkorb und lässt sich dort wiederherstellen.">Fahrt löschen</button>
   </form>
 </section>
 {% endblock %}

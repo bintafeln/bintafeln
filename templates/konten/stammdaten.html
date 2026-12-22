@@ -24,7 +24,7 @@
     <form method="post" action="{% url 'konten:kopie_entfernen' ziel.pk %}"
           onsubmit="return confirm('Kopie endgültig löschen?')">
       {% csrf_token %}
-      <button type="submit" class="knopf knopf-zweitrangig">Kopie löschen</button>
+      <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Löscht die hinterlegte Kopie nach einer Rückfrage endgültig – sie kommt nicht in den Papierkorb.">Kopie löschen</button>
     </form>
   {% endif %}
   {% if einstellungen.fs_kopie_erlaubt %}
@@ -59,7 +59,7 @@
         <td data-titel="Aktion">
           <form method="post" action="{% url 'konten:schulung_loeschen' ziel.pk sch.pk %}" class="inline"
                 onsubmit="return confirm(this.dataset.frage)" data-frage="Schulung „{{ sch.thema }}“ vom {{ sch.datum|date:'d.m.Y' }} löschen?">
-            {% csrf_token %}<button type="submit" class="link">löschen</button>
+            {% csrf_token %}<button type="submit" class="link" data-erklaerung="Legt die Schulung nach einer Rückfrage in den Papierkorb. Dort lässt sie sich wiederherstellen.">löschen</button>
           </form>
         </td>
       </tr>

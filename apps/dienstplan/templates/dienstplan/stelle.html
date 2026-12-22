@@ -77,7 +77,7 @@
     <input type="hidden" name="aktion" value="kopieren">
     <label for="dp-von">Aufgaben und Besetzung übernehmen von</label>
     <select name="von" id="dp-von">{% for t in andere_tage %}<option>{{ t }}</option>{% endfor %}</select>
-    <button type="submit" class="knopf knopf-zweitrangig">übernehmen</button>
+    <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Ersetzt nach einer Rückfrage alle Aufgaben von {{ tagname }} samt fester Besetzung durch die des gewählten Tages. Die bisherigen werden gelöscht, nicht in den Papierkorb gelegt.">übernehmen</button>
   </form>
   {% endif %}
   {% if aufgaben %}
@@ -85,7 +85,7 @@
     {% csrf_token %}
     <input type="hidden" name="aktion" value="standard">
     <input type="hidden" name="ersetzen" value="{{ tag }}">
-    <button type="submit" class="knopf knopf-zweitrangig">Standard-Aufgaben für {{ tagname }} anlegen</button>
+    <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Ersetzt nach einer Rückfrage alle Aufgaben von {{ tagname }} samt fester Besetzung durch die Standard-Aufgaben ohne Besetzung. Die bisherigen werden gelöscht, nicht in den Papierkorb gelegt.">Standard-Aufgaben für {{ tagname }} anlegen</button>
     <p class="hinweis">Ersetzt die Aufgaben von {{ tagname }} durch die Aufgaben wie auf dem Papierplan (Teamleitung,
       2× Frühdienst, Vorsortierung, Kasse, Brot, Mopro, Wurst / Fleisch, Sonderartikel, 4× Obst, 4× Gemüse, 3× Springer);
       die Namen tragen Sie danach neu ein.</p>

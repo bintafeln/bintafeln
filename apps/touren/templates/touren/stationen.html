@@ -32,7 +32,7 @@
     <span class="hinweis">{{ stationen|length }} Station{{ stationen|length|pluralize:"en" }}</span>
     {% if darf_uebertragen and ohne_adressbuch %}
     <form method="post" action="{% url 'touren:alle_uebertragen' %}" class="inline" onsubmit="return confirm('{{ ohne_adressbuch }} aktive Station{{ ohne_adressbuch|pluralize:"en" }} ohne Eintrag ins Adressbuch übertragen? Vorhandene Organisationen mit gleichem Namen und gleicher PLZ werden verknüpft statt doppelt angelegt.')">{% csrf_token %}
-      <button type="submit" class="knopf knopf-zweitrangig knopf-klein">Alle {{ ohne_adressbuch }} ohne Eintrag ins Adressbuch übertragen</button></form>
+      <button type="submit" class="knopf knopf-zweitrangig knopf-klein" data-erklaerung="Legt nach einer Rückfrage für alle {{ ohne_adressbuch }} aktiven Stationen ohne Eintrag eine Adresse im Adressbuch an – auch für die, die gerade nicht in der Liste stehen. Gibt es schon eine passende Adresse, wird die Station mit ihr verknüpft.">Alle {{ ohne_adressbuch }} ohne Eintrag ins Adressbuch übertragen</button></form>
     {% endif %}
   </div>
   <div class="tabelle-rahmen">

@@ -34,7 +34,7 @@
   {% if v.dokument_datei %}
     <p><a href="{% url 'personal:dokument_ansehen' p.pk v.pk %}" target="_blank" rel="noopener">Ansehen</a> (jeder Abruf wird protokolliert)</p>
     <form method="post" action="{% url 'personal:dokument_loeschen' p.pk v.pk %}" onsubmit="return confirm('Dokument löschen?')">
-      {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig">Dokument löschen</button>
+      {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Löscht das hinterlegte Vertragsdokument nach einer Rückfrage endgültig – es kommt nicht in den Papierkorb. Der Vertrag selbst bleibt.">Dokument löschen</button>
     </form>
   {% endif %}
   <form method="post" action="{% url 'personal:dokument_hochladen' p.pk v.pk %}" enctype="multipart/form-data" class="abseits">
@@ -50,7 +50,7 @@
 <section class="karte">
   <form method="post" action="{% url 'personal:vertrag_loeschen' p.pk v.pk %}" onsubmit="return confirm('Diesen Arbeitsvertrag in den Papierkorb legen? Urlaub und Stundenkonto werden neu berechnet.')">
     {% csrf_token %}<input type="hidden" name="jahr" value="{{ v.beginn|date:'Y' }}">
-    <button type="submit" class="knopf knopf-gefahr">Vertrag löschen</button>
+    <button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt den Arbeitsvertrag nach einer Rückfrage in den Papierkorb; Urlaub und Stundenkonto werden danach ohne ihn berechnet. Dort lässt er sich wiederherstellen.">Vertrag löschen</button>
   </form>
 </section>
 {% endblock %}
