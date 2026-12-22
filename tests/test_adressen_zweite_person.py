@@ -48,6 +48,9 @@ def test_briefanrede_spricht_beide_an():
     werte = empfaenger.aus_adresse(a, jahr).werte
     assert werte["anrede"] == "Sehr geehrte Frau Mustermann, sehr geehrter Herr Mustermann,"
     assert werte["anrede_du"] == "Liebe Erika, lieber Max,"
+    a.titel = "Dr."  # der Titel der ersten Person steht in der förmlichen Anrede
+    mit = empfaenger.aus_adresse(a, jahr).werte["anrede"]
+    assert mit == "Sehr geehrte Frau Mustermann, sehr geehrter Herr Dr. Mustermann,"
     assert werte["name"] == "Erika und Max Mustermann"
     ohne = _paar(anrede="", anrede2="", nachname="Probe")
     werte = empfaenger.aus_adresse(ohne, jahr).werte
