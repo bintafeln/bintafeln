@@ -3121,6 +3121,13 @@ a.heiz-name:hover { color: var(--akzent); }
 .spende-wege { border: 1px solid var(--rand); border-left: 4px solid var(--akzent);
   border-radius: var(--radius); padding: .6rem .9rem; margin: 1rem 0; background: var(--flaeche); }
 .spende-wege h2 { margin: 0 0 .3rem; font-size: 1.05rem; }
+/* Auf mehrere Spender aufteilen: je Zeile Name mit Vorschlägen und Betrag */
+.spender-teilen td { vertical-align: top; }
+.spender-teilen input[name="spender"] { width: 100%; min-width: 14rem; }
+.spender-teilen small, .spender-teilen select { display: block; margin-top: .2rem; }
+.spender-teilen small[hidden] { display: none; }
+.spender-teilen .vorschlaege ul { margin: .1rem 0 0; }
+.spender-teilen tr.zeile-fehler td { background: color-mix(in srgb, var(--fehler, #b3261e) 8%, transparent); }
 /* „Platz anbieten“: Kundengruppe in einer breiten Liste wählen, die ganze Zeile ist anklickbar */
 .platzwahl tbody tr { cursor: pointer; }
 .platzwahl tbody tr[hidden] { display: none; }

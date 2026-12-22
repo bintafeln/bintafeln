@@ -797,6 +797,7 @@ def kasse_buchung_aendern(request, pk):
         "teile": (teile := aufteilen.teile(eintrag)), "aufteilbar": aufteilen.aufteilbar(eintrag),
         "a": _aufteilen_maske(request, eintrag, teile, request.path),
         "spende_wege": _spende_wege(request, eintrag, request.path),
+        "nur_spenden": aufteilen.nur_spenden(eintrag),
         **_personen_kontext(request, eintrag, request.path),
         **_gegenbuchung_kontext(eintrag, request.path),
     })  # fmt: skip
@@ -1193,15 +1194,53 @@ def kategorien_aufteilen(request, pk):
                 messages.success(request, "Aufteilung aufgehoben.")
             return redirect(zurueck)
         wahl = list(zeilen)
-    elif request.GET.get("spender") and not vorhanden and darf_spende and umsatz.betrag > 0:
-        # „Auf mehrere Spender aufteilen“: gleich zwei Zeilen „Spende“, die Beträge fehlen noch
-        wahl = [(aufteilen.SPENDE, None), (aufteilen.SPENDE, None)]
     else:
         wahl = None  # die gespeicherten Teile oder die bisherige Kategorie mit dem ganzen Betrag
     return render(request, "bank/kategorien_aufteilen.html", {
         "u": umsatz, "zurueck": zurueck, "aufteilbar": aufteilen.aufteilbar(umsatz),
         "a": _aufteilen_maske(request, umsatz, vorhanden, zurueck, wahl,
                               auto=request.method != "POST"),
+    })  # fmt: skip
+
+
+@never_cache
+@mit_umsaetzen
+@rollen.recht_erforderlich("spenden.erfassen")
+def spender_aufteilen(request, pk):
+    """Einen Eingang in einem Schritt auf mehrere Spender aufteilen: je Zeile Spender und Betrag,
+    beim Speichern entstehen alle Spenden (``spender_teilen``)."""
+    from apps.bank import spender_teilen
+
+    umsatz = get_object_or_404(Umsatz, pk=pk)
+    zurueck = _zurueck_zum_umsatz(
+        request.POST.get("zurueck") or request.GET.get("zurueck", ""), umsatz)  # fmt: skip
+    moeglich = spender_teilen.moeglich(umsatz)
+    zeilen, anzahl = [], spender_teilen.ZEILEN
+    if request.method == "POST" and moeglich:
+        try:
+            zeilen = spender_teilen.lesen(request.POST)
+            if request.POST.get("mehr"):
+                anzahl = len(zeilen) + 5
+            else:
+                fehler = spender_teilen.pruefen(umsatz, zeilen)
+                if not fehler:
+                    fertig = spender_teilen.speichern(umsatz, zeilen, _wer(request), request.user)
+                    messages.success(request, f"{umsatz.betrag:.2f} € ".replace(".", ",")
+                                     + f"auf {len(fertig)} Spender aufgeteilt: "
+                                     + ", ".join(z.adresse.name for z in fertig) + ".")  # fmt: skip
+                    neue = [z.adresse.name for z in fertig if z.neu]
+                    if neue:
+                        messages.info(request, "Neu im Adressbuch: " + ", ".join(neue) + ".")
+                    return redirect(zurueck)
+                for text in fehler:
+                    messages.error(request, text)
+        except BankFehler as fehler:
+            messages.error(request, str(fehler))
+    anzahl = min(max(anzahl, len(zeilen)), spender_teilen.ZEILEN_MAX)
+    zeilen += [spender_teilen.Zeile() for _ in range(anzahl - len(zeilen))]
+    return render(request, "bank/spender_aufteilen.html", {
+        "u": umsatz, "zurueck": zurueck, "moeglich": moeglich, "zeilen": zeilen,
+        "mehr_moeglich": len(zeilen) < spender_teilen.ZEILEN_MAX,
     })  # fmt: skip
 
 
@@ -1483,6 +1522,7 @@ def umsatz_aendern(request, pk):
                               f"{request.path}?{urlencode({'zurueck': zurueck})}"),
         "spende_wege": _spende_wege(request, eintrag,
                                     f"{request.path}?{urlencode({'zurueck': zurueck})}"),
+        "nur_spenden": aufteilen.nur_spenden(eintrag),
         **_personen_kontext(request, eintrag, f"{request.path}?{urlencode({'zurueck': zurueck})}"),
         "datev": _datev(request, eintrag), "datev_wahl": _datev_wahl(request, eintrag),
         "datev_umsatz": eintrag,

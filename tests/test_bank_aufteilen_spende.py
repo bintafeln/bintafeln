@@ -289,9 +289,7 @@ def test_barkasse_einnahme_wird_spende(buero, erika, beitrag, recht_geben, wer):
     inhalt = buero.get(seite).content.decode()
     assert "Ist das eine Spende?" in inhalt and "Auf mehrere Spender aufteilen" in inhalt
     assert reverse("bank:spende", args=[u.pk]) in inhalt
-    # „Auf mehrere Spender aufteilen“ öffnet die Maske mit zwei Zeilen „Spende“
-    maske = buero.get(reverse("bank:kategorien_aufteilen", args=[u.pk]), {"spender": "1"})
-    assert [z[0] for z in maske.context["a"]["zeilen"][:2]] == [S, S]
+    assert reverse("bank:spender_aufteilen", args=[u.pk]) in inhalt
     # ein Spender für den ganzen Betrag: die Buchung wird Spende und verliert ihre Kategorie
     spende = bankspenden.uebernehmen(u, erika, "buero")
     u.refresh_from_db()
@@ -303,3 +301,67 @@ def test_barkasse_einnahme_wird_spende(buero, erika, beitrag, recht_geben, wer):
                                 kategorie=beitrag, stand=Umsatz.Stand.UEBERGANGEN)  # fmt: skip
     anders = buero.get(reverse("bank:kasse_buchung_aendern", args=[aus.pk])).content.decode()
     assert "Ist das eine Spende?" not in anders
+
+
+def _post(*zeilen):
+    """Die Felder der Maske „Auf mehrere Spender aufteilen“: (Name, Adresse, Betrag[, Wahl])."""
+    return {
+        "spender": [z[0] for z in zeilen], "adresse": [str(z[1] or "") for z in zeilen],
+        "betrag": [z[2] for z in zeilen], "vorhanden": [(z[3:] or [""])[0] for z in zeilen],
+    }  # fmt: skip
+
+
+def test_spender_in_einem_schritt(buero, erika, beitrag):
+    """Je Zeile Spender und Betrag – beim Speichern entstehen alle Spenden, ohne Kategorien und
+    ohne weitere Seiten. Wer nicht im Adressbuch steht, wird angelegt."""
+    u = Umsatz.objects.create(schluessel="m1", datum=TAG, betrag=D("150.00"), name="Sammlung",
+                              zweck="Barspenden", kategorie=beitrag,
+                              stand=Umsatz.Stand.UEBERGANGEN)  # fmt: skip
+    seite = reverse("bank:spender_aufteilen", args=[u.pk])
+    inhalt = buero.get(seite).content.decode()
+    assert "Auf mehrere Spender aufteilen" in inhalt and inhalt.count('name="spender"') == 6
+    # „Mehr Zeilen“ speichert nichts und behält die Eingaben
+    mehr = buero.post(seite, {**_post((erika.name, erika.pk, "100"), ("", "", "")), "mehr": "1"})
+    assert len(mehr.context["zeilen"]) == 7 and mehr.context["zeilen"][0].name == erika.name
+    assert not u.kategorieteile.exists()
+    # die Summe muss stimmen, und eine Zeile allein reicht nicht
+    falsch = buero.post(seite, _post((erika.name, erika.pk, "100"), ("Paula Probe", "", "20")))
+    assert "ergeben 120,00 €" in falsch.content.decode() and not u.kategorieteile.exists()
+    allein = buero.post(seite, _post((erika.name, erika.pk, "150"), ("", "", "")))
+    assert "mindestens zwei Zeilen" in allein.content.decode()
+    doppelt = buero.post(seite, _post((erika.name, erika.pk, "100"), (erika.name, "", "50")))
+    assert "steht schon in einer anderen Zeile" in doppelt.content.decode()
+    # richtig: zwei Spenden, die zweite Person ist neu im Adressbuch
+    antwort = buero.post(seite, _post((erika.name, erika.pk, "100,00"), ("Paula Probe", "", "50"),
+                                      ("", "", "")), follow=True)  # fmt: skip
+    text = antwort.content.decode()
+    assert "auf 2 Spender aufgeteilt" in text and "Neu im Adressbuch: Paula Probe." in text
+    u.refresh_from_db()
+    assert u.kategorie_id is None and u.stand == Umsatz.Stand.UEBERGANGEN
+    spenden = {s.adresse.name: s.betrag for s in Spende.objects.all()}
+    assert spenden == {erika.name: D("100.00"), "Paula Probe": D("50.00")}
+    assert all(t.ist_spende and t.spende_id for t in u.kategorieteile.all())
+    # danach geht es hier nicht noch einmal
+    assert "lässt sich hier nicht aufteilen" in buero.get(seite).content.decode()
+
+
+def test_spender_mit_vorhandener_spende(buero, erika):
+    """Steht die Spende schon ohne Umsatz da, entscheidet der Mensch: zuordnen oder neu."""
+    schon = Spende.objects.create(art=Spende.Art.GELD, adresse=erika, datum=TAG,
+                                  betrag=D("100.00"), zahlungsweg="bar")  # fmt: skip
+    u = Umsatz.objects.create(schluessel="m2", datum=TAG, betrag=D("150.00"), name="Sammlung")
+    seite = reverse("bank:spender_aufteilen", args=[u.pk])
+    frage = buero.post(seite, _post((erika.name, erika.pk, "100"), ("Paula Probe", "", "50")))
+    assert "zuordnen oder neu anlegen" in frage.content.decode()
+    assert not u.kategorieteile.exists()
+    buero.post(seite, _post((erika.name, erika.pk, "100", str(schon.pk)),
+                            ("Paula Probe", "", "50")))  # fmt: skip
+    assert Spende.objects.count() == 2  # keine zweite für Erika
+    assert u.kategorieteile.get(spende=schon).spende_angelegt is False
+
+
+def test_spender_aufteilen_nur_mit_recht(client, anmelden, benutzer_mit_rolle, recht_geben):
+    recht_geben(rollen.AUFNAHME, "bank.umsaetze")  # sieht Umsätze, erfasst aber keine Spenden
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUFNAHME))
+    u = Umsatz.objects.create(schluessel="m3", datum=TAG, betrag=D("150.00"), name="Sammlung")
+    assert client.get(reverse("bank:spender_aufteilen", args=[u.pk])).status_code == 403

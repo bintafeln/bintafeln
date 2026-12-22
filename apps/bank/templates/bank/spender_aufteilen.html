@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titel %}Auf mehrere Spender aufteilen{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a class="zurueck-knopf" href="{{ zurueck }}">← Zurück</a></p>
+  <h1>Auf mehrere Spender aufteilen</h1>
+  <table class="tabelle kompakt">
+    <tbody>
+      <tr><th>Datum</th><td>{{ u.datum|date:"d.m.Y" }}</td></tr>
+      <tr><th>Betrag</th><td><strong>{{ u.betrag|floatformat:2 }} €</strong></td></tr>
+      <tr><th>Von</th><td>{{ u.name|default:"–" }}</td></tr>
+      <tr><th>Verwendungszweck</th><td>{{ u.zweck|default:"–" }}</td></tr>
+    </tbody>
+  </table>
+  {% for m in messages %}<p class="meldung {{ m.tags }}">{{ m }}</p>{% endfor %}
+  {% if not moeglich %}
+  <p class="meldung warnung">Dieser Umsatz lässt sich hier nicht aufteilen: Er ist keine Einnahme, schon als Spende
+    übernommen oder schon aufgeteilt.</p>
+  {% else %}
+  <p class="hinweis">In jede Zeile einen Spender und seinen Betrag. Beim Tippen des Namens erscheinen Vorschläge aus dem
+    Adressbuch zum Anklicken; wer dort noch nicht steht, wird mit dem getippten Namen angelegt. Den Rest trägt die Seite
+    in die letzte Zeile ein. Mit „Speichern“ entstehen alle Spenden auf einmal.</p>
+  <form method="post" id="spender-form" data-aufteilen data-gesamt="{{ u.betrag|stringformat:'.2f' }}">
+    {% csrf_token %}
+    <input type="hidden" name="zurueck" value="{{ zurueck }}">
+    <div class="tabelle-rahmen">
+    <table class="tabelle spender-teilen">
+      <thead><tr><th>Spender</th><th class="zahl">Betrag in €</th></tr></thead>
+      <tbody>
+        {% for z in zeilen %}
+        <tr{% if z.fehler %} class="zeile-fehler"{% endif %}>
+          <td data-titel="Spender">
+            <input type="text" name="spender" id="sp-name-{{ forloop.counter }}" value="{{ z.name }}" autocomplete="off"
+                   data-aufteilen-wer aria-label="Spender {{ forloop.counter }}" placeholder="Name tippen …"
+                   hx-get="{% url 'spenden:spender_namen' %}" hx-target="#sp-vor-{{ forloop.counter }}"
+                   hx-trigger="input changed delay:300ms" hx-sync="this:replace">
+            <input type="hidden" name="adresse" id="sp-pk-{{ forloop.counter }}" value="{{ z.pk }}">
+            <small class="leise" id="sp-zus-{{ forloop.counter }}"{% if not z.zusatz %} hidden{% endif %}>✓ Im Adressbuch: <span>{{ z.zusatz }}</span></small>
+            <div class="vorschlaege" id="sp-vor-{{ forloop.counter }}" data-vorschlaege="sp-name-{{ forloop.counter }}"
+                 data-vorschlaege-pk="sp-pk-{{ forloop.counter }}" data-vorschlaege-zusatz="sp-zus-{{ forloop.counter }}"
+                 role="listbox" aria-label="Vorschläge aus dem Adressbuch"></div>
+            {% if z.neu %}<small class="leise">Noch nicht im Adressbuch – wird beim Speichern angelegt.</small>{% endif %}
+            {% if z.fehler %}<small class="fehler">{{ z.fehler }}</small>{% endif %}
+            {% if z.aehnliche %}
+            <select name="vorhanden" aria-label="Vorhandene Spende {{ forloop.counter }}">
+              <option value="">– bitte wählen –</option>
+              {% for s in z.aehnliche %}<option value="{{ s.pk }}"{% if z.wahl == s.pk|stringformat:"s" %} selected{% endif %}>Der Spende vom {{ s.datum|date:"d.m.Y" }} über {{ s.betrag|floatformat:2 }} € zuordnen</option>{% endfor %}
+              <option value="neu"{% if z.wahl == "neu" %} selected{% endif %}>Neue Spende anlegen</option>
+            </select>
+            {% else %}<input type="hidden" name="vorhanden" value="">{% endif %}
+          </td>
+          <td data-titel="Betrag" class="zahl"><input type="text" inputmode="decimal" name="betrag" data-aufteilen-betrag
+                 value="{{ z.betrag_text }}" size="10" aria-label="Betrag {{ forloop.counter }}"></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="aufteilen-rechner hinweis" aria-live="polite" hidden></p>
+    <div class="aktionsleiste">
+      <button type="submit" class="knopf">Speichern</button>
+      {% if mehr_moeglich %}<button type="submit" name="mehr" value="1" class="knopf knopf-zweitrangig">Mehr Zeilen</button>{% endif %}
+      <a class="knopf knopf-zweitrangig" href="{{ zurueck }}">Abbrechen</a>
+    </div>
+  </form>
+  <p class="hinweis">Ist ein Teil des Betrags keine Spende (z. B. ein Mitgliedsbeitrag)? Dann
+    <a href="{% url 'bank:kategorien_aufteilen' u.pk %}?zurueck={{ zurueck|urlencode }}">auf Kategorien und Spenden aufteilen</a>.</p>
+  {% endif %}
+</section>
+<script src="{% static 'js/vorschlaege.js' %}" defer></script>
+<script src="{% static 'js/aufteilen_rechner.js' %}" defer></script>
+{% endblock %}

@@ -6,7 +6,7 @@
     Zuwendungsbestätigung bekommen kann, wählen Sie hier, wer gespendet hat.</p>
   <div class="aktionsleiste">
     <a class="knopf" href="{% url 'bank:spende' u.pk %}?zurueck={{ spende_wege|urlencode }}">Als Spende übernehmen (ein Spender)</a>
-    <a class="knopf knopf-zweitrangig" href="{% url 'bank:kategorien_aufteilen' u.pk %}?spender=1&amp;zurueck={{ spende_wege|urlencode }}">Auf mehrere Spender aufteilen</a>
+    <a class="knopf knopf-zweitrangig" href="{% url 'bank:spender_aufteilen' u.pk %}?zurueck={{ spende_wege|urlencode }}">Auf mehrere Spender aufteilen</a>
   </div>
 </div>
 {% endif %}
