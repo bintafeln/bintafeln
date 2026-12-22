@@ -592,3 +592,28 @@ def test_bestaetigungen_zeilen_je_seite_und_letzte_seite(admin_client, einstellu
     # unbekannter Wert: die Vorgabe
     seite = admin_client.get(url, {"jahr": jahr, "je": "7"}).content.decode()
     assert '<option value="100" selected>' in seite and 'class="blaettern"' not in seite
+
+
+def test_spendenliste_zeilen_je_seite_und_letzte_seite(admin_client, spender, monkeypatch):
+    """Auch die Spendenliste: Zeilen je Seite wählbar, „alle“ mit Obergrenze, Sprung zur ersten
+    und letzten Seite."""
+    from apps.spenden import views
+
+    for i in range(60):
+        geld(spender, dt.date(2026, 3, 1), str(10 + i))
+    url = reverse("spenden:liste")
+    seite = admin_client.get(url, {"jahr": 2026, "je": "25"}).content.decode()
+    assert "Seite 1 von 3" in seite and "Letzte ⏭" in seite and "⏮ Erste" not in seite
+    assert "je=25" in seite and '<option value="25" selected>' in seite
+    letzte = admin_client.get(url, {"jahr": 2026, "je": "25", "seite": 3}).content.decode()
+    assert "Seite 3 von 3" in letzte and "⏮ Erste" in letzte and "Letzte ⏭" not in letzte
+    alle = admin_client.get(url, {"jahr": 2026, "je": "alle"}).content.decode()
+    assert 'class="blaettern"' not in alle
+    # sehr lange Liste: „alle“ teilt trotzdem und sagt es
+    monkeypatch.setattr(views, "LISTE_ALLE_HOECHSTENS", 40)
+    alle = admin_client.get(url, {"jahr": 2026, "je": "alle"}).content.decode()
+    assert "Seite 1 von 2" in alle and "höchstens 40 Zeilen" in alle
+    # 500 je Seite ist keine Begrenzung von „alle“; unbekannter Wert: die Vorgabe 50
+    seite = admin_client.get(url, {"jahr": 2026, "je": "9"}).content.decode()
+    assert '<option value="50" selected>' in seite and "Seite 1 von 2" in seite
+    assert "höchstens" not in seite

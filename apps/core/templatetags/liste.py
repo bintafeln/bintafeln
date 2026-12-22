@@ -12,10 +12,11 @@ register = template.Library()
 
 @register.inclusion_tag("includes/blaettern.html", takes_context=True)
 def blaettern(context, seite, abfrage=None, ziel="", zusatz="", zurueck="← zurück",
-              weiter="weiter →"):  # fmt: skip
+              weiter="weiter →", enden=False, begrenzt=None):  # fmt: skip
     """``abfrage``: Filter als URL-Text; ohne Angabe die aktuellen GET-Werte ohne „seite“.
     ``ziel``: HTMX-Ziel, dann wird nur die Liste ausgetauscht. ``zusatz``: Wort hinter der Anzahl
-    (z. B. „Anträge“)."""
+    (z. B. „Anträge“). ``enden``: zusätzlich Knöpfe zur ersten und letzten Seite. ``begrenzt``:
+    Die Liste sagt selbst, auf wie viele Zeilen sie „alle“ begrenzt hat (0 = gar nicht)."""
     if abfrage is None:
         werte = context["request"].GET.copy()
         werte.pop("seite", None)
@@ -30,9 +31,11 @@ def blaettern(context, seite, abfrage=None, ziel="", zusatz="", zurueck="← zur
         "weiter_text": weiter,
         "zurueck": link(seite.previous_page_number()) if seite.has_previous() else "",
         "weiter": link(seite.next_page_number()) if seite.has_next() else "",
+        "erste": link(1) if enden and seite.has_previous() else "",
+        "letzte": link(seite.paginator.num_pages) if enden and seite.has_next() else "",
         # „alle“ gewählt, aber die Liste ist zu lang für eine Seite
-        "begrenzt": listen.ALLE_HOECHSTENS
-        if seite.paginator.per_page == listen.ALLE_HOECHSTENS
+        "begrenzt": begrenzt if begrenzt is not None
+        else listen.ALLE_HOECHSTENS if seite.paginator.per_page == listen.ALLE_HOECHSTENS
         else 0,
     }  # fmt: skip
 

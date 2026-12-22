@@ -121,7 +121,7 @@ def liste(request):
     # findet die Liste wie verlassen – bis „Zurücksetzen“.
     # Das Jahr bleibt außen vor – sonst stünde im neuen Jahr noch das alte.
     gemerkt = listen.filter_merken(request, "spenden", ("art", "bescheinigung", "q", "sort",
-                                                       "kategorie"))  # fmt: skip
+                                                       "kategorie", "je"))  # fmt: skip
     if gemerkt:
         return gemerkt
     jahr = _jahr(request)
@@ -170,10 +170,16 @@ def liste(request):
                 .annotate(s=Sum("betrag")).order_by("datum__month"))  # fmt: skip
     abfrage = request.GET.copy()
     abfrage.pop("seite", None)
-    seite = Paginator(spenden, 50).get_page(request.GET.get("seite"))
+    je = request.GET.get("je", "")
+    je = je if je in JE_SEITE_WAHL else "50"
+    anzahl = summen["anzahl"] or 0
+    # „alle“: die ganze Liste, bei sehr langen Listen aber höchstens LISTE_ALLE_HOECHSTENS je Seite
+    je_zahl = min(max(anzahl, 1), LISTE_ALLE_HOECHSTENS) if je == "alle" else int(je)
+    seite = Paginator(spenden, je_zahl).get_page(request.GET.get("seite"))
     _belege_und_sammel(seite)
     return render(request, "spenden/liste.html", {
-        "seite": seite,
+        "seite": seite, "je": je, "je_wahl": JE_SEITE_WAHL,
+        "begrenzt": LISTE_ALLE_HOECHSTENS if je == "alle" and anzahl > je_zahl else 0,
         "jahr": jahr, "jahre": _jahre(), "summen": summen,
         "filter": {"art": art, "q": q, "bescheinigung": bescheinigung},
         "je_monat": list(je_monat), "arten": Spende.Art.choices, "sort": sort,
@@ -685,6 +691,9 @@ ANSICHTEN = ("spender", "sach", "ausgestellt")
 JE_SEITE = 100
 # Wie viele Zeilen auf einer Seite stehen, wählt man selbst; „alle“ zeigt die ganze Liste.
 JE_SEITE_WAHL = ("25", "50", "100", "250", "500", "alle")
+# Die Spendenliste eines Jahres kann mehrere tausend Zeilen haben: „alle“ zeigt dort höchstens so
+# viele auf einer Seite, damit sie noch zügig lädt; darüber wird geblättert.
+LISTE_ALLE_HOECHSTENS = 1000
 
 
 def _nachname(a) -> str:
