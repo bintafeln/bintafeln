@@ -37,7 +37,7 @@
       dabei neu. Bitte offen lassen. Wird sie geschlossen, geht nichts verloren – „Weiter ändern“ setzt fort.</p>
     <button type="submit" class="knopf knopf-zweitrangig">Weiter ändern</button>
     {% else %}
-    <button type="submit" class="knopf"
+    <button type="submit" class="knopf" data-erklaerung="Ändert nach einer Rückfrage die Einkommensart bei allen betroffenen Haushalten – nicht nur bei den hier gezeigten. Jede Änderung steht in der Historie; zurück geht es nur von Hand oder mit einer zweiten Sammeländerung."
             onclick="return confirm('Einkommensart von {{ anzahl }} Haushalt{{ anzahl|pluralize:"en" }} jetzt ändern? Zurück geht es nur von Hand oder mit einer zweiten Sammeländerung.')">Jetzt ändern</button>
     {% endif %}
   </form>

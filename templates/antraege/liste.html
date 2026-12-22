@@ -23,11 +23,11 @@
             {% if ausweis_pruefen %}
             <form method="post" action="{% url 'antraege:ausweise_pruefen_alle' %}" class="inline"
                   onsubmit="return confirm('Noch nicht geprüfte Anträge auf Ausweise prüfen? Das läuft im Hintergrund und kann je nach Anzahl etwas dauern.')">
-              {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig">Alle Ausweise prüfen</button>
+              {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Startet nach einer Rückfrage die Ausweisprüfung für alle noch nicht geprüften Anträge. Sie läuft im Hintergrund; der Fortschritt erscheint oben.">Alle Ausweise prüfen</button>
             </form>
             <form method="post" action="{% url 'antraege:ausweise_neu_pruefen_alle' %}" class="inline"
                   onsubmit="return confirm('Wirklich ALLE Anträge noch einmal prüfen – auch die schon geprüften? Das liest jeden Nachweis neu und kann je nach Anzahl länger dauern.')">
-              {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig" title="Auch schon geprüfte Anträge erneut lesen (z. B. nach verbesserter Erkennung)">Alle neu prüfen</button>
+              {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Liest nach einer Rückfrage die Nachweise aller Anträge noch einmal – auch der schon geprüften, z. B. nach verbesserter Erkennung. Von Hand erledigte Fälle bleiben, wie sie sind.">Alle neu prüfen</button>
             </form>{% endif %}
           </div>
         </details>
@@ -94,7 +94,7 @@
           {% if "antraege.bearbeiten" in rechte %}
             <form method="post" action="{% url 'antraege:papierkorb' a.pk %}" class="inline"
                   onsubmit="return confirm(this.dataset.frage)" data-frage="Antrag {{ a.nummer }} von {{ a.name }} in den Papierkorb legen?">
-              {% csrf_token %}<button type="submit" class="symbol gefahr" title="Löschen (in den Papierkorb)" aria-label="Antrag {{ a.nummer }} löschen">🗑</button></form>
+              {% csrf_token %}<button type="submit" class="symbol gefahr" data-erklaerung="Legt den Antrag nach einer Rückfrage in den Papierkorb. Dort lässt er sich wiederherstellen." aria-label="Antrag {{ a.nummer }} löschen">🗑</button></form>
           {% endif %}
           {% if not a.status == "erledigt" or not a.kundennummer %}<a class="symbol aufnehmen" href="{% url 'antraege:aufnahme' a.pk %}" title="Aufnehmen" aria-label="Antrag {{ a.nummer }} aufnehmen">➜</a>{% endif %}
         </div></td>

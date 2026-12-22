@@ -13,7 +13,7 @@
     {% csrf_token %}
     {% include "includes/formular.html" %}
     <div class="aktionsleiste">
-      <button type="submit" class="knopf knopf-abbrechen">Neue Links erzeugen</button>
+      <button type="submit" class="knopf knopf-abbrechen" data-erklaerung="Erzeugt neue Links für die Geräte dieser Ausgabestelle. Die bisherigen gelten sofort nicht mehr – jedes Gerät muss mit dem neuen Link neu eingerichtet werden; das lässt sich nicht zurücknehmen.">Neue Links erzeugen</button>
       <a class="knopf knopf-zweitrangig" href="{% url 'aufruf:einstellungen' %}">Abbrechen</a>
     </div>
   </form>

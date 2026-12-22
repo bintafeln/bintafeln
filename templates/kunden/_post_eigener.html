@@ -7,7 +7,7 @@
     <form method="post" action="{% url 'kunden:post_antworten' e.pk %}">{% csrf_token %}
       <label for="post-antwort-{{ e.pk }}">Antwort an die Verwaltung zu „{{ r.betreff }}“</label>
       <textarea name="text" id="post-antwort-{{ e.pk }}" rows="3" maxlength="2000" required></textarea>
-      <button type="submit" class="knopf">Antwort senden</button>
+      <button type="submit" class="knopf" data-erklaerung="Schickt Ihre Antwort an die Verwaltung; sie steht danach hier unter der Post. Die Post gilt damit als gelesen.">Antwort senden</button>
       <small class="hilfe">Absender: {{ user.get_full_name|default:user.username }}, {{ stelle.name }}. Die Post gilt damit als gelesen.</small>
     </form>
   </details>

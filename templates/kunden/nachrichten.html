@@ -9,14 +9,14 @@
   {% if darf_verlaengern or ausweise_gemeldet %}<div class="aktionen">
     {% if darf_verlaengern %}<a class="knopf" href="{% url 'kunden:verlaengern' %}">Gemeldete Ausweise zusammen prüfen und verlängern</a>{% endif %}
     {% if ausweise_gemeldet and not ausweise_besondere %}<a class="knopf" href="{% url 'kunden:ausweise_auswahl' %}?gemeldet=1" target="_blank" rel="noopener"
-      title="Ein PDF mit allen offenen Meldungen „Neuen Ausweis drucken“; die Ausgabestellen bekommen die Antwort, die Meldungen sind danach erledigt"
+      data-erklaerung="Öffnet ein PDF mit allen gemeldeten Ausweisen. Die Meldungen gelten damit sofort als erledigt, und die Ausgabestellen bekommen die Notiz „Neuer Ausweis ist gedruckt“. Unter „Zuletzt gedruckte Ausweise“ lässt sich der Druck zurücknehmen."
       onclick="setTimeout(() => location.reload(), 1500)">Alle gemeldeten Ausweise drucken ({{ ausweise_gemeldet }})</a>{% endif %}
     {% if ausweise_besondere %}
     {% if ausweise_uebrige %}<a class="knopf" href="{% url 'kunden:ausweise_auswahl' %}?gemeldet=1&amp;sb=ohne" target="_blank" rel="noopener"
-      title="Ein PDF mit den gemeldeten Ausweisen ohne die für Schwerbehinderte; deren Meldungen bleiben offen"
+      data-erklaerung="Öffnet ein PDF mit den gemeldeten Ausweisen ohne die für Schwerbehinderte; deren Meldungen bleiben offen. Die gedruckten gelten sofort als erledigt, und die Ausgabestellen bekommen eine Notiz. Unter „Zuletzt gedruckte Ausweise“ lässt sich der Druck zurücknehmen."
       onclick="setTimeout(() => location.reload(), 1500)">Gemeldete Ausweise drucken – ohne Schwerbehinderte ({{ ausweise_uebrige }})</a>{% endif %}
     <a class="knopf{% if ausweise_uebrige %} knopf-zweitrangig{% endif %}" href="{% url 'kunden:ausweise_auswahl' %}?gemeldet=1&amp;sb=nur" target="_blank" rel="noopener"
-      title="Ein PDF nur mit den gemeldeten Ausweisen für Schwerbehinderte (anderer Ausweis im Drucker)"
+      data-erklaerung="Öffnet ein PDF nur mit den gemeldeten Ausweisen für Schwerbehinderte (anderer Ausweis im Drucker). Diese Meldungen gelten sofort als erledigt, und die Ausgabestellen bekommen eine Notiz. Unter „Zuletzt gedruckte Ausweise“ lässt sich der Druck zurücknehmen."
       onclick="setTimeout(() => location.reload(), 1500)">Nur Ausweise für Schwerbehinderte drucken ({{ ausweise_besondere }})</a>
     {% endif %}
   </div>{% endif %}
@@ -34,7 +34,7 @@
         <span class="ausweisdruck-knoepfe">
         <form method="post" action="{% url 'kunden:ausweisdruck' d.pk 'zuruecknehmen' %}" class="inline"
               onsubmit="return confirm('Diesen Druck zurücknehmen? Die Meldungen sind dann wieder offen, und die Notiz „Neuer Ausweis ist gedruckt“ verschwindet bei den Ausgabestellen.')">
-          {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig knopf-klein">Druck zurücknehmen</button></form>
+          {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig knopf-klein" data-erklaerung="Nimmt den Druck nach einer Rückfrage zurück: Die Meldungen sind wieder offen, die Notiz „Neuer Ausweis ist gedruckt“ verschwindet bei den Ausgabestellen. Danach lassen sich die Ausweise noch einmal drucken.">Druck zurücknehmen</button></form>
         <form method="post" action="{% url 'kunden:ausweisdruck' d.pk 'bestaetigen' %}" class="inline">
           {% csrf_token %}<button type="submit" class="link" title="Der Druck war in Ordnung: nicht mehr anzeigen">ausblenden</button></form>
         </span></li>

@@ -15,8 +15,8 @@
       {% csrf_token %}
       <label for="antwort-{{ k.pk }}">Antwort (optional)</label>
       <input type="text" name="antwort" id="antwort-{{ k.pk }}" maxlength="300" class="suche">
-      <button type="submit" name="entscheidung" value="zuruecknehmen" class="knopf">Zurücknehmen</button>
-      <button type="submit" name="entscheidung" value="ablehnen" class="knopf knopf-zweitrangig">Ablehnen</button>
+      <button type="submit" name="entscheidung" value="zuruecknehmen" class="knopf" data-erklaerung="Nimmt den Eintrag (Abholung, Zahlung oder Teilnahme) sofort und ohne Rückfrage zurück: Er wird endgültig gelöscht, bei Abholungen und Zahlungen zieht der Kontostand nach.">Zurücknehmen</button>
+      <button type="submit" name="entscheidung" value="ablehnen" class="knopf knopf-zweitrangig" data-erklaerung="Lehnt den Korrekturwunsch ohne Rückfrage ab. Der Eintrag bleibt, wie er ist.">Ablehnen</button>
     </form>
   </div>
   {% empty %}

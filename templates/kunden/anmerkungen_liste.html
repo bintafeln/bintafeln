@@ -37,8 +37,8 @@
   <div class="liste-aktionen">
     <span class="hinweis">{{ seite.paginator.count }} Anmerkung{{ seite.paginator.count|pluralize:"en" }}</span>
     <span class="hinweis" data-auswahl-zahl="auswahl"></span>
-    {% if darf_loeschen %}<button type="submit" form="anmerkungen-loeschen" class="knopf knopf-zweitrangig knopf-klein" data-anmerkungen-loeschen>🗑 Angehakte löschen</button>
-    <button type="submit" form="anmerkungen-umwandeln" class="knopf knopf-zweitrangig knopf-klein" title="Macht aus den angehakten Anmerkungen Notizen, z. B. wenn bei der Übernahme alte Notizen als Anmerkungen angekommen sind">↪ Angehakte in Notizen umwandeln</button>{% endif %}
+    {% if darf_loeschen %}<button type="submit" form="anmerkungen-loeschen" class="knopf knopf-zweitrangig knopf-klein" data-anmerkungen-loeschen data-erklaerung="Legt die angehakten Anmerkungen nach einer Rückfrage in den Papierkorb. Dort lassen sie sich wiederherstellen.">🗑 Angehakte löschen</button>
+    <button type="submit" form="anmerkungen-umwandeln" class="knopf knopf-zweitrangig knopf-klein" data-erklaerung="Macht nach einer Rückfrage aus den angehakten Anmerkungen Notizen, z. B. wenn bei der Übernahme alte Notizen als Anmerkungen angekommen sind. Datum, Text und Verfasser bleiben; zurück geht es nur von Hand.">↪ Angehakte in Notizen umwandeln</button>{% endif %}
   </div>
   <div class="tabelle-rahmen">
   <table class="tabelle">

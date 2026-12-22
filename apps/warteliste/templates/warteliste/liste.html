@@ -71,7 +71,7 @@
           {% with feld=form.von %}{% include "includes/feld.html" %}{% endwith %}
           {% with feld=form.bis %}{% include "includes/feld.html" %}{% endwith %}
         </div>
-        <button type="submit" class="knopf einladen-knopf" formaction="{% url 'warteliste:einladen' %}" title="Zeigt erst, wer eingeladen wird, und ein Beispiel der Mail; gesendet wird danach mit „Jetzt senden“">Einladen</button>
+        <button type="submit" class="knopf einladen-knopf" formaction="{% url 'warteliste:einladen' %}" data-erklaerung="Zeigt zuerst, wer eingeladen wird, und ein Beispiel der Mail. Gesendet und eingetragen wird erst danach mit „Jetzt senden“.">Einladen</button>
       </div>
       <div class="feld feld-haken einladen-mail"><label for="{{ form.mail.id_for_label }}">{{ form.mail }} {{ form.mail.label }}</label><small class="hilfe">{{ form.mail.help_text }}</small></div>
       {% endwith %}
@@ -132,7 +132,7 @@
           von der Warteliste genommen (<em>gestrichen</em>). Einladen und Aufnehmen setzen den Status selbst.</p>
         {% with feld=status_form.status %}{% include "includes/feld.html" %}{% endwith %}
         <div data-zeigen-bei="status=wartezeit">{% with feld=status_form.wartezeit_bis %}{% include "includes/feld.html" %}{% endwith %}</div>
-        <button type="submit" class="knopf knopf-zweitrangig" formaction="{% url 'warteliste:status' %}">Status setzen</button>
+        <button type="submit" class="knopf knopf-zweitrangig" formaction="{% url 'warteliste:status' %}" data-erklaerung="Setzt den gewählten Status bei allen angehakten Anträgen auf einmal, ohne Rückfrage. Mit „gestrichen“ kommen sie in die Streichungsliste, und der Antrag gilt als abgelehnt.">Status setzen</button>
       </fieldset>
     </div>
     {% endif %}

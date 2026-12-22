@@ -5,7 +5,7 @@
   {% if darf_zuruecknehmen %}
   <form method="post" action="{{ ziel }}" class="inline" hx-post="{{ ziel }}" hx-target="#einlass"
         hx-confirm="{{ titel }} zurücknehmen?">
-    {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig">{{ titel }} zurücknehmen</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Nimmt den Eintrag nach einer Rückfrage zurück: Er wird endgültig gelöscht und kommt nicht in den Papierkorb. Bei einer Zahlung zieht der Kontostand nach.">{{ titel }} zurücknehmen</button>
   </form>
   {% elif offen %}
   <p class="hinweis">{{ titel }}: Korrektur beantragt ({{ offen.grund }}), wartet auf Entscheidung.</p>
@@ -26,7 +26,7 @@
         <label for="anmerkung-{{ art }}-{{ obj.pk }}">Anmerkung (optional)</label>
         <textarea name="anmerkung" id="anmerkung-{{ art }}-{{ obj.pk }}" rows="2" maxlength="300"></textarea>
       </div>
-      <button type="submit" class="knopf knopf-zweitrangig">Korrekturwunsch senden</button>
+      <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Schickt den Korrekturwunsch an die Personen, die darüber entscheiden dürfen. Der Eintrag bleibt bestehen, bis entschieden ist.">Korrekturwunsch senden</button>
       <small class="hilfe">Zurücknehmen dürfen Admins bzw. berechtigte Rollen; sie entscheiden über den Wunsch.</small>
     </form>
   </details>

@@ -11,7 +11,7 @@
     <a class="knopf" href="{% url 'ausgabe:empfang' %}?nummer={{ h.kundennummer|urlencode }}">Zum Einlass</a>
     {% if "kunden.ausweis" in rechte %}<a class="knopf knopf-zweitrangig" href="{% url 'kunden:ausweis' h.kundennummer %}" target="_blank" rel="noopener">Ausweis drucken</a>{% endif %}
     {% if "kunden.bearbeiten" in rechte %}<a class="knopf knopf-zweitrangig" href="{% url 'kunden:bearbeiten' h.kundennummer %}">Bearbeiten</a>{% endif %}
-    {% if "kunden.loeschen" in rechte %}<a class="knopf knopf-gefahr" href="{% url 'kunden:haushalt_loeschen' h.kundennummer %}">Löschen</a>{% endif %}
+    {% if "kunden.loeschen" in rechte %}<a class="knopf knopf-gefahr" href="{% url 'kunden:haushalt_loeschen' h.kundennummer %}" data-erklaerung="Öffnet zuerst eine Seite, die zeigt, was alles gelöscht würde. Gelöscht wird erst nach Ihrer Bestätigung dort.">Löschen</a>{% endif %}
   </div>
   {% for s, aktiv in sperren %}{% if aktiv %}
     <p class="sicherung sicherung-fehler kopf-meldung">Gesperrt seit {{ s.von|date:"d.m.Y" }}{% if s.bis %} bis {{ s.bis|date:"d.m.Y" }}{% endif %}{% if s.begruendung %}: {{ s.begruendung }}{% endif %}</p>
@@ -30,10 +30,10 @@
 <section class="karte">
   {# Überschrift links, Knopf rechts in einer Zeile – die Angaben darunter behalten die volle Breite #}
   <div class="karte-kopfzeile"><h2>Angaben</h2>
-  {% if herausnehmen %}<a class="knopf knopf-gefahr" href="{% url 'kunden:herausnehmen' h.kundennummer %}" title="Lange nicht gekommen: Ausweis beenden und für die eingestellte Zeit sperren">Kunden herausnehmen</a>
+  {% if herausnehmen %}<a class="knopf knopf-gefahr" href="{% url 'kunden:herausnehmen' h.kundennummer %}" data-erklaerung="Für Kunden, die lange nicht gekommen sind: Öffnet zuerst eine Seite mit dem letzten Besuch und den Notizen. Erst dort wird der Ausweis beendet und der Kunde gesperrt.">Kunden herausnehmen</a>
   {% elif herausnahme %}<form method="post" action="{% url 'kunden:herausnahme_zurueck' h.kundennummer %}"
         onsubmit="return confirm('Herausnahme zurücknehmen? Die Sperre wird gelöscht, der Ausweis gilt wieder wie vorher.')">{% csrf_token %}
-    <button type="submit" class="knopf knopf-zweitrangig">Herausnahme zurücknehmen</button></form>{% endif %}
+    <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Nimmt die Herausnahme nach einer Rückfrage zurück: Die Sperre kommt in den Papierkorb, der Ausweis gilt wieder bis zum früheren Datum. Die Kundengruppe kommt nicht von selbst zurück – bitte neu wählen.">Herausnahme zurücknehmen</button></form>{% endif %}
   </div>
   {% for s, aktiv in sperren %}{% if aktiv %}
   <p class="fehler sperre-hinweis" role="alert"><strong>Gesperrt</strong> seit {{ s.von|date:"d.m.Y" }}{% if s.bis %} bis {{ s.bis|date:"d.m.Y" }}{% else %} (unbefristet){% endif %}{% if s.begruendung %}: {{ s.begruendung }}{% endif %}</p>
@@ -48,7 +48,7 @@
       {% if angebot.angebot_laeuft and "kunden.wechsel_entscheiden" in rechte %}
       <form method="post" action="{% url 'kunden:angebot_zusage' angebot.pk %}" class="inline"
             onsubmit="return confirm('Hat der Kunde zugesagt (z. B. mit einer Antwort-Mail)? Er zieht dann wie angeboten um und bekommt die Bestätigung.')">
-        {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig knopf-klein">Zusage des Kunden eintragen</button></form>
+        {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig knopf-klein" data-erklaerung="Trägt nach einer Rückfrage ein, dass der Kunde zugesagt hat: Er zieht wie angeboten in die neue Kundengruppe um. Steht eine E-Mail-Adresse bei ihm, bekommt er die Bestätigung per E-Mail.">Zusage des Kunden eintragen</button></form>
       {% endif %}</dd>{% endif %}
     {% if geplanter_wechsel %}<dt>Geplanter Umzug</dt><dd class="hinweis">ab {{ geplanter_wechsel.ab|date:"d.m.Y" }} zu {{ geplanter_wechsel.ziel_gruppe.mit_stelle }}</dd>{% endif %}
     <dt>Karte gültig bis</dt><dd>{{ h.ausweis_gueltig_bis|date:"d.m.Y"|default:"–" }}</dd>
@@ -222,7 +222,7 @@
           <a href="{% url 'ausgabe:buchung' b.pk %}">ändern</a>
           <form method="post" action="{% url 'ausgabe:buchung_loeschen' b.pk %}" class="inline"
                 onsubmit="return confirm('Diese Buchung löschen? Der Kontostand wird so, als hätte es sie nie gegeben.{% if b.abholung_id %} Die Abholung selbst bleibt eingetragen.{% endif %}')">
-            {% csrf_token %}<button type="submit" class="link-knopf">löschen</button>
+            {% csrf_token %}<button type="submit" class="link-knopf" data-erklaerung="Löscht die Buchung nach einer Rückfrage endgültig – sie kommt nicht in den Papierkorb. Der Kontostand wird so, als hätte es sie nie gegeben.">löschen</button>
           </form>
         </td>
         {% endif %}

@@ -33,7 +33,7 @@
       {% if verwalten and "antraege.bearbeiten" in rechte %}
       <form method="post" action="{% url 'antraege:nachweis_entfernen' a.pk d.pk %}" class="inline"
             onsubmit="return confirm(this.dataset.frage)" data-frage="Nachweis „{{ d.name }}“ in den Papierkorb legen? Von dort ist er wiederherstellbar.">
-        {% csrf_token %}<button type="submit" class="link">entfernen</button>
+        {% csrf_token %}<button type="submit" class="link" data-erklaerung="Legt den Nachweis nach einer Rückfrage in den Papierkorb. Dort lässt er sich wiederherstellen.">entfernen</button>
       </form>{% endif %}
       {% if ausweis_pruefen and "antraege.sehen" in rechte %}{% if "image" in d.typ or "pdf" in d.typ %}
       <br><button type="button" class="link" hx-post="{% url 'antraege:nachweis_pruefen' a.pk d.pk %}"
