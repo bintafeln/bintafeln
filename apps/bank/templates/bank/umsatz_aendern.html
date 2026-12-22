@@ -40,7 +40,7 @@
   {% if personen_zeigen %}{% include "bank/_personen_aufteilung.html" %}{% endif %}
   {% if aufteilbar or teile %}
   <details class="aufklapp" id="aufteilen"{% if teile or request.GET.aufteilen %} open{% endif %}>
-    <summary>{% if teile %}Aufgeteilt auf {{ teile|length }} Kategorien{% else %}Auf mehrere Kategorien oder Spender aufteilen{% endif %}</summary>
+    <summary>{% if teile %}Aufgeteilt auf {{ teile|length }} {% if nur_spenden %}Spender{% else %}Kategorien{% endif %}{% else %}Auf mehrere Kategorien oder Spender aufteilen{% endif %}</summary>
     {% include "bank/_kategorien_aufteilen.html" %}
   </details>
   {% endif %}
