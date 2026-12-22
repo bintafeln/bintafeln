@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apps.spenden import views, views_anschrift, views_versand
+from apps.spenden import views, views_anschrift, views_sammel, views_versand
 
 app_name = "spenden"
 
@@ -17,6 +17,11 @@ urlpatterns = [
     path("adresse/<int:pk>/loeschen/", views.mehrere_loeschen, name="mehrere_loeschen"),
     path("<int:pk>/versand/", views.versand_vermerk, name="versand_vermerk"),
     path("<int:pk>/anmerkung/", views.anmerkung, name="anmerkung"),
+    path("verschicken/", views_sammel.uebersicht, name="verschicken"),
+    path("verschicken/vorschau/", views_sammel.pruefen, name="verschicken_pruefen"),
+    path("verschicken/lauf/", views_sammel.lauf, name="verschicken_lauf"),
+    path("verschicken/ergebnis/", views_sammel.ergebnis, name="verschicken_ergebnis"),
+    path("verschicken/briefe/<int:teil>/", views_sammel.briefe, name="verschicken_briefe"),
     path("<int:pk>/verschicken/", views_versand.versenden, name="versenden"),
     path("<int:pk>/verschicken/vorschau/", views_versand.vorschau, name="versand_vorschau"),
     path("<int:pk>/verschicken/ergebnis/", views_versand.ergebnis, name="versand_ergebnis"),

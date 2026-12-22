@@ -1149,6 +1149,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `SPENDENDANK_SACH`, `versand.standard_vorlage(spende)`), per Mail als gestaltetes HTML
   (`gestaltung.mail_html()`, in der Vorschau änderbar), nie als Dankes-PDF; Versand
   vermerkt an der Bestätigung (`versandt_*`).
+  Bescheinigungen für viele Spender in einem geführten Ablauf (ADR 0284): „Finanzen → Spenden →
+  Bescheinigungen verschicken“, Regeln nur in `apps/spenden/sammelversand.py` (`gruppen(jahr)` –
+  per E-Mail / per Post / Anschrift fehlt, auch ausgestellte, noch nicht verschickte; `portion()`
+  arbeitet den Lauf aus der Sitzung in Portionen ab, je Spender über `versand.senden()`/`drucken()`,
+  nie etwas schon Verschicktes noch einmal), Seiten in `views_sammel.py`; Mails nehmen die Vorlage
+  mit `Vorlage.verwendung = SPENDENDANK_MAIL`, sonst die des Briefs (`standard_vorlage(weg)`).
   Fehlerhafte Bestätigung löschen nur über `bestaetigung.loeschen()` (Papierkorb, Spenden wieder offen,
   Nummer nicht neu vergeben; ADR 0237) – verschickte besser `stornieren()`.
   Import in `apps/spenden/importieren.py` (ADR 0055, `belegnummer` gegen Dubletten),

@@ -5,11 +5,13 @@ from django.db import models
 
 GEBURTSTAG, GEBURTSTAG_NACH = "geburtstag", "geburtstag_nach"
 SPENDENDANK, SPENDENDANK_SACH = "spendendank", "spendendank_sach"
+SPENDENDANK_MAIL = "spendendank_mail"  # eigener Text für den Versand per E-Mail (ADR 0284)
 ANSCHRIFT = "anschrift"  # Spender ohne vollständige Anschrift um ihre Adresse bitten (ADR 0278)
 VERWENDUNGEN = [
     (GEBURTSTAG, "Glückwunsch zum Geburtstag (E-Mail an Mitarbeitende)"),
     (GEBURTSTAG_NACH, "Glückwunsch nachträglich (E-Mail an Mitarbeitende)"),
     (SPENDENDANK, "Dank für eine Geldspende (beim Verschicken der Zuwendungsbestätigung)"),
+    (SPENDENDANK_MAIL, "Dank für eine Geldspende per E-Mail (Bescheinigungen verschicken)"),
     (SPENDENDANK_SACH, "Dank für eine Sachspende (beim Verschicken der Zuwendungsbestätigung)"),
     (ANSCHRIFT, "Bitte um die Anschrift (E-Mail an Spender ohne vollständige Anschrift)"),
 ]

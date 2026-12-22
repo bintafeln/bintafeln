@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titel %}Bescheinigungen werden verschickt{% endblock %}
+{% load static %}
+{% block inhalt %}
+<section class="karte breit versand-seite">
+  <h1>{% if weg == "email" %}E-Mails werden gesendet{% else %}Bestätigungen werden ausgestellt{% endif %}</h1>
+  {% include "spenden/_verschicken_schritte.html" %}
+  <p class="versand-fortschritt" role="status"><strong>{{ erledigt }} von {{ gesamt }}</strong> erledigt.
+    <progress max="{{ gesamt }}" value="{{ erledigt }}">{{ erledigt }} von {{ gesamt }}</progress></p>
+  {% if angehalten %}
+  <p class="meldung fehler">Der Versand hält an – die Mail ließ sich nicht senden: {{ angehalten }}</p>
+  <p>Was schon gesendet ist, bleibt gesendet. Die Bestätigung des Spenders, bei dem es scheiterte, ist ausgestellt, aber nicht verschickt; mit „Weiter senden“ wird es noch einmal versucht.</p>
+  {% else %}
+  <p class="hinweis">Bitte die Seite offen lassen – sie arbeitet von selbst weiter, bis alle erledigt sind.</p>
+  {% endif %}
+  <form method="post" class="aktionsleiste"{% if not angehalten %} data-von-selbst{% endif %}>
+    {% csrf_token %}
+    <button type="submit" class="knopf">{% if weg == "email" %}Weiter senden{% else %}Weiter ausstellen{% endif %}</button>
+    <button type="submit" name="aktion" value="abbrechen" class="knopf knopf-abbrechen" data-erklaerung="Hält hier an und zeigt das Ergebnis. Was schon gesendet oder ausgestellt ist, bleibt; der Rest steht wieder in der Übersicht.">Hier anhalten</button>
+  </form>
+</section>
+<script src="{% static 'js/rechnungen_lesen.js' %}" defer></script>
+{% endblock %}
