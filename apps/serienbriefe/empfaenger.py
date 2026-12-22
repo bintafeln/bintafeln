@@ -117,7 +117,8 @@ def einzeln_finden(text: str) -> list:
 
 
 PLATZHALTER = [
-    ("anrede", "Briefanrede, z. B. „Sehr geehrte Frau Muster,“"),
+    ("anrede", "Briefanrede, z. B. „Sehr geehrte Frau Muster,“ – ein Titel aus dem Adressbuch "
+     "steht immer dabei: „Sehr geehrter Herr Dr. Muster,“"),
     ("anrede_du", "persönliche Anrede mit Vornamen: „Liebe Erika,“ bzw. „Lieber Max,“"),
     ("name", "ganzer Name bzw. Organisation"), ("vorname", "Vorname"), ("nachname", "Nachname"),
     ("organisation", "Organisation"), ("mitgliedsnummer", "Mitgliedsnummer"),
@@ -201,15 +202,24 @@ def _euro(betrag) -> str:
     return f"{Decimal(betrag or 0):,.2f} €".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def briefanrede(anrede: str, vorname: str, nachname: str, organisation: bool) -> str:
+def _mit_titel(titel: str, name: str) -> str:
+    """Der Titel (z. B. „Dr.“, „Prof. Dr.“) gehört zum Namen: „Dr. Muster“."""
+    return " ".join(t for t in ((titel or "").strip(), name) if t)
+
+
+def briefanrede(anrede: str, vorname: str, nachname: str, organisation: bool,
+                titel: str = "") -> str:  # fmt: skip
+    """Förmliche Briefanrede. Ein Titel steht immer vor dem Namen: „Sehr geehrter Herr Prof. Dr.
+    Muster,“ – nie ohne."""
     if anrede == "Frau" and nachname:
-        return f"Sehr geehrte Frau {nachname},"
+        return f"Sehr geehrte Frau {_mit_titel(titel, nachname)},"
     if anrede == "Herr" and nachname:
-        return f"Sehr geehrter Herr {nachname},"
+        return f"Sehr geehrter Herr {_mit_titel(titel, nachname)},"
     if anrede in ("Eheleute", "Familie") and nachname:  # mehrere Personen an einer Anschrift
         return f"Sehr geehrte {anrede} {nachname},"
     if not organisation and nachname:
-        return f"Guten Tag {' '.join(t for t in (vorname, nachname) if t)},"
+        name = " ".join(t for t in (vorname, nachname) if t)
+        return f"Guten Tag {_mit_titel(titel, name)},"
     return "Sehr geehrte Damen und Herren,"
 
 
@@ -221,11 +231,12 @@ def briefanrede_zwei(personen: list, familie: str = "") -> str:
         return f"Sehr geehrte {familie} {personen[0][3]},"
     foermlich = {"Frau": "sehr geehrte Frau", "Herr": "sehr geehrter Herr"}
     if all(p[0] in foermlich and p[3] for p in personen):
-        text = ", ".join(f"{foermlich[p[0]]} {p[3]}" for p in personen)
+        text = ", ".join(f"{foermlich[p[0]]} {_mit_titel(p[1], p[3])}" for p in personen)
         return text[0].upper() + text[1:] + ","
     if personen[0][3] == personen[1][3]:
         return f"Guten Tag {personen[0][2]} und {personen[1][2]} {personen[1][3]},"
-    return "Guten Tag " + " und ".join(f"{p[2]} {p[3]}".strip() for p in personen) + ","
+    namen = (_mit_titel(p[1], f"{p[2]} {p[3]}".strip()) for p in personen)
+    return "Guten Tag " + " und ".join(namen) + ","
 
 
 def anrede_du_zwei(personen: list) -> str:
@@ -237,7 +248,8 @@ def anrede_du_zwei(personen: list) -> str:
     return f"Hallo {personen[0][2]} und {personen[1][2]},"
 
 
-def anrede_du(anrede: str, vorname: str, nachname: str, organisation: bool) -> str:
+def anrede_du(anrede: str, vorname: str, nachname: str, organisation: bool,
+              titel: str = "") -> str:  # fmt: skip
     """Persönliche Anrede mit Vornamen: „Liebe Erika,“ / „Lieber Max,“ nach der Anrede.
 
     Ohne Anrede (Frau/Herr) lässt sich „Liebe“ oder „Lieber“ nicht sicher wählen: dann „Hallo
@@ -245,7 +257,7 @@ def anrede_du(anrede: str, vorname: str, nachname: str, organisation: bool) -> s
     """
     vorname = (vorname or "").strip()
     if organisation or not vorname:
-        return briefanrede(anrede, vorname, nachname, organisation)
+        return briefanrede(anrede, vorname, nachname, organisation, titel)
     if anrede == "Frau":
         return f"Liebe {vorname},"
     if anrede == "Herr":
@@ -278,8 +290,8 @@ def _aus_adresse(a, jahr: int, **mehr) -> Empfaenger:
                    "anrede_du": anrede_du_zwei(a.personen)}  # fmt: skip
     else:
         anreden = {
-            "anrede": briefanrede("" if org else a.anrede, a.vorname, a.nachname, org),
-            "anrede_du": anrede_du("" if org else a.anrede, a.vorname, a.nachname, org),
+            "anrede": briefanrede("" if org else a.anrede, a.vorname, a.nachname, org, a.titel),
+            "anrede_du": anrede_du("" if org else a.anrede, a.vorname, a.nachname, org, a.titel),
         }
     werte = anreden | {
         "name": a.name, "vorname": a.vorname, "nachname": a.nachname,

@@ -50,6 +50,15 @@ def test_anrede_und_platzhalter():
     assert emp.briefanrede("Herr", "", "Probe", False) == "Sehr geehrter Herr Probe,"
     assert emp.briefanrede("", "Kim", "Test", False) == "Guten Tag Kim Test,"
     assert emp.briefanrede("", "", "", True) == "Sehr geehrte Damen und Herren,"
+    # der Titel gehört zum Namen und steht immer dabei
+    assert emp.briefanrede("Herr", "Max", "Probe", False, "Prof. Dr.") == (
+        "Sehr geehrter Herr Prof. Dr. Probe,")  # fmt: skip
+    assert (
+        emp.briefanrede("Frau", "Erika", "Muster", False, "Dr.") == "Sehr geehrte Frau Dr. Muster,"
+    )
+    assert emp.briefanrede("", "Kim", "Test", False, "Dr.") == "Guten Tag Dr. Kim Test,"
+    assert emp.briefanrede("", "", "", True, "Dr.") == "Sehr geehrte Damen und Herren,"
+    assert emp.anrede_du("Herr", "", "Probe", False, "Dr.") == "Sehr geehrter Herr Dr. Probe,"
     # persönliche Anrede: Liebe/Lieber richtet sich nach der Anrede
     assert emp.anrede_du("Frau", "Erika", "Muster", False) == "Liebe Erika,"
     assert emp.anrede_du("Herr", " Max ", "Probe", False) == "Lieber Max,"
