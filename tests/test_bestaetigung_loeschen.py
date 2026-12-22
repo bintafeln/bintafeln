@@ -31,11 +31,14 @@ def bestaetigt():
 
 
 def test_loeschen_aus_der_liste(admin_client, bestaetigt):
-    seite = admin_client.get(reverse("spenden:bestaetigungen"), {"jahr": JAHR}).content.decode()
+    liste = reverse("spenden:bestaetigungen")
     url = reverse("spenden:bestaetigung_loeschen", args=[bestaetigt.nummer])
+    # die ausgestellten stehen in ihrer eigenen Ansicht
+    assert url not in admin_client.get(liste, {"jahr": JAHR}).content.decode()
+    seite = admin_client.get(liste, {"jahr": JAHR, "ansicht": "ausgestellt"}).content.decode()
     assert url in seite
     antwort = admin_client.post(url)
-    assert antwort.url.endswith(f"?jahr={bestaetigt.ausgestellt_am.year}")
+    assert antwort.url.endswith(f"?jahr={bestaetigt.ausgestellt_am.year}&ansicht=ausgestellt")
     assert not Zuwendungsbestaetigung.objects.exists()
     assert not Spende.objects.filter(bestaetigung__isnull=False).exists()  # wieder offen
     # die Nummer wird nicht neu vergeben

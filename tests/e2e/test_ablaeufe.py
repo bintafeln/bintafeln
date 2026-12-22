@@ -184,6 +184,8 @@ def test_bestaetigungen_im_browser_sortieren_und_auswahl_ausstellen(angemeldet, 
     expect(tabelle.locator("tbody input[type=checkbox]:checked")).to_have_count(3)
     tabelle.locator("tbody tr", has_text="Mitte").locator("input[type=checkbox]").uncheck()
     seite.get_by_role("button", name="Ausgewählte ausstellen").click()
+    # die ausgestellten stehen in ihrer eigenen Ansicht
+    seite.locator("#ansichten").get_by_role("link", name="Ausgestellt (2)").click()
     expect(seite.locator("#ausgestellt-tabelle tbody tr")).to_have_count(2)
     ausgestellt = Zuwendungsbestaetigung.objects.order_by("nummer")
     assert [b.adresse.nachname for b in ausgestellt] == ["Alpha", "Zeta"]

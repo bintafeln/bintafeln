@@ -680,6 +680,9 @@ SPENDER_STAND = (
     ("anschrift", "offen, Anschrift fehlt"),
 )
 SPENDER_FILTER = ("stand", "q", "sort")
+# Die Seite hat drei Ansichten statt einer langen Seite; lange Listen werden geblättert.
+ANSICHTEN = ("spender", "sach", "ausgestellt")
+JE_SEITE = 100
 
 
 def _nachname(a) -> str:
@@ -738,24 +741,45 @@ def bestaetigungen(request):
     for name, wert in (("stand", stand), ("q", q), ("sort", sort)):
         if wert:
             zurueck[name] = wert
+    ansicht = request.GET.get("ansicht", "")
+    ansicht = ansicht if ansicht in ANSICHTEN else ANSICHTEN[0]
+    if ansicht != ANSICHTEN[0]:
+        zurueck["ansicht"] = ansicht
     e = SpendenEinstellungen.laden()
     ausgestellt = Zuwendungsbestaetigung.objects.filter(
         ausgestellt_am__year=jahr).select_related("adresse")  # fmt: skip
-    ausgestellt = list(ausgestellt.prefetch_related("ausfertigungen"))
-    for b in ausgestellt:
+    ausgestellt = ausgestellt.prefetch_related("ausfertigungen")
+    ausgestellt_seite = Paginator(ausgestellt, JE_SEITE).get_page(
+        request.GET.get("seite") if ansicht == "ausgestellt" else 1)  # fmt: skip
+    for b in ausgestellt_seite:
         b.ausfertigung = next(iter(b.ausfertigungen.all()), None)
+    spender = bst.spenderuebersicht(jahr)
+    spender_seite = Paginator(_spender_filtern(spender, stand, q, sort), JE_SEITE).get_page(
+        request.GET.get("seite") if ansicht == "spender" else 1)  # fmt: skip
+    seite = ausgestellt_seite if ansicht == "ausgestellt" else spender_seite
+
+    def blaettern(nummer):
+        werte = zurueck.copy()
+        werte["seite"] = nummer
+        return f"?{werte.urlencode()}"
+
+    hier = zurueck.copy()
+    if seite.number > 1 and ansicht != "sach":
+        hier["seite"] = seite.number
     return render(request, "spenden/bestaetigungen.html", {
         "unterschrift": bst.eigene_unterschrift(request.user),
         "neu_pdf": request.session.pop("spenden_neu", ""),
-        "jahr": jahr, "jahre": _jahre(), "alle_spender": (spender := bst.spenderuebersicht(jahr)),
-        "spender": _spender_filtern(spender, stand, q, sort),
+        "jahr": jahr, "jahre": _jahre(), "alle_spender": spender,
+        "spender": spender_seite, "ansicht": ansicht,
+        "seite_zurueck": blaettern(seite.previous_page_number()) if seite.has_previous() else "",
+        "seite_weiter": blaettern(seite.next_page_number()) if seite.has_next() else "",
         "stand": stand, "staende": SPENDER_STAND, "q": q, "sort": sort,
-        "zurueck": zurueck.urlencode(),
+        "zurueck": hier.urlencode(),
         "offen_anzahl": sum(1 for z in spender
                             if z["offen"] and z["adresse"].anschrift_vollstaendig),
         "ohne_anschrift": sum(1 for z in spender
                               if z["offen"] and not z["adresse"].anschrift_vollstaendig),
-        "ausgestellt": ausgestellt, "fehlt": e.fehlende_angaben(),
+        "ausgestellt": ausgestellt_seite, "fehlt": e.fehlende_angaben(),
         "sachspenden": Spende.objects.filter(art=Spende.Art.SACH, datum__year=jahr)
         .exclude(bestaetigung__isnull=False, bestaetigung__storniert_am__isnull=True)
         .select_related("adresse"),
@@ -805,10 +829,15 @@ def _zur_spenderliste(request, jahr) -> str:
     """Zurück zur Seite der Zuwendungsbestätigungen – mit Jahr, Filter, Suche und Sortierung."""
     werte = QueryDict(mutable=True)
     werte["jahr"] = jahr
-    for name in SPENDER_FILTER:
+    for name in (*SPENDER_FILTER, "ansicht", "seite"):
         if request.GET.get(name):
             werte[name] = request.GET[name]
     return f"{reverse('spenden:bestaetigungen')}?{werte.urlencode()}"
+
+
+def _zu_ausgestellt(jahr):
+    """Zurück zur Ansicht „Ausgestellt“ der Zuwendungsbestätigungen."""
+    return redirect(f"{reverse('spenden:bestaetigungen')}?jahr={jahr}&ansicht=ausgestellt")
 
 
 @rollen.recht_erforderlich("spenden.bestaetigen")
@@ -824,7 +853,7 @@ def pdf(request):
         if "nummern" in request.GET:
             raise Http404
         messages.error(request, "Bitte zuerst mindestens eine Bestätigung anhaken.")
-        return redirect("spenden:bestaetigungen")
+        return _zu_ausgestellt(_jahr(request))
     name = f"zuwendungsbestaetigung-{liste[0].nummer}" + (
         f"-bis-{liste[-1].nummer}" if len(liste) > 1 else "")  # fmt: skip
     return pdf_antwort(bst.pdf(liste), f"{name}.pdf")
@@ -837,7 +866,7 @@ def stornieren(request, nummer):
     bst.stornieren(b, request.user.get_username())
     messages.success(request, f"Zuwendungsbestätigung Nr. {nummer} storniert. Die Spenden lassen "
                               "sich neu bestätigen.")  # fmt: skip
-    return redirect(f"{reverse('spenden:bestaetigungen')}?jahr={b.ausgestellt_am.year}")
+    return _zu_ausgestellt(b.ausgestellt_am.year)
 
 
 @require_POST
@@ -856,7 +885,7 @@ def bestaetigung_loeschen(request, nummer):
     spende = request.POST.get("spende", "")
     if spende.isdigit() and Spende.objects.filter(pk=spende).exists():
         return redirect("spenden:bearbeiten", pk=int(spende))
-    return redirect(f"{reverse('spenden:bestaetigungen')}?jahr={jahr}")
+    return _zu_ausgestellt(jahr)
 
 
 @require_POST
@@ -875,7 +904,7 @@ def neu_unterschreiben(request, nummer):
             "Ausfertigung bleibt gespeichert.",
         )
         request.session["spenden_neu"] = _pdf_link([b])
-    return redirect(f"{reverse('spenden:bestaetigungen')}?jahr={b.ausgestellt_am.year}")
+    return _zu_ausgestellt(b.ausgestellt_am.year)
 
 
 @never_cache

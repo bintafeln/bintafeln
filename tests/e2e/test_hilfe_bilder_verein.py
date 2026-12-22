@@ -587,11 +587,14 @@ def test_hilfe_bild_zuwendungsbestaetigungen(angemeldet, admin, muster):
               Marke(offen.locator("tr", has_text="Gärtner").locator(".status"), nummer=7,
                     von="rechts", laenge=40))  # fmt: skip
     zeile.get_by_role("button", name="ausstellen").click()
-    oeffnen_knopf = seite.get_by_role("link", name="Ausgestellte Bestätigungen als PDF öffnen")
+    reiter = seite.locator("#ansichten").get_by_role("link", name="Ausgestellt (1)")
+    reiter.click()
+    seite.wait_for_url("**ansicht=ausgestellt**")
+    reiter = seite.locator("#ansichten").get_by_role("link", name="Ausgestellt (1)")
     ausgestellt = seite.locator("section.karte").last
     aufnehmen(seite, "zuwendungsbestaetigungen-ausgestellt",
-              [seite.locator("main.inhalt > *").first, ausgestellt],
-              Marke(oeffnen_knopf, nummer=1, von="rechts"),
+              [seite.locator("#ansichten"), ausgestellt],
+              Marke(reiter, nummer=1, von="rechts"),
               Marke(ausgestellt.get_by_role("button", name="stornieren"), nummer=2,
                     von="rechts", laenge=50),
               Marke(ausgestellt.get_by_role("button", name="Ausgewählte als PDF öffnen"),
