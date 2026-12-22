@@ -33,7 +33,7 @@
   </div>
   {# drei Ansichten statt einer langen Seite: bei vielen Spendern stünde „Ausgestellt“ sonst weit unten #}
   <nav class="reiter" aria-label="Ansicht" id="ansichten">
-    <a href="?jahr={{ jahr }}"{% if ansicht == "spender" %} aria-current="page"{% endif %}>Spender ({{ alle_spender|length }}{% if offen_anzahl %}, {{ offen_anzahl }} offen{% endif %})</a>
+    <a href="?jahr={{ jahr }}"{% if ansicht == "spender" %} aria-current="page"{% endif %}>{{ alle_spender|length }} Spender{% if offen_anzahl %} · {{ offen_anzahl }} bereit zum Ausstellen{% endif %}</a>
     <a href="?jahr={{ jahr }}&amp;ansicht=sach"{% if ansicht == "sach" %} aria-current="page"{% endif %}>Sachspenden ohne Bestätigung ({{ sachspenden|length }})</a>
     <a href="?jahr={{ jahr }}&amp;ansicht=ausgestellt"{% if ansicht == "ausgestellt" %} aria-current="page"{% endif %}>Ausgestellt ({{ ausgestellt.paginator.count }})</a>
   </nav>
