@@ -679,10 +679,12 @@ SPENDER_STAND = (
     ("bintafeln", "von bintafeln bestätigt"),
     ("anschrift", "offen, Anschrift fehlt"),
 )
-SPENDER_FILTER = ("stand", "q", "sort")
+SPENDER_FILTER = ("stand", "q", "sort", "je")
 # Die Seite hat drei Ansichten statt einer langen Seite; lange Listen werden geblättert.
 ANSICHTEN = ("spender", "sach", "ausgestellt")
 JE_SEITE = 100
+# Wie viele Zeilen auf einer Seite stehen, wählt man selbst; „alle“ zeigt die ganze Liste.
+JE_SEITE_WAHL = ("25", "50", "100", "250", "500", "alle")
 
 
 def _nachname(a) -> str:
@@ -723,6 +725,11 @@ def _spender_filtern(spender: list, stand: str, q: str, sort: str) -> list:
                   reverse=sort.startswith("-") and schluessel in SPENDER_SORTIERUNG)  # fmt: skip
 
 
+def _je_seite(je: str, anzahl: int) -> int:
+    """Zeilen je Seite aus der Wahl ``je`` – „alle“ ist die ganze Liste auf einer Seite."""
+    return max(anzahl, 1) if je == "alle" else int(je)
+
+
 @never_cache
 @rollen.recht_erforderlich("spenden.bestaetigen")
 def bestaetigungen(request):
@@ -738,7 +745,10 @@ def bestaetigungen(request):
     # Nach dem Ausstellen zurück zu genau dieser Ansicht
     zurueck = QueryDict(mutable=True)
     zurueck["jahr"] = jahr
-    for name, wert in (("stand", stand), ("q", q), ("sort", sort)):
+    je = request.GET.get("je", "")
+    je = je if je in JE_SEITE_WAHL else str(JE_SEITE)
+    for name, wert in (("stand", stand), ("q", q), ("sort", sort),
+                       ("je", je if je != str(JE_SEITE) else "")):  # fmt: skip
         if wert:
             zurueck[name] = wert
     ansicht = request.GET.get("ansicht", "")
@@ -749,12 +759,13 @@ def bestaetigungen(request):
     ausgestellt = Zuwendungsbestaetigung.objects.filter(
         ausgestellt_am__year=jahr).select_related("adresse")  # fmt: skip
     ausgestellt = ausgestellt.prefetch_related("ausfertigungen")
-    ausgestellt_seite = Paginator(ausgestellt, JE_SEITE).get_page(
+    ausgestellt_seite = Paginator(ausgestellt, _je_seite(je, ausgestellt.count())).get_page(
         request.GET.get("seite") if ansicht == "ausgestellt" else 1)  # fmt: skip
     for b in ausgestellt_seite:
         b.ausfertigung = next(iter(b.ausfertigungen.all()), None)
     spender = bst.spenderuebersicht(jahr)
-    spender_seite = Paginator(_spender_filtern(spender, stand, q, sort), JE_SEITE).get_page(
+    gefiltert = _spender_filtern(spender, stand, q, sort)
+    spender_seite = Paginator(gefiltert, _je_seite(je, len(gefiltert))).get_page(
         request.GET.get("seite") if ansicht == "spender" else 1)  # fmt: skip
     seite = ausgestellt_seite if ansicht == "ausgestellt" else spender_seite
 
@@ -773,6 +784,9 @@ def bestaetigungen(request):
         "spender": spender_seite, "ansicht": ansicht,
         "seite_zurueck": blaettern(seite.previous_page_number()) if seite.has_previous() else "",
         "seite_weiter": blaettern(seite.next_page_number()) if seite.has_next() else "",
+        "seite_erste": blaettern(1) if seite.has_previous() else "",
+        "seite_letzte": blaettern(seite.paginator.num_pages) if seite.has_next() else "",
+        "je": je, "je_wahl": JE_SEITE_WAHL,
         "stand": stand, "staende": SPENDER_STAND, "q": q, "sort": sort,
         "zurueck": hier.urlencode(),
         "offen_anzahl": sum(1 for z in spender

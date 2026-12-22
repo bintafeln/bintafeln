@@ -1,8 +1,8 @@
 {% if seite.has_other_pages %}
 <nav class="blaettern" aria-label="Seiten">
-  <span>{% if zurueck %}<a class="knopf knopf-zweitrangig" href="{{ zurueck }}"{% if ziel %} hx-get="{{ zurueck }}" hx-target="{{ ziel }}" hx-push-url="true"{% endif %}>{{ zurueck_text }}</a>{% endif %}</span>
+  <span class="blaettern-paar">{% if erste %}<a class="knopf knopf-zweitrangig" href="{{ erste }}"{% if ziel %} hx-get="{{ erste }}" hx-target="{{ ziel }}" hx-push-url="true"{% endif %}>⏮ Erste</a>{% endif %}{% if zurueck %}<a class="knopf knopf-zweitrangig" href="{{ zurueck }}"{% if ziel %} hx-get="{{ zurueck }}" hx-target="{{ ziel }}" hx-push-url="true"{% endif %}>{{ zurueck_text }}</a>{% endif %}</span>
   <span>Seite {{ seite.number }} von {{ seite.paginator.num_pages }}{% if zusatz %} · {{ seite.paginator.count }} {{ zusatz }}{% endif %}</span>
-  <span>{% if weiter %}<a class="knopf knopf-zweitrangig" href="{{ weiter }}"{% if ziel %} hx-get="{{ weiter }}" hx-target="{{ ziel }}" hx-push-url="true"{% endif %}>{{ weiter_text }}</a>{% endif %}</span>
+  <span class="blaettern-paar">{% if weiter %}<a class="knopf knopf-zweitrangig" href="{{ weiter }}"{% if ziel %} hx-get="{{ weiter }}" hx-target="{{ ziel }}" hx-push-url="true"{% endif %}>{{ weiter_text }}</a>{% endif %}{% if letzte %}<a class="knopf knopf-zweitrangig" href="{{ letzte }}"{% if ziel %} hx-get="{{ letzte }}" hx-target="{{ ziel }}" hx-push-url="true"{% endif %}>Letzte ⏭</a>{% endif %}</span>
 </nav>
 {% if begrenzt %}<p class="hinweis">Die Liste ist zu lang für eine Seite: Bei „alle“ stehen höchstens {{ begrenzt }} Zeilen auf einer Seite, damit sie schnell lädt. Mit Suche und Filtern wird sie kürzer.</p>{% endif %}
 {% endif %}

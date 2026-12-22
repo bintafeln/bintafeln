@@ -53,9 +53,12 @@
       <select name="stand" id="stand" onchange="this.form.submit()"><option value="">alle</option>{% for w, n in staende %}<option value="{{ w }}"{% if stand == w %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
     <div class="filter-feld filter-suche"><label for="q">Suche</label>
       <input type="search" name="q" id="q" value="{{ q }}" placeholder="Name, Vorname, Ort" {% live_suche %}></div>
+    <div class="filter-feld"><label for="je">Je Seite</label>
+      <select name="je" id="je" onchange="this.form.submit()" data-ohne-suchwahl>{% for w in je_wahl %}<option value="{{ w }}"{% if je == w %} selected{% endif %}>{{ w }}</option>{% endfor %}</select></div>
     <button type="submit" class="knopf">Suchen</button>
     {% filter_zuruecksetzen "jahr" "sort" %}
   </form>
+  {% include "includes/blaettern.html" with seite=spender zurueck=seite_zurueck weiter=seite_weiter erste=seite_erste letzte=seite_letzte zurueck_text="← Zurück" weiter_text="Weiter →" %}
   <form method="post" action="{% url 'spenden:ausstellen' %}?{{ zurueck }}" id="offen-form">
   {% csrf_token %}
   {% if offen_anzahl or ohne_anschrift %}
@@ -99,7 +102,7 @@
     </tbody>
   </table>
   </div>
-  {% include "includes/blaettern.html" with seite=spender zurueck=seite_zurueck weiter=seite_weiter zurueck_text="← Zurück" weiter_text="Weiter →" %}
+  {% include "includes/blaettern.html" with seite=spender zurueck=seite_zurueck weiter=seite_weiter erste=seite_erste letzte=seite_letzte zurueck_text="← Zurück" weiter_text="Weiter →" %}
   <p class="hinweis">{{ spender.paginator.count }} von {{ alle_spender|length }} Spendern{% if spender.has_other_pages %}, je Seite {{ spender.paginator.per_page }}. „Alle … offenen ausstellen“ gilt für alle Seiten, die Haken nur für diese{% endif %}.</p>
   {% else %}<p>Kein Spender passt zu Filter und Suche.</p>{% endif %}
   </div>
@@ -160,7 +163,7 @@
     </tbody>
   </table>
   </div>
-  {% include "includes/blaettern.html" with seite=ausgestellt zurueck=seite_zurueck weiter=seite_weiter zurueck_text="← Zurück" weiter_text="Weiter →" %}
+  {% include "includes/blaettern.html" with seite=ausgestellt zurueck=seite_zurueck weiter=seite_weiter erste=seite_erste letzte=seite_letzte zurueck_text="← Zurück" weiter_text="Weiter →" %}
   <div class="aktionsleiste"><button type="submit" form="pdf-form" class="knopf knopf-zweitrangig" data-erklaerung="Öffnet die angehakten Bestätigungen zusammen in einem PDF zum Drucken. Es wird nichts verschickt und nichts geändert.">Ausgewählte als PDF öffnen</button></div>
   {% else %}<p>Noch keine.</p>{% endif %}
 </section>
