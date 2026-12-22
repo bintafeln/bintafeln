@@ -43,6 +43,12 @@ def _vorlage_wert(vorlage) -> str:
     return str(vorlage.pk) if vorlage else OHNE
 
 
+def _plan(request, s: Spende):
+    """Der Plan zur Spende – mit der Auswahl von der Adressseite (``nur``), wenn eine mitkommt."""
+    daten = request.POST if request.method == "POST" else request.GET
+    return versand.planen(s, versand.nur_lesen(daten.get("nur")))
+
+
 def _zurueck_zur_spende(s: Spende):
     return redirect(reverse("spenden:bearbeiten", args=[s.pk]) + "#versand")
 
@@ -52,7 +58,7 @@ def _zurueck_zur_spende(s: Spende):
 def versenden(request, pk):
     """① Zusammenstellen: welche Spenden, auf welchem Weg, mit welchem Dankesbrief."""
     s = _spende(pk)
-    plan = versand.planen(s)
+    plan = _plan(request, s)
     vorlage = _vorlage(request.GET.get("vorlage"), s)
     return render(request, "spenden/versand_zusammenstellen.html", {
         "s": s, "plan": plan, "schritt": 1,
@@ -71,7 +77,7 @@ def vorschau(request, pk):
     """② Vorschau genau dessen, was verschickt würde (GET) – und dann senden, zum Drucken
     ausstellen oder abbrechen (POST)."""
     s = _spende(pk)
-    plan = versand.planen(s)
+    plan = _plan(request, s)
     daten = request.POST if request.method == "POST" else request.GET
     weg = _weg(daten.get("weg"), plan)
     vorlage = _vorlage(daten.get("vorlage"), s)
