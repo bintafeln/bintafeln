@@ -528,3 +528,45 @@ def test_liste_warnt_vor_geldspenden_ueber_null(admin_client, spender):
     assert "1 Geldspende über 0,00 €" in seite.content.decode()
     nur = admin_client.get(liste, {"jahr": 2026, "pruefen": "betrag"})
     assert [s.pk for s in nur.context["seite"]] == [null.pk]
+
+
+def test_bestaetigungen_drei_ansichten_und_blaettern(admin_client, einstellungen, monkeypatch):
+    """Statt einer langen Seite: Spender, Sachspenden und Ausgestellt als eigene Ansichten;
+    lange Listen werden geblättert, Ausstellen führt in dieselbe Ansicht und Seite zurück."""
+    from apps.spenden import views
+
+    monkeypatch.setattr(views, "JE_SEITE", 2)
+    jahr = dt.date.today().year  # „Ausgestellt“ zählt nach dem Tag des Ausstellens
+    for name in ("Alpha", "Beta", "Gamma"):
+        a = Adresse.objects.create(art="person", vorname="Eva", nachname=name, strasse="Weg 1",
+                                   plz="12345", ort="Musterstadt")  # fmt: skip
+        geld(a, dt.date(jahr, 2, 1), "10")
+    sach = Spende.objects.create(adresse=a, art=Spende.Art.SACH, datum=dt.date(jahr, 3, 1),
+                                 betrag=Decimal("40"), beschreibung="Regal")  # fmt: skip
+    url = reverse("spenden:bestaetigungen")
+    eins = admin_client.get(url, {"jahr": jahr}).content.decode()
+    assert "Spender (3, 3 offen)" in eins and "Sachspenden ohne Bestätigung (1)" in eins
+    assert "Ausgestellt (0)" in eins
+    assert 'id="offen-tabelle"' in eins and 'id="ausgestellt-tabelle"' not in eins
+    assert "Regal" not in eins
+    assert "Alpha" in eins and "Beta" in eins and ">Gamma<" not in eins and "Seite 1 von 2" in eins
+    zwei = admin_client.get(url, {"jahr": jahr, "seite": 2}).content.decode()
+    assert ">Gamma<" in zwei and ">Alpha<" not in zwei
+    # Ausstellen von Seite 2 führt dorthin zurück
+    antwort = admin_client.post(reverse("spenden:ausstellen") + f"?jahr={jahr}&seite=2",
+                                {"einzeln": a.pk})  # fmt: skip
+    assert "seite=2" in antwort.url
+    # Sachspenden und Ausgestellt je für sich
+    seite = admin_client.get(url, {"jahr": jahr, "ansicht": "sach"}).content.decode()
+    assert "Regal" in seite and 'id="offen-tabelle"' not in seite
+    antwort = admin_client.post(reverse("spenden:ausstellen") + f"?jahr={jahr}&ansicht=sach",
+                                {"spende": sach.pk})  # fmt: skip
+    assert "ansicht=sach" in antwort.url
+    seite = admin_client.get(url, {"jahr": jahr, "ansicht": "ausgestellt"}).content.decode()
+    assert "Ausgestellt (2)" in seite and 'id="ausgestellt-tabelle"' in seite
+    assert 'id="offen-tabelle"' not in seite
+    # unbekannte Ansicht: die erste
+    assert (
+        'id="offen-tabelle"'
+        in admin_client.get(url, {"jahr": jahr, "ansicht": "x"}).content.decode()
+    )
