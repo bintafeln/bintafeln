@@ -3117,6 +3117,10 @@ a.heiz-name:hover { color: var(--akzent); }
 .abschnitt-frei { min-height: 1rem; }
 @media (max-width: 40rem) { .abschnitte > .abschnitt-frei { display: none; } }
 .umschalter { display: flex; flex-wrap: wrap; gap: .35rem; margin: .2rem 0 .6rem; }
+/* Buchung: „Ist das eine Spende?“ mit den zwei Wegen zum Spender */
+.spende-wege { border: 1px solid var(--rand); border-left: 4px solid var(--akzent);
+  border-radius: var(--radius); padding: .6rem .9rem; margin: 1rem 0; background: var(--flaeche); }
+.spende-wege h2 { margin: 0 0 .3rem; font-size: 1.05rem; }
 /* „Platz anbieten“: Kundengruppe in einer breiten Liste wählen, die ganze Zeile ist anklickbar */
 .platzwahl tbody tr { cursor: pointer; }
 .platzwahl tbody tr[hidden] { display: none; }

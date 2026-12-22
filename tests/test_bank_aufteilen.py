@@ -217,7 +217,8 @@ def test_barkasse_aendern_enthaelt_das_formular(admin, anmelden, kat):
     seite = reverse("bank:kasse_buchung_aendern", args=[u.pk])
     antwort = chefin.get(seite)
     html = antwort.content.decode()
-    assert "Auf mehrere Kategorien aufteilen" in html and "aufteilen_rechner.js" in html
+    assert "Auf mehrere Kategorien oder Spender aufteilen" in html
+    assert "aufteilen_rechner.js" in html
     assert antwort.context["a"]["auto"] and antwort.context["a"]["zurueck"] == seite
     antwort = chefin.post(reverse("bank:kategorien_aufteilen", args=[u.pk]), {
         "zurueck": seite, "kategorie_0": essen.pk, "betrag_0": "300",

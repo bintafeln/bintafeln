@@ -796,6 +796,7 @@ def kasse_buchung_aendern(request, pk):
         "datev_zurueck": request.path,
         "teile": (teile := aufteilen.teile(eintrag)), "aufteilbar": aufteilen.aufteilbar(eintrag),
         "a": _aufteilen_maske(request, eintrag, teile, request.path),
+        "spende_wege": _spende_wege(request, eintrag, request.path),
         **_personen_kontext(request, eintrag, request.path),
         **_gegenbuchung_kontext(eintrag, request.path),
     })  # fmt: skip
@@ -1061,6 +1062,19 @@ def _zurueck(request) -> str:
     return _zurueck_zur_liste(request.POST.get("zurueck", ""))
 
 
+def _spende_wege(request, eintrag, zurueck: str) -> str:
+    """Rücksprungadresse für die Knöpfe „Als Spende übernehmen“ und „Auf mehrere Spender
+    aufteilen“ auf der Seite einer Buchung – leer, wenn es sie dort nicht gibt: nur Einnahmen, die
+    noch keine Spende sind, und nur für die, die Spenden erfassen dürfen. Nötig, weil eine
+    Einnahme mit Kategorie (jede Barkassen-Buchung) in der Liste als „keine Spende“ gilt und dort
+    keinen Knopf mehr hat."""
+    if not rollen.hat_recht(request.user, "spenden.erfassen"):
+        return ""
+    if not (aufteilen.aufteilbar(eintrag) and bankspenden.moeglich(eintrag)):
+        return ""
+    return "" if eintrag.kategorieteile.exists() else zurueck
+
+
 PERSONEN_ZEILEN_MAX = 40  # so viele Personen kann eine Sammelüberweisung haben
 
 
@@ -1179,6 +1193,9 @@ def kategorien_aufteilen(request, pk):
                 messages.success(request, "Aufteilung aufgehoben.")
             return redirect(zurueck)
         wahl = list(zeilen)
+    elif request.GET.get("spender") and not vorhanden and darf_spende and umsatz.betrag > 0:
+        # „Auf mehrere Spender aufteilen“: gleich zwei Zeilen „Spende“, die Beträge fehlen noch
+        wahl = [(aufteilen.SPENDE, None), (aufteilen.SPENDE, None)]
     else:
         wahl = None  # die gespeicherten Teile oder die bisherige Kategorie mit dem ganzen Betrag
     return render(request, "bank/kategorien_aufteilen.html", {
@@ -1464,6 +1481,8 @@ def umsatz_aendern(request, pk):
         "teile": (teile := aufteilen.teile(eintrag)), "aufteilbar": aufteilen.aufteilbar(eintrag),
         "a": _aufteilen_maske(request, eintrag, teile,
                               f"{request.path}?{urlencode({'zurueck': zurueck})}"),
+        "spende_wege": _spende_wege(request, eintrag,
+                                    f"{request.path}?{urlencode({'zurueck': zurueck})}"),
         **_personen_kontext(request, eintrag, f"{request.path}?{urlencode({'zurueck': zurueck})}"),
         "datev": _datev(request, eintrag), "datev_wahl": _datev_wahl(request, eintrag),
         "datev_umsatz": eintrag,
@@ -1796,7 +1815,8 @@ def spende(request, pk):
     eintrag = get_object_or_404(Umsatz, pk=pk)
     # zurück genau dorthin, wo man in der Liste war (Filter, Seite) – dort stellt der Browser die
     # Höhe wieder her; fällt die Zeile durch den neuen Stand weg, steht da die nächste
-    zurueck = _zurueck_zur_liste(request.GET.get("zurueck", ""))
+    # … oder auf die Seite dieser Buchung, wenn man von dort kam
+    zurueck = _zurueck_zum_umsatz(request.GET.get("zurueck", ""), eintrag)
     # ein Spendenteil eines aufgeteilten Umsatzes (ADR 0247): nur dessen Betrag wird Spende
     teil = None
     if request.GET.get("teil"):

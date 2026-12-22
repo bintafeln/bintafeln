@@ -2727,11 +2727,11 @@ def test_personen_zuordnen_ganzer_betrag_und_gleicher_empfaenger(kasse, recht_ge
     aendern = reverse("bank:umsatz_aendern", args=[zweiter.pk])
     html = kasse.get(aendern).content.decode()
     assert "Auf Personen aufgeteilt" in html and "Zuordnung ändern" in html
-    assert "200,00 €" in html and "Auf mehrere Kategorien aufteilen" not in html
+    assert "200,00 €" in html and "Auf mehrere Kategorien oder Spender aufteilen" not in html
     assert not aufteilen.aufteilbar(zweiter)
     # noch nicht zugeordnet: Knopf „Personen zuordnen“, Kategorien aufteilen geht
     html = kasse.get(reverse("bank:umsatz_aendern", args=[dritter.pk])).content.decode()
-    assert "Personen zuordnen" in html and "Auf mehrere Kategorien aufteilen" in html
+    assert "Personen zuordnen" in html and "Auf mehrere Kategorien oder Spender aufteilen" in html
     # „Zuordnung ändern“ von dort führt dorthin zurück
     zurueck = f"{aendern}?zurueck=%2Fbank%2F"
     antwort = kasse.post(reverse("bank:personen_zuordnen", args=[zweiter.pk]), {
