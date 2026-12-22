@@ -8,7 +8,7 @@
   <form class="filter" method="get">
     <label for="jahr">Jahr der Spenden</label>
     <select name="jahr" id="jahr" onchange="this.form.submit()">{% for j in jahre %}<option value="{{ j }}"{% if j == jahr %} selected{% endif %}>{{ j }}</option>{% endfor %}</select>
-    {% if stand %}<input type="hidden" name="stand" value="{{ stand }}">{% endif %}{% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}<input type="hidden" name="sort" value="{{ sort }}">
+    {% if stand %}<input type="hidden" name="stand" value="{{ stand }}">{% endif %}{% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}<input type="hidden" name="sort" value="{{ sort }}">{% if ansicht != "spender" %}<input type="hidden" name="ansicht" value="{{ ansicht }}">{% endif %}
   </form>
   {% if fehlt %}<p class="meldung error" role="alert">Für Zuwendungsbestätigungen fehlen noch Angaben: {{ fehlt|join:", " }}.
     {% if "einstellungen.spenden" in rechte %}<a href="{% url 'spenden:einstellungen' %}">Jetzt eintragen</a>{% else %}Bitte einen Admin fragen.{% endif %}</p>{% endif %}
@@ -31,8 +31,15 @@
         <a href="{% url 'konten:mein_konto' %}#meine-unterschrift">Mein Konto</a> (oben rechts auf Ihren Namen).</p>
     </div>
   </div>
+  {# drei Ansichten statt einer langen Seite: bei vielen Spendern stünde „Ausgestellt“ sonst weit unten #}
+  <nav class="reiter" aria-label="Ansicht" id="ansichten">
+    <a href="?jahr={{ jahr }}"{% if ansicht == "spender" %} aria-current="page"{% endif %}>Spender ({{ alle_spender|length }}{% if offen_anzahl %}, {{ offen_anzahl }} offen{% endif %})</a>
+    <a href="?jahr={{ jahr }}&amp;ansicht=sach"{% if ansicht == "sach" %} aria-current="page"{% endif %}>Sachspenden ohne Bestätigung ({{ sachspenden|length }})</a>
+    <a href="?jahr={{ jahr }}&amp;ansicht=ausgestellt"{% if ansicht == "ausgestellt" %} aria-current="page"{% endif %}>Ausgestellt ({{ ausgestellt.paginator.count }})</a>
+  </nav>
 </section>
 
+{% if ansicht == "spender" %}
 <section class="karte breit">
   <h2>Spender {{ jahr }}</h2>
   <p class="hinweis">Alle Spender mit Geldspenden im Jahr und wie es um ihre Bescheinigung steht. Was in WISO MeinVerein
@@ -92,7 +99,8 @@
     </tbody>
   </table>
   </div>
-  <p class="hinweis">{{ spender|length }} von {{ alle_spender|length }} Spendern.</p>
+  {% include "includes/blaettern.html" with seite=spender zurueck=seite_zurueck weiter=seite_weiter zurueck_text="← Zurück" weiter_text="Weiter →" %}
+  <p class="hinweis">{{ spender.paginator.count }} von {{ alle_spender|length }} Spendern{% if spender.has_other_pages %}, je Seite {{ spender.paginator.per_page }}. „Alle … offenen ausstellen“ gilt für alle Seiten, die Haken nur für diese{% endif %}.</p>
   {% else %}<p>Kein Spender passt zu Filter und Suche.</p>{% endif %}
   </div>
   {% if not offen_anzahl and not ohne_anschrift %}<p>Alle Spender haben ihre Bescheinigung.</p>{% endif %}
@@ -102,24 +110,28 @@
   </form>
   {% else %}<p>Keine Geldspenden im Jahr {{ jahr }}.</p>{% endif %}
 </section>
+{% endif %}
 
-{% if sachspenden %}
+{% if ansicht == "sach" %}
 <section class="karte breit">
   <h2>Sachspenden {{ jahr }} ohne Bestätigung</h2>
+  {% if sachspenden %}
   <ul>
   {% for s in sachspenden %}
     <li>{{ s.datum|date:"d.m.Y" }} · <a href="{% url 'adressen:adresse' s.adresse_id %}">{{ s.adresse.name }}</a> · {{ s.beschreibung }}
       {% if s.betrag %}· Wert {{ s.betrag|floatformat:2 }} €
-      <form method="post" action="{% url 'spenden:ausstellen' %}?jahr={{ jahr }}" class="inline">{% csrf_token %}<input type="hidden" name="spende" value="{{ s.pk }}">{% if s.adresse.anschrift_vollstaendig %}<button type="submit" class="link-knopf"{% if fehlt %} disabled{% endif %}>Bestätigung ausstellen</button>{% else %}<span class="leise">erst Anschrift eintragen</span>{% endif %}</form>
+      <form method="post" action="{% url 'spenden:ausstellen' %}?jahr={{ jahr }}&amp;ansicht=sach" class="inline">{% csrf_token %}<input type="hidden" name="spende" value="{{ s.pk }}">{% if s.adresse.anschrift_vollstaendig %}<button type="submit" class="link-knopf"{% if fehlt %} disabled{% endif %}>Bestätigung ausstellen</button>{% else %}<span class="leise">erst Anschrift eintragen</span>{% endif %}</form>
       {% else %}<small class="leise">(ohne Wert keine Bestätigung)</small>{% endif %}</li>
   {% endfor %}
   </ul>
+  {% else %}<p>Alle Sachspenden des Jahres haben eine Bestätigung.</p>{% endif %}
 </section>
 {% endif %}
 
+{% if ansicht == "ausgestellt" %}
 <section class="karte breit">
   <h2>Ausgestellt {{ jahr }}</h2>
-  {% if ausgestellt %}
+  {% if ausgestellt.paginator.count %}
   <form method="get" action="{% url 'spenden:pdf' %}" target="_blank" id="pdf-form"></form>
   <div class="tabelle-rahmen">
   <table class="tabelle" data-sortierbar id="ausgestellt-tabelle">
@@ -148,8 +160,10 @@
     </tbody>
   </table>
   </div>
+  {% include "includes/blaettern.html" with seite=ausgestellt zurueck=seite_zurueck weiter=seite_weiter zurueck_text="← Zurück" weiter_text="Weiter →" %}
   <div class="aktionsleiste"><button type="submit" form="pdf-form" class="knopf knopf-zweitrangig">Ausgewählte als PDF öffnen</button></div>
   {% else %}<p>Noch keine.</p>{% endif %}
 </section>
+{% endif %}
 <script src="{% static 'js/auswahl.js' %}" defer></script>
 {% endblock %}
