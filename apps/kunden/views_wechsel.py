@@ -269,7 +269,8 @@ def platz_anbieten(request, kundennummer):
         except wechsel.WechselFehler as grund:
             fehler = str(grund)
     return render(request, "kunden/platz_anbieten.html", {
-        "h": h, "wahl": wahl, "fehler": fehler, "zurueck": zurueck,
+        "h": h, "wahl": wahl, "wahl_tage": wechsel.tage_der_gruppen(wahl), "fehler": fehler,
+        "zurueck": zurueck,
         "bisher": wechsel.gruppe_text(h.kundengruppe), "heute": timezone.localdate(),
         "erreichbar": wechsel.erreichbar(h), "eingaben": request.POST,
         "offen": wechsel.offene().filter(kundennummer=h.kundennummer).first(),

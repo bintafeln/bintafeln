@@ -667,7 +667,14 @@ def test_von_der_tafel_aus_anbieten_und_vormerken(admin_client, admin, lage, rec
     assert f'href="{seite}"' in kunde
     inhalt = admin_client.get(seite).content.decode()
     assert "Mi 10:00" in inhalt and "voll, nur vormerken" in inhalt  # Mi 14:00 ist voll
-    assert "Parken" not in inhalt and ">Zentrale – Mi 12:00" not in inhalt  # intern, eigene
+    assert "Parken" not in inhalt  # intern
+    assert f'id="gruppe-{h.kundengruppe_id}"' not in inhalt  # die eigene steht nicht zur Wahl
+    # geordnet nach Wochentag und Uhrzeit, mit den Tagen für die Auswahl darüber
+    wahl = wechsel.gruppen_zur_wahl(h)
+    folge = [(e["tage"][:1], e["gruppe"].uhrzeit) for e in wahl]
+    assert folge == sorted(folge, key=lambda f: (["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].index(
+        f[0][0]) if f[0] else 9, f[1] or dt.time.max))  # fmt: skip
+    assert wechsel.tage_der_gruppen(wahl)[0] == "Mo" and 'data-tage="Mi"' in inhalt
     # volle Gruppe: anbieten geht nicht
     voll = admin_client.post(seite, {"anbieten": "1", "gruppe": lage["mi14"].pk})
     assert "ist voll" in voll.content.decode() and not Wechselwunsch.objects.exists()

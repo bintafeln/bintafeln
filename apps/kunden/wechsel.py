@@ -771,10 +771,26 @@ def vormerken(h: Haushalt, benutzer, gruppe: Kundengruppe, anmerkung: str = "") 
 
 def gruppen_zur_wahl(h: Haushalt) -> list[dict]:
     """Alle Kundengruppen außer der eigenen und internen, mit freien Plätzen: Wo Platz ist, lässt
-    er sich anbieten, sonst nur vormerken."""
-    return [
+    er sich anbieten, sonst nur vormerken. Geordnet nach Wochentag, Uhrzeit und Ausgabestelle;
+    „tage“ sind die Kürzel der Ausgabetage (für die Auswahl nach Tagen)."""
+    wahl = [
         {"gruppe": e["gruppe"], "text": gruppe_text(e["gruppe"]), "frei": e["frei"],
-         "voll": e["frei"] is not None and e["frei"] <= 0}
+         "voll": e["frei"] is not None and e["frei"] <= 0,
+         "tage": wochentage(e["gruppe"].wochentage)}
         for e in gruppen.mit_plaetzen(h)
         if not e["eigene"] and not e["gruppe"].intern
     ]  # fmt: skip
+
+    def rang(e):
+        g = e["gruppe"]
+        tag = WOCHENTAGE.index(e["tage"][0]) if e["tage"] else len(WOCHENTAGE)
+        stelle = g.ausgabestelle.name.lower() if g.ausgabestelle_id else ""
+        return (tag, g.uhrzeit or dt.time.max, stelle, g.name.lower())
+
+    return sorted(wahl, key=rang)
+
+
+def tage_der_gruppen(wahl: list[dict]) -> list[str]:
+    """Die Wochentage, an denen eine dieser Kundengruppen Ausgabe hat – in der Folge der Woche."""
+    da = {t for e in wahl for t in e["tage"]}
+    return [t for t in WOCHENTAGE if t in da]
