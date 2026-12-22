@@ -22,7 +22,7 @@
     <a class="knopf knopf-zweitrangig" href="{% url 'angebote:liste_pdf' a.pk %}" target="_blank" rel="noopener">Liste als PDF</a>
     <a class="knopf knopf-zweitrangig" href="{% url 'angebote:liste_csv' a.pk %}">Liste als CSV</a>
     <form method="post" action="{% url 'angebote:loeschen' a.pk %}" class="inline" onsubmit="return confirm('Angebot mit allen Einträgen in den Papierkorb legen?')">{% csrf_token %}
-      <button type="submit" class="knopf knopf-zweitrangig">Löschen</button></form>
+      <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Legt das Angebot mit allen Einträgen nach einer Rückfrage in den Papierkorb. Dort lässt es sich wiederherstellen.">Löschen</button></form>
   </div>
 </section>
 
@@ -30,7 +30,7 @@
   <h2>Interessierte</h2>
   {% if interessierte %}
   <form method="post" action="{% url 'angebote:plaetze' a.pk %}" class="aktionsleiste" onsubmit="return confirm('Die ersten {{ a.plaetze }} in der Reihenfolge der Anmeldung bekommen einen Platz, die übrigen werden Nachrücker. Absagen bleiben. Fortfahren?')">{% csrf_token %}
-    <button type="submit" class="knopf">Plätze nach Reihenfolge vergeben</button>
+    <button type="submit" class="knopf" data-erklaerung="Setzt nach einer Rückfrage den Stand aller Interessierten neu: Die ersten in der Reihenfolge der Anmeldung bekommen einen Platz, die übrigen werden Nachrücker; Absagen bleiben. Benachrichtigt wird niemand, einzelne lassen sich danach ändern.">Plätze nach Reihenfolge vergeben</button>
     <span class="hinweis">Die ersten {{ a.plaetze }} bekommen einen Platz, die übrigen werden Nachrücker. Danach lässt sich jeder Stand einzeln ändern.</span>
   </form>
   <div class="tabelle-rahmen">

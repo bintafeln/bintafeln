@@ -34,16 +34,16 @@
       <div class="feld"><label for="antwort-{{ w.pk }}">Zusatz für den Kunden (freiwillig, steht in der E-Mail)</label>
         <input type="text" name="antwort" id="antwort-{{ w.pk }}" maxlength="500"></div>
       <div class="aktionsleiste">
-        {% if not w.kontakt.email %}<button type="submit" name="genehmigen" value="1" class="knopf" title="Ohne E-Mail-Adresse kann der Kunde nicht bestätigen – der Wechsel gilt sofort">✓ Genehmigen (gilt sofort)</button>
+        {% if not w.kontakt.email %}<button type="submit" name="genehmigen" value="1" class="knopf" data-erklaerung="Ohne E-Mail-Adresse kann der Kunde nicht selbst bestätigen: Der Wechsel in die gewählte Kundengruppe gilt deshalb sofort oder ab dem gewählten Datum. Eine Rückfrage kommt nicht.">✓ Genehmigen (gilt sofort)</button>
         {% else %}
-        {% if not w.angebot_laeuft %}<button type="submit" name="genehmigen" value="1" class="knopf" title="Der Kunde bekommt eine E-Mail und bestätigt über einen Link; erst dann zieht er um">✓ Genehmigen</button>{% endif %}
-        <button type="submit" name="sofort" value="1" class="knopf knopf-zweitrangig" title="Der Kunde zieht gleich um, ohne über den Link zu bestätigen – z. B. wenn er am Telefon oder am Einlass zugesagt hat"
+        {% if not w.angebot_laeuft %}<button type="submit" name="genehmigen" value="1" class="knopf" data-erklaerung="Der Kunde bekommt sofort eine E-Mail und bestätigt über einen Link; erst dann zieht er um. So lange ist der Platz für ihn reserviert.">✓ Genehmigen</button>{% endif %}
+        <button type="submit" name="sofort" value="1" class="knopf knopf-zweitrangig" data-erklaerung="Der Kunde zieht nach einer Rückfrage sofort oder ab dem gewählten Datum um, ohne über den Link zu bestätigen – z. B. wenn er am Telefon oder am Einlass zugesagt hat. Er bekommt darüber eine E-Mail."
                 onclick="return confirm('Ohne die Bestätigung des Kunden genehmigen? Er zieht dann wie gewählt um.')">✓ Ohne Bestätigung genehmigen</button>
         {% endif %}
         {% if w.angebot_laeuft %}{# läuft schon #}
-        {% elif w.kontakt.email %}<button type="submit" name="anbieten" value="1" class="knopf knopf-zweitrangig" title="Zeigt erst die E-Mail; der Kunde bestätigt über einen Link">✉ Platz anbieten</button>
+        {% elif w.kontakt.email %}<button type="submit" name="anbieten" value="1" class="knopf knopf-zweitrangig" data-erklaerung="Zeigt zuerst die E-Mail mit dem Angebot. Gesendet wird erst im nächsten Schritt; der Kunde bestätigt dann über einen Link.">✉ Platz anbieten</button>
         {% else %}<button type="button" class="knopf knopf-zweitrangig" disabled title="Ohne E-Mail-Adresse geht kein Angebot per E-Mail">✉ Platz anbieten</button>{% endif %}
-        <button type="submit" name="ablehnen" value="1" class="knopf knopf-zweitrangig" formnovalidate
+        <button type="submit" name="ablehnen" value="1" class="knopf knopf-zweitrangig" data-erklaerung="Lehnt den Wechselwunsch nach einer Rückfrage ab und vermerkt das als Notiz am Kunden. Steht eine E-Mail-Adresse bei ihm, bekommt er sofort eine E-Mail darüber." formnovalidate
                 onclick="return confirm('Den Wechselwunsch zu {{ w.kundennummer|escapejs }} ablehnen?')">✕ Ablehnen</button>
       </div>
     </form>

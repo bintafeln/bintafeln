@@ -73,7 +73,7 @@
         {% for o in optionen %}<option value="{{ o.pk }}">{{ o.bezeichnung }}</option>{% endfor %}
       </select>
       {% endif %}
-      <button type="submit" class="knopf knopf-eintragen">Angehakte eintragen</button>
+      <button type="submit" class="knopf knopf-eintragen" data-erklaerung="Trägt für alle angehakten Haushalte die Teilnahme am gewählten Tag ein. Eine Rückfrage kommt nicht.">Angehakte eintragen</button>
     </div>
     {% endif %}
   </form>

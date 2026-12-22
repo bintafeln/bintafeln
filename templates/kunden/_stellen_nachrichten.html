@@ -22,7 +22,7 @@
           <input type="hidden" name="stellen_nachricht" value="{{ n.pk }}">
           <label for="stellen-antwort-{{ n.pk }}">Antwort an {{ n.stelle.name|default:"die Ausgabestelle" }}</label>
           <textarea name="antwort" id="stellen-antwort-{{ n.pk }}" rows="3" maxlength="2000" required></textarea>
-          <button type="submit" class="knopf">Antwort senden</button>
+          <button type="submit" class="knopf" data-erklaerung="Die Antwort erscheint auf der Startseite der Ausgabestelle; die Nachricht gilt danach als erledigt.">Antwort senden</button>
           <small class="hilfe">Erscheint auf der Startseite der Ausgabestelle; die Nachricht ist danach erledigt.</small>
         </form>
       </details>{% endif %}

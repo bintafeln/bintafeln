@@ -19,7 +19,7 @@
     <input type="hidden" name="ab" value="{{ ab|date:'Y-m-d' }}">
     <input type="hidden" name="antwort" value="{{ zusatz }}">
     <div class="aktionsleiste">
-      <button type="submit" class="knopf">✉ Jetzt senden</button>
+      <button type="submit" class="knopf" data-erklaerung="Schickt die E-Mail mit dem Angebot jetzt an den Kunden; das lässt sich nicht zurücknehmen. Der Platz ist bis zum {{ post.bis|date:'d.m.Y' }} für ihn reserviert, umgezogen wird erst mit seiner Zusage.">✉ Jetzt senden</button>
       <a href="{{ zurueck }}" class="knopf knopf-abbrechen">Zurück, nichts senden</a>
     </div>
   </form>

@@ -14,7 +14,7 @@
       {% for k, titel in schritte %}<li class="{% if k == schritt %}aktuell{% elif forloop.counter < nr %}erledigt{% endif %}" title="{{ titel }}">{% if forloop.counter < nr %}<a href="{% url 'antraege:aufnahme_schritt' a.pk k %}" aria-label="{{ forloop.counter }}. {{ titel }}"><b>{{ forloop.counter }}.</b><span class="schritt-titel"> {{ titel }}</span></a>{% else %}<b>{{ forloop.counter }}.</b><span class="schritt-titel"> {{ titel }}</span>{% endif %}</li>{% endfor %}
     </ol>
     <div class="aktionen">
-      <button type="submit" class="knopf knopf-klein" form="aufnahme-formular">{% if schritt == "pruefen" %}Aufnehmen und speichern{% else %}Weiter{% endif %}</button>
+      <button type="submit" class="knopf knopf-klein" form="aufnahme-formular"{% if schritt == "pruefen" %} data-erklaerung="Nimmt den Antrag jetzt in den Kundenstamm auf: Der Kunde wird neu angelegt oder der gewählte Kunde aktualisiert. Eine weitere Rückfrage kommt nicht."{% endif %}>{% if schritt == "pruefen" %}Aufnehmen und speichern{% else %}Weiter{% endif %}</button>
       {% if zurueck %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'antraege:aufnahme_schritt' a.pk zurueck %}">← Zurück</a>{% endif %}
       <a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'antraege:antrag' a.pk %}">Abbrechen</a>
     </div>

@@ -36,7 +36,7 @@
   <div class="liste-aktionen">
     <span class="hinweis">{{ seite.paginator.count }} Notiz{{ seite.paginator.count|pluralize:"en" }}</span>
     <span class="hinweis" data-auswahl-zahl="auswahl"></span>
-    {% if darf_loeschen %}<button type="submit" form="notizen-loeschen" class="knopf knopf-zweitrangig knopf-klein" data-notizen-loeschen>🗑 Angehakte löschen</button>{% endif %}
+    {% if darf_loeschen %}<button type="submit" form="notizen-loeschen" class="knopf knopf-zweitrangig knopf-klein" data-notizen-loeschen data-erklaerung="Legt die angehakten Notizen nach einer Rückfrage in den Papierkorb. Dort lassen sie sich wiederherstellen.">🗑 Angehakte löschen</button>{% endif %}
   </div>
   <div class="tabelle-rahmen">
   <table class="tabelle">

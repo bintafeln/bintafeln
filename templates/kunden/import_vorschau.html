@@ -99,7 +99,7 @@
 
   <p class="hinweis">Alle übrigen Haushalte werden durch den Import ersetzt. Gültig bis {{ gueltig_bis|date:"H:i" }} Uhr.</p>
   {% if sicherung_frisch %}
-    <button type="submit" class="knopf">Import übernehmen</button>
+    <button type="submit" class="knopf" data-erklaerung="Ersetzt den Kundenstamm durch den Stand aus den Dateien; erhalten bleibt nur, was Sie oben zum Behalten gewählt haben. Eine weitere Rückfrage kommt nicht.">Import übernehmen</button>
   {% else %}
     <p class="sicherung sicherung-veraltet">Übernehmen ist erst möglich, wenn die letzte erfolgreiche Sicherung
       höchstens 24 Stunden alt ist. Auf dem Server <code>./betrieb sichern</code> ausführen und diese Seite neu laden.</p>
@@ -107,7 +107,7 @@
   </form>
   <form method="post" action="{% url 'kunden:import_verwerfen' vorbereitung.pk %}" class="inline">
     {% csrf_token %}
-    <button type="submit" class="knopf knopf-zweitrangig">Verwerfen</button>
+    <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Verwirft den vorbereiteten Import: Die geprüften Daten werden gelöscht, am Kundenstamm ändert sich nichts.">Verwerfen</button>
   </form>
 </section>
 {% endblock %}

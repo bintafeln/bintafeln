@@ -40,19 +40,19 @@
           {% with feld=status_form.status %}{% include "includes/feld.html" %}{% endwith %}
           {% with feld=status_form.wartezeit_bis %}{% include "includes/feld.html" %}{% endwith %}
         </div>
-        <button type="submit" class="knopf" formaction="{% url 'warteliste:status' %}">Status setzen</button>
+        <button type="submit" class="knopf" formaction="{% url 'warteliste:status' %}" data-erklaerung="Setzt den gewählten Status bei allen angehakten Anträgen auf einmal, ohne Rückfrage. Mit „gestrichen“ kommen sie in die Streichungsliste, und der Antrag gilt als abgelehnt.">Status setzen</button>
       </fieldset>
       <fieldset class="abschnitt">
         <legend>Termin für die Ausgewählten absagen</legend>
         <p class="hinweis">Sie bekommen eine Absage per E-Mail (ohne Adresse: bitte anrufen) und stehen danach wieder als „wartend“ ohne Termin in der Liste.</p>
-        <button type="submit" class="knopf knopf-abbrechen" formaction="{% url 'warteliste:termin_absagen' t.pk %}" onclick="return confirm('Den Termin für die Ausgewählten absagen?')">Absagen</button>
+        <button type="submit" class="knopf knopf-abbrechen" formaction="{% url 'warteliste:termin_absagen' t.pk %}" data-erklaerung="Sagt den Termin nach einer Rückfrage für die Ausgewählten ab: Wer eine E-Mail-Adresse hat, bekommt sofort eine Absage per E-Mail. Danach stehen sie wieder als „wartend“ ohne Termin in der Liste." onclick="return confirm('Den Termin für die Ausgewählten absagen?')">Absagen</button>
       </fieldset>
     </div>
     {% endif %}
   </form>
   {% if "warteliste.bearbeiten" in rechte %}
   <form method="post" action="{% url 'warteliste:termin_loeschen' t.pk %}" onsubmit="return confirm('Termin löschen?')">
-    {% csrf_token %}<button type="submit" class="knopf knopf-abbrechen">Termin löschen</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-abbrechen" data-erklaerung="Legt den Termin nach einer Rückfrage in den Papierkorb; dort lässt er sich wiederherstellen. Solange noch Personen dazu eingeladen sind, wird nichts gelöscht.">Termin löschen</button>
   </form>
   {% endif %}
 </section>

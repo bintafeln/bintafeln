@@ -13,7 +13,7 @@
     <summary class="knopf">✉ Neue Post schreiben</summary>
     <form method="post">{% csrf_token %}
       {% include "includes/formular.html" %}
-      <button type="submit" class="knopf">Eule losschicken</button>
+      <button type="submit" class="knopf" data-erklaerung="Stellt die Post sofort den gewählten Ausgabestellen zu – ohne Auswahl allen. Eine Rückfrage kommt nicht; löschen lässt sich die Post später in der Liste darunter.">Eule losschicken</button>
     </form>
   </details>
 </section>
@@ -42,7 +42,7 @@
       {% if r.eigener %}{% include "kunden/_post_eigener.html" with e=r.eigener fuer_stelle=True %}{% endif %}
       <form method="post" action="{% url 'kunden:post_loeschen' r.pk %}"
             onsubmit="return confirm('Diese Post bei allen Ausgabestellen löschen?')">{% csrf_token %}
-        <button type="submit" class="knopf knopf-zweitrangig knopf-klein">Löschen</button>
+        <button type="submit" class="knopf knopf-zweitrangig knopf-klein" data-erklaerung="Löscht die Post nach einer Rückfrage bei allen Ausgabestellen, ob gelesen oder nicht. Sie liegt danach im Papierkorb und lässt sich dort wiederherstellen.">Löschen</button>
       </form>
     </li>
   {% empty %}

@@ -15,7 +15,7 @@
     {% if not kundenstamm_selbst_gefuehrt %}Solange der Kundenstamm importiert wird, legt der nächste Import den Haushalt wieder an, wenn er im Altsystem noch steht.{% endif %}</p>
   <form method="post" class="aktionen">
     {% csrf_token %}
-    <button type="submit" class="knopf knopf-gefahr">Ja, Haushalt {{ h.kundennummer }} in den Papierkorb legen</button>
+    <button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt den Haushalt mit allem, was oben aufgezählt ist, in den Papierkorb. Dort lässt er sich {{ papierkorb_tage }} Tage lang wiederherstellen.">Ja, Haushalt {{ h.kundennummer }} in den Papierkorb legen</button>
     <a class="knopf knopf-zweitrangig" href="{% url 'kunden:haushalt' h.kundennummer %}">Abbrechen</a>
   </form>
 </section>

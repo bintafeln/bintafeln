@@ -70,7 +70,7 @@
         <td data-titel="Eingetragen von">{{ a.eingetragen_von|default:"–" }}</td>
         <td data-titel="Aktion">
           <form method="post" action="{% url 'kunden:abholung_loeschen' h.kundennummer a.pk %}" class="inline" onsubmit="return confirm('Abholung löschen? Eine zugehörige Buchung wird zurückgenommen.')">
-            {% csrf_token %}<button type="submit" class="link">löschen</button>
+            {% csrf_token %}<button type="submit" class="link" data-erklaerung="Löscht die Abholung nach einer Rückfrage endgültig – sie kommt nicht in den Papierkorb. Eine zugehörige Buchung wird zurückgenommen, der Kontostand zieht nach.">löschen</button>
           </form>
         </td>
       </tr>
@@ -88,7 +88,7 @@
   <p class="hinweis">Löscht den Haushalt mit Personen, Abholberechtigten, Sperren, Ausnahmen,
     Abholungen, Anmerkungen und Notizen. Kontobuchungen bleiben für die Kasse erhalten. Vor dem
     Löschen zeigt eine Seite genau, was gelöscht wird.</p>
-  <a class="knopf knopf-gefahr" href="{% url 'kunden:haushalt_loeschen' h.kundennummer %}">Haushalt löschen</a>
+  <a class="knopf knopf-gefahr" href="{% url 'kunden:haushalt_loeschen' h.kundennummer %}" data-erklaerung="Öffnet zuerst eine Seite, die zeigt, was alles gelöscht würde. Gelöscht wird erst nach Ihrer Bestätigung dort.">Haushalt löschen</a>
 </section>
 </div>
 {% endblock %}

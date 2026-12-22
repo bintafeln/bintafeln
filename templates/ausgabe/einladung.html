@@ -13,9 +13,9 @@
   {% else %}
   {% include "ausgabe/_einladung_stand.html" %}
   <form method="post" action="{% url 'ausgabe:einladung_aendern' e.pk %}" class="knopf-reihe">{% csrf_token %}
-    {% if laeuft %}<button type="submit" name="aktion" value="anhalten" class="knopf knopf-zweitrangig">Versand anhalten</button>{% endif %}
-    {% if e.stand == "angehalten" %}<button type="submit" name="aktion" value="fortsetzen" class="knopf">Versand fortsetzen</button>{% endif %}
-    {% if fehlgeschlagen and not laeuft %}<button type="submit" name="aktion" value="erneut" class="knopf knopf-zweitrangig">Nicht gesendete noch einmal versuchen</button>{% endif %}
+    {% if laeuft %}<button type="submit" name="aktion" value="anhalten" class="knopf knopf-zweitrangig" data-erklaerung="Hält den Versand an: Schon gesendete Mails bleiben gesendet, die übrigen warten. Mit „Versand fortsetzen“ geht es weiter.">Versand anhalten</button>{% endif %}
+    {% if e.stand == "angehalten" %}<button type="submit" name="aktion" value="fortsetzen" class="knopf" data-erklaerung="Setzt den Versand fort: Die noch offenen Mails gehen von selbst in Portionen hinaus.">Versand fortsetzen</button>{% endif %}
+    {% if fehlgeschlagen and not laeuft %}<button type="submit" name="aktion" value="erneut" class="knopf knopf-zweitrangig" data-erklaerung="Versucht, die fehlgeschlagenen Mails noch einmal zu senden; der Versand läuft dafür wieder an.">Nicht gesendete noch einmal versuchen</button>{% endif %}
   </form>
   {% endif %}
 
@@ -35,7 +35,7 @@
       <p class="hinweis">Platzhalter setzt bintafeln ein: {% for p in platzhalter %}<code>{{ p }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}. Der Satz zum Abbestellen steht immer darunter.</p>
       <p class="knopf-reihe">
         <button type="submit" name="aktion" value="speichern" class="knopf">Text übernehmen</button>
-        {% if e.eigener_text %}<button type="submit" name="aktion" value="standard" class="knopf knopf-zweitrangig">Wieder die festen Sätze</button>{% endif %}
+        {% if e.eigener_text %}<button type="submit" name="aktion" value="standard" class="knopf knopf-zweitrangig" data-erklaerung="Verwirft Ihren eigenen Text und seine Übersetzungen; es gelten wieder die festen Sätze in allen Sprachen. Eine Rückfrage kommt nicht.">Wieder die festen Sätze</button>{% endif %}
       </p>
       <p><label for="einladung-fassung-name">Als Fassung zum Wiederverwenden speichern</label>
         <input type="text" id="einladung-fassung-name" name="name" maxlength="80" placeholder="Name, z. B. Fleisch vor Feiertagen" list="einladung-fassungen-namen">
@@ -50,15 +50,15 @@
           <option value="">– bitte wählen –</option>
           {% for f in fassungen %}<option value="{{ f.pk }}">{{ f.name }} ({{ f.geaendert_am|date:"d.m.Y" }}{% if f.uebersetzungen %}, {{ f.uebersetzungen|length }} Sprache{{ f.uebersetzungen|length|pluralize:"n" }}{% endif %})</option>{% endfor %}
         </select>
-        <button type="submit" name="aktion" value="fassung_laden" class="knopf knopf-zweitrangig">Fassung übernehmen</button>
-        <button type="submit" name="aktion" value="fassung_loeschen" class="knopf knopf-zweitrangig" data-bestaetigen="Diese Fassung in den Papierkorb legen?">Fassung löschen</button></p>
+        <button type="submit" name="aktion" value="fassung_laden" class="knopf knopf-zweitrangig" data-erklaerung="Ersetzt den Text dieses Entwurfs durch die gewählte Fassung samt ihren Übersetzungen. Gesendet wird dabei nichts.">Fassung übernehmen</button>
+        <button type="submit" name="aktion" value="fassung_loeschen" class="knopf knopf-zweitrangig" data-erklaerung="Legt die gewählte Fassung in den Papierkorb. Dort lässt sie sich wiederherstellen." data-bestaetigen="Diese Fassung in den Papierkorb legen?">Fassung löschen</button></p>
     </form>
     {% endif %}
     {% if uebersetzt %}
     <h3>Ihr Text in den Sprachen der Empfänger</h3>
     <ul>{% for name, da in uebersetzt %}<li>{{ name }}: {% if da %}übersetzt{% else %}noch die festen Sätze dieser Sprache{% endif %}</li>{% endfor %}</ul>
     <form method="post" action="{% url 'ausgabe:einladung_uebersetzen' e.pk %}">{% csrf_token %}
-      <p><button type="submit" class="knopf knopf-zweitrangig"{% if not ki %} disabled{% endif %}>Text in diese Sprachen übersetzen</button></p>
+      <p><button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Lässt Ihren Text mit KI in die Sprachen der Empfänger übersetzen. An die Kunden wird dabei nichts gesendet."{% if not ki %} disabled{% endif %}>Text in diese Sprachen übersetzen</button></p>
       {% if not ki %}<p class="hinweis">Für die Übersetzung fehlt der API-Schlüssel („Anträge und Warteliste → Einstellungen → Anträge“).</p>
       {% else %}<p class="hinweis">Übersetzt wird mit KI (Claude von Anthropic). Sehen Sie sich das Ergebnis oben in der Vorschau an, bevor Sie senden.</p>{% endif %}
     </form>
@@ -96,8 +96,8 @@
     {% if not empfaenger %}<p class="sicherung sicherung-fehler">In den gewählten Gruppen hat niemand eine E-Mail-Adresse.</p>{% endif %}
     <p class="hinweis">Höchstens {{ e.je_stunde }} Mails je Stunde: Der Versand an alle dauert etwa {{ stunden }} Stunde{{ stunden|pluralize:"n" }} und läuft von selbst weiter, auch wenn Sie die Seite schließen.</p>
     <p class="knopf-reihe">
-      <button type="submit" class="knopf" id="einladung-senden"{% if not empfaenger %} disabled{% endif %} data-bestaetigen="Die Einladung jetzt an die angehakten Kunden senden? Das lässt sich nicht zurückholen.">Einladung an die Angehakten senden</button>
-      <button type="submit" class="knopf knopf-zweitrangig" formaction="{% url 'ausgabe:einladung_aendern' e.pk %}" name="aktion" value="verwerfen">Verwerfen</button>
+      <button type="submit" class="knopf" id="einladung-senden" data-erklaerung="Verschickt die Einladung nach einer Rückfrage per E-Mail an alle angehakten Kunden. Der Versand läuft in Portionen von selbst weiter und lässt sich anhalten; schon gesendete Mails lassen sich nicht zurückholen."{% if not empfaenger %} disabled{% endif %} data-bestaetigen="Die Einladung jetzt an die angehakten Kunden senden? Das lässt sich nicht zurückholen.">Einladung an die Angehakten senden</button>
+      <button type="submit" class="knopf knopf-zweitrangig" formaction="{% url 'ausgabe:einladung_aendern' e.pk %}" name="aktion" value="verwerfen" data-erklaerung="Verwirft diesen Entwurf ohne Rückfrage. Es wird nichts gesendet.">Verwerfen</button>
     </p>
   </form>
   <script src="{% static 'js/einladung.js' %}" defer></script>

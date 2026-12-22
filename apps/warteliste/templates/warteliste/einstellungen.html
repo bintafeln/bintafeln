@@ -41,7 +41,7 @@
       <input type="file" name="wegbeschreibung" id="wegbeschreibung" accept=".pdf,image/*"></div>
     <div class="aktionen">
       <button type="submit" class="knopf">Anhang speichern</button>
-      {% if e.wegbeschreibung %}<button type="submit" name="entfernen" value="1" class="knopf knopf-gefahr">Entfernen</button>{% endif %}
+      {% if e.wegbeschreibung %}<button type="submit" name="entfernen" value="1" class="knopf knopf-gefahr" data-erklaerung="Entfernt die hinterlegte Wegbeschreibung sofort und ohne Rückfrage; Einladungen gehen dann ohne diesen Anhang hinaus. Zurückholen lässt sie sich nur durch erneutes Hochladen.">Entfernen</button>{% endif %}
     </div>
   </form>
 </section>

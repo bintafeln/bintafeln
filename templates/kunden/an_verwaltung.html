@@ -9,7 +9,7 @@
   <form method="post">{% csrf_token %}
     {% include "includes/formular.html" %}
     <p class="hinweis">Absender: {{ user.get_full_name|default:user.username }}, {{ stelle.name }}</p>
-    <button type="submit" class="knopf">Nachricht senden</button>
+    <button type="submit" class="knopf" data-erklaerung="Schickt die Nachricht an die Verwaltung. Die Antwort erscheint später hier und auf der Startseite Ihrer Ausgabestelle.">Nachricht senden</button>
   </form>
   {% else %}
   <p class="sicherung">Bitte zuerst oben im Menü die Ausgabestelle wählen, für die Sie schreiben.</p>
