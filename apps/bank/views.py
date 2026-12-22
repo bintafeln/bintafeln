@@ -30,6 +30,7 @@ from apps.bank import (
     konten,
     personalkosten,
     sammel,
+    spender_teilen,
     umbuchungen,
 )
 from apps.bank import hinweise as hinweise_stand
@@ -397,8 +398,11 @@ def _gefiltert(params):
     # Vorgabe wie auf dem Kontoauszug (neueste oben); erledigte bleiben stehen. Über die
     # Spaltenköpfe lässt sich nach jeder Spalte sortieren.
     liste, f["sort"] = listen.sortieren(liste, params.get("sort", ""), SORTIERUNG, "-datum")
-    if f["stand"] in Umsatz.Stand.values:
-        liste = liste.filter(stand=f["stand"])
+    if f["stand"] == Umsatz.Stand.SPENDE:
+        # … auch Eingänge, die ganz auf mehrere Spender aufgeteilt sind
+        liste = liste.filter(Q(stand=Umsatz.Stand.SPENDE) | aufteilen.nur_spenden_q())
+    elif f["stand"] in Umsatz.Stand.values:
+        liste = liste.filter(stand=f["stand"]).exclude(aufteilen.nur_spenden_q())
     if f["richtung"] == "ein":
         liste = liste.filter(betrag__gt=0)
     elif f["richtung"] == "aus":
@@ -422,12 +426,19 @@ def _gefiltert(params):
 def _csv_kategorie(u) -> str:
     """Kategorie für den Export wie in der Liste: ohne eigene Kategorie heißen Umbuchungen
     „Umbuchung“ und als Spende übernommene Eingänge „Spende“."""
+    if _nur_spenden(u):
+        return "Spende"
     text = aufteilen.text(u) or (u.kategorie.voll if u.kategorie_id else "")
     if not text and u.umbuchung:
         return "Umbuchung"
     if not text and (u.spende_id or u.stand == Umsatz.Stand.SPENDE):
         return "Spende"
     return text
+
+
+def _nur_spenden(u) -> bool:
+    teile = list(u.kategorieteile.all())  # im Export vorab geladen
+    return bool(teile) and all(t.ist_spende for t in teile)
 
 
 def _als_csv(liste) -> HttpResponse:
@@ -442,7 +453,7 @@ def _als_csv(liste) -> HttpResponse:
             f"{u.datum:%d.%m.%Y}", u.konto_name, u.name, u.iban, " ".join(u.zweck.split()),
             f"{u.betrag:.2f}".replace(".", ","),
             _csv_kategorie(u),
-            u.get_stand_display(),
+            Umsatz.Stand.SPENDE.label if _nur_spenden(u) else u.get_stand_display(),
             u.spende.adresse.name if u.spende_id else "; ".join(
                 t.spende.adresse.name for t in u.kategorieteile.all() if t.spende_id),
             u.bearbeitet_von,
@@ -579,10 +590,17 @@ def umsaetze(request):
         u.beleg_liste = belege.get(u.pk, [])
         u.personen = posten.get(u.pk, [])
         u.kategorie_teile = kat_teile.get(u.pk, [])
+        # ganz auf Spender aufgeteilt: in der Liste eine Spende, nicht „keine Spende“
+        u.nur_spenden = bool(u.kategorie_teile) and all(t.ist_spende for t in u.kategorie_teile)
+        u.spender_fehlen = sum(1 for t in u.kategorie_teile if t.ist_spende and not t.spende_id)
         u.teile_anzahl = teile.get(u.pk, 0)
         u.sammel = darf_sammel and (u.teile_anzahl or sammel.anzahl(u))
         u.aufteilbar = not u.kategorie_teile and aufteilen.aufteilbar(
             u, sammelteile=bool(u.teile_anzahl), personen=u.pk in mit_personen)  # fmt: skip
+        # „Auf Spender aufteilen“ gleich in der Liste: bei offenen Eingängen und bei Einnahmen,
+        # die von Hand eingetragen sind (Barkasse – die haben immer schon eine Kategorie)
+        u.spender_teilbar = (u.aufteilbar and u.betrag > 0 and not u.spende_id
+                             and (u.von_hand or u.stand == Umsatz.Stand.OFFEN))  # fmt: skip
         # bei vermutlichen Spenden: eindeutig – oder warum nicht
         if (darf_spende and len(seite) <= GRUND_HOECHSTENS and u.vermutlich
                 and u.stand == Umsatz.Stand.OFFEN and not u.sammel):  # fmt: skip
@@ -1209,8 +1227,6 @@ def kategorien_aufteilen(request, pk):
 def spender_aufteilen(request, pk):
     """Einen Eingang in einem Schritt auf mehrere Spender aufteilen: je Zeile Spender und Betrag,
     beim Speichern entstehen alle Spenden (``spender_teilen``)."""
-    from apps.bank import spender_teilen
-
     umsatz = get_object_or_404(Umsatz, pk=pk)
     zurueck = _zurueck_zum_umsatz(
         request.POST.get("zurueck") or request.GET.get("zurueck", ""), umsatz)  # fmt: skip
@@ -1288,6 +1304,8 @@ def _aufteilen_maske(request, umsatz, vorhanden, zurueck, wahl=None, auto=True) 
             "auto": auto and not vorhanden, "zurueck": zurueck,
             # „Spende“ als Wahl: nur bei Eingängen und nur für die, die Spenden erfassen dürfen
             "spende_wahl": hat_spende or (darf_spende and umsatz.betrag > 0),
+            # der kurze Weg für lauter Spenden: nur Spender und Betrag, ohne Kategorien
+            "spender_seite": darf_spende and spender_teilen.moeglich(umsatz),
             "spende_gesperrt": hat_spende and not darf_spende,
             "spendenteile": [t for t in vorhanden if t.ist_spende], "darf_spende": darf_spende,
             "SPENDE": aufteilen.SPENDE}  # fmt: skip
