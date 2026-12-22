@@ -167,6 +167,11 @@ def test_dankesbriefe_als_pdf(admin_client, einstellungen, vorlage, spender, pdf
              "mit_bestaetigungen": "on", "mit_belegen": "on"}  # fmt: skip
     seite = admin_client.post(url, daten | {"schritt": "vorschau"}).content.decode()
     assert "2 Spender" in seite and "wird ausgestellt" in seite and "(2 per Brief)" in seite
+    # nichts ist vorab angehakt, und die Seite sagt, was die Knöpfe tun
+    tabelle = seite.split('id="dank-tabelle"')[1].split("</table>")[0]
+    assert tabelle.count('name="adresse"') == 2 and " checked" not in tabelle
+    assert "Angehakt ist zunächst <strong>niemand</strong>" in seite
+    assert "Hochgeladene Belege</th>" in seite and "ohne\n      weitere Rückfrage" in seite
     antwort = admin_client.post(url, daten | {"schritt": "pdf"})
     text = pdf_text(antwort)
     assert "Sehr geehrte Frau Muster" in text and "2 Spende(n) am 15.01.2025, 15.02.2025" in text
