@@ -170,17 +170,23 @@
         <td data-titel="Art">{{ s.get_art_display }}{% if s.mitgliedsbeitrag %} (Mitgliedsbeitrag){% endif %}</td>
         <td data-titel="Betrag/Wert" class="zahl" data-wert="{{ s.betrag|default:0|stringformat:'s' }}">{% if s.betrag %}{{ s.betrag|floatformat:2 }} €{% else %}–{% endif %}</td>
         <td data-titel="Bezeichnung">{{ s.beschreibung|default:s.zweck|default:"–" }}{% if s.menge %} ({{ s.menge|floatformat:"-2" }} {{ s.einheit }}){% endif %}</td>
-        <td data-titel="Bestätigung" data-wert="{% if s.bestaetigt %}{{ s.bestaetigung.nummer|stringformat:'08d' }}{% endif %}">{% if s.bestaetigt %}Nr. {{ s.bestaetigung.nummer }}{% elif s.anderswo_verschickt %}<span class="leise">schon verschickt</span>{% elif "spenden.bestaetigen" in rechte %}{% include "spenden/_bescheinigung_knopf.html" %}{% else %}–{% endif %}</td>
+        <td data-titel="Bestätigung" data-wert="{% if s.bestaetigt %}{{ s.bestaetigung.nummer|stringformat:'08d' }}{% endif %}">{% if s.bestaetigt %}Nr. {{ s.bestaetigung.nummer }}{% if s.bestaetigung.versandt_am %} <small class="leise">verschickt {{ s.bestaetigung.versandt_am|date:"d.m.Y" }}</small>{% elif "spenden.bestaetigen" in rechte and not s.bestaetigung.storniert_am %} <a class="bescheinigung-link" href="{% url 'spenden:versenden' s.pk %}">verschicken</a>{% endif %}{% elif s.anderswo_verschickt %}<span class="leise">schon verschickt</span>{% elif "spenden.bestaetigen" in rechte %}{% include "spenden/_bescheinigung_knopf.html" %}{% else %}–{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
   {% else %}<p>Noch keine Spenden.</p>{% endif %}
+  {% if bescheinigungen %}
+  <div class="aktionsleiste" id="bescheinigungen">
+    {% for b in bescheinigungen %}<a class="knopf" href="{% url 'spenden:versenden' b.spende.pk %}">{% if b.nummer %}Bestätigung Nr. {{ b.nummer }} verschicken{% else %}{% if b.anzahl > 1 %}Sammelbestätigung{% else %}Bestätigung{% endif %} {{ b.jahr }} erstellen und verschicken{% endif %} <small>({{ b.anzahl }} Spende{{ b.anzahl|pluralize:"n" }}, {{ b.summe|floatformat:2 }} €)</small></a>{% endfor %}
+  </div>
+  <p class="hinweis">Erst sehen Sie die Vorschau, dann wird per E-Mail gesendet oder zum Drucken ausgestellt. Eine Sammelbestätigung umfasst immer alle offenen Geldspenden des Jahres.</p>
+  {% endif %}
   <div class="aktionsleiste">
     {% if "spenden.erfassen" in rechte and spenden %}<button type="submit" form="spenden-auswahl" class="knopf knopf-gefahr" id="spenden-loeschen">Angehakte in den Papierkorb</button>{% endif %}
     {% if "spenden.erfassen" in rechte %}<a class="knopf" href="{% url 'spenden:neu' %}?adresse={{ a.pk }}">Spende erfassen</a>{% endif %}
-    {% if "spenden.bestaetigen" in rechte and spenden %}<a class="knopf knopf-zweitrangig" href="{% url 'spenden:bestaetigungen' %}">Zuwendungsbestätigungen</a>{% endif %}
+    {% if "spenden.bestaetigen" in rechte and spenden %}<a class="knopf knopf-zweitrangig" href="{% url 'spenden:bestaetigungen' %}">Alle Zuwendungsbestätigungen</a>{% endif %}
   </div>
 </section>
 {% endif %}

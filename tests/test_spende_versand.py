@@ -268,3 +268,39 @@ def test_dankesbrief_in_der_vorschau_waehlen(admin_client, einstellungen, mailse
     seite = admin_client.get(url, {"weg": "email", "vorlage": andere.pk}).content.decode()
     assert "Kurz danke" in seite and f'<option value="{andere.pk}" selected>' in seite
     assert f'name="vorlage" value="{andere.pk}"' in seite  # Senden nimmt den gewählten Brief
+
+
+def test_knopf_auf_der_adressseite(admin_client, admin_user, einstellungen, mailserver, spende):
+    """Vom Spender aus: ein Knopf je Jahr führt in den Vorgang – bei mehreren offenen Spenden
+    als Sammelbestätigung; eine ausgestellte, noch nicht verschickte lässt sich verschicken."""
+    a = spende.adresse
+    seite = reverse("adressen:adresse", args=[a.pk])
+    inhalt = admin_client.get(seite).content.decode()
+    assert f"Bestätigung {JAHR} erstellen und verschicken" in inhalt
+    assert "Sammelbestätigung" not in inhalt.split('id="bescheinigungen"')[1].split("</div>")[0]
+    zweite = Spende.objects.create(adresse=a, art=Spende.Art.GELD, datum=dt.date(JAHR, 6, 1),
+                                   betrag=Decimal("20"))  # fmt: skip
+    (eintrag,) = versand.fuer_adresse(a)
+    assert eintrag["anzahl"] == 2 and eintrag["spende"] in (spende, zweite)
+    assert eintrag["summe"] == spende.betrag + zweite.betrag and eintrag["nummer"] is None
+    inhalt = admin_client.get(seite).content.decode()
+    assert f"Sammelbestätigung {JAHR} erstellen und verschicken" in inhalt
+    assert reverse("spenden:versenden", args=[eintrag["spende"].pk]) in inhalt
+    # ausgestellt, aber noch nicht verschickt
+    b = versand.ausstellen(versand.planen(spende), admin_user)
+    (eintrag,) = versand.fuer_adresse(a)
+    assert eintrag["nummer"] == b.nummer and eintrag["anzahl"] == 2
+    assert f"Bestätigung Nr. {b.nummer} verschicken" in admin_client.get(seite).content.decode()
+    # verschickt: nichts mehr zu tun
+    Zuwendungsbestaetigung.objects.filter(pk=b.pk).update(
+        versandt_am=dt.datetime(JAHR, 7, 1, 12, tzinfo=dt.UTC)
+    )
+    assert versand.fuer_adresse(a) == []
+    inhalt = admin_client.get(seite).content.decode()
+    assert 'id="bescheinigungen"' not in inhalt and "verschickt 01.07." in inhalt
+    # ohne vollständige Anschrift gibt es keinen Knopf für Neues
+    Spende.objects.create(adresse=a, art=Spende.Art.GELD, datum=dt.date(JAHR, 8, 1),
+                          betrag=Decimal("5"))  # fmt: skip
+    Adresse.objects.filter(pk=a.pk).update(plz="")
+    a.refresh_from_db()
+    assert versand.fuer_adresse(a) == []

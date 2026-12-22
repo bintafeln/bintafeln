@@ -99,6 +99,30 @@ def planen(spende: Spende) -> Plan:
     return p
 
 
+def fuer_adresse(adresse) -> list[dict]:
+    """Was sich für diesen Spender gleich erledigen lässt (Knöpfe auf der Adressseite): je Jahr
+    die Bestätigung über alle offenen Geldspenden (mehrere = Sammelbestätigung), dazu schon
+    ausgestellte, aber noch nicht verschickte Bestätigungen. ``spende`` ist die Spende, über die
+    der Vorgang (`planen()`) geöffnet wird. Ohne vollständige Anschrift gibt es nichts Neues."""
+    erg = []
+    if adresse.anschrift_vollstaendig:
+        jahre = adresse.spenden.filter(art=Spende.Art.GELD).values_list("datum__year", flat=True)
+        for jahr in sorted(set(jahre), reverse=True):
+            offen = list(bst.offene_geldspenden(adresse, jahr).order_by("datum", "pk"))
+            if offen:
+                summe = sum(s.betrag or 0 for s in offen)
+                erg.append({"jahr": jahr, "spende": offen[0], "anzahl": len(offen),
+                            "summe": summe, "nummer": None})  # fmt: skip
+    fertig = (Zuwendungsbestaetigung.objects
+              .filter(spenden__adresse=adresse, storniert_am__isnull=True, versandt_am__isnull=True)
+              .distinct().order_by("-nummer"))  # fmt: skip
+    for b in fertig:
+        spenden = list(b.spenden.order_by("datum", "pk"))
+        erg.append({"jahr": spenden[0].datum.year, "spende": spenden[0], "anzahl": len(spenden),
+                    "summe": sum(s.betrag or 0 for s in spenden), "nummer": b.nummer})  # fmt: skip
+    return erg
+
+
 def vorlagen():
     return Vorlage.objects.order_by("name")
 

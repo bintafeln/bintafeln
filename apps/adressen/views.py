@@ -342,6 +342,10 @@ def adresse(request, pk):
             spenden.filter(art=Spende.Art.GELD).values_list("datum__year")
             .annotate(summe=Sum("betrag")).order_by("-datum__year")
         )  # fmt: skip
+        if rollen.hat_recht(request.user, "spenden.bestaetigen"):
+            from apps.spenden import versand
+
+            kontext["bescheinigungen"] = versand.fuer_adresse(a)
     if rollen.hat_recht(request.user, "adressen.bankdaten"):
         kontext["bank"] = getattr(a, "bank", None)
         kontext["zeige_bank"] = True
