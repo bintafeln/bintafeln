@@ -85,7 +85,7 @@
   <form method="post" action="{% url 'abrechnung:aktion' abr.pk 'einreichen' %}" onsubmit="return confirm('Abrechnung {{ kurz|escapejs }} ({{ name|escapejs }}) einreichen? Solange das Büro sie nicht bestätigt hat, können Sie das Einreichen noch zurücknehmen.')">
     {% csrf_token %}
     {% include "includes/formular.html" with form=einreichen_form %}
-    <button type="submit" class="knopf" data-erklaerung="Reicht die Abrechnung nach einer Rückfrage zur Prüfung ein und hält die Einnahmen aus der Kasse fest. Solange sie nicht bestätigt ist, können Sie das Einreichen zurücknehmen.">Einreichen</button>
+    <button type="submit" class="knopf" data-erklaerung="Reicht die Abrechnung nach einer Rückfrage zur Prüfung ein und hält die Einnahmen aus der Kasse fest. Solange sie nicht bestätigt ist, können Sie sie selbst wieder öffnen.">Einreichen</button>
   </form>
   {% endif %}
 
