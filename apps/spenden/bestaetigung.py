@@ -167,13 +167,17 @@ def neu_unterschreiben(b: Zuwendungsbestaetigung, benutzer) -> Ausfertigung:
 
 @transaction.atomic
 def geld_ausstellen(
-    adresse, jahr: int, von: str, unterzeichner=None, ausfertigen=True
+    adresse, jahr: int, von: str, unterzeichner=None, ausfertigen=True, nur=None
 ) -> Zuwendungsbestaetigung:
     """Eine Spende: Einzelbestätigung; mehrere: Sammelbestätigung für das Jahr. Ohne
-    ``ausfertigen`` wird nichts unterschrieben gespeichert (Vorschau, ADR 0236)."""
+    ``ausfertigen`` wird nichts unterschrieben gespeichert (Vorschau, ADR 0236). ``nur``: nur
+    diese der offenen Spenden (von Hand ausgewählt) – die übrigen bleiben offen."""
     _bereit(SpendenEinstellungen.laden())
     anschrift_pruefen(adresse)
-    spenden = list(offene_geldspenden(adresse, jahr).select_for_update(of=("self",)))
+    offen = offene_geldspenden(adresse, jahr)
+    if nur is not None:
+        offen = offen.filter(pk__in=nur)
+    spenden = list(offen.select_for_update(of=("self",)))
     if not spenden:
         raise BestaetigungsFehler(f"{adresse.name} hat {jahr} keine unbestätigten Geldspenden.")
     art = Zuwendungsbestaetigung.Art.GELD if len(spenden) == 1 else (

@@ -13,6 +13,7 @@
 
   <form method="get" action="{% url 'spenden:versand_vorschau' s.pk %}" class="versand-vorlage-wahl" data-sofort>
     <input type="hidden" name="weg" value="{{ weg }}">
+    {% if plan.nur_wert %}<input type="hidden" name="nur" value="{{ plan.nur_wert }}">{% endif %}
     <label for="versand-vorlage">Dankesbrief</label>
     <select name="vorlage" id="versand-vorlage">
       {% for v in vorlagen %}<option value="{{ v.pk }}"{% if vorlage_wert == v.pk|stringformat:"s" %} selected{% endif %}>{{ v.name }}{% if standard and v.pk == standard.pk %} (Vorgabe){% endif %}</option>{% endfor %}
@@ -25,6 +26,7 @@
   <form method="post" action="{% url 'spenden:versand_vorschau' s.pk %}" id="versand-form">
     {% csrf_token %}
     <input type="hidden" name="weg" value="{{ weg }}">
+    {% if plan.nur_wert %}<input type="hidden" name="nur" value="{{ plan.nur_wert }}">{% endif %}
     <input type="hidden" name="vorlage" value="{{ vorlage_wert }}">
   {% if inhalt.mail %}
   <section class="versand-teil" id="versand-mail">
@@ -68,7 +70,7 @@
     {% else %}
     <button type="submit" name="aktion" value="drucken" class="knopf">{% if plan.bestaetigung %}Zum Drucken öffnen{% else %}Ausstellen und zum Drucken öffnen{% endif %}</button>
     {% endif %}
-    <a class="knopf knopf-zweitrangig" href="{% url 'spenden:versenden' s.pk %}?weg={{ weg }}&amp;vorlage={{ vorlage_wert }}">← Zurück</a>
+    <a class="knopf knopf-zweitrangig" href="{% url 'spenden:versenden' s.pk %}?weg={{ weg }}&amp;vorlage={{ vorlage_wert }}{% if plan.nur_wert %}&amp;nur={{ plan.nur_wert }}{% endif %}">← Zurück</a>
     <button type="submit" name="aktion" value="abbrechen" class="knopf knopf-abbrechen" formnovalidate>Abbrechen, nichts verschicken</button>
   </div>
   </form>

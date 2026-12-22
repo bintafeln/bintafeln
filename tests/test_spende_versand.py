@@ -271,21 +271,23 @@ def test_dankesbrief_in_der_vorschau_waehlen(admin_client, einstellungen, mailse
 
 
 def test_knopf_auf_der_adressseite(admin_client, admin_user, einstellungen, mailserver, spende):
-    """Vom Spender aus: ein Knopf je Jahr führt in den Vorgang – bei mehreren offenen Spenden
-    als Sammelbestätigung; eine ausgestellte, noch nicht verschickte lässt sich verschicken."""
+    """Vom Spender aus: eine Box für alle Jahre; angeboten wird, was links angehakt ist (die
+    Knöpfe baut ``bestaetigung_wahl.js``); eine ausgestellte, noch nicht verschickte Bestätigung
+    lässt sich von dort verschicken."""
     a = spende.adresse
     seite = reverse("adressen:adresse", args=[a.pk])
     inhalt = admin_client.get(seite).content.decode()
-    assert f"Bestätigung {JAHR} erstellen und verschicken" in inhalt
-    assert "Sammelbestätigung" not in inhalt.split('id="bescheinigungen"')[1].split("</div>")[0]
+    box = inhalt.split('id="bescheinigungen"')[1].split("</script>")[0]
+    assert "Haken Sie links die Spenden an" in box and "bestaetigung_wahl.js" in box
+    assert f'value="{spende.pk}"' in inhalt and f'data-jahr="{JAHR}"' in inhalt
+    assert f"{JAHR} erstellen und verschicken" not in box  # kein fester Knopf je Jahr mehr
     zweite = Spende.objects.create(adresse=a, art=Spende.Art.GELD, datum=dt.date(JAHR, 6, 1),
                                    betrag=Decimal("20"))  # fmt: skip
     (eintrag,) = versand.fuer_adresse(a)
     assert eintrag["anzahl"] == 2 and eintrag["spende"] in (spende, zweite)
     assert eintrag["summe"] == spende.betrag + zweite.betrag and eintrag["nummer"] is None
-    inhalt = admin_client.get(seite).content.decode()
-    assert f"Sammelbestätigung {JAHR} erstellen und verschicken" in inhalt
-    assert reverse("spenden:versenden", args=[eintrag["spende"].pk]) in inhalt
+    assert sorted(eintrag["pks"]) == sorted([spende.pk, zweite.pk])
+    assert admin_client.get(seite).content.decode().count("data-bestaetigbar") == 2
     # ausgestellt, aber noch nicht verschickt
     b = versand.ausstellen(versand.planen(spende), admin_user)
     (eintrag,) = versand.fuer_adresse(a)
@@ -304,3 +306,41 @@ def test_knopf_auf_der_adressseite(admin_client, admin_user, einstellungen, mail
     Adresse.objects.filter(pk=a.pk).update(plz="")
     a.refresh_from_db()
     assert versand.fuer_adresse(a) == []
+
+
+def test_nur_die_angehakten_spenden(admin_client, admin_user, einstellungen, mailserver, spende):
+    """Mit ``?nur=`` kommt nur auf die Bestätigung, was auf der Adressseite angehakt war; die
+    übrigen offenen Spenden des Jahres bleiben offen. Die Auswahl geht durch alle Schritte."""
+    a = spende.adresse
+    zweite = Spende.objects.create(adresse=a, art=Spende.Art.GELD, datum=dt.date(JAHR, 6, 1),
+                                   betrag=Decimal("20"))  # fmt: skip
+    dritte = Spende.objects.create(adresse=a, art=Spende.Art.GELD, datum=dt.date(JAHR, 7, 1),
+                                   betrag=Decimal("30"))  # fmt: skip
+    fremd = Spende.objects.create(adresse=a, art=Spende.Art.GELD, datum=dt.date(JAHR - 1, 7, 1),
+                                  betrag=Decimal("40"))  # fmt: skip
+    # ohne Auswahl wie bisher alle des Jahres
+    assert len(versand.planen(spende).spenden) == 3 and versand.planen(spende).nur is None
+    # die Auswahl: nur dieses Jahr zählt, die Spende selbst gehört immer dazu
+    plan = versand.planen(spende, versand.nur_lesen(f"{zweite.pk},{fremd.pk},x"))
+    assert plan.spenden == [spende, zweite] or plan.spenden == [zweite, spende]
+    assert plan.nur == {spende.pk, zweite.pk} and plan.sammel
+    # alles angehakt ist keine Auswahl mehr
+    assert versand.planen(spende, frozenset({zweite.pk, dritte.pk})).nur is None
+    nur = plan.nur_wert
+    eins = admin_client.get(reverse("spenden:versenden", args=[spende.pk]), {"nur": nur})
+    text = eins.content.decode()
+    assert "über die 2 angehakten Spenden" in text and f'name="nur" value="{nur}"' in text
+    zwei = admin_client.get(reverse("spenden:versand_vorschau", args=[spende.pk]),
+                            {"nur": nur, "weg": "brief", "vorlage": "0"})  # fmt: skip
+    assert zwei.content.decode().count(f'name="nur" value="{nur}"') == 2
+    antwort = admin_client.post(reverse("spenden:versand_vorschau", args=[spende.pk]),
+                                {"nur": nur, "weg": "brief", "vorlage": "0",
+                                 "aktion": "drucken"})  # fmt: skip
+    assert antwort.status_code == 302
+    b = Zuwendungsbestaetigung.objects.get()
+    assert set(b.spenden.all()) == {spende, zweite} and b.betrag == spende.betrag + 20
+    dritte.refresh_from_db()
+    assert dritte.bestaetigung_id is None
+    # die dritte allein: Einzelbestätigung
+    einzeln = versand.planen(dritte, frozenset({dritte.pk}))
+    assert einzeln.spenden == [dritte] and not einzeln.sammel
