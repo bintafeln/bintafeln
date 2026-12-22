@@ -85,14 +85,14 @@
       Ehrenamtliche“ geführt; Historie (Rollen, Einsätze, Protokoll) bleibt. Anmelden kann sie sich nicht mehr.</p>
     <form method="post" action="{% url 'adressen:konto_sperren' a.pk %}"
           onsubmit="return confirm('Hört {{ a.name|escapejs }} wirklich bei der Tafel auf?\n\nDas Konto wird gesperrt und die Person wandert ins Archiv. Nur bestätigen, wenn die Person tatsächlich ausscheidet.')">
-      {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Person hört auf – Konto sperren</button>
+      {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Sperrt das Konto nach einer Rückfrage: Die Person kann sich nicht mehr anmelden und wird als ehemalig geführt. Adresse und Historie bleiben; „Konto entsperren“ nimmt es zurück.">Person hört auf – Konto sperren</button>
     </form>
     {% else %}
     <p class="hinweis">Diese Person ist ausgeschieden; ihr Konto ist gesperrt. „Entsperren“, falls sie doch
       weitermacht.</p>
     <form method="post" action="{% url 'adressen:konto_entsperren' a.pk %}"
           onsubmit="return confirm('Konto von {{ a.name|escapejs }} wieder aktiv setzen?')">
-      {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig">Konto entsperren (macht wieder mit)</button>
+      {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Setzt das Konto nach einer Rückfrage wieder aktiv. Die Person wird nicht mehr als ehemalig geführt.">Konto entsperren (macht wieder mit)</button>
     </form>
     {% endif %}
   </div>

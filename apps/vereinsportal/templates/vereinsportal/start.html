@@ -14,7 +14,7 @@
       <h2>Automatisch holen</h2>
       <p>bintafeln meldet sich mit <strong>Ihren</strong> Zugangsdaten in WISO MeinVerein an, holt Finanzexport und
         Spenderliste für einen Zeitraum und liest beides ein. Sie geben nur den 2FA-Code ein.</p>
-      <p><a class="knopf" href="{% url 'vereinsportal:abruf' %}">Abruf starten</a></p>
+      <p><a class="knopf" href="{% url 'vereinsportal:abruf' %}" data-erklaerung="Öffnet die Seite für den Abruf. Gestartet wird erst dort.">Abruf starten</a></p>
     </div>
     {% endif %}
     {% if darf_hochladen %}
@@ -25,20 +25,20 @@
         {% csrf_token %}
         <label for="{{ finanzexport.finanzexport.id_for_label }}">{{ finanzexport.finanzexport.label }}</label>
         {{ finanzexport.finanzexport }}
-        <button type="submit" class="knopf{% if abruf_verfuegbar and darf_abrufen %} knopf-zweitrangig{% endif %}">Finanzexport einlesen</button>
+        <button type="submit" class="knopf{% if abruf_verfuegbar and darf_abrufen %} knopf-zweitrangig{% endif %}" data-erklaerung="Liest die gewählte Datei sofort ein, ohne Vorschau. Aus dem Finanzexport (ZIP) entstehen neue Spenden und, wo nötig, neue Adressen; Belege, die schon da sind, kommen nicht doppelt. Eine Excel-Datei vermerkt nur den Versand.">Finanzexport einlesen</button>
       </form>
       <form method="post" enctype="multipart/form-data" class="aktionsleiste" id="spenderliste-form">
         {% csrf_token %}
         <label for="{{ spenderliste.spenderliste.id_for_label }}">{{ spenderliste.spenderliste.label }}</label>
         {{ spenderliste.spenderliste }}
-        <button type="submit" class="knopf knopf-zweitrangig">Spenderliste ersetzen</button>
+        <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Ersetzt die bisher eingelesene Liste der Spender mit E-Mail sofort durch die gewählte Datei, ohne Vorschau.">Spenderliste ersetzen</button>
       </form>
       {% if darf_kontakte %}
       <form method="post" action="{% url 'vereinsportal:kontaktliste' %}" enctype="multipart/form-data" class="aktionsleiste" id="kontaktliste-form">
         {% csrf_token %}
         <label for="{{ kontaktliste.kontaktliste.id_for_label }}">{{ kontaktliste.kontaktliste.label }}</label>
         {{ kontaktliste.kontaktliste }}
-        <button type="submit" class="knopf knopf-zweitrangig">Kontakte ins Adressbuch abgleichen</button>
+        <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Zeigt zuerst die Zuordnung der Spalten und den Abgleich mit dem Adressbuch. Gespeichert wird erst danach; gelöscht wird nichts.">Kontakte ins Adressbuch abgleichen</button>
       </form>
       <p class="hinweis">Die Kontaktliste bringt alle Kontakte mit Anschrift, Bankverbindung, Lastschriftmandat und
         Spenden-Abo ins Adressbuch. Erst sehen Sie den Abgleich (neu, geändert, mögliche Dubletten), dann wird

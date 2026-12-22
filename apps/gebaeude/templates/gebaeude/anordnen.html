@@ -24,7 +24,7 @@
           <button type="button" class="anordnen-pfeil" data-block="vor" aria-label="„{{ b.titel|default:'Freier Platz' }}“ nach oben" title="nach oben">↑</button>
           <button type="button" class="anordnen-pfeil" data-block="zurueck" aria-label="„{{ b.titel|default:'Freier Platz' }}“ nach unten" title="nach unten">↓</button>
         </span>
-        <button type="submit" form="loeschen-{{ b.abschnitt.pk }}" class="knopf knopf-gefahr knopf-klein" title="In den Papierkorb; die Kacheln stehen danach unter „{{ ohne_gruppe|default:'Weitere' }}“">Entfernen</button>
+        <button type="submit" form="loeschen-{{ b.abschnitt.pk }}" class="knopf knopf-gefahr knopf-klein" data-erklaerung="Legt diesen Abschnitt sofort, ohne Rückfrage, in den Papierkorb; dort lässt er sich wiederherstellen. Seine Kacheln stehen danach unter „{{ ohne_gruppe|default:'Weitere' }}“.">Entfernen</button>
         {% else %}
         <strong>{{ b.titel }}</strong> <span class="leise">noch in keiner Gruppe</span>
         {% endif %}

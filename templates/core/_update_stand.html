@@ -67,7 +67,7 @@
       <label><input type="checkbox" name="bestaetigt" value="ja" required> Ich weiß: bintafeln ist ein bis zwei Minuten
         nicht erreichbar.</label>
     </div>
-    <button type="submit" class="knopf"{% if s.beschaeftigt or not s.erreichbar %} disabled{% endif %}>Update starten</button>
+    <button type="submit" class="knopf"{% if s.beschaeftigt or not s.erreichbar %} disabled{% endif %} data-erklaerung="Fordert das Update auf die gewählte Version an; es startet in wenigen Sekunden, bintafeln ist dabei kurz nicht erreichbar. Vorher wird gesichert – aber nur, wenn ein Sicherungsschlüssel eingerichtet ist.">Update starten</button>
   </form>
   {% endif %}
 </section>

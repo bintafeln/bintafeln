@@ -51,7 +51,7 @@
   <form method="post" action="{% url 'core:spiegel_schalten' %}">
     {% csrf_token %}
     <p><label><input type="checkbox" name="geprueft" value="ja" id="spiegel-geprueft" required> {{ satz }}</label></p>
-    <button type="submit" class="knopf">{% if kopie %}Diese Kopie zur echten Installation machen …{% else %}Wieder zur Notfall-Kopie machen …{% endif %}</button>
+    <button type="submit" class="knopf" data-erklaerung="Stellt noch nichts um: Zuerst kommt eine Seite mit einer zweiten Rückfrage.">{% if kopie %}Diese Kopie zur echten Installation machen …{% else %}Wieder zur Notfall-Kopie machen …{% endif %}</button>
   </form>
   {% else %}
   <p class="hinweis">Der Update-Dienst läuft nicht. Dann geht das Umstellen nur auf dem Server, siehe

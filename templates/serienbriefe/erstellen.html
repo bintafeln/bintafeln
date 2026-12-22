@@ -43,13 +43,13 @@
       <div data-zeigen-bei="quelle=spender liste {{ kategorie_werte }}">{% with feld=form.nur_einwilligung %}{% include "includes/feld.html" %}{% endwith %}</div>
     </div>
     <div class="aktionsleiste">
-      <button type="submit" name="schritt" value="vorschau" class="knopf" data-ziel="ergebnis-vorschau">Vorschau</button>
+      <button type="submit" name="schritt" value="vorschau" class="knopf" data-ziel="ergebnis-vorschau" data-erklaerung="Zeigt, wer den Brief bekäme, und ein Beispiel. Es wird nichts gesendet und nichts erzeugt.">Vorschau</button>
       {% if liste %}
         {% if d.versandart == "email" %}
           <button type="submit" name="schritt" value="senden" class="knopf knopf-eintragen"{% if not mail_bereit %} disabled{% endif %}
-                  onclick="return confirm('Die E-Mails an die angehakten Empfänger jetzt senden?')">E-Mails senden (<span data-sb-anzahl>{{ erreichbar|length }}</span>)</button>
+                  onclick="return confirm('Die E-Mails an die angehakten Empfänger jetzt senden?')" data-erklaerung="Verschickt nach einer Rückfrage an jeden angehakten Empfänger eine eigene E-Mail. Das lässt sich nicht zurücknehmen.">E-Mails senden (<span data-sb-anzahl>{{ erreichbar|length }}</span>)</button>
         {% else %}
-          <button type="submit" name="schritt" value="pdf" class="knopf knopf-eintragen" formtarget="_blank">PDF mit Briefen erzeugen (<span data-sb-anzahl>{{ erreichbar|length }}</span>)</button>
+          <button type="submit" name="schritt" value="pdf" class="knopf knopf-eintragen" formtarget="_blank" data-erklaerung="Erzeugt die Briefe der angehakten Empfänger als ein PDF zum Drucken. Per E-Mail wird nichts verschickt; der Versand wird vermerkt.">PDF mit Briefen erzeugen (<span data-sb-anzahl>{{ erreichbar|length }}</span>)</button>
         {% endif %}
       {% endif %}
     </div>

@@ -15,7 +15,7 @@
   {% if obj %}
   <form method="post" action="{% url 'links:loeschen' name|lower obj.pk %}" onsubmit="return confirm('Wirklich löschen?');">
     {% csrf_token %}
-    <button type="submit" class="knopf knopf-gefahr">Löschen</button>
+    <button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt den Eintrag nach einer Rückfrage in den Papierkorb. Dort lässt er sich wiederherstellen.">Löschen</button>
     {% if name == "Gruppe" %}<span class="hinweis">Die Links der Gruppe bleiben, dann ohne Gruppe.</span>{% endif %}
   </form>
   {% endif %}

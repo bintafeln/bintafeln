@@ -15,7 +15,7 @@
   </form>
   {% if notiz.pk %}
   <form method="post" action="{% url 'core:anleitung_notiz_loeschen' notiz.pk %}" class="abseits" onsubmit="return confirm('Diese Übergabe-Notiz in den Papierkorb legen?')">
-    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">In den Papierkorb</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt diese Übergabe-Notiz nach einer Rückfrage in den Papierkorb. Dort lässt sie sich wiederherstellen.">In den Papierkorb</button>
   </form>
   {% endif %}
 </section>

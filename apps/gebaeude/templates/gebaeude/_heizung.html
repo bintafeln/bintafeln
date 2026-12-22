@@ -43,8 +43,8 @@
       </form>{% endfor %}
       <form method="post" action="{% url 'gebaeude:schalten' g.pk %}">{% csrf_token %}
         <input type="hidden" name="seite" value="heizung">
-        {% if g.zustand == "off" %}<button type="submit" name="aktion" value="an" class="knopf knopf-klein knopf-zweitrangig" aria-label="{{ g.name }} einschalten">Einschalten</button>
-        {% else %}<button type="submit" name="aktion" value="aus" class="knopf knopf-klein knopf-zweitrangig" aria-label="{{ g.name }} ausschalten">Ausschalten</button>{% endif %}
+        {% if g.zustand == "off" %}<button type="submit" name="aktion" value="an" class="knopf knopf-klein knopf-zweitrangig" aria-label="{{ g.name }} einschalten" data-erklaerung="Schaltet diese Heizung ein, ohne Rückfrage. Geschaltet wird, sobald Home Assistant sich meldet – meist in unter einer Minute.">Einschalten</button>
+        {% else %}<button type="submit" name="aktion" value="aus" class="knopf knopf-klein knopf-zweitrangig" aria-label="{{ g.name }} ausschalten" data-erklaerung="Schaltet diese Heizung aus, ohne Rückfrage. Geschaltet wird, sobald Home Assistant sich meldet – meist in unter einer Minute.">Ausschalten</button>{% endif %}
       </form>
     </div>
     {% endif %}
@@ -57,7 +57,7 @@
     {% if g.darf_schalten %}
     <form method="post" action="{% url 'gebaeude:schalten' g.pk %}">{% csrf_token %}
       <input type="hidden" name="seite" value="heizung">
-      <button type="submit" name="aktion" value="druecken" class="knopf" aria-label="{{ g.name }} drücken" onclick="return confirm('{{ g.name|escapejs }} jetzt drücken?')">Drücken</button>
+      <button type="submit" name="aktion" value="druecken" class="knopf" aria-label="{{ g.name }} drücken" onclick="return confirm('{{ g.name|escapejs }} jetzt drücken?')" data-erklaerung="Drückt diese Taste nach einer Rückfrage. Geschaltet wird, sobald Home Assistant sich meldet – meist in unter einer Minute.">Drücken</button>
     </form>
     {% else %}<span class="leise">nicht zum Drücken freigegeben</span>{% endif %}
     {% if g.unbekannt %}<strong class="schalter-stand">nicht erreichbar</strong>{% endif %}

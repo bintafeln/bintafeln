@@ -18,7 +18,7 @@
   {% if a.pk and not a.standard %}
   <form method="post" action="{% url 'core:sicherungsauftrag_loeschen' a.pk %}" class="abseits"
         onsubmit="return confirm('Auftrag löschen? Vorhandene Sicherungen am Ziel bleiben erhalten.')">
-    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Auftrag löschen</button>
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Löscht diesen Sicherungsauftrag nach einer Rückfrage endgültig – er kommt nicht in den Papierkorb. Vorhandene Sicherungen am Ziel bleiben erhalten.">Auftrag löschen</button>
   </form>
   {% endif %}
 </section>

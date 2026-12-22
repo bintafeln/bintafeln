@@ -37,11 +37,11 @@
         <td data-titel="Endgültig weg">{{ e.endgueltig_am|date:"d.m.Y" }}</td>
         <td class="aktionen">
           <form method="post" action="{% url 'core:papierkorb_wiederherstellen' e.pk %}" class="inline">
-            {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig">Wiederherstellen</button>
+            {% csrf_token %}<button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Legt den Eintrag sofort wieder an, so wie er gelöscht wurde, und nimmt ihn aus dem Papierkorb. Geht das nicht, etwa weil es den Datensatz schon wieder gibt, bleibt er im Papierkorb und Sie bekommen eine Meldung.">Wiederherstellen</button>
           </form>
           <form method="post" action="{% url 'core:papierkorb_loeschen' e.pk %}" class="inline"
                 onsubmit="return confirm('„{{ e.bezeichnung|escapejs }}“ jetzt ENDGÜLTIG löschen? Das kann nicht rückgängig gemacht werden.')">
-            {% csrf_token %}<button type="submit" class="knopf knopf-gefahr">Endgültig löschen</button>
+            {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Löscht den Eintrag nach einer Rückfrage endgültig, samt den Dateien dazu. Das lässt sich nicht zurücknehmen.">Endgültig löschen</button>
           </form>
         </td>
       </tr>

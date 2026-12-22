@@ -22,7 +22,7 @@
       <td data-titel="Rufnummer"><strong>{{ z.nummer }}</strong></td>
       <td data-titel="Name">{{ z.name|default:"–" }}</td>
       <td><form method="post" action="{% url 'gebaeude:tuerfreigabe' %}">{% csrf_token %}
-        <button type="submit" name="entfernen" value="{{ z.option }}" class="knopf knopf-gefahr knopf-klein" aria-label="{{ z.nummer }} entfernen" onclick="return confirm('Die Rufnummer {{ z.nummer|escapejs }} entfernen? Sie öffnet dann die Tür nicht mehr.')">Entfernen</button>
+        <button type="submit" name="entfernen" value="{{ z.option }}" class="knopf knopf-gefahr knopf-klein" aria-label="{{ z.nummer }} entfernen" onclick="return confirm('Die Rufnummer {{ z.nummer|escapejs }} entfernen? Sie öffnet dann die Tür nicht mehr.')" data-erklaerung="Nimmt die Rufnummer nach einer Rückfrage aus der Liste; sie öffnet dann die Tür nicht mehr. Wirksam wird das, sobald Home Assistant sich meldet – meist in unter einer Minute.">Entfernen</button>
       </form></td>
     </tr>
   {% endfor %}</tbody>

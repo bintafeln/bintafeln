@@ -19,7 +19,7 @@
     {% csrf_token %}
     <input type="hidden" name="geprueft" value="ja">
     <input type="hidden" name="sicher" value="ja">
-    <button type="submit" class="knopf">{% if zur_kopie %}Ja, wieder zur Notfall-Kopie machen{% else %}Ja, zur echten Installation machen{% endif %}</button>
+    <button type="submit" class="knopf" data-erklaerung="Erteilt jetzt den Auftrag zum Umstellen. Die Dienste starten neu; das dauert ein bis zwei Minuten.">{% if zur_kopie %}Ja, wieder zur Notfall-Kopie machen{% else %}Ja, zur echten Installation machen{% endif %}</button>
     <a class="knopf knopf-zweitrangig" href="{% url 'core:spiegel' %}">Abbrechen</a>
   </form>
 </section>

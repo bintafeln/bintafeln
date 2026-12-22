@@ -30,11 +30,11 @@
       <p class="hinweis">Neue Konten bekommen kein Passwort. Den Zugang vergeben Sie danach unter Mitarbeitende
         (Link per E-Mail oder neues Passwort). Rollen werden nur neuen Konten gegeben, und nur solche, die Sie selbst vergeben dürfen.</p>
     {% endif %}
-    <button type="submit" class="knopf">Import übernehmen</button>
+    <button type="submit" class="knopf" data-erklaerung="Übernimmt die Daten jetzt so, wie oben gewählt – ohne weitere Rückfrage.">Import übernehmen</button>
   </form>
   <form method="post" action="{% url 'datenimport:verwerfen' sitzung.pk %}" class="inline">
     {% csrf_token %}
-    <button type="submit" class="knopf knopf-zweitrangig">Verwerfen</button>
+    <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Bricht den Import ab und löscht die hochgeladenen Daten. Übernommen wird nichts.">Verwerfen</button>
   </form>
 </section>
 {% endblock %}
