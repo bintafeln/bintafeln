@@ -647,17 +647,30 @@ def test_hilfe_bild_platz_anbieten(angemeldet, admin, muster):
                                       uhrzeit=dt.time(12, 0), maximum=5)  # fmt: skip
     neu = Kundengruppe.objects.create(name="Mi 14:00", ausgabestelle=stelle, wochentage="Mi",
                                       uhrzeit=dt.time(14, 0), maximum=5)  # fmt: skip
+    Kundengruppe.objects.create(name="Do 10:00", ausgabestelle=stelle, wochentage="Do",
+                                uhrzeit=dt.time(10, 0), maximum=5)  # fmt: skip
     h = Haushalt.objects.create(kundennummer="07004", kundengruppe=alt, telefon="01234 5550",
                                 email="otto@example.org")  # fmt: skip
     Person.objects.create(haushalt=h, ist_hauptperson=True, vorname="Otto", nachname="Beispiel")
     seite = oeffnen(angemeldet, admin, reverse("kunden:platz_anbieten", args=["07004"]))
-    seite.locator("#gruppe").select_option(str(neu.pk))
+    # die Knöpfe der Wochentage zeigen nur die Gruppen dieser Tage
+    mi = seite.locator("#platzwahl tbody tr", has_text="Mi 14:00")
+    do = seite.locator("#platzwahl tbody tr", has_text="Do 10:00")
+    assert mi.is_visible() and do.is_visible()
+    seite.locator("#tagwahl").get_by_role("button", name="Do", exact=True).click()
+    assert do.is_visible() and not mi.is_visible()
+    seite.locator("#tagwahl").get_by_role("button", name="Alle Tage").click()
+    assert mi.is_visible() and do.is_visible()
+    # Klick irgendwo in die Zeile wählt die Kundengruppe
+    mi.locator("td").nth(3).click()
+    assert seite.locator(f"#gruppe-{neu.pk}").is_checked()
     seite.locator("#antwort").fill("Wir würden uns freuen.")
     vorschau = seite.get_by_role("button", name="Vorschau der E-Mail")
     aufnehmen(seite, "platz-anbieten", seite.locator("section.karte").first,
-              Marke(seite.locator("#gruppe"), "rahmen", 1),
+              Marke(seite.locator("#platzwahl"), "rahmen", 1),
               Marke(seite.locator(".filter-feld", has_text="Wechsel ab"), "rahmen", 2),
               Marke(vorschau, "rahmen", 3),
+              Marke(seite.locator("#tagwahl"), nummer=5, von="rechts"),
               Marke(seite.get_by_role("button", name="Nur vormerken"), nummer=4,
                     von="rechts"))  # fmt: skip
     vorschau.click()
