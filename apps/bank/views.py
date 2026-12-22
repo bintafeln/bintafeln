@@ -364,6 +364,7 @@ def _gefiltert(params):
             Q(stand=Umsatz.Stand.SPENDE)
             | Q(spende__isnull=False)
             | Q(pk__in=Sammelteil.objects.values("umsatz_id"))
+            | Q(pk__in=Kategorieteil.objects.filter(ist_spende=True).values("umsatz_id"))
         )
     elif f["kategorie"] == umbuchungen.WAHL:
         liste = liste.filter(umbuchung=True)
@@ -1169,9 +1170,13 @@ def kategorien_aufteilen(request, pk):
                 messages.success(request, "Aufteilung gespeichert. Bitte wählen Sie jetzt, wer "
                                  "gespendet hat.")  # fmt: skip
                 return redirect(_spender_waehlen(offen))
-            messages.success(request, "Aufteilung gespeichert." if zeilen else
-                             f"Aufteilung aufgehoben – der Umsatz steht jetzt nur in "
-                             f"„{umsatz.kategorie}“.")  # fmt: skip
+            if zeilen:
+                messages.success(request, "Aufteilung gespeichert.")
+            elif umsatz.kategorie_id:
+                messages.success(request, "Aufteilung aufgehoben – der Umsatz steht jetzt nur in "
+                                 f"„{umsatz.kategorie}“.")  # fmt: skip
+            else:
+                messages.success(request, "Aufteilung aufgehoben.")
             return redirect(zurueck)
         wahl = list(zeilen)
     else:

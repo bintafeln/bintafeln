@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% load static %}
-{% block titel %}Auf Kategorien aufteilen{% endblock %}
+{% block titel %}Auf Kategorien oder Spender aufteilen{% endblock %}
 {% block inhalt %}
 <section class="karte">
   <p><a class="zurueck-knopf" href="{{ zurueck|default:'' }}{% if not zurueck %}{% url 'bank:umsaetze' %}{% endif %}">← Kontoumsätze</a></p>
-  <h1>Auf Kategorien aufteilen</h1>
+  <h1>Auf Kategorien oder Spender aufteilen</h1>
   <table class="tabelle kompakt">
     <tbody>
       <tr><th>Datum</th><td>{{ u.datum|date:"d.m.Y" }}</td></tr>
@@ -20,7 +20,10 @@
   {% else %}
   <p class="hinweis">Gehört ein Umsatz zu mehreren Kategorien, z. B. eine Rechnung über Lebensmittel und
     Reinigungsmittel, verteilen Sie den Betrag hier. Jeder Teil zählt in den Summen je Kategorie und im DATEV-Export
-    bei seiner Kategorie; ein Teil eines Eingangs kann auch eine Spende sein. Gespeichert wird erst, wenn mindestens zwei Kategorien gewählt sind und die Beträge zusammen
+    bei seiner Kategorie; ein Teil eines Eingangs kann auch eine Spende sein.
+    <strong>Spenden mehrerer Personen in einem Betrag</strong> (z. B. eine Bareinzahlung): in jeder Zeile „Spende“ wählen
+    und den Betrag dieser Person eintragen – nach dem Speichern fragt bintafeln der Reihe nach, wer gespendet hat.
+    Gespeichert wird erst, wenn mindestens zwei Zeilen ausgefüllt sind und die Beträge zusammen
     genau {{ u.betrag|floatformat:2 }} € ergeben (ohne Vorzeichen).</p>
   {% include "bank/_kategorien_aufteilen.html" %}
   {% endif %}

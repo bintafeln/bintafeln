@@ -10,6 +10,10 @@ Ein Teil kann statt einer Kategorie eine Spende sein (Nachtrag zu ADR 0247): 100
 50 € Mitgliedsbeitrag in einer Überweisung. Der Teil steht zunächst ohne Spender da; wer gespendet
 hat, wird wie bei jedem Eingang auf der Seite „Als Spende“ gewählt (``spenden.teil_uebernehmen()``).
 Solange ein Teil Spende ist, lässt sich der Umsatz nur über diese Aufteilung ändern.
+
+Auch der ganze Betrag kann aus Spenden bestehen: eine Bareinzahlung, in der die Spenden mehrerer
+Personen stecken. Dann gibt es nur Spendenteile (mindestens zwei), der Umsatz selbst hat keine
+Kategorie und gilt als entschieden.
 """
 
 from __future__ import annotations
@@ -93,9 +97,9 @@ def _euro(betrag: Decimal) -> str:
 def aufteilen(umsatz: Umsatz, zeilen: list[tuple[int | str, Decimal]], wer: str,
               benutzer=None) -> None:  # fmt: skip
     """Ersetzt die Aufteilung. ``zeilen``: (Kategorie oder ``SPENDE``, Betrag ohne Vorzeichen).
-    Gespeichert wird nur bei mindestens zwei Teilen, davon mindestens eine Kategorie, und wenn die
-    Summe auf den Cent stimmt. Spendenteile mit unverändertem Betrag behalten ihre Spende; fällt
-    einer weg, geht seine Spende mit ``benutzer`` in den Papierkorb."""
+    Gespeichert wird nur bei mindestens zwei Teilen (auch zwei Spenden verschiedener Spender ohne
+    jede Kategorie) und wenn die Summe auf den Cent stimmt. Spendenteile mit unverändertem Betrag
+    behalten ihre Spende; fällt einer weg, geht seine Spende mit ``benutzer`` in den Papierkorb."""
     from apps.bank import kategorien
 
     if not aufteilbar(umsatz):
@@ -119,9 +123,9 @@ def aufteilen(umsatz: Umsatz, zeilen: list[tuple[int | str, Decimal]], wer: str,
             summen[kategorie] += betrag
     if spenden and umsatz.betrag < 0:
         raise BankFehler("Nur ein Eingang kann eine Spende enthalten.")
-    if spenden and not summen:
-        raise BankFehler("Neben der Spende braucht es mindestens eine Kategorie. Ist der "
-                         "ganze Betrag eine Spende, nehmen Sie „Als Spende“.")  # fmt: skip
+    if len(spenden) == 1 and not summen:
+        raise BankFehler("Ist der ganze Betrag die Spende einer Person, nehmen Sie „Als Spende“. "
+                         "Zum Aufteilen braucht es mindestens zwei Zeilen.")  # fmt: skip
     if len(summen) + len(spenden) < 2:
         raise BankFehler("Zum Aufteilen braucht es mindestens zwei verschiedene Kategorien. "
                          "Für eine einzige wählen Sie die Kategorie direkt.")  # fmt: skip
@@ -130,8 +134,9 @@ def aufteilen(umsatz: Umsatz, zeilen: list[tuple[int | str, Decimal]], wer: str,
         raise BankFehler(f"Die Beträge ergeben {_euro(gesamt)}, der Umsatz hat aber "
                          f"{_euro(abs(umsatz.betrag))}.")  # fmt: skip
     vorzeichen = -1 if umsatz.betrag < 0 else 1
-    # die Kategorie des größten Teils (bei gleichen Beträgen die zuerst genannte)
-    haupt = max(summen, key=lambda k: (summen[k], -list(summen).index(k)))
+    # die Kategorie des größten Teils (bei gleichen Beträgen die zuerst genannte); besteht alles
+    # aus Spenden, hat der Umsatz keine
+    haupt = max(summen, key=lambda k: (summen[k], -list(summen).index(k))) if summen else None
     with transaction.atomic():
         # Spendenteile mit demselben Betrag bleiben samt Spende – zuerst die mit gewähltem Spender
         alt = sorted((t for t in vorhanden if t.ist_spende), key=lambda t: t.spende_id is None)
@@ -148,7 +153,11 @@ def aufteilen(umsatz: Umsatz, zeilen: list[tuple[int | str, Decimal]], wer: str,
         for t in vorhanden:
             if not t.ist_spende:
                 t.delete()
-        kategorien.setzen(umsatz, erlaubt[haupt], wer, teile_lassen=True)
+        kategorien.setzen(umsatz, erlaubt[haupt] if haupt else None, wer, teile_lassen=True)
+        if haupt is None and umsatz.stand == Umsatz.Stand.OFFEN:
+            # nur Spenden: entschieden, auch ohne Kategorie – steht nicht mehr bei den offenen
+            umsatz.stand = Umsatz.Stand.UEBERGANGEN
+            umsatz.save(update_fields=["stand"])
         for k, b in summen.items():
             Kategorieteil.objects.create(umsatz=umsatz, kategorie_id=k, betrag=b * vorzeichen)
         for b in neue_spenden:
@@ -157,7 +166,8 @@ def aufteilen(umsatz: Umsatz, zeilen: list[tuple[int | str, Decimal]], wer: str,
 
 def aufheben(umsatz: Umsatz, benutzer=None) -> None:
     """Nimmt die Aufteilung zurück; der Umsatz behält die Kategorie des größten Teils. Eine
-    Spende, die beim Aufteilen entstanden ist, geht in den Papierkorb – nie eine bestätigte."""
+    Spende, die beim Aufteilen entstanden ist, geht in den Papierkorb – nie eine bestätigte.
+    Bestand alles aus Spenden, ist der Eingang danach wieder offen."""
     with transaction.atomic():
         alle = teile(umsatz)
         _bestaetigt_pruefen(t for t in alle if t.ist_spende)
@@ -166,6 +176,16 @@ def aufheben(umsatz: Umsatz, benutzer=None) -> None:
                 _spendenteil_entfernen(t, benutzer)
             else:
                 t.delete()
+        if (alle and all(t.ist_spende for t in alle) and umsatz.kategorie_id is None
+                and umsatz.stand == Umsatz.Stand.UEBERGANGEN):  # fmt: skip
+            umsatz.stand = Umsatz.Stand.OFFEN
+            umsatz.save(update_fields=["stand"])
+
+
+def nur_spenden(umsatz: Umsatz) -> bool:
+    """Ob der Umsatz ganz auf Spenden aufgeteilt ist (keine Kategorie dabei)."""
+    alle = list(umsatz.kategorieteile.all())
+    return bool(alle) and all(t.ist_spende for t in alle)
 
 
 def spenden_summe(umsaetze) -> Decimal:
