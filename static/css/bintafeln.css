@@ -220,6 +220,8 @@ ul.angaben li { margin: .3rem 0; }
 .marke-art9 { background: #ece4f7; }
 .zeile-aktiv td { background: #fdf0f0; }
 .bemerkung { border-bottom: 1px solid var(--rand); margin-bottom: .75rem; }
+.je-seite { margin-left: auto; display: inline-flex; align-items: center; gap: .4rem; color: var(--leise); }
+.je-seite select { width: auto; }
 .blaettern { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem 0; flex-wrap: wrap; }
 .blaettern-paar { display: flex; gap: .5rem; flex-wrap: nowrap; }
 /* Feste, gleich breite Kästchen, damit voriger/nächster nicht je nach Nummernlänge

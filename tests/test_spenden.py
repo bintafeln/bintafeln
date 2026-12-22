@@ -545,7 +545,8 @@ def test_bestaetigungen_drei_ansichten_und_blaettern(admin_client, einstellungen
                                  betrag=Decimal("40"), beschreibung="Regal")  # fmt: skip
     url = reverse("spenden:bestaetigungen")
     eins = admin_client.get(url, {"jahr": jahr}).content.decode()
-    assert "Spender (3, 3 offen)" in eins and "Sachspenden ohne Bestätigung (1)" in eins
+    assert "3 Spender · 3 bereit zum Ausstellen" in eins
+    assert "Sachspenden ohne Bestätigung (1)" in eins
     assert "Ausgestellt (0)" in eins
     assert 'id="offen-tabelle"' in eins and 'id="ausgestellt-tabelle"' not in eins
     assert "Regal" not in eins
@@ -570,3 +571,50 @@ def test_bestaetigungen_drei_ansichten_und_blaettern(admin_client, einstellungen
         'id="offen-tabelle"'
         in admin_client.get(url, {"jahr": jahr, "ansicht": "x"}).content.decode()
     )
+
+
+def test_bestaetigungen_zeilen_je_seite_und_letzte_seite(admin_client, einstellungen):
+    """Wie viele Zeilen auf einer Seite stehen, wählt man selbst (auch „alle“); geblättert wird
+    über und unter der Liste, auch gleich zur ersten und letzten Seite."""
+    jahr = dt.date.today().year
+    for i in range(60):
+        a = Adresse.objects.create(art="person", vorname="Eva", nachname=f"Probe{i:02}",
+                                   strasse="Weg 1", plz="12345", ort="Musterstadt")  # fmt: skip
+        geld(a, dt.date(jahr, 2, 1), "10")
+    url = reverse("spenden:bestaetigungen")
+    seite = admin_client.get(url, {"jahr": jahr, "je": "25"}).content.decode()
+    assert "Seite 1 von 3" in seite and seite.count('class="blaettern"') == 2
+    assert "Letzte ⏭" in seite and "seite=3" in seite and "⏮ Erste" not in seite
+    assert "je=25" in seite  # bleibt beim Blättern und nach dem Ausstellen
+    letzte = admin_client.get(url, {"jahr": jahr, "je": "25", "seite": 3}).content.decode()
+    assert "⏮ Erste" in letzte and "Letzte ⏭" not in letzte and ">Probe59<" in letzte
+    alle = admin_client.get(url, {"jahr": jahr, "je": "alle"}).content.decode()
+    assert ">Probe00<" in alle and ">Probe59<" in alle and 'class="blaettern"' not in alle
+    # unbekannter Wert: die Vorgabe
+    seite = admin_client.get(url, {"jahr": jahr, "je": "7"}).content.decode()
+    assert '<option value="100" selected>' in seite and 'class="blaettern"' not in seite
+
+
+def test_spendenliste_zeilen_je_seite_und_letzte_seite(admin_client, spender, monkeypatch):
+    """Auch die Spendenliste: Zeilen je Seite wählbar, „alle“ mit Obergrenze, Sprung zur ersten
+    und letzten Seite."""
+    from apps.spenden import views
+
+    for i in range(60):
+        geld(spender, dt.date(2026, 3, 1), str(10 + i))
+    url = reverse("spenden:liste")
+    seite = admin_client.get(url, {"jahr": 2026, "je": "25"}).content.decode()
+    assert "Seite 1 von 3" in seite and "Letzte ⏭" in seite and "⏮ Erste" not in seite
+    assert "je=25" in seite and '<option value="25" selected>' in seite
+    letzte = admin_client.get(url, {"jahr": 2026, "je": "25", "seite": 3}).content.decode()
+    assert "Seite 3 von 3" in letzte and "⏮ Erste" in letzte and "Letzte ⏭" not in letzte
+    alle = admin_client.get(url, {"jahr": 2026, "je": "alle"}).content.decode()
+    assert 'class="blaettern"' not in alle
+    # sehr lange Liste: „alle“ teilt trotzdem und sagt es
+    monkeypatch.setattr(views, "LISTE_ALLE_HOECHSTENS", 40)
+    alle = admin_client.get(url, {"jahr": 2026, "je": "alle"}).content.decode()
+    assert "Seite 1 von 2" in alle and "höchstens 40 Zeilen" in alle
+    # 500 je Seite ist keine Begrenzung von „alle“; unbekannter Wert: die Vorgabe 50
+    seite = admin_client.get(url, {"jahr": 2026, "je": "9"}).content.decode()
+    assert '<option value="50" selected>' in seite and "Seite 1 von 2" in seite
+    assert "höchstens" not in seite
