@@ -428,6 +428,7 @@ def anmeldeprotokoll_ansicht(request):
     from django.core.paginator import Paginator
     from django.db.models import Q
 
+    from apps.core import listen
     from apps.konten.models import AnmeldeProtokoll
 
     eintraege = AnmeldeProtokoll.objects.select_related("benutzer")
@@ -444,6 +445,13 @@ def anmeldeprotokoll_ansicht(request):
             Q(benutzername__icontains=suche) | Q(ip__icontains=suche)
             | Q(benutzername__in=stellen.values("username"))
         )  # fmt: skip
+    eintraege, sort = listen.sortieren(eintraege, request.GET.get("sort", ""), {
+        "zeitpunkt": ("zeitpunkt",),
+        "benutzername": ("benutzername", "zeitpunkt"),
+        "ergebnis": ("erfolg", "grund", "zeitpunkt"),
+        "ip": ("ip", "zeitpunkt"),
+        "browser": ("browser", "zeitpunkt"),
+    }, "-zeitpunkt")  # fmt: skip
     seite = Paginator(eintraege, 50).get_page(request.GET.get("seite"))
     # Statt des internen Kontonamens den Namen der Ausgabestelle zeigen (auch bei Fehlversuchen,
     # die an kein Konto gebunden sind)
@@ -453,7 +461,7 @@ def anmeldeprotokoll_ansicht(request):
     for e in seite:
         e.stelle_name = namen.get(e.benutzername, "")
     return render(request, "konten/anmeldeprotokoll.html", {
-        "seite": seite, "nur": nur, "q": suche,
+        "seite": seite, "nur": nur, "q": suche, "sort": sort,
         "tage": AnmeldeEinstellungen.laden().protokoll_tage,
     })  # fmt: skip
 

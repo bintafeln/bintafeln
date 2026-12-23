@@ -13,13 +13,14 @@
     <label for="benutzer">Benutzer</label>
     <input type="search" name="benutzer" id="benutzer" value="{{ benutzer }}" data-nicht-sofort {% live_suche %}>
     <button type="submit" class="knopf">Filtern</button>
-    {% filter_zuruecksetzen %}
+    <input type="hidden" name="sort" value="{{ sort }}">
+    {% filter_zuruecksetzen "sort" %}
   </form>
   <div id="ergebnis">
   {% blaettern seite %}
   <div class="tabelle-rahmen">
   <table class="tabelle">
-    <thead><tr><th>Zeitpunkt</th><th>Benutzer</th><th>Kundennummer</th><th>Art. 9</th><th>Art</th></tr></thead>
+    <thead><tr>{% sortkopf "Zeitpunkt" "zeitpunkt" sort %}{% sortkopf "Benutzer" "benutzer" sort %}{% sortkopf "Kundennummer" "kundennummer" sort %}{% sortkopf "Art. 9" "art9" sort %}{% sortkopf "Art" "art" sort %}</tr></thead>
     <tbody>
     {% for z in seite %}
       <tr>

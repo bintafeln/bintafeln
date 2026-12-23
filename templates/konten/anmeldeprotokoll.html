@@ -21,13 +21,14 @@
     <div class="filter-feld filter-suche"><label for="q">Suche</label>
       <input type="search" name="q" id="q" value="{{ q }}" placeholder="Benutzername, Ausgabestelle oder IP" {% live_suche %}></div>
     <button type="submit" class="knopf">Suchen</button>
-    {% filter_zuruecksetzen %}
+    <input type="hidden" name="sort" value="{{ sort }}">
+    {% filter_zuruecksetzen "sort" %}
   </form>
   <div id="ergebnis">
   {% blaettern seite %}
   <div class="tabelle-rahmen">
     <table class="tabelle">
-      <thead><tr><th>Zeitpunkt</th><th>Benutzername</th><th>Ergebnis</th><th>IP-Adresse</th><th>Browser/System</th></tr></thead>
+      <thead><tr>{% sortkopf "Zeitpunkt" "zeitpunkt" sort %}{% sortkopf "Benutzername" "benutzername" sort %}{% sortkopf "Ergebnis" "ergebnis" sort %}{% sortkopf "IP-Adresse" "ip" sort %}{% sortkopf "Browser/System" "browser" sort %}</tr></thead>
       <tbody>
         {% for e in seite %}
         <tr>

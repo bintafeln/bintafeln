@@ -904,6 +904,13 @@ def zugriffe(request):
     benutzername = request.GET.get("benutzer", "").strip()
     if benutzername:
         eintraege = eintraege.filter(benutzername__iexact=benutzername)
+    eintraege, sort = listen.sortieren(eintraege, request.GET.get("sort", ""), {
+        "zeitpunkt": ("zeitpunkt",),
+        "benutzer": ("benutzername", "zeitpunkt"),
+        "kundennummer": ("kundennummer", "zeitpunkt"),
+        "art9": ("besondere_kategorie", "zeitpunkt"),
+        "art": ("export", "zeitpunkt"),
+    }, "-zeitpunkt")  # fmt: skip
     seite = Paginator(eintraege, LISTE_JE_SEITE).get_page(request.GET.get("seite"))
     # Benutzernamen der Seite auf Mitarbeiter-Konten abbilden, damit der Name zum Profil verlinkt.
     from django.contrib.auth import get_user_model
@@ -917,6 +924,7 @@ def zugriffe(request):
         "kunden/zugriffe.html",
         {
             "seite": seite,
+            "sort": sort,
             "kundennummer": kundennummer,
             "benutzer": benutzername,
             "frist": KundenEinstellungen.laden().zugriffe_aufbewahren_tage,
