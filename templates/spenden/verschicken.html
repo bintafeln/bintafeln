@@ -1,16 +1,18 @@
 {% extends "base.html" %}
 {% block titel %}Bescheinigungen verschicken {{ jahr }}{% endblock %}
-{% load static %}
+{% load static l10n %}
 {% block inhalt %}
 <section class="karte breit versand-seite">
   <p><a class="zurueck-knopf" href="{% url 'spenden:liste' %}">← Spendenliste</a></p>
   <h1>Bescheinigungen verschicken {{ jahr }}</h1>
-  {% include "spenden/_verschicken_schritte.html" %}
-  <form method="get" class="filter-kompakt" data-sofort>
-    <div class="filter-feld"><label for="jahr">Jahr der Spenden</label>
-      <select name="jahr" id="jahr" onchange="this.form.submit()">{% for j in jahre %}<option value="{{ j }}"{% if j == jahr %} selected{% endif %}>{{ j }}</option>{% endfor %}</select></div>
-    <noscript><button type="submit" class="knopf knopf-zweitrangig">Zeigen</button></noscript>
-  </form>
+  <div class="versand-kopfzeile">
+    {% include "spenden/_verschicken_schritte.html" %}
+    <form method="get" class="versand-jahr">
+      <label for="jahr">Jahr der Spenden</label>
+      <select name="jahr" id="jahr" onchange="this.form.submit()" data-ohne-suchwahl>{% for j in jahre %}<option value="{{ j }}"{% if j == jahr %} selected{% endif %}>{{ j }}</option>{% endfor %}</select>
+      <noscript><button type="submit" class="knopf knopf-zweitrangig">Zeigen</button></noscript>
+    </form>
+  </div>
   <p class="hinweis">Hier stehen alle Spender, denen für {{ jahr }} noch eine Zuwendungsbestätigung zu schicken ist –
     von selbst sortiert nach dem Weg. Was in WISO MeinVerein schon verschickt ist oder „keine Bescheinigung gewünscht“
     trägt, fehlt hier. Mehrere Spenden eines Spenders ergeben eine Sammelbestätigung. Angehakt ist zunächst
@@ -32,6 +34,8 @@
   <form method="post" id="form-email">{% csrf_token %}<input type="hidden" name="weg" value="email">
     <div class="aktionsleiste aktionsleiste-haftend">
       <button type="submit" class="knopf"{% if angaben_fehlen %} disabled{% endif %} data-erklaerung="Zeigt zuerst für jeden angehakten Spender die E-Mail und die Bestätigung. Ausgestellt und gesendet wird erst danach.">Weiter: angehakte E-Mails ansehen</button>
+      <span class="tabellen-suche"><input type="search" data-tabellen-suche="tabelle-email" placeholder="Name, Ort, E-Mail suchen …" aria-label="In dieser Gruppe suchen" autocomplete="off">
+        <span class="hinweis" data-tabellen-treffer="tabelle-email" hidden></span></span>
     </div>
   </form>
   {% include "spenden/_verschicken_tabelle.html" with zeilen=email weg="email" form="form-email" %}
@@ -45,6 +49,8 @@
   <form method="post" id="form-brief">{% csrf_token %}<input type="hidden" name="weg" value="brief">
     <div class="aktionsleiste aktionsleiste-haftend">
       <button type="submit" class="knopf"{% if angaben_fehlen %} disabled{% endif %} data-erklaerung="Zeigt zuerst für jeden angehakten Spender den Brief und die Bestätigung. Ausgestellt wird erst danach.">Weiter: angehakte Briefe ansehen</button>
+      <span class="tabellen-suche"><input type="search" data-tabellen-suche="tabelle-brief" placeholder="Name, Ort suchen …" aria-label="In dieser Gruppe suchen" autocomplete="off">
+        <span class="hinweis" data-tabellen-treffer="tabelle-brief" hidden></span></span>
     </div>
   </form>
   {% include "spenden/_verschicken_tabelle.html" with zeilen=brief weg="brief" form="form-brief" %}
@@ -55,17 +61,18 @@
   <h2>Geht noch nicht – {{ fehlt|length }} Spender, {{ summe.fehlt|floatformat:2 }} €</h2>
   {% if fehlt %}
   <p class="hinweis">Ohne vollständige Anschrift darf keine Zuwendungsbestätigung ausgestellt werden. Tragen Sie die Anschrift im Adressbuch nach – oder fragen Sie per E-Mail danach.</p>
-  <p class="aktionsleiste"><a class="knopf knopf-zweitrangig" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}" data-erklaerung="Öffnet die Liste der Spender ohne vollständige Anschrift. Dort wählen Sie aus, wen Sie per E-Mail um die Anschrift bitten – hier wird noch nichts gesendet.">Anschrift per E-Mail erfragen</a></p>
+  <p class="aktionsleiste"><a class="knopf knopf-zweitrangig" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}" data-erklaerung="Öffnet die Liste der Spender ohne vollständige Anschrift. Dort wählen Sie aus, wen Sie per E-Mail um die Anschrift bitten – hier wird noch nichts gesendet.">Anschrift per E-Mail erfragen</a> <span class="tabellen-suche"><input type="search" data-tabellen-suche="tabelle-fehlt" placeholder="Name, E-Mail suchen …" aria-label="In dieser Gruppe suchen" autocomplete="off">
+    <span class="hinweis" data-tabellen-treffer="tabelle-fehlt" hidden></span></span></p>
   <div class="tabelle-rahmen">
-  <table class="tabelle" id="tabelle-fehlt">
-    <thead><tr><th>Nachname / Organisation</th><th>Vorname</th><th>E-Mail</th><th class="zahl">Spenden</th><th class="zahl">Summe</th></tr></thead>
+  <table class="tabelle" id="tabelle-fehlt" data-sortierbar>
+    <thead><tr><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Nachname / Organisation</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Vorname</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">E-Mail</button></th><th class="zahl" aria-sort="none"><button type="button" class="sortieren" data-sort="zahl">Spenden</button></th><th class="zahl" aria-sort="none"><button type="button" class="sortieren" data-sort="zahl">Summe</button></th></tr></thead>
     <tbody>{% for z in fehlt %}
       <tr>
         <td data-titel="Nachname / Organisation">{% if "adressen.sehen" in rechte %}<a href="{% url 'adressen:adresse' z.adresse.pk %}">{{ z.adresse.nachname|default:z.adresse.organisation|default:z.adresse.name }}</a>{% else %}{{ z.adresse.nachname|default:z.adresse.organisation|default:z.adresse.name }}{% endif %}</td>
         <td data-titel="Vorname">{{ z.adresse.vorname }}</td>
         <td data-titel="E-Mail">{{ z.adresse.email|default:"–" }}</td>
         <td data-titel="Spenden" class="zahl">{{ z.anzahl }}</td>
-        <td data-titel="Summe" class="zahl ohne-umbruch">{{ z.summe|floatformat:2 }} €</td>
+        <td data-titel="Summe" class="zahl ohne-umbruch" data-wert="{{ z.summe|unlocalize }}">{{ z.summe|floatformat:2 }} €</td>
       </tr>
     {% endfor %}</tbody>
   </table>
@@ -73,4 +80,5 @@
   {% else %}<p>Niemand – alle Spender mit offenen Spenden haben eine vollständige Anschrift.</p>{% endif %}
 </section>
 <script src="{% static 'js/auswahl.js' %}" defer></script>
+<script src="{% static 'js/tabellen_suche.js' %}" defer></script>
 {% endblock %}

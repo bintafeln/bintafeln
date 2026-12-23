@@ -1,6 +1,7 @@
 // Auswahl in Listen: Kästchen ganz links je Zeile (name="id"), im Kopf „alle/keine“
 // (data-alle="id"). Die Kästchen dürfen über form="…" zu einem Formular außerhalb der Tabelle
 // gehören. Zeigt die Zahl der angehakten Zeilen in [data-auswahl-zahl]; ohne Haken gilt alles.
+// „alle/keine“ gilt nur für die Zeilen, die gerade zu sehen sind (Suche in der Tabelle).
 (function () {
   function kaestchen(form, name) {
     return Array.from(form.elements).filter(function (e) {
@@ -20,7 +21,10 @@
     const form = feld.form;
     if (!form) return;
     if (feld.dataset.alle) {
-      kaestchen(form, feld.dataset.alle).forEach(function (c) { c.checked = feld.checked; });
+      kaestchen(form, feld.dataset.alle).forEach(function (c) {
+        const zeile = c.closest("tr");
+        if (!zeile || !zeile.hidden) c.checked = feld.checked;
+      });
     }
     zaehlen(form);
   });

@@ -1,20 +1,20 @@
-{# Eine Gruppe der Übersicht: zeilen, weg, form (id des Formulars) #}
+{% load l10n %}{# Eine Gruppe der Übersicht: zeilen, weg, form (id des Formulars) #}
 <div class="tabelle-rahmen">
-<table class="tabelle" id="tabelle-{{ weg }}">
+<table class="tabelle" id="tabelle-{{ weg }}" data-sortierbar>
   <thead><tr>
-    <th><input type="checkbox" form="{{ form }}" data-alle="spende" aria-label="Alle dieser Gruppe auswählen"></th>
-    <th>Nachname / Organisation</th><th>Vorname</th><th>Ort</th>{% if weg == "email" %}<th>E-Mail</th>{% endif %}
-    <th class="zahl">Spenden</th><th class="zahl">Summe</th><th>Bestätigung</th>
+    <th class="auswahl"><input type="checkbox" form="{{ form }}" data-alle="spende" aria-label="Alle gezeigten dieser Gruppe auswählen" title="alle gezeigten / keine"></th>
+    <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Nachname / Organisation</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Vorname</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Ort</button></th>{% if weg == "email" %}<th aria-sort="none"><button type="button" class="sortieren" data-sort="text">E-Mail</button></th>{% endif %}
+    <th class="zahl" aria-sort="none"><button type="button" class="sortieren" data-sort="zahl">Spenden</button></th><th class="zahl" aria-sort="none"><button type="button" class="sortieren" data-sort="zahl">Summe</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Bestätigung</button></th>
   </tr></thead>
   <tbody>{% for z in zeilen %}
     <tr>
-      <td data-titel="Auswahl"><input type="checkbox" name="spende" value="{{ z.pk }}" form="{{ form }}" aria-label="{{ z.adresse.name }} auswählen"></td>
+      <td data-titel="Auswahl" class="auswahl"><input type="checkbox" name="spende" value="{{ z.pk }}" form="{{ form }}" aria-label="{{ z.adresse.name }} auswählen"></td>
       <td data-titel="Nachname / Organisation">{% if "adressen.sehen" in rechte %}<a href="{% url 'adressen:adresse' z.adresse.pk %}">{{ z.adresse.nachname|default:z.adresse.organisation|default:z.adresse.name }}</a>{% else %}{{ z.adresse.nachname|default:z.adresse.organisation|default:z.adresse.name }}{% endif %}</td>
       <td data-titel="Vorname">{{ z.adresse.vorname }}</td>
       <td data-titel="Ort">{{ z.adresse.ort }}</td>
       {% if weg == "email" %}<td data-titel="E-Mail">{{ z.adresse.email }}</td>{% endif %}
       <td data-titel="Spenden" class="zahl">{{ z.anzahl }}</td>
-      <td data-titel="Summe" class="zahl ohne-umbruch">{{ z.summe|floatformat:2 }} €</td>
+      <td data-titel="Summe" class="zahl ohne-umbruch" data-wert="{{ z.summe|unlocalize }}">{{ z.summe|floatformat:2 }} €</td>
       <td data-titel="Bestätigung">{% if z.nummer %}Nr. {{ z.nummer }} ist ausgestellt, noch nicht verschickt{% elif z.anzahl > 1 %}Sammelbestätigung, wird ausgestellt{% else %}Einzelbestätigung, wird ausgestellt{% endif %}</td>
     </tr>
   {% endfor %}</tbody>

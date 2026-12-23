@@ -1511,12 +1511,16 @@ body:has(.hintergrund) .fuss { background: var(--flaeche); }
 .filter-eng .filter-feld .datum-feld .datum-kalender { min-height: 2rem; padding: 0 .35rem; font-size: .95rem; }
 .filter-eng .filter-zuruecksetzen { min-height: 2rem; }
 .filter-feld label, .filter-feld .feld-titel, .listen-filter .feld label { font-size: .78rem; font-weight: 600; color: var(--leise); margin-bottom: .1rem; }
+.versand-jahr select, .tabellen-suche input,
 .filter-feld input, .filter-feld select,
 .listen-filter .feld input, .listen-filter .feld select {
   font: inherit; font-size: .92rem; padding: .25rem .45rem; min-height: 2rem;
   border: 1px solid var(--rand); border-radius: var(--radius); width: 100%;
 }
+.versand-jahr select:focus, .tabellen-suche input:focus,
 .filter-feld input:focus, .filter-feld select:focus { outline: 3px solid var(--fokus); border-color: var(--akzent); }
+.versand-jahr select { width: auto; }
+.tabellen-suche input { width: 16rem; max-width: 100%; margin: 0; }
 .filter-kompakt .knopf, .listen-filter .knopf { min-height: 2rem; padding: .3rem .9rem; font-size: .92rem; }
 /* Kästchen und aufklappbare Mehrfachauswahl in der kompakten Filterzeile unten ausrichten */
 .filter-kompakt .filter-haken { display: inline-flex; align-items: center; gap: .35rem; align-self: flex-end; min-height: 2rem; }
@@ -3593,6 +3597,11 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
   border-radius: 50%; background: var(--flaeche); color: var(--text); font-weight: 700; cursor: pointer;
   vertical-align: middle; }
 .dank-blaettern { align-items: center; }
+.versand-kopfzeile { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
+.versand-kopfzeile .schritte { margin: 0; }
+.versand-jahr { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.versand-jahr label { margin: 0; font-size: .85rem; font-weight: 600; color: var(--leise); }
+.tabellen-suche { display: inline-flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .versand-fortschritt progress { display: block; width: min(100%, 30rem); height: 1.1rem; margin-top: .4rem; accent-color: var(--akzent); }
 .dank-blaettern button[disabled] { opacity: .45; }
 .versand-bilder { display: flex; flex-wrap: wrap; gap: 1rem; }

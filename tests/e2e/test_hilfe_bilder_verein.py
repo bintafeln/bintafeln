@@ -580,7 +580,9 @@ def test_hilfe_bild_bescheinigungen_verschicken(angemeldet, admin, muster):
               Marke(per_mail.locator("thead input[type=checkbox]"), nummer=3, von="links",
                     laenge=30),
               Marke(per_mail.get_by_role("button", name="Weiter: angehakte E-Mails ansehen"),
-                    nummer=4, von="rechts", laenge=40))  # fmt: skip
+                    "rahmen", 4),
+              Marke(per_mail.locator("input[data-tabellen-suche]"), nummer=5, von="rechts",
+                    laenge=30))  # fmt: skip
 
 
 def test_hilfe_bild_zuwendungsbestaetigungen(angemeldet, admin, muster):
