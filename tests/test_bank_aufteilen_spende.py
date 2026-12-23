@@ -318,8 +318,8 @@ def test_spender_in_einem_schritt(buero, erika, beitrag):
                               zweck="Barspenden", kategorie=beitrag, von_hand=True,
                               stand=Umsatz.Stand.UEBERGANGEN)  # fmt: skip
     seite = reverse("bank:spender_aufteilen", args=[u.pk])
-    # der Weg dorthin steht in der Liste (offener Eingang) und oben in der Kategorien-Maske
-    assert seite in buero.get(reverse("bank:umsaetze"), {"stand": "alle"}).content.decode()
+    # „keine Spende“: in der Liste kein Knopf dorthin; der Weg steht oben in der Kategorien-Maske
+    assert seite not in buero.get(reverse("bank:umsaetze"), {"stand": "alle"}).content.decode()
     maske = buero.get(reverse("bank:kategorien_aufteilen", args=[u.pk])).content.decode()
     assert "Nur Spenden mehrerer Personen?" in maske and seite in maske
     inhalt = buero.get(seite).content.decode()
@@ -390,3 +390,21 @@ def test_liste_zeigt_aufgeteilte_spende_als_spende(buero, erika):
         .split("\n", 1)[1]), delimiter=";"))  # fmt: skip
     assert zeile[6] == "Spende" and zeile[7] == "als Spende übernommen"
     assert "Paula Probe" in zeile[8]
+
+
+def test_liste_bietet_spender_aufteilen_nur_bei_offenen_eingaengen(buero, beitrag, recht_geben):
+    """Was „keine Spende“ ist, bekommt in der Liste keinen Knopf „Auf Spender aufteilen“ – auch
+    keine Einnahme der Barkasse. Ein offener Eingang schon."""
+    recht_geben(rollen.BUERO, "bank.kasse")
+    kasse = Bankkonto.objects.create(bezeichnung="Barkasse")
+    keine = Umsatz.objects.create(konto=kasse, konto_name="Barkasse", schluessel="bar2", datum=TAG,
+                                  betrag=D("80.00"), name="Tischgeld", von_hand=True,
+                                  kategorie=beitrag, stand=Umsatz.Stand.UEBERGANGEN)  # fmt: skip
+    offen = Umsatz.objects.create(konto=kasse, konto_name="Barkasse", schluessel="bar3", datum=TAG,
+                                  betrag=D("60.00"), name="Sammlung", zweck="Spende")  # fmt: skip
+    inhalt = buero.get(reverse("bank:umsaetze")).content.decode()
+    assert reverse("bank:spender_aufteilen", args=[offen.pk]) in inhalt
+    assert reverse("bank:spender_aufteilen", args=[keine.pk]) not in inhalt
+    # auf der Seite der Buchung bleibt der Weg
+    seite = buero.get(reverse("bank:kasse_buchung_aendern", args=[keine.pk])).content.decode()
+    assert reverse("bank:spender_aufteilen", args=[keine.pk]) in seite
