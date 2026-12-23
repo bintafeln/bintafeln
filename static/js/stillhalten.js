@@ -3,20 +3,28 @@
 // (z. B. ganz nach unten zur Unterschrift, wenn über der Tastatur die Vorschlagszeile erscheint);
 // auf dem iPhone verschiebt Safari dabei oft nur den sichtbaren Ausschnitt. Jedes Rollen, das nicht
 // vom eigenen Finger (Wischen, Mausrad, Bildtasten) kommt, wird sofort zurückgenommen – egal wie
-// lange nach dem letzten Zeichen. Nur wenn die Tastatur das Feld an der alten Stelle verdecken würde,
-// rückt die Seite genau so weit, dass das Feld knapp darüber sichtbar ist – nie weiter.
+// lange nach dem letzten Zeichen. Zwei Dinge überlässt das Skript dem Gerät, weil die Seite sonst
+// zwischen beiden hin- und herspringt:
+//   - Würde die Tastatur das Feld an der alten Stelle verdecken, zeigt das Gerät es selbst; die
+//     Stelle, die es wählt, gilt dann als die gemerkte.
+//   - Holt das Gerät die Seite immer wieder weg (länger als KAMPF_HOECHSTENS am Stück), gibt das
+//     Skript für dieses Feld nach – bis ein anderes Feld angetippt wird.
 // Formulare mit data-ohne-enter: die Eingabetaste schickt nichts ab und springt nirgendwohin
 // (Zeilenumbruch im Anmerkungsfeld bleibt).
 (function () {
   "use strict";
   var NACH_WISCHEN = 700;  // ms nach Wischen/Rad/Taste gilt Rollen als gewollt
   var NACH_ANTIPPEN = 450; // ms nach dem Antippen eines verdeckten Felds darf der Browser es zeigen
-  var RAND = 12;           // px Abstand über der Tastatur
+  var KAMPF_PAUSE = 400;   // ms ohne Zurückholen: das Gerät hat nachgegeben
+  var KAMPF_HOECHSTENS = 700; // ms Zurückholen am Stück, dann gibt das Skript für dieses Feld nach
   var vv = window.visualViewport || null;
   var oben = null;         // gemerkte Oberkante des Sichtbaren (Seitenkoordinaten)
   var frei = 0;            // bis zu diesem Zeitpunkt gilt Rollen als gewollt
   var zeichnet = false;    // Finger/Stift auf dem Unterschriftsfeld
   var nachZeichnen = 0;
+  var kampfSeit = 0;       // Beginn des Zurückholens am Stück
+  var zuletztGeholt = 0;
+  var nachgegeben = null;  // Feld, bei dem das Gerät gewonnen hat
 
   function eingabe(el) {
     return !!el && (el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el.tagName === "INPUT" &&
@@ -29,26 +37,30 @@
   }
   function merken() { oben = sichtOben(); }
 
-  // Wo müsste das Sichtbare stehen? Die alte Stelle – außer das Feld wäre dort verdeckt.
-  function ziel() {
+  // Ist das Feld an der gemerkten Stelle ganz zu sehen? Sonst muss das Gerät es zeigen dürfen.
+  function feldSichtbar() {
     var feld = document.activeElement;
-    if (zeichnet || Date.now() < nachZeichnen || !eingabe(feld)) return oben;
+    if (zeichnet || Date.now() < nachZeichnen || !eingabe(feld)) return true;
     var kasten = feld.getBoundingClientRect();
     var feldOben = kasten.top + window.scrollY;
-    var feldUnten = feldOben + kasten.height;
-    var hoehe = sichtHoehe();
-    if (feldOben >= oben && feldUnten <= oben + hoehe) return oben;
-    if (feldUnten > oben + hoehe) return Math.min(feldOben - RAND, feldUnten + RAND - hoehe);
-    return feldOben - RAND;
+    return feldOben >= oben && feldOben + kasten.height <= oben + sichtHoehe();
   }
 
   function pruefen() {
     if (oben === null || !aktiv()) { oben = null; return; }
-    if (Date.now() < frei) { merken(); return; }
-    var soll = ziel();
-    var d = soll - sichtOben();
-    if (Math.abs(d) >= 2) window.scrollBy(0, d);
-    oben = soll;
+    if (Date.now() < frei || !feldSichtbar()) { merken(); return; }
+    var d = oben - sichtOben();
+    if (Math.abs(d) < 2) return;
+    var jetzt = Date.now();
+    if (jetzt - zuletztGeholt > KAMPF_PAUSE) kampfSeit = jetzt;
+    zuletztGeholt = jetzt;
+    if (jetzt - kampfSeit > KAMPF_HOECHSTENS) {
+      // das Gerät holt die Seite immer wieder weg: nachgeben statt hin- und herspringen
+      nachgegeben = document.activeElement;
+      oben = null;
+      return;
+    }
+    window.scrollBy(0, d);
   }
   function spaeterPruefen() {
     pruefen();
@@ -67,9 +79,11 @@
   });
 
   document.addEventListener("focusin", function (e) {
-    if (!eingabe(e.target)) return;
+    if (!eingabe(e.target) || e.target === nachgegeben) return;
+    nachgegeben = null;
+    kampfSeit = zuletztGeholt = 0;
     if (oben === null) merken();
-    // Feld an der jetzigen Stelle sichtbar: nichts darf rollen. Verdeckt: ziel() zeigt es knapp.
+    // Feld an der jetzigen Stelle sichtbar: nichts darf rollen. Verdeckt: das Gerät zeigt es.
     frei = 0;
   }, true);
   document.addEventListener("focusout", function () {
@@ -82,6 +96,8 @@
   document.addEventListener("pointerdown", function (e) {
     if (!e.target.closest || !e.target.closest("canvas[data-unterschrift]")) return;
     zeichnet = true;
+    nachgegeben = null;
+    kampfSeit = zuletztGeholt = 0;
     if (oben === null) merken();
     frei = 0;
   }, true);

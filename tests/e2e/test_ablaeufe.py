@@ -2688,6 +2688,68 @@ def test_lieferschein_bleibt_beim_tippen_stehen(seite, angemeldet, admin):
     assert seite.evaluate("scrollY") > oben
 
 
+def test_lieferschein_gibt_nach_statt_hin_und_her_zu_springen(seite, angemeldet, admin):
+    """Holt das Gerät die Seite immer wieder weg, springt sie nicht dauernd hin und her: Nach kurzer
+    Zeit gibt stillhalten.js für dieses Feld nach. Und ein Feld, das an der gemerkten Stelle nicht
+    zu sehen wäre, zeigt das Gerät selbst."""
+    from apps.core.models import TafelEinstellungen
+    from apps.touren import ablauf
+    from apps.touren.models import Station, Tour
+
+    t = TafelEinstellungen.laden()
+    t.module = ["touren"]
+    t.save()
+    station = Station.objects.create(kennung="M-1", name="Beispielmarkt", strasse="Musterweg",
+                                     hausnummer="1", plz="12345", ort="Musterstadt")  # fmt: skip
+    tour = Tour.objects.create(name="Tour 1")
+    ablauf.halt_anhaengen(tour, station)
+    angemeldet(admin)
+    seite.set_viewport_size({"width": 390, "height": 700})
+    seite.goto(reverse("touren:fahren", args=[tour.pk]))
+    seite.get_by_role("link", name="📝 Lieferschein ausfüllen").click()
+    feld = seite.get_by_label("Obst/Gemüse: Menge")
+    feld.click()
+    seite.wait_for_load_state("load")
+    oben = _ruhige_stelle(seite)
+    feld.press_sequentially("1")
+    # ein Gerät, das nicht nachgibt: Es schiebt die Seite alle 40 ms ein Stück nach unten und zählt,
+    # wie oft sie zurückgeholt wurde
+    seite.evaluate(
+        """(oben) => {
+        window.__geholt = 0;
+        const alt = window.scrollBy.bind(window);
+        window.scrollBy = (x, y) => { window.__geholt += 1; alt(x, y); };
+        window.__stur = setInterval(() => window.scrollTo(0, oben + 60), 40);
+        }""",
+        oben,
+    )
+    seite.wait_for_timeout(1800)
+    geholt = seite.evaluate("window.__geholt")
+    assert 1 <= geholt < 40  # anfangs gegengehalten, dann nachgegeben
+    seite.wait_for_timeout(600)
+    assert seite.evaluate("window.__geholt") == geholt  # kein Hin und Her mehr
+    seite.evaluate("clearInterval(window.__stur)")
+    assert seite.evaluate("scrollY") == oben + 60
+    feld.press_sequentially("3")
+    expect(feld).to_have_value("13")
+    assert seite.evaluate("scrollY") == oben + 60
+    # ein anderes Feld antippen: dort hält die Seite wieder still
+    zweites = seite.locator(
+        "form[data-ohne-enter] input[inputmode], form[data-ohne-enter] input[type=number]"
+    ).nth(1)
+    zweites.click()
+    hier = _ruhige_stelle(seite)
+    seite.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    seite.wait_for_function(f"window.scrollY === {hier}", timeout=10000)
+    # Tastatur geht auf und verdeckt das Feld an der gemerkten Stelle: Das Gerät zeigt es selbst,
+    # und dort bleibt die Seite – niemand holt sie zurück
+    kasten = zweites.bounding_box()
+    seite.set_viewport_size({"width": 390, "height": max(120, int(kasten["y"]) - 5)})
+    seite.evaluate("(y) => window.scrollTo(0, y)", hier + 150)
+    seite.wait_for_timeout(600)
+    assert seite.evaluate("scrollY") == hier + 150
+
+
 def test_lieferschein_bleibt_beim_unterschreiben_stehen(seite, angemeldet, admin):
     """Beim Unterschreiben rollt die Seite nicht von selbst, auch wenn vorher ein Feld den Fokus
     hatte (static/js/stillhalten.js)."""
