@@ -99,8 +99,8 @@ def test_kunden_stehen_direkt_unter_der_ausgabestelle(admin):
     folge = list(_menue(admin, module=alle))
     i = folge.index("Ausgabestelle")
     assert folge[i + 1 : i + 9] == [
-        "Kunden", "Finanzen", "Kalender", "Dienstpläne und Touren", "Gebäude",
-        "Statistik und Listen", "Verein", "Anträge und Warteliste",
+        "Kunden", "Finanzen", "Verein", "Kalender", "Dienstpläne und Touren", "Gebäude",
+        "Statistik und Listen", "Anträge und Warteliste",
     ]  # fmt: skip
     # „Post und Formulare“ steht zuletzt, direkt vor den Einstellungen
     assert folge[folge.index("Einstellungen") - 1] == "Post und Formulare"

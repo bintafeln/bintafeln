@@ -383,8 +383,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Korrekturwünsche) steht direkt unter „Ausgabestelle“, nicht im Abschnitt „Einstellungen“; Dienstpläne und alles zu den Touren im
   gemeinsamen Hauptbereich „Dienstpläne und Touren“ (ADR 0282, `menue.DIENSTE`): oben ohne Überschrift
   „Meine Einsätze“, „Plan Verteilung“, „Plan Fahrdienst“, darunter der Abschnitt „Touren“.
-  Reihenfolge der Hauptbereiche: `menue.HAUPT_FOLGE` (Ausgabestelle, Kunden, Finanzen, Kalender,
-  Dienstpläne und Touren, Gebäude, Statistik und Listen, Verein, Anträge und Warteliste); weitere
+  Reihenfolge der Hauptbereiche: `menue.HAUPT_FOLGE` (Ausgabestelle, Kunden, Finanzen, Verein,
+  Kalender, Dienstpläne und Touren, Gebäude, Statistik und Listen, Anträge und Warteliste); weitere
   Bereiche der Module folgen dahinter, „Post und Formulare“ steht immer zuletzt vor „Einstellungen“.
   Eine Zwischenüberschrift darf in Klick-Folgen fehlen („Dienstpläne und Touren → Touren heute“).
   Ein Modul kann einen eigenen Hauptbereich mitbringen (mit
