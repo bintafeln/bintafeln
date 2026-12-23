@@ -1,6 +1,7 @@
 // Erklärung an Knöpfen (ADR 0283): Ein Knopf oder Link mit data-erklaerung="…" zeigt beim
 // Überfahren mit der Maus oder beim Ansteuern mit der Tastatur eine Sprechblase, die sagt, was
 // beim Drücken passiert. Geräte ohne Maus (Tablet, Handy) bekommen daneben ein kleines „?“ zum
+// Antippen. Das „?“ an Feldern (class="feld-tipp" mit title) zeigt seinen Text ebenso beim
 // Antippen. Nachgeladene oder per Skript erzeugte Knöpfe: window.erklaerungen() aufrufen.
 (function () {
   "use strict";
@@ -49,7 +50,23 @@
     return e.target && e.target.closest ? e.target.closest("[data-erklaerung]") : null;
   }
 
+  // Das „?“ an Feldern (.feld-tipp): zeigt seinen Text beim Antippen oder Anklicken in derselben
+  // Blase – der Hinweis des Browsers (title) erscheint auf Tablet und Handy nie.
+  function tipps() {
+    document.querySelectorAll(".feld-tipp[title]").forEach(function (tipp) {
+      tipp.setAttribute("data-erklaerung", tipp.getAttribute("title"));
+      tipp.dataset.erklaerungFrage = "1"; // ist selbst das „?“, bekommt kein zweites
+      tipp.addEventListener("click", function (e) {
+        e.preventDefault(); // steht im <label>: das Feld soll dabei nicht angewählt werden
+        e.stopPropagation();
+        if (gezeigt === tipp) verbergen();
+        else zeigen(tipp);
+      });
+    });
+  }
+
   function ausstatten() {
+    tipps();
     document.querySelectorAll("[data-erklaerung]").forEach(function (ziel) {
       // der Hinweis des Browsers (title) stünde sonst doppelt da
       if (ziel.hasAttribute("title")) ziel.removeAttribute("title");
