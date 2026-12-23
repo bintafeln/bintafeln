@@ -597,10 +597,6 @@ def umsaetze(request):
         u.sammel = darf_sammel and (u.teile_anzahl or sammel.anzahl(u))
         u.aufteilbar = not u.kategorie_teile and aufteilen.aufteilbar(
             u, sammelteile=bool(u.teile_anzahl), personen=u.pk in mit_personen)  # fmt: skip
-        # „Auf Spender aufteilen“ gleich in der Liste: bei offenen Eingängen und bei Einnahmen,
-        # die von Hand eingetragen sind (Barkasse – die haben immer schon eine Kategorie)
-        u.spender_teilbar = (u.aufteilbar and u.betrag > 0 and not u.spende_id
-                             and (u.von_hand or u.stand == Umsatz.Stand.OFFEN))  # fmt: skip
         # bei vermutlichen Spenden: eindeutig – oder warum nicht
         if (darf_spende and len(seite) <= GRUND_HOECHSTENS and u.vermutlich
                 and u.stand == Umsatz.Stand.OFFEN and not u.sammel):  # fmt: skip
