@@ -2582,17 +2582,23 @@ def test_routenvorschau_in_der_planung(seite, angemeldet, admin):
     expect(seite.get_by_text("Sobald Stationen gewählt sind")).to_be_visible()
 
 
-def _ruhige_stelle(seite) -> int:
-    """Wo die Seite steht, sobald sie zur Ruhe gekommen ist: Kurz nach dem Laden rückt manches
-    noch um ein paar Pixel, und stillhalten.js holt die Seite erst kurz danach zurück."""
-    return seite.evaluate(
-        """() => new Promise((fertig) => {
-            let alt = window.scrollY, ruhig = 0;
-            const takt = setInterval(() => {
-                if (window.scrollY !== alt) { alt = window.scrollY; ruhig = 0; return; }
-                if (++ruhig >= 5) { clearInterval(takt); fertig(alt); }
-            }, 100);
-        })"""
+def _oben(ort) -> float:
+    """Wo ein Element im Fenster steht – daran sieht man, ob die Seite sich bewegt hat."""
+    return ort.evaluate("el => Math.round(el.getBoundingClientRect().top)")
+
+
+def _mit_beruehrung(seite) -> None:
+    """Der Browser gibt sich als Gerät mit Berührung aus (Handy, Tablet) – nur dort stellt
+    stillhalten.js die Seite fest."""
+    seite.add_init_script(
+        "Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 })"
+    )
+
+
+def _steht_fest(seite) -> None:
+    """Die Seite ist festgestellt (static/js/stillhalten.js)."""
+    seite.wait_for_function(
+        "document.documentElement.hasAttribute('data-steht-fest')", timeout=10000
     )
 
 
@@ -2613,6 +2619,7 @@ def test_lieferschein_bleibt_stehen_wenn_das_skript_spaet_kommt(seite, angemelde
     tour = Tour.objects.create(name="Tour 1")
     ablauf.halt_anhaengen(tour, station)
     angemeldet(admin)
+    _mit_beruehrung(seite)
     seite.set_viewport_size({"width": 390, "height": 700})
     seite.goto(reverse("touren:fahren", args=[tour.pk]))
 
@@ -2627,16 +2634,20 @@ def test_lieferschein_bleibt_stehen_wenn_das_skript_spaet_kommt(seite, angemelde
         feld.click()  # das Skript ist noch unterwegs
     assert geladen.value.ok
     seite.wait_for_load_state("load")
-    oben = _ruhige_stelle(seite)
+    _steht_fest(seite)
+    oben = _oben(feld)
     feld.press_sequentially("13")
     seite.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-    seite.wait_for_function(f"window.scrollY === {oben}", timeout=10000)
+    seite.wait_for_timeout(300)
+    assert _oben(feld) == oben
     expect(feld).to_have_value("13")
 
 
 def test_lieferschein_bleibt_beim_tippen_stehen(seite, angemeldet, admin):
-    """Beim Tippen einer Menge springt die Seite nicht woandershin (static/js/stillhalten.js),
-    und die Tastatur (nur die Höhe ändert sich) baut das Unterschriftsfeld nicht neu auf."""
+    """Beim Tippen einer Menge kann die Seite nicht woandershin springen: Sie ist festgestellt
+    (static/js/stillhalten.js). Ein Gerät, das sie immer wieder wegschieben will, bewegt nichts –
+    es gibt kein Hin und Her. Die Tastatur (nur die Höhe ändert sich) baut das Unterschriftsfeld
+    nicht neu auf, und selbst schieben geht weiter."""
     from apps.core.models import TafelEinstellungen
     from apps.touren import ablauf
     from apps.touren.models import Station, Tour
@@ -2649,31 +2660,40 @@ def test_lieferschein_bleibt_beim_tippen_stehen(seite, angemeldet, admin):
     tour = Tour.objects.create(name="Tour 1")
     ablauf.halt_anhaengen(tour, station)
     angemeldet(admin)
+    _mit_beruehrung(seite)
     seite.set_viewport_size({"width": 390, "height": 700})
     seite.goto(reverse("touren:fahren", args=[tour.pk]))
     seite.get_by_role("link", name="📝 Lieferschein ausfüllen").click()
     feld = seite.get_by_label("Obst/Gemüse: Menge")
+    breite = seite.evaluate("document.body.getBoundingClientRect().width")
     feld.click()
     seite.wait_for_load_state("load")  # stillhalten.js wird nachgeladen (defer)
-    oben = _ruhige_stelle(seite)
-    # die Seite rutscht nach einem Zeichen von selbst nach unten (wie manche Handys es tun)
-    feld.press_sequentially("13")
-    seite.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-    # das Zurückholen läuft über das scroll-Ereignis – auf langsamen Rechnern kommt es später
-    seite.wait_for_function(f"window.scrollY === {oben}", timeout=10000)
-    feld.press_sequentially("650")
+    _steht_fest(seite)
+    assert seite.evaluate("document.body.getBoundingClientRect().width") == breite
+    oben = _oben(feld)
+    # ein Gerät, das die Seite beim Tippen alle 40 ms nach unten schieben will: Wir merken uns jede
+    # Stelle, an der das Feld dabei zu sehen war
+    seite.evaluate(
+        """() => {
+        const feld = document.activeElement;
+        window.__stellen = new Set();
+        window.__stur = setInterval(() => {
+            window.scrollTo(0, document.body.scrollHeight);
+            window.__stellen.add(Math.round(feld.getBoundingClientRect().top));
+        }, 40);
+        }"""
+    )
+    feld.press_sequentially("13650", delay=120)
+    seite.wait_for_timeout(2500)  # auch lange nach dem letzten Zeichen rollt nichts von selbst
+    seite.evaluate("clearInterval(window.__stur)")
+    assert seite.evaluate("[...window.__stellen]") == [oben]
     expect(feld).to_have_value("13650")
-    assert seite.evaluate("scrollY") == oben
-    # auch lange nach dem letzten Zeichen rollt nichts von selbst
-    seite.wait_for_timeout(2500)
-    seite.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-    seite.wait_for_function(f"window.scrollY === {oben}", timeout=10000)
     # die Eingabetaste schickt nichts ab und springt nirgendwohin
     adresse = seite.url
     feld.press("Enter")
     seite.wait_for_timeout(500)
     assert seite.url == adresse
-    assert seite.evaluate("scrollY") == oben
+    assert _oben(feld) == oben
     expect(feld).to_have_value("13650")
     # Tastatur geht auf: nur die Höhe ändert sich – das Feld wird nicht neu aufgebaut
     flaeche = seite.locator("#unterschrift-flaeche")
@@ -2681,73 +2701,36 @@ def test_lieferschein_bleibt_beim_tippen_stehen(seite, angemeldet, admin):
     seite.set_viewport_size({"width": 390, "height": 400})
     seite.wait_for_timeout(200)
     expect(flaeche).to_have_js_property("width", 5)
-    # selbst schieben geht weiter
-    seite.wait_for_timeout(1600)
-    seite.mouse.wheel(0, 300)
-    seite.wait_for_timeout(300)
-    assert seite.evaluate("scrollY") > oben
-
-
-def test_lieferschein_gibt_nach_statt_hin_und_her_zu_springen(seite, angemeldet, admin):
-    """Holt das Gerät die Seite immer wieder weg, springt sie nicht dauernd hin und her: Nach kurzer
-    Zeit gibt stillhalten.js für dieses Feld nach. Und ein Feld, das an der gemerkten Stelle nicht
-    zu sehen wäre, zeigt das Gerät selbst."""
-    from apps.core.models import TafelEinstellungen
-    from apps.touren import ablauf
-    from apps.touren.models import Station, Tour
-
-    t = TafelEinstellungen.laden()
-    t.module = ["touren"]
-    t.save()
-    station = Station.objects.create(kennung="M-1", name="Beispielmarkt", strasse="Musterweg",
-                                     hausnummer="1", plz="12345", ort="Musterstadt")  # fmt: skip
-    tour = Tour.objects.create(name="Tour 1")
-    ablauf.halt_anhaengen(tour, station)
-    angemeldet(admin)
-    seite.set_viewport_size({"width": 390, "height": 700})
-    seite.goto(reverse("touren:fahren", args=[tour.pk]))
-    seite.get_by_role("link", name="📝 Lieferschein ausfüllen").click()
-    feld = seite.get_by_label("Obst/Gemüse: Menge")
-    feld.click()
-    seite.wait_for_load_state("load")
-    oben = _ruhige_stelle(seite)
-    feld.press_sequentially("1")
-    # ein Gerät, das nicht nachgibt: Es schiebt die Seite alle 40 ms ein Stück nach unten und zählt,
-    # wie oft sie zurückgeholt wurde
-    seite.evaluate(
-        """(oben) => {
-        window.__geholt = 0;
-        const alt = window.scrollBy.bind(window);
-        window.scrollBy = (x, y) => { window.__geholt += 1; alt(x, y); };
-        window.__stur = setInterval(() => window.scrollTo(0, oben + 60), 40);
-        }""",
-        oben,
+    assert _oben(feld) == oben
+    # selbst schieben geht weiter – danach steht die Seite an der neuen Stelle wieder fest
+    seite.mouse.move(195, 200)
+    seite.mouse.wheel(0, 120)
+    seite.wait_for_function(
+        "!document.documentElement.hasAttribute('data-steht-fest')", timeout=10000
     )
-    seite.wait_for_timeout(1800)
-    geholt = seite.evaluate("window.__geholt")
-    assert 1 <= geholt < 40  # anfangs gegengehalten, dann nachgegeben
-    seite.wait_for_timeout(600)
-    assert seite.evaluate("window.__geholt") == geholt  # kein Hin und Her mehr
-    seite.evaluate("clearInterval(window.__stur)")
-    assert seite.evaluate("scrollY") == oben + 60
-    feld.press_sequentially("3")
-    expect(feld).to_have_value("13")
-    assert seite.evaluate("scrollY") == oben + 60
-    # ein anderes Feld antippen: dort hält die Seite wieder still
+    _steht_fest(seite)
+    hier = _oben(feld)
+    assert hier < oben
+    seite.evaluate("window.scrollTo(0, 0)")
+    seite.wait_for_timeout(300)
+    assert _oben(feld) == hier
+    # ein anderes Feld antippen: auch dort steht die Seite
     zweites = seite.locator(
         "form[data-ohne-enter] input[inputmode], form[data-ohne-enter] input[type=number]"
     ).nth(1)
-    zweites.click()
-    hier = _ruhige_stelle(seite)
+    zweites.evaluate("el => el.focus({ preventScroll: true })")
+    _steht_fest(seite)
+    dort = _oben(zweites)
     seite.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-    seite.wait_for_function(f"window.scrollY === {hier}", timeout=10000)
-    # Tastatur geht auf und verdeckt das Feld an der gemerkten Stelle: Das Gerät zeigt es selbst,
-    # und dort bleibt die Seite – niemand holt sie zurück
-    kasten = zweites.bounding_box()
-    seite.set_viewport_size({"width": 390, "height": max(120, int(kasten["y"]) - 5)})
-    seite.evaluate("(y) => window.scrollTo(0, y)", hier + 150)
-    seite.wait_for_timeout(600)
-    assert seite.evaluate("scrollY") == hier + 150
+    seite.wait_for_timeout(300)
+    assert _oben(zweites) == dort
+    # Feld verlassen (Tastatur zu): Die Seite ist wieder frei und steht, wo sie war
+    seite.evaluate("document.activeElement.blur()")
+    seite.wait_for_function(
+        "!document.documentElement.hasAttribute('data-steht-fest')", timeout=10000
+    )
+    assert _oben(zweites) == dort
+    assert seite.evaluate("document.body.style.position") == ""
 
 
 def test_lieferschein_bleibt_beim_unterschreiben_stehen(seite, angemeldet, admin):
@@ -2765,28 +2748,29 @@ def test_lieferschein_bleibt_beim_unterschreiben_stehen(seite, angemeldet, admin
     tour = Tour.objects.create(name="Tour 1")
     ablauf.halt_anhaengen(tour, station)
     angemeldet(admin)
+    _mit_beruehrung(seite)
     seite.set_viewport_size({"width": 390, "height": 700})
     seite.goto(reverse("touren:fahren", args=[tour.pk]))
     seite.get_by_role("link", name="📝 Lieferschein ausfüllen").click()
     seite.get_by_label("Obst/Gemüse: Menge").fill("4")
     seite.wait_for_load_state("load")  # stillhalten.js wird nachgeladen (defer)
     flaeche = seite.locator("#unterschrift-flaeche")
-    # zur Unterschrift rollen wie von Hand (Mausrad) – das Feld mit der Menge hat noch den Fokus,
-    # ein Rollen ohne eigenes Zutun nähme die Seite zurück
+    # zur Unterschrift rollen wie von Hand (Mausrad) – das Feld mit der Menge hat noch den Fokus
     seite.mouse.move(195, 350)
     seite.mouse.wheel(0, flaeche.bounding_box()["y"] - 250)
     seite.wait_for_timeout(900)
     expect(flaeche).to_be_in_viewport()
+    _steht_fest(seite)
     kasten = flaeche.bounding_box()
-    oben = _ruhige_stelle(seite)
-    assert oben > 0
+    oben = _oben(flaeche)
     x, y = kasten["x"] + 40, kasten["y"] + 40
     seite.mouse.move(x, y)
     seite.mouse.down()
-    # die Seite rutscht mitten im Unterschreiben von selbst weg
+    # das Gerät will die Seite mitten im Unterschreiben wegschieben
     seite.evaluate("window.scrollTo(0, 0)")
     seite.mouse.move(x + 80, y + 30)
-    seite.wait_for_function(f"window.scrollY === {oben}", timeout=10000)
+    seite.wait_for_timeout(300)
+    assert _oben(flaeche) == oben
     seite.mouse.up()
     expect(flaeche).to_have_class(re.compile("unterschrift-da"))
 

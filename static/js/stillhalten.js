@@ -1,124 +1,138 @@
 // Seiten für unterwegs (Lieferschein, Tour): Die Seite bleibt stehen, solange man in ein Feld tippt
 // oder unterschreibt. Manche Handys und Tablets schieben die Seite beim Tippen von selbst woandershin
-// (z. B. ganz nach unten zur Unterschrift, wenn über der Tastatur die Vorschlagszeile erscheint);
-// auf dem iPhone verschiebt Safari dabei oft nur den sichtbaren Ausschnitt. Jedes Rollen, das nicht
-// vom eigenen Finger (Wischen, Mausrad, Bildtasten) kommt, wird sofort zurückgenommen – egal wie
-// lange nach dem letzten Zeichen. Zwei Dinge überlässt das Skript dem Gerät, weil die Seite sonst
-// zwischen beiden hin- und herspringt:
-//   - Würde die Tastatur das Feld an der alten Stelle verdecken, zeigt das Gerät es selbst; die
-//     Stelle, die es wählt, gilt dann als die gemerkte.
-//   - Holt das Gerät die Seite immer wieder weg (länger als KAMPF_HOECHSTENS am Stück), gibt das
-//     Skript für dieses Feld nach – bis ein anderes Feld angetippt wird.
+// (z. B. ganz nach unten zur Unterschrift). Zurückholen hilft nicht – man sähe die Seite hin- und
+// herspringen. Deshalb wird sie festgestellt: Solange ein Feld den Fokus hat, liegt der Seiteninhalt
+// fest an seiner Stelle (position: fixed) – es gibt dann nichts, wohin das Gerät rollen könnte.
+// Verdeckt die Tastatur das Feld, verschiebt das Gerät nur seinen sichtbaren Ausschnitt.
+// Wer selbst schiebt (Finger, Mausrad, Bildtasten), löst die Seite für diese Bewegung; danach steht
+// sie an der neuen Stelle wieder fest. Nur auf Geräten mit Berührung (Handy, Tablet) – am PC mit Maus
+// und Tastatur springt nichts, dort bleibt alles wie gewohnt.
 // Formulare mit data-ohne-enter: die Eingabetaste schickt nichts ab und springt nirgendwohin
 // (Zeilenumbruch im Anmerkungsfeld bleibt).
 (function () {
   "use strict";
-  var NACH_WISCHEN = 700;  // ms nach Wischen/Rad/Taste gilt Rollen als gewollt
-  var NACH_ANTIPPEN = 450; // ms nach dem Antippen eines verdeckten Felds darf der Browser es zeigen
-  var KAMPF_PAUSE = 400;   // ms ohne Zurückholen: das Gerät hat nachgegeben
-  var KAMPF_HOECHSTENS = 700; // ms Zurückholen am Stück, dann gibt das Skript für dieses Feld nach
-  var vv = window.visualViewport || null;
-  var oben = null;         // gemerkte Oberkante des Sichtbaren (Seitenkoordinaten)
-  var frei = 0;            // bis zu diesem Zeitpunkt gilt Rollen als gewollt
+  var NACH_SCHIEBEN = 180; // ms ohne Rollen nach dem Loslassen: wieder feststellen
+  var NACH_RAD = 450;      // ms nach Mausrad oder Bildtaste
+  var NACH_FOKUS = 450;    // ms nach dem Verlassen eines Felds ohne neues Feld: lösen
+  var fest = false;        // Seite ist festgestellt
+  var stelle = 0;          // Rollstand, an dem sie festgestellt wurde
+  var finger = false;      // Finger liegt auf der Seite
   var zeichnet = false;    // Finger/Stift auf dem Unterschriftsfeld
   var nachZeichnen = 0;
-  var kampfSeit = 0;       // Beginn des Zurückholens am Stück
-  var zuletztGeholt = 0;
-  var nachgegeben = null;  // Feld, bei dem das Gerät gewonnen hat
+  var wartet = 0;
+  var beruehrung = (navigator.maxTouchPoints || 0) > 0;
 
   function eingabe(el) {
     return !!el && (el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el.tagName === "INPUT" &&
       !/^(checkbox|radio|button|submit|hidden|range|color|file|reset|image)$/.test(el.type)));
   }
-  function sichtOben() { return vv ? vv.pageTop : window.scrollY; }
-  function sichtHoehe() { return vv ? vv.height : window.innerHeight; }
   function aktiv() {
     return zeichnet || Date.now() < nachZeichnen || eingabe(document.activeElement);
   }
-  function merken() { oben = sichtOben(); }
-
-  // Ist das Feld an der gemerkten Stelle ganz zu sehen? Sonst muss das Gerät es zeigen dürfen.
-  function feldSichtbar() {
-    var feld = document.activeElement;
-    if (zeichnet || Date.now() < nachZeichnen || !eingabe(feld)) return true;
-    var kasten = feld.getBoundingClientRect();
-    var feldOben = kasten.top + window.scrollY;
-    return feldOben >= oben && feldOben + kasten.height <= oben + sichtHoehe();
+  function aufFlaeche(e) {
+    return !!(e.target && e.target.closest && e.target.closest("canvas[data-unterschrift]"));
   }
 
-  function pruefen() {
-    if (oben === null || !aktiv()) { oben = null; return; }
-    if (Date.now() < frei || !feldSichtbar()) { merken(); return; }
-    var d = oben - sichtOben();
-    if (Math.abs(d) < 2) return;
-    var jetzt = Date.now();
-    if (jetzt - zuletztGeholt > KAMPF_PAUSE) kampfSeit = jetzt;
-    zuletztGeholt = jetzt;
-    if (jetzt - kampfSeit > KAMPF_HOECHSTENS) {
-      // das Gerät holt die Seite immer wieder weg: nachgeben statt hin- und herspringen
-      nachgegeben = document.activeElement;
-      oben = null;
+  function feststellen() {
+    if (fest || !beruehrung || !document.body) return;
+    var wurzel = document.documentElement;
+    stelle = window.scrollY;
+    // der Platz des Rollbalkens bleibt, sonst würde die Seite breiter
+    if (window.innerWidth > wurzel.clientWidth) wurzel.style.overflowY = "scroll";
+    var s = document.body.style;
+    s.position = "fixed";
+    s.top = (-stelle) + "px";
+    s.left = "0";
+    s.right = "0";
+    fest = true;
+    wurzel.setAttribute("data-steht-fest", "");
+  }
+  function loesen() {
+    window.clearTimeout(wartet);
+    if (!fest) return;
+    var s = document.body.style;
+    s.position = s.top = s.left = s.right = "";
+    document.documentElement.style.overflowY = "";
+    document.documentElement.removeAttribute("data-steht-fest");
+    fest = false;
+    window.scrollTo(0, stelle);
+  }
+  function spaeterFeststellen(ms) {
+    window.clearTimeout(wartet);
+    wartet = window.setTimeout(function () {
+      if (!finger && aktiv()) feststellen();
+    }, ms);
+  }
+
+  // Selbst schieben: für diese Bewegung lösen, danach an der neuen Stelle wieder feststellen
+  window.addEventListener("touchstart", function (e) {
+    if (aufFlaeche(e)) { feststellen(); return; }  // Unterschreiben ist kein Schieben
+    finger = true;
+    loesen();
+  }, { passive: true, capture: true });
+  function fingerWeg(e) {
+    finger = !!(e.touches && e.touches.length);
+    if (!finger) spaeterFeststellen(NACH_SCHIEBEN);
+  }
+  window.addEventListener("touchend", fingerWeg, { passive: true, capture: true });
+  window.addEventListener("touchcancel", fingerWeg, { passive: true, capture: true });
+  window.addEventListener("wheel", function (e) {
+    if (fest) {
+      // dieses Drehen am Rad fände nichts zum Rollen vor: selbst nachholen
+      loesen();
+      if (e.deltaMode === 0) window.scrollBy(0, e.deltaY);
+    }
+    if (aktiv()) spaeterFeststellen(NACH_RAD);
+  }, { passive: true, capture: true });
+  // rollt die Seite nach dem Loslassen noch aus, erst danach feststellen
+  window.addEventListener("scroll", function () {
+    if (!fest && !finger && aktiv()) spaeterFeststellen(NACH_SCHIEBEN);
+  }, { passive: true });
+
+  document.addEventListener("keydown", function (e) {
+    if (/^(PageUp|PageDown|Home|End)$/.test(e.key) && e.target.tagName !== "TEXTAREA") {
+      loesen();
+      spaeterFeststellen(NACH_RAD);
       return;
     }
-    window.scrollBy(0, d);
-  }
-  function spaeterPruefen() {
-    pruefen();
-    // manche Browser rollen weich weiter: kurz danach noch einmal nachsehen
-    setTimeout(pruefen, 60);
-    setTimeout(pruefen, 250);
-  }
-
-  ["touchmove", "wheel", "keydown"].forEach(function (art) {
-    window.addEventListener(art, function (e) {
-      if (art === "keydown" && !/^(PageUp|PageDown|Home|End|ArrowUp|ArrowDown|Tab| )$/.test(e.key)) return;
-      if (art === "keydown" && e.key === " " && eingabe(e.target)) return;
-      if (art === "touchmove" && zeichnet) return;  // Unterschreiben ist kein Wischen
-      frei = Date.now() + NACH_WISCHEN;
-    }, { passive: true, capture: true });
-  });
+    // Tippen: spätestens jetzt steht die Seite fest
+    if (eingabe(e.target) && !finger) feststellen();
+  }, true);
+  document.addEventListener("beforeinput", function (e) {
+    if (eingabe(e.target) && !finger) feststellen();
+  }, true);
 
   document.addEventListener("focusin", function (e) {
-    if (!eingabe(e.target) || e.target === nachgegeben) return;
-    nachgegeben = null;
-    kampfSeit = zuletztGeholt = 0;
-    if (oben === null) merken();
-    // Feld an der jetzigen Stelle sichtbar: nichts darf rollen. Verdeckt: das Gerät zeigt es.
-    frei = 0;
+    if (eingabe(e.target) && !finger) feststellen();
   }, true);
   document.addEventListener("focusout", function () {
     // Wechsel in ein anderes Feld: focusin folgt gleich; sonst nach dem Schließen der Tastatur lösen
-    setTimeout(function () { if (!aktiv()) oben = null; }, NACH_ANTIPPEN);
+    window.setTimeout(function () { if (!aktiv()) loesen(); }, NACH_FOKUS);
   }, true);
 
   // Unterschreiben: währenddessen und kurz danach bleibt die Seite, wo sie ist – auch wenn die
   // Tastatur dabei zugeht
   document.addEventListener("pointerdown", function (e) {
-    if (!e.target.closest || !e.target.closest("canvas[data-unterschrift]")) return;
+    if (!aufFlaeche(e)) return;
     zeichnet = true;
-    nachgegeben = null;
-    kampfSeit = zuletztGeholt = 0;
-    if (oben === null) merken();
-    frei = 0;
+    feststellen();
   }, true);
   function zeichnenEnde() {
     if (!zeichnet) return;
     zeichnet = false;
     nachZeichnen = Date.now() + 800;
+    window.setTimeout(function () { if (!aktiv()) loesen(); }, 850);
   }
   document.addEventListener("pointerup", zeichnenEnde, true);
   document.addEventListener("pointercancel", zeichnenEnde, true);
 
-  // Wurde schon ins Feld getippt, bevor dieses Skript geladen war (langsame Verbindung), gab es
-  // für uns kein focusin: die jetzige Stelle merken, sonst bliebe die Seite nie stehen.
-  if (eingabe(document.activeElement)) merken();
+  // Vor dem Absenden und Verlassen lösen: andere Skripte merken sich den Rollstand der Seite
+  window.addEventListener("submit", loesen, true);
+  window.addEventListener("pagehide", loesen, true);
 
-  window.addEventListener("scroll", spaeterPruefen, { passive: true });
-  if (vv) {
-    vv.addEventListener("scroll", spaeterPruefen);
-    vv.addEventListener("resize", spaeterPruefen);
-  }
-  window.addEventListener("resize", spaeterPruefen);
+  // Wurde schon ins Feld getippt, bevor dieses Skript geladen war (langsame Verbindung), gab es
+  // für uns kein focusin: jetzt feststellen.
+  if (eingabe(document.activeElement)) feststellen();
 
   // Eingabetaste in Formularen mit data-ohne-enter: nichts abschicken, nirgendwohin springen
   document.addEventListener("keydown", function (e) {
