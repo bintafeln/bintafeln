@@ -2,7 +2,8 @@
    sonderaktionen.py). Das Fenster kommt vom Server im Formular der Abholung und öffnet sich hier.
    „Doch, bekommen“ trägt Abholung und Sonderaktion ein; „ohne Sonderaktion“ erst nach dem Haken.
    Wer das Fenster ohne Entscheidung schließt, landet beim Kunden, und ein roter Pfeil blinkt an
-   der Sonderaktion. Ein zweites „Abholung eintragen“ fragt nicht noch einmal. */
+   der Sonderaktion. Ein zweites „Abholung eintragen“ fragt wieder – eingetragen wird erst nach
+   einer Entscheidung im Fenster. */
 (function () {
   "use strict";
 

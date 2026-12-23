@@ -297,15 +297,18 @@ def abholung_eintragen(request, kundennummer):
         )
     jetzt = timezone.localtime()
     stelle = _stelle(request)
-    # Laufende Sonderaktion nicht abgehakt? Einmal je Kunde und Tag nachfragen (großes Fenster).
+    # Laufende Sonderaktion nicht abgehakt? Nachfragen (großes Fenster) – jedes Mal, bis im
+    # Fenster entschieden ist: „Doch, bekommen“ oder ausdrücklich ohne. Nur ohne das Fenster
+    # (Browser ohne Skripte) geht das zweite „Abholung eintragen“ durch.
     offen = []
     if rollen.hat_recht(request.user, "einlass.sonderaktion"):
         offen = sonderaktionen.offene(kontext["sonderaktionen"])
     gewaehlt = _gewaehlte_sonderaktion(request, offen)
-    if (offen and gewaehlt is None and "ohne_sonderaktion" not in request.POST
-            and not sonderaktionen.schon_gefragt(h.kundennummer, jetzt.date())):  # fmt: skip
-        sonderaktionen.gefragt(h.kundennummer, jetzt.date())
-        return _sonderaktion_fragen(request, h, offen)
+    if offen and gewaehlt is None and "ohne_sonderaktion" not in request.POST:
+        mit_fenster = bool(request.headers.get("HX-Request"))
+        if mit_fenster or not sonderaktionen.schon_gefragt(h.kundennummer, jetzt.date()):
+            sonderaktionen.gefragt(h.kundennummer, jetzt.date())
+            return _sonderaktion_fragen(request, h, offen)
     try:
         with transaction.atomic():
             abholung = Abholung.objects.create(
