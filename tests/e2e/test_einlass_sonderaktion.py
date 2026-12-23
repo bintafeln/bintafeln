@@ -32,8 +32,13 @@ def test_fenster_pfeil_und_zweites_mal(angemeldet, admin, muster):
     expect(fenster).to_be_hidden()
     expect(seite.locator(".sonderaktion-zeigen .sonderaktion-pfeil")).to_be_visible()
     assert not Abholung.objects.exists()
-    # das zweite Mal geht ohne Frage weiter
+    # das zweite Mal: wieder das Fenster – eingetragen wird erst nach der Entscheidung dort
     seite.get_by_role("button", name="✓ Abholung eintragen").click()
+    fenster = seite.locator("#sonderaktion-frage")
+    expect(fenster).to_be_visible()
+    assert not Abholung.objects.exists()
+    fenster.locator("[data-sonderaktion-nein]").check()
+    fenster.get_by_role("button", name="Abholung ohne Sonderaktion eintragen").click()
     expect(seite.locator("#nummer")).to_be_visible()
     assert Abholung.objects.count() == 1 and not Teilnahme.objects.exists()
 

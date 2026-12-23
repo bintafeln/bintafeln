@@ -237,7 +237,8 @@ def test_ausgabestellen_im_formular_und_in_der_liste(admin_client):
 
 
 def test_rueckfrage_wenn_sonderaktion_nicht_abgehakt(client, benutzer_mit_rolle, anmelden, h):
-    """„Abholung eintragen“ ohne abgehakte Sonderaktion: einmal je Kunde und Tag das Fenster."""
+    """„Abholung eintragen“ ohne abgehakte Sonderaktion: das Fenster – jedes Mal, bis dort
+    entschieden ist."""
     from django.core.cache import cache
 
     from apps.kunden.models import Abholung
@@ -253,10 +254,29 @@ def test_rueckfrage_wenn_sonderaktion_nicht_abgehakt(client, benutzer_mit_rolle,
     assert 'id="sonderaktion-frage"' in seite and "Doch, bekommen: 2× Kleidung" in seite
     assert 'name="ohne_sonderaktion"' in seite and 'value="2,50"' in seite  # Betrag bleibt
     assert "⬇ Hier abhaken ⬇" in seite
-    # 2. Mal ohne Haken: geht einfach weiter
+    # 2. Mal ohne Entscheidung (Fenster war geschlossen worden): wieder das Fenster
     seite = client.post(url, {"bar": "2,50"}, **HX).content.decode()
+    assert not Abholung.objects.exists() and 'id="sonderaktion-frage"' in seite
+    # mit dem Haken „absichtlich nicht bekommen“: eingetragen
+    seite = client.post(url, {"bar": "2,50", "ohne_sonderaktion": "1"}, **HX).content.decode()
     assert Abholung.objects.count() == 1 and not Teilnahme.objects.exists()
     assert "Abholung eingetragen" in seite and 'id="sonderaktion-frage"' not in seite
+
+
+def test_rueckfrage_ohne_fenster_nur_einmal(client, benutzer_mit_rolle, anmelden, h):
+    """Ohne Skripte gibt es kein Fenster: Dann warnt die Seite einmal, das zweite Mal geht durch."""
+    from django.core.cache import cache
+
+    from apps.kunden.models import Abholung
+
+    cache.clear()
+    aktion(menge="je_kind")
+    anmelden(client, benutzer_mit_rolle("anton", rollen.AUSGABESTELLE))
+    url = reverse("ausgabe:eintragen", args=["4711"])
+    client.post(url, {"bar": "2,50"})
+    assert not Abholung.objects.exists()
+    client.post(url, {"bar": "2,50"})
+    assert Abholung.objects.count() == 1
 
 
 def test_rueckfrage_doch_bekommen_und_ohne(client, benutzer_mit_rolle, anmelden, h):

@@ -95,8 +95,9 @@ def hinderungsgrund(aktion, h, heute: dt.date, erwachsene: int, kinder: int, ste
 
 # --- Rückfrage beim Eintragen der Abholung -----------------------------------------------------
 # Wer am Einlass „Abholung eintragen“ drückt, obwohl der Kunde eine laufende Sonderaktion noch
-# bekommen könnte, wird einmal je Kunde und Tag gefragt (großes Fenster, roter Pfeil). Beim zweiten
-# Mal geht es ohne Frage weiter. Gemerkt im gemeinsamen Cache (ADR 0093), nicht in der Datenbank.
+# bekommen könnte, wird gefragt (großes Fenster, roter Pfeil) – jedes Mal, bis im Fenster
+# entschieden ist. Nur wo das Fenster nicht erscheinen kann (Browser ohne Skripte), geht das zweite
+# Mal ohne Frage weiter; das merkt sich der gemeinsame Cache (ADR 0093), nicht die Datenbank.
 
 FRAGE_STUNDEN = 24
 
