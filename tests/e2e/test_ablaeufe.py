@@ -2582,197 +2582,51 @@ def test_routenvorschau_in_der_planung(seite, angemeldet, admin):
     expect(seite.get_by_text("Sobald Stationen gewählt sind")).to_be_visible()
 
 
-def _oben(ort) -> float:
-    """Wo ein Element im Fenster steht – daran sieht man, ob die Seite sich bewegt hat."""
-    return ort.evaluate("el => Math.round(el.getBoundingClientRect().top)")
+def test_lieferschein_eingabetaste_und_tastatur(seite, angemeldet, admin):
+    """Im Lieferschein schickt die Eingabetaste nichts ab (static/js/stillhalten.js), die Tastatur
+    (nur die Höhe ändert sich) baut das Unterschriftsfeld nicht neu auf, und kein Skript greift in
+    das Rollen der Seite ein: Sie wird weder festgestellt noch zurückgeholt."""
+    from apps.core.models import TafelEinstellungen
+    from apps.touren import ablauf
+    from apps.touren.models import Station, Tour
 
-
-def _mit_beruehrung(seite) -> None:
-    """Der Browser gibt sich als Gerät mit Berührung aus (Handy, Tablet) – nur dort stellt
-    stillhalten.js die Seite fest."""
+    t = TafelEinstellungen.laden()
+    t.module = ["touren"]
+    t.save()
+    station = Station.objects.create(kennung="M-1", name="Beispielmarkt", strasse="Musterweg",
+                                     hausnummer="1", plz="12345", ort="Musterstadt")  # fmt: skip
+    tour = Tour.objects.create(name="Tour 1")
+    ablauf.halt_anhaengen(tour, station)
+    angemeldet(admin)
+    # wie ein Tablet: Gerät mit Berührung
     seite.add_init_script(
         "Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 })"
     )
-
-
-def _steht_fest(seite) -> None:
-    """Die Seite ist festgestellt (static/js/stillhalten.js)."""
-    seite.wait_for_function(
-        "document.documentElement.hasAttribute('data-steht-fest')", timeout=10000
-    )
-
-
-def test_lieferschein_bleibt_stehen_wenn_das_skript_spaet_kommt(seite, angemeldet, admin):
-    """Auf langsamer Verbindung steht man schon im Feld, bevor stillhalten.js geladen ist – auch
-    dann bleibt die Seite beim Tippen stehen."""
-    import time
-
-    from apps.core.models import TafelEinstellungen
-    from apps.touren import ablauf
-    from apps.touren.models import Station, Tour
-
-    t = TafelEinstellungen.laden()
-    t.module = ["touren"]
-    t.save()
-    station = Station.objects.create(kennung="M-1", name="Beispielmarkt", strasse="Musterweg",
-                                     hausnummer="1", plz="12345", ort="Musterstadt")  # fmt: skip
-    tour = Tour.objects.create(name="Tour 1")
-    ablauf.halt_anhaengen(tour, station)
-    angemeldet(admin)
-    _mit_beruehrung(seite)
-    seite.set_viewport_size({"width": 390, "height": 700})
-    seite.goto(reverse("touren:fahren", args=[tour.pk]))
-
-    def verzoegert(route):
-        time.sleep(1.5)
-        route.continue_()
-
-    seite.route("**/stillhalten*.js", verzoegert)
-    with seite.expect_response("**/stillhalten*.js") as geladen:
-        seite.get_by_role("link", name="📝 Lieferschein ausfüllen").click(no_wait_after=True)
-        feld = seite.get_by_label("Obst/Gemüse: Menge")
-        feld.click()  # das Skript ist noch unterwegs
-    assert geladen.value.ok
-    seite.wait_for_load_state("load")
-    _steht_fest(seite)
-    oben = _oben(feld)
-    feld.press_sequentially("13")
-    seite.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-    seite.wait_for_timeout(300)
-    assert _oben(feld) == oben
-    expect(feld).to_have_value("13")
-
-
-def test_lieferschein_bleibt_beim_tippen_stehen(seite, angemeldet, admin):
-    """Beim Tippen einer Menge kann die Seite nicht woandershin springen: Sie ist festgestellt
-    (static/js/stillhalten.js). Ein Gerät, das sie immer wieder wegschieben will, bewegt nichts –
-    es gibt kein Hin und Her. Die Tastatur (nur die Höhe ändert sich) baut das Unterschriftsfeld
-    nicht neu auf, und selbst schieben geht weiter."""
-    from apps.core.models import TafelEinstellungen
-    from apps.touren import ablauf
-    from apps.touren.models import Station, Tour
-
-    t = TafelEinstellungen.laden()
-    t.module = ["touren"]
-    t.save()
-    station = Station.objects.create(kennung="M-1", name="Beispielmarkt", strasse="Musterweg",
-                                     hausnummer="1", plz="12345", ort="Musterstadt")  # fmt: skip
-    tour = Tour.objects.create(name="Tour 1")
-    ablauf.halt_anhaengen(tour, station)
-    angemeldet(admin)
-    _mit_beruehrung(seite)
     seite.set_viewport_size({"width": 390, "height": 700})
     seite.goto(reverse("touren:fahren", args=[tour.pk]))
     seite.get_by_role("link", name="📝 Lieferschein ausfüllen").click()
     feld = seite.get_by_label("Obst/Gemüse: Menge")
-    breite = seite.evaluate("document.body.getBoundingClientRect().width")
     feld.click()
-    seite.wait_for_load_state("load")  # stillhalten.js wird nachgeladen (defer)
-    _steht_fest(seite)
-    assert seite.evaluate("document.body.getBoundingClientRect().width") == breite
-    oben = _oben(feld)
-    # ein Gerät, das die Seite beim Tippen alle 40 ms nach unten schieben will: Wir merken uns jede
-    # Stelle, an der das Feld dabei zu sehen war
-    seite.evaluate(
-        """() => {
-        const feld = document.activeElement;
-        window.__stellen = new Set();
-        window.__stur = setInterval(() => {
-            window.scrollTo(0, document.body.scrollHeight);
-            window.__stellen.add(Math.round(feld.getBoundingClientRect().top));
-        }, 40);
-        }"""
-    )
-    feld.press_sequentially("13650", delay=120)
-    seite.wait_for_timeout(2500)  # auch lange nach dem letzten Zeichen rollt nichts von selbst
-    seite.evaluate("clearInterval(window.__stur)")
-    assert seite.evaluate("[...window.__stellen]") == [oben]
-    expect(feld).to_have_value("13650")
-    # die Eingabetaste schickt nichts ab und springt nirgendwohin
+    seite.wait_for_load_state("load")
+    feld.press_sequentially("13650")
+    # die Eingabetaste schickt nichts ab
     adresse = seite.url
     feld.press("Enter")
     seite.wait_for_timeout(500)
     assert seite.url == adresse
-    assert _oben(feld) == oben
     expect(feld).to_have_value("13650")
-    # Tastatur geht auf: nur die Höhe ändert sich – das Feld wird nicht neu aufgebaut
+    # die Seite liegt nicht fest …
+    assert seite.evaluate("getComputedStyle(document.body).position") != "fixed"
+    # … und das Gerät darf sie rollen, wohin es will: Niemand holt sie zurück
+    seite.evaluate("window.scrollTo(0, 150)")
+    seite.wait_for_timeout(600)
+    assert seite.evaluate("scrollY") == 150
+    # Tastatur geht auf: nur die Höhe ändert sich – das Unterschriftsfeld wird nicht neu aufgebaut
     flaeche = seite.locator("#unterschrift-flaeche")
     seite.evaluate("document.getElementById('unterschrift-flaeche').width = 5")
     seite.set_viewport_size({"width": 390, "height": 400})
     seite.wait_for_timeout(200)
     expect(flaeche).to_have_js_property("width", 5)
-    assert _oben(feld) == oben
-    # selbst schieben geht weiter – danach steht die Seite an der neuen Stelle wieder fest
-    seite.mouse.move(195, 200)
-    seite.mouse.wheel(0, 120)
-    seite.wait_for_function(
-        "!document.documentElement.hasAttribute('data-steht-fest')", timeout=10000
-    )
-    _steht_fest(seite)
-    hier = _oben(feld)
-    assert hier < oben
-    seite.evaluate("window.scrollTo(0, 0)")
-    seite.wait_for_timeout(300)
-    assert _oben(feld) == hier
-    # ein anderes Feld antippen: auch dort steht die Seite
-    zweites = seite.locator(
-        "form[data-ohne-enter] input[inputmode], form[data-ohne-enter] input[type=number]"
-    ).nth(1)
-    zweites.evaluate("el => el.focus({ preventScroll: true })")
-    _steht_fest(seite)
-    dort = _oben(zweites)
-    seite.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-    seite.wait_for_timeout(300)
-    assert _oben(zweites) == dort
-    # Feld verlassen (Tastatur zu): Die Seite ist wieder frei und steht, wo sie war
-    seite.evaluate("document.activeElement.blur()")
-    seite.wait_for_function(
-        "!document.documentElement.hasAttribute('data-steht-fest')", timeout=10000
-    )
-    assert _oben(zweites) == dort
-    assert seite.evaluate("document.body.style.position") == ""
-
-
-def test_lieferschein_bleibt_beim_unterschreiben_stehen(seite, angemeldet, admin):
-    """Beim Unterschreiben rollt die Seite nicht von selbst, auch wenn vorher ein Feld den Fokus
-    hatte (static/js/stillhalten.js)."""
-    from apps.core.models import TafelEinstellungen
-    from apps.touren import ablauf
-    from apps.touren.models import Station, Tour
-
-    t = TafelEinstellungen.laden()
-    t.module = ["touren"]
-    t.save()
-    station = Station.objects.create(kennung="M-1", name="Beispielmarkt", strasse="Musterweg",
-                                     hausnummer="1", plz="12345", ort="Musterstadt")  # fmt: skip
-    tour = Tour.objects.create(name="Tour 1")
-    ablauf.halt_anhaengen(tour, station)
-    angemeldet(admin)
-    _mit_beruehrung(seite)
-    seite.set_viewport_size({"width": 390, "height": 700})
-    seite.goto(reverse("touren:fahren", args=[tour.pk]))
-    seite.get_by_role("link", name="📝 Lieferschein ausfüllen").click()
-    seite.get_by_label("Obst/Gemüse: Menge").fill("4")
-    seite.wait_for_load_state("load")  # stillhalten.js wird nachgeladen (defer)
-    flaeche = seite.locator("#unterschrift-flaeche")
-    # zur Unterschrift rollen wie von Hand (Mausrad) – das Feld mit der Menge hat noch den Fokus
-    seite.mouse.move(195, 350)
-    seite.mouse.wheel(0, flaeche.bounding_box()["y"] - 250)
-    seite.wait_for_timeout(900)
-    expect(flaeche).to_be_in_viewport()
-    _steht_fest(seite)
-    kasten = flaeche.bounding_box()
-    oben = _oben(flaeche)
-    x, y = kasten["x"] + 40, kasten["y"] + 40
-    seite.mouse.move(x, y)
-    seite.mouse.down()
-    # das Gerät will die Seite mitten im Unterschreiben wegschieben
-    seite.evaluate("window.scrollTo(0, 0)")
-    seite.mouse.move(x + 80, y + 30)
-    seite.wait_for_timeout(300)
-    assert _oben(flaeche) == oben
-    seite.mouse.up()
-    expect(flaeche).to_have_class(re.compile("unterschrift-da"))
 
 
 def test_lieferschein_am_handy_unterschreiben(seite, angemeldet, admin):
