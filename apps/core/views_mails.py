@@ -9,13 +9,21 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 
-from apps.core import benachrichtigung, mail, mailuebersicht
+from apps.core import benachrichtigung, listen, mail, mailuebersicht
 from apps.core.forms import Mehrfachauswahl
 from apps.core.models import GesendeteMail, MailEinstellungen
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
 
 JE_SEITE = 50
+# Spalten der Liste, nach denen sich sortieren lässt (der Server sortiert, weil geblättert wird)
+SORTIERUNG = {
+    "gesendet": ("gesendet_am",),
+    "an": ("an", "gesendet_am"),
+    "betreff": ("betreff", "gesendet_am"),
+    "art": ("art", "gesendet_am"),
+    "stand": ("fehler", "gesendet_am"),
+}
 
 
 @never_cache
@@ -31,11 +39,12 @@ def liste(request):
         mails = mails.filter(art=art)
     if nur_fehler:
         mails = mails.exclude(fehler="")
+    mails, sort = listen.sortieren(mails, request.GET.get("sort", ""), SORTIERUNG, "-gesendet")
     seite = Paginator(mails, JE_SEITE).get_page(request.GET.get("seite"))
     for m in seite:
         m.art_text = mail.ARTEN.get(m.art, "–")
     return render(request, "core/mails.html", {
-        "seite": seite, "q": q, "art": art, "nur_fehler": nur_fehler,
+        "seite": seite, "q": q, "art": art, "nur_fehler": nur_fehler, "sort": sort,
         "arten": mail.ARTEN.items(), "tage": MailEinstellungen.laden().archiv_tage,
         "fehler_anzahl": GesendeteMail.objects.exclude(fehler="").count(),
     })  # fmt: skip

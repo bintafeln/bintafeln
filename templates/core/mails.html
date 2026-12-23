@@ -16,14 +16,15 @@
       <select name="art" id="art"><option value="">alle</option>{% for wert, text in arten %}<option value="{{ wert }}"{% if wert == art %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
     <label class="filter-haken"><input type="checkbox" name="fehler" value="1"{% if nur_fehler %} checked{% endif %}> nur fehlgeschlagene{% if fehler_anzahl %} ({{ fehler_anzahl }}){% endif %}</label>
     <button type="submit" class="knopf">Suchen</button>
-    {% filter_zuruecksetzen %}
+    <input type="hidden" name="sort" value="{{ sort }}">
+    {% filter_zuruecksetzen "sort" %}
   </form>
   <div id="ergebnis">
   {% if seite.object_list %}
   {% blaettern seite %}
   <div class="tabelle-rahmen">
   <table class="tabelle">
-    <thead><tr><th>Gesendet</th><th>An</th><th>Betreff</th><th>Art</th><th>Anhänge</th><th>Stand</th></tr></thead>
+    <thead><tr>{% sortkopf "Gesendet" "gesendet" sort %}{% sortkopf "An" "an" sort %}{% sortkopf "Betreff" "betreff" sort %}{% sortkopf "Art" "art" sort %}<th>Anhänge</th>{% sortkopf "Stand" "stand" sort %}</tr></thead>
     <tbody>
     {% for m in seite %}
       <tr>
