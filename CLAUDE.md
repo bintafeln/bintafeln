@@ -300,6 +300,13 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   mit erfundenen Daten in `tests/e2e/test_hilfe_bilder*.py` (Werkzeug `hilfe_bilder.py`,
   Pfeile/Rahmen über `Marke`, Fixture `muster`; neue Seiten mit Oberfläche bekommen ein Bild);
   ändert sich eine abgebildete Seite, Bilder mit `BINTAFELN_HILFE_BILDER=1` neu erzeugen.
+- Listen sind von selbst sortier- und durchsuchbar (ADR 0285): `static/js/listen_selbst.js` macht die
+  Spaltenköpfe jeder geeigneten `table.tabelle` zu Sortier-Knöpfen (`sortieren.js`) und setzt ab zehn
+  Zeilen ein Suchfeld darüber (`tabellen_suche.js`, von Hand: `<input data-tabellen-suche="<id>">`).
+  Ausgenommen von selbst: Server-Sortierung/Blättern, Eingabefelder in den Zeilen, `data-reihenfolge`,
+  verbundene Zellen, Summenzeilen; sonst `data-ohne-sortieren` bzw. `data-ohne-suche` am Bereich.
+  Geblätterte Listen bekommen `{% sortkopf %}` und Suche am Server. Sortierwert, der nicht im Text
+  steht, als `data-wert` an die Zelle.
 - Suchfelder in Listen suchen beim Tippen: Feld mit `{% live_suche %}` (ab 2 Zeichen, htmx),
   Treffer der Seite in `<div id="ergebnis">`; nur dieser Bereich wird ausgetauscht.
   Jedes Filterformular bekommt `{% filter_zuruecksetzen %}` (Knopf „Zurücksetzen“; Angaben, die
