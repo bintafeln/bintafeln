@@ -43,6 +43,22 @@ def test_emails_auswaehlen_ansehen_senden(angemeldet, admin, monkeypatch):
     seite = angemeldet(admin)
     seite.goto(reverse("spenden:verschicken"))
     assert seite.locator("#tabelle-email tbody input:checked").count() == 0
+    # Suche in der Gruppe: blendet nur aus, „alle“ hakt nur die gezeigten an
+    namen = seite.locator("#tabelle-email tbody tr:visible td:nth-child(2)")
+    suche = seite.locator('input[data-tabellen-suche="tabelle-email"]')
+    suche.fill("probe")
+    seite.get_by_text("1 Treffer").wait_for()
+    seite.locator("#tabelle-email thead input[type=checkbox]").check()
+    assert seite.locator("#tabelle-email tbody input:checked").count() == 1
+    seite.locator("#tabelle-email thead input[type=checkbox]").uncheck()
+    suche.fill("")
+    assert namen.count() == 3
+    # Spalten sortieren: ein Klick aufsteigend, der nächste absteigend
+    kopf = seite.locator("#tabelle-email").get_by_role("button", name="Nachname / Organisation")
+    kopf.click()
+    assert namen.all_inner_texts() == ["Beispiel", "Muster", "Probe"]
+    kopf.click()
+    assert namen.all_inner_texts() == ["Probe", "Muster", "Beispiel"]
     seite.locator("#tabelle-email thead input[type=checkbox]").check()
     assert seite.locator("#tabelle-email tbody input:checked").count() == 3
     seite.get_by_role("button", name="Weiter: angehakte E-Mails ansehen").click()
