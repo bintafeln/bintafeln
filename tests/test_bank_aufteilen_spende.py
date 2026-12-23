@@ -392,19 +392,22 @@ def test_liste_zeigt_aufgeteilte_spende_als_spende(buero, erika):
     assert "Paula Probe" in zeile[8]
 
 
-def test_liste_bietet_spender_aufteilen_nur_bei_offenen_eingaengen(buero, beitrag, recht_geben):
-    """Was „keine Spende“ ist, bekommt in der Liste keinen Knopf „Auf Spender aufteilen“ – auch
-    keine Einnahme der Barkasse. Ein offener Eingang schon."""
+def test_liste_ohne_knopf_auf_spender_aufteilen(buero, beitrag, recht_geben):
+    """Mehrere Spender in einer Buchung sind selten: In der Liste steht dafür kein eigener Knopf –
+    weder bei „keine Spende“ noch bei offenen Eingängen. Der Weg führt über „ändern“."""
     recht_geben(rollen.BUERO, "bank.kasse")
     kasse = Bankkonto.objects.create(bezeichnung="Barkasse")
     keine = Umsatz.objects.create(konto=kasse, konto_name="Barkasse", schluessel="bar2", datum=TAG,
                                   betrag=D("80.00"), name="Tischgeld", von_hand=True,
                                   kategorie=beitrag, stand=Umsatz.Stand.UEBERGANGEN)  # fmt: skip
-    offen = Umsatz.objects.create(konto=kasse, konto_name="Barkasse", schluessel="bar3", datum=TAG,
-                                  betrag=D("60.00"), name="Sammlung", zweck="Spende")  # fmt: skip
-    inhalt = buero.get(reverse("bank:umsaetze")).content.decode()
-    assert reverse("bank:spender_aufteilen", args=[offen.pk]) in inhalt
-    assert reverse("bank:spender_aufteilen", args=[keine.pk]) not in inhalt
+    offen = Umsatz.objects.create(schluessel="off3", datum=TAG, betrag=D("60.00"),
+                                  name="Sammlung", zweck="Spende")  # fmt: skip
+    inhalt = buero.get(reverse("bank:umsaetze"), {"stand": "alle"}).content.decode()
+    assert "Auf Spender aufteilen" not in inhalt
+    for u in (keine, offen):
+        assert reverse("bank:spender_aufteilen", args=[u.pk]) not in inhalt
     # auf der Seite der Buchung bleibt der Weg
     seite = buero.get(reverse("bank:kasse_buchung_aendern", args=[keine.pk])).content.decode()
     assert reverse("bank:spender_aufteilen", args=[keine.pk]) in seite
+    seite = buero.get(reverse("bank:umsatz_aendern", args=[offen.pk])).content.decode()
+    assert reverse("bank:spender_aufteilen", args=[offen.pk]) in seite
