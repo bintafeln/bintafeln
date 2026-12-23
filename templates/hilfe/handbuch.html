@@ -25,7 +25,7 @@
   </nav>
 </section>
 {% for k in kapitel %}
-<section class="karte breit handbuch" id="{{ k.kennung }}">
+<section class="karte breit handbuch" id="{{ k.kennung }}" data-ohne-sortieren>
   <p class="handbuch-teil">{{ k.teil }}</p>
   <h2>{{ k.titel }}</h2>
   {% include "hilfe/"|add:k.kennung|add:".html" %}

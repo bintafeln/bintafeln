@@ -1521,6 +1521,7 @@ body:has(.hintergrund) .fuss { background: var(--flaeche); }
 .filter-feld input:focus, .filter-feld select:focus { outline: 3px solid var(--fokus); border-color: var(--akzent); }
 .versand-jahr select { width: auto; }
 .tabellen-suche input { width: 16rem; max-width: 100%; margin: 0; }
+p.tabellen-suche-selbst { display: flex; margin: .5rem 0; }
 .filter-kompakt .knopf, .listen-filter .knopf { min-height: 2rem; padding: .3rem .9rem; font-size: .92rem; }
 /* Kästchen und aufklappbare Mehrfachauswahl in der kompakten Filterzeile unten ausrichten */
 .filter-kompakt .filter-haken { display: inline-flex; align-items: center; gap: .35rem; align-self: flex-end; min-height: 2rem; }
