@@ -14,5 +14,7 @@
   "gilt_sofort": "Mostantól Önre vonatkozik: {ziel}.",
   "gilt_ab": "{ab}-tól/-től Önre vonatkozik: {ziel}.",
   "ausweis": "Kérjük, a következő látogatásakor kérjen új kártyát.",
-  "abgelehnt": "Sajnos váltási kérelmét jelenleg nem tudjuk teljesíteni. Az eddigi kiosztási időpontja marad."
+  "abgelehnt": "Sajnos váltási kérelmét jelenleg nem tudjuk teljesíteni. Az eddigi kiosztási időpontja marad.",
+  "wo": "A kiadóhely címe",
+  "weg": "Az odavezető út megtekintése a Google Térképen"
 }

@@ -14,5 +14,7 @@
   "gilt_sofort": "From now on, this applies to you: {ziel}.",
   "gilt_ab": "From {ab}, this applies to you: {ziel}.",
   "ausweis": "Please ask for a new card at your next visit.",
-  "abgelehnt": "Unfortunately, we cannot fulfil your request to change at the moment. Your current distribution time stays the same."
+  "abgelehnt": "Unfortunately, we cannot fulfil your request to change at the moment. Your current distribution time stays the same.",
+  "wo": "Address of the distribution point",
+  "weg": "Show the way there in Google Maps"
 }

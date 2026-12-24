@@ -545,6 +545,40 @@ def test_angebot_ohne_email_geht_nicht(admin_client, admin, lage):
     assert not w.angebot_am and not django_mail.outbox
 
 
+def test_angebot_nennt_anschrift_und_weg(admin_client, admin, lage):
+    """Die Mail sagt, wo die Ausgabestelle ist, und verlinkt den Weg von der Wohnung des Kunden
+    dorthin; ohne dessen Anschrift nur die Ausgabestelle auf der Karte, ohne Anschrift der
+    Ausgabestelle nichts davon."""
+    from urllib.parse import quote_plus
+
+    h, stelle, g = lage["h"], lage["st_zentrale"], lage["mi14"]
+    tag = timezone.localdate() + dt.timedelta(days=7)
+    # ohne Anschrift der Ausgabestelle: kein Abschnitt
+    assert wechsel.ort_der_gruppe(g, h) == {}
+    assert "Adresse der Ausgabestelle" not in wechsel.angebot_vorschau(h, g, tag, "")["text"]
+    Ausgabestelle.objects.filter(pk=stelle.pk).update(strasse="Musterweg 1", plz="12345",
+                                                      ort="Musterstadt")  # fmt: skip
+    g.refresh_from_db()
+    # Kunde ohne Anschrift: die Ausgabestelle auf der Karte
+    Haushalt.objects.filter(pk=h.pk).update(strasse="", plz="", ort="")
+    h.refresh_from_db()
+    ort = wechsel.ort_der_gruppe(g, h)
+    assert ort["anschrift"] == "Musterweg 1, 12345 Musterstadt" and ort["name"] == "Zentrale"
+    assert "/maps/search/" in ort["karte"] and "origin" not in ort["karte"]
+    # mit Anschrift: der Weg von dort zur Ausgabestelle – in Text und HTML der Mail
+    Haushalt.objects.filter(pk=h.pk).update(strasse="Lindenweg 2", plz="12345", ort="Musterstadt")
+    h.refresh_from_db()
+    post = wechsel.angebot_vorschau(h, g, tag, "")
+    karte = wechsel.ort_der_gruppe(g, h)["karte"]
+    assert (
+        "/maps/dir/" in karte and "origin=" + quote_plus("Lindenweg 2, 12345 Musterstadt") in karte
+    )
+    assert "destination=" + quote_plus("Musterweg 1, 12345 Musterstadt") in karte
+    assert "Adresse der Ausgabestelle:\nZentrale\nMusterweg 1, 12345 Musterstadt" in post["text"]
+    assert karte in post["text"] and "Weg dorthin in Google Maps ansehen" in post["html"]
+    assert karte.replace("&", "&amp;") in post["html"]
+
+
 def test_angebot_texte_in_allen_sprachen():
     """Jede Sprache des Antrags hat alle Texte des Angebots, mit denselben Platzhaltern."""
     import re

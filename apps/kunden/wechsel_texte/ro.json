@@ -14,5 +14,7 @@
   "gilt_sofort": "De acum se aplică pentru dumneavoastră: {ziel}.",
   "gilt_ab": "Din {ab} se aplică pentru dumneavoastră: {ziel}.",
   "ausweis": "Vă rugăm să cereți un card nou la următoarea vizită.",
-  "abgelehnt": "Din păcate, în acest moment nu putem da curs cererii dumneavoastră de schimbare. Rămâne ora de distribuire de până acum."
+  "abgelehnt": "Din păcate, în acest moment nu putem da curs cererii dumneavoastră de schimbare. Rămâne ora de distribuire de până acum.",
+  "wo": "Adresa punctului de distribuire",
+  "weg": "Vezi drumul în Google Maps"
 }

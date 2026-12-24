@@ -642,7 +642,8 @@ def test_hilfe_bild_wechsel_angebot(angemeldet, admin, muster):
 def test_hilfe_bild_platz_anbieten(angemeldet, admin, muster):
     """Von der Tafel aus einen Platz anbieten: Maske und Vorschau der Mail (Bilder fürs
     Handbuch); gesendet wird hier nichts."""
-    stelle = Ausgabestelle.objects.create(name="Ausgabe Beispielweg")
+    stelle = Ausgabestelle.objects.create(name="Ausgabe Beispielweg", strasse="Beispielweg 4",
+                                          plz="12345", ort="Musterstadt")  # fmt: skip
     alt = Kundengruppe.objects.create(name="Mi 12:00", ausgabestelle=stelle, wochentage="Mi",
                                       uhrzeit=dt.time(12, 0), maximum=5)  # fmt: skip
     neu = Kundengruppe.objects.create(name="Mi 14:00", ausgabestelle=stelle, wochentage="Mi",
@@ -650,7 +651,8 @@ def test_hilfe_bild_platz_anbieten(angemeldet, admin, muster):
     Kundengruppe.objects.create(name="Do 10:00", ausgabestelle=stelle, wochentage="Do",
                                 uhrzeit=dt.time(10, 0), maximum=5)  # fmt: skip
     h = Haushalt.objects.create(kundennummer="07004", kundengruppe=alt, telefon="01234 5550",
-                                email="otto@example.org")  # fmt: skip
+                                email="otto@example.org", strasse="Lindenweg 2", plz="12345",
+                                ort="Musterstadt")  # fmt: skip
     Person.objects.create(haushalt=h, ist_hauptperson=True, vorname="Otto", nachname="Beispiel")
     seite = oeffnen(angemeldet, admin, reverse("kunden:platz_anbieten", args=["07004"]))
     # die Knöpfe der Wochentage zeigen nur die Gruppen dieser Tage

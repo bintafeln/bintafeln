@@ -14,5 +14,7 @@
   "gilt_sofort": "Từ bây giờ áp dụng cho quý vị: {ziel}.",
   "gilt_ab": "Từ ngày {ab} áp dụng cho quý vị: {ziel}.",
   "ausweis": "Vui lòng xin thẻ mới trong lần đến tiếp theo.",
-  "abgelehnt": "Rất tiếc, hiện tại chúng tôi không thể đáp ứng yêu cầu thay đổi của quý vị. Giờ phát hiện tại của quý vị vẫn giữ nguyên."
+  "abgelehnt": "Rất tiếc, hiện tại chúng tôi không thể đáp ứng yêu cầu thay đổi của quý vị. Giờ phát hiện tại của quý vị vẫn giữ nguyên.",
+  "wo": "Địa chỉ điểm phát thực phẩm",
+  "weg": "Xem đường đến đó trên Google Maps"
 }

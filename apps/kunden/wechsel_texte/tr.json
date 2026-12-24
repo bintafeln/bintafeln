@@ -14,5 +14,7 @@
   "gilt_sofort": "Bundan sonra sizin için geçerli: {ziel}.",
   "gilt_ab": "{ab} tarihinden itibaren sizin için geçerli: {ziel}.",
   "ausweis": "Lütfen bir sonraki ziyaretinizde yeni bir kart isteyin.",
-  "abgelehnt": "Maalesef değişiklik talebinizi şu anda karşılayamıyoruz. Mevcut dağıtım saatiniz aynı kalıyor."
+  "abgelehnt": "Maalesef değişiklik talebinizi şu anda karşılayamıyoruz. Mevcut dağıtım saatiniz aynı kalıyor.",
+  "wo": "Dağıtım noktasının adresi",
+  "weg": "Oraya giden yolu Google Haritalar'da göster"
 }

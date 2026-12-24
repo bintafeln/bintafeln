@@ -14,5 +14,7 @@
   "gilt_sofort": "Ab sofort gilt für Sie: {ziel}.",
   "gilt_ab": "Ab dem {ab} gilt für Sie: {ziel}.",
   "ausweis": "Bitte lassen Sie sich beim nächsten Besuch einen neuen Ausweis geben.",
-  "abgelehnt": "Ihren Wunsch zu wechseln können wir im Moment leider nicht erfüllen. Es bleibt bei Ihrer bisherigen Ausgabezeit."
+  "abgelehnt": "Ihren Wunsch zu wechseln können wir im Moment leider nicht erfüllen. Es bleibt bei Ihrer bisherigen Ausgabezeit.",
+  "wo": "Adresse der Ausgabestelle",
+  "weg": "Weg dorthin in Google Maps ansehen"
 }

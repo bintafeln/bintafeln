@@ -14,5 +14,7 @@
   "gilt_sofort": "Od teraz obowiązuje Państwa: {ziel}.",
   "gilt_ab": "Od {ab} obowiązuje Państwa: {ziel}.",
   "ausweis": "Prosimy o odebranie nowej karty podczas następnej wizyty.",
-  "abgelehnt": "Niestety nie możemy w tej chwili spełnić Państwa prośby o zmianę. Pozostaje dotychczasowy termin wydawania."
+  "abgelehnt": "Niestety nie możemy w tej chwili spełnić Państwa prośby o zmianę. Pozostaje dotychczasowy termin wydawania.",
+  "wo": "Adres punktu wydawania",
+  "weg": "Zobacz drogę w Mapach Google"
 }
