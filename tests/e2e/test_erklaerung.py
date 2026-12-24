@@ -74,3 +74,19 @@ def test_fragezeichen_am_geraet_ohne_maus(browser, live_server, admin, anmelden)
     expect(seite.locator("#erklaerung-blase")).to_contain_text("Verschickt wird dabei nichts")
     assert seite.url.endswith(reverse("spenden:bestaetigungen"))  # nichts ausgelöst
     kontext.close()
+
+
+def test_fragezeichen_am_feld_zeigt_text_beim_antippen(angemeldet, admin):
+    """Das „?“ an einem Feld (Spende erfassen) zeigt seinen Text beim Antippen – auf dem Tablet
+    erscheint der Hinweis des Browsers nie. Das Feld daneben wird dabei nicht angewählt."""
+    seite = angemeldet(admin)
+    seite.goto(reverse("spenden:neu"))
+    tipp = seite.locator(".feld-tipp").first
+    tipp.click()
+    blase = seite.locator("#erklaerung-blase")
+    expect(blase).to_be_visible()
+    assert blase.inner_text().strip()
+    assert seite.evaluate("document.activeElement.tagName") == "BODY"
+    assert seite.locator(".erklaerung-frage").count() == 0  # kein zweites „?“ daneben
+    tipp.click()  # noch einmal: wieder zu
+    expect(blase).to_be_hidden()
