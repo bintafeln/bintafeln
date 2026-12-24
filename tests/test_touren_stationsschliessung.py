@@ -103,10 +103,21 @@ def test_eintragen_und_touren_festlegen(lage, admin_client):
 
 
 def test_ganze_tour_aus_dem_fahrerplan(lage):
-    """„Tour fällt aus“ streicht im Fahrerplan – mit Kennung, ohne Verweis auf eine Ausgabestelle;
-    kürzer oder gelöscht: die Tage werden wieder frei."""
+    """„Tour fällt aus“ streicht erst, wenn auch die andere belieferte Stelle zu ist – bis dahin
+    entfällt nur der Halt. Dann im Fahrerplan mit Kennung; kürzer oder gelöscht: wieder frei."""
     ferien, plan = lage["ferien"], lage["plan"]
-    schliessung.speichern(ferien, {plan.pk: "ganz"}, "bernd")
+    schliessung.speichern(ferien, {plan.pk: "ganz"}, "chefin")
+    # die Zentrale wird noch beliefert: nichts gestrichen, nur der Halt fehlt
+    assert not Streichung.objects.exists()
+    assert schliessung.gestrichen(plan, MONTAG) == ""
+    assert namen(plan, MONTAG) == ["Markt 1", "Zentrale"]
+    zeile = next(z for z in schliessung.betroffene(ferien) if z["tour"] == plan)
+    assert zeile["stand"].startswith("ohne diesen Halt – fällt erst aus")
+    # die Zentrale wird nicht mehr angefahren: jetzt fällt die Tour aus
+    plan.halte.filter(station=lage["zentrale"]).delete()
+    schliessung.abgleichen(ferien, "chefin")
+    zeile = next(z for z in schliessung.betroffene(ferien) if z["tour"] == plan)
+    assert zeile["stand"] == "fällt aus"
     gestrichen = Streichung.objects.filter(tour=lage["mitte"])
     assert sorted(gestrichen.values_list("datum", flat=True)) == [MONTAG, DIENSTAG]
     s = gestrichen.get(datum=MONTAG)
@@ -131,6 +142,12 @@ def test_alle_belieferten_stellen_zu(lage):
     s = Streichung.objects.get()
     assert s.datum == DIENSTAG and s.quelle == schliessung.QUELLE
     assert s.grund == "Kita Sonnenschein geschlossen (Ferien); Zentrale geschlossen (Umbau)"
+    # dasselbe mit „Tour fällt aus“ an der Kita: Montag fährt sie weiter (Zentrale offen)
+    schliessung.speichern(ferien, {plan.pk: "ganz"})
+    assert list(Streichung.objects.values_list("datum", flat=True)) == [DIENSTAG]
+    zeile = next(z for z in schliessung.betroffene(ferien) if z["tour"] == plan)
+    assert zeile["stand"] == "fällt an 1 von 2 Tagen aus, sonst ohne diesen Halt"
+    schliessung.speichern(ferien, {plan.pk: "halt"})
     assert namen(plan, MONTAG) == ["Markt 1", "Zentrale"]
     # die Schließzeit der Ausgabestelle fällt weg: die Tour fährt am Dienstag wieder
     zu.delete()

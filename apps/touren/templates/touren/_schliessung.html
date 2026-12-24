@@ -9,8 +9,9 @@
   {% else %}
   <p>Diese Touren halten in der Schließzeit an {{ station }}. Legen Sie fest, was passiert. {% if aktion %}Vorgeschlagen ist „Nur dieser Halt
     entfällt“ – die Tour fährt.{% else %}Vorgeschlagen ist „Tour fällt aus“,
-    wenn die Tour nur diese eine Stelle beliefert – sonst entfällt nur der Halt.{% endif %} Sind an einem Tag alle Stellen geschlossen,
-    die eine Tour beliefert, fällt sie an dem Tag von selbst aus. Wer auf der Tour eingeplant ist,
+    wenn die Tour nur diese eine Stelle beliefert – sonst entfällt nur der Halt.{% endif %} <strong>Eine Tour fällt nur an
+    den Tagen aus, an denen alle Stellen geschlossen sind, die sie beliefert</strong> – auch mit „Tour fällt aus“. Bringt sie an
+    einem Tag noch einer anderen Stelle Ware, entfällt bis dahin nur dieser Halt; sind auch die anderen zu, fällt sie von selbst aus. Wer auf der Tour eingeplant ist,
     bekommt bis zu zwei Wochen vorher eine Nachricht aufs Handy und am Vortag eine Erinnerung. Ausgefallene Touren stehen im
     Fahrerplan als „Tour gestrichen“ – die Mannschaft hat frei, niemand muss Ersatz suchen.</p>
   {% if darf %}<form method="post" action="{% if aktion %}{{ aktion }}{% else %}{% url 'touren:schliessung' s.pk %}{% endif %}">{% csrf_token %}{% endif %}
@@ -26,19 +27,19 @@
           {% if darf %}
           <fieldset class="ohne-rahmen schliessung-wahl">
             <legend class="unsichtbar">{{ z.tour }}</legend>
-            <label><input type="radio" name="tour-{{ z.tour.pk }}" value="ganz"{% if z.wahl == "ganz" %} checked{% endif %}> Tour fällt aus</label>
+            <label><input type="radio" name="tour-{{ z.tour.pk }}" value="ganz"{% if z.wahl == "ganz" %} checked{% endif %}> Tour fällt aus <small class="leise">(wenn auch alle anderen belieferten Stellen zu sind)</small></label>
             <label><input type="radio" name="tour-{{ z.tour.pk }}" value="halt"{% if z.wahl == "halt" %} checked{% endif %}> Nur dieser Halt entfällt</label>
             <label><input type="radio" name="tour-{{ z.tour.pk }}" value="faehrt"{% if z.wahl == "faehrt" %} checked{% endif %}> Fährt normal</label>
           </fieldset>
-          {% else %}{% if z.gespeichert %}{{ z.gespeichert.get_art_display }}{% else %}noch offen{% endif %}{% endif %}
-          {% if not z.gespeichert %}<br><small class="marke-warnung">noch nicht übernommen</small>{% endif %}
+          {% else %}{% if z.gespeichert %}{{ z.stand }}{% else %}noch offen{% endif %}{% endif %}
+          {% if not z.gespeichert %}<br><small class="marke-warnung">noch nicht übernommen</small>{% elif darf and z.gespeichert.art != "faehrt" %}<br><small class="leise">Jetzt: {{ z.stand }}</small>{% endif %}
         </td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
-  {% if darf %}<button type="submit" class="knopf" data-erklaerung="Speichert die Wahl je Tour. Touren aus dem Fahrerplan, die ausfallen, stehen dort an den betroffenen Tagen als gestrichen. Die Wahl lässt sich hier wieder ändern.">Für die Touren übernehmen</button></form>
+  {% if darf %}<button type="submit" class="knopf" data-erklaerung="Speichert die Wahl je Tour. Eine Tour fällt nur an Tagen aus, an denen alle Stellen zu sind, die sie beliefert; Touren aus dem Fahrerplan stehen dort dann als gestrichen. Die Wahl lässt sich hier wieder ändern.">Für die Touren übernehmen</button></form>
   {% else %}<p class="leise">Ändern kann, wer die Touren plant.</p>{% endif %}
   {% endif %}
 </section>

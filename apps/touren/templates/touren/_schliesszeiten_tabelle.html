@@ -8,7 +8,7 @@
       <td>{% if link %}<a href="{% url 'touren:schliesszeit' z.zeit.pk %}"><strong>{{ z.name }}</strong></a>{% elif darf_stellen %}<a href="{% url 'kunden:listeneintrag' 'schliesszeiten' z.zeit.pk %}"><strong>{{ z.name }}</strong></a>{% else %}<strong>{{ z.name }}</strong>{% endif %}{% if z.art %}<br><small class="leise">{{ z.art }}</small>{% endif %}{% if z.zeit.gemeldet_am %}<br><small class="marke-warnung">unterwegs gemeldet{% if z.zeit.eingetragen_von %} von {{ z.zeit.eingetragen_von }}{% endif %}</small>{% endif %}</td>
       <td>{{ z.zeit.von|date:"d.m.Y" }} – {{ z.zeit.bis|date:"d.m.Y" }}{% if z.laeuft %}<br><small class="marke-warnung">läuft gerade</small>{% endif %}</td>
       <td>{{ z.zeit.bezeichnung|default:"–" }}</td>
-      <td>{% for t in z.touren %}{{ t.tour }}: {% if t.gespeichert %}{% if t.gespeichert.art == "ganz" %}fällt aus{% elif t.gespeichert.art == "halt" %}ohne diesen Halt{% else %}fährt normal{% endif %}{% else %}<span class="marke-warnung">noch nicht festgelegt</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="leise">keine Tour hält dort in dieser Zeit</span>{% endfor %}</td>
+      <td>{% for t in z.touren %}{{ t.tour }}: {% if t.gespeichert %}{{ t.stand }}{% else %}<span class="marke-warnung">noch nicht festgelegt</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="leise">keine Tour hält dort in dieser Zeit</span>{% endfor %}</td>
     </tr>
   {% endfor %}
   </tbody>
