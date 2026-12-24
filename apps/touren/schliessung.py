@@ -7,9 +7,12 @@ wie immer. Schließzeiten gibt es zweierlei, hier gelten beide gleich:
 - die einer Ausgabestelle der Tafel (``ausgabe.Schliesszeit``, gepflegt im Kern) und
 - die einer anderen Station, z. B. einer belieferten Einrichtung (``StationsSchliesszeit``).
 
-Was an einem Tag gilt, sagt nur ``_soll()``: Eine Tour fällt aus, wenn eine Schließzeit das so
-festlegt – oder wenn an dem Tag alle Stellen geschlossen sind, die sie beliefert (mindestens zwei,
-jede mit „nur dieser Halt entfällt“): dann gäbe es nichts mehr abzuladen.
+Was an einem Tag gilt, sagt nur ``_soll()``: Eine Tour fällt nur aus, wenn an dem Tag **alle**
+Stellen geschlossen sind, die sie beliefert (Ausgabestellen und Einrichtungen) – dann gäbe es
+nichts mehr abzuladen. „Tour fällt aus“ bei einer Schließzeit allein streicht sie also nicht,
+solange sie an dem Tag noch einer anderen Stelle Ware bringt: Bis dahin entfällt nur der Halt.
+Beliefert sie nur eine Stelle, fällt sie nur mit „Tour fällt aus“ aus (mit „nur dieser Halt
+entfällt“ fährt sie weiter zum Abholen).
 
 - Fällt eine Tour aus dem Fahrerplan aus, steht sie dort an jedem betroffenen Tag als gestrichen
   (``apps.fahrdienst.streichung``); der Fahrdienst benachrichtigt die Mannschaft. Ändert sich
@@ -120,6 +123,7 @@ def betroffene(zeit) -> list[dict]:
         st = gespeichert.get(tour.pk)
         zeilen.append({"tour": tour, "tage": liste, "gespeichert": st,
                        "wahl": st.art if st else vorschlag(tour, station),
+                       "stand": _stand(st, tour, liste),
                        "fahrerplan": _ueber_fahrerplan(tour)})  # fmt: skip
     return sorted(zeilen, key=lambda z: z["tour"].name.lower())
 
@@ -167,15 +171,42 @@ def _soll(tour: Tour, tag: dt.date) -> tuple[str, object]:
     if not ablauf.faehrt_am(tour, tag):
         return "", None
     wahlen = _wahlen(tour, tag)
-    for st, _ in wahlen:
-        if st.art == GANZ:
-            return grund(st.zeit), (None if _der_station(st.zeit) else st.zeit)
     zu = {station.pk: st for st, station in wahlen}
     beliefert = _beliefert(tour, tag)
-    if len(beliefert) >= 2 and beliefert <= set(zu):
+    if not beliefert <= set(zu):
+        return "", None  # sie bringt an dem Tag noch jemandem Ware: höchstens Halte entfallen
+    ganz = [st for st, _ in wahlen if st.art == GANZ]
+    if len(beliefert) >= 2:
         gruende = sorted(grund(zu[pk].zeit) for pk in beliefert)
-        return "; ".join(gruende)[:200], None
+        zeit = ganz[0].zeit if ganz else None
+        return "; ".join(gruende)[:200], (None if zeit is None or _der_station(zeit) else zeit)
+    if ganz:
+        zeit = ganz[0].zeit
+        return grund(zeit), (None if _der_station(zeit) else zeit)
     return "", None
+
+
+def ausfalltage(tour: Tour, tage_: list[dt.date]) -> list[dt.date]:
+    """Die Tage aus der Liste, an denen die Tour wirklich ausfällt (``_soll()``)."""
+    return [tag for tag in tage_ if _soll(tour, tag)[0]]
+
+
+def _stand(st: SchliessTour | None, tour: Tour, tage_: list[dt.date]) -> str:
+    """Was die gespeicherte Wahl an den betroffenen Tagen bewirkt – für Liste und Maske."""
+    if st is None:
+        return ""
+    if st.art == FAEHRT:
+        return "fährt normal"
+    aus = len(ausfalltage(tour, tage_))
+    if aus == len(tage_):
+        return "fällt aus"
+    if st.art == HALT and not aus:
+        return "ohne diesen Halt"
+    if not aus:
+        return (
+            "ohne diesen Halt – fällt erst aus, wenn auch die anderen belieferten Stellen zu sind"
+        )
+    return f"fällt an {aus} von {len(tage_)} Tagen aus, sonst ohne diesen Halt"
 
 
 def _aus_schliessung(s) -> bool:
@@ -255,7 +286,7 @@ def gestrichen(tour: Tour, datum: dt.date) -> str:
 
 def entfallend(tour: Tour, datum: dt.date) -> dict[int, str]:
     """Halte, die an dem Tag entfallen: {Station: Grund}."""
-    return {station.pk: grund(st.zeit) for st, station in _wahlen(tour, datum) if st.art == HALT}
+    return {station.pk: grund(st.zeit) for st, station in _wahlen(tour, datum)}
 
 
 # --- Unterwegs gemeldet -------------------------------------------------------------------------
@@ -388,8 +419,8 @@ def _konten(tour: Tour, tage_: list[dt.date]) -> list:
     return konten
 
 
-def _text(st: SchliessTour, tage_: list[dt.date]) -> str:
-    if st.art == GANZ:
+def _text(st: SchliessTour, tage_: list[dt.date], ganz: bool) -> str:
+    if ganz:
         return f"{st.tour} fällt aus: {_tage_text(tage_)} – {grund(st.zeit)}."
     station = station_von(st.zeit)
     return (f"{st.tour}: Halt „{station}“ entfällt am {_tage_text(tage_)} – "
@@ -414,18 +445,24 @@ def benachrichtigen(jetzt: dt.datetime | None = None) -> int:
     offen = offen.select_related("tour__fahrdienst_tour", "schliesszeit__ausgabestelle",
                                  "stationszeit__station")  # fmt: skip
     for st in offen:
-        if st.art == GANZ and _ueber_fahrerplan(st.tour):
-            continue
         kommend = [d for d in tage(st.zeit, st.tour) if d >= heute]
+        # Fällt die Tour an einem Tag ganz aus? Sonst entfällt dort nur der Halt – auch bei
+        # „Tour fällt aus“, solange sie noch einer anderen Stelle Ware bringt.
+        aus = set(ausfalltage(st.tour, kommend))
+        halt_tage = [d for d in kommend if d not in aus]
+        ganz = not halt_tage
+        if ganz and _ueber_fahrerplan(st.tour):
+            continue  # das meldet der Fahrdienst
+        kommend = kommend if ganz else halt_tage
         if not kommend or kommend[0] > grenze:
             continue
         link = f"{reverse('touren:heute')}?tag={kommend[0]:%Y-%m-%d}"
         if st.gemeldet_am is None:
             konten = _konten(st.tour, [d for d in kommend if d <= grenze][:5])
-            titel = "Tour fällt aus" if st.art == GANZ else "Halt entfällt"
+            titel = "Tour fällt aus" if ganz else "Halt entfällt"
             if konten:
-                anzahl += push.an_benutzer(konten, titel, "Achtung: " + _text(st, kommend), link,
-                                           f"schliessung-{st.pk}")  # fmt: skip
+                text = "Achtung: " + _text(st, kommend, ganz)
+                anzahl += push.an_benutzer(konten, titel, text, link, f"schliessung-{st.pk}")
             st.gemeldet_am = jetzt
             st.erinnert_bis = morgen if kommend[0] <= morgen else None
             st.save(update_fields=["gemeldet_am", "erinnert_bis"])
@@ -433,8 +470,8 @@ def benachrichtigen(jetzt: dt.datetime | None = None) -> int:
             konten = _konten(st.tour, [morgen])
             if konten:
                 anzahl += push.an_benutzer(konten, "Morgen: " + (
-                    "Tour fällt aus" if st.art == GANZ else "Halt entfällt"),
-                    _text(st, [morgen]), link, f"schliessung-{st.pk}")  # fmt: skip
+                    "Tour fällt aus" if ganz else "Halt entfällt"),
+                    _text(st, [morgen], ganz), link, f"schliessung-{st.pk}")  # fmt: skip
             st.erinnert_bis = morgen
             st.save(update_fields=["erinnert_bis"])
     return anzahl

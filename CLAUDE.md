@@ -656,7 +656,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Schließzeiten anderer Stationen, z. B. belieferter Einrichtungen (ADR 0275): `StationsSchliesszeit`,
   Recht `touren.schliesszeiten`, Seiten in `views_schliessung.py`; `schliessung.py` behandelt sie wie
   die der Ausgabestellen (`SchliessTour.zeit`). Ob eine Tour an einem Tag ausfällt, sagt nur
-  `schliessung._soll()` (auch: alle belieferten Stellen zu), den Fahrerplan zieht nur
+  `schliessung._soll()` – nur wenn an dem Tag alle belieferten Stellen zu sind; „Tour fällt aus“ allein streicht nicht, bis dahin entfällt nur der Halt (`ausfalltage()`, Anzeige `z["stand"]`), den Fahrerplan zieht nur
   `_plan_abgleichen()` nach. Abschnitt unter einer Pflege-Liste des Kerns: `Modul.liste_seite`.
   Unterwegs gemeldet („Geschlossen? Melden“ in der Tour): `schliessung.melden()`/`darf_melden()` –
   am Tag der Fahrt und bis `NACHTRAG_TAGE` danach; gilt mit dem Vorschlag je Tour (`vorschlag()`: bei
