@@ -202,6 +202,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Angebote reservieren den Platz (`gruppen.reservierte_zugaenge()`). Immer Deutsch, darunter die
   Sprache des Kunden: Texte in `apps/kunden/wechsel_texte/<code>.json` – neue Texte in allen Dateien.
   Vor dem Senden immer die Vorschau (`angebot_vorschau()`); nur freie Plätze (`angebot_pruefen()`).
+  Die Mail nennt die Anschrift der Ausgabestelle und verlinkt den Weg von der Wohnung des Kunden
+  dorthin (`wechsel.ort_der_gruppe()`, nur Links über `apps.core.karten`).
   Von der Tafel aus (Kundenseite, Art `tafel`): `von_uns_anbieten()`, volle Gruppe nur `vormerken()`.
   Ablehnen nach unbeantwortet abgelaufenem Angebot (`wechsel.keine_antwort()`): Notiz „Kein Wechsel, da Kunde auf
   Mail nicht reagiert hat.“; frühere Notizen des Vorgangs gehen 14 Tage nach der Entscheidung auch ohne Besuch.

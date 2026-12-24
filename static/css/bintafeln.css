@@ -1705,6 +1705,8 @@ a.fd-ich { font-weight: 600; text-decoration: underline dotted; }
 .wechsel-entscheiden .filter-kompakt .datum-feld .datum-kalender { min-height: 2.4rem; height: 2.4rem; box-sizing: border-box; }
 .wechsel-entscheiden .filter-kompakt .filter-feld label { display: block; line-height: 1.3; margin-bottom: .15rem; white-space: nowrap; }
 .wechsel-karte h3 { margin: 0 0 .4rem; }
+/* als Text (<pre>) so hoch wie der Inhalt – die feste Höhe oben gilt dem eingebetteten Rahmen */
+pre.mail-vorschau { height: auto; }
 .mail-vorschau { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 1rem 0; padding: 1rem;
   background: var(--flaeche-2); border: 1px solid var(--rand); border-radius: var(--radius); unicode-bidi: plaintext; }
 /* Öffentliche Seite hinter dem Link aus der Mail (ADR 0175) */

@@ -14,5 +14,7 @@
   "gilt_sofort": "Od sada za Vas važi: {ziel}.",
   "gilt_ab": "Od {ab} za Vas važi: {ziel}.",
   "ausweis": "Molimo zatražite novu karticu pri sledećoj poseti.",
-  "abgelehnt": "Nažalost, trenutno ne možemo da ispunimo Vaš zahtev za promenu. Ostaje Vaše dosadašnje vreme podele."
+  "abgelehnt": "Nažalost, trenutno ne možemo da ispunimo Vaš zahtev za promenu. Ostaje Vaše dosadašnje vreme podele.",
+  "wo": "Adresa mesta podele",
+  "weg": "Pogledajte put do tamo na Google mapama"
 }

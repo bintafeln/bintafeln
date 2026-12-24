@@ -14,5 +14,7 @@
   "gilt_sofort": "A partir de agora aplica-se a si: {ziel}.",
   "gilt_ab": "A partir de {ab} aplica-se a si: {ziel}.",
   "ausweis": "Por favor, peça um cartão novo na sua próxima visita.",
-  "abgelehnt": "Infelizmente, de momento não podemos satisfazer o seu pedido de mudança. Mantém-se o seu horário de distribuição atual."
+  "abgelehnt": "Infelizmente, de momento não podemos satisfazer o seu pedido de mudança. Mantém-se o seu horário de distribuição atual.",
+  "wo": "Endereço do ponto de distribuição",
+  "weg": "Ver o caminho no Google Maps"
 }

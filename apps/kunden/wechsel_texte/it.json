@@ -14,5 +14,7 @@
   "gilt_sofort": "Da subito per lei vale: {ziel}.",
   "gilt_ab": "Dal {ab} per lei vale: {ziel}.",
   "ausweis": "Al prossimo passaggio chieda una nuova tessera.",
-  "abgelehnt": "Purtroppo al momento non possiamo accogliere la sua richiesta di cambio. Resta il suo orario di distribuzione attuale."
+  "abgelehnt": "Purtroppo al momento non possiamo accogliere la sua richiesta di cambio. Resta il suo orario di distribuzione attuale.",
+  "wo": "Indirizzo del punto di distribuzione",
+  "weg": "Vedi il percorso in Google Maps"
 }

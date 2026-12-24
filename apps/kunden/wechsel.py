@@ -458,8 +458,25 @@ def zweitsprache_von(hp):
     return None if code == "de" else sprachen.sprache(code)
 
 
+def ort_der_gruppe(gruppe: Kundengruppe, h: Haushalt | None = None) -> dict:
+    """Wo die Ausgabestelle der Gruppe ist: Name, Anschrift und ein Link zu Google Maps – der Weg
+    von der Wohnung des Kunden dorthin, ohne dessen Anschrift nur die Ausgabestelle auf der Karte.
+    Leer ohne Anschrift der Ausgabestelle. Nur Links (``apps.core.karten``); an Google geht erst
+    etwas, wenn der Kunde den Link antippt."""
+    from apps.core import karten
+
+    stelle = getattr(gruppe, "ausgabestelle", None)
+    ziel = karten.anschrift(stelle.strasse, stelle.plz, stelle.ort) if stelle else ""
+    if not ziel:
+        return {}
+    von = karten.anschrift(h.strasse, h.plz, h.ort) if h else ""
+    return {"name": str(stelle), "anschrift": ziel,
+            "karte": karten.route(ziel, von) if von else karten.zeigen(ziel)}  # fmt: skip
+
+
 def _angebot_mail(tafel: str, ziel: str, ab: dt.date, bis: dt.date, zusatz: str,
-                  link: str, zweite=None, genehmigt: bool = False) -> tuple[str, str]:  # fmt: skip
+                  link: str, zweite=None, genehmigt: bool = False,
+                  ort: dict | None = None) -> tuple[str, str]:  # fmt: skip
     """Text- und HTML-Fassung der Mail mit dem Angebot: immer Deutsch, darunter – wenn bekannt –
     dasselbe in der Sprache des Kunden (``zweite``). Kundengruppe und Zusatz bleiben, wie sie
     sind. ``genehmigt``: Der Kunde hat selbst gefragt, die Mail beginnt mit „Ihr Wunsch zu
@@ -474,14 +491,22 @@ def _angebot_mail(tafel: str, ziel: str, ab: dt.date, bis: dt.date, zusatz: str,
         kopf = f"{anfang}: {ziel}. {t['ab'].format(ab=f'{ab:%d.%m.%Y}')}"
         bitte = t["bitte"].format(bis=f"{bis:%d.%m.%Y}")
         gruss = t["gruss_ende"] + (f"\n{tafel}" if tafel else "")
+        # wo das ist: Name und Anschrift der Ausgabestelle, darunter der Weg dorthin
+        wo_text = wo_html = ""
+        if ort:
+            wo_text = (f"{t['wo']}:\n{ort['name']}\n{ort['anschrift']}\n"
+                       f"{t['weg']}:\n{ort['karte']}")  # fmt: skip
+            wo_html = (f"<p><strong>{escape(t['wo'])}:</strong><br>{escape(ort['name'])}<br>"
+                       f"{escape(ort['anschrift'])}<br>"
+                       f'<a href="{escape(ort["karte"])}">{escape(t["weg"])}</a></p>')  # fmt: skip
         teile_text.append("\n\n".join(x for x in (
-            t["gruss"], kopf, bitte, f"{t['ja']}:\n{link}?antwort=ja",
+            t["gruss"], kopf, wo_text, bitte, f"{t['ja']}:\n{link}?antwort=ja",
             f"{t['nein']}:\n{link}?antwort=nein", zusatz if sprache is None else "", gruss,
         ) if x))  # fmt: skip
         richtung = ' dir="rtl"' if sprache and sprache.rtl else ""
         teile_html.append("".join([
             f'<div lang="{sprache.code if sprache else "de"}"{richtung}>',
-            f"<p>{escape(t['gruss'])}</p><p>{escape(kopf)}</p><p>{escape(bitte)}</p><p>",
+            f"<p>{escape(t['gruss'])}</p><p>{escape(kopf)}</p>{wo_html}<p>{escape(bitte)}</p><p>",
             f'<a href="{adresse}?antwort=ja" style="{knopf}background:#1a7f37;color:#ffffff">',
             f"{escape(t['ja'])}</a>",
             f'<a href="{adresse}?antwort=nein" style="{knopf}background:#eeeeee;color:#222222">',
@@ -536,7 +561,8 @@ def angebot_vorschau(h: Haushalt, gruppe: Kundengruppe, ab: dt.date, zusatz: str
     zusatz = " ".join(zusatz.split())[:500]
     zweite = zweitsprache(h)
     text, html = _angebot_mail(tafel, gruppe_text(gruppe), ab, bis, zusatz,
-                               link or "https://…/bestaetigen", zweite, genehmigt)  # fmt: skip
+                               link or "https://…/bestaetigen", zweite, genehmigt,
+                               ort_der_gruppe(gruppe, h))  # fmt: skip
     betreff = ("Ihr Wechselwunsch ist genehmigt – bitte bestätigen" if genehmigt
                else "Wir können Ihnen einen Platz anbieten")  # fmt: skip
     betreff = f"{betreff} – {tafel}" if tafel else betreff

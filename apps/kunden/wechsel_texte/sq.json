@@ -14,5 +14,7 @@
   "gilt_sofort": "Që tani për ju vlen: {ziel}.",
   "gilt_ab": "Nga {ab} për ju vlen: {ziel}.",
   "ausweis": "Ju lutemi kërkoni një kartë të re në vizitën tuaj të ardhshme.",
-  "abgelehnt": "Fatkeqësisht për momentin nuk mund ta plotësojmë kërkesën tuaj për ndryshim. Mbetet orari juaj i deritanishëm i shpërndarjes."
+  "abgelehnt": "Fatkeqësisht për momentin nuk mund ta plotësojmë kërkesën tuaj për ndryshim. Mbetet orari juaj i deritanishëm i shpërndarjes.",
+  "wo": "Adresa e pikës së shpërndarjes",
+  "weg": "Shiko rrugën deri atje në Google Maps"
 }

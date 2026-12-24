@@ -14,5 +14,7 @@
   "gilt_sofort": "Hadda laga bilaabo waxaa adiga kuu khuseeya: {ziel}.",
   "gilt_ab": "Laga bilaabo {ab} waxaa adiga kuu khuseeya: {ziel}.",
   "ausweis": "Fadlan booqashadaada xigta weydiiso kaar cusub.",
-  "abgelehnt": "Nasiib darro hadda ma fulin karno codsigaaga beddelka. Waqtiga qaybinta ee hadda ayaa sidiisa ahaanaya."
+  "abgelehnt": "Nasiib darro hadda ma fulin karno codsigaaga beddelka. Waqtiga qaybinta ee hadda ayaa sidiisa ahaanaya.",
+  "wo": "Cinwaanka goobta qaybinta",
+  "weg": "Ka eeg jidka halkaas ee Google Maps"
 }
