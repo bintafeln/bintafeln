@@ -133,5 +133,30 @@ def nummer_verbraucht(nummer: str) -> None:
         )
 
 
+class Tagesordnungspunkt(models.Model):
+    """Ein Punkt der Tagesordnung der Jahreshauptversammlung eines Jahres (ADR 0286)."""
+
+    jahr = models.PositiveIntegerField("Jahr der Versammlung")
+    titel = models.CharField("Tagesordnungspunkt", max_length=200)
+    unterpunkte = models.TextField(
+        "Unterpunkte", blank=True,
+        help_text="Ein Unterpunkt je Zeile. Sie stehen als a), b), c) unter dem Punkt.",
+    )  # fmt: skip
+    reihenfolge = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["jahr", "reihenfolge", "pk"]
+        verbose_name = "Tagesordnungspunkt"
+        verbose_name_plural = "Tagesordnungspunkte"
+
+    def __str__(self):
+        return self.titel
+
+    @property
+    def unterpunkt_liste(self) -> list[str]:
+        return [z.strip() for z in self.unterpunkte.splitlines() if z.strip()]
+
+
 auditlog.register(Mitglied, exclude_fields=["geaendert_am"])
+auditlog.register(Tagesordnungspunkt)
 auditlog.register(MitgliederEinstellungen)

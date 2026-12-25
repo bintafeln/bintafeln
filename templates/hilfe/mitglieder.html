@@ -54,6 +54,11 @@
 <p>Unter <strong>Verein → Mitglieder → Jahreshauptversammlung</strong> steht alles, was vor der Versammlung zu tun ist.
   Oben wählen Sie den Tag der Versammlung; gezählt werden alle, die an diesem Tag Mitglied sind.</p>
 <ol>
+  <li><strong>Tagesordnung:</strong> Die Punkte der Versammlung des gewählten Jahres. {% if "mitglieder.bearbeiten" in rechte %}Mit „Neuer Punkt“ legen Sie
+    einen Punkt an; Unterpunkte tragen Sie darunter ein, einen je Zeile – sie erscheinen als a), b), c). Ein Klick auf
+    einen Punkt öffnet ihn zum Ändern oder Löschen. Die Reihenfolge ändern Sie durch Ziehen am Griff oder mit den
+    Pfeilen. {% endif %}In der Vorlage der Einladung setzt der Platzhalter „Tagesordnung“ diese Liste ein – nummeriert und immer
+    auf dem Stand der Seite.</li>
   <li><strong>Einladung:</strong> Vorlage wählen (angelegt unter Post und Formulare → Serienbriefe → Vorlagen und Versände) und
     „Einladung als Serienbrief“ – der Serienbrief öffnet sich mit den Mitgliedern als Empfänger. Wie gewohnt wählen Sie
     dort Post oder E-Mail und sehen vor dem Versand jeden Empfänger.</li>
@@ -63,5 +68,5 @@
     Anschriften aller Mitglieder – legen Sie sie nur am Eingang aus und nehmen Sie sie danach wieder an sich.</li>
   <li>Ist das Modul „Kontoumsätze“ eingeschaltet, folgt der <strong>Finanzbericht</strong> als Präsentation.</li>
 </ol>
-{% load handbuch %}{% hilfe_bild "mitglieder-versammlung" "① Tag der Versammlung, ② Einladung mit der gewählten Vorlage als Serienbrief, ③ Teilnehmerliste zum Unterschreiben als PDF." %}
+{% load handbuch %}{% hilfe_bild "mitglieder-versammlung" "① Tag der Versammlung, ② Tagesordnung des Jahres mit „Neuer Punkt“, ③ Einladung mit der gewählten Vorlage als Serienbrief, ④ Teilnehmerliste zum Unterschreiben als PDF." %}
 {% endif %}

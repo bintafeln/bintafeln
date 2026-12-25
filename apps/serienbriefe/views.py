@@ -233,6 +233,8 @@ def erstellen(request):
     # Feste Gruppe aus einem Ablauf vorwählen, z. B. „mitglieder“ für die Jahreshauptversammlung
     if request.GET.get("quelle") in emp.GRUPPEN:
         initial["quelle"] = [request.GET["quelle"]]
+    if request.GET.get("jahr", "").isdigit():  # z. B. das Jahr der Versammlung für {tagesordnung}
+        initial["jahr"] = request.GET["jahr"]
     if liste_ids and request.GET.get("liste"):
         initial["quelle"] = ["liste"]
     form = AuswahlForm(request.POST or None, benutzer=request.user, liste=len(liste_ids),

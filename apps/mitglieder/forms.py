@@ -10,7 +10,7 @@ from apps.core.auswahl import (
     mit_vorhandenem,
 )
 from apps.konten.forms import DatumEingabe
-from apps.mitglieder.models import Mitglied, MitgliederEinstellungen
+from apps.mitglieder.models import Mitglied, MitgliederEinstellungen, Tagesordnungspunkt
 
 
 def _auswahl(liste, wert, leer=True):
@@ -110,3 +110,10 @@ class MitgliederEinstellungenForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if not self.instance.beitraege:  # erscheinen nach dem Einschalten und Speichern
             del self.fields["standard_beitrag"], self.fields["anteilig"]
+
+
+class TagesordnungspunktForm(forms.ModelForm):
+    class Meta:
+        model = Tagesordnungspunkt
+        fields = ["titel", "unterpunkte"]
+        widgets = {"unterpunkte": forms.Textarea(attrs={"rows": 5})}

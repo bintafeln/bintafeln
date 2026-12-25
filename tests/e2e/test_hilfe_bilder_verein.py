@@ -764,12 +764,20 @@ def test_hilfe_bild_jahreshauptversammlung(angemeldet, admin, muster):
     Vorlage.objects.create(
         name="Einladung zur Jahreshauptversammlung", text="<p>Liebe Mitglieder</p>"
     )
+    from apps.mitglieder.models import Tagesordnungspunkt
+
+    heute = dt.date.today().year
+    for titel, unter in (("Begrüßung", ""), ("Bericht des Vorstands", "Kassenbericht\nAussprache"),
+                         ("Verschiedenes", "")):  # fmt: skip
+        Tagesordnungspunkt.objects.create(jahr=heute, titel=titel, unterpunkte=unter)
     seite = oeffnen(angemeldet, admin, reverse("mitglieder:versammlung"))
     _ohne_menue(seite)
+    seite.locator("#tagesordnung ~ .tabelle-rahmen tbody tr").first.wait_for()
     einladung = seite.get_by_role("button", name="Einladung als Serienbrief")
     aufnehmen(
         seite, "mitglieder-versammlung", seite.locator("section.karte"),
         Marke(seite.locator("#versammlung-tag"), "rahmen", 1),
-        Marke(einladung, nummer=2, von="rechts"),
-        Marke(seite.get_by_role("link", name="Teilnehmerliste (PDF)"), nummer=3, von="rechts"),
+        Marke(seite.get_by_role("link", name="Neuer Punkt"), nummer=2, von="rechts"),
+        Marke(einladung, nummer=3, von="rechts"),
+        Marke(seite.get_by_role("link", name="Teilnehmerliste (PDF)"), nummer=4, von="rechts"),
     )  # fmt: skip

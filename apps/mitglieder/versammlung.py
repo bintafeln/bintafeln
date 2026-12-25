@@ -69,3 +69,25 @@ def teilnehmerliste_pdf(tag: dt.date) -> bytes:
     daten = [[w if w else _frei() for w in z] for z in zeilen(tag)]
     pdf.tabelle(KOPF, daten, breiten=BREITEN, gitter=True, luft=True)
     return pdf.erzeugen()
+
+
+def tagesordnung(jahr: int) -> list:
+    """Die Punkte der Tagesordnung dieses Jahres in ihrer Reihenfolge."""
+    from apps.mitglieder.models import Tagesordnungspunkt
+
+    return list(Tagesordnungspunkt.objects.filter(jahr=jahr).order_by("reihenfolge", "pk"))
+
+
+def tagesordnung_text(jahr: int) -> str:
+    """Die Tagesordnung als nummerierte Liste, je Zeile ein Punkt, Unterpunkte als a), b) …
+    darunter – für den Platzhalter ``{tagesordnung}`` der Einladung. Ohne Punkte leer."""
+    zeilen = []
+    for nr, punkt in enumerate(tagesordnung(jahr), start=1):
+        zeilen.append(f"{nr}. {punkt.titel}")
+        zeilen += [f"{buchstabe(i)}) {u}" for i, u in enumerate(punkt.unterpunkt_liste)]
+    return "\n".join(zeilen)
+
+
+def buchstabe(i: int) -> str:
+    """a, b, … z, aa, ab … für die Unterpunkte."""
+    return (buchstabe(i // 26 - 1) if i >= 26 else "") + chr(97 + i % 26)

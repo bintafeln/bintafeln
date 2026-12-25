@@ -336,6 +336,9 @@ a.knopf { display: inline-flex; align-items: center; justify-content: center; te
 .notfallcodes { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; }
 .notfallcodes code { font-size: 1.15rem; letter-spacing: .05rem; }
 .abseits { margin-top: 1rem; }
+/* Tagesordnung der Jahreshauptversammlung: Unterpunkte a), b) … unter dem Punkt */
+.top-unterpunkte { margin: .25rem 0 0; padding-left: 1.4rem; color: var(--leise); }
+.top-nr { width: 3rem; }
 /* Aufklappen über einen richtigen Knopf statt über die kleine Zeile mit Dreieck */
 .knopf-klappe { margin: .2rem 0 1rem; }
 .knopf-klappe > summary.knopf { display: inline-block; width: auto; list-style: none; cursor: pointer; }

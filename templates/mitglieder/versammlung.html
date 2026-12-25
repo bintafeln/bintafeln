@@ -11,13 +11,39 @@
   <p class="hinweis">Am {{ tag|date:"d.m.Y" }} {{ anzahl|pluralize:"ist,sind" }} {{ anzahl }} Mitglied{{ anzahl|pluralize:"er" }} eingetragen.
     Ausgetretene und erst später Eingetretene zählen nicht mit.</p>
 
-  <h2 id="einladung">1. Einladung</h2>
+  <h2 id="tagesordnung">1. Tagesordnung {{ tag.year }}</h2>
+  {% if punkte %}
+  <div class="tabelle-rahmen" data-ohne-sortieren data-ohne-suche>
+  <table class="tabelle">
+    <thead><tr>{% if darf_aendern %}<th class="reihenfolge-spalte">Reihenfolge</th>{% endif %}<th>Nr.</th><th>Punkt</th></tr></thead>
+    <tbody{% if darf_aendern %} data-reihenfolge data-reihenfolge-adresse="{% url 'core:reihenfolge' 'mitglieder.tagesordnung' %}"{% endif %}>
+    {% for p in punkte %}
+      <tr data-pk="{{ p.pk }}">{% if darf_aendern %}<td class="reihenfolge-spalte reihenfolge-platz" data-titel="Reihenfolge"></td>{% endif %}
+        <td data-titel="Nr." class="top-nr">{{ forloop.counter }}.</td>
+        <td data-titel="Punkt">{% if darf_aendern %}<a href="{% url 'mitglieder:punkt' p.pk %}?datum={{ tag|date:'Y-m-d' }}">{{ p.titel }}</a>{% else %}{{ p.titel }}{% endif %}
+          {% if p.unterpunkt_liste %}<ol class="top-unterpunkte" type="a">{% for u in p.unterpunkt_liste %}<li>{{ u }}</li>{% endfor %}</ol>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="hinweis">Für {{ tag.year }} ist noch keine Tagesordnung angelegt.</p>
+  {% endif %}
+  {% if darf_aendern %}
+  <p class="aktionsleiste"><a class="knopf knopf-zweitrangig" href="{% url 'mitglieder:punkt_neu' %}?datum={{ tag|date:'Y-m-d' }}">Neuer Punkt</a></p>
+  <p class="hinweis">Die Reihenfolge ändern Sie durch Ziehen am Griff oder mit den Pfeilen. In der Einladung setzt der
+    Platzhalter „Tagesordnung“ diese Liste ein.</p>
+  {% endif %}
+
+  <h2 id="einladung">2. Einladung</h2>
   {% if darf_briefe %}
   <p>Die Einladung geht als Serienbrief an alle Mitglieder – per Post oder E-Mail, wie im Serienbrief gewählt. Wählen Sie
     die vorbereitete Vorlage; der Serienbrief öffnet sich mit den Mitgliedern als Empfänger.</p>
   {% if vorlagen %}
   <form method="get" action="{% url 'serienbriefe:erstellen' %}" class="filter-kompakt" id="versammlung-einladung">
     <input type="hidden" name="quelle" value="mitglieder">
+    <input type="hidden" name="jahr" value="{{ tag.year }}">
     <div class="filter-feld"><label for="vorlage">Vorlage</label>
       <select name="vorlage" id="vorlage">{% for v in vorlagen %}<option value="{{ v.pk }}">{{ v.name }}</option>{% endfor %}</select></div>
     <div class="filter-feld"><button type="submit" class="knopf" data-erklaerung="Öffnet den Serienbrief mit der gewählten Vorlage und den Mitgliedern als Empfänger. Gesendet wird dabei noch nichts.">Einladung als Serienbrief</button></div>
@@ -29,7 +55,7 @@
   <p class="hinweis">Die Einladung verschickt, wer Serienbriefe erstellen darf.</p>
   {% endif %}
 
-  <h2 id="teilnehmerliste">2. Teilnehmerliste</h2>
+  <h2 id="teilnehmerliste">3. Teilnehmerliste</h2>
   <p>Liste aller Mitglieder zum Unterschreiben am Eingang, im Querformat zum Ausdrucken und Abheften. Neben Name,
     Anschrift und E-Mail-Adresse ist Platz für Änderungen – so kann jedes Mitglied seine Angaben prüfen und eine fehlende
     E-Mail-Adresse nachtragen – und für die Unterschrift.</p>
