@@ -15,6 +15,7 @@ from apps.fahrdienst.models import (
     Ersatz,
     FahrdienstEinstellungen,
     Springer,
+    Streichung,
     Tour,
 )
 from apps.konten import rollen
@@ -101,6 +102,43 @@ def test_plan_ausfall_und_ersatz(team):
         ("Mitte", "Fahrer"),
         ("Steele", "Beifahrer"),
     ]
+
+
+def test_tour_mit_weniger_als_zwei_personen_steht_auf_der_startseite(team, admin_client, client,
+                                                                     anmelden):  # fmt: skip
+    """Fahren auf einer Tour nicht wenigstens zwei, steht sie oben auf der Startseite der
+    Planenden – mit dem, was fehlt. Ersatz, Gast oder Streichung nehmen sie wieder weg."""
+    p, mitte, steele = team
+    Tour.objects.update(fahrtage="Mo, Mi")
+    assert plan.unterbesetzt(MITTWOCH) == []
+    html = admin_client.get(reverse("core:start")).content.decode()
+    assert 'id="fahrdienst-startseite"' not in html
+    Ausfall.objects.create(person=p["jan"], von=MITTWOCH, bis=MITTWOCH, grund="krank")
+    Besetzung.objects.filter(tour=steele, wochentag="Mo").delete()
+    offen = plan.unterbesetzt(MITTWOCH)
+    montage = [MITTWOCH + dt.timedelta(days=5), MITTWOCH + dt.timedelta(days=12)]
+    assert [(u.datum, u.tour, u.fahren, u.fehlt) for u in offen] == [
+        (MITTWOCH, mitte, 1, "Beifahrer"),
+        (montage[0], steele, 0, "Fahrer und Beifahrer"),
+        (montage[1], steele, 0, "Fahrer und Beifahrer"),
+    ]
+    html = admin_client.get(reverse("core:start")).content.decode()
+    hallo, meldung = html.index("<h1>Hallo"), html.index('id="fahrdienst-startseite"')
+    assert hallo < meldung < html.index("</section>", hallo)
+    assert "3 Touren noch nicht besetzt" in html and "es fehlt Beifahrer" in html
+    assert "Mitte</a>" in html and "es fehlt Fahrer und Beifahrer" in html
+    # Fahrer sehen den Hinweis nicht
+    anmelden(client, p["kai"].konto)
+    assert 'id="fahrdienst-startseite"' not in client.get(reverse("core:start")).content.decode()
+    # ein Gast als Ersatz und eine Streichung nehmen ihre Tour weg
+    plan.ersatz_eintragen(MITTWOCH, mitte, 2, None, "Planung", gast="Gast Beispiel")
+    Streichung.objects.create(tour=steele, datum=montage[0])
+    assert [u.datum for u in plan.unterbesetzt(MITTWOCH)] == [montage[1]]
+    # ein Fahrer allein reicht nicht, erst mit dem Beifahrer ist die Tour besetzt
+    plan.ersatz_eintragen(montage[1], steele, 1, p["ole"], "Planung")
+    assert [(u.fahren, u.fehlt) for u in plan.unterbesetzt(MITTWOCH)] == [(1, "Beifahrer")]
+    plan.ersatz_eintragen(montage[1], steele, 2, p["tim"], "Planung")
+    assert plan.unterbesetzt(MITTWOCH) == []
 
 
 def test_fahrtage_und_feiertage(team):
