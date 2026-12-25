@@ -103,7 +103,8 @@ class AdressnummerForm(forms.ModelForm):
 class MitgliederEinstellungenForm(forms.ModelForm):
     class Meta:
         model = MitgliederEinstellungen
-        fields = ["beitraege", "standard_beitrag", "anteilig", "naechste_nummer"]
+        fields = ["beitraege", "standard_beitrag", "anteilig", "naechste_nummer",
+                  "versammlung_max_mb"]  # fmt: skip
         localized_fields = ["standard_beitrag"]
 
     def __init__(self, *args, **kwargs):
@@ -117,3 +118,16 @@ class TagesordnungspunktForm(forms.ModelForm):
         model = Tagesordnungspunkt
         fields = ["titel", "unterpunkte"]
         widgets = {"unterpunkte": forms.Textarea(attrs={"rows": 5})}
+
+
+class PunktLinkForm(forms.Form):
+    """Ein Link an einem Tagesordnungspunkt (z. B. ein Video in der eigenen Ablage)."""
+
+    titel = forms.CharField(label="Titel", max_length=200)
+    link = forms.URLField(label="Link", max_length=500, assume_scheme="https")
+
+    def clean_link(self):
+        link = self.cleaned_data["link"]
+        if not link.lower().startswith(("https://", "http://")):
+            raise forms.ValidationError("Bitte eine Adresse eintragen, die mit https:// beginnt.")
+        return link

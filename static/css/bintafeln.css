@@ -3853,3 +3853,18 @@ span.to-titel { cursor: inherit; }
 :root[data-nacht] .ausgabe-heute-karte.stand-fertig .ausgabe-heute-balken span { background: #4fbf85; }
 :root[data-nacht] .ausgabe-heute-karte.ist-still { border-left-color: #e0a040; }
 :root[data-nacht] .ausgabe-heute-karte.ist-still .ausgabe-heute-letzte { color: #e7b469; }
+
+/* Versammlung: Inhalte zu einem Punkt (ADR 0288) */
+.to-inhalte { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.to-zeigen {
+  font: inherit; font-size: .6em; padding: .25em .7em; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--rand); background: var(--flaeche-2); color: var(--text); text-decoration: none;
+}
+.to-zeigen:hover, .to-zeigen:focus-visible { border-color: var(--akzent); }
+.to-gezeigt { text-align: center; }
+.to-gezeigt-titel { font-size: 1.2rem; color: var(--leise); margin: 0 0 .75rem; }
+.to-gezeigt img, .to-gezeigt video { max-width: 100%; max-height: 78vh; background: #fff; border-radius: 6px; }
+.to-gezeigt video { background: #000; }
+.hochladen-stand { color: var(--leise); }
+.zeilenformular { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-bottom: .5rem; }
+.zeilenformular label { display: flex; flex-direction: column; gap: .2rem; }

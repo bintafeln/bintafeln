@@ -16,6 +16,15 @@ urlpatterns = [
     path("versammlung/punkt/neu/", views.punkt_neu, name="punkt_neu"),
     path("versammlung/punkt/<int:pk>/", views.punkt, name="punkt"),
     path("versammlung/punkt/<int:pk>/loeschen/", views.punkt_loeschen, name="punkt_loeschen"),
+    path("versammlung/punkt/<int:pk>/hochladen/", views.inhalt_hochladen, name="inhalt_hochladen"),
+    path("versammlung/punkt/<int:pk>/inhalt/", views.inhalt_neu, name="inhalt_neu"),
+    path("versammlung/inhalt/<int:pk>/loeschen/", views.inhalt_loeschen, name="inhalt_loeschen"),
+    path("versammlung/inhalt/<int:pk>/datei/", views.inhalt_datei, name="inhalt_datei"),
+    path("versammlung/zeigen/inhalt/", views.versammlung_inhalt, name="versammlung_inhalt"),
+    path("versammlung/gezeigt/<str:marke>/", views.gezeigt_datei, name="gezeigt_datei"),
+    path(
+        "versammlung/gezeigt/<str:marke>/seite/<int:nr>/", views.gezeigt_seite, name="gezeigt_seite"
+    ),  # fmt: skip
     path("<int:pk>/", views.mitglied, name="mitglied"),
     path("<int:pk>/bearbeiten/", views.bearbeiten, name="bearbeiten"),
     path("<int:pk>/loeschen/", views.loeschen, name="loeschen"),

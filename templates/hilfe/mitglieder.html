@@ -67,6 +67,16 @@
     zeigen“ läuft die Tagesordnung auf einem Kundenmonitor oder einem anderen Gerät und folgt dort Ihren Klicks – Sie
     steuern weiter von Ihrem eigenen Gerät. {% endif %}Wer die Seite nur ansehen darf, sieht denselben Stand; er aktualisiert sich von
     selbst.</li>
+  <li><strong>Etwas zum Punkt zeigen:</strong> {% if "mitglieder.bearbeiten" in rechte %}Auf der Seite eines Punkts (Klick auf den Punkt in der Tagesordnung)
+    hinterlegen Sie unter „Zum Zeigen in der Versammlung“ Dokumente (PDF), Bilder und Videos, einen Link – etwa auf ein
+    Video in Ihrer Dateiablage – oder eine Seite des Programms wie den Finanzbericht. Große Dateien lädt das Programm in
+    Stücken hoch; die Höchstgröße steht unter „Verein → Einstellungen → Mitglieder“. Große Videos füllen den Server und
+    jede Sicherung, sehr große hinterlegen Sie besser als Link. In der Versammlung stehen die Einträge als Knöpfe unter
+    ihrem Punkt: Eine Datei erscheint statt der Tagesordnung auf allen Bildschirmen, in einem PDF blättern Sie mit den
+    Pfeiltasten, „Zur Tagesordnung“ (oder Esc) schließt sie. Ein Link öffnet ein neues Fenster an Ihrem Gerät. Der
+    Finanzbericht öffnet seine Präsentation; das ✕ dort führt zurück zur Tagesordnung. Ein Video startet auf dem
+    Monitor von selbst – Anhalten und Spulen an Ihrem Gerät überträgt sich nicht dorthin.{% else %}Zu einem Punkt können
+    Dokumente, Bilder oder Videos gezeigt werden; sie erscheinen dann statt der Tagesordnung.{% endif %}</li>
   <li><strong>Einladung:</strong> Vorlage wählen (angelegt unter Post und Formulare → Serienbriefe → Vorlagen und Versände) und
     „Einladung als Serienbrief“ – der Serienbrief öffnet sich mit den Mitgliedern als Empfänger. Wie gewohnt wählen Sie
     dort Post oder E-Mail und sehen vor dem Versand jeden Empfänger.</li>
@@ -77,5 +87,6 @@
   <li>Ist das Modul „Kontoumsätze“ eingeschaltet, folgt der <strong>Finanzbericht</strong> als Präsentation.</li>
 </ol>
 {% load handbuch %}{% hilfe_bild "mitglieder-versammlung" "① Tag der Versammlung, ② Tagesordnung des Jahres mit „Neuer Punkt“, ③ Einladung mit der gewählten Vorlage als Serienbrief, ④ Teilnehmerliste zum Unterschreiben als PDF." %}
+{% hilfe_bild "mitglieder-versammlung-inhalt" "Unter einem Punkt: ① was dazu hinterlegt ist – ein Klick zeigt es auf allen Bildschirmen." %}
 {% hilfe_bild "mitglieder-versammlung-zeigen" "Versammlung durchführen: ① erledigte Punkte grün und abgehakt, ② der laufende Punkt, ③ weiter zum nächsten Punkt." %}
 {% endif %}

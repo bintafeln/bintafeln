@@ -63,6 +63,10 @@ OEFFENTLICH = {
     # Seite auf einem anderen Bildschirm, nur mit dem Code im Link und nur auf Zeit (ADR 0271)
     "core:bildschirm",
     "core:bildschirm_stand",
+    # Die in der Versammlung gerade gezeigte Datei für Bildschirme ohne Anmeldung; die Marke im
+    # Link gilt nur, solange genau diese Datei gezeigt wird (ADR 0288)
+    "mitglieder:gezeigt_datei",
+    "mitglieder:gezeigt_seite",
     # Aushang-Monitor ohne Anmeldung, nur mit dem Schlüssel im Link (ADR 0080)
     "aushang:anzeige",
     "aushang:platz",  # Ändern nur mit persönlicher PIN

@@ -15,7 +15,14 @@
     <p class="fb-oben">{{ tafel.name|default:programm.name }}</p>
     <h1>Jahreshauptversammlung {{ jahr }}</h1>
     <div id="to-liste">
-    {% if zeilen %}
+    {% if gezeigt %}
+    <div class="to-gezeigt" data-inhalt="{{ gezeigt.inhalt.pk }}-{{ gezeigt.seite }}">
+      <p class="to-gezeigt-titel">{{ gezeigt.inhalt.titel }}{% if gezeigt.inhalt.sorte == "pdf" %} · Seite {{ gezeigt.seite }} von {{ gezeigt.seiten }}{% endif %}</p>
+      {% if gezeigt.inhalt.sorte == "video" %}<video src="{{ gezeigt.datei }}" controls playsinline preload="metadata"{% if monitor %} autoplay{% endif %}></video>
+      {% elif gezeigt.inhalt.sorte == "pdf" %}<img src="{{ gezeigt.bild }}" alt="{{ gezeigt.inhalt.titel }}, Seite {{ gezeigt.seite }}">
+      {% else %}<img src="{{ gezeigt.datei }}" alt="{{ gezeigt.inhalt.titel }}">{% endif %}
+    </div>
+    {% elif zeilen %}
     <ol class="to-liste">
       {% for z in zeilen %}
       <li class="to-punkt to-{{ z.zustand }}"{% if z.zustand == "aktuell" %} aria-current="step"{% endif %}>
@@ -24,6 +31,7 @@
           {% if steuern and not monitor %}<button type="submit" form="to-steuern" name="punkt" value="{{ z.punkt.pk }}" class="to-titel" title="Zu diesem Punkt springen">{{ z.punkt.titel }}</button>{% else %}<span class="to-titel">{{ z.punkt.titel }}</span>{% endif %}
           {% if z.zustand == "erledigt" %}<span class="to-haken" aria-label="erledigt">✓</span>{% endif %}
           {% if z.punkt.unterpunkt_liste %}<ol class="to-unter" type="a">{% for u in z.punkt.unterpunkt_liste %}<li>{{ u }}</li>{% endfor %}</ol>{% endif %}
+          {% if z.inhalte and not monitor %}<span class="to-inhalte">{% for i in z.inhalte %}{% if i.art == "datei" %}<button type="submit" form="to-inhalt" name="inhalt" value="{{ i.pk }}" class="to-zeigen" title="Auf allen Bildschirmen zeigen">▶ {{ i.titel }}</button>{% elif i.art == "link" %}<a href="{{ i.adresse }}" target="_blank" rel="noopener" class="to-zeigen" title="Öffnet in einem neuen Fenster">↗ {{ i.titel }}</a>{% else %}<a href="{{ i.adresse }}" class="to-zeigen">▶ {{ i.titel }}</a>{% endif %}{% endfor %}</span>{% endif %}
         </span>
       </li>
       {% endfor %}
@@ -37,7 +45,19 @@
   {% if not monitor %}
   <nav class="fb-leiste" aria-label="Versammlung steuern">
     <a href="{% url 'mitglieder:versammlung' %}?datum={{ jahr }}-01-01#tagesordnung" class="fb-schliessen" title="Zurück zur Vorbereitung">✕</a>
-    {% if steuern and zeilen %}
+    {% if steuern and gezeigt %}
+    <form method="post" action="{% url 'mitglieder:versammlung_inhalt' %}" class="to-steuern">
+      {% csrf_token %}<input type="hidden" name="jahr" value="{{ jahr }}">
+      {% if gezeigt.inhalt.sorte == "pdf" %}
+      <button type="submit" name="aktion" value="seite_zurueck" id="to-zurueck" title="Seite zurück (Pfeil links)"{% if gezeigt.seite <= 1 %} disabled{% endif %}>◀</button>
+      <button type="submit" name="aktion" value="seite_vor" id="to-weiter" title="Nächste Seite (Pfeil rechts oder Leertaste)"{% if gezeigt.seite >= gezeigt.seiten %} disabled{% endif %}>Seite ▶</button>
+      {% endif %}
+      <button type="submit" name="aktion" value="inhalt_zu" id="to-zu" title="Zurück zur Tagesordnung (Esc)">Zur Tagesordnung</button>
+    </form>
+    {% elif steuern and zeilen %}
+    <form method="post" action="{% url 'mitglieder:versammlung_inhalt' %}" id="to-inhalt" class="to-steuern">
+      {% csrf_token %}<input type="hidden" name="jahr" value="{{ jahr }}"><input type="hidden" name="aktion" value="inhalt">
+    </form>
     <form method="post" action="{% url 'mitglieder:versammlung_schritt' %}" id="to-steuern" class="to-steuern">
       {% csrf_token %}<input type="hidden" name="jahr" value="{{ jahr }}"><input type="hidden" name="aktion" value="punkt">
     </form>
