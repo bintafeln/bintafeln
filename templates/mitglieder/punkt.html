@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titel %}{% if p %}{{ p.titel }}{% else %}Neuer Tagesordnungspunkt{% endif %}{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a class="zurueck-knopf" href="{{ zurueck }}" data-zurueck-fest>← Jahreshauptversammlung</a></p>
+  <h1>{% if p %}Tagesordnungspunkt{% else %}Neuer Tagesordnungspunkt{% endif %} ({{ tag.year }})</h1>
+  <form method="post"{% if p %} data-autosave{% endif %}>
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <button type="submit" class="knopf">{% if p %}Speichern{% else %}Anlegen{% endif %}</button>
+  </form>
+  {% if p %}
+  <form method="post" action="{% url 'mitglieder:punkt_loeschen' p.pk %}?datum={{ tag|date:'Y-m-d' }}" class="abseits" onsubmit="return confirm('Tagesordnungspunkt wirklich löschen?')">
+    {% csrf_token %}<button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt den Punkt nach einer Rückfrage in den Papierkorb. Dort lässt er sich wiederherstellen.">Punkt löschen</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

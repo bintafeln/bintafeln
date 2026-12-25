@@ -964,6 +964,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `anbinden()`, `verknuepfen()`, `extern()`, `paaren()`; steht sie im anderen Konto in mehreren Buchungen:
   `verknuepfen_mehrere()` – Teile verweisen auf die große Buchung, alle über `gruppe()`, nur bei stimmender Summe); der Finanzbericht warnt über `ohne_gegenbuchung()` und
   `moegliche()` (ADR 0246, Nachtrag).
+  Tagesordnung der Jahreshauptversammlung (ADR 0286): `mitglieder.Tagesordnungspunkt` je Jahr (Unterpunkte
+  als Text, einer je Zeile), nur über `apps/mitglieder/versammlung.py` (`tagesordnung(jahr)`,
+  `tagesordnung_text()` für den Serienbrief-Platzhalter `{tagesordnung}`); ändern mit `mitglieder.bearbeiten`.
   Finanzbericht für die Jahreshauptversammlung (ADR 0263): `apps/bank/finanzbericht.py` – nur Summen je
   Kategorie, nie Personen; Budget fürs nächste Jahr nur über `finanzbericht.budget()` (Aufschlag,
   aufrunden, `budget_von_hand` geht vor), nie einen errechneten Plan speichern.

@@ -18,8 +18,18 @@ from django.views.decorators.http import require_POST
 from apps.adressen.models import AdressKategorie, nach_kategorie
 from apps.core import listen, listenauswahl, listenexport, papierkorb
 from apps.konten import rollen
-from apps.mitglieder.forms import AdressnummerForm, MitgliederEinstellungenForm, MitgliedForm
-from apps.mitglieder.models import Mitglied, MitgliederEinstellungen, nummer_verbraucht
+from apps.mitglieder.forms import (
+    AdressnummerForm,
+    MitgliederEinstellungenForm,
+    MitgliedForm,
+    TagesordnungspunktForm,
+)
+from apps.mitglieder.models import (
+    Mitglied,
+    MitgliederEinstellungen,
+    Tagesordnungspunkt,
+    nummer_verbraucht,
+)
 
 
 def _jahr(request) -> int:
@@ -290,10 +300,66 @@ def versammlung(request):
     darf_briefe = rollen.hat_recht(request.user, "serienbriefe.erstellen")
     return render(request, "mitglieder/versammlung.html", {
         "tag": tag, "anzahl": len(jhv.mitglieder_am(tag)),
+        "punkte": jhv.tagesordnung(tag.year),
+        "darf_aendern": rollen.hat_recht(request.user, "mitglieder.bearbeiten"),
         "darf_briefe": darf_briefe,
         "vorlagen": Vorlage.objects.order_by("name") if darf_briefe else [],
         "modul_abschnitte": module.versammlung(request, tag),
     })  # fmt: skip
+
+
+def _zur_tagesordnung(tag: date) -> str:
+    return f"{reverse('mitglieder:versammlung')}?datum={tag:%Y-%m-%d}#tagesordnung"
+
+
+def _tag_des_punkts(request, jahr: int) -> date:
+    """Der Tag, mit dem die Seite der Versammlung wieder aufgeht: der mitgegebene, wenn er in
+    das Jahr des Punkts fällt."""
+    tag = _versammlungstag(request)
+    return tag if tag.year == jahr else date(jahr, 1, 1)
+
+
+@never_cache
+@rollen.recht_erforderlich("mitglieder.bearbeiten")
+def punkt_neu(request):
+    """Neuer Punkt der Tagesordnung; er kommt ans Ende der Tagesordnung dieses Jahres."""
+    tag = _versammlungstag(request)
+    form = TagesordnungspunktForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        neu = form.save(commit=False)
+        neu.jahr = tag.year
+        neu.save()
+        messages.success(request, "Tagesordnungspunkt angelegt.")
+        return redirect(_zur_tagesordnung(tag))
+    return render(request, "mitglieder/punkt.html", {
+        "form": form, "tag": tag, "zurueck": _zur_tagesordnung(tag),
+    })  # fmt: skip
+
+
+@never_cache
+@rollen.recht_erforderlich("mitglieder.bearbeiten")
+def punkt(request, pk):
+    p = get_object_or_404(Tagesordnungspunkt, pk=pk)
+    tag = _tag_des_punkts(request, p.jahr)
+    form = TagesordnungspunktForm(request.POST or None, instance=p)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Tagesordnungspunkt gespeichert.")
+        return redirect(_zur_tagesordnung(tag))
+    return render(request, "mitglieder/punkt.html", {
+        "form": form, "p": p, "tag": tag, "zurueck": _zur_tagesordnung(tag),
+    })  # fmt: skip
+
+
+@require_POST
+@rollen.recht_erforderlich("mitglieder.bearbeiten")
+def punkt_loeschen(request, pk):
+    p = get_object_or_404(Tagesordnungspunkt, pk=pk)
+    tag = _tag_des_punkts(request, p.jahr)
+    papierkorb.loeschen(request.user, "Tagesordnungspunkt", f"{p.titel} ({p.jahr})", p,
+                        recht="mitglieder.bearbeiten")  # fmt: skip
+    messages.success(request, "Tagesordnungspunkt in den Papierkorb gelegt.")
+    return redirect(_zur_tagesordnung(tag))
 
 
 @never_cache

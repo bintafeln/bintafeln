@@ -70,7 +70,10 @@ def einsetzen(text: str, werte: dict) -> str:
 
     def ersetzen(treffer):
         wert = werte.get(treffer.group(1))
-        return treffer.group(0) if wert is None else str(escape(zeichen.bereinigen(str(wert))))
+        if wert is None:
+            return treffer.group(0)
+        # mehrzeilige Werte (Tagesordnung) behalten ihre Zeilen
+        return str(escape(zeichen.bereinigen(str(wert)))).replace("\n", "<br>")
 
     from apps.serienbriefe.empfaenger import OHNE_ABSATZ
 

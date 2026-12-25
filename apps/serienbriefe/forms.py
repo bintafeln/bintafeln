@@ -112,7 +112,9 @@ class AuswahlForm(forms.Form):
             del self.fields["einzelne"]
         self.fields["quelle"].choices = quellen
         heute = timezone.localdate().year
-        self.fields["jahr"].choices = [(j, j) for j in range(heute, heute - 6, -1)]
+        # auch das kommende Jahr: Die Einladung zur Versammlung geht oft im Vorjahr hinaus
+        self.fields["jahr"].choices = [(j, j) for j in range(heute + 1, heute - 6, -1)]
+        self.fields["jahr"].initial = heute
         if "kunden" in dict(quellen):
             self.fields["kundengruppen"].queryset = Kundengruppe.objects.all()
         else:
