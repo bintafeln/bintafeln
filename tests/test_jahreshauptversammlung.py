@@ -180,3 +180,97 @@ def test_platzhalter_tagesordnung_in_der_einladung(admin_client):
     assert re.search(rf'<option value="{naechstes}"[^>]*selected', html.content.decode())
     html = admin_client.get(reverse("serienbriefe:erstellen")).content.decode()
     assert re.search(rf'<option value="{naechstes - 1}"[^>]*selected', html)
+
+
+def _zustaende(jahr=2027):
+    return [z["zustand"] for z in versammlung.stand(jahr)]
+
+
+def test_versammlung_schritt_fuer_schritt():
+    _punkte()
+    assert _zustaende() == ["offen", "offen", "offen"]
+    versammlung.schritt(2027, "zurueck")  # vor dem Beginn: nichts
+    assert _zustaende() == ["offen", "offen", "offen"]
+    versammlung.schritt(2027, "weiter")
+    assert _zustaende() == ["aktuell", "offen", "offen"]
+    versammlung.schritt(2027, "weiter")
+    assert _zustaende() == ["erledigt", "aktuell", "offen"]
+    versammlung.schritt(2027, "zurueck")
+    assert _zustaende() == ["aktuell", "offen", "offen"]
+    versammlung.schritt(2027, "zurueck")  # vom ersten Punkt zurück: noch nicht begonnen
+    assert _zustaende() == ["offen", "offen", "offen"]
+    letzter = versammlung.tagesordnung(2027)[-1]
+    versammlung.schritt(2027, "punkt", letzter.pk)
+    assert _zustaende() == ["erledigt", "erledigt", "aktuell"]
+    versammlung.schritt(2027, "punkt", 0)  # unbekannter Punkt: nichts
+    versammlung.schritt(2027, "unsinn")
+    assert _zustaende() == ["erledigt", "erledigt", "aktuell"]
+    versammlung.schritt(2027, "weiter")  # nach dem letzten: alles erledigt
+    assert _zustaende() == ["erledigt", "erledigt", "erledigt"]
+    versammlung.schritt(2027, "weiter")
+    assert _zustaende() == ["erledigt", "erledigt", "erledigt"]
+    versammlung.schritt(2027, "zurueck")
+    assert _zustaende() == ["erledigt", "erledigt", "aktuell"]
+    versammlung.schritt(2027, "vorn")
+    assert _zustaende() == ["offen", "offen", "offen"]
+    assert _zustaende(2026) == ["offen"]  # ein anderes Jahr bleibt für sich
+    # Der laufende Punkt wird gelöscht: Die Versammlung steht wieder vor dem Beginn
+    versammlung.schritt(2027, "weiter")
+    versammlung.tagesordnung(2027)[0].delete()
+    assert _zustaende() == ["offen", "offen"]
+    versammlung.schritt(2025, "weiter")  # ohne Tagesordnung: nichts
+    assert versammlung.stand(2025) == []
+
+
+def test_seite_zum_durchfuehren(admin_client, client, anmelden, benutzer_mit_rolle, recht_geben):
+    _punkte()
+    zeigen = reverse("mitglieder:versammlung_zeigen")
+    schritt = reverse("mitglieder:versammlung_schritt")
+    html = admin_client.get(zeigen, {"jahr": 2027}).content.decode()
+    assert html.count("to-offen") == 3 and "Beginnen" in html and "Altes Jahr" not in html
+    antwort = admin_client.post(schritt, {"jahr": 2027, "aktion": "weiter"})
+    assert antwort.url == zeigen + "?jahr=2027"
+    admin_client.post(schritt, {"jahr": 2027, "aktion": "weiter"})
+    html = admin_client.get(zeigen, {"jahr": 2027}).content.decode()
+    assert html.count("to-erledigt") == 1 and html.count("to-aktuell") == 1
+    assert "Weiter" in html and "Kassenbericht" in html
+    dritter = versammlung.tagesordnung(2027)[2]
+    admin_client.post(schritt, {"jahr": 2027, "aktion": "punkt", "punkt": dritter.pk})
+    admin_client.post(schritt, {"jahr": 2027, "aktion": "weiter"})
+    html = admin_client.get(zeigen, {"jahr": 2027}).content.decode()
+    assert html.count("to-erledigt") == 3 and "Alle Punkte sind erledigt." in html
+    leer = admin_client.get(zeigen, {"jahr": 2024}).content.decode()
+    assert "noch keine Tagesordnung" in leer and 'id="to-weiter"' not in leer
+    assert "Versammlung durchführen" in admin_client.get(
+        reverse("mitglieder:versammlung"), {"datum": "2027-03-20"}).content.decode()  # fmt: skip
+    # Wer nur sehen darf, schaut zu und steuert nicht
+    konto = benutzer_mit_rolle("helferin", "Verteilung")
+    recht_geben("Verteilung", "mitglieder.sehen")
+    anmelden(client, konto)
+    html = client.get(zeigen, {"jahr": 2027}).content.decode()
+    assert (
+        "Begrüßung" in html
+        and 'id="to-weiter"' not in html
+        and '<button type="submit" form' not in html
+    )
+    assert client.post(schritt, {"jahr": 2027, "aktion": "vorn"}).status_code == 403
+    assert _zustaende() == ["erledigt", "erledigt", "erledigt"]
+
+
+def test_tagesordnung_auf_anderem_bildschirm(admin, client, mitglieder):
+    """Ohne Anmeldung, nur mit dem Code: die Punkte mit ihrem Stand, keine Namen, keine Knöpfe."""
+    from apps.core import bildschirmlink
+
+    _punkte()
+    versammlung.schritt(2027, "weiter")
+    inhalt = module.monitorinhalte()["mitglieder.tagesordnung"]
+    assert inhalt.zurueck({"jahr": "2027"}).endswith("/zeigen/?jahr=2027")
+    b = bildschirmlink.starten(inhalt, {"jahr": "2027"}, 60, admin)
+    html = client.get(reverse("core:bildschirm", args=[b.code])).content.decode()
+    assert "Begrüßung" in html and html.count("to-aktuell") == 1 and "data-folgen=" in html
+    assert "fb-leiste" not in html and "Probe" not in html and "<form" not in html
+    # ohne Jahr im Link: das laufende Jahr (dort gibt es keine Punkte)
+    Tagesordnungspunkt.objects.filter(jahr=2026).delete()
+    b = bildschirmlink.starten(inhalt, {}, 60, admin)
+    html = client.get(reverse("core:bildschirm", args=[b.code])).content.decode()
+    assert "Begrüßung" not in html

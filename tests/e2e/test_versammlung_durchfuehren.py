@@ -1,0 +1,50 @@
+"""Tagesordnung in der Versammlung durchklicken (ADR 0287): Pfeiltasten steuern, ein zweites
+Fenster folgt von selbst. Alle Daten erfunden."""
+
+import datetime as dt
+
+import pytest
+from django.urls import reverse
+
+from apps.mitglieder.models import Tagesordnungspunkt
+from tests.e2e.hilfe_bilder import Marke, aufnehmen
+
+pytestmark = pytest.mark.e2e
+JAHR = dt.date.today().year
+
+
+def _punkte():
+    punkte = (("Begrüßung", ""), ("Bericht des Vorstands", "Kassenbericht\nAussprache"),
+              ("Entlastung des Vorstands", ""), ("Verschiedenes", ""))  # fmt: skip
+    for titel, unter in punkte:
+        Tagesordnungspunkt.objects.create(jahr=JAHR, titel=titel, unterpunkte=unter)
+
+
+def test_tagesordnung_durchklicken(angemeldet, admin, live_server):
+    _punkte()
+    seite = angemeldet(admin)
+    adresse = live_server.url + reverse("mitglieder:versammlung_zeigen") + f"?jahr={JAHR}"
+    seite.goto(adresse)
+    assert seite.locator(".to-offen").count() == 4
+    zweite = seite.context.new_page()  # schaut nur zu
+    zweite.goto(adresse)
+    seite.keyboard.press("ArrowRight")
+    seite.locator(".to-aktuell").wait_for()
+    seite.keyboard.press("ArrowRight")
+    seite.locator(".to-erledigt").wait_for()
+    assert seite.locator(".to-aktuell .to-titel").inner_text() == "Bericht des Vorstands"
+    # das zweite Fenster folgt ohne Neuladen
+    zweite.locator(".to-erledigt").wait_for(timeout=10000)
+    assert zweite.locator(".to-aktuell .to-titel").inner_text() == "Bericht des Vorstands"
+    zweite.close()
+    seite.get_by_role("button", name="Verschiedenes").click()  # zu einem Punkt springen
+    seite.wait_for_function("document.querySelectorAll('.to-erledigt').length === 3")
+    seite.keyboard.press("ArrowLeft")
+    seite.wait_for_function("document.querySelectorAll('.to-erledigt').length === 2")
+    aufnehmen(
+        seite, "mitglieder-versammlung-zeigen", seite.locator("body"),
+        Marke(seite.locator(".to-erledigt").first, "rahmen", 1),
+        Marke(seite.locator(".to-aktuell"), "rahmen", 2),
+        Marke(seite.locator("#to-weiter"), nummer=3, von="oben"),
+    )  # fmt: skip
+    seite.goto("about:blank")  # das Nachladen endet, bevor die Datenbank geleert wird

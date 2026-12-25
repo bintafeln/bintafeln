@@ -250,11 +250,20 @@ def bildschirme() -> list[Bildschirm]:
     return [b for m in alle() if m.kennung in an and m.bildschirme for b in m.bildschirme()]
 
 
+_KERN_INHALTE: dict[str, Monitorinhalt] = {}
+
+
+def monitorinhalt_anmelden(inhalt: Monitorinhalt) -> None:
+    """Ein Monitorinhalt aus dem Kern (keinem zuschaltbaren Modul), z. B. die Tagesordnung der
+    Jahreshauptversammlung – angemeldet in ``AppConfig.ready``."""
+    _KERN_INHALTE[inhalt.kennung] = inhalt
+
+
 def monitorinhalte() -> dict[str, Monitorinhalt]:
-    """Alle Monitorinhalte der eingeschalteten Module nach Kennung (ADR 0269)."""
+    """Alle Monitorinhalte des Kerns und der eingeschalteten Module nach Kennung (ADR 0269)."""
     an = eingeschaltet()
-    return {i.kennung: i for m in alle() if m.kennung in an and m.monitorinhalte
-            for i in m.monitorinhalte()}  # fmt: skip
+    return _KERN_INHALTE | {i.kennung: i for m in alle() if m.kennung in an and m.monitorinhalte
+                            for i in m.monitorinhalte()}  # fmt: skip
 
 
 def auf_monitor(request, kennung: str, daten: dict) -> str:
