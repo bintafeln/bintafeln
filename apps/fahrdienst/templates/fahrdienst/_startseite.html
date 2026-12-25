@@ -1,0 +1,3 @@
+{% comment %}Startseite, im Kasten der Begrüßung: Touren, auf denen nicht wenigstens zwei Personen fahren.{% endcomment %}
+<p class="sicherung sicherung-fehler" id="fahrdienst-startseite"><strong>{{ offen|length }} Tour{{ offen|length|pluralize:"en" }} noch nicht besetzt:</strong>{% for u in offen %}
+  <br><a href="{% url 'fahrdienst:plan' %}?monat={{ u.datum|date:'Y-m' }}">{{ u.datum|date:"D, d.m.Y" }} · {{ u.tour.name }}</a>: es fehlt {{ u.fehlt }}{% if u.fahren %} ({{ u.fahren }} Person eingetragen){% else %} (niemand eingetragen){% endif %}{% endfor %}</p>

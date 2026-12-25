@@ -40,6 +40,23 @@ def meine_einsaetze(request):
     }, request=request)  # fmt: skip
 
 
+def begruessung(request):
+    """Touren der nächsten zwei Wochen, auf denen nicht wenigstens zwei Personen fahren – oben im
+    Kasten der Begrüßung, für alle, die den Fahrdienst planen."""
+    from django.template.loader import render_to_string
+    from django.utils import timezone
+
+    from apps.fahrdienst import plan
+    from apps.konten import rollen
+
+    if not rollen.hat_recht(request.user, "fahrdienst.planen"):
+        return ""
+    offen = plan.unterbesetzt(timezone.localdate())
+    if not offen:
+        return ""
+    return render_to_string("fahrdienst/_startseite.html", {"offen": offen}, request=request)
+
+
 def meine_termine(benutzer, von, bis):
     """Eigene Fahrten in „Mein Kalender“ (ADR 0253): ganztägig, ohne Erinnerung; gestrichene
     Touren und eigene Ausfälle fehlen."""
@@ -194,6 +211,7 @@ MODUL = Modul(
               ("fahrdienst.sehen", "fahrdienst.planen")),),
     menue=menue,
     meine_einsaetze=meine_einsaetze,
+    begruessung=begruessung,
     meine_termine=meine_termine,
     einsaetze_recht="fahrdienst.sehen",
     fristen=fristen,

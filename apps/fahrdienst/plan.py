@@ -143,6 +143,38 @@ def tage(tage_liste: list[dt.date]) -> list[tuple[dt.date, list[tuple[Tour, list
     return ergebnis
 
 
+VORAUS_TAGE = 14  # so weit schaut die Startseite nach Touren, denen jemand fehlt
+ZU_ZWEIT = 2  # eine Tour fährt mit Fahrer und einem Beifahrer; der dritte Platz darf leer bleiben
+
+
+@dataclass
+class Unterbesetzt:
+    datum: dt.date
+    tour: Tour
+    fahren: int  # wie viele an dem Tag wirklich mitfahren
+    fehlt: str  # „Fahrer“, „Beifahrer“ oder „Fahrer und Beifahrer“
+
+
+def unterbesetzt(von: dt.date, tage_: int = VORAUS_TAGE) -> list[Unterbesetzt]:
+    """Touren der nächsten ``tage_`` Tage, auf denen nicht wenigstens zwei Personen fahren (bei
+    einer Tour mit nur einem Platz: niemand). Es zählt, wer an dem Tag wirklich fährt – feste
+    Besetzung ohne Ausfall, Ersatz oder Gast; gestrichene Touren fehlt niemand."""
+    ergebnis = []
+    for datum, zeile in tage(fahrtage(von, von + dt.timedelta(days=tage_ - 1))):
+        for tour, plaetze in zeile:
+            if not plaetze or plaetze[0].status == GESTRICHEN:
+                continue
+            da = [p for p in plaetze if p.status in (OK, ERSETZT)]
+            if len(da) >= min(ZU_ZWEIT, tour.plaetze):
+                continue
+            fahrer = any(p.platz == 1 for p in da)
+            beifahrer = any(p.platz > 1 for p in da) or tour.plaetze < ZU_ZWEIT
+            fehlt = " und ".join(n for n, hat in (("Fahrer", fahrer), ("Beifahrer", beifahrer))
+                                 if not hat)  # fmt: skip
+            ergebnis.append(Unterbesetzt(datum, tour, len(da), fehlt))
+    return ergebnis
+
+
 def platz(datum: dt.date, tour: Tour, nr: int) -> Platz:
     for t, plaetze in tage([datum])[0][1]:
         if t.pk == tour.pk:

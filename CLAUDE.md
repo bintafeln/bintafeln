@@ -639,7 +639,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `Link.rollen`, leer = alle, Admin immer – ADR 0185, die Rollen wählt die Tafel, nie fest im Code). `fahrdienst` (ADR 0074,
   Regeln in `apps/fahrdienst/plan.py`, Plan aus fester Besetzung, Ausfall und Ersatz je Tag;
   gestrichene Touren als `Streichung` über `apps/fahrdienst/streichung.py` – kein Ausfall, die Mannschaft ist frei, ADR 0234;
-  `Streichung.quelle` = kommt aus einer Schließzeit und wird von dort aufgehoben).
+  `Streichung.quelle` = kommt aus einer Schließzeit und wird von dort aufgehoben; Touren der nächsten 14 Tage mit weniger als zwei Personen: `plan.unterbesetzt()`, über `Modul.begruessung` auf der Startseite der Planenden).
   `dienstplan` (ADR 0077, wie Fahrdienst je Ausgabestelle und Ausgabetag, Regeln in
   `apps/dienstplan/plan.py`, `Helfer` mit oder ohne Konto). Telegram für beide: `apps/core/telegram.py`.
   `touren` (ADR 0147, Stationen der Abholtouren als eigene Liste `Station`, nicht das Adressbuch;
