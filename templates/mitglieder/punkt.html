@@ -36,7 +36,16 @@
   </table></div>
   {% endif %}
 
-  <h3>Datei hochladen</h3>
+  {% if programmseiten %}
+  <h3>Aus dem Programm</h3>
+  <form method="post" action="{% url 'mitglieder:inhalt_neu' p.pk %}?datum={{ tag|date:'Y-m-d' }}" class="zeilenformular">
+    {% csrf_token %}<input type="hidden" name="art" value="seite">
+    {% for kennung, titel in programmseiten %}<button type="submit" name="seite" value="{{ kennung }}" class="knopf knopf-zweitrangig">{{ titel }} anhängen</button>{% endfor %}
+  </form>
+  <p class="hinweis">Der Eintrag öffnet in der Versammlung die Präsentation; von dort führt das ✕ zurück zur Tagesordnung.</p>
+  {% endif %}
+
+  <h3>Dokument, Bild oder Video hochladen</h3>
   <form method="post" enctype="multipart/form-data" action="{% url 'mitglieder:inhalt_hochladen' p.pk %}?datum={{ tag|date:'Y-m-d' }}" class="zeilenformular" data-hochladen-stuecke>
     {% csrf_token %}
     <label>Titel <input type="text" name="titel" maxlength="200" placeholder="sonst der Dateiname"></label>
@@ -47,7 +56,7 @@
   </form>
   <p class="hinweis">PDF, Bild (JPG, PNG, WebP, GIF) oder Video (MP4, WebM, MOV), höchstens {{ max_mb }} MB – die Grenze steht unter Verein → Einstellungen → Mitglieder. Videos am besten als MP4; große Dateien füllen den Server und jede Sicherung, sehr große Videos besser als Link hinterlegen.</p>
 
-  <h3>Link</h3>
+  <h3>Link (z. B. auf ein Video in Ihrer Dateiablage)</h3>
   <form method="post" action="{% url 'mitglieder:inhalt_neu' p.pk %}?datum={{ tag|date:'Y-m-d' }}" class="zeilenformular">
     {% csrf_token %}<input type="hidden" name="art" value="link">
     <label>Titel <input type="text" name="titel" maxlength="200" required></label>
@@ -55,14 +64,6 @@
     <button type="submit" class="knopf">Link hinterlegen</button>
   </form>
 
-  {% if programmseiten %}
-  <h3>Seite im Programm</h3>
-  <form method="post" action="{% url 'mitglieder:inhalt_neu' p.pk %}?datum={{ tag|date:'Y-m-d' }}" class="zeilenformular">
-    {% csrf_token %}<input type="hidden" name="art" value="seite">
-    <label>Seite <select name="seite" data-ohne-suchwahl>{% for kennung, titel in programmseiten %}<option value="{{ kennung }}">{{ titel }}</option>{% endfor %}</select></label>
-    <button type="submit" class="knopf">Hinterlegen</button>
-  </form>
-  {% endif %}
 </section>
 <script src="{% static 'js/hochladen_stuecke.js' %}" defer></script>
 {% endif %}

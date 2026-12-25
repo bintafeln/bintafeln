@@ -777,7 +777,8 @@ def test_hilfe_bild_jahreshauptversammlung(angemeldet, admin, muster):
     aufnehmen(
         seite, "mitglieder-versammlung", seite.locator("section.karte"),
         Marke(seite.locator("#versammlung-tag"), "rahmen", 1),
-        Marke(seite.get_by_role("link", name="Neuer Punkt"), nummer=2, von="rechts"),
+        Marke(seite.get_by_role("link", name="＋ hinzufügen").first, nummer=2, von="rechts"),
         Marke(einladung, nummer=3, von="rechts"),
         Marke(seite.get_by_role("link", name="Teilnehmerliste (PDF)"), nummer=4, von="rechts"),
+        Marke(seite.get_by_role("link", name="Versammlung durchführen"), nummer=5, von="rechts"),
     )  # fmt: skip

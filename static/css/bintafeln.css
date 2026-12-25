@@ -3868,3 +3868,13 @@ span.to-titel { cursor: inherit; }
 .hochladen-stand { color: var(--leise); }
 .zeilenformular { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-bottom: .5rem; }
 .zeilenformular label { display: flex; flex-direction: column; gap: .2rem; }
+/* Seite, die in Schritten führt: Abschnitte von selbst nummerieren */
+.schrittseite { counter-reset: schritt; }
+.schrittseite > h2 { counter-increment: schritt; margin-top: 2rem; }
+.schrittseite > h2::before { content: counter(schritt) ". "; }
+.zeig-eintrag {
+  display: inline-block; padding: .1rem .55rem; margin: 0 .25rem .25rem 0; border-radius: 999px;
+  border: 1px solid var(--rand); background: var(--flaeche-2); font-size: .9rem;
+}
+.zeilenformular .feld-breit { flex: 1 1 22rem; max-width: 40rem; }
+.zeilenformular .feld-breit select { width: 100%; }

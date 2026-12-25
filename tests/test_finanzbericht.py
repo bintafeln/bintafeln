@@ -133,7 +133,13 @@ def test_ohne_recht_verboten(client, anmelden, benutzer_mit_rolle, recht_geben):
 def test_abschnitt_auf_der_seite_jahreshauptversammlung(admin_client):
     antwort = admin_client.get(reverse("mitglieder:versammlung") + "?datum=2027-03-20")
     html = antwort.content.decode()
-    assert "3. Finanzbericht" in html
+    # eigener Schritt nach der Einladung und vor dem Durchführen (die Nummer setzt die Seite)
+    assert '<h2 id="finanzbericht">Finanzbericht</h2>' in html
+    assert (
+        html.index('id="einladung"')
+        < html.index('id="finanzbericht"')
+        < html.index('id="durchfuehren"')
+    )
     assert reverse("bank:finanzbericht_zeigen") + "?jahr=2026" in html
 
 
