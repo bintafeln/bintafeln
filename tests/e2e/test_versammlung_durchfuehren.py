@@ -47,3 +47,4 @@ def test_tagesordnung_durchklicken(angemeldet, admin, live_server):
         Marke(seite.locator(".to-aktuell"), "rahmen", 2),
         Marke(seite.locator("#to-weiter"), nummer=3, von="oben"),
     )  # fmt: skip
+    seite.goto("about:blank")  # das Nachladen endet, bevor die Datenbank geleert wird
