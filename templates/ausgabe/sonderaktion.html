@@ -55,7 +55,7 @@
     <div class="filter-feld"><label for="sa-vorlage" class="feld-titel">Text aus Serienbrief</label>
       <select name="vorlage" id="sa-vorlage">
         <option value="">ohne Text – nur die Übersicht</option>
-        {% for v in vorlagen %}<option value="{{ v.pk }}">{{ v.name }}</option>{% endfor %}
+        {% for v in vorlagen %}<option value="{{ v.pk }}"{% if vorlage_gemerkt == v.pk|stringformat:"s" %} selected{% endif %}>{{ v.name }}</option>{% endfor %}
       </select></div>
     <button type="submit" class="knopf knopf-zweitrangig">Übersicht als PDF</button>
   </form>

@@ -49,7 +49,10 @@ def uebersicht(request):
         if not gewaehlt:
             messages.error(request, "Bitte mindestens einen Spender anhaken.")
             return redirect(f"{request.path}?jahr={jahr}#{weg}")
-        _merken(request, sv.neuer_lauf(jahr, weg, gewaehlt, sv.standard_vorlage(weg)))
+        from apps.serienbriefe import merken
+
+        vorlage = merken.vorlage(request.user, f"sammel-{weg}", sv.standard_vorlage(weg))
+        _merken(request, sv.neuer_lauf(jahr, weg, gewaehlt, vorlage))
         return redirect("spenden:verschicken_pruefen")
     return render(request, "spenden/verschicken.html", {
         "jahr": jahr, "jahre": _jahre(), "gruppen": gruppen, "schritt": 1,
@@ -75,6 +78,10 @@ def pruefen(request):
             Vorlage.objects.filter(pk=wert).first() if wert.isdigit() and wert != OHNE else None
         )
         lauf["vorlage"] = vorlage.pk if vorlage else None
+        if vorlage or wert == OHNE:  # beim nächsten Lauf auf diesem Weg wieder vorgewählt
+            from apps.serienbriefe import merken
+
+            merken.merken(request.user, f"sammel-{lauf['weg']}", vorlage)
         _merken(request, lauf)
         return redirect(f"{request.path}?zeige={request.POST.get('zeige', '0')}")
     zeige = request.GET.get("zeige", "0")

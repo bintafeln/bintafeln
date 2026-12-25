@@ -1040,13 +1040,19 @@ def _allgemein(jahr):
 @never_cache
 @rollen.recht_erforderlich("spenden.bestaetigen")
 def dank(request):
+    from apps.serienbriefe import merken
+
     daten = request.POST or None
-    form = DankForm(daten, jahre=_jahre(), initial={"jahr": _jahr(request)})
+    initial = {"jahr": _jahr(request)}
+    if merken.gemerkt(request.user, "dank").isdigit():  # die Vorlage vom letzten Mal
+        initial["vorlage"] = merken.gemerkt(request.user, "dank")
+    form = DankForm(daten, jahre=_jahre(), initial=initial)
     kontext = {"form": form, "mail_bereit": mail.eingerichtet(),
                "belege_hochladen": "mit_belegen" in form.fields}  # fmt: skip
     if not (request.method == "POST" and form.is_valid()):
         return render(request, "spenden/dank.html", kontext)
     d = form.cleaned_data
+    merken.merken(request.user, "dank", d["vorlage"])
     danke = danken.auswahl(d["jahr"], d["art"], d["nur_offen"])
     per_mail = [x for x in danke if d["mail"] and x.per_mail]
     per_brief = [x for x in danke if x not in per_mail]
