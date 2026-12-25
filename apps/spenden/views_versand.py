@@ -23,14 +23,24 @@ def _spende(pk) -> Spende:
     return get_object_or_404(Spende.objects.select_related("adresse"), pk=pk)
 
 
-def _vorlage(wert: str | None, spende: Spende | None = None):
-    """Gewählte Vorlage für den Dankesbrief: leer = die Vorlage „Dank für eine Geldspende“ bzw.
-    „… Sachspende“ (``versand.standard_vorlage()``), ``0`` = keiner."""
-    if wert == OHNE:
-        return None
-    if wert and wert.isdigit():
-        return Vorlage.objects.filter(pk=wert).first()
-    return versand.standard_vorlage(spende)
+def _ort(spende: Spende | None) -> str:
+    """Wo die zuletzt gewählte Vorlage gemerkt wird: Geld- und Sachspenden getrennt."""
+    sach = spende is not None and spende.art == Spende.Art.SACH
+    return "spende-sach" if sach else "spende-geld"
+
+
+def _vorlage(wert: str | None, spende: Spende | None = None, benutzer=None):
+    """Gewählte Vorlage für den Dankesbrief: ``0`` = keiner; leer = die Wahl vom letzten Mal
+    (je Konto), sonst die Vorlage „Dank für eine Geldspende“ bzw. „… Sachspende“
+    (``versand.standard_vorlage()``). Eine ausdrückliche Wahl wird gemerkt."""
+    from apps.serienbriefe import merken
+
+    if wert == OHNE or (wert and wert.isdigit()):
+        vorlage = None if wert == OHNE else Vorlage.objects.filter(pk=wert).first()
+        if benutzer is not None and (wert == OHNE or vorlage):
+            merken.merken(benutzer, _ort(spende), vorlage)
+        return vorlage
+    return merken.vorlage(benutzer, _ort(spende), versand.standard_vorlage(spende))
 
 
 def _weg(wert: str | None, plan) -> str:
@@ -59,7 +69,7 @@ def versenden(request, pk):
     """① Zusammenstellen: welche Spenden, auf welchem Weg, mit welchem Dankesbrief."""
     s = _spende(pk)
     plan = _plan(request, s)
-    vorlage = _vorlage(request.GET.get("vorlage"), s)
+    vorlage = _vorlage(request.GET.get("vorlage"), s, request.user)
     return render(request, "spenden/versand_zusammenstellen.html", {
         "s": s, "plan": plan, "schritt": 1,
         "mail_moeglich": versand.mail_moeglich(plan),
@@ -80,7 +90,7 @@ def vorschau(request, pk):
     plan = _plan(request, s)
     daten = request.POST if request.method == "POST" else request.GET
     weg = _weg(daten.get("weg"), plan)
-    vorlage = _vorlage(daten.get("vorlage"), s)
+    vorlage = _vorlage(daten.get("vorlage"), s, request.user)
     if request.method == "POST" and request.POST.get("aktion") != "aktualisieren":
         return _ausfuehren(request, s, plan, weg, vorlage)
     if plan.hindernis and plan.bestaetigung is None:

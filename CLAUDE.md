@@ -1098,7 +1098,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `templates/includes/anlass.html` (SVG + CSS, kein JavaScript; ADR 0079); zusätzlich einmal je Tag
   und Gerät auf der ersten angemeldeten Seite (`anlaesse.nach_anmeldung()`, `{% anlass_einmal %}`; in
   Tests über `anlaesse.NACH_ANMELDUNG` aus).
-- Serienbriefe (ADR 0047, 0088): Vorlagen-Text und Fußzeile als bereinigtes HTML aus
+- Serienbriefe (ADR 0047, 0088): Wo eine Vorlage in einem Auswahlmenü gewählt wird, merkt `apps/serienbriefe/merken.py` die letzte Wahl je Stelle und Konto (`gemerkt()`, `vorlage(benutzer, ort, sonst)`, `merken()`) – neue Auswahlmenüs dort anschließen. Vorlagen-Text und Fußzeile als bereinigtes HTML aus
   `static/js/html_editor.js` (Platzhalter gespeichert als `{name}`, im Editor als Feld über
   `data-platzhalter`, Kärtchen mit `data-platzhalter-karte`; Namen in `empfaenger.NAMEN`).
   Einsetzen (Werte immer maskiert), alte Textvorlagen, HTML→ReportLab und Mail in

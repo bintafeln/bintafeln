@@ -229,7 +229,13 @@ def _beschreibung(d: dict, namen: dict) -> str:
 def erstellen(request):
     # Im Adressbuch zusammengestellte Liste: gilt für diese Sitzung, gespeichert wird sie nicht
     liste_ids = sorted(request.session.get(emp.LISTE_SITZUNG) or [])
-    initial = {"vorlage": request.GET.get("vorlage")}
+    from apps.serienbriefe import merken
+
+    ort = "einladung" if request.GET.get("ort") == "einladung" else "serienbrief"
+    gewaehlt = request.GET.get("vorlage", "")
+    if gewaehlt.isdigit() and Vorlage.objects.filter(pk=gewaehlt).exists():
+        merken.merken(request.user, ort, gewaehlt)  # z. B. die Einladung zur Versammlung
+    initial = {"vorlage": gewaehlt or merken.gemerkt(request.user, "serienbrief")}
     # Feste Gruppe aus einem Ablauf vorwählen, z. B. „mitglieder“ für die Jahreshauptversammlung
     if request.GET.get("quelle") in emp.GRUPPEN:
         initial["quelle"] = [request.GET["quelle"]]
@@ -271,6 +277,7 @@ def erstellen(request):
             messages.error(request, "Bitte mindestens einen Empfänger anhaken.")
         allgemein = _allgemein(d["jahr"])
         v = d["vorlage"]
+        merken.merken(request.user, "serienbrief", v)
         schritt = request.POST.get("schritt", "vorschau")
         if schritt == "pdf" and erreichbar:
             inhalt = briefe_pdf(

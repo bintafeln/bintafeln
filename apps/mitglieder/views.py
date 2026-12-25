@@ -298,6 +298,7 @@ def versammlung(request):
     zum Unterschreiben und die Abschnitte der Module (z. B. der Finanzbericht)."""
     from apps.core import module
     from apps.mitglieder import versammlung as jhv
+    from apps.serienbriefe import merken
     from apps.serienbriefe.models import Vorlage
 
     tag = _versammlungstag(request)
@@ -308,6 +309,7 @@ def versammlung(request):
         "darf_aendern": rollen.hat_recht(request.user, "mitglieder.bearbeiten"),
         "darf_briefe": darf_briefe,
         "vorlagen": Vorlage.objects.order_by("name") if darf_briefe else [],
+        "vorlage_gemerkt": merken.gemerkt(request.user, "einladung"),
         "modul_abschnitte": module.versammlung(request, tag),
     })  # fmt: skip
 

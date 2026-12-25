@@ -220,8 +220,16 @@ def ansehen(request, pk):
             "stellen_summe": stellen_summe,
             "ist_titel": sonderaktionen.ist_titel(aktion),
             "vorlagen": _vorlagen(),
+            "vorlage_gemerkt": _vorlage_gemerkt(request.user),
         },
     )
+
+
+def _vorlage_gemerkt(benutzer) -> str:
+    """Die beim letzten PDF gewählte Vorlage (``"0"`` = ohne Text)."""
+    from apps.serienbriefe import merken
+
+    return merken.gemerkt(benutzer, "sonderaktion")
 
 
 def _vorlagen():
@@ -238,6 +246,10 @@ def pdf(request, pk):
     aktion = get_object_or_404(Sonderaktion, pk=pk)
     wert = request.GET.get("vorlage", "")
     vorlage = Vorlage.objects.filter(pk=wert).first() if wert.isdigit() else None
+    if "vorlage" in request.GET:  # beim nächsten Mal wieder vorgewählt
+        from apps.serienbriefe import merken
+
+        merken.merken(request.user, "sonderaktion", vorlage)
     inhalt = sonderaktionen.uebersicht_pdf(aktion, vorlage=vorlage)
     return pdf_antwort(inhalt, f"sonderaktion-{aktion.pk}.pdf")
 
