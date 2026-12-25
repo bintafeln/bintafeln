@@ -206,6 +206,20 @@ class Wartestand(models.Model):
             return "rot" if noch else "gruen"
         return "gruen" if self.status in self.GRUEN else ""
 
+    FARBEN = (("rot", "rot (Wartezeit)"), ("orange", "orange (Bescheid fehlt)"),
+              ("gruen", "grün (jetzt dran oder entschuldigt)"), ("ohne", "ohne Farbe"))  # fmt: skip
+
+    @classmethod
+    def farbe_q(cls, farbe: str) -> models.Q:
+        """Dieselbe Regel wie ``zeilenfarbe`` als Filter für die Datenbank (``ohne`` = keine
+        Hinterlegung) – für „Farben ausblenden“ in der Warteliste."""
+        heute = timezone.localdate()
+        laeuft = models.Q(wartezeit_bis__isnull=True) | models.Q(wartezeit_bis__gte=heute)
+        rot = models.Q(status=cls.Status.WARTEZEIT) & laeuft
+        orange = models.Q(status=cls.Status.BESCHEID_FEHLT)
+        gruen = models.Q(status__in=cls.GRUEN) | (models.Q(status=cls.Status.WARTEZEIT) & ~laeuft)
+        return {"rot": rot, "orange": orange, "gruen": gruen}.get(farbe, ~(rot | orange | gruen))
+
 
 class Einladung(models.Model):
     """Verlauf: Einladungen und Absagen je Antrag (auch ohne Mail, z. B. per Telefon)."""
