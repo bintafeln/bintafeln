@@ -11,6 +11,9 @@ from apps.serienbriefe.models import Vorlage
 
 SCHLUESSEL = "serienbrief:vorlage"
 OHNE = "0"  # ausdrücklich „ohne Vorlage“ gewählt
+# Die Stellen mit einem Auswahlmenü – nur für sie nimmt ``views.vorlage_merken`` eine Wahl an
+ORTE = {"serienbrief", "einladung", "sonderaktion", "dank", "spende-geld", "spende-sach",
+        "sammel-email", "sammel-brief"}  # fmt: skip
 
 
 def gemerkt(benutzer, ort: str) -> str:

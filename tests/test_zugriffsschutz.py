@@ -81,6 +81,7 @@ ALLE_ANGEMELDETEN = {
     "konten:mein_konto",
     "konten:darstellung",
     "konten:geburtstagsbrief_gesehen",  # merkt nur fürs eigene Konto (ADR 0170)
+    "serienbriefe:vorlage_merken",  # merkt nur die eigene Vorwahl im Auswahlmenü
     "ausgabe:schliesszeiten_pdf",  # nur die Stellen, die das Konto wählen darf
     "core:druck_senden",
     "core:druck_umschalten",

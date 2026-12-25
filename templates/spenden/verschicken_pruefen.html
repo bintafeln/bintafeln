@@ -11,7 +11,7 @@
   <form method="post" class="versand-vorlage-wahl" data-sofort>
     {% csrf_token %}<input type="hidden" name="zeige" value="{{ zeige }}">
     <label for="versand-vorlage">Dankesbrief</label>
-    <select name="vorlage" id="versand-vorlage">
+    <select name="vorlage" id="versand-vorlage" data-vorlage-merken="{% url 'serienbriefe:vorlage_merken' %}" data-ort="sammel-{{ weg }}">
       {% for v in vorlagen %}<option value="{{ v.pk }}"{% if vorlage_wert == v.pk|stringformat:"s" %} selected{% endif %}>{{ v.name }}{% if standard and v.pk == standard.pk %} (Vorgabe){% endif %}</option>{% endfor %}
       <option value="0"{% if vorlage_wert == "0" %} selected{% endif %}>Ohne Dankesbrief – nur die Bestätigung</option>
     </select>

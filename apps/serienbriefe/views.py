@@ -4,6 +4,7 @@ import io
 
 from auditlog.models import LogEntry
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -223,6 +224,21 @@ def _beschreibung(d: dict, namen: dict) -> str:
     return " · ".join(teile)[:300]
 
 
+@require_POST
+@login_required
+def vorlage_merken(request):
+    """Merkt die eben in einem Auswahlmenü gewählte Vorlage fürs eigene Konto – schon beim Wählen
+    (``static/js/vorlage_merken.js``). Ändert nichts außer dieser Vorwahl."""
+    from apps.serienbriefe import merken
+
+    ort, wert = request.POST.get("ort", ""), request.POST.get("vorlage", "")
+    if ort not in merken.ORTE or not (wert == "" or wert.isdigit()):
+        raise Http404
+    if wert in ("", merken.OHNE) or Vorlage.objects.filter(pk=wert).exists():
+        merken.merken(request.user, ort, wert)
+    return HttpResponse(status=204)
+
+
 @im_fenster
 @never_cache
 @rollen.recht_erforderlich("serienbriefe.erstellen")
@@ -245,6 +261,9 @@ def erstellen(request):
         initial["quelle"] = ["liste"]
     form = AuswahlForm(request.POST or None, benutzer=request.user, liste=len(liste_ids),
                        initial=initial)  # fmt: skip
+    form.fields["vorlage"].widget.attrs.update(
+        {"data-vorlage-merken": reverse("serienbriefe:vorlage_merken"), "data-ort": "serienbrief"}
+    )
     namen = dict(form.fields["quelle"].choices)
     einzelne = []  # schon gewählte einzelne Empfänger wieder zeigen
     if "einzelne" in form.fields and form.is_bound:

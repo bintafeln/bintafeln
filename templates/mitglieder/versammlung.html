@@ -55,7 +55,7 @@
     <input type="hidden" name="ort" value="einladung">
     <input type="hidden" name="jahr" value="{{ tag.year }}">
     <div class="feld feld-breit"><label for="vorlage">Vorlage</label>
-      <select name="vorlage" id="vorlage">{% for v in vorlagen %}<option value="{{ v.pk }}"{% if vorlage_gemerkt == v.pk|stringformat:"s" %} selected{% endif %}>{{ v.name }}</option>{% endfor %}</select></div>
+      <select name="vorlage" id="vorlage" data-vorlage-merken="{% url 'serienbriefe:vorlage_merken' %}" data-ort="einladung">{% for v in vorlagen %}<option value="{{ v.pk }}"{% if vorlage_gemerkt == v.pk|stringformat:"s" %} selected{% endif %}>{{ v.name }}</option>{% endfor %}</select></div>
     <div><button type="submit" class="knopf" data-erklaerung="Öffnet den Serienbrief mit der gewählten Vorlage und den Mitgliedern als Empfänger. Gesendet wird dabei noch nichts.">Einladung als Serienbrief</button></div>
   </form>
   {% else %}

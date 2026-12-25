@@ -102,3 +102,34 @@ def test_dankesbriefe_zeigen_die_letzte_wahl(admin_client, admin, vorlagen):
     merken.merken(admin, "dank", zwei)
     html = admin_client.get(reverse("spenden:dank")).content.decode()
     assert f'<option value="{zwei.pk}" selected>' in html
+
+
+def test_schon_das_waehlen_wird_gemerkt(admin_client, admin, vorlagen):
+    """Wer im Auswahlmenü wählt und die Seite verlässt, ohne den Knopf zu drücken, findet die
+    Wahl beim nächsten Mal wieder."""
+    eins, zwei = vorlagen
+    merken_url = reverse("serienbriefe:vorlage_merken")
+    html = admin_client.get(reverse("mitglieder:versammlung")).content.decode()
+    assert f'data-vorlage-merken="{merken_url}" data-ort="einladung"' in html
+    assert (
+        admin_client.post(merken_url, {"ort": "einladung", "vorlage": zwei.pk}).status_code == 204
+    )
+    html = admin_client.get(reverse("mitglieder:versammlung")).content.decode()
+    assert f'<option value="{zwei.pk}" selected>' in html
+    # „ohne“ gilt auch; Unbekanntes wird abgewiesen bzw. nicht gemerkt
+    assert admin_client.post(merken_url, {"ort": "sonderaktion", "vorlage": ""}).status_code == 204
+    admin.refresh_from_db()
+    assert merken.gemerkt(admin, "sonderaktion") == merken.OHNE
+    assert admin_client.post(merken_url, {"ort": "irgendwo", "vorlage": zwei.pk}).status_code == 404
+    assert admin_client.post(merken_url, {"ort": "dank", "vorlage": "x"}).status_code == 404
+    admin_client.post(merken_url, {"ort": "dank", "vorlage": 999999})
+    admin.refresh_from_db()
+    assert merken.gemerkt(admin, "dank") == ""
+    assert admin_client.get(merken_url).status_code == 405
+    from django.test import Client
+
+    fremd = Client()  # nicht angemeldet
+    assert fremd.post(merken_url, {"ort": "dank", "vorlage": zwei.pk}).status_code == 302
+    # die Felder der übrigen Stellen sind angeschlossen
+    for name, ort in (("serienbriefe:erstellen", "serienbrief"), ("spenden:dank", "dank")):
+        assert f'data-ort="{ort}"' in admin_client.get(reverse(name)).content.decode()
