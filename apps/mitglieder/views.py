@@ -304,12 +304,25 @@ def versammlung(request):
     darf_briefe = rollen.hat_recht(request.user, "serienbriefe.erstellen")
     return render(request, "mitglieder/versammlung.html", {
         "tag": tag, "anzahl": len(jhv.mitglieder_am(tag)),
-        "punkte": jhv.tagesordnung(tag.year),
+        "punkte": _punkte_mit_inhalten(tag.year),
         "darf_aendern": rollen.hat_recht(request.user, "mitglieder.bearbeiten"),
         "darf_briefe": darf_briefe,
         "vorlagen": Vorlage.objects.order_by("name") if darf_briefe else [],
         "modul_abschnitte": module.versammlung(request, tag),
     })  # fmt: skip
+
+
+def _punkte_mit_inhalten(jahr: int) -> list:
+    """Die Punkte des Jahres, jeder mit dem, was zum Zeigen hinterlegt ist (``zum_zeigen``)."""
+    from apps.mitglieder import versammlung as jhv
+
+    punkte = list(jhv.tagesordnung(jahr))
+    je_punkt = {}
+    for i in PunktInhalt.objects.filter(punkt__in=punkte):
+        je_punkt.setdefault(i.punkt_id, []).append(i)
+    for p in punkte:
+        p.zum_zeigen = je_punkt.get(p.pk, [])
+    return punkte
 
 
 def _versammlungsjahr(request) -> int:

@@ -51,7 +51,8 @@
 </ul>
 {% if "mitglieder.sehen" in rechte %}
 <h3>Jahreshauptversammlung vorbereiten</h3>
-<p>Unter <strong>Verein → Mitglieder → Jahreshauptversammlung</strong> steht alles, was vor der Versammlung zu tun ist.
+<p>Unter <strong>Verein → Mitglieder → Jahreshauptversammlung</strong> führt die Seite in der Reihenfolge durch alles, was zu tun ist: Tagesordnung, Einladung,
+  Finanzbericht (mit dem Modul Kontoumsätze), Teilnehmerliste und zuletzt die Versammlung selbst.
   Oben wählen Sie den Tag der Versammlung; gezählt werden alle, die an diesem Tag Mitglied sind.</p>
 <ol>
   <li><strong>Tagesordnung:</strong> Die Punkte der Versammlung des gewählten Jahres. {% if "mitglieder.bearbeiten" in rechte %}Mit „Neuer Punkt“ legen Sie
@@ -59,7 +60,7 @@
     einen Punkt öffnet ihn zum Ändern oder Löschen. Die Reihenfolge ändern Sie durch Ziehen am Griff oder mit den
     Pfeilen. {% endif %}In der Vorlage der Einladung setzt der Platzhalter „Tagesordnung“ diese Liste ein – nummeriert und immer
     auf dem Stand der Seite.</li>
-  <li><strong>Versammlung durchführen:</strong> Der Knopf unter der Tagesordnung zeigt alle Punkte groß – für den Beamer
+  <li><strong>Versammlung durchführen:</strong> Der letzte Schritt der Seite zeigt alle Punkte groß – für den Beamer
     oder Fernseher. Was noch kommt, steht in normaler Schrift da, der laufende Punkt ist orange hervorgehoben, erledigte
     Punkte sind grün, abgehakt und fein durchgestrichen. {% if "mitglieder.bearbeiten" in rechte %}Mit „Beginnen“ bzw. „Weiter“ (auch Pfeil rechts oder
     Leertaste) geht es zum nächsten Punkt, mit ◀ (Pfeil links) zurück; ein Klick auf einen Punkt springt dorthin, „Von
@@ -67,9 +68,9 @@
     zeigen“ läuft die Tagesordnung auf einem Kundenmonitor oder einem anderen Gerät und folgt dort Ihren Klicks – Sie
     steuern weiter von Ihrem eigenen Gerät. {% endif %}Wer die Seite nur ansehen darf, sieht denselben Stand; er aktualisiert sich von
     selbst.</li>
-  <li><strong>Etwas zum Punkt zeigen:</strong> {% if "mitglieder.bearbeiten" in rechte %}Auf der Seite eines Punkts (Klick auf den Punkt in der Tagesordnung)
-    hinterlegen Sie unter „Zum Zeigen in der Versammlung“ Dokumente (PDF), Bilder und Videos, einen Link – etwa auf ein
-    Video in Ihrer Dateiablage – oder eine Seite des Programms wie den Finanzbericht. Große Dateien lädt das Programm in
+  <li><strong>Etwas zum Punkt zeigen:</strong> {% if "mitglieder.bearbeiten" in rechte %}In der Tagesordnung steht an jedem Punkt die Spalte „Zum Zeigen“ mit
+    „＋ hinzufügen“. Dort hängen Sie mit einem Klick den Finanzbericht an („Finanzbericht anhängen“), laden Dokumente
+    (PDF), Bilder und Videos hoch oder tragen einen Link ein – etwa auf ein Video in Ihrer Dateiablage. Große Dateien lädt das Programm in
     Stücken hoch; die Höchstgröße steht unter „Verein → Einstellungen → Mitglieder“. Große Videos füllen den Server und
     jede Sicherung, sehr große hinterlegen Sie besser als Link. In der Versammlung stehen die Einträge als Knöpfe unter
     ihrem Punkt: Eine Datei erscheint statt der Tagesordnung auf allen Bildschirmen, in einem PDF blättern Sie mit den
@@ -86,7 +87,7 @@
     Anschriften aller Mitglieder – legen Sie sie nur am Eingang aus und nehmen Sie sie danach wieder an sich.</li>
   <li>Ist das Modul „Kontoumsätze“ eingeschaltet, folgt der <strong>Finanzbericht</strong> als Präsentation.</li>
 </ol>
-{% load handbuch %}{% hilfe_bild "mitglieder-versammlung" "① Tag der Versammlung, ② Tagesordnung des Jahres mit „Neuer Punkt“, ③ Einladung mit der gewählten Vorlage als Serienbrief, ④ Teilnehmerliste zum Unterschreiben als PDF." %}
+{% load handbuch %}{% hilfe_bild "mitglieder-versammlung" "① Tag der Versammlung, ② an jedem Punkt der Tagesordnung „＋ hinzufügen“ für das, was gezeigt werden soll, ③ Einladung mit der gewählten Vorlage als Serienbrief, ④ Teilnehmerliste zum Unterschreiben als PDF, ⑤ zuletzt die Versammlung selbst." %}
 {% hilfe_bild "mitglieder-versammlung-inhalt" "Unter einem Punkt: ① was dazu hinterlegt ist – ein Klick zeigt es auf allen Bildschirmen." %}
 {% hilfe_bild "mitglieder-versammlung-zeigen" "Versammlung durchführen: ① erledigte Punkte grün und abgehakt, ② der laufende Punkt, ③ weiter zum nächsten Punkt." %}
 {% endif %}

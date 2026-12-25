@@ -56,7 +56,7 @@ def test_seite_und_teilnehmerliste(admin_client, mitglieder, pdf_text):
     Vorlage.objects.create(name="Einladung Muster", text="<p>Hallo {anrede}</p>")
     seite = admin_client.get(reverse("mitglieder:versammlung"), {"datum": "20.03.2027"})
     html = seite.content.decode()
-    assert "Jahreshauptversammlung vorbereiten" in html
+    assert "<h1>Jahreshauptversammlung</h1>" in html
     assert "2 Mitglieder" in html
     assert 'name="quelle" value="mitglieder"' in html and "Einladung Muster" in html
     assert "teilnehmerliste/?datum=2027-03-20" in html
@@ -127,7 +127,11 @@ def test_tagesordnung_des_jahres_in_reihenfolge(admin_client):
     assert versammlung.tagesordnung_text(2027).startswith("1. Verschiedenes\n2. Begrüßung")
     html = admin_client.get(reverse("mitglieder:versammlung"), {"datum": "20.03.2027"})
     html = html.content.decode()
-    assert "1. Tagesordnung 2027" in html and "Kassenbericht" in html
+    assert "Tagesordnung 2027</h2>" in html and "Kassenbericht" in html
+    # Die Schritte stehen in der Reihenfolge, in der man sie braucht; durchgeführt wird zuletzt
+    folge = [html.index(f'id="{k}"') for k in ("tagesordnung", "einladung", "teilnehmerliste",
+                                                "durchfuehren")]  # fmt: skip
+    assert folge == sorted(folge) and html.count('#inhalte">＋ hinzufügen') == 3
     assert "Altes Jahr" not in html and 'name="jahr" value="2027"' in html
 
 
@@ -541,3 +545,24 @@ def test_hoechstgroesse_in_den_einstellungen(admin_client):
     assert MitgliederEinstellungen.laden().versammlung_max_mb == 800
     admin_client.post(adresse, {"naechste_nummer": "7"})  # ohne die Angabe bleibt der Wert
     assert MitgliederEinstellungen.laden().versammlung_max_mb == 800
+
+
+def test_seite_zeigt_was_am_punkt_haengt(admin_client):
+    """In der Tagesordnung steht je Punkt, was zum Zeigen hinterlegt ist, und der Weg dorthin."""
+    from apps.core.models import TafelEinstellungen
+    from apps.mitglieder.models import PunktInhalt
+
+    t = TafelEinstellungen.laden()
+    t.module = ["bank"]
+    t.save()
+    p = _punkte()[1]
+    html = admin_client.get(reverse("mitglieder:punkt", args=[p.pk])).content.decode()
+    assert 'name="seite" value="bank.finanzbericht"' in html and "Finanzbericht anhängen" in html
+    admin_client.post(reverse("mitglieder:inhalt_neu", args=[p.pk]),
+                      {"art": "seite", "seite": "bank.finanzbericht"})  # fmt: skip
+    assert PunktInhalt.objects.get().titel == "Finanzbericht"
+    html = admin_client.get(reverse("mitglieder:versammlung"), {"datum": "20.03.2027"})
+    html = html.content.decode()
+    assert '<span class="zeig-eintrag">Finanzbericht</span>' in html
+    assert f"{reverse('mitglieder:punkt', args=[p.pk])}?datum=2027-03-20#inhalte" in html
+    assert html.index('id="finanzbericht"') < html.index('id="durchfuehren"')
