@@ -3808,6 +3808,13 @@ a.kal-termin:hover { background: color-mix(in srgb, var(--kal, var(--leise)) 28%
 /* Warteliste: Wartezeit oder mögliche Sperrzeit dezent rot, wer jetzt dran wäre dezent grün */
 .tabelle tr.wl-zeile-gruen > td { background: rgba(40, 150, 70, .10); }
 .tabelle tr.wl-zeile-rot > td, .tabelle tr:has(.sperr-hinweis) > td { background: rgba(200, 40, 40, .10); }
+/* Filter „Farben ausblenden“: ohne Rot verschwinden auch die Zeilen, die erst der nachgeladene Hinweis rot macht */
+[data-ohne-rot] .tabelle tr:has(.sperr-hinweis) { display: none; }
+.warteliste-farben { min-width: 11rem; }
+.wl-farbe { display: inline-block; width: .9rem; height: .9rem; margin-right: .35rem; border: 1px solid var(--rand); border-radius: 3px; vertical-align: -.1rem; }
+.wl-farbe-rot { background: rgba(200, 40, 40, .45); }
+.wl-farbe-orange { background: rgba(235, 140, 20, .6); }
+.wl-farbe-gruen { background: rgba(40, 150, 70, .45); }
 /* „Bescheid fehlt“: die Person muss sich melden */
 .tabelle tr.wl-zeile-orange > td { background: rgba(235, 140, 20, .16); }
 @media (max-width: 40rem) {

@@ -413,6 +413,18 @@ def test_zeilen_der_warteliste_gruen_und_rot(admin_client, modul_an):
     Wartestand.objects.filter(antrag=geladen).update(status=S.BESCHEID_FEHLT)
     html = admin_client.get(reverse("warteliste:liste")).content.decode()
     assert html.count('class="wl-zeile-orange"') == 1 and "Bescheid fehlt" in html
+    # „Farben ausblenden“: dieselbe Regel als Filter – jede Farbe für sich und mehrere zusammen
+    for farbe in ("rot", "orange", "gruen", "ohne"):
+        passend = {w.antrag_id for w in Wartestand.objects.filter(Wartestand.farbe_q(farbe))}
+        assert passend == {w.antrag_id for w in Wartestand.objects.all()
+                           if (w.zeilenfarbe or "ohne") == farbe}, farbe  # fmt: skip
+    url = reverse("warteliste:liste")
+    html = admin_client.get(url, {"ohne_farbe": ["rot", "orange"]}).content.decode()
+    assert "wl-zeile-rot" not in html and "wl-zeile-orange" not in html
+    assert html.count('class="wl-zeile-gruen"') == 2 and "data-ohne-rot" in html
+    html = admin_client.get(url, {"ohne_farbe": ["gruen", "unsinn"]}).content.decode()
+    assert "wl-zeile-gruen" not in html and html.count('class="wl-zeile-rot"') == 1
+    assert "data-ohne-rot" not in html
 
 
 def test_abgleich_und_dubletten_laden_ergebnis_nach(admin_client, modul_an, monkeypatch):

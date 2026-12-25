@@ -76,6 +76,9 @@ def _gefiltert(request, standard_sort="eingang"):
         "art": request.GET.get("art", ""),
         "staat_modus": request.GET.get("staat_modus", "alle"),
         "staaten": request.GET.getlist("staat"),
+        "ohne_farben": [
+            x for x in request.GET.getlist("ohne_farbe") if x in dict(Wartestand.FARBEN)
+        ],  # fmt: skip
         "termin": request.GET.get("termin", ""),
         "suche": request.GET.get("suche", "").strip(),
         "sort": request.GET.get("sort", standard_sort),
@@ -92,6 +95,8 @@ def _gefiltert(request, standard_sort="eingang"):
         ws = ws.filter(antrag__staatsangehoerigkeit__in=f["staaten"])
     elif f["staaten"] and f["staat_modus"] == "nicht":
         ws = ws.exclude(antrag__staatsangehoerigkeit__in=f["staaten"])
+    for farbe in f["ohne_farben"]:  # „alle roten sollen weg“
+        ws = ws.exclude(Wartestand.farbe_q(farbe))
     if f["termin"] == "mit":
         ws = ws.filter(termin__isnull=False)
     elif f["termin"] == "ohne":
@@ -117,7 +122,8 @@ def _gefiltert(request, standard_sort="eingang"):
     return f, ws
 
 
-FILTER_PARAMETER = ("status", "art", "staat_modus", "staat", "termin", "suche", "sort")
+FILTER_PARAMETER = ("status", "art", "staat_modus", "staat", "ohne_farbe", "termin", "suche",
+                    "sort")  # fmt: skip
 
 
 @never_cache
@@ -160,13 +166,13 @@ def liste(request):
     abfrage.pop("seite", None)
     ohne_status = abfrage.copy()  # Status-Reiter behalten die übrigen Filter
     ohne_status.pop("status", None)
-    filter_aktiv = bool(f["status"] or f["art"] or f["termin"] or f["suche"]
+    filter_aktiv = bool(f["status"] or f["art"] or f["termin"] or f["suche"] or f["ohne_farben"]
                         or (f["staaten"] and f["staat_modus"] != "alle"))  # fmt: skip
     return render(request, "warteliste/liste.html", {
         "eintraege": ws.prefetch_related("antrag__personen", "antrag__anmerkungen"), "f": f,
         "kapazitaet": gruppen.kapazitaet(), "stand": timezone.localtime(),
         "kapazitaet_zu": bool(ansicht.get("kapazitaet_zu")),
-        "staaten": staaten, "termine": termine,
+        "staaten": staaten, "termine": termine, "farben": Wartestand.FARBEN,
         "sichtbar": listen.sichtbare_spalten(request.user, "warteliste",
                                              [k for k, _ in SPALTEN]),
         "spalten_wahl": listen.spalten_wahl(request.user, "warteliste", SPALTEN),

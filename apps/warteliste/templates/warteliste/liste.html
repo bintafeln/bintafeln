@@ -45,6 +45,13 @@
         {% for s in staaten %}<label class="mehrfach-eintrag"><input type="checkbox" name="staat" value="{{ s }}" data-nicht-sofort{% if s in f.staaten %} checked{% endif %}> {{ s }}</label>{% endfor %}
       </div>
     </details>{% endif %}
+    {# Farben ausblenden: „rot“ nimmt auch Zeilen mit ungeprüfter möglicher Sperrzeit weg (CSS, die kommen erst nach) #}
+    <details class="mehrfach warteliste-farben" data-sofort-beim-schliessen data-mehrfach data-leer="Farben ausblenden">
+      <summary class="mehrfach-kopf" aria-label="Farben ausblenden"><span class="mehrfach-text">{% if f.ohne_farben %}ohne: {% for k, l in farben %}{% if k in f.ohne_farben %}{{ l }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}{% else %}Farben ausblenden{% endif %}</span></summary>
+      <div class="mehrfach-liste">
+        {% for k, l in farben %}<label class="mehrfach-eintrag"><input type="checkbox" name="ohne_farbe" value="{{ k }}" data-nicht-sofort{% if k in f.ohne_farben %} checked{% endif %}> <span class="wl-farbe wl-farbe-{{ k }}"></span>{{ l }}</label>{% endfor %}
+      </div>
+    </details>
     <div class="filter-feld filter-suche"><label for="suche">Suche</label>
       <input type="search" name="suche" id="suche" value="{{ f.suche }}" placeholder="Name, Nummer, E-Mail, Telefon, Anmerkung …" data-nicht-sofort {% live_suche %}></div>
     <button type="submit" class="knopf">Filtern</button>
@@ -53,7 +60,7 @@
 
   {% include "includes/spalten_wahl.html" %}
   {% url 'warteliste:export' as export_url %}{% auswahl_formular export_url %}
-  <div id="ergebnis">
+  <div id="ergebnis"{% if "rot" in f.ohne_farben %} data-ohne-rot{% endif %}>
   <form method="post" id="aktionen">
     {% csrf_token %}
     <input type="hidden" name="zurueck" value="{{ request.get_full_path }}">
