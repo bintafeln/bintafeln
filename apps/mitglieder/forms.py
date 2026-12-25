@@ -111,6 +111,12 @@ class MitgliederEinstellungenForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if not self.instance.beitraege:  # erscheinen nach dem Einschalten und Speichern
             del self.fields["standard_beitrag"], self.fields["anteilig"]
+        # Fehlt die Angabe (Formular ohne dieses Feld), bleibt der bisherige Wert
+        self.fields["versammlung_max_mb"].required = False
+
+    def clean_versammlung_max_mb(self):
+        wert = self.cleaned_data.get("versammlung_max_mb")
+        return self.instance.versammlung_max_mb if wert is None else wert
 
 
 class TagesordnungspunktForm(forms.ModelForm):

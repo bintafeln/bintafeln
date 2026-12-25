@@ -530,3 +530,14 @@ def test_finanzbericht_fuehrt_zurueck_zur_tagesordnung(admin_client):
     for fremd in ("https://example.org/", "//example.org/"):
         html = admin_client.get(adresse, {"zurueck": fremd}).content.decode()
         assert "example.org" not in html
+
+
+def test_hoechstgroesse_in_den_einstellungen(admin_client):
+    from apps.mitglieder.models import MitgliederEinstellungen
+
+    adresse = reverse("mitglieder:einstellungen")
+    assert "Höchstgröße einer Datei" in admin_client.get(adresse).content.decode()
+    admin_client.post(adresse, {"naechste_nummer": "7", "versammlung_max_mb": "800"})
+    assert MitgliederEinstellungen.laden().versammlung_max_mb == 800
+    admin_client.post(adresse, {"naechste_nummer": "7"})  # ohne die Angabe bleibt der Wert
+    assert MitgliederEinstellungen.laden().versammlung_max_mb == 800
