@@ -103,13 +103,20 @@ class AdressnummerForm(forms.ModelForm):
 class MitgliederEinstellungenForm(forms.ModelForm):
     class Meta:
         model = MitgliederEinstellungen
-        fields = ["beitraege", "standard_beitrag", "anteilig", "naechste_nummer"]
+        fields = ["beitraege", "standard_beitrag", "anteilig", "naechste_nummer",
+                  "versammlung_max_mb"]  # fmt: skip
         localized_fields = ["standard_beitrag"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if not self.instance.beitraege:  # erscheinen nach dem Einschalten und Speichern
             del self.fields["standard_beitrag"], self.fields["anteilig"]
+        # Fehlt die Angabe (Formular ohne dieses Feld), bleibt der bisherige Wert
+        self.fields["versammlung_max_mb"].required = False
+
+    def clean_versammlung_max_mb(self):
+        wert = self.cleaned_data.get("versammlung_max_mb")
+        return self.instance.versammlung_max_mb if wert is None else wert
 
 
 class TagesordnungspunktForm(forms.ModelForm):
@@ -117,3 +124,16 @@ class TagesordnungspunktForm(forms.ModelForm):
         model = Tagesordnungspunkt
         fields = ["titel", "unterpunkte"]
         widgets = {"unterpunkte": forms.Textarea(attrs={"rows": 5})}
+
+
+class PunktLinkForm(forms.Form):
+    """Ein Link an einem Tagesordnungspunkt (z. B. ein Video in der eigenen Ablage)."""
+
+    titel = forms.CharField(label="Titel", max_length=200)
+    link = forms.URLField(label="Link", max_length=500, assume_scheme="https")
+
+    def clean_link(self):
+        link = self.cleaned_data["link"]
+        if not link.lower().startswith(("https://", "http://")):
+            raise forms.ValidationError("Bitte eine Adresse eintragen, die mit https:// beginnt.")
+        return link

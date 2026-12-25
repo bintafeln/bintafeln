@@ -2,6 +2,7 @@
 
 import csv
 import io
+import uuid
 from datetime import date
 from decimal import Decimal
 
@@ -18,15 +19,18 @@ from django.views.decorators.http import require_POST
 from apps.adressen.models import AdressKategorie, nach_kategorie
 from apps.core import listen, listenauswahl, listenexport, papierkorb
 from apps.konten import rollen
+from apps.konten.views import nicht_in_demo
 from apps.mitglieder.forms import (
     AdressnummerForm,
     MitgliederEinstellungenForm,
     MitgliedForm,
+    PunktLinkForm,
     TagesordnungspunktForm,
 )
 from apps.mitglieder.models import (
     Mitglied,
     MitgliederEinstellungen,
+    PunktInhalt,
     Tagesordnungspunkt,
     nummer_verbraucht,
 )
@@ -324,11 +328,14 @@ def versammlung_zeigen(request):
 
     jahr = _versammlungsjahr(request)
     zeilen = jhv.stand(jahr)
+    steuern = rollen.hat_recht(request.user, "mitglieder.bearbeiten")
+    if steuern:
+        _inhalte_dazu(zeilen, f"{reverse('mitglieder:versammlung_zeigen')}?jahr={jahr}")
     return render(request, "mitglieder/tagesordnung_zeigen.html", {
-        "jahr": jahr, "zeilen": zeilen,
+        "jahr": jahr, "zeilen": zeilen, "gezeigt": _gezeigt(jahr),
         "begonnen": any(z["zustand"] != jhv.OFFEN for z in zeilen),
         "fertig": bool(zeilen) and all(z["zustand"] == jhv.ERLEDIGT for z in zeilen),
-        "steuern": rollen.hat_recht(request.user, "mitglieder.bearbeiten"),
+        "steuern": steuern,
         "auf_monitor": module.auf_monitor(request, "mitglieder.tagesordnung", {"jahr": str(jahr)}),
     })  # fmt: skip
 
@@ -344,6 +351,7 @@ def tagesordnung_auf_monitor(request, daten, folgen):
     zeilen = jhv.stand(jahr)
     return render(request, "mitglieder/tagesordnung_zeigen.html", {
         "jahr": jahr, "zeilen": zeilen, "monitor": True, "folgen": folgen,
+        "gezeigt": _gezeigt(jahr),
         "fertig": bool(zeilen) and all(z["zustand"] == jhv.ERLEDIGT for z in zeilen),
     })  # fmt: skip
 
@@ -357,6 +365,192 @@ def versammlung_schritt(request):
     punkt_pk = request.POST.get("punkt", "")
     jhv.schritt(jahr, request.POST.get("aktion", ""), int(punkt_pk) if punkt_pk.isdigit() else None)
     return redirect(f"{reverse('mitglieder:versammlung_zeigen')}?jahr={jahr}")
+
+
+def _inhalte_dazu(zeilen, zurueck: str) -> None:
+    """Hängt an jede Zeile, was sich zu ihrem Punkt zeigen lässt (Dateien, Links, Seiten)."""
+    from apps.mitglieder import versammlung as jhv
+
+    je_punkt = {}
+    for i in PunktInhalt.objects.filter(punkt__in=[z["punkt"] for z in zeilen]).select_related(
+        "punkt"
+    ):
+        i.adresse = "" if i.art == i.Art.DATEI else jhv.inhalt_adresse(i, zurueck)
+        if i.art == i.Art.DATEI or i.adresse:
+            je_punkt.setdefault(i.punkt_id, []).append(i)
+    for z in zeilen:
+        z["inhalte"] = je_punkt.get(z["punkt"].pk, [])
+
+
+def _gezeigt(jahr: int):
+    """Die gerade gezeigte Datei mit den Adressen, unter denen jeder Bildschirm sie holt."""
+    from apps.mitglieder import versammlung as jhv
+
+    g = jhv.gezeigt(jahr)
+    if g is None:
+        return None
+    marke = jhv.marke(g["inhalt"])
+    g["datei"] = reverse("mitglieder:gezeigt_datei", args=[marke])
+    g["bild"] = reverse("mitglieder:gezeigt_seite", args=[marke, g["seite"]])
+    return g
+
+
+@require_POST
+@rollen.recht_erforderlich("mitglieder.bearbeiten")
+def versammlung_inhalt(request):
+    """Eine Datei zeigen, schließen oder in einem PDF blättern."""
+    from apps.mitglieder import versammlung as jhv
+
+    jahr = _versammlungsjahr(request)
+    pk = request.POST.get("inhalt", "")
+    jhv.zeigen(jahr, request.POST.get("aktion", ""), int(pk) if pk.isdigit() else None)
+    return redirect(f"{reverse('mitglieder:versammlung_zeigen')}?jahr={jahr}")
+
+
+def _datei_antwort(request, inhalt):
+    """Liefert die Datei aus: Videos in Stücken (``Range``), alles andere entschlüsselt."""
+    from django.http import FileResponse, Http404, HttpResponse
+
+    from apps.core import privatdateien
+    from apps.mitglieder import versammlung as jhv
+
+    if inhalt.art != inhalt.Art.DATEI:
+        raise Http404
+    if inhalt.sorte == "video":
+        if request.headers.get("Range"):
+            teil = jhv.bereich(inhalt, request.headers["Range"])
+            if teil is None:
+                return HttpResponse(status=416)
+            daten, anfang, ende, gesamt = teil
+            antwort = HttpResponse(daten, content_type=inhalt.typ, status=206)
+            antwort["Content-Range"] = f"bytes {anfang}-{ende}/{gesamt}"
+        else:
+            datei = privatdateien.pfad(inhalt.ORDNER, inhalt.datei)
+            if not datei.exists():
+                raise Http404
+            antwort = FileResponse(datei.open("rb"), content_type=inhalt.typ)
+        antwort["Accept-Ranges"] = "bytes"
+    else:
+        daten = privatdateien.lesen(inhalt.ORDNER, inhalt.datei)
+        if daten is None:
+            raise Http404
+        antwort = HttpResponse(daten, content_type=inhalt.typ)
+    antwort["Content-Disposition"] = "inline"
+    antwort["Cache-Control"] = "private, max-age=3600"
+    return antwort
+
+
+@rollen.recht_erforderlich("mitglieder.bearbeiten")
+def inhalt_datei(request, pk):
+    return _datei_antwort(request, get_object_or_404(PunktInhalt, pk=pk))
+
+
+def gezeigt_datei(request, marke):
+    """Die gerade gezeigte Datei – ohne Anmeldung, damit auch der Kundenmonitor und ein anderer
+    Bildschirm sie laden. Die Marke gilt nur, solange genau diese Datei gezeigt wird."""
+    from django.http import Http404
+
+    from apps.mitglieder import versammlung as jhv
+
+    inhalt = jhv.aus_marke(marke)
+    if inhalt is None:
+        raise Http404
+    return _datei_antwort(request, inhalt)
+
+
+def gezeigt_seite(request, marke, nr):
+    """Eine Seite des gerade gezeigten PDFs als Bild."""
+    from django.http import Http404, HttpResponse
+
+    from apps.mitglieder import versammlung as jhv
+
+    inhalt = jhv.aus_marke(marke)
+    bild = jhv.seite_png(inhalt, nr) if inhalt is not None and inhalt.sorte == "pdf" else None
+    if bild is None:
+        raise Http404
+    antwort = HttpResponse(bild, content_type="image/png")
+    antwort["Cache-Control"] = "private, max-age=3600"
+    return antwort
+
+
+def _zum_punkt(p, tag: date) -> str:
+    return f"{reverse('mitglieder:punkt', args=[p.pk])}?datum={tag:%Y-%m-%d}#inhalte"
+
+
+@require_POST
+@nicht_in_demo
+@rollen.recht_erforderlich("mitglieder.bearbeiten")
+def inhalt_hochladen(request, pk):
+    """Nimmt eine Datei für den Punkt an – in Stücken (``static/js/hochladen_stuecke.js``) oder,
+    ohne Skript, als ein Stück."""
+    from django.http import JsonResponse
+
+    from apps.mitglieder import versammlung as jhv
+
+    p = get_object_or_404(Tagesordnungspunkt, pk=pk)
+    tag = _tag_des_punkts(request, p.jahr)
+    ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
+    stueck = request.FILES.get("stueck")
+    ab = request.POST.get("ab", "0")
+    try:
+        if stueck is None or not ab.isdigit():
+            raise jhv.InhaltFehler("Bitte eine Datei auswählen.")
+        inhalt = jhv.stueck_annehmen(
+            p, kennung=request.POST.get("kennung") or uuid.uuid4().hex, ab=int(ab), stueck=stueck,
+            letztes=request.POST.get("letztes", "1") == "1",
+            name=request.POST.get("name") or stueck.name,
+            typ=request.POST.get("typ") or stueck.content_type or "",
+            titel=request.POST.get("titel", "").strip(),
+        )  # fmt: skip
+    except jhv.InhaltFehler as fehler:
+        if ajax:
+            return JsonResponse({"fehler": str(fehler)}, status=400)
+        messages.error(request, str(fehler))
+        return redirect(_zum_punkt(p, tag))
+    if inhalt is not None:
+        messages.success(request, f"„{inhalt.titel}“ ist hochgeladen.")
+    if ajax:
+        return JsonResponse({"fertig": inhalt is not None, "weiter": _zum_punkt(p, tag)})
+    return redirect(_zum_punkt(p, tag))
+
+
+@require_POST
+@rollen.recht_erforderlich("mitglieder.bearbeiten")
+def inhalt_neu(request, pk):
+    """Einen Link oder eine Seite des Programms an den Punkt hängen."""
+    from apps.mitglieder import versammlung as jhv
+
+    p = get_object_or_404(Tagesordnungspunkt, pk=pk)
+    tag = _tag_des_punkts(request, p.jahr)
+    if request.POST.get("art") == "seite":
+        seiten = dict(jhv.programmseiten())
+        kennung = request.POST.get("seite", "")
+        if kennung in seiten:
+            PunktInhalt.objects.create(punkt=p, art=PunktInhalt.Art.SEITE, seite=kennung,
+                                       titel=seiten[kennung])  # fmt: skip
+            messages.success(request, f"„{seiten[kennung]}“ ist hinterlegt.")
+    else:
+        form = PunktLinkForm(request.POST)
+        if form.is_valid():
+            PunktInhalt.objects.create(punkt=p, art=PunktInhalt.Art.LINK,
+                                       titel=form.cleaned_data["titel"],
+                                       link=form.cleaned_data["link"])  # fmt: skip
+            messages.success(request, "Link hinterlegt.")
+        else:
+            messages.error(request, "Bitte einen Titel und eine Adresse mit https:// eintragen.")
+    return redirect(_zum_punkt(p, tag))
+
+
+@require_POST
+@rollen.recht_erforderlich("mitglieder.bearbeiten")
+def inhalt_loeschen(request, pk):
+    inhalt = get_object_or_404(PunktInhalt.objects.select_related("punkt"), pk=pk)
+    p = inhalt.punkt
+    papierkorb.loeschen(request.user, "Inhalt zum Tagesordnungspunkt",
+                        f"{inhalt.titel} ({p.titel}, {p.jahr})", inhalt,
+                        recht="mitglieder.bearbeiten")  # fmt: skip
+    messages.success(request, "In den Papierkorb gelegt.")
+    return redirect(_zum_punkt(p, _tag_des_punkts(request, p.jahr)))
 
 
 def _zur_tagesordnung(tag: date) -> str:
@@ -397,8 +591,12 @@ def punkt(request, pk):
         form.save()
         messages.success(request, "Tagesordnungspunkt gespeichert.")
         return redirect(_zur_tagesordnung(tag))
+    from apps.mitglieder import versammlung as jhv
+
     return render(request, "mitglieder/punkt.html", {
         "form": form, "p": p, "tag": tag, "zurueck": _zur_tagesordnung(tag),
+        "inhalte": p.inhalte.all(), "programmseiten": jhv.programmseiten(),
+        "max_mb": MitgliederEinstellungen.laden().versammlung_max_mb,
     })  # fmt: skip
 
 

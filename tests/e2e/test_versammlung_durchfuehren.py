@@ -48,3 +48,41 @@ def test_tagesordnung_durchklicken(angemeldet, admin, live_server):
         Marke(seite.locator("#to-weiter"), nummer=3, von="oben"),
     )  # fmt: skip
     seite.goto("about:blank")  # das Nachladen endet, bevor die Datenbank geleert wird
+
+
+def test_datei_hochladen_und_zeigen(angemeldet, admin, live_server, tmp_path):
+    """Ein Bild am Punkt hochladen (das Skript schickt es in Stücken) und in der Versammlung
+    zeigen: Es erscheint statt der Tagesordnung, Esc schließt es (ADR 0288)."""
+    from PIL import Image
+
+    from apps.mitglieder.models import PunktInhalt
+
+    _punkte()
+    punkt = Tagesordnungspunkt.objects.get(jahr=JAHR, titel="Bericht des Vorstands")
+    datei = tmp_path / "saal.png"
+    Image.new("RGB", (640, 360), "#2c5c94").save(datei)
+    seite = angemeldet(admin)
+    seite.goto(live_server.url + reverse("mitglieder:punkt", args=[punkt.pk]))
+    seite.locator("#inhalte input[name=titel]").first.fill("Der Saal")
+    seite.locator("#inhalte input[type=file]").set_input_files(str(datei))
+    seite.get_by_role("button", name="Hochladen").click()
+    seite.get_by_role("link", name="Der Saal").wait_for()
+    inhalt = PunktInhalt.objects.get()
+    assert (inhalt.sorte, inhalt.groesse) == ("bild", datei.stat().st_size)
+
+    seite.goto(live_server.url + reverse("mitglieder:versammlung_zeigen") + f"?jahr={JAHR}")
+    zweite = seite.context.new_page()  # schaut nur zu
+    zweite.goto(seite.url)
+    aufnehmen(
+        seite, "mitglieder-versammlung-inhalt", seite.locator("body"),
+        Marke(seite.get_by_role("button", name="▶ Der Saal"), "rahmen", 1),
+    )  # fmt: skip
+    seite.get_by_role("button", name="▶ Der Saal").click()
+    seite.locator(".to-gezeigt img").wait_for()
+    assert seite.evaluate("document.querySelector('.to-gezeigt img').naturalWidth") == 640
+    zweite.locator(".to-gezeigt img").wait_for(timeout=10000)  # folgt von selbst
+    seite.keyboard.press("Escape")
+    seite.locator(".to-liste").wait_for()
+    zweite.locator(".to-liste").wait_for(timeout=10000)
+    zweite.goto("about:blank")
+    seite.goto("about:blank")

@@ -92,7 +92,19 @@ def praesentation(request):
         "jahre": finanzbericht.jahre(),
         # „Auf Monitor zeigen“ bzw. der laufende Stand, wenn ein Modul Monitore anbietet (ADR 0269)
         "auf_monitor": module.auf_monitor(request, "bank.finanzbericht", {"jahr": str(jahr)}),
+        "zurueck": _zurueck(request),
     })  # fmt: skip
+
+
+def _zurueck(request) -> str:
+    """Wohin das ✕ der Präsentation führt, wenn sie von einer anderen Seite aus geöffnet wurde
+    (z. B. aus der Tagesordnung der Versammlung) – nur Adressen dieses Programms."""
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    wohin = request.GET.get("zurueck", "")
+    erlaubt = url_has_allowed_host_and_scheme(wohin, {request.get_host()},
+                                              require_https=request.is_secure())  # fmt: skip
+    return wohin if wohin.startswith("/") and erlaubt else ""
 
 
 def auf_monitor(request, daten, folgen):

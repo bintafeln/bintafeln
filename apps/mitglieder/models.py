@@ -34,6 +34,12 @@ class MitgliederEinstellungen(models.Model):
         default=False,
         help_text="An: nur die Monate der Mitgliedschaft zählen. Aus: voller Jahresbeitrag.",
     )
+    versammlung_max_mb = models.PositiveIntegerField(
+        "Höchstgröße einer Datei zur Jahreshauptversammlung (MB)",
+        default=500,
+        help_text="Gilt für Dokumente, Bilder und Videos an den Tagesordnungspunkten. Große "
+        "Dateien füllen den Server und jede Sicherung; sehr große Videos besser als Link.",
+    )
 
     class Meta:
         verbose_name = "Einstellungen für Mitglieder"
@@ -157,6 +163,50 @@ class Tagesordnungspunkt(models.Model):
         return [z.strip() for z in self.unterpunkte.splitlines() if z.strip()]
 
 
+class PunktInhalt(models.Model):
+    """Etwas zum Zeigen an einem Tagesordnungspunkt (ADR 0288): eine hochgeladene Datei (PDF,
+    Bild, Video), ein Link oder eine Seite des Programms (z. B. der Finanzbericht). Dokumente und
+    Bilder liegen verschlüsselt, Videos unverschlüsselt (damit sie sich abspielen und spulen
+    lassen) im selben Ordner unter MEDIA_ROOT/privat/ – ausgeliefert nur über Ansichten."""
+
+    ORDNER = "versammlung"
+    PRIVATDATEI = (ORDNER, "datei")  # Papierkorb (ADR 0073)
+    VIDEO_ENDUNG = ".video"
+
+    class Art(models.TextChoices):
+        DATEI = "datei", "Datei"
+        LINK = "link", "Link"
+        SEITE = "seite", "Seite im Programm"
+
+    punkt = models.ForeignKey(Tagesordnungspunkt, on_delete=models.CASCADE,
+                              related_name="inhalte")  # fmt: skip
+    titel = models.CharField("Titel", max_length=200)
+    art = models.CharField(max_length=10, choices=Art.choices, default=Art.DATEI)
+    link = models.URLField("Link", max_length=500, blank=True)
+    seite = models.CharField(max_length=80, blank=True)  # Kennung eines Monitorinhalts
+    datei = models.CharField(max_length=200, blank=True, editable=False)
+    dateiname = models.CharField(max_length=200, blank=True, editable=False)
+    typ = models.CharField(max_length=100, blank=True, editable=False)
+    groesse = models.PositiveBigIntegerField("Größe (Bytes)", default=0, editable=False)
+
+    class Meta:
+        ordering = ["pk"]
+        verbose_name = "Inhalt zu einem Tagesordnungspunkt"
+        verbose_name_plural = "Inhalte zu Tagesordnungspunkten"
+
+    def __str__(self):
+        return self.titel
+
+    @property
+    def sorte(self) -> str:
+        """Wie der Inhalt gezeigt wird: bild, pdf, video, link oder seite."""
+        if self.art != self.Art.DATEI:
+            return self.art
+        if self.typ == "application/pdf":
+            return "pdf"
+        return "video" if self.typ.startswith("video/") else "bild"
+
+
 class Versammlungslauf(models.Model):
     """Wo die Versammlung eines Jahres gerade steht (ADR 0287): der laufende Punkt; alle davor
     sind erledigt. Ohne Punkt hat sie noch nicht begonnen – oder ist zu Ende (``fertig``)."""
@@ -165,6 +215,10 @@ class Versammlungslauf(models.Model):
     punkt = models.ForeignKey(Tagesordnungspunkt, null=True, blank=True,
                               on_delete=models.SET_NULL, related_name="+")  # fmt: skip
     fertig = models.BooleanField("Alle Punkte erledigt", default=False)
+    # Was gerade statt der Tagesordnung gezeigt wird (Datei eines Punkts) und bei PDFs die Seite
+    inhalt = models.ForeignKey(PunktInhalt, null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name="+")  # fmt: skip
+    seite = models.PositiveSmallIntegerField(default=1)
 
     class Meta:
         verbose_name = "Stand der Versammlung"
@@ -176,4 +230,5 @@ class Versammlungslauf(models.Model):
 
 auditlog.register(Mitglied, exclude_fields=["geaendert_am"])
 auditlog.register(Tagesordnungspunkt)
+auditlog.register(PunktInhalt)
 auditlog.register(MitgliederEinstellungen)

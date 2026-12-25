@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titel %}{% if p %}{{ p.titel }}{% else %}Neuer Tagesordnungspunkt{% endif %}{% endblock %}
 {% block inhalt %}
 <section class="karte">
@@ -15,4 +16,54 @@
   </form>
   {% endif %}
 </section>
+{% if p %}
+<section class="karte" id="inhalte">
+  <h2>Zum Zeigen in der Versammlung</h2>
+  <p class="hinweis">Dokumente, Bilder, Videos, Links oder eine Seite des Programms (z. B. der Finanzbericht). In der Versammlung stehen sie als Knöpfe unter diesem Punkt.</p>
+  {% if inhalte %}
+  <div class="tabelle-rahmen"><table class="tabelle" data-ohne-sortieren data-ohne-suche>
+    <thead><tr><th>Titel</th><th>Art</th><th>Größe</th><th></th></tr></thead>
+    <tbody>
+    {% for i in inhalte %}
+    <tr>
+      <td>{% if i.art == "datei" %}<a href="{% url 'mitglieder:inhalt_datei' i.pk %}" target="_blank" rel="noopener">{{ i.titel }}</a>{% elif i.art == "link" %}<a href="{{ i.link }}" target="_blank" rel="noopener">{{ i.titel }}</a>{% else %}{{ i.titel }}{% endif %}</td>
+      <td>{% if i.sorte == "pdf" %}PDF{% elif i.sorte == "bild" %}Bild{% elif i.sorte == "video" %}Video{% elif i.sorte == "link" %}Link{% else %}Seite im Programm{% endif %}</td>
+      <td>{% if i.groesse %}{{ i.groesse|filesizeformat }}{% endif %}</td>
+      <td><form method="post" action="{% url 'mitglieder:inhalt_loeschen' i.pk %}?datum={{ tag|date:'Y-m-d' }}" onsubmit="return confirm('Wirklich entfernen?')">{% csrf_token %}<button type="submit" class="knopf knopf-klein knopf-gefahr" data-erklaerung="Legt den Eintrag nach einer Rückfrage in den Papierkorb. Dort lässt er sich wiederherstellen.">Entfernen</button></form></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+
+  <h3>Datei hochladen</h3>
+  <form method="post" enctype="multipart/form-data" action="{% url 'mitglieder:inhalt_hochladen' p.pk %}?datum={{ tag|date:'Y-m-d' }}" class="zeilenformular" data-hochladen-stuecke>
+    {% csrf_token %}
+    <label>Titel <input type="text" name="titel" maxlength="200" placeholder="sonst der Dateiname"></label>
+    <label>Datei <input type="file" name="stueck" required accept="application/pdf,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"></label>
+    <button type="submit" class="knopf">Hochladen</button>
+    <progress max="100" value="0" hidden></progress>
+    <span class="hochladen-stand" role="status"></span>
+  </form>
+  <p class="hinweis">PDF, Bild (JPG, PNG, WebP, GIF) oder Video (MP4, WebM, MOV), höchstens {{ max_mb }} MB – die Grenze steht unter Verein → Einstellungen → Mitglieder. Videos am besten als MP4; große Dateien füllen den Server und jede Sicherung, sehr große Videos besser als Link hinterlegen.</p>
+
+  <h3>Link</h3>
+  <form method="post" action="{% url 'mitglieder:inhalt_neu' p.pk %}?datum={{ tag|date:'Y-m-d' }}" class="zeilenformular">
+    {% csrf_token %}<input type="hidden" name="art" value="link">
+    <label>Titel <input type="text" name="titel" maxlength="200" required></label>
+    <label>Adresse <input type="url" name="link" maxlength="500" required placeholder="https://…"></label>
+    <button type="submit" class="knopf">Link hinterlegen</button>
+  </form>
+
+  {% if programmseiten %}
+  <h3>Seite im Programm</h3>
+  <form method="post" action="{% url 'mitglieder:inhalt_neu' p.pk %}?datum={{ tag|date:'Y-m-d' }}" class="zeilenformular">
+    {% csrf_token %}<input type="hidden" name="art" value="seite">
+    <label>Seite <select name="seite" data-ohne-suchwahl>{% for kennung, titel in programmseiten %}<option value="{{ kennung }}">{{ titel }}</option>{% endfor %}</select></label>
+    <button type="submit" class="knopf">Hinterlegen</button>
+  </form>
+  {% endif %}
+</section>
+<script src="{% static 'js/hochladen_stuecke.js' %}" defer></script>
+{% endif %}
 {% endblock %}

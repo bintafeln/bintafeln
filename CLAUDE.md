@@ -970,6 +970,11 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Durchführen (ADR 0287): Stand je Jahr in `Versammlungslauf`, nur über `versammlung.stand()`/`schritt()`;
   Seite `mitglieder:versammlung_zeigen` (steuern mit `mitglieder.bearbeiten`), auf Monitor oder anderem
   Bildschirm als Monitorinhalt des Kerns (`module.monitorinhalt_anmelden()`), dort nur Punkte, nie Namen.
+  Zum Zeigen je Punkt (ADR 0288): `PunktInhalt` (Datei, Link oder Seite des Programms = Monitorinhalt eines
+  Moduls, nie ein Modul beim Namen); Dokumente/Bilder verschlüsselt, Videos unverschlüsselt (Spulen, `Range`
+  über `versammlung.bereich()`), hochladen in Stücken nur über `versammlung.stueck_annehmen()`
+  (`static/js/hochladen_stuecke.js`, Grenze `MitgliederEinstellungen.versammlung_max_mb`); gezeigt wird über
+  `versammlung.zeigen()`/`gezeigt()`, ohne Anmeldung nur die gerade gezeigte Datei (`marke()`/`aus_marke()`).
   Finanzbericht für die Jahreshauptversammlung (ADR 0263): `apps/bank/finanzbericht.py` – nur Summen je
   Kategorie, nie Personen; Budget fürs nächste Jahr nur über `finanzbericht.budget()` (Aufschlag,
   aufrunden, `budget_von_hand` geht vor), nie einen errechneten Plan speichern.

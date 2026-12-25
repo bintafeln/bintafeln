@@ -106,6 +106,7 @@ def _punkte():
     for titel, unter in punkte:
         Tagesordnungspunkt.objects.create(jahr=2027, titel=titel, unterpunkte=unter)
     Tagesordnungspunkt.objects.create(jahr=2026, titel="Altes Jahr")
+    return list(versammlung.tagesordnung(2027))
 
 
 def test_tagesordnung_des_jahres_in_reihenfolge(admin_client):
@@ -274,3 +275,269 @@ def test_tagesordnung_auf_anderem_bildschirm(admin, client, mitglieder):
     b = bildschirmlink.starten(inhalt, {}, 60, admin)
     html = client.get(reverse("core:bildschirm", args=[b.code])).content.decode()
     assert "Begrüßung" not in html
+
+
+# --- Dateien, Links und Seiten des Programms je Punkt (ADR 0288) ---------------------------------
+
+VIDEO = b"\x00\x00\x00\x18ftypmp42" + bytes(range(256)) * 40  # sieht aus wie ein MP4
+
+
+def _png():
+    import io
+
+    from PIL import Image
+
+    puffer = io.BytesIO()
+    Image.new("RGB", (40, 30), "white").save(puffer, "PNG")
+    return puffer.getvalue()
+
+
+def _pdf(seiten=2):
+    import io
+
+    from reportlab.pdfgen import canvas
+
+    puffer = io.BytesIO()
+    c = canvas.Canvas(puffer)
+    for nr in range(seiten):
+        c.drawString(72, 720, f"Blatt {nr + 1}")
+        c.showPage()
+    c.save()
+    return puffer.getvalue()
+
+
+def _hochladen(client, punkt, daten, name, typ, **mehr):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    kopf = {k: mehr.pop(k) for k in list(mehr) if k.startswith("HTTP_")}
+    return client.post(
+        reverse("mitglieder:inhalt_hochladen", args=[punkt.pk]),
+        {"stueck": SimpleUploadedFile(name, daten, content_type=typ), **mehr},
+        **kopf,
+    )
+
+
+def test_dateien_am_punkt_hochladen(admin_client):
+    from apps.core import privatdateien
+    from apps.mitglieder.models import PunktInhalt
+
+    p = _punkte()[0]
+    # Bild: ein Stück, ohne Skript – verschlüsselt abgelegt
+    bild = _png()
+    antwort = _hochladen(admin_client, p, bild, "saal.png", "image/png", titel="Der Saal")
+    assert antwort.status_code == 302 and "#inhalte" in antwort["Location"]
+    eins = PunktInhalt.objects.get()
+    assert (eins.titel, eins.sorte, eins.groesse) == ("Der Saal", "bild", len(bild))
+    roh = privatdateien.pfad(PunktInhalt.ORDNER, eins.datei).read_bytes()
+    assert roh != bild and privatdateien.lesen(PunktInhalt.ORDNER, eins.datei) == bild
+    # Video in zwei Stücken, wie das Skript es schickt – unverschlüsselt, Titel = Dateiname
+    kopf = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}
+    gemeinsam = {"kennung": "ab" * 16, "name": "gruss.mp4", "typ": "video/mp4"}
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    adresse = reverse("mitglieder:inhalt_hochladen", args=[p.pk])
+    antwort = admin_client.post(adresse, {
+        **gemeinsam, "ab": "0", "letztes": "0",
+        "stueck": SimpleUploadedFile("gruss.mp4", VIDEO[:5000], content_type="video/mp4"),
+    }, **kopf)  # fmt: skip
+    assert antwort.json() == {"fertig": False, "weiter": antwort.json()["weiter"]}
+    assert PunktInhalt.objects.count() == 1
+    antwort = admin_client.post(adresse, {
+        **gemeinsam, "ab": "5000", "letztes": "1",
+        "stueck": SimpleUploadedFile("gruss.mp4", VIDEO[5000:], content_type="video/mp4"),
+    }, **kopf)  # fmt: skip
+    assert antwort.json()["fertig"] is True
+    video = PunktInhalt.objects.exclude(pk=eins.pk).get()
+    assert (video.titel, video.sorte, video.groesse) == ("gruss.mp4", "video", len(VIDEO))
+    assert video.datei.endswith(".video")
+    assert privatdateien.pfad(PunktInhalt.ORDNER, video.datei).read_bytes() == VIDEO
+    assert not list(privatdateien.pfad(PunktInhalt.ORDNER, "x").parent.glob("*.teil"))
+    # Seite des Punkts nennt beide; die Datei selbst gibt es nur mit dem Recht
+    html = admin_client.get(reverse("mitglieder:punkt", args=[p.pk])).content.decode()
+    assert "Der Saal" in html and "gruss.mp4" in html and "höchstens 500 MB" in html
+    antwort = admin_client.get(reverse("mitglieder:inhalt_datei", args=[eins.pk]))
+    assert antwort.content == bild and antwort["Content-Type"] == "image/png"
+
+
+def test_hochladen_weist_ab(admin_client):
+    from apps.mitglieder.models import MitgliederEinstellungen, PunktInhalt
+
+    p = _punkte()[0]
+    kopf = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}
+    # falscher Typ, Inhalt passt nicht zum Typ, keine Datei, unsaubere Kennung
+    assert _hochladen(admin_client, p, b"MZ...", "x.exe", "application/x-msdownload",
+                      **kopf).status_code == 400  # fmt: skip
+    antwort = _hochladen(admin_client, p, b"kein pdf", "x.pdf", "application/pdf", **kopf)
+    assert "passt nicht" in antwort.json()["fehler"]
+    antwort = admin_client.post(reverse("mitglieder:inhalt_hochladen", args=[p.pk]), {})
+    assert antwort.status_code == 302
+    assert _hochladen(admin_client, p, _png(), "x.png", "image/png", kennung="../../x",
+                      **kopf).status_code == 400  # fmt: skip
+    # ein Stück an falscher Stelle
+    assert _hochladen(admin_client, p, VIDEO, "x.mp4", "video/mp4", kennung="cd" * 16,
+                      ab="77", **kopf).status_code == 400  # fmt: skip
+    # zu groß
+    e = MitgliederEinstellungen.laden()
+    e.versammlung_max_mb = 0
+    e.save()
+    antwort = _hochladen(admin_client, p, _png(), "x.png", "image/png", **kopf)
+    assert "größer als 0 MB" in antwort.json()["fehler"]
+    assert not PunktInhalt.objects.exists()
+
+
+def test_link_und_programmseite_am_punkt(admin_client, monkeypatch):
+    from apps.core.module import Monitorinhalt
+    from apps.mitglieder.models import PunktInhalt
+
+    p = _punkte()[1]
+    adresse = reverse("mitglieder:inhalt_neu", args=[p.pk])
+    admin_client.post(adresse, {"art": "link", "titel": "Film", "link": "javascript:alert(1)"})
+    admin_client.post(adresse, {"art": "link", "titel": "", "link": "https://example.org/a"})
+    assert not PunktInhalt.objects.exists()
+    admin_client.post(adresse, {"art": "link", "titel": "Film",
+                                "link": "https://example.org/film"})  # fmt: skip
+    # Seiten des Programms: was die Module als Monitorinhalt anbieten, ohne die Tagesordnung selbst
+    monkeypatch.setattr(module, "monitorinhalte", lambda: {
+        "mitglieder.tagesordnung": Monitorinhalt(
+            kennung="mitglieder.tagesordnung", titel="Tagesordnung", recht="mitglieder.sehen",
+            seite=None, zurueck=lambda d: "/t/"),
+        "probe.bericht": Monitorinhalt(
+            kennung="probe.bericht", titel="Probebericht", recht="mitglieder.sehen", seite=None,
+            zurueck=lambda d: f"/probe/?jahr={d['jahr']}"),
+    })  # fmt: skip
+    assert versammlung.programmseiten() == [("probe.bericht", "Probebericht")]
+    admin_client.post(adresse, {"art": "seite", "seite": "gibt.es.nicht"})
+    admin_client.post(adresse, {"art": "seite", "seite": "probe.bericht"})
+    link, seite = PunktInhalt.objects.order_by("pk")
+    assert (link.sorte, seite.sorte, seite.titel) == ("link", "seite", "Probebericht")
+    assert versammlung.inhalt_adresse(link) == "https://example.org/film"
+    assert versammlung.inhalt_adresse(seite, "/zurueck/?jahr=2027") == (
+        "/probe/?jahr=2027&zurueck=%2Fzurueck%2F%3Fjahr%3D2027")  # fmt: skip
+    # In der Versammlung stehen beide als Knöpfe unter ihrem Punkt
+    html = admin_client.get(reverse("mitglieder:versammlung_zeigen") + "?jahr=2027").content
+    html = html.decode()
+    assert 'href="https://example.org/film" target="_blank"' in html and "▶ Probebericht" in html
+    # Das Modul ist abgeschaltet: Der Knopf fällt weg
+    monkeypatch.setattr(module, "monitorinhalte", dict)
+    html = admin_client.get(reverse("mitglieder:versammlung_zeigen") + "?jahr=2027").content
+    assert "Probebericht" not in html.decode() and versammlung.inhalt_adresse(seite) == ""
+    # Entfernen: in den Papierkorb
+    admin_client.post(reverse("mitglieder:inhalt_loeschen", args=[link.pk]))
+    assert list(PunktInhalt.objects.all()) == [seite]
+
+
+def test_datei_in_der_versammlung_zeigen(admin_client, client, admin):
+    """Eine Datei erscheint auf allen Bildschirmen – auch ohne Anmeldung, aber nur, solange sie
+    gezeigt wird."""
+    from apps.core import bildschirmlink
+    from apps.mitglieder.models import PunktInhalt
+
+    p = _punkte()[0]
+    _hochladen(admin_client, p, _pdf(2), "bericht.pdf", "application/pdf", titel="Bericht")
+    _hochladen(admin_client, p, VIDEO, "gruss.mp4", "video/mp4")
+    pdf, video = PunktInhalt.objects.order_by("pk")
+    zeigen = reverse("mitglieder:versammlung_zeigen") + "?jahr=2027"
+    steuern = reverse("mitglieder:versammlung_inhalt")
+    html = admin_client.get(zeigen).content.decode()
+    assert f'name="inhalt" value="{pdf.pk}"' in html and "to-gezeigt" not in html
+    marke = versammlung.marke(pdf)
+    assert client.get(reverse("mitglieder:gezeigt_datei", args=[marke])).status_code == 404
+
+    admin_client.post(steuern, {"jahr": "2027", "aktion": "inhalt", "inhalt": pdf.pk})
+    html = admin_client.get(zeigen).content.decode()
+    assert "Bericht · Seite 1 von 2" in html and 'id="to-zu"' in html and "to-liste" in html
+    assert 'value="seite_zurueck" id="to-zurueck"' in html and "Begrüßung" not in html
+    bild = client.get(reverse("mitglieder:gezeigt_seite", args=[marke, 1]))
+    assert bild.status_code == 200 and bild.content.startswith(b"\x89PNG")
+    assert client.get(reverse("mitglieder:gezeigt_seite", args=[marke, 3])).status_code == 404
+    assert client.get(reverse("mitglieder:gezeigt_datei", args=[marke])).content.startswith(b"%PDF")
+    assert client.get(reverse("mitglieder:gezeigt_datei", args=["falsch"])).status_code == 404
+    # blättern: nie über das Ende hinaus
+    for _ in range(3):
+        admin_client.post(steuern, {"jahr": "2027", "aktion": "seite_vor"})
+    assert versammlung.gezeigt(2027)["seite"] == 2
+    admin_client.post(steuern, {"jahr": "2027", "aktion": "seite_zurueck"})
+    assert versammlung.gezeigt(2027)["seite"] == 1
+    # ein anderer Bildschirm zeigt dasselbe, ohne Knöpfe
+    inhalt = module.monitorinhalte()["mitglieder.tagesordnung"]
+    b = bildschirmlink.starten(inhalt, {"jahr": "2027"}, 60, admin)
+    html = client.get(reverse("core:bildschirm", args=[b.code])).content.decode()
+    assert "Bericht · Seite 1 von 2" in html and "<form" not in html
+
+    # Video: in Stücken, zum Spulen
+    admin_client.post(steuern, {"jahr": "2027", "aktion": "inhalt", "inhalt": video.pk})
+    assert client.get(reverse("mitglieder:gezeigt_datei", args=[marke])).status_code == 404
+    adresse = reverse("mitglieder:gezeigt_datei", args=[versammlung.marke(video)])
+    html = client.get(reverse("core:bildschirm", args=[b.code])).content.decode()
+    assert f'<video src="{adresse}"' in html and "autoplay" in html
+    assert "autoplay" not in admin_client.get(zeigen).content.decode()
+    teil = client.get(adresse, HTTP_RANGE="bytes=10-19")
+    assert teil.status_code == 206 and teil.content == VIDEO[10:20]
+    assert teil["Content-Range"] == f"bytes 10-19/{len(VIDEO)}"
+    assert client.get(adresse, HTTP_RANGE="bytes=-5").content == VIDEO[-5:]
+    assert client.get(adresse, HTTP_RANGE="bytes=100-").content == VIDEO[100:]
+    assert client.get(adresse, HTTP_RANGE=f"bytes={len(VIDEO)}-").status_code == 416
+    ganz = client.get(adresse)
+    assert b"".join(ganz.streaming_content) == VIDEO and ganz["Accept-Ranges"] == "bytes"
+    assert versammlung.bereich(video, "bytes=0-", hoechstens=100)[0] == VIDEO[:100]
+
+    # schließen; der nächste Punkt schließt ebenfalls; unbekannte Datei und Unsinn tun nichts
+    admin_client.post(steuern, {"jahr": "2027", "aktion": "inhalt_zu"})
+    assert versammlung.gezeigt(2027) is None
+    assert client.get(adresse).status_code == 404
+    admin_client.post(steuern, {"jahr": "2027", "aktion": "inhalt", "inhalt": "0"})
+    admin_client.post(steuern, {"jahr": "2027", "aktion": "unsinn"})
+    assert versammlung.gezeigt(2027) is None
+    admin_client.post(steuern, {"jahr": "2027", "aktion": "inhalt", "inhalt": video.pk})
+    versammlung.schritt(2027, "weiter")
+    assert versammlung.gezeigt(2027) is None
+
+
+def test_inhalte_nur_mit_recht(client, anmelden, benutzer_mit_rolle, recht_geben, admin_client):
+    from apps.mitglieder.models import PunktInhalt
+
+    p = _punkte()[0]
+    _hochladen(admin_client, p, _png(), "saal.png", "image/png")
+    inhalt = PunktInhalt.objects.get()
+    recht_geben("Verteilung", "mitglieder.sehen")
+    anmelden(client, benutzer_mit_rolle("helferin", "Verteilung"))
+    html = client.get(reverse("mitglieder:versammlung_zeigen") + "?jahr=2027").content.decode()
+    assert "saal.png" not in html  # sieht die Tagesordnung, aber keine Knöpfe
+    for name, args in (("inhalt_datei", [inhalt.pk]), ("inhalt_loeschen", [inhalt.pk]),
+                       ("inhalt_hochladen", [p.pk]), ("inhalt_neu", [p.pk])):  # fmt: skip
+        assert client.post(reverse(f"mitglieder:{name}", args=args)).status_code == 403
+        assert client.get(reverse(f"mitglieder:{name}", args=args)).status_code in (403, 405)
+    assert (
+        client.post(
+            reverse("mitglieder:versammlung_inhalt"),
+            {"jahr": "2027", "aktion": "inhalt", "inhalt": inhalt.pk},
+        ).status_code
+        == 403
+    )
+    assert versammlung.gezeigt(2027) is None
+
+
+def test_finanzbericht_fuehrt_zurueck_zur_tagesordnung(admin_client):
+    from apps.core.models import TafelEinstellungen
+
+    t = TafelEinstellungen.laden()
+    t.module = ["bank"]
+    t.save()
+    adresse = reverse("bank:finanzbericht_zeigen")
+    html = admin_client.get(adresse + "?zurueck=/mitglieder/versammlung/zeigen/%3Fjahr%3D2027")
+    assert 'href="/mitglieder/versammlung/zeigen/?jahr=2027" class="fb-schliessen"' in (
+        html.content.decode())  # fmt: skip
+    for fremd in ("https://example.org/", "//example.org/"):
+        html = admin_client.get(adresse, {"zurueck": fremd}).content.decode()
+        assert "example.org" not in html
+
+
+def test_hoechstgroesse_in_den_einstellungen(admin_client):
+    from apps.mitglieder.models import MitgliederEinstellungen
+
+    adresse = reverse("mitglieder:einstellungen")
+    assert "Höchstgröße einer Datei" in admin_client.get(adresse).content.decode()
+    admin_client.post(adresse, {"naechste_nummer": "7", "versammlung_max_mb": "800"})
+    assert MitgliederEinstellungen.laden().versammlung_max_mb == 800
+    admin_client.post(adresse, {"naechste_nummer": "7"})  # ohne die Angabe bleibt der Wert
+    assert MitgliederEinstellungen.laden().versammlung_max_mb == 800

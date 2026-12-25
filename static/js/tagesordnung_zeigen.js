@@ -27,6 +27,8 @@
     } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
       e.preventDefault();
       klick("to-zurueck");
+    } else if (e.key === "Escape") {
+      klick("to-zu");
     } else if (e.key === "f" || e.key === "F") {
       vollbild();
     }
@@ -40,6 +42,21 @@
   }
   zumAktuellen();
 
+  // Ein Video auf einem Bildschirm ohne Bedienung startet von selbst – erlaubt der Browser den
+  // Ton nicht ohne Antippen, dann stumm.
+  function abspielen() {
+    var video = folgen ? liste.querySelector("video") : null;
+    if (!video) return;
+    var start = video.play();
+    if (start && start.catch) {
+      start.catch(function () {
+        video.muted = true;
+        video.play().catch(function () {});
+      });
+    }
+  }
+  abspielen();
+
   function nachladen() {
     fetch(location.href, { cache: "no-store", credentials: "same-origin" }).then(function (antwort) {
       return antwort.ok ? antwort.text() : null;
@@ -47,8 +64,14 @@
       if (!html) return;
       var neu = new DOMParser().parseFromString(html, "text/html").getElementById("to-liste");
       if (neu && neu.innerHTML !== liste.innerHTML) {
+        // Hier steuert jemand: Die Leiste unten gehört zum Stand, also die ganze Seite neu laden
+        if (!folgen && Boolean(neu.querySelector(".to-gezeigt")) !== Boolean(liste.querySelector(".to-gezeigt"))) {
+          location.reload();
+          return;
+        }
         liste.innerHTML = neu.innerHTML;
         zumAktuellen();
+        abspielen();
       }
     }).catch(function () {});
   }
