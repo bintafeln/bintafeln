@@ -967,6 +967,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Tagesordnung der Jahreshauptversammlung (ADR 0286): `mitglieder.Tagesordnungspunkt` je Jahr (Unterpunkte
   als Text, einer je Zeile), nur über `apps/mitglieder/versammlung.py` (`tagesordnung(jahr)`,
   `tagesordnung_text()` für den Serienbrief-Platzhalter `{tagesordnung}`); ändern mit `mitglieder.bearbeiten`.
+  Durchführen (ADR 0287): Stand je Jahr in `Versammlungslauf`, nur über `versammlung.stand()`/`schritt()`;
+  Seite `mitglieder:versammlung_zeigen` (steuern mit `mitglieder.bearbeiten`), auf Monitor oder anderem
+  Bildschirm als Monitorinhalt des Kerns (`module.monitorinhalt_anmelden()`), dort nur Punkte, nie Namen.
   Finanzbericht für die Jahreshauptversammlung (ADR 0263): `apps/bank/finanzbericht.py` – nur Summen je
   Kategorie, nie Personen; Budget fürs nächste Jahr nur über `finanzbericht.budget()` (Aufschlag,
   aufrunden, `budget_von_hand` geht vor), nie einen errechneten Plan speichern.

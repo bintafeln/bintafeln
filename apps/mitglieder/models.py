@@ -157,6 +157,23 @@ class Tagesordnungspunkt(models.Model):
         return [z.strip() for z in self.unterpunkte.splitlines() if z.strip()]
 
 
+class Versammlungslauf(models.Model):
+    """Wo die Versammlung eines Jahres gerade steht (ADR 0287): der laufende Punkt; alle davor
+    sind erledigt. Ohne Punkt hat sie noch nicht begonnen – oder ist zu Ende (``fertig``)."""
+
+    jahr = models.PositiveIntegerField("Jahr der Versammlung", unique=True)
+    punkt = models.ForeignKey(Tagesordnungspunkt, null=True, blank=True,
+                              on_delete=models.SET_NULL, related_name="+")  # fmt: skip
+    fertig = models.BooleanField("Alle Punkte erledigt", default=False)
+
+    class Meta:
+        verbose_name = "Stand der Versammlung"
+        verbose_name_plural = "Stände der Versammlung"
+
+    def __str__(self):
+        return f"Versammlung {self.jahr}"
+
+
 auditlog.register(Mitglied, exclude_fields=["geaendert_am"])
 auditlog.register(Tagesordnungspunkt)
 auditlog.register(MitgliederEinstellungen)

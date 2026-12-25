@@ -3791,6 +3791,25 @@ a.kal-termin:hover { background: color-mix(in srgb, var(--kal, var(--leise)) 28%
 .umschalt-warnung label { display: flex; align-items: flex-start; gap: .5rem; margin: .5rem 0; font-weight: 600; color: var(--text); }
 .umschalt-warnung label input { width: auto; min-height: 0; margin-top: .25rem; flex: none; }
 .fb-monitor, .fb-monitor * { cursor: none; }
+/* Tagesordnung in der Versammlung (ADR 0287): offen in Schriftfarbe, laufend orange, erledigt grün */
+.to-inhalt { flex: 1; width: min(70rem, 92vw); margin: 0 auto; padding: 2rem 0 5rem; }
+.to-inhalt h1 { font-size: clamp(1.6rem, 3.5vw, 2.8rem); margin: 0 0 1.5rem; }
+.to-liste { list-style: none; margin: 0; padding: 0; font-size: clamp(1.2rem, 2.6vw, 2.1rem); }
+.to-punkt { display: flex; gap: 0.8rem; padding: 0.55rem 1rem; margin: 0.35rem 0; border-radius: 0.6rem;
+  border-left: 0.5rem solid transparent; color: var(--text); }
+.to-nr { min-width: 2.2em; text-align: right; font-variant-numeric: tabular-nums; }
+.to-titel { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+span.to-titel { cursor: inherit; }
+.to-unter { margin: 0.2rem 0 0; padding-left: 1.6em; font-size: 0.8em; }
+.to-aktuell { background: #fde9cf; border-left-color: #e07b00; color: #7a4100; font-weight: 700; }
+.to-erledigt { color: #1d7348; }
+.to-erledigt .to-titel, .to-erledigt .to-unter { text-decoration: line-through; text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, #1d7348 55%, transparent); }
+.to-haken { margin-left: 0.5rem; font-weight: 700; }
+.to-ende { margin-top: 1.5rem; font-size: 1.3rem; color: #1d7348; font-weight: 700; }
+.to-steuern { display: inline-flex; gap: 0.4rem; margin: 0; }
+:root[data-nacht] .to-aktuell { background: color-mix(in srgb, #e07b00 28%, var(--flaeche)); color: #ffc98a; }
+:root[data-nacht] .to-erledigt, :root[data-nacht] .to-ende { color: #6fd39b; }
 .fb-leiste .auf-monitor { display: inline-flex; align-items: center; gap: 0.5rem; }
 .fb-leiste .aufmon-knopf { text-decoration: none; white-space: nowrap; }
 .fb-leiste .aufmon-stand { font-size: 0.85rem; white-space: nowrap; }

@@ -91,3 +91,65 @@ def tagesordnung_text(jahr: int) -> str:
 def buchstabe(i: int) -> str:
     """a, b, … z, aa, ab … für die Unterpunkte."""
     return (buchstabe(i // 26 - 1) if i >= 26 else "") + chr(97 + i % 26)
+
+
+# --- Versammlung durchführen (ADR 0287) ----------------------------------------------------------
+
+OFFEN, AKTUELL, ERLEDIGT = "offen", "aktuell", "erledigt"
+
+
+def _lauf(jahr: int):
+    from apps.mitglieder.models import Versammlungslauf
+
+    return Versammlungslauf.objects.get_or_create(jahr=jahr)[0]
+
+
+def stand(jahr: int) -> list[dict]:
+    """Die Tagesordnung mit dem Zustand je Punkt: erledigt (alles vor dem laufenden Punkt, am Ende
+    alles), aktuell, offen."""
+    from apps.mitglieder.models import Versammlungslauf
+
+    punkte = tagesordnung(jahr)
+    lauf = Versammlungslauf.objects.filter(jahr=jahr).first()
+    aktuell = lauf.punkt_id if lauf else None
+    fertig = bool(lauf and lauf.fertig)
+    stelle = next((i for i, p in enumerate(punkte) if p.pk == aktuell), None)
+    zeilen = []
+    for i, p in enumerate(punkte):
+        if fertig or (stelle is not None and i < stelle):
+            zustand = ERLEDIGT
+        else:
+            zustand = AKTUELL if i == stelle else OFFEN
+        zeilen.append({"punkt": p, "nr": i + 1, "zustand": zustand})
+    return zeilen
+
+
+def schritt(jahr: int, aktion: str, punkt_pk: int | None = None) -> None:
+    """Weiter, zurück, von vorn oder zu einem bestimmten Punkt. „Weiter“ nach dem letzten Punkt
+    beendet die Versammlung (alles erledigt), „zurück“ vom ersten führt vor den Beginn."""
+    punkte = tagesordnung(jahr)
+    lauf = _lauf(jahr)
+    stelle = next((i for i, p in enumerate(punkte) if p.pk == lauf.punkt_id), None)
+    if aktion == "vorn" or not punkte:
+        neu, fertig = None, False
+    elif aktion == "punkt":
+        neu = next((p for p in punkte if p.pk == punkt_pk), None)
+        if neu is None:
+            return
+        fertig = False
+    elif aktion == "weiter":
+        if lauf.fertig:
+            return
+        nach = 0 if stelle is None else stelle + 1
+        neu, fertig = (punkte[nach], False) if nach < len(punkte) else (None, True)
+    elif aktion == "zurueck":
+        if lauf.fertig:
+            neu, fertig = punkte[-1], False
+        elif stelle is None:
+            return
+        else:
+            neu, fertig = (punkte[stelle - 1] if stelle else None), False
+    else:
+        return
+    lauf.punkt, lauf.fertig = neu, fertig
+    lauf.save()

@@ -1,0 +1,56 @@
+{% load static %}<!doctype html>
+<html lang="de"{% if user.darstellung == "dunkel" %} data-nacht{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Tagesordnung {{ jahr }}{% if tafel.name %} – {{ tafel.name }}{% endif %}</title>
+  <link rel="stylesheet" href="{% static 'css/bintafeln.css' %}">
+  {% include "includes/farben.html" %}
+  <script src="{% static 'js/tagesordnung_zeigen.js' %}" defer></script>
+</head>
+{# Tagesordnung in der Versammlung (ADR 0287): offen schwarz, laufend orange, erledigt grün. tagesordnung_zeigen.js lädt den Stand nach und steuert mit den Pfeiltasten #}
+<body class="praesentation to-seite{% if monitor %} fb-monitor{% endif %}"{% if folgen %} data-folgen="{{ folgen }}"{% endif %}>
+  <main class="to-inhalt">
+    <p class="fb-oben">{{ tafel.name|default:programm.name }}</p>
+    <h1>Jahreshauptversammlung {{ jahr }}</h1>
+    <div id="to-liste">
+    {% if zeilen %}
+    <ol class="to-liste">
+      {% for z in zeilen %}
+      <li class="to-punkt to-{{ z.zustand }}"{% if z.zustand == "aktuell" %} aria-current="step"{% endif %}>
+        <span class="to-nr">{{ z.nr }}.</span>
+        <span class="to-text">
+          {% if steuern and not monitor %}<button type="submit" form="to-steuern" name="punkt" value="{{ z.punkt.pk }}" class="to-titel" title="Zu diesem Punkt springen">{{ z.punkt.titel }}</button>{% else %}<span class="to-titel">{{ z.punkt.titel }}</span>{% endif %}
+          {% if z.zustand == "erledigt" %}<span class="to-haken" aria-label="erledigt">✓</span>{% endif %}
+          {% if z.punkt.unterpunkt_liste %}<ol class="to-unter" type="a">{% for u in z.punkt.unterpunkt_liste %}<li>{{ u }}</li>{% endfor %}</ol>{% endif %}
+        </span>
+      </li>
+      {% endfor %}
+    </ol>
+    {% if fertig %}<p class="to-ende">Alle Punkte sind erledigt.</p>{% endif %}
+    {% else %}
+    <p class="fb-hinweis">Für {{ jahr }} ist noch keine Tagesordnung angelegt.</p>
+    {% endif %}
+    </div>
+  </main>
+  {% if not monitor %}
+  <nav class="fb-leiste" aria-label="Versammlung steuern">
+    <a href="{% url 'mitglieder:versammlung' %}?datum={{ jahr }}-01-01#tagesordnung" class="fb-schliessen" title="Zurück zur Vorbereitung">✕</a>
+    {% if steuern and zeilen %}
+    <form method="post" action="{% url 'mitglieder:versammlung_schritt' %}" id="to-steuern" class="to-steuern">
+      {% csrf_token %}<input type="hidden" name="jahr" value="{{ jahr }}"><input type="hidden" name="aktion" value="punkt">
+    </form>
+    <form method="post" action="{% url 'mitglieder:versammlung_schritt' %}" class="to-steuern">
+      {% csrf_token %}<input type="hidden" name="jahr" value="{{ jahr }}">
+      <button type="submit" name="aktion" value="zurueck" id="to-zurueck" title="Zurück (Pfeil links)">◀</button>
+      <button type="submit" name="aktion" value="weiter" id="to-weiter" title="Weiter (Pfeil rechts oder Leertaste)">{% if begonnen %}Weiter ▶{% else %}Beginnen ▶{% endif %}</button>
+      <button type="submit" name="aktion" value="vorn" onclick="return confirm('Wirklich von vorn beginnen? Alle Punkte sind dann wieder offen.')" data-erklaerung="Setzt nach einer Rückfrage alle Punkte wieder auf offen. An der Tagesordnung selbst ändert sich nichts.">Von vorn</button>
+    </form>
+    {% endif %}
+    <button type="button" id="to-vollbild" title="Vollbild (Taste F)">Vollbild</button>
+    {{ auf_monitor|safe }}
+  </nav>
+  {% endif %}
+</body>
+</html>

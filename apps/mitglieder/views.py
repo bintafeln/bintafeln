@@ -308,6 +308,57 @@ def versammlung(request):
     })  # fmt: skip
 
 
+def _versammlungsjahr(request) -> int:
+    """Das Jahr der Versammlung aus ``?jahr=`` (auch aus einem Formular), sonst das heutige."""
+    wert = request.POST.get("jahr") or request.GET.get("jahr", "")
+    return int(wert) if wert.isdigit() and 1990 < int(wert) < 2200 else timezone.localdate().year
+
+
+@never_cache
+@rollen.recht_erforderlich("mitglieder.sehen")
+def versammlung_zeigen(request):
+    """Die Tagesordnung groß für die Versammlung: offene Punkte schwarz, der laufende orange,
+    erledigte grün (ADR 0287). Steuern darf, wer Mitglieder bearbeiten darf."""
+    from apps.core import module
+    from apps.mitglieder import versammlung as jhv
+
+    jahr = _versammlungsjahr(request)
+    zeilen = jhv.stand(jahr)
+    return render(request, "mitglieder/tagesordnung_zeigen.html", {
+        "jahr": jahr, "zeilen": zeilen,
+        "begonnen": any(z["zustand"] != jhv.OFFEN for z in zeilen),
+        "fertig": bool(zeilen) and all(z["zustand"] == jhv.ERLEDIGT for z in zeilen),
+        "steuern": rollen.hat_recht(request.user, "mitglieder.bearbeiten"),
+        "auf_monitor": module.auf_monitor(request, "mitglieder.tagesordnung", {"jahr": str(jahr)}),
+    })  # fmt: skip
+
+
+def tagesordnung_auf_monitor(request, daten, folgen):
+    """Die Tagesordnung auf einem Kundenmonitor oder anderen Bildschirm (ADR 0269, 0271): ohne
+    Anmeldung und ohne Leiste; sie lädt den Stand alle paar Sekunden neu. Nur die Punkte, nie
+    Namen von Mitgliedern."""
+    from apps.mitglieder import versammlung as jhv
+
+    wert = str(daten.get("jahr", ""))
+    jahr = int(wert) if wert.isdigit() else timezone.localdate().year
+    zeilen = jhv.stand(jahr)
+    return render(request, "mitglieder/tagesordnung_zeigen.html", {
+        "jahr": jahr, "zeilen": zeilen, "monitor": True, "folgen": folgen,
+        "fertig": bool(zeilen) and all(z["zustand"] == jhv.ERLEDIGT for z in zeilen),
+    })  # fmt: skip
+
+
+@require_POST
+@rollen.recht_erforderlich("mitglieder.bearbeiten")
+def versammlung_schritt(request):
+    from apps.mitglieder import versammlung as jhv
+
+    jahr = _versammlungsjahr(request)
+    punkt_pk = request.POST.get("punkt", "")
+    jhv.schritt(jahr, request.POST.get("aktion", ""), int(punkt_pk) if punkt_pk.isdigit() else None)
+    return redirect(f"{reverse('mitglieder:versammlung_zeigen')}?jahr={jahr}")
+
+
 def _zur_tagesordnung(tag: date) -> str:
     return f"{reverse('mitglieder:versammlung')}?datum={tag:%Y-%m-%d}#tagesordnung"
 

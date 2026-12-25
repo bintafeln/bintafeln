@@ -30,8 +30,11 @@
   {% else %}
   <p class="hinweis">Für {{ tag.year }} ist noch keine Tagesordnung angelegt.</p>
   {% endif %}
+  <p class="aktionsleiste">
+    {% if darf_aendern %}<a class="knopf knopf-zweitrangig" href="{% url 'mitglieder:punkt_neu' %}?datum={{ tag|date:'Y-m-d' }}">Neuer Punkt</a>{% endif %}
+    {% if punkte %}<a class="knopf" href="{% url 'mitglieder:versammlung_zeigen' %}?jahr={{ tag.year }}">Versammlung durchführen</a>{% endif %}
+  </p>
   {% if darf_aendern %}
-  <p class="aktionsleiste"><a class="knopf knopf-zweitrangig" href="{% url 'mitglieder:punkt_neu' %}?datum={{ tag|date:'Y-m-d' }}">Neuer Punkt</a></p>
   <p class="hinweis">Die Reihenfolge ändern Sie durch Ziehen am Griff oder mit den Pfeilen. In der Einladung setzt der
     Platzhalter „Tagesordnung“ diese Liste ein.</p>
   {% endif %}
