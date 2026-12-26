@@ -307,7 +307,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Zeilen ein Suchfeld darüber (`tabellen_suche.js`, von Hand: `<input data-tabellen-suche="<id>">`).
   Ausgenommen von selbst: Server-Sortierung/Blättern, Eingabefelder in den Zeilen, `data-reihenfolge`,
   verbundene Zellen, Summenzeilen; sonst `data-ohne-sortieren` bzw. `data-ohne-suche` am Bereich.
-  Geblätterte Listen bekommen `{% sortkopf %}` und Suche am Server. Sortierwert, der nicht im Text
+  Die gewählte Sortierung und der Suchtext bleiben je Seite und Tabelle im Browser gemerkt
+  (localStorage `bintafeln-sort-…`/`bintafeln-suche-…`). Geblätterte Listen bekommen `{% sortkopf %}` und Suche am Server. Sortierwert, der nicht im Text
   steht, als `data-wert` an die Zelle.
 - Suchfelder in Listen suchen beim Tippen: Feld mit `{% live_suche %}` (ab 2 Zeichen, htmx),
   Treffer der Seite in `<div id="ergebnis">`; nur dieser Bereich wird ausgetauscht.

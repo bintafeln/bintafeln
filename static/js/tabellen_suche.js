@@ -31,8 +31,32 @@
     }
   }
 
+  // Der Suchtext bleibt je Seite und Tabelle in diesem Browser gemerkt (wie die Sortierung)
+  function name(feld) {
+    return "bintafeln-suche-" + location.pathname + "-" + feld.getAttribute("data-tabellen-suche");
+  }
+  function merken(feld) {
+    try {
+      if (feld.value) localStorage.setItem(name(feld), feld.value);
+      else localStorage.removeItem(name(feld));
+    } catch (e) { /* ohne Speicher */ }
+  }
+  function gemerkt(feld) {
+    try { return localStorage.getItem(name(feld)) || ""; } catch (e) { return ""; }
+  }
+
   document.addEventListener("input", function (e) {
-    if (e.target.matches && e.target.matches("input[data-tabellen-suche]")) filtern(e.target);
+    if (e.target.matches && e.target.matches("input[data-tabellen-suche]")) {
+      filtern(e.target);
+      merken(e.target);
+    }
+  });
+  // das „×“ im Suchfeld meldet sich in manchen Browsern nur als „search“
+  document.addEventListener("search", function (e) {
+    if (e.target.matches && e.target.matches("input[data-tabellen-suche]")) {
+      filtern(e.target);
+      merken(e.target);
+    }
   });
   // Enter in der Suche schickt kein Formular ab
   document.addEventListener("keydown", function (e) {
@@ -40,10 +64,16 @@
       e.preventDefault();
     }
   });
-  // nach „Zurück“ im Browser steht der alte Suchtext noch im Feld
-  document.addEventListener("DOMContentLoaded", function () {
+  // nach „Zurück“ im Browser steht der alte Suchtext noch im Feld; sonst kommt der gemerkte wieder
+  function herstellen() {
     document.querySelectorAll("input[data-tabellen-suche]").forEach(function (feld) {
+      if (feld.dataset.sucheGemerkt) return;
+      feld.dataset.sucheGemerkt = "1";
+      if (!feld.value) feld.value = gemerkt(feld);
       if (feld.value) filtern(feld);
     });
-  });
+  }
+  // nach listen_selbst.js, das Suchfelder über lange Listen setzt
+  document.addEventListener("DOMContentLoaded", function () { setTimeout(herstellen, 0); });
+  document.addEventListener("htmx:afterSettle", function () { setTimeout(herstellen, 0); });
 })();
