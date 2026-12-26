@@ -14,14 +14,22 @@
     const roh = zelle.dataset.wert !== undefined ? zelle.dataset.wert : zelle.textContent.trim();
     return art === "zahl" ? parseFloat(String(roh).replace(",", ".")) || 0 : roh;
   }
-  document.addEventListener("click", function (e) {
-    const knopf = e.target.closest("button.sortieren[data-sort]");
-    if (!knopf) return;
+  // Gemerkt wird je Seite und Tabelle in diesem Browser (wie die Spaltenbreiten); „Werkseinstellungen“
+  // eines Kontos lässt den Browser alles unter „bintafeln-…“ vergessen.
+  function name(tabelle) {
+    const alle = Array.from(document.querySelectorAll("table[data-sortierbar]"));
+    return "bintafeln-sort-" + location.pathname + "-" + (tabelle.id || alle.indexOf(tabelle));
+  }
+  function merken(tabelle, spalte, ab) {
+    try { localStorage.setItem(name(tabelle), JSON.stringify({ spalte: spalte, ab: ab })); } catch (e) { /* ohne Speicher */ }
+  }
+  function gemerkt(tabelle) {
+    try { return JSON.parse(localStorage.getItem(name(tabelle)) || "null"); } catch (e) { return null; }
+  }
+
+  function sortiere(tabelle, knopf, ab) {
     const kopf = knopf.closest("th");
-    const tabelle = knopf.closest("table[data-sortierbar]");
-    if (!kopf || !tabelle || !tabelle.tBodies.length) return;
     const art = knopf.dataset.sort;
-    const ab = knopf.classList.contains("auf"); // war aufsteigend → jetzt absteigend
     tabelle.querySelectorAll("button.sortieren").forEach(function (k) {
       k.classList.remove("auf", "ab");
       k.closest("th").setAttribute("aria-sort", "none");
@@ -37,5 +45,31 @@
       return ab ? -v : v;
     });
     zeilen.forEach(function (z) { koerper.appendChild(z); });
+    return spalte;
+  }
+
+  document.addEventListener("click", function (e) {
+    const knopf = e.target.closest("button.sortieren[data-sort]");
+    if (!knopf) return;
+    const kopf = knopf.closest("th");
+    const tabelle = knopf.closest("table[data-sortierbar]");
+    if (!kopf || !tabelle || !tabelle.tBodies.length) return;
+    const ab = knopf.classList.contains("auf"); // war aufsteigend → jetzt absteigend
+    merken(tabelle, sortiere(tabelle, knopf, ab), ab);
   });
+
+  // Die zuletzt gewählte Sortierung jeder Tabelle wiederherstellen
+  function herstellen() {
+    document.querySelectorAll("table[data-sortierbar]").forEach(function (tabelle) {
+      if (tabelle.dataset.sortGemerkt || !tabelle.tHead || !tabelle.tBodies.length) return;
+      tabelle.dataset.sortGemerkt = "1";
+      const g = gemerkt(tabelle);
+      const kopf = g && tabelle.tHead.rows[0] && tabelle.tHead.rows[0].cells[g.spalte];
+      const knopf = kopf && kopf.querySelector("button.sortieren[data-sort]");
+      if (knopf) sortiere(tabelle, knopf, !!g.ab);
+    });
+  }
+  // nach listen_selbst.js, das die Knöpfe erst in die Spaltenköpfe setzt
+  document.addEventListener("DOMContentLoaded", function () { setTimeout(herstellen, 0); });
+  document.addEventListener("htmx:afterSettle", function () { setTimeout(herstellen, 0); });
 })();
