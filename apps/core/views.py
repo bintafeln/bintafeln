@@ -70,6 +70,10 @@ def start(request):
         kontext["ausgabe_heute"] = ausgabe_heute.karten()
     if rollen.hat_recht(request.user, "antraege.sehen"):
         kontext["neue_antraege"] = Antrag.objects.filter(status=Antrag.Status.NEU).count()
+        if kontext["neue_antraege"]:
+            from apps.antraege.models import AntragEinstellungen
+
+            kontext["neue_antraege_zeitraum"] = AntragEinstellungen.laden().neu_zeitraum_text
     if rollen.darf_mitarbeitende_verwalten(request.user):
         kontext["faellig"] = len(personal.faelligkeiten())
     if rollen.hat_recht(request.user, "korrekturen.entscheiden"):
