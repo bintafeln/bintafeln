@@ -7,6 +7,7 @@ app_name = "serienbriefe"
 urlpatterns = [
     path("", views.erstellen, name="erstellen"),
     path("empfaenger/suchen/", views.empfaenger_suchen, name="empfaenger_suchen"),
+    path("vorlagen/merken/", views.vorlage_merken, name="vorlage_merken"),
     path("vorlagen/", views.vorlagen, name="vorlagen"),
     path("vorlagen/neu/", views.vorlage, name="vorlage_neu"),
     path("vorlagen/<int:pk>/", views.vorlage, name="vorlage"),

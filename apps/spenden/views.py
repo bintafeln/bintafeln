@@ -1047,6 +1047,9 @@ def dank(request):
     if merken.gemerkt(request.user, "dank").isdigit():  # die Vorlage vom letzten Mal
         initial["vorlage"] = merken.gemerkt(request.user, "dank")
     form = DankForm(daten, jahre=_jahre(), initial=initial)
+    form.fields["vorlage"].widget.attrs.update(
+        {"data-vorlage-merken": reverse("serienbriefe:vorlage_merken"), "data-ort": "dank"}
+    )
     kontext = {"form": form, "mail_bereit": mail.eingerichtet(),
                "belege_hochladen": "mit_belegen" in form.fields}  # fmt: skip
     if not (request.method == "POST" and form.is_valid()):

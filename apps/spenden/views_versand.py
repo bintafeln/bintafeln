@@ -77,7 +77,7 @@ def versenden(request, pk):
         "weg": _weg(request.GET.get("weg"), plan),
         "vorlagen": versand.vorlagen(),
         "vorlage_wert": _vorlage_wert(vorlage),
-        "standard": versand.standard_vorlage(s),
+        "standard": versand.standard_vorlage(s), "ort": _ort(s),
     })  # fmt: skip
 
 
@@ -103,6 +103,7 @@ def vorschau(request, pk):
         "vorlage_wert": _vorlage_wert(vorlage), "inhalt": inhalt, "aendern": betreff is not None,
         "unterschrift": _hat_unterschrift(request.user),
         "vorlagen": versand.vorlagen(), "standard": versand.standard_vorlage(s),
+        "ort": _ort(s),
     })  # fmt: skip
 
 
