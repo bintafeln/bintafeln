@@ -2307,3 +2307,43 @@ def test_antrag_hat_den_knopf_karte_neben_der_anschrift(admin_client, antrag):
     assert 'rel="noopener noreferrer"' in seite
     Antrag.objects.filter(pk=antrag.pk).update(strasse="")
     assert "anschrift-karte" not in admin_client.get(url).content.decode()
+
+
+def test_startseite_nennt_den_zeitraum_der_neuen_antraege(admin_client, antrag):
+    """Hinter der Zahl der neuen Anträge steht der eingestellte Zeitraum – Tage und/oder Stunden."""
+    e = AntragEinstellungen.laden()
+    start = reverse("core:start")
+    assert "1 neuer Antrag</a> eingegangen." in admin_client.get(start).content.decode()
+    e.neu_nach_tagen = 3
+    e.save()
+    assert "1 neuer Antrag</a> in den letzten 3 Tagen eingegangen." in (
+        admin_client.get(start).content.decode()
+    )
+    e.neu_nach_tagen, e.neu_nach_stunden = 1, 12
+    e.save()
+    assert "in den letzten 36 Stunden eingegangen." in admin_client.get(start).content.decode()
+    e.neu_nach_tagen = 2
+    e.save()
+    assert "in den letzten 2 Tagen und 12 Stunden eingegangen." in (
+        admin_client.get(start).content.decode()
+    )
+    e.neu_nach_stunden = 0
+    e.neu_nach_tagen = 1
+    e.save()
+    assert "in den letzten 24 Stunden eingegangen." in admin_client.get(start).content.decode()
+    e.neu_nach_tagen, e.neu_nach_stunden = 0, 1
+    e.save()
+    assert "in der letzten Stunde eingegangen." in admin_client.get(start).content.decode()
+
+
+def test_neu_nach_stunden_wechselt_auf_in_bearbeitung(antrag):
+    e = AntragEinstellungen.laden()
+    jetzt = timezone.now()
+    e.neu_nach_tagen, e.neu_nach_stunden, e.erledigt_nach_tagen = 0, 12, 0
+    e.save()
+    fristen_anwenden(jetzt + dt.timedelta(hours=6))
+    antrag.refresh_from_db()
+    assert antrag.status == "neu"
+    fristen_anwenden(jetzt + dt.timedelta(hours=13))
+    antrag.refresh_from_db()
+    assert antrag.status == "in_bearbeitung"

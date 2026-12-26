@@ -347,12 +347,19 @@ class EinstellungenForm(forms.ModelForm):
             "impressum_url", "erklaerungen_url", "voraussetzungen_url", "einverstaendnis_url",
             "kopf_zeigen", "ueberschrift_zeigen", "fuss_zeigen", "ausweis_pruefen",
             "eigenes_css",
-            "neu_nach_tagen", "erledigt_nach_tagen", "papierkorb_nach_tagen",
+            "neu_nach_tagen", "neu_nach_stunden", "erledigt_nach_tagen", "papierkorb_nach_tagen",
             "max_je_stunde",
         ]  # fmt: skip
         widgets = {
             "eigenes_css": forms.Textarea(attrs={"rows": 4, "class": "html-eingabe"}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["neu_nach_stunden"].required = False
+
+    def clean_neu_nach_stunden(self):
+        return self.cleaned_data.get("neu_nach_stunden") or 0
 
     def save(self, commit=True):
         instanz = super().save(commit=False)

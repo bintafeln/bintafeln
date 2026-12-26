@@ -186,6 +186,14 @@ class AntragEinstellungen(models.Model):
         "„in Bearbeitung“ (gelöscht wird dabei nichts). 0 = Anträge bleiben „neu“, bis jemand "
         "sie anfasst.",
     )
+    neu_nach_stunden = models.PositiveSmallIntegerField(
+        "… und Stunden",
+        default=0,
+        validators=[MaxValueValidator(23)],
+        help_text="Zusätzlich zu den Tagen, z. B. 0 Tage und 12 Stunden. Der Zeitraum steht auf "
+        "der Startseite hinter der Zahl der neuen Anträge.",
+    )
+
     erledigt_nach_tagen = models.PositiveSmallIntegerField(
         "Unbearbeitete Anträge gelten nach … Tagen als erledigt",
         default=0,
@@ -228,6 +236,24 @@ class AntragEinstellungen(models.Model):
     def save(self, *args, **kwargs):
         self.pk = self.EINZIGE_ID
         super().save(*args, **kwargs)
+
+    @property
+    def neu_zeitraum(self) -> dt.timedelta:
+        """Wie lange ein Antrag ab Eingang als „neu“ gilt (leer = unbegrenzt)."""
+        return dt.timedelta(days=self.neu_nach_tagen, hours=self.neu_nach_stunden)
+
+    @property
+    def neu_zeitraum_text(self) -> str:
+        """„3 Tagen“, „12 Stunden“, „2 Tagen und 6 Stunden“ – für „in den letzten …“; leer = aus."""
+        if self.neu_nach_tagen == 1:  # „in den letzten 24 Stunden“ liest sich besser
+            return f"{24 + self.neu_nach_stunden} Stunden"
+        teile = []
+        if self.neu_nach_tagen:
+            teile.append(f"{self.neu_nach_tagen} Tagen")
+        if self.neu_nach_stunden:
+            stunden = self.neu_nach_stunden
+            teile.append("1 Stunde" if stunden == 1 else f"{stunden} Stunden")
+        return " und ".join(teile)
 
     @classmethod
     def laden(cls) -> "AntragEinstellungen":
@@ -556,10 +582,10 @@ def fristen_anwenden(jetzt=None) -> int:
     herkunftsland.fristen_anwenden(timezone.localtime(jetzt).date())
     # „neu“ gilt nur für den eingestellten Zeitraum ab Eingang; danach wird ein noch unberührter
     # Antrag auf „in Bearbeitung“ gesetzt (nur Statuswechsel, keine Löschung). 0 = aus.
-    if e.neu_nach_tagen:
+    if e.neu_zeitraum:
         Antrag.objects.filter(
             status=Antrag.Status.NEU,
-            eingegangen_am__lt=jetzt - tage(days=e.neu_nach_tagen),
+            eingegangen_am__lt=jetzt - e.neu_zeitraum,
         ).update(status=Antrag.Status.IN_BEARBEITUNG)
     if e.erledigt_nach_tagen:
         Antrag.objects.filter(
