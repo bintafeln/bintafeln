@@ -523,7 +523,8 @@ def schranke() -> list[Block]:
     return aufbau(Abschnitt.Seite.SCHRANKE, geraete)
 
 
-PROTOKOLL_ANZAHL = (10, 25, 50, 100)  # Auswahl „letzte Öffnungen“; Aufträge bleiben 90 Tage
+PROTOKOLL_ANZAHL = (25, 50, 100, 250, 500)  # Auswahl „letzte Öffnungen“; Aufträge bleiben 90 Tage
+PROTOKOLL_VORGABE = 50  # so viele stehen da, solange nichts gewählt ist
 
 
 def schranke_protokoll(geraete, anzahl: int) -> list[Auftrag]:
