@@ -310,6 +310,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Die gewählte Sortierung und der Suchtext bleiben je Seite und Tabelle im Browser gemerkt
   (localStorage `bintafeln-sort-…`/`bintafeln-suche-…`). Geblätterte Listen bekommen `{% sortkopf %}` und Suche am Server. Sortierwert, der nicht im Text
   steht, als `data-wert` an die Zelle.
+- Bereiche, die sich von selbst erneuern (`hx-trigger="every …"`), tauscht `static/js/ruhig.js` nur aus,
+  wenn die Antwort des Servers anders ist als die vorige (sonst blitzt die Seite); die Antwort darf
+  deshalb nichts enthalten, das sich ohne Anlass ändert (laufende Sekunden, Zufallswerte).
 - Suchfelder in Listen suchen beim Tippen: Feld mit `{% live_suche %}` (ab 2 Zeichen, htmx),
   Treffer der Seite in `<div id="ergebnis">`; nur dieser Bereich wird ausgetauscht.
   Jedes Filterformular bekommt `{% filter_zuruecksetzen %}` (Knopf „Zurücksetzen“; Angaben, die
