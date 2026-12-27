@@ -307,6 +307,18 @@ def test_vorschau_kind_wird_erwachsen(daten):
     assert heute.zeilen[0].personen == dann.zeilen[0].personen
 
 
+def test_vorschau_ueber_den_jahreswechsel(modul_an, admin_client, daten, monkeypatch):
+    """Die erste Woche des neuen Jahres heißt in der Vorschau „KW 01“ wie in der Auswahl – der
+    Test der Seite scheiterte sonst in jeder Woche vor einer KW 1 bis 9."""
+    from apps.wochenuebersicht import views
+
+    monkeypatch.setattr(views.timezone, "localdate", lambda *a: dt.date(2026, 12, 28))
+    ziel = reverse("wochenuebersicht:uebersicht")
+    seite = admin_client.get(ziel, {"kw": "2027-W01"}).content.decode()
+    assert "Vorschau auf KW 01" in seite and '<option value="2027-W01" selected>' in seite
+    assert "KW 01 (04.01.–10.01.2027)" in seite
+
+
 def test_vorschau_seite_auswahl_und_pdf(modul_an, admin_client, daten, pdf_text):
     from django.utils import timezone
 
