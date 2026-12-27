@@ -51,6 +51,13 @@
   <p class="aktionsleiste">
     {% if darf_aendern %}<a class="knopf knopf-zweitrangig" href="{% url 'mitglieder:punkt_neu' %}?datum={{ tag|date:'Y-m-d' }}">Neuer Punkt</a>{% endif %}
   </p>
+  {% if darf_aendern and punkte and vorjahr %}
+  <form method="post" action="{% url 'mitglieder:tagesordnung_uebernehmen' %}?datum={{ tag|date:'Y-m-d' }}" class="aktionsleiste"
+        onsubmit="return confirm('Die Tagesordnung {{ tag.year }} durch die aus {{ vorjahr }} ersetzen? Die bisherigen Punkte von {{ tag.year }} kommen in den Papierkorb.')">{% csrf_token %}
+    <input type="hidden" name="ersetzen" value="1">
+    <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Legt alle Punkte von {{ tag.year }} in den Papierkorb und kopiert dafür die Tagesordnung {{ vorjahr }} hierher – mit Unterpunkten, Links und Seiten des Programms, ohne hochgeladene Dateien. Vorher kommt eine Rückfrage. Die Tagesordnung {{ vorjahr }} bleibt unverändert; die bisherigen Punkte lassen sich aus dem Papierkorb zurückholen.">Durch die Tagesordnung aus {{ vorjahr }} ersetzen</button>
+  </form>
+  {% endif %}
   {% if darf_aendern %}
   <p class="hinweis">Die Reihenfolge ändern Sie durch Ziehen am Griff oder mit den Pfeilen. In der Einladung setzt der
     Platzhalter „Tagesordnung“ diese Liste ein.</p>
