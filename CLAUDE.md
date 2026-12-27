@@ -970,7 +970,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `moegliche()` (ADR 0246, Nachtrag).
   Tagesordnung der Jahreshauptversammlung (ADR 0286): `mitglieder.Tagesordnungspunkt` je Jahr (Unterpunkte
   als Text, einer je Zeile), nur über `apps/mitglieder/versammlung.py` (`tagesordnung(jahr)`,
-  `tagesordnung_text()` für den Serienbrief-Platzhalter `{tagesordnung}`); ändern mit `mitglieder.bearbeiten`.
+  `vorjahr()`/`uebernehmen()` – Tagesordnung des letzten Jahres kopieren, nur in ein leeres Jahr, ohne Dateien;
+  `tagesordnung_text()` für den Serienbrief-Platzhalter `{tagesordnung}` – „TOP 1: …“; Einladung über die
+  Vorlage mit `Vorlage.verwendung = EINLADUNG_JHV`, auf der Seite vorgewählt); ändern mit `mitglieder.bearbeiten`.
   Durchführen (ADR 0287): Stand je Jahr in `Versammlungslauf`, nur über `versammlung.stand()`/`schritt()`;
   Seite `mitglieder:versammlung_zeigen` (steuern mit `mitglieder.bearbeiten`), auf Monitor oder anderem
   Bildschirm als Monitorinhalt des Kerns (`module.monitorinhalt_anmelden()`), dort nur Punkte, nie Namen.

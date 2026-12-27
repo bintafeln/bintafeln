@@ -12,8 +12,11 @@
 {# Tagesordnung in der Versammlung (ADR 0287): offen schwarz, laufend orange, erledigt grün. tagesordnung_zeigen.js lädt den Stand nach und steuert mit den Pfeiltasten #}
 <body class="praesentation to-seite{% if monitor %} fb-monitor{% endif %}"{% if folgen %} data-folgen="{{ folgen }}"{% endif %}>
   <main class="to-inhalt">
-    <p class="fb-oben">{{ tafel.name|default:programm.name }}</p>
-    <h1>Jahreshauptversammlung {{ jahr }}</h1>
+    {# bleibt beim Rollen oben stehen: links die Versammlung, rechts die Tafel mit Logo #}
+    <header class="to-kopf">
+      <h1>Jahreshauptversammlung {{ jahr }}</h1>
+      <p class="to-tafel"><span>{{ tafel.name|default:programm.name }}</span>{% if tafel.logo %}<img src="{{ tafel.logo.url }}" alt="">{% endif %}</p>
+    </header>
     <div id="to-liste">
     {% if gezeigt %}
     <div class="to-gezeigt" data-inhalt="{{ gezeigt.inhalt.pk }}-{{ gezeigt.seite }}">
@@ -26,7 +29,7 @@
     <ol class="to-liste">
       {% for z in zeilen %}
       <li class="to-punkt to-{{ z.zustand }}"{% if z.zustand == "aktuell" %} aria-current="step"{% endif %}>
-        <span class="to-nr">{{ z.nr }}.</span>
+        <span class="to-nr">TOP {{ z.nr }}</span>
         <span class="to-text">
           {% if steuern and not monitor %}<button type="submit" form="to-steuern" name="punkt" value="{{ z.punkt.pk }}" class="to-titel" title="Zu diesem Punkt springen">{{ z.punkt.titel }}</button>{% else %}<span class="to-titel">{{ z.punkt.titel }}</span>{% endif %}
           {% if z.zustand == "erledigt" %}<span class="to-haken" aria-label="erledigt">✓</span>{% endif %}

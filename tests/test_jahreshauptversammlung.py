@@ -115,7 +115,8 @@ def test_tagesordnung_des_jahres_in_reihenfolge(admin_client):
         "Begrüßung", "Bericht des Vorstands", "Verschiedenes",
     ]  # fmt: skip
     assert versammlung.tagesordnung_text(2027) == (
-        "1. Begrüßung\n2. Bericht des Vorstands\na) Kassenbericht\nb) Aussprache\n3. Verschiedenes"
+        "TOP 1: Begrüßung\nTOP 2: Bericht des Vorstands\na) Kassenbericht\nb) Aussprache\n"
+        "TOP 3: Verschiedenes"
     )
     assert versammlung.tagesordnung_text(2025) == ""
     assert [versammlung.buchstabe(i) for i in (0, 25, 26, 27)] == ["a", "z", "aa", "ab"]
@@ -124,7 +125,7 @@ def test_tagesordnung_des_jahres_in_reihenfolge(admin_client):
     antwort = admin_client.post(reverse("core:reihenfolge", args=["mitglieder.tagesordnung"]),
                                 {"pk": [pks[2], pks[0], pks[1]]})  # fmt: skip
     assert antwort.status_code < 400
-    assert versammlung.tagesordnung_text(2027).startswith("1. Verschiedenes\n2. Begrüßung")
+    assert versammlung.tagesordnung_text(2027).startswith("TOP 1: Verschiedenes\nTOP 2: Begrüßung")
     html = admin_client.get(reverse("mitglieder:versammlung"), {"datum": "20.03.2027"})
     html = html.content.decode()
     assert "Tagesordnung 2027</h2>" in html and "Kassenbericht" in html
@@ -177,7 +178,7 @@ def test_platzhalter_tagesordnung_in_der_einladung(admin_client):
     _punkte()
     werte = emp.allgemein(2027)
     html = gestaltung.einsetzen("<p>Tagesordnung:</p><p>{tagesordnung}</p>", werte)
-    assert "1. Begrüßung<br>2. Bericht des Vorstands<br>a) Kassenbericht" in html
+    assert "TOP 1: Begrüßung<br>TOP 2: Bericht des Vorstands<br>a) Kassenbericht" in html
     assert emp.allgemein(2025)["tagesordnung"] == ""
     # Die Einladung geht oft im Vorjahr hinaus: das kommende Jahr lässt sich wählen
     naechstes = timezone.localdate().year + 1
@@ -566,3 +567,70 @@ def test_seite_zeigt_was_am_punkt_haengt(admin_client):
     assert '<span class="zeig-eintrag">Finanzbericht</span>' in html
     assert f"{reverse('mitglieder:punkt', args=[p.pk])}?datum=2027-03-20#inhalte" in html
     assert html.index('id="finanzbericht"') < html.index('id="durchfuehren"')
+
+
+def test_einladung_mit_tagesordnung_vorgewaehlt(admin_client):
+    """Die mitgelieferte Einladung enthält die Tagesordnung, steht oben und ist vorgewählt;
+    Vorlagen ohne den Platzhalter sind als solche gekennzeichnet."""
+    from apps.serienbriefe.models import EINLADUNG_JHV, Vorlage
+
+    _punkte()
+    einladung = Vorlage.objects.get(verwendung=EINLADUNG_JHV)
+    assert "{tagesordnung}" in einladung.text
+    andere = Vorlage.objects.create(name="Aaa Rundbrief", betreff="Neues", text="<p>Hallo</p>")
+    html = admin_client.get(
+        reverse("mitglieder:versammlung"), {"datum": "2027-03-10"}
+    ).content.decode()
+    auswahl = html.split('id="vorlage"')[1].split("</select>")[0]
+    assert auswahl.index(einladung.name) < auswahl.index("Aaa Rundbrief")
+    assert f'value="{einladung.pk}" selected' in auswahl
+    assert "Aaa Rundbrief – ohne Tagesordnung" in auswahl
+    assert f"{einladung.name} – ohne" not in auswahl
+    assert "TOP 1: Begrüßung" in html.split("So steht die Tagesordnung in der Einladung")[1]
+    assert ">TOP 1</td>" in html
+    # eine gemerkte Wahl geht vor
+    admin_client.post(reverse("serienbriefe:vorlage_merken"),
+                      {"ort": "einladung", "vorlage": andere.pk})  # fmt: skip
+    html = admin_client.get(
+        reverse("mitglieder:versammlung"), {"datum": "2027-03-10"}
+    ).content.decode()
+    assert f'value="{andere.pk}" selected' in html
+    # ohne Punkte: Hinweis statt Vorschau
+    html = admin_client.get(
+        reverse("mitglieder:versammlung"), {"datum": "2031-03-10"}
+    ).content.decode()
+    assert "die Einladung bliebe an dieser Stelle leer" in html
+
+
+def test_tagesordnung_vom_letzten_jahr_uebernehmen(
+    admin_client, client, benutzer_mit_rolle, anmelden
+):
+    """Ein Jahr ohne Punkte bekommt auf Knopfdruck die Tagesordnung des letzten Jahres mit
+    Tagesordnung – mit Unterpunkten, Links und Programmseiten, ohne hochgeladene Dateien."""
+    from apps.mitglieder.models import PunktInhalt
+
+    punkte = _punkte()  # 2027 (und ein Punkt 2026)
+    PunktInhalt.objects.create(punkt=punkte[1], titel="Satzung", art="link",
+                               link="https://example.org/satzung")  # fmt: skip
+    PunktInhalt.objects.create(punkt=punkte[1], titel="Altes Protokoll", art="datei",
+                               datei="x.pdf", dateiname="x.pdf")  # fmt: skip
+    assert versammlung.vorjahr(2029) == 2027 and versammlung.vorjahr(2026) is None
+    seite = reverse("mitglieder:versammlung")
+    html = admin_client.get(seite, {"datum": "2029-03-10"}).content.decode()
+    assert "Tagesordnung aus 2027 übernehmen" in html
+    # wer nur ansehen darf, übernimmt nichts
+    from django.test import Client
+
+    leser = Client()
+    anmelden(leser, benutzer_mit_rolle("leser", "Verteilung"))
+    adresse = reverse("mitglieder:tagesordnung_uebernehmen") + "?datum=2029-03-10"
+    assert leser.post(adresse).status_code == 403
+    assert admin_client.post(adresse).status_code == 302
+    neu = versammlung.tagesordnung(2029)
+    assert [(p.titel, p.unterpunkte) for p in neu] == [(p.titel, p.unterpunkte) for p in punkte]
+    assert [i.titel for i in neu[1].inhalte.all()] == ["Satzung"]
+    assert len(versammlung.tagesordnung(2027)) == 3  # das alte Jahr bleibt
+    # ein Jahr mit Punkten bekommt nichts dazu, der Knopf fehlt
+    assert versammlung.uebernehmen(2027, 2029) == 0 and len(versammlung.tagesordnung(2029)) == 3
+    html = admin_client.get(seite, {"datum": "2029-03-10"}).content.decode()
+    assert "übernehmen</button>" not in html

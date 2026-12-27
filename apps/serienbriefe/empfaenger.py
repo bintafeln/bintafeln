@@ -131,8 +131,8 @@ PLATZHALTER = [
     ("kundennummer", "Kundennummer"),
     ("alter", "Alter am Geburtstag (nur im Glückwunsch zum Geburtstag)"),
     ("jahr", "gewähltes Jahr"), ("datum", "heutiges Datum"), ("tafel", "Name der Tafel"),
-    ("tagesordnung", "Tagesordnung der Jahreshauptversammlung im gewählten Jahr als nummerierte "
-     "Liste (angelegt unter Verein → Mitglieder → Jahreshauptversammlung)"),
+    ("tagesordnung", "Tagesordnung der Jahreshauptversammlung im gewählten Jahr als Liste "
+     "„TOP 1: …“ (angelegt unter Verein → Mitglieder → Jahreshauptversammlung)"),
 ]  # fmt: skip
 
 # Verständliche Namen für die Kärtchen neben dem Editor und die Felder im Text (ADR 0088)
@@ -155,7 +155,8 @@ BEISPIEL = {
     "jahresbeitrag": "36,00 €", "beitrag_offen": "36,00 €", "spendensumme": "150,00 €",
     "anzahl_spenden": "2", "spendendaten": "15.01., 15.06.", "kundennummer": "1234",
     "alter": "60",
-    "tagesordnung": "1. Begrüßung\n2. Bericht des Vorstands\na) Kassenbericht\n3. Verschiedenes",
+    "tagesordnung": "TOP 1: Begrüßung\nTOP 2: Bericht des Vorstands\na) Kassenbericht\n"
+    "TOP 3: Verschiedenes",
 }  # fmt: skip
 # Platzhalter, die bei manchen Empfängern leer bleiben und dann ihren ganzen Absatz mitnehmen
 OHNE_ABSATZ = ("hinweis_email",)

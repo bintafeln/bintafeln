@@ -18,6 +18,9 @@ festlegen, mit der Einladung verschicken und sich später Punkt für Punkt hindu
   Unterpunkte als a), b) … darunter (`versammlung.tagesordnung_text()`). Mehrzeilige Werte behalten
   im Brief ihre Zeilen. Der Serienbrief bietet auch das kommende Jahr an, weil die Einladung oft im
   Vorjahr hinausgeht; die Seite der Versammlung gibt das Jahr mit.
+- Nachtrag: Die Punkte heißen überall „TOP n“ (Liste, Einladung, Versammlung). Für die Einladung gibt
+  es die Verwendung `EINLADUNG_JHV` mit einer mitgelieferten Vorlage, die `{tagesordnung}` enthält
+  und auf der Seite vorgewählt ist; Vorlagen ohne den Platzhalter sind dort gekennzeichnet.
 - Das Durchklicken in der Versammlung und Dateien je Punkt folgen in eigenen Schritten.
 
 ## Begründung

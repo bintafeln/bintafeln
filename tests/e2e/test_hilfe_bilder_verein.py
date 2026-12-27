@@ -761,9 +761,7 @@ def test_hilfe_bild_jahreshauptversammlung(angemeldet, admin, muster):
         a = Adresse.objects.create(art="person", vorname=vorname, nachname=nachname)
         Mitglied.objects.create(adresse=a, nummer=f"9{nr}", art="Aktives Mitglied",
                                 eintritt=dt.date(JAHR - 3, 1, 1))  # fmt: skip
-    Vorlage.objects.create(
-        name="Einladung zur Jahreshauptversammlung", text="<p>Liebe Mitglieder</p>"
-    )
+    assert Vorlage.objects.filter(verwendung="einladung_jhv").exists()  # mitgeliefert
     from apps.mitglieder.models import Tagesordnungspunkt
 
     heute = dt.date.today().year
