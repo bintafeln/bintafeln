@@ -146,7 +146,7 @@ def schranke(request):
     anzahl = (
         int(anzahl)
         if anzahl in {str(n) for n in ablauf.PROTOKOLL_ANZAHL}
-        else ablauf.PROTOKOLL_ANZAHL[0]
+        else ablauf.PROTOKOLL_VORGABE
     )
     kontext = {
         "bloecke": bloecke,

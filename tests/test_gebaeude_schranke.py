@@ -126,13 +126,15 @@ def test_wer_wann_geoeffnet_nur_mit_recht(client, admin_client, benutzer_mit_rol
     liste = html.split('class="schranke-protokoll"')[1]
     assert liste.index("Clara Muster") < liste.index("Max Probe") < liste.index("Erika Beispiel")
     assert "wartet" in liste and 'id="anzahl"' in html
-    # weniger anzeigen; eine fremde Anzahl gilt als 10
-    for i in range(12):
+    # zunächst die letzten 50, auf Wunsch weniger oder mehr; eine fremde Anzahl gilt als 50
+    for i in range(57):
         ablauf.schalten(schranke, "druecken", f"Person {i:02d}")
-    assert (
-        admin_client.get(SEITE, {"anzahl": "25"}).content.decode().count('data-titel="Wer"') == 15
-    )
-    assert admin_client.get(SEITE, {"anzahl": "7"}).content.decode().count('data-titel="Wer"') == 10
+
+    def zeilen(**wahl):
+        return admin_client.get(SEITE, wahl).content.decode().count('data-titel="Wer"')
+
+    assert zeilen() == 50 and zeilen(anzahl="7") == 50
+    assert zeilen(anzahl="25") == 25 and zeilen(anzahl="100") == 60
     # ohne das Recht: Schranke sichtbar und zu öffnen, aber kein „wer wann“
     anmelden(client, benutzer_mit_rolle("abends", rollen.AUSGABESTELLE))
     recht_geben(rollen.AUSGABESTELLE, "gebaeude.sehen")
