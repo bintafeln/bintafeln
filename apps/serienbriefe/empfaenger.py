@@ -201,6 +201,20 @@ class Empfaenger:
     email: str = ""
     werte: dict = field(default_factory=dict)
 
+    @property
+    def listenname(self) -> str:
+        """Für die Spalte „Nachname / Organisation“ der Empfängerliste."""
+        return self.werte.get("nachname") or self.werte.get("organisation") or self.name
+
+    @property
+    def listenvorname(self) -> str:
+        return self.werte.get("vorname", "") if self.werte.get("nachname") else ""
+
+    @property
+    def plz_ort(self) -> str:
+        """Letzte Zeile der Anschrift (PLZ und Ort) – leer, wenn es keine Anschrift gibt."""
+        return self.anschrift[-1] if len(self.anschrift) > 1 else ""
+
 
 def _euro(betrag) -> str:
     return f"{Decimal(betrag or 0):,.2f} €".replace(",", "X").replace(".", ",").replace("X", ".")

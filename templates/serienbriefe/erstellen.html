@@ -64,13 +64,27 @@
     {% for e in ohne|slice:":20" %}{{ e.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if ohne|length > 20 %} …{% endif %}</p>{% endif %}
   {% if liste %}
   <p class="hinweis">Wer den Brief bekommt, ist angehakt. Haken entfernen nimmt einzelne heraus; es gilt für „{% if d.versandart == "email" %}E-Mails senden{% else %}PDF mit Briefen erzeugen{% endif %}“ und die nächste Vorschau.</p>
-  <p class="sb-alle"><input type="search" id="sb-suche" placeholder="Name suchen …" aria-label="Empfänger suchen" autocomplete="off">
+  <p class="sb-alle"><span class="tabellen-suche"><input type="search" id="sb-suche" data-tabellen-suche="sb-empfaenger" placeholder="Name, Ort{% if d.versandart == "email" %}, E-Mail{% endif %} suchen …" aria-label="Empfänger suchen" autocomplete="off">
+      <span class="hinweis" id="sb-treffer" data-tabellen-treffer="sb-empfaenger" hidden></span></span>
     <button type="button" class="knopf knopf-zweitrangig knopf-klein" data-sb-alle="1">Alle anhaken</button>
-    <button type="button" class="knopf knopf-zweitrangig knopf-klein" data-sb-alle="0">Keinen</button>
-    <small class="leise" id="sb-treffer" hidden></small></p>
-  <ul class="sb-empfaenger" id="sb-empfaenger">{% for e, an in liste %}
-    <li data-sb-name="{{ e.name }}{% if d.versandart == "email" %} {{ e.email }}{% endif %}"><label><input type="checkbox" name="an" value="{{ e.schluessel }}" form="sb-form"{% if an %} checked{% endif %}> {{ e.name }}{% if d.versandart == "email" %} <small class="leise">· {{ e.email }}</small>{% endif %}</label></li>{% endfor %}
-  </ul>
+    <button type="button" class="knopf knopf-zweitrangig knopf-klein" data-sb-alle="0">Keinen</button></p>
+  <div class="tabelle-rahmen sb-empfaenger-rahmen">
+  <table class="tabelle" id="sb-empfaenger" data-sortierbar>
+    <thead><tr>
+      <th class="auswahl"><input type="checkbox" data-sb-kopf aria-label="Alle gezeigten auswählen" title="alle gezeigten / keine"></th>
+      <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Nachname / Organisation</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Vorname</button></th><th aria-sort="none"><button type="button" class="sortieren" data-sort="text">PLZ, Ort</button></th>{% if d.versandart == "email" %}<th aria-sort="none"><button type="button" class="sortieren" data-sort="text">E-Mail</button></th>{% endif %}
+    </tr></thead>
+    <tbody>{% for e, an in liste %}
+      <tr>
+        <td data-titel="Auswahl" class="auswahl"><input type="checkbox" name="an" value="{{ e.schluessel }}" form="sb-form"{% if an %} checked{% endif %} aria-label="{{ e.name }} auswählen"></td>
+        <td data-titel="Nachname / Organisation">{{ e.listenname }}</td>
+        <td data-titel="Vorname">{{ e.listenvorname }}</td>
+        <td data-titel="PLZ, Ort">{{ e.plz_ort }}</td>
+        {% if d.versandart == "email" %}<td data-titel="E-Mail">{{ e.email }}</td>{% endif %}
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
   <script src="{% static 'js/serienbrief_auswahl.js' %}" defer></script>
   {% endif %}
 </section>
