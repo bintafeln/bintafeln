@@ -492,7 +492,9 @@ def _verschicken(request, s: Spende) -> dict | None:
         return None
     plan = versand.planen(s)
     if plan.anschrift_fehlt:
-        return {"anschrift_fehlt": plan.hindernis}
+        # schon per E-Mail nach der Anschrift gefragt? Dann steht das deutlich da (jüngste zuerst)
+        return {"anschrift_fehlt": plan.hindernis,
+                "anfragen": list(s.adresse.anschrift_anfragen.all()[:5])}  # fmt: skip
     if plan.hindernis and plan.bestaetigung is None:
         return None
     b = plan.bestaetigung

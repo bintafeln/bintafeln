@@ -165,3 +165,21 @@ def test_liste_sortieren(lage, admin_client):
     assert namen("-anzahl")[0][0] == "Probe" and namen("unsinn")[1] == "name"
     seite = admin_client.get(LISTE + "&sort=-summe").content.decode()
     assert seite.index("Probe") < seite.index("Beispiel") and "sort=summe" in seite
+
+
+def test_seite_der_spende_vermerkt_die_frage(admin_client, lage):
+    """Nach der Bitte um die Anschrift steht das deutlich an der Spende; erneut fragen geht nur
+    noch über den eingeklappten Abschnitt."""
+    adresse = lage["mit"]
+    spende = Spende.objects.get(adresse=adresse)
+    seite = reverse("spenden:bearbeiten", args=[spende.pk])
+    html = admin_client.get(seite).content.decode()
+    assert ">Anschrift per E-Mail erfragen</a>" in html
+    assert "anschrift-erfragt" not in html
+    AnschriftAnfrage.objects.create(adresse=adresse, an="erika@example.org", von="Eva Muster")
+    html = admin_client.get(seite).content.decode()
+    assert "Anschrift per E-Mail erfragt</strong>" in html
+    assert "an erika@example.org (von Eva Muster)" in html
+    assert ">Anschrift per E-Mail erfragen</a>" not in html  # nicht mehr offen daneben
+    assert "<details><summary>Noch einmal fragen</summary>" in html
+    assert ">Anschrift erneut per E-Mail erfragen</a>" in html
