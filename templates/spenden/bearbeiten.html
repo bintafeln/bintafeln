@@ -19,7 +19,17 @@
     </dl>
     {% if verschicken.anschrift_fehlt %}
     <p class="spende-kopf-knoepfe spende-verschicken"><span class="marke-warnung">{{ verschicken.anschrift_fehlt }}</span>
-      {% if "spenden.bestaetigen" in rechte %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'spenden:anschrift' %}?jahr={{ s.datum.year }}&adresse={{ s.adresse_id }}">Anschrift per E-Mail erfragen</a>{% endif %}</p>
+      {% if "spenden.bestaetigen" in rechte and not verschicken.anfragen %}<a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'spenden:anschrift' %}?jahr={{ s.datum.year }}&adresse={{ s.adresse_id }}">Anschrift per E-Mail erfragen</a>{% endif %}</p>
+    {% if verschicken.anfragen %}
+    {# schon gefragt: deutlich vermerkt, das erneute Fragen ist eingeklappt #}
+    <div class="anschrift-erfragt" id="anschrift-erfragt">
+      <p><strong>✉ Anschrift per E-Mail erfragt</strong>{% with a=verschicken.anfragen.0 %} am {{ a.am|date:"d.m.Y" }} um {{ a.am|time:"H:i" }} Uhr an {{ a.an }}{% if a.von %} (von {{ a.von }}){% endif %}{% endwith %}{% if verschicken.anfragen|length > 1 %} – insgesamt {{ verschicken.anfragen|length }}{% if verschicken.anfragen|length == 5 %} oder mehr{% endif %} Mal, davor am {% for a in verschicken.anfragen|slice:"1:" %}{{ a.am|date:"d.m.Y" }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}. Sobald die Antwort da ist, tragen Sie die Anschrift rechts unter „Anschrift“ ein.</p>
+      <details><summary>Noch einmal fragen</summary>
+        <p class="hinweis">Der Spender hat die Bitte schon bekommen. Fragen Sie nur noch einmal, wenn keine Antwort kam.</p>
+        <p><a class="knopf knopf-zweitrangig knopf-klein" href="{% url 'spenden:anschrift' %}?jahr={{ s.datum.year }}&adresse={{ s.adresse_id }}">Anschrift erneut per E-Mail erfragen</a></p>
+      </details>
+    </div>
+    {% endif %}
     {% elif verschicken %}
     <p class="spende-kopf-knoepfe spende-verschicken">
       <a class="knopf" href="{% url 'spenden:versenden' s.pk %}">{{ verschicken.text }}</a>

@@ -216,6 +216,12 @@ ul.angaben li { margin: .3rem 0; }
   display: inline-block; border-radius: 999px; padding: 0 .5rem; font-size: .85rem;
 }
 .marke-warnung { background: #f8e1e1; color: var(--fehler); }
+/* Seite einer Spende: schon per E-Mail nach der Anschrift gefragt */
+.anschrift-erfragt { margin: .6rem 0 0; padding: .6rem .9rem; border-radius: 8px; border-left: 5px solid #2f7d4f;
+  background: #e6f4ea; color: #173d27; }
+.anschrift-erfragt p { margin: 0 0 .3rem; }
+.anschrift-erfragt summary { cursor: pointer; font-size: .9rem; }
+:root[data-nacht] .anschrift-erfragt { background: #1d3527; color: #d8efe0; }
 .marke-ok { background: var(--erfolg); }
 .marke-art9 { background: #ece4f7; }
 .zeile-aktiv td { background: #fdf0f0; }
