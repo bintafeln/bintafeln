@@ -1016,7 +1016,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `static/js/auswahl_nachladen.js`; „alle“ zeigt dort höchstens `views.ALLE_HOECHSTENS` (1.000) Zeilen.
   Auswahl mit Suchfeld statt der Liste des Browsers (`static/js/suchwahl.js`, auf jeder Seite): von selbst für
   jede einfache Auswahl ab zehn Einträgen, sonst `<select data-suchwahl>`, nie mit `data-ohne-suchwahl` – sucht
-  überall im Eintrag, füllt `data-optionen` selbst; auch am Tablet und Handy (dort oben am Bildschirm); mit
+  überall im Eintrag, füllt `data-optionen` selbst; auch am Tablet und Handy (dort oben am Bildschirm; auf Geräten mit Fingerbedienung bekommt das Feld nach der Wahl nie den Fokus – das Gerät klappte sonst seine eigene Liste auf); mit
   `data-suchwahl-neu="<Adresse>"` legt sie das Getippte als neuen Eintrag an – Kategorien über
   `views.kategorie_neu`/`kategorien.neu_anlegen()`, „Ober > Unter“ = Unterkategorie).
   Kategorie für viele angehakte Umsätze: `kategorien.viele_setzen()` (lässt aus, was `kategorien.hindernis()`

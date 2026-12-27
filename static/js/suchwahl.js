@@ -16,6 +16,12 @@
     return window.matchMedia && window.matchMedia("(pointer: coarse)").matches &&
       !window.matchMedia("(any-pointer: fine)").matches;
   }
+  // Ein Gerät mit Fingerbedienung (auch ein Tablet mit Tastatur, Maus oder Stift): Bekommt das Feld
+  // dort von uns den Fokus, klappt das Gerät seine eigene Liste auf – über unserer Wahl und noch
+  // mit dem alten Eintrag. Deshalb dort nie zurück ins Feld.
+  function finger() {
+    return (navigator.maxTouchPoints || 0) > 0 || grob();
+  }
   function normal(text) {
     return text.toLowerCase().replace(/ß/g, "ss").replace(/ä/g, "a").replace(/ö/g, "o")
       .replace(/ü/g, "u").replace(/ae/g, "a").replace(/oe/g, "o").replace(/ue/g, "u");
@@ -35,7 +41,7 @@
     offen.kasten.remove();
     offen = null;
     feld.removeAttribute("aria-expanded");
-    if (zurueck) feld.focus();
+    if (zurueck && !finger()) feld.focus();
   }
 
   function markieren(i) {
@@ -121,10 +127,10 @@
 
   function waehlen(zeile) {
     if (zeile === offen.neu) { anlegen(); return; }
-    var feld = offen.feld, wert = zeile.dataset.wert;
-    schliessen(!offen.fest); // am Tablet nicht zurück ins Feld: das Gerät klappte sonst seine Liste auf
-    if (feld.value === wert) return;
-    feld.value = wert;
+    var feld = offen.feld, wert = zeile.dataset.wert, anders = feld.value !== wert;
+    if (anders) feld.value = wert; // erst der Wert, dann schließen: nichts zeigt mehr den alten
+    schliessen(true);
+    if (!anders) return;
     feld.dispatchEvent(new Event("input", { bubbles: true }));
     feld.dispatchEvent(new Event("change", { bubbles: true }));
   }
