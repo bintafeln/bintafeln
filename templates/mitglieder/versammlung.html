@@ -35,16 +35,22 @@
   </table>
   </div>
   {% else %}
+  {% if darf_aendern and vorjahr %}
+  <div class="vorjahr-kasten">
+    <p><strong>Für {{ tag.year }} gibt es noch keine Tagesordnung.</strong> Die Tagesordnung {{ vorjahr }} ist nicht
+      weg – jedes Jahr hat seine eigene. Sie können sie mit einem Klick für {{ tag.year }} übernehmen und danach
+      anpassen; die von {{ vorjahr }} bleibt unverändert.</p>
+  <form method="post" action="{% url 'mitglieder:tagesordnung_uebernehmen' %}?datum={{ tag|date:'Y-m-d' }}" class="aktionsleiste">{% csrf_token %}
+    <button type="submit" class="knopf" data-erklaerung="Kopiert alle Punkte und Unterpunkte der Tagesordnung {{ vorjahr }} in das Jahr {{ tag.year }}, dazu hinterlegte Links und Seiten des Programms wie den Finanzbericht. Hochgeladene Dateien bleiben beim alten Jahr. Danach können Sie jeden Punkt ändern oder löschen.">Tagesordnung aus {{ vorjahr }} übernehmen</button>
+  </form>
+  </div>
+  {% else %}
   <p class="hinweis">Für {{ tag.year }} ist noch keine Tagesordnung angelegt.</p>
+  {% endif %}
   {% endif %}
   <p class="aktionsleiste">
     {% if darf_aendern %}<a class="knopf knopf-zweitrangig" href="{% url 'mitglieder:punkt_neu' %}?datum={{ tag|date:'Y-m-d' }}">Neuer Punkt</a>{% endif %}
   </p>
-  {% if darf_aendern and not punkte and vorjahr %}
-  <form method="post" action="{% url 'mitglieder:tagesordnung_uebernehmen' %}?datum={{ tag|date:'Y-m-d' }}" class="aktionsleiste">{% csrf_token %}
-    <button type="submit" class="knopf" data-erklaerung="Kopiert alle Punkte und Unterpunkte der Tagesordnung {{ vorjahr }} in das Jahr {{ tag.year }}, dazu hinterlegte Links und Seiten des Programms wie den Finanzbericht. Hochgeladene Dateien bleiben beim alten Jahr. Danach können Sie jeden Punkt ändern oder löschen.">Tagesordnung aus {{ vorjahr }} übernehmen</button>
-  </form>
-  {% endif %}
   {% if darf_aendern %}
   <p class="hinweis">Die Reihenfolge ändern Sie durch Ziehen am Griff oder mit den Pfeilen. In der Einladung setzt der
     Platzhalter „Tagesordnung“ diese Liste ein.</p>

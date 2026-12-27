@@ -617,7 +617,7 @@ def test_tagesordnung_vom_letzten_jahr_uebernehmen(
     assert versammlung.vorjahr(2029) == 2027 and versammlung.vorjahr(2026) is None
     seite = reverse("mitglieder:versammlung")
     html = admin_client.get(seite, {"datum": "2029-03-10"}).content.decode()
-    assert "Tagesordnung aus 2027 übernehmen" in html
+    assert "Tagesordnung aus 2027 übernehmen" in html and "ist nicht\n      weg" in html
     # wer nur ansehen darf, übernimmt nichts
     from django.test import Client
 

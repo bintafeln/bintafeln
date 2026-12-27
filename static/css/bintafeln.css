@@ -345,6 +345,9 @@ a.knopf { display: inline-flex; align-items: center; justify-content: center; te
 /* Tagesordnung der Jahreshauptversammlung: Unterpunkte a), b) … unter dem Punkt */
 .top-unterpunkte { margin: .25rem 0 0; padding-left: 1.4rem; color: var(--leise); }
 .top-nr { width: 4.5rem; white-space: nowrap; }
+.vorjahr-kasten { margin: .75rem 0; padding: .75rem 1rem; border: 2px solid var(--akzent); border-radius: 8px; background: var(--flaeche-2); }
+.vorjahr-kasten p { margin: 0 0 .6rem; }
+.vorjahr-kasten .aktionsleiste { margin: 0; }
 .einladung-tagesordnung { margin: .5rem 0 1rem; }
 .einladung-tagesordnung summary { cursor: pointer; }
 .einladung-tagesordnung pre { margin: .4rem 0 0; padding: .6rem .9rem; border: 1px solid var(--rand); border-radius: 8px;
