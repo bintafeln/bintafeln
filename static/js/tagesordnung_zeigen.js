@@ -36,11 +36,34 @@
   var knopf = document.getElementById("to-vollbild");
   if (knopf) knopf.addEventListener("click", vollbild);
 
+  // Die ganze Tagesordnung gehört auf einen Bildschirm: Die Schrift der Liste wird so weit
+  // verkleinert, bis nichts mehr unten herausragt (höchstens bis KLEINSTE – darunter liest es im
+  // Saal niemand mehr, dann rollt die Seite zum laufenden Punkt).
+  var KLEINSTE = 0.4;
+  function einpassen() {
+    var ol = liste.querySelector(".to-liste");
+    if (!ol) return;
+    var leiste = document.querySelector(".fb-leiste");
+    var platz = window.innerHeight - (leiste ? leiste.offsetHeight : 0) - 4;
+    function unten() { return liste.getBoundingClientRect().bottom + window.scrollY; }
+    var mass = 1;
+    ol.style.setProperty("--to-mass", "1");
+    while (mass > KLEINSTE && unten() > platz) {
+      mass = Math.max(KLEINSTE, mass - 0.03);
+      ol.style.setProperty("--to-mass", mass.toFixed(2));
+    }
+    document.body.classList.toggle("to-passt", unten() <= platz);
+  }
+
   function zumAktuellen() {
+    einpassen();
+    if (document.body.classList.contains("to-passt")) { window.scrollTo(0, 0); return; }
     var aktuell = liste.querySelector(".to-aktuell");
     if (aktuell && aktuell.scrollIntoView) aktuell.scrollIntoView({ block: "center" });
   }
   zumAktuellen();
+  window.addEventListener("load", zumAktuellen); // Schrift und Logo sind dann da
+  window.addEventListener("resize", zumAktuellen);
 
   // Ein Video auf einem Bildschirm ohne Bedienung startet von selbst – erlaubt der Browser den
   // Ton nicht ohne Antippen, dann stumm.

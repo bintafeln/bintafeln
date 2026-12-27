@@ -50,6 +50,27 @@ def test_tagesordnung_durchklicken(angemeldet, admin, live_server):
     seite.goto("about:blank")  # das Nachladen endet, bevor die Datenbank geleert wird
 
 
+def test_lange_tagesordnung_passt_auf_einen_bildschirm(angemeldet, admin, live_server):
+    """Auch vierzehn Punkte stehen ganz auf dem Bildschirm – die Schrift wird dafür kleiner. Oben
+    in einer Zeile: links die Versammlung, rechts die Tafel."""
+    _punkte()
+    for i in range(10):
+        Tagesordnungspunkt.objects.create(jahr=JAHR, titel=f"Weiterer Punkt {i + 1}")
+    seite = angemeldet(admin)
+    seite.set_viewport_size({"width": 1180, "height": 820})
+    seite.goto(live_server.url + reverse("mitglieder:versammlung_zeigen") + f"?jahr={JAHR}")
+    seite.wait_for_function("document.body.classList.contains('to-passt')")
+    letzter = seite.locator(".to-punkt").last.bounding_box()
+    leiste = seite.locator(".fb-leiste").bounding_box()
+    assert letzter["y"] + letzter["height"] <= leiste["y"]
+    assert seite.evaluate("window.scrollY") == 0
+    titel = seite.locator(".to-kopf h1").bounding_box()
+    tafel = seite.locator(".to-tafel").bounding_box()
+    assert tafel["x"] > titel["x"] + titel["width"]  # rechts daneben, nicht darunter
+    assert tafel["y"] < titel["y"] + titel["height"]
+    seite.goto("about:blank")
+
+
 def test_datei_hochladen_und_zeigen(angemeldet, admin, live_server, tmp_path):
     """Ein Bild am Punkt hochladen (das Skript schickt es in Stücken) und in der Versammlung
     zeigen: Es erscheint statt der Tagesordnung, Esc schließt es (ADR 0288)."""
