@@ -16,8 +16,8 @@ def test_wahl_bleibt_nach_seitenwechsel(angemeldet, admin, live_server):
     adresse = live_server.url + reverse("mitglieder:versammlung")
     seite.goto(adresse)
     with seite.expect_response(lambda r: r.url.endswith("/vorlagen/merken/")) as antwort:
-        seite.locator("#vorlage").select_option(label="Rundbrief")
+        seite.locator("#vorlage").select_option(label="Rundbrief – ohne Tagesordnung")
     assert antwort.value.status == 204
     seite.goto(live_server.url + reverse("core:start"))
     seite.goto(adresse)
-    expect(seite.locator("#vorlage option:checked")).to_have_text("Rundbrief")
+    expect(seite.locator("#vorlage option:checked")).to_have_text("Rundbrief – ohne Tagesordnung")

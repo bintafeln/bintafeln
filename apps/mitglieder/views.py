@@ -299,17 +299,26 @@ def versammlung(request):
     from apps.core import module
     from apps.mitglieder import versammlung as jhv
     from apps.serienbriefe import merken
-    from apps.serienbriefe.models import Vorlage
+    from apps.serienbriefe.models import EINLADUNG_JHV, Vorlage
 
     tag = _versammlungstag(request)
     darf_briefe = rollen.hat_recht(request.user, "serienbriefe.erstellen")
+    # Die Vorlage für die Einladung steht oben und ist vorgewählt, solange nichts gemerkt ist
+    vorlagen = Vorlage.objects.all() if darf_briefe else []
+    vorlagen = sorted(vorlagen, key=lambda v: (v.verwendung != EINLADUNG_JHV, v.name.lower()))
+    for v in vorlagen:
+        v.mit_tagesordnung = "{tagesordnung}" in v.text
+    gemerkt = merken.gemerkt(request.user, "einladung")
+    gewaehlt = next((v.pk for v in vorlagen if str(v.pk) == gemerkt),
+                    vorlagen[0].pk if vorlagen else None)  # fmt: skip
     return render(request, "mitglieder/versammlung.html", {
         "tag": tag, "anzahl": len(jhv.mitglieder_am(tag)),
         "punkte": _punkte_mit_inhalten(tag.year),
         "darf_aendern": rollen.hat_recht(request.user, "mitglieder.bearbeiten"),
         "darf_briefe": darf_briefe,
-        "vorlagen": Vorlage.objects.order_by("name") if darf_briefe else [],
-        "vorlage_gemerkt": merken.gemerkt(request.user, "einladung"),
+        "vorlagen": vorlagen, "vorlage_gewaehlt": gewaehlt,
+        "tagesordnung_text": jhv.tagesordnung_text(tag.year),
+        "vorjahr": jhv.vorjahr(tag.year),
         "modul_abschnitte": module.versammlung(request, tag),
     })  # fmt: skip
 
@@ -594,6 +603,26 @@ def punkt_neu(request):
     return render(request, "mitglieder/punkt.html", {
         "form": form, "tag": tag, "zurueck": _zur_tagesordnung(tag),
     })  # fmt: skip
+
+
+@require_POST
+@rollen.recht_erforderlich("mitglieder.bearbeiten")
+def tagesordnung_uebernehmen(request):
+    """Tagesordnung des letzten Jahres mit Tagesordnung in das gewählte Jahr kopieren – nur
+    solange dort noch kein Punkt steht."""
+    from apps.mitglieder import versammlung as jhv
+
+    tag = _versammlungstag(request)
+    von = jhv.vorjahr(tag.year)
+    anzahl = jhv.uebernehmen(von, tag.year) if von else 0
+    if anzahl:
+        mehrzahl = "e" if anzahl != 1 else ""
+        text = f"Tagesordnung aus {von} übernommen: {anzahl} Punkt{mehrzahl}. Bitte prüfen."
+        messages.success(request, text)
+    else:
+        text = "Nichts übernommen: Das Jahr hat schon Punkte, oder es gibt keine frühere Liste."
+        messages.error(request, text)
+    return redirect(_zur_tagesordnung(tag))
 
 
 @never_cache

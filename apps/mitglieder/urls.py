@@ -14,6 +14,11 @@ urlpatterns = [
     path("versammlung/zeigen/", views.versammlung_zeigen, name="versammlung_zeigen"),
     path("versammlung/schritt/", views.versammlung_schritt, name="versammlung_schritt"),
     path("versammlung/punkt/neu/", views.punkt_neu, name="punkt_neu"),
+    path(
+        "versammlung/tagesordnung/uebernehmen/",
+        views.tagesordnung_uebernehmen,
+        name="tagesordnung_uebernehmen",
+    ),  # fmt: skip
     path("versammlung/punkt/<int:pk>/", views.punkt, name="punkt"),
     path("versammlung/punkt/<int:pk>/loeschen/", views.punkt_loeschen, name="punkt_loeschen"),
     path("versammlung/punkt/<int:pk>/hochladen/", views.inhalt_hochladen, name="inhalt_hochladen"),

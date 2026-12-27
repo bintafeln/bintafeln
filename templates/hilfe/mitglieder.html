@@ -58,8 +58,16 @@
   <li><strong>Tagesordnung:</strong> Die Punkte der Versammlung des gewählten Jahres. {% if "mitglieder.bearbeiten" in rechte %}Mit „Neuer Punkt“ legen Sie
     einen Punkt an; Unterpunkte tragen Sie darunter ein, einen je Zeile – sie erscheinen als a), b), c). Ein Klick auf
     einen Punkt öffnet ihn zum Ändern oder Löschen. Die Reihenfolge ändern Sie durch Ziehen am Griff oder mit den
-    Pfeilen. {% endif %}In der Vorlage der Einladung setzt der Platzhalter „Tagesordnung“ diese Liste ein – nummeriert und immer
-    auf dem Stand der Seite.</li>
+    Pfeilen. {% endif %}Die Punkte heißen überall TOP 1, TOP 2 …{% if "mitglieder.bearbeiten" in rechte %}
+    Hat das Jahr noch keine Punkte, übernimmt „Tagesordnung aus … übernehmen“ die des letzten Jahres mit Tagesordnung –
+    samt Unterpunkten, Links und Seiten des Programms (z. B. Finanzbericht); hochgeladene Dateien bleiben beim alten
+    Jahr.{% endif %}</li>
+  <li><strong>Einladung:</strong> Die Tagesordnung schreiben Sie nur einmal: In der Einladung setzt der Platzhalter
+    „Tagesordnung“ die Liste ein („TOP 1: …“, Unterpunkte darunter) – immer auf dem Stand der Seite. bintafeln bringt
+    dafür die Vorlage „Einladung zur Jahreshauptversammlung“ mit; sie ist vorgewählt. Tragen Sie dort einmal Termin und
+    Ort ein (Post und Formulare → Serienbriefe → Vorlagen und Versände). Eine Vorlage, in der der Platzhalter fehlt, ist
+    in der Auswahl mit „ohne Tagesordnung“ gekennzeichnet; „So steht die Tagesordnung in der Einladung“ zeigt den Text
+    vorab.</li>
   <li><strong>Versammlung durchführen:</strong> Der letzte Schritt der Seite zeigt alle Punkte groß – für den Beamer
     oder Fernseher. Was noch kommt, steht in normaler Schrift da, der laufende Punkt ist orange hervorgehoben, erledigte
     Punkte sind grün, abgehakt und fein durchgestrichen. {% if "mitglieder.bearbeiten" in rechte %}Mit „Beginnen“ bzw. „Weiter“ (auch Pfeil rechts oder

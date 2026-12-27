@@ -7,6 +7,7 @@ GEBURTSTAG, GEBURTSTAG_NACH = "geburtstag", "geburtstag_nach"
 SPENDENDANK, SPENDENDANK_SACH = "spendendank", "spendendank_sach"
 SPENDENDANK_MAIL = "spendendank_mail"  # eigener Text für den Versand per E-Mail (ADR 0284)
 ANSCHRIFT = "anschrift"  # Spender ohne vollständige Anschrift um ihre Adresse bitten (ADR 0278)
+EINLADUNG_JHV = "einladung_jhv"  # Einladung zur Jahreshauptversammlung mit Tagesordnung (ADR 0286)
 VERWENDUNGEN = [
     (GEBURTSTAG, "Glückwunsch zum Geburtstag (E-Mail an Mitarbeitende)"),
     (GEBURTSTAG_NACH, "Glückwunsch nachträglich (E-Mail an Mitarbeitende)"),
@@ -14,6 +15,7 @@ VERWENDUNGEN = [
     (SPENDENDANK_MAIL, "Dank für eine Geldspende per E-Mail (Bescheinigungen verschicken)"),
     (SPENDENDANK_SACH, "Dank für eine Sachspende (beim Verschicken der Zuwendungsbestätigung)"),
     (ANSCHRIFT, "Bitte um die Anschrift (E-Mail an Spender ohne vollständige Anschrift)"),
+    (EINLADUNG_JHV, "Einladung zur Jahreshauptversammlung (mit der Tagesordnung)"),
 ]
 
 

@@ -78,12 +78,43 @@ def tagesordnung(jahr: int) -> list:
     return list(Tagesordnungspunkt.objects.filter(jahr=jahr).order_by("reihenfolge", "pk"))
 
 
+def vorjahr(jahr: int) -> int | None:
+    """Das jüngste frühere Jahr mit einer Tagesordnung – von dort lässt sie sich übernehmen."""
+    from apps.mitglieder.models import Tagesordnungspunkt
+
+    return (Tagesordnungspunkt.objects.filter(jahr__lt=jahr).order_by("-jahr")
+            .values_list("jahr", flat=True).first())  # fmt: skip
+
+
+def uebernehmen(von: int, nach: int) -> int:
+    """Kopiert die Tagesordnung eines früheren Jahres in ein Jahr, das noch keine hat: Punkte,
+    Unterpunkte und Reihenfolge, dazu Links und Seiten des Programms zum Zeigen (z. B. den
+    Finanzbericht). Hochgeladene Dateien gehören zum alten Jahr und bleiben dort. Gibt die Zahl
+    der übernommenen Punkte zurück; 0, wenn das Zieljahr schon Punkte hat."""
+    from django.db import transaction
+
+    from apps.mitglieder.models import PunktInhalt, Tagesordnungspunkt
+
+    if Tagesordnungspunkt.objects.filter(jahr=nach).exists():
+        return 0
+    with transaction.atomic():
+        alte = tagesordnung(von)
+        for alt in alte:
+            neu = Tagesordnungspunkt.objects.create(
+                jahr=nach, titel=alt.titel, unterpunkte=alt.unterpunkte, reihenfolge=alt.reihenfolge
+            )
+            for i in alt.inhalte.exclude(art=PunktInhalt.Art.DATEI):
+                PunktInhalt.objects.create(punkt=neu, titel=i.titel, art=i.art, link=i.link,
+                                           seite=i.seite)  # fmt: skip
+    return len(alte)
+
+
 def tagesordnung_text(jahr: int) -> str:
-    """Die Tagesordnung als nummerierte Liste, je Zeile ein Punkt, Unterpunkte als a), b) …
+    """Die Tagesordnung als Liste „TOP 1: …“, je Zeile ein Punkt, Unterpunkte als a), b) …
     darunter – für den Platzhalter ``{tagesordnung}`` der Einladung. Ohne Punkte leer."""
     zeilen = []
     for nr, punkt in enumerate(tagesordnung(jahr), start=1):
-        zeilen.append(f"{nr}. {punkt.titel}")
+        zeilen.append(f"TOP {nr}: {punkt.titel}")
         zeilen += [f"{buchstabe(i)}) {u}" for i, u in enumerate(punkt.unterpunkt_liste)]
     return "\n".join(zeilen)
 

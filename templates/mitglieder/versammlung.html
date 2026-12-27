@@ -24,7 +24,7 @@
     <tbody{% if darf_aendern %} data-reihenfolge data-reihenfolge-adresse="{% url 'core:reihenfolge' 'mitglieder.tagesordnung' %}"{% endif %}>
     {% for p in punkte %}
       <tr data-pk="{{ p.pk }}">{% if darf_aendern %}<td class="reihenfolge-spalte reihenfolge-platz" data-titel="Reihenfolge"></td>{% endif %}
-        <td data-titel="Nr." class="top-nr">{{ forloop.counter }}.</td>
+        <td data-titel="Nr." class="top-nr">TOP {{ forloop.counter }}</td>
         <td data-titel="Punkt">{% if darf_aendern %}<a href="{% url 'mitglieder:punkt' p.pk %}?datum={{ tag|date:'Y-m-d' }}">{{ p.titel }}</a>{% else %}{{ p.titel }}{% endif %}
           {% if p.unterpunkt_liste %}<ol class="top-unterpunkte" type="a">{% for u in p.unterpunkt_liste %}<li>{{ u }}</li>{% endfor %}</ol>{% endif %}</td>
         <td data-titel="Zum Zeigen">{% for i in p.zum_zeigen %}<span class="zeig-eintrag">{{ i.titel }}</span> {% endfor %}
@@ -40,6 +40,11 @@
   <p class="aktionsleiste">
     {% if darf_aendern %}<a class="knopf knopf-zweitrangig" href="{% url 'mitglieder:punkt_neu' %}?datum={{ tag|date:'Y-m-d' }}">Neuer Punkt</a>{% endif %}
   </p>
+  {% if darf_aendern and not punkte and vorjahr %}
+  <form method="post" action="{% url 'mitglieder:tagesordnung_uebernehmen' %}?datum={{ tag|date:'Y-m-d' }}" class="aktionsleiste">{% csrf_token %}
+    <button type="submit" class="knopf" data-erklaerung="Kopiert alle Punkte und Unterpunkte der Tagesordnung {{ vorjahr }} in das Jahr {{ tag.year }}, dazu hinterlegte Links und Seiten des Programms wie den Finanzbericht. Hochgeladene Dateien bleiben beim alten Jahr. Danach können Sie jeden Punkt ändern oder löschen.">Tagesordnung aus {{ vorjahr }} übernehmen</button>
+  </form>
+  {% endif %}
   {% if darf_aendern %}
   <p class="hinweis">Die Reihenfolge ändern Sie durch Ziehen am Griff oder mit den Pfeilen. In der Einladung setzt der
     Platzhalter „Tagesordnung“ diese Liste ein.</p>
@@ -47,17 +52,27 @@
 
   <h2 id="einladung">Einladung</h2>
   {% if darf_briefe %}
-  <p>Die Einladung geht als Serienbrief an alle Mitglieder – per Post oder E-Mail, wie im Serienbrief gewählt. Wählen Sie
-    die vorbereitete Vorlage; der Serienbrief öffnet sich mit den Mitgliedern als Empfänger.</p>
+  <p>Die Einladung geht als Serienbrief an alle Mitglieder – per Post oder E-Mail, wie im Serienbrief gewählt. Die
+    Tagesordnung von oben setzt der Brief selbst ein: Sie schreiben sie nur einmal. Der Serienbrief öffnet sich mit den
+    Mitgliedern als Empfänger und zeigt vor dem Senden die Vorschau.</p>
   {% if vorlagen %}
   <form method="get" action="{% url 'serienbriefe:erstellen' %}" class="zeilenformular" id="versammlung-einladung">
     <input type="hidden" name="quelle" value="mitglieder">
     <input type="hidden" name="ort" value="einladung">
     <input type="hidden" name="jahr" value="{{ tag.year }}">
     <div class="feld feld-breit"><label for="vorlage">Vorlage</label>
-      <select name="vorlage" id="vorlage" data-vorlage-merken="{% url 'serienbriefe:vorlage_merken' %}" data-ort="einladung">{% for v in vorlagen %}<option value="{{ v.pk }}"{% if vorlage_gemerkt == v.pk|stringformat:"s" %} selected{% endif %}>{{ v.name }}</option>{% endfor %}</select></div>
+      <select name="vorlage" id="vorlage" data-vorlage-merken="{% url 'serienbriefe:vorlage_merken' %}" data-ort="einladung">{% for v in vorlagen %}<option value="{{ v.pk }}"{% if vorlage_gewaehlt == v.pk %} selected{% endif %}>{{ v.name }}{% if not v.mit_tagesordnung %} – ohne Tagesordnung{% endif %}</option>{% endfor %}</select></div>
     <div><button type="submit" class="knopf" data-erklaerung="Öffnet den Serienbrief mit der gewählten Vorlage und den Mitgliedern als Empfänger. Gesendet wird dabei noch nichts.">Einladung als Serienbrief</button></div>
   </form>
+  <p class="hinweis">Eine Vorlage „ohne Tagesordnung“ enthält den Platzhalter „Tagesordnung“ nicht – die Mitglieder
+    bekämen die Einladung ohne die Punkte. Ändern lässt sich das unter Post und Formulare → Serienbriefe → Vorlagen und
+    Versände: Vorlage öffnen und den Platzhalter „Tagesordnung“ in den Text setzen.</p>
+  {% if tagesordnung_text %}
+  <details class="einladung-tagesordnung"><summary>So steht die Tagesordnung in der Einladung</summary>
+    <pre>{{ tagesordnung_text }}</pre></details>
+  {% else %}
+  <p class="hinweis">Für {{ tag.year }} ist noch keine Tagesordnung angelegt – die Einladung bliebe an dieser Stelle leer.</p>
+  {% endif %}
   {% else %}
   <p class="hinweis">Noch keine Vorlage. Legen Sie die Einladung unter Post und Formulare → Serienbriefe → Vorlagen und Versände an.</p>
   {% endif %}
