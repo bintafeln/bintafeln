@@ -3855,12 +3855,12 @@ span.to-titel { cursor: inherit; }
    desto blauer – die Zeile selbst gehört Rot und Grün */
 .mehrfach-1, .mehrfach-2, .mehrfach-3 { padding: .05rem .3rem; border-radius: .25rem;
   -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.mehrfach-1 { background: rgba(40, 110, 200, .10); }
-.mehrfach-2 { background: rgba(40, 110, 200, .22); }
-.mehrfach-3 { background: rgba(40, 110, 200, .38); }
-/* Warteliste: Wartezeit oder mögliche Sperrzeit dezent rot, wer jetzt dran wäre dezent grün */
-.tabelle tr.wl-zeile-gruen > td { background: rgba(40, 150, 70, .10); }
-.tabelle tr.wl-zeile-rot > td, .tabelle tr:has(.sperr-hinweis) > td { background: rgba(200, 40, 40, .10); }
+.mehrfach-1 { background: rgba(40, 110, 200, .20); }
+.mehrfach-2 { background: rgba(40, 110, 200, .36); }
+.mehrfach-3 { background: rgba(40, 110, 200, .55); }
+/* Warteliste: Wartezeit oder mögliche Sperrzeit rot, wer jetzt dran wäre grün – deutlich, aber gut lesbar */
+.tabelle tr.wl-zeile-gruen > td { background: rgba(40, 150, 70, .26); }
+.tabelle tr.wl-zeile-rot > td, .tabelle tr:has(.sperr-hinweis) > td { background: rgba(200, 40, 40, .26); }
 /* Filter „Farben ausblenden“: ohne Rot verschwinden auch die Zeilen, die erst der nachgeladene Hinweis rot macht */
 [data-ohne-rot] .tabelle tr:has(.sperr-hinweis) { display: none; }
 .warteliste-farben { min-width: 11rem; }
@@ -3869,11 +3869,11 @@ span.to-titel { cursor: inherit; }
 .wl-farbe-orange { background: rgba(235, 140, 20, .6); }
 .wl-farbe-gruen { background: rgba(40, 150, 70, .45); }
 /* „Bescheid fehlt“: die Person muss sich melden */
-.tabelle tr.wl-zeile-orange > td { background: rgba(235, 140, 20, .16); }
+.tabelle tr.wl-zeile-orange > td { background: rgba(235, 140, 20, .34); }
 @media (max-width: 40rem) {
-  .tabelle tr.wl-zeile-gruen { background: rgba(40, 150, 70, .10); }
-  .tabelle tr.wl-zeile-rot, .tabelle tr:has(.sperr-hinweis) { background: rgba(200, 40, 40, .10); }
-  .tabelle tr.wl-zeile-orange { background: rgba(235, 140, 20, .16); }
+  .tabelle tr.wl-zeile-gruen { background: rgba(40, 150, 70, .26); }
+  .tabelle tr.wl-zeile-rot, .tabelle tr:has(.sperr-hinweis) { background: rgba(200, 40, 40, .26); }
+  .tabelle tr.wl-zeile-orange { background: rgba(235, 140, 20, .34); }
   .tabelle tr[class*="wl-zeile-"] > td, .tabelle tr:has(.sperr-hinweis) > td { background: none; }
 }
 
