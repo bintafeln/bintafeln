@@ -91,6 +91,15 @@ def test_zugangsdaten_werden_nie_abgelegt(mailserver, imap):
     assert len(django_mail.outbox) == 1 and not FalscherImap.abgelegt
 
 
+def test_link_eines_kunden_steht_in_gesendet(mailserver, imap):
+    """Nur fürs Archiv im Programm vertraulich (Angebot eines Platzes): im Postfach wie jede Mail."""
+    mail.senden("Ihr Platz", "Link zur Zusage", ["erika@example.org"], art="kunde",
+                vertraulich=True, ins_postfach=True)  # fmt: skip
+    assert len(FalscherImap.abgelegt) == 1 and b"Link zur Zusage" in FalscherImap.abgelegt[0][2]
+    archiv = GesendeteMail.objects.get()
+    assert archiv.vertraulich and archiv.text == ""
+
+
 def test_ohne_schalter_keine_ablage(mailserver, imap):
     mailserver.gesendet_ablegen = False
     mailserver.save()

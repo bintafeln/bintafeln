@@ -295,13 +295,16 @@ class _MitBildern(EmailMultiAlternatives):
 
 
 def senden(betreff: str, text: str, an: list[str], html: str | None = None,
-           anhaenge=(), art: str = "", vertraulich: bool = False, bilder=()) -> None:  # fmt: skip
+           anhaenge=(), art: str = "", vertraulich: bool = False, bilder=(),
+           ins_postfach: bool = False) -> None:  # fmt: skip
     """Sendet ``text``; mit ``html`` zusätzlich eine gestaltete Fassung (Mailprogramme wählen).
 
     ``bilder`` = [(Content-ID, Inhalt, Medientyp)]: im HTML über ``cid:<Content-ID>`` eingebettet.
     ``anhaenge`` = [(Dateiname, Inhalt, Medientyp)], z. B. ein PDF. ``art`` (Schlüssel aus
     ``ARTEN``) ordnet die Mail im Archiv ein; ``vertraulich`` bei Zugangsdaten (Link zum
     Passwort): Dann steht sie ohne Inhalt im Archiv und wird nicht in „Gesendet“ abgelegt.
+    ``ins_postfach``: Die Mail ist nur für das Archiv im Programm vertraulich (Link eines Kunden,
+    kein Zugang zum Programm) und kommt wie jede andere Mail in „Gesendet“ beim Anbieter.
     Auch ein Fehlschlag wird festgehalten. Scheitert nur die Ablage in „Gesendet“ (ADR 0277),
     gilt die Mail als gesendet; der Grund steht im Archiv.
     """
@@ -330,7 +333,8 @@ def senden(betreff: str, text: str, an: list[str], html: str | None = None,
         _archivieren(betreff, text, an, anhaenge, art, vertraulich, verstaendlich)
         raise MailFehler(verstaendlich) from fehler
     ablage = ""
-    if e.gesendet_ablegen and not vertraulich:  # Zugangsdaten nie ins Postfach (ADR 0277)
+    # Zugangsdaten nie ins Postfach (ADR 0277)
+    if e.gesendet_ablegen and (ins_postfach or not vertraulich):
         ablage = _ablegen(e, nachricht.message().as_bytes(linesep="\r\n"))
     _archivieren(betreff, text, an, anhaenge, art, vertraulich, ablage=ablage)
 
