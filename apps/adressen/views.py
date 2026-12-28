@@ -352,6 +352,10 @@ def adresse(request, pk):
     if rollen.hat_recht(request.user, "adressen.bankdaten"):
         kontext["bank"] = getattr(a, "bank", None)
         kontext["zeige_bank"] = True
+        if kontext["bank"]:
+            from apps.adressen import abos
+
+            kontext["abo_verlauf"] = abos.verlauf(kontext["bank"])
         kontext["heute"] = timezone.localdate()
     if rollen.hat_recht(request.user, "mitglieder.sehen"):
         kontext["mitglied"] = getattr(a, "mitglied", None)

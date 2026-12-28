@@ -141,12 +141,13 @@
     {% if bank.abo and bank.abo_erste_zahlung %}<dt>Erste Zahlung</dt><dd>{{ bank.abo_erste_zahlung|date:"d.m.Y" }}</dd>{% endif %}
     {% if bank.abo and bank.abo_letzte_zahlung %}<dt>Letzte Zahlung</dt><dd>{{ bank.abo_letzte_zahlung|date:"d.m.Y" }} <span class="marke-warnung">gekündigt</span></dd>{% endif %}
   </dl>
-  {% with abschnitte=bank.abo_abschnitte.all %}{% if abschnitte %}
-  <details><summary>Spenden-Abo nach den eingelesenen Dauerspender-Listen</summary>
-    <ul>{% for x in abschnitte %}<li>{{ x.von|date:"m.Y" }} bis {{ x.bis|date:"m.Y" }}:
-      {% if x.betrag %}{{ x.betrag|floatformat:2 }} € ({{ x.rhythmus }}){% else %}kein Abo{% endif %}</li>{% endfor %}</ul>
+  {% if abo_verlauf %}
+  <details><summary>Verlauf nach den eingelesenen Dauerspender-Listen</summary>
+    <ul>{% for x in abo_verlauf %}<li>{% if x.laeuft %}seit {{ x.von|date:"m.Y" }}{% else %}{{ x.von|date:"m.Y" }} bis {{ x.bis|date:"m.Y" }}{% endif %}:
+      {% if x.betrag %}{{ x.betrag|floatformat:2 }} € ({{ x.name|lower }}){% if x.laeuft %} – <strong>läuft weiter</strong>
+      <span class="leise">(die eingelesene Liste reicht bis {{ x.bis|date:"m.Y" }})</span>{% endif %}{% else %}kein Abo{% endif %}</li>{% endfor %}</ul>
   </details>
-  {% endif %}{% endwith %}
+  {% endif %}
   {% else %}<p>Keine Bankverbindung und kein Spenden-Abo eingetragen.</p>{% endif %}
   <p class="hinweis">Diesen Abschnitt sieht nur, wer das Recht dafür hat (Verein → Einstellungen → Rollen und Rechte).</p>
   <div class="aktionsleiste"><a class="knopf knopf-zweitrangig" href="{% url 'adressen:bankdaten' a.pk %}">{% if bank %}Ändern{% else %}Eintragen{% endif %}</a></div>
