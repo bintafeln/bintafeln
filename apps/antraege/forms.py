@@ -304,6 +304,26 @@ class AntragForm(forms.Form):
 # --- Verwaltung -------------------------------------------------------------------------
 
 
+SCHLUESSEL_MINDESTENS = 20  # kürzer ist kein API-Schlüssel, sondern ein Vertipper
+
+
+class GespeicherterSchluessel(forms.PasswordInput):
+    """Eingabefeld für einen schon gespeicherten Schlüssel: davor ein gesperrtes Feld mit
+    Sternchen – man sieht, dass einer da ist, aber nie, welcher."""
+
+    def render(self, name, value, attrs=None, renderer=None):
+        from django.utils.safestring import mark_safe
+
+        sterne = (
+            '<span class="schluessel-stand"><input type="text" class="schluessel-gespeichert" '
+            'value="●●●●●●●●●●●●●●●●" disabled aria-label="Ein Schlüssel ist gespeichert">'
+            '<span class="marke-ok">gespeichert</span></span>'
+        )
+        # im eigenen <span>: sonst blendet die Regel für data-zeigen-bei das ganze Feld aus
+        eingabe = super().render(name, value, attrs, renderer)
+        return mark_safe(f'{sterne}<span class="schluessel-neu">{eingabe}</span>')  # noqa: S308
+
+
 class EinstellungenForm(forms.ModelForm):
     # Links ohne Schema (z. B. "tafel.example.org/datenschutz") als https lesen.
     datenschutz_url = forms.URLField(
@@ -328,13 +348,25 @@ class EinstellungenForm(forms.ModelForm):
 
     ki_schluessel = forms.CharField(
         label="API-Schlüssel für die KI-Übersetzung (Claude)", required=False, strip=True,
-        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
-        help_text="Eigener Schlüssel von console.anthropic.com. Leer lassen, um den gespeicherten "
-        "zu behalten. Er wird verschlüsselt gespeichert und nie wieder angezeigt. Übersetzt werden "
-        "nur die eigenen Texte, nie Angaben aus Anträgen.",
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password",
+                                          "data-autosave-spaet": ""}),
+        help_text="Eigener Schlüssel von console.anthropic.com. Er wird verschlüsselt gespeichert "
+        "und nie wieder angezeigt. Übersetzt werden nur die eigenen Texte, nie Angaben aus "
+        "Anträgen.",
     )  # fmt: skip
-    ki_schluessel_loeschen = forms.BooleanField(label="Gespeicherten Schlüssel löschen",
-                                                required=False)  # fmt: skip
+    # Nur mit gespeichertem Schlüssel (sonst entfernt): ohne dieses Häkchen ändert nichts den
+    # Schlüssel – ein versehentlich getippter Buchstabe darf ihn nicht überschreiben.
+    ki_schluessel_aendern = forms.BooleanField(
+        label="Gespeicherten API-Schlüssel ersetzen oder löschen", required=False,
+        help_text="Nur anhaken, wenn Sie einen neuen Schlüssel eintragen oder den gespeicherten "
+        "löschen wollen. Ohne dieses Häkchen bleibt der gespeicherte Schlüssel, was auch immer "
+        "eingegeben wird.",
+    )  # fmt: skip
+    ki_schluessel_loeschen = forms.BooleanField(
+        label="Gespeicherten Schlüssel löschen", required=False,
+        help_text="Wirkt nur zusammen mit dem Häkchen darüber. Danach gibt es keine "
+        "KI-Übersetzung mehr, bis ein neuer Schlüssel eingetragen ist.",
+    )  # fmt: skip
 
     class Meta:
         model = AntragEinstellungen
@@ -357,13 +389,46 @@ class EinstellungenForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["neu_nach_stunden"].required = False
+        self.schluessel_da = bool(self.instance.ki_schluessel_verschluesselt)
+        if self.schluessel_da:
+            # Sternchen zeigen, dass einer gespeichert ist; das Eingabefeld erscheint erst mit
+            # dem Häkchen „ersetzen oder löschen“ (zeigen_bei.js; ohne JavaScript bleibt es da,
+            # geändert wird trotzdem nur mit Häkchen).
+            feld = self.fields["ki_schluessel"]
+            feld.widget = GespeicherterSchluessel(attrs={
+                **feld.widget.attrs, "data-zeigen-bei": "ki_schluessel_aendern=on",
+                "placeholder": "Neuen Schlüssel hier eintragen",
+            })  # fmt: skip
+            feld.help_text = (
+                "Ein Schlüssel ist gespeichert (verschlüsselt, er wird nie angezeigt). Bitte hier "
+                "nichts ändern: Ersetzt oder gelöscht wird er nur mit dem Häkchen darunter."
+            )
+        else:
+            del self.fields["ki_schluessel_aendern"], self.fields["ki_schluessel_loeschen"]
 
     def clean_neu_nach_stunden(self):
         return self.cleaned_data.get("neu_nach_stunden") or 0
 
+    def _darf_aendern(self) -> bool:
+        return not self.schluessel_da or bool(self.cleaned_data.get("ki_schluessel_aendern"))
+
+    def clean(self):
+        daten = super().clean()
+        neu = daten.get("ki_schluessel") or ""
+        gilt = neu and self._darf_aendern() and not daten.get("ki_schluessel_loeschen")
+        if gilt and (len(neu) < SCHLUESSEL_MINDESTENS or any(z.isspace() for z in neu)):
+            self.add_error(
+                "ki_schluessel",
+                "Das sieht nicht nach einem API-Schlüssel aus (zu kurz oder mit Leerzeichen). "
+                "Gespeichert wurde nichts.",
+            )
+        return daten
+
     def save(self, commit=True):
         instanz = super().save(commit=False)
-        if self.cleaned_data.get("ki_schluessel_loeschen"):
+        if not self._darf_aendern():
+            pass  # ohne Häkchen bleibt der gespeicherte Schlüssel, was auch immer im Feld steht
+        elif self.cleaned_data.get("ki_schluessel_loeschen"):
             instanz.ki_schluessel_verschluesselt = ""
         elif self.cleaned_data.get("ki_schluessel"):
             instanz.ki_schluessel_verschluesselt = geheimnis.verschluesseln(

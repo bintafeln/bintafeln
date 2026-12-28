@@ -71,7 +71,7 @@ form.konto-name { display: flex; flex-direction: column; align-items: flex-end; 
 .schmal { max-width: 28rem; margin-left: auto; margin-right: auto; }
 h1 { font-size: 1.5rem; margin: .25rem 0 1rem; }
 
-.feld[hidden] { display: none; }
+.feld[hidden], .feld input[hidden] { display: none; }
 .feld { display: flex; flex-direction: column; margin-bottom: 1rem; }
 .feld label, .feld .feld-titel { font-weight: 600; margin-bottom: .25rem; }
 .feld input, .feld select, .feld textarea, .filter select, .filter input {
@@ -227,6 +227,11 @@ ul.angaben li { margin: .3rem 0; }
 .anschrift-erfragt summary { cursor: pointer; font-size: .9rem; }
 :root[data-nacht] .anschrift-erfragt { background: #1d3527; color: #d8efe0; }
 .marke-ok { background: var(--erfolg); }
+/* Gespeicherter Schlüssel: nur Sternchen, gesperrt – das Eingabefeld kommt erst mit dem Häkchen */
+.feld .schluessel-stand { display: flex; align-items: center; gap: .6rem; }
+.feld input.schluessel-gespeichert { width: 14rem; max-width: 60%; letter-spacing: .1em; }
+.feld .schluessel-stand .marke-ok { flex: none; }
+.feld .schluessel-neu input:not([hidden]) { margin-top: .4rem; }
 .marke-art9 { background: #ece4f7; }
 .zeile-aktiv td { background: #fdf0f0; }
 .bemerkung { border-bottom: 1px solid var(--rand); margin-bottom: .75rem; }

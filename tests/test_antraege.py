@@ -2021,13 +2021,43 @@ def test_ki_schluessel_speichern(admin_client):
     werte |= {"modus": "beides", "neu_nach_tagen": 0, "erledigt_nach_tagen": 0,
               "papierkorb_nach_tagen": 90, "max_je_stunde": 5, "gebiet_pruefen": "aus",
               "ausland": "aus", "erste_nummer": 1}  # fmt: skip
-    admin_client.post(url, werte | {"ki_schluessel": "sk-erfunden"})
+    from apps.core import geheimnis
+
+    def gespeichert():
+        return geheimnis.entschluesseln(AntragEinstellungen.laden().ki_schluessel_verschluesselt)
+
+    schluessel, zweiter = "sk-ant-erfunden-0000000000", "sk-ant-erfunden-1111111111"
+    # ohne Schlüssel: nur das Feld, keine Sternchen; ein Vertipper wird nicht gespeichert
+    seite = admin_client.get(url).content.decode()
+    assert "schluessel-gespeichert" not in seite and "ki_schluessel_aendern" not in seite
+    antwort = admin_client.post(url, werte | {"ki_schluessel": "x"})
+    assert "sieht nicht nach einem API-Schlüssel aus" in antwort.content.decode()
+    assert not uebersetzen.verfuegbar()
+    admin_client.post(url, werte | {"ki_schluessel": schluessel})
     e = AntragEinstellungen.laden()
-    assert "sk-erfunden" not in e.ki_schluessel_verschluesselt and uebersetzen.verfuegbar()
-    assert "sk-erfunden" not in admin_client.get(url).content.decode()
+    assert schluessel not in e.ki_schluessel_verschluesselt and uebersetzen.verfuegbar()
+    # mit Schlüssel: Sternchen statt des Werts, das Eingabefeld erst mit dem Häkchen
+    seite = admin_client.get(url).content.decode()
+    assert schluessel not in seite and "schluessel-gespeichert" in seite
+    assert (
+        'data-zeigen-bei="ki_schluessel_aendern=on"' in seite
+        and "Bitte hier nichts ändern" in seite
+    )
     admin_client.post(url, werte)  # leer: bleibt
-    assert uebersetzen.verfuegbar()
+    assert gespeichert() == schluessel
+    # ohne Häkchen ändert nichts den Schlüssel: weder Getipptes noch „löschen“
+    admin_client.post(url, werte | {"ki_schluessel": "x"})
+    admin_client.post(url, werte | {"ki_schluessel": zweiter})
     admin_client.post(url, werte | {"ki_schluessel_loeschen": "on"})
+    assert gespeichert() == schluessel
+    # mit Häkchen: ein Vertipper wird abgelehnt, ein neuer Schlüssel ersetzt, „löschen“ löscht
+    haken = {"ki_schluessel_aendern": "on"}
+    antwort = admin_client.post(url, werte | haken | {"ki_schluessel": "x"})
+    assert "sieht nicht nach einem API-Schlüssel aus" in antwort.content.decode()
+    assert gespeichert() == schluessel
+    admin_client.post(url, werte | haken | {"ki_schluessel": zweiter})
+    assert gespeichert() == zweiter
+    admin_client.post(url, werte | haken | {"ki_schluessel_loeschen": "on"})
     assert not uebersetzen.verfuegbar()
 
 
