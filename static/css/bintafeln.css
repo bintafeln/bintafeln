@@ -2142,17 +2142,12 @@ form:has(select[name="dauer"] option[value="bis"]:checked) .aushang-felder .aush
 .editor-flaeche .platzhalter::after { content: "×"; display: inline-block; width: 1.1em; margin-left: .3em;
   border-radius: 999px; text-align: center; cursor: pointer; color: var(--akzent-dunkel); opacity: .7; }
 .editor-flaeche .platzhalter:hover::after { opacity: 1; background: var(--akzent); color: var(--auf-akzent); }
-.sb-empfaenger { list-style: none; margin: .25rem 0 0; padding: 0; max-height: 28rem; overflow: auto;
-  border: 1px solid var(--rand); border-radius: var(--radius); }
-.sb-empfaenger li { border-bottom: 1px solid var(--rand); }
-.sb-empfaenger li:last-child { border-bottom: 0; }
-.sb-empfaenger label { display: flex; align-items: baseline; gap: .5rem; padding: .4rem .6rem; cursor: pointer; }
+.sb-empfaenger-rahmen { max-height: 28rem; overflow: auto; }
 .sb-alle { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .25rem 0; }
-.sb-alle input[type="search"] { flex: 1 1 12rem; min-width: 0; }
+.sb-alle .tabellen-suche { flex: 1 1 12rem; min-width: 0; }
 .sb-einzelne { grid-column: 1 / -1; }
 .sb-einzeln-treffer, .sb-einzeln-gewaehlt { list-style: none; padding: 0; margin: .4rem 0; display: flex; flex-wrap: wrap; gap: .35rem; }
 .sb-einzeln-gewaehlt li { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .5rem; border: 1px solid var(--rand); border-radius: 1rem; background: var(--flaeche-2); }
-.sb-empfaenger li[hidden] { display: none; }
 .serienbrief-fuss { margin-top: 1rem; padding-top: .5rem; border-top: 1px solid var(--rand); font-size: .8rem; color: var(--leise); }
 
 /* Tickets (apps/tickets) */

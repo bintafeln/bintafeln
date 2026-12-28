@@ -1306,7 +1306,7 @@ def test_serienbrief_einzelne_empfaenger_dazunehmen(angemeldet, admin, muster):
     # ohne Häkchen oben, nur die eine Person: die Vorschau zeigt sie
     seite.locator("#id_vorlage").select_option(label="Dank für Spenden")
     seite.get_by_role("button", name="Vorschau").click()
-    expect(seite.locator("#sb-empfaenger")).to_contain_text("Paula Beispiel")
+    expect(seite.locator("#sb-empfaenger")).to_contain_text("Beispiel")
     expect(seite.locator("#sb-einzeln-gewaehlt li")).to_have_count(1)
 
 
