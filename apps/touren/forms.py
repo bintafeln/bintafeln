@@ -422,22 +422,32 @@ WarengruppenFormSet = forms.modelformset_factory(
 
 
 class StationsSchliesszeitForm(forms.ModelForm):
-    """Schließzeit einer Station (ADR 0275). Ausgabestellen der Tafel stehen nicht zur Wahl –
-    ihre Schließzeiten führt der Kern."""
+    """Schließzeit einer Station (ADR 0275). Beim Anlegen stehen mit ``mit_stellen`` auch die
+    Ausgabestellen der Tafel zur Wahl, mit ``mit_stationen`` die anderen Stationen (ADR 0289: eine
+    Maske, zur Wahl steht, wofür jemand das Recht hat); die Schließzeit einer Ausgabestelle legt
+    die Ansicht dann im Kern an."""
 
     class Meta:
         model = StationsSchliesszeit
         fields = ["station", "bezeichnung", "von", "bis"]
         widgets = {"von": DatumEingabe(), "bis": DatumEingabe()}
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, mit_stellen=False, mit_stationen=True, **kwargs):
         super().__init__(*args, **kwargs)
         offen = Station.objects.filter(ausgabestelle__isnull=True)
         aktuell = self.instance.station_id if self.instance.pk else None
-        self.fields["station"].queryset = (
-            offen.filter(aktiv=True) | offen.filter(pk=aktuell)
-        ).order_by("name")
-        self.fields["station"].widget.attrs["data-suchwahl"] = ""
+        wahl = offen.filter(pk=aktuell)
+        if mit_stationen:
+            wahl = wahl | offen.filter(aktiv=True)
+        if mit_stellen and not self.instance.pk:
+            wahl = wahl | Station.objects.filter(ausgabestelle__isnull=False, aktiv=True)
+        feld = self.fields["station"]
+        feld.queryset = wahl.order_by("name")
+        feld.label = "Wer hat geschlossen?"
+        feld.label_from_instance = lambda s: (
+            f"{s.name} (Ausgabestelle)" if s.ausgabestelle_id else s.name
+        )
+        feld.widget.attrs["data-suchwahl"] = ""
 
 
 class SchliesszeitMeldenForm(forms.Form):
