@@ -1172,7 +1172,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `Adresse.anschrift_vollstaendig`/`vollstaendig_q()`, geprüft in `bestaetigung.anschrift_pruefen()` (beim
   Ausstellen), `jahresliste()`, `versand.planen()` und `dank.auswahl()` – nie nur in der Oberfläche.
   Spender ohne vollständige Anschrift per E-Mail um ihre Adresse bitten (ADR 0278): nur über
-  `apps/spenden/anschrift.py` (`betroffene()`, `senden()` – Vorlage mit `Vorlage.verwendung = ANSCHRIFT`,
+  `apps/spenden/anschrift.py` (`betroffene()`, `erreichbare()` – Liste und Zahl am Knopf nur mit E-Mail-Adresse beim
+  Spender oder im Zweck, `senden()` – Vorlage mit `Vorlage.verwendung = ANSCHRIFT`,
   Vermerk `AnschriftAnfrage`; E-Mail aus dem Zweck nur als Vorschlag, `email_uebernehmen()`), Seiten in
   `views_anschrift.py`; Antworten liest bintafeln nicht.
   Zuwendungsbestätigung zu einer Spende verschicken (ADR 0236): ein Vorgang von der Seite der Spende

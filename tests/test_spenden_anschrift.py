@@ -130,7 +130,7 @@ def test_suche_und_nur_eine_person(lage, admin_client):
     assert [z["adresse"] for z in anschrift.eingrenzen(alle, q="erika probe")] == [ohne]
     assert len(anschrift.eingrenzen(alle, q="")) == 3
     seite = admin_client.get(LISTE + "&q=beispiel").content.decode()
-    assert mit.name in seite and ohne.name not in seite and "1 von 3 Spendern" in seite
+    assert mit.name in seite and ohne.name not in seite and "1 von 2 Spendern" in seite
     assert (
         'name="q"' in seite
         and "Kein Spender passt" in admin_client.get(LISTE + "&q=xyz").content.decode()
@@ -141,7 +141,7 @@ def test_suche_und_nur_eine_person(lage, admin_client):
     assert f"jahr={JAHR}&adresse={mit.pk}" in bearbeiten
     nur = admin_client.get(LISTE + f"&adresse={mit.pk}").content.decode()
     assert mit.name in nur and ohne.name not in nur and zweck.name not in nur
-    assert 'id="q"' not in nur and "Alle 3 ohne Anschrift anzeigen" in nur
+    assert 'id="q"' not in nur and "Alle 2 mit E-Mail-Adresse anzeigen" in nur
     # Vorschau und Senden bleiben bei der einen Person
     wahl = {"jahr": JAHR, "wahl": [mit.pk], "adresse": mit.pk}
     assert (
@@ -165,8 +165,9 @@ def test_liste_sortieren(lage, admin_client):
     assert namen("-name") == (["Probe", "Muster", "Beispiel"], "-name")
     assert namen("-summe")[0][0] == "Probe" and namen("summe")[0][-1] == "Probe"
     assert namen("-anzahl")[0][0] == "Probe" and namen("unsinn")[1] == "name"
+    Spende.objects.create(art="geld", adresse=lage["zweck"], datum=TAG, betrag=D("300"))
     seite = admin_client.get(LISTE + "&sort=-summe").content.decode()
-    assert seite.index("Probe") < seite.index("Beispiel") and "sort=summe" in seite
+    assert seite.index("Muster") < seite.index("Beispiel") and "sort=summe" in seite
 
 
 def test_seite_der_spende_vermerkt_die_frage(admin_client, lage):
@@ -185,3 +186,26 @@ def test_seite_der_spende_vermerkt_die_frage(admin_client, lage):
     assert ">Anschrift per E-Mail erfragen</a>" not in html  # nicht mehr offen daneben
     assert "<details><summary>Noch einmal fragen</summary>" in html
     assert ">Anschrift erneut per E-Mail erfragen</a>" in html
+
+
+def test_nur_wer_per_email_erreichbar_ist(lage, admin_client):
+    """Liste und Zahl am Knopf zählen nur Spender mit E-Mail-Adresse (beim Spender oder im
+    Zweck) – wer keine hat, lässt sich so nicht fragen."""
+    alle = anschrift.betroffene(JAHR)
+    assert {z["adresse"].nachname for z in anschrift.erreichbare(alle)} == {"Beispiel", "Muster"}
+    seite = admin_client.get(LISTE).content.decode()
+    assert "Beispiel" in seite and "Muster" in seite and ">Probe<" not in seite
+    assert "1 weitere Spender ohne vollständige Anschrift steht nicht" in seite
+    # von der Seite der Spende aus steht die Person trotzdem da – mit „keine E-Mail-Adresse“
+    nur = admin_client.get(LISTE + f"&adresse={lage['ohne'].pk}").content.decode()
+    assert "Probe" in nur and "keine E-Mail-Adresse" in nur
+    uebersicht = admin_client.get(reverse("spenden:bestaetigungen") + f"?jahr={JAHR}")
+    assert uebersicht.context["ohne_anschrift"] == 3
+    assert "Anschrift per E-Mail erfragen (2)" in uebersicht.content.decode()
+    # niemand erreichbar: kein Knopf
+    lage["mit"].email = ""
+    lage["mit"].save()
+    Spende.objects.filter(adresse=lage["zweck"]).update(zweck="")
+    ohne = admin_client.get(reverse("spenden:bestaetigungen") + f"?jahr={JAHR}").content.decode()
+    assert "Anschrift per E-Mail erfragen (" not in ohne
+    assert "fehlt keinem" not in admin_client.get(LISTE).content.decode()
