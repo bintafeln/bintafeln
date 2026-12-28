@@ -35,6 +35,7 @@ DIAGRAMME = [
     ("alter", "Personen nach Alter"),
     ("status", "Haushalte nach Status"),
     ("einkommensarten", "Haushalte nach Einkommensart"),
+    ("staatsangehoerigkeit", "Personen nach Staatsangehörigkeit"),
     ("merkmale", "Personen nach Merkmal"),
     ("auslastung", "Auslastung der Kundengruppen"),
     ("sonderaktionen", "Sonderaktionen im Zeitraum"),
@@ -43,6 +44,10 @@ DIAGRAMME = [
     ("mitglieder", "Mitglieder: Ein- und Austritte"),
     ("mitglieder_art", "Mitglieder nach Art"),
 ]
+
+
+# So viele Staatsangehörigkeiten zeigt das Diagramm einzeln, die übrigen zusammen als „weitere“
+STAATEN_IM_BILD = 12
 
 
 def _diagramm_schluessel(kennung: str) -> str:
@@ -334,6 +339,31 @@ def abschnitte(z: aw.Zeitraum, stellen, heute, benutzer=None, get=None) -> list[
         [[n, w] for n, w in arten],
         "Ohne beendete Haushalte.",
     )
+    # Staatsangehörigkeit gehört zu den Stammdaten: nur mit dem Recht dazu, wie in den Listen
+    if benutzer is not None and rollen.hat_recht(benutzer, "kunden.stammdaten"):
+        staaten = aw.staatsangehoerigkeiten(heute, stellen)
+        gesamt = sum(n for _, n in staaten)
+        bekannt = sum(1 for name, _ in staaten if name != "nicht angegeben")
+        if gesamt:
+            # im Bild die häufigsten, der Rest als eine Zeile – in der Tabelle steht jede einzeln
+            oben = staaten[:STAATEN_IM_BILD]
+            rest = staaten[STAATEN_IM_BILD:]
+            if rest:
+                oben = [*oben, (f"weitere ({len(rest)})", sum(n for _, n in rest))]
+            neu(
+                "staatsangehoerigkeit",
+                "Personen in aktiven Haushalten nach Staatsangehörigkeit",
+                dg.balken(oben, "Staatsangehörigkeiten", farbe=3),
+                ["Staatsangehörigkeit", "Personen", "Anteil"],
+                [
+                    [name, n, f"{n * 100 / gesamt:.1f}".replace(".", ",") + " %"]
+                    for name, n in staaten
+                ]
+                + [["Gesamt", gesamt, "100 %"]],
+                f"Heutiger Stand: {gesamt} Personen mit gültiger Tafelkarte aus {bekannt} "
+                "Staatsangehörigkeiten, die häufigste zuerst. Gezählt wird jede Person des "
+                "Haushalts, so wie die Staatsangehörigkeit bei ihr eingetragen ist.",
+            )
     darf_art9 = benutzer is not None and rollen.hat_recht(benutzer, "kunden.besondere_kategorie")
     merkmale = aw.merkmale(darf_art9, stellen, heute)
     if merkmale:
