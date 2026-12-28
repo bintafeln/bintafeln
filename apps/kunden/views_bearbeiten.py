@@ -422,12 +422,13 @@ def recht_der_liste(art) -> str:
     return RECHTE.get(art, "einstellungen.listen")
 
 
-def adresse_der_liste(art) -> str:
+def adresse_der_liste(art, an=None) -> str:
     """Wo die Pflege-Liste steht: auf der Seite des Kerns oder – führt ein eingeschaltetes Modul
-    sie auf einer eigenen Seite (``Modul.liste_ersatz``) – dort."""
+    sie auf einer eigenen Seite (``Modul.liste_ersatz``) – dort. ``an``: die eingeschalteten
+    Module, wenn der Aufrufer sie schon kennt (das Menü)."""
     from apps.core import module
 
-    an = module.eingeschaltet()
+    an = module.eingeschaltet() if an is None else an
     for m in module.alle():
         if m.liste_ersatz and m.kennung in an:
             adresse = m.liste_ersatz(art)

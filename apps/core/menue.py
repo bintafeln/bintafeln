@@ -62,14 +62,14 @@ def _liste(art):
     return ("kunden:liste", art)
 
 
-def _schliesszeiten() -> dict:
+def _schliesszeiten(an) -> dict:
     """„Ausgabestelle → Schließzeiten“: die Liste des Kerns oder die gemeinsame Seite eines Moduls
     (``Modul.liste_ersatz``); die Seite einer einzelnen Schließzeit gehört in beiden Fällen dazu."""
     from apps.kunden.views_bearbeiten import adresse_der_liste
 
     eintrag = _eintrag("Schließzeiten", *_liste("schliesszeiten"))
     kern = eintrag["url"]
-    eintrag["url"] = adresse_der_liste("schliesszeiten")
+    eintrag["url"] = adresse_der_liste("schliesszeiten", an)
     if eintrag["url"] != kern:
         eintrag["auch"] = [kern]
     return eintrag
@@ -419,7 +419,7 @@ def menue(request) -> list[dict]:
     dazu("Ausgabestelle", [
         ("sonderaktionen.verwalten", _eintrag("Sonderaktionen", "ausgabe:sonderaktionen")),
         ("korrekturen.entscheiden", _eintrag("Korrekturwünsche", "ausgabe:korrekturen")),
-        ("einstellungen.schliesszeiten", _schliesszeiten()),
+        ("einstellungen.schliesszeiten", _schliesszeiten(an)),
     ])  # fmt: skip
     gruppen_einstellungen.setdefault(BEREICH_DER_GRUPPE["Anträge"], []).insert(
         0, ("einstellungen.antraege", _eintrag("Anträge", "antraege:einstellungen"))
