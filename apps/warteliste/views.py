@@ -749,7 +749,11 @@ def texte_sprache(request, sprache):
 def uebersetzen(request):
     """Startet die KI-Übersetzung; die Seite holt die Sprachen nacheinander (htmx)."""
     if not uebersetzen_ki.verfuegbar():
-        messages.error(request, "Für die Übersetzung fehlt der API-Schlüssel (Anträge einstellen).")
+        messages.error(
+            request,
+            "Für die Übersetzung fehlt der API-Schlüssel (Einstellungen → Systemsteuerung → "
+            "Übersetzungen).",
+        )
         return redirect("warteliste:texte")
     if not ablauf.eigene_deutsche_texte():
         messages.info(request, "Alle deutschen Texte entsprechen der Vorgabe; dafür gibt es "

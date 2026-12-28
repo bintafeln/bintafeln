@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titel %}Übersetzungen{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <h1>Übersetzungen</h1>
+  <p class="hinweis">Kunden und Antragstellende bekommen Texte auf Deutsch und in ihrer Sprache. Für die mitgelieferten
+    Texte bringt bintafeln die Übersetzungen mit. Haben Sie einen Text selbst geschrieben oder geändert, braucht er
+    eine eigene Übersetzung – von Hand oder auf Knopfdruck mit KI. Hier steht, wo eine fehlt.</p>
+  <h2>API-Schlüssel</h2>
+  {% if stand == "da" %}<p><span class="marke-ok">vorhanden</span> Die KI-Übersetzung ist an allen Stellen möglich.</p>
+  {% elif stand == "unlesbar" %}<p class="sicherung sicherung-fehler"><strong>Der gespeicherte API-Schlüssel ist nicht lesbar.</strong>
+    Er wurde mit einem anderen Geheimschlüssel verschlüsselt, etwa auf einem anderen Server. Bitte unten mit dem Häkchen
+    „ersetzen“ neu eintragen.</p>
+  {% else %}<p class="sicherung sicherung-veraltet"><strong>Kein API-Schlüssel gespeichert.</strong> Übersetzen geht dann nur
+    von Hand, je Sprache.</p>{% endif %}
+  <form method="post" data-autosave>
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <button type="submit" class="knopf">Speichern</button>
+  </form>
+</section>
+<section class="karte">
+  <h2>Eigene Texte und ihr Stand</h2>
+  <div class="tabelle-rahmen" data-ohne-suche>
+  <table class="tabelle">
+    <thead><tr><th>Bereich</th><th>Stand</th><th></th></tr></thead>
+    <tbody>
+    {% for b in bereiche %}
+      <tr>
+        <td data-titel="Bereich"><strong>{{ b.titel }}</strong><br><small>{{ b.wofuer }}</small></td>
+        <td data-titel="Stand">
+          {% if b.hinweis %}{{ b.hinweis }}
+          {% elif b.fehlt %}<span class="marke-warnung">✗ {{ b.fehlt|length }} Sprache{{ b.fehlt|length|pluralize:"n" }} ohne Übersetzung</span><br><small>{{ b.fehlt|join:", " }}</small>
+          {% elif b.eigene %}<span class="marke-ok">✓ alle Sprachen übersetzt</span>
+          {% else %}<span class="marke-ok">✓ mitgelieferte Texte</span><br><small>Kein eigener Text – nichts zu übersetzen.</small>{% endif %}
+        </td>
+        <td><a href="{{ b.adresse }}">{{ b.link }}</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="3">Für Ihr Konto gibt es hier keine Texte zu pflegen.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hinweis">Übersetzt wird auf der jeweiligen Seite. Nach jeder Änderung an einem deutschen Text dort bitte
+    neu übersetzen. Fest mitgeliefert und immer vollständig sind die Texte zum Angebot eines Platzes und zur Wartezeit
+    aufs Handy.</p>
+</section>
+{% endblock %}

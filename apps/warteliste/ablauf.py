@@ -221,6 +221,18 @@ def fehlende(code: str, e=None) -> list[str]:
             if text_in(code, f, e, eigene) is None]  # fmt: skip
 
 
+def sprachen_mit_luecke(e=None) -> list:
+    """Sprachen, in denen ein geänderter deutscher Text keine Übersetzung hat (die Mail kommt
+    dort nur deutsch) – alle Sprachen mit einer Abfrage."""
+    e = e or WartelisteEinstellungen.laden()
+    if not eigene_deutsche_texte(e):
+        return []
+    eigene = {t.sprache: t for t in WartelisteText.objects.all()}
+    return [s for s in sprachen.SPRACHEN if s.code != "de"
+            and any(text_in(s.code, f, e, eigene.get(s.code)) is None
+                    for f in WartelisteEinstellungen.TEXTFELDER)]  # fmt: skip
+
+
 EINLADUNG_ZWECK = "ihre Einladungs- und Absagemails zu einem Anmeldetermin"
 
 

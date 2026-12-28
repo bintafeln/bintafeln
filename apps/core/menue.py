@@ -7,7 +7,7 @@ ein Bereich ohne Einträge fehlt ganz.
 from django.conf import settings
 from django.urls import reverse
 
-from apps.core import herkunft, spiegel
+from apps.core import herkunft, spiegel, uebersetzungen
 from apps.datenimport.ziele import ZIELE
 from apps.konten import rollen
 
@@ -407,6 +407,8 @@ def menue(request) -> list[dict]:
               if darf & {z.recht for z in ZIELE.values()}
               else []),
             ("einstellungen.tafel", _eintrag("Speicher und Fotos", "core:speicher")),
+            *([(None, _eintrag("Übersetzungen", "core:uebersetzungen"))]
+              if darf & set(uebersetzungen.RECHTE) else []),
             ("einstellungen.rollen",
              _eintrag("Anmeldung und Zwei-Faktor", "konten:anmelde_einstellungen")),
         ],

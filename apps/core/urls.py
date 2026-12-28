@@ -17,6 +17,7 @@ from apps.core import (
     views_sicherung,
     views_speicher,
     views_spiegel,
+    views_uebersetzungen,
     views_update,
     views_verzeichnis,
 )
@@ -56,6 +57,7 @@ urlpatterns = [
     path("verzeichnis/melden/", views_verzeichnis.melden, name="verzeichnis_melden"),
     path("verzeichnis/", views_verzeichnis.liste, name="verzeichnis_liste"),
     path("einstellungen/speicher/", views_speicher.seite, name="speicher"),
+    path("einstellungen/uebersetzungen/", views_uebersetzungen.seite, name="uebersetzungen"),
     path("einstellungen/speicher/dateien/", views_speicher.dateien, name="dateien"),
     path("protokoll/", views.protokoll, name="protokoll"),
     path("reihenfolge/<str:liste>/", views_reihenfolge.speichern, name="reihenfolge"),

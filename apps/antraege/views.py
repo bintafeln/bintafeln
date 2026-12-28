@@ -957,7 +957,11 @@ def uebersetzen(request):
     """Startet die Übersetzung; die Seite holt die Sprachen nacheinander (htmx), damit keine
     einzelne Anfrage zu lange dauert und man den Fortschritt sieht."""
     if not uebersetzen_ki.verfuegbar():
-        messages.error(request, "Für die Übersetzung fehlt der API-Schlüssel (Anträge einstellen).")
+        messages.error(
+            request,
+            "Für die Übersetzung fehlt der API-Schlüssel (Einstellungen → Systemsteuerung → "
+            "Übersetzungen).",
+        )
         return redirect("antraege:texte", "de")
     if not uebersetzen_ki.deutsche_texte():
         messages.info(request, "Es gibt noch keine eigenen deutschen Texte zum Übersetzen.")

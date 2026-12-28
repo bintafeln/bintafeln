@@ -1,0 +1,4 @@
+{% comment %}Eigenen Texten fehlt eine Übersetzung (ADR 0290).{% endcomment %}
+<p class="sicherung"><a href="{% url 'core:uebersetzungen' %}">Übersetzungen fehlen</a>:
+  {% for b in bereiche %}{{ b.titel }} ({{ b.fehlt|length }} Sprache{{ b.fehlt|length|pluralize:"n" }}){% if not forloop.last %}, {% endif %}{% endfor %} –
+  dort gehen die Texte nur auf Deutsch oder in der mitgelieferten Fassung hinaus.</p>

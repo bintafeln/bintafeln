@@ -2016,11 +2016,10 @@ def test_ki_uebersetzung(admin_client, monkeypatch):
 def test_ki_schluessel_speichern(admin_client):
     from apps.antraege import uebersetzen
 
-    url = reverse("antraege:einstellungen")
-    werte = {f: "optional" for f in AntragEinstellungen.FELDER}
-    werte |= {"modus": "beides", "neu_nach_tagen": 0, "erledigt_nach_tagen": 0,
-              "papierkorb_nach_tagen": 90, "max_je_stunde": 5, "gebiet_pruefen": "aus",
-              "ausland": "aus", "erste_nummer": 1}  # fmt: skip
+    url, werte = reverse("core:uebersetzungen"), {}
+    assert (
+        "ki_schluessel" not in admin_client.get(reverse("antraege:einstellungen")).content.decode()
+    )
     from apps.core import geheimnis
 
     def gespeichert():

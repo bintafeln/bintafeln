@@ -59,7 +59,7 @@
     <ul>{% for name, da in uebersetzt %}<li>{{ name }}: {% if da %}übersetzt{% else %}noch die festen Sätze dieser Sprache{% endif %}</li>{% endfor %}</ul>
     <form method="post" action="{% url 'ausgabe:einladung_uebersetzen' e.pk %}">{% csrf_token %}
       <p><button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Lässt Ihren Text mit KI in die Sprachen der Empfänger übersetzen. An die Kunden wird dabei nichts gesendet."{% if not ki %} disabled{% endif %}>Text in diese Sprachen übersetzen</button></p>
-      {% if not ki %}<p class="hinweis">Für die Übersetzung fehlt der API-Schlüssel („Anträge und Warteliste → Einstellungen → Anträge“).</p>
+      {% if not ki %}<p class="hinweis">Für die Übersetzung fehlt der API-Schlüssel („Einstellungen → Systemsteuerung → Übersetzungen“).</p>
       {% else %}<p class="hinweis">Übersetzt wird mit KI (Claude von Anthropic). Sehen Sie sich das Ergebnis oben in der Vorschau an, bevor Sie senden.</p>{% endif %}
     </form>
     {% endif %}
