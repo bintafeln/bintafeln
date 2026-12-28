@@ -217,9 +217,9 @@ def _beschreibung(liste, p) -> str:
     return " · ".join(teile)
 
 
-def _summentabelle(e) -> tuple[list, list]:
+def _summentabelle(e, anzahl_titel="Anzahl") -> tuple[list, list]:
     """Nur Gruppen: Kopf und Zeilen (Gruppe, Anzahl, Summen der Zahlenspalten), mit Summe."""
-    kopf = ["Gruppe", "Anzahl", "Anteil", *e.zahl_titel]
+    kopf = ["Gruppe", anzahl_titel, "Anteil", *e.zahl_titel]
     zeilen = [[g["titel"], str(g["anzahl"]), g["anteil"], *[t for _, t in g["zahlen"]]]
               for g in e.gruppen]  # fmt: skip
     zeilen.append(["Summe", str(e.anzahl), abfrage.anteil(e.anzahl, e.anzahl),
@@ -227,11 +227,11 @@ def _summentabelle(e) -> tuple[list, list]:
     return kopf, zeilen
 
 
-def _csv(e, nur_summen: bool, mit_gruppe: bool) -> str:
+def _csv(e, nur_summen: bool, mit_gruppe: bool, anzahl_titel="Anzahl") -> str:
     puffer = io.StringIO()
     w = listenexport.schreiber(puffer, lineterminator="\r\n")
     if nur_summen:
-        kopf, zeilen = _summentabelle(e)
+        kopf, zeilen = _summentabelle(e, anzahl_titel)
         w.writerows([kopf, *zeilen])
     else:
         w.writerow((["Gruppe"] if mit_gruppe else []) + [s.titel for s in e.spalten])
@@ -247,7 +247,7 @@ def _pdf(liste, p, e, nur_summen: bool) -> bytes:
     groesse = landscape(A4) if len(e.spalten) > 5 else A4
     doc = Pdf(liste.titel, " · ".join(t for t in untertitel if t), groesse)
     if nur_summen:
-        kopf, zeilen = _summentabelle(e)
+        kopf, zeilen = _summentabelle(e, liste.anzahl_titel)
         doc.tabelle(kopf, zeilen, rechts=range(1, len(kopf)), summe=True)
         return doc.erzeugen()
     rechts = [i for i, s in enumerate(e.spalten) if s.zahl]
@@ -279,7 +279,9 @@ def export(request, kennung, art):
     if art == "pdf":
         return pdf_antwort(_pdf(liste, p, e, nur_summen), f"{name}.pdf")
     mit_gruppe = any(g["titel"] for g in e.gruppen)
-    antwort = HttpResponse(_csv(e, nur_summen, mit_gruppe), content_type="text/csv; charset=utf-8")
+    antwort = HttpResponse(
+        _csv(e, nur_summen, mit_gruppe, liste.anzahl_titel), content_type="text/csv; charset=utf-8"
+    )
     antwort["Content-Disposition"] = f'attachment; filename="{name}.csv"'
     return antwort
 

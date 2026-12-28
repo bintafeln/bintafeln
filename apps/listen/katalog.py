@@ -26,6 +26,7 @@ class Liste:
     sort: str = "nachname"
     gruppe: str = ""
     summen: bool = False  # nur Gruppen mit Anzahl und Summen
+    anzahl_titel: str = "Anzahl"  # Kopf der Zählspalte, wo es auf die Einheit ankommt
     recht: str | None = None
 
 
@@ -216,13 +217,13 @@ LISTEN = [
     Liste("zahl_ausweis", ZAHLEN, "Ausweise: Ablauf je Monat",
           "Wie viele Ausweise in welchem Monat enden – zum Planen der Verlängerungen. Vorgewählt "
           "sind die noch gültigen Ausweise; über „Ausweis“ auch die schon abgelaufenen. Wer den "
-          "genauen Tag sehen will, gliedert nach „Ausweis gültig bis“. „Verlängerbar (Personen)“ "
-          "zählt die Personen der Haushalte, bei denen nach den eingestellten Bedingungen nichts "
-          "gegen eine Verlängerung spricht.",
+          "genauen Tag sehen will, gliedert nach „Ausweis gültig bis“. „Verlängerbar (Haushalte)“ "
+          "zählt die Haushalte, bei denen nach den eingestellten Bedingungen nichts gegen eine "
+          "Verlängerung spricht.",
           filter=("stelle", "gruppe", "tag", "status"),
           vorgaben={"status": "aktiv", "ausweis": "gueltig"},
-          spalten=("personen", "verlaengerbar_personen"), gruppe="ausweis_monat",
-          sort="ausweis", summen=True),
+          spalten=("personen", "verlaengerbar"), gruppe="ausweis_monat",
+          sort="ausweis", summen=True, anzahl_titel="Anzahl Haushalte"),
     Liste("zahl_einkommen", ZAHLEN, "Haushalte je Einkommensart",
           "Wie viele Haushalte von welcher Einkommensart leben.", recht=STAMMDATEN,
           filter=("stelle", "gruppe", "tag", "status"), vorgaben={"status": "aktiv"},

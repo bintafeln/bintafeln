@@ -122,7 +122,7 @@ HAUSHALT = [
     Spalte("letzter_besuch", "Letzter Besuch", lambda h, k: h.letzter_besuch_zeitpunkt()),
     Spalte("verlaengerung", "Verlängerung möglich", _verlaengerung, STAMMDATEN),
     # zum Zählen: Haushalte bzw. ihre Personen, bei denen nichts gegen die Verlängerung spricht
-    Spalte("verlaengerbar", "Verlängerbare Ausweise", _verlaengerbar, STAMMDATEN, zahl=True),
+    Spalte("verlaengerbar", "Verlängerbar (Haushalte)", _verlaengerbar, STAMMDATEN, zahl=True),
     Spalte("verlaengerbar_personen", "Verlängerbar (Personen)",
            lambda h, k: _personen(h, k) if _verlaengerbar(h, k) else 0, STAMMDATEN, zahl=True),
     Spalte("abholungen", "Abholungen im Zeitraum", lambda h, k: k["abholungen"].get(h.pk, 0),
