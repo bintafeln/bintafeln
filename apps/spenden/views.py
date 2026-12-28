@@ -1058,7 +1058,7 @@ def dank(request):
         return render(request, "spenden/dank.html", kontext)
     d = form.cleaned_data
     merken.merken(request.user, "dank", d["vorlage"])
-    danke = danken.auswahl(d["jahr"], d["art"], d["nur_offen"])
+    danke = danken.auswahl(d["jahr"], d["art"], d["nur_offen"], d.get("name", ""))
     per_mail = [x for x in danke if d["mail"] and x.per_mail]
     per_brief = [x for x in danke if x not in per_mail]
     # der zuletzt gesendete Wert gilt: Die Vorschauseite hat ein verstecktes Feld vor den Knöpfen
