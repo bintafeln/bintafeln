@@ -497,6 +497,36 @@ def test_vorberechnung_warm_und_auffrischen(admin_client, modul_an, monkeypatch)
     assert "Wird im Hintergrund aktualisiert" in seite
 
 
+def test_doppelte_antraege_flackern_nicht(admin_client, modul_an, monkeypatch):
+    """Solange im Hintergrund gerechnet wird, tauscht das Nachfragen nichts aus (204) – die Liste
+    flackert nicht alle paar Sekunden. Erst das fertige Ergebnis kommt als Inhalt."""
+    from apps.warteliste import vorberechnung
+
+    adresse = reverse("warteliste:dubletten_ergebnis")
+    laufend = []
+    monkeypatch.setattr(vorberechnung, "_im_hintergrund", laufend.append)
+    antrag("Erika", "Beispiel", geburtsdatum=dt.date(1980, 2, 3))
+    antrag("Erika", "Beispiell", geburtsdatum=dt.date(1980, 2, 3))
+    erstes = admin_client.get(adresse).content.decode()
+    assert "im Hintergrund vorbereitet" in erstes
+    assert 'hx-trigger="every 3s"' in erstes and f"{adresse}?warten=1" in erstes
+    assert "load delay" not in erstes
+    assert admin_client.get(adresse + "?warten=1").status_code == 204  # noch nichts da
+
+    while laufend:
+        laufend.pop(0)()
+    fertig = admin_client.get(adresse + "?warten=1")
+    assert fertig.status_code == 200 and "hx-trigger" not in fertig.content.decode()
+
+    antrag("Erika", "Beispiel", geburtsdatum=dt.date(1980, 2, 3))  # Stand veraltet
+    veraltet = admin_client.get(adresse).content.decode()
+    assert "Wird im Hintergrund aktualisiert" in veraltet and 'hx-trigger="every 4s"' in veraltet
+    assert admin_client.get(adresse + "?warten=1").status_code == 204
+    while laufend:
+        laufend.pop(0)()
+    assert admin_client.get(adresse + "?warten=1").status_code == 200
+
+
 def test_dubletten_erstmalig_nicht_blockierend(admin_client, modul_an, monkeypatch):
     """Beim allerersten Öffnen (Cache kalt) blockiert nichts: statt synchron zu rechnen, läuft die
     Rechnung im Hintergrund, die Seite zeigt „wird vorbereitet" und lädt sich nach (ADR 0109)."""

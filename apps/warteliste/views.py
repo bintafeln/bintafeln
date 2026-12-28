@@ -602,12 +602,17 @@ def dubletten(request):
 def dubletten_ergebnis(request):
     """Nur die gefundenen Paare, per htmx nachgeladen. Das Ergebnis kommt vorberechnet aus dem Cache
     (ADR 0109), ist also sofort da; hat sich etwas geändert, wird im Hintergrund aufgefrischt und
-    dieser Block lädt sich kurz darauf noch einmal nach."""
+    die Seite fragt mit ``?warten=1`` nach und tauscht den Block erst aus, wenn das neue Ergebnis
+    da ist."""
     paare, frisch, _ = vorberechnung.dubletten_daten()
+    if request.GET.get("warten") and not frisch:
+        # Nur die Frage, ob die Rechnung fertig ist: Solange nicht, bleibt stehen, was da steht
+        # (204 tauscht nichts aus) – sonst flackert die Liste alle paar Sekunden.
+        return HttpResponse(status=204)
     return render(request, "warteliste/_dubletten_ergebnis.html",
                   {"paare": paare or [], "bereit": paare is not None,
                    "aktualisiert": not frisch,
-                   "nachladen": reverse("warteliste:dubletten_ergebnis"),
+                   "nachladen": reverse("warteliste:dubletten_ergebnis") + "?warten=1",
                    "ziel": "dubletten-ergebnis"})  # fmt: skip
 
 
