@@ -227,6 +227,10 @@ class Modul:
     # "beginn", "ende", "ganztags", optional "ort", "beschreibung", "link", "uid"}] oder None, wenn
     # die Person sie nicht sehen darf. Mit von=None nur diese Prüfung (Liste darf leer sein).
     kalender: Callable | None = None
+    # Dieselben Termine ohne Blick auf eine Person, für den Kalender beim Anbieter (ADR 0291):
+    # kalender_alle(von, bis) -> Liste wie bei ``kalender``, jeder Eintrag mit fester "uid". Nur
+    # anbieten, wenn die Termine das Programm verlassen dürfen – nie Namen oder Personendaten.
+    kalender_alle: Callable | None = None
     # Eigene Einsätze in „Mein Kalender“ (ADR 0253): meine_termine(benutzer, von, bis) -> Liste
     # wie bei ``kalender`` oder None, wenn die Person keine haben kann (von=None: nur prüfen).
     # Nur lesen, ohne Erinnerung.

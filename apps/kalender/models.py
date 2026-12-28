@@ -166,6 +166,9 @@ class Termin(models.Model):
     etag = models.CharField(max_length=255, blank=True)
     roh = models.TextField(blank=True)
     angelegt_von = models.CharField("Eingetragen von", max_length=150, blank=True)
+    # Abbild eines Termins aus einem Modul (Kennung "m:<modul>"), nur damit er auch beim Anbieter
+    # steht (ADR 0291). In bintafeln zeigt ihn weiter das Modul; ändern nur ``nach_aussen``.
+    quelle = models.CharField(max_length=60, blank=True, editable=False, db_index=True)
     erinnern = models.PositiveIntegerField(
         "Erinnern", null=True, blank=True, choices=ERINNERUNGEN,
         help_text="Minuten vor Beginn; leer: keine Erinnerung.",
