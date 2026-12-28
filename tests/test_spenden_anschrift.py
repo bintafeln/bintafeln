@@ -7,6 +7,7 @@ from decimal import Decimal as D
 import pytest
 from django.core import mail as django_mail
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.adressen.models import Adresse
 from apps.core import geheimnis
@@ -90,7 +91,8 @@ def test_vorschau_und_senden(admin_client, lage):
     assert frage.adresse == mit and frage.an == "erika@example.org"
     # danach steht das Datum da, und die Person ist nicht mehr vorgehakt
     seite = admin_client.get(LISTE).content.decode()
-    assert f"{frage.am:%d.%m.%Y}" in seite
+    # die Seite zeigt die Ortszeit – kurz nach Mitternacht ist das schon der nächste Tag
+    assert f"{timezone.localtime(frage.am):%d.%m.%Y}" in seite
     assert f'value="{mit.pk}" form="anschrift-form" aria-label="{mit.name} auswählen">' in seite
 
 

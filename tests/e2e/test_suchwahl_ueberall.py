@@ -102,3 +102,31 @@ def test_am_tablet_antippen_oeffnet_die_suche(browser, live_server, anmelden, ad
         assert not fehler
     finally:
         kontext.close()
+
+
+def test_am_tablet_kein_zweites_menue(live_server, admin, browser, anmelden):
+    """Ein Tablet mit Tastatur oder Maus gilt nicht als reine Fingerbedienung. Nach der Wahl darf
+    das Feld dort trotzdem nicht den Fokus bekommen – sonst klappt das Gerät seine eigene Liste
+    mit dem alten Eintrag auf."""
+    from django.conf import settings
+    from django.test import Client
+
+    schule = _stationen()
+    kontext = browser.new_context(base_url=live_server.url, locale="de-DE", has_touch=True)
+    try:
+        sitzung = anmelden(Client(), admin).cookies[settings.SESSION_COOKIE_NAME].value
+        kontext.add_cookies(
+            [{"name": settings.SESSION_COOKIE_NAME, "value": sitzung, "url": live_server.url}]
+        )
+        seite = kontext.new_page()
+        seite.goto(NEU)
+        assert seite.evaluate("navigator.maxTouchPoints") > 0
+        feld = seite.locator("#id_station")
+        feld.click()
+        seite.locator(".suchwahl-suche").fill("rott")
+        seite.locator(".suchwahl-liste li:visible").click()
+        expect(seite.locator(".suchwahl")).to_have_count(0)
+        expect(feld).to_have_value(str(schule.pk))
+        expect(feld).not_to_be_focused()
+    finally:
+        kontext.close()

@@ -4,7 +4,7 @@
 <section class="karte breit">
   <h1>Wochenübersicht der Ausgabestellen</h1>
   {% if vorschau %}
-  <div class="sicherung update-warnung update-wichtig" role="status"><strong>Vorschau auf KW {{ vorschau|date:"W" }}</strong> – so sieht es nach heutigem Stand aus:
+  <div class="sicherung update-warnung update-wichtig" role="status"><strong>Vorschau auf KW {{ kw|slice:"-2:" }}</strong> – so sieht es nach heutigem Stand aus:
     geplante Umzüge in andere Kundengruppen, Ausgabestellen mit Enddatum und Schließzeiten sind eingerechnet.
     Neuaufnahmen und Abgänge bis dahin kennt das Programm nicht.
     {% if hinweise %}<ul>{% for h in hinweise %}<li>{{ h }}</li>{% endfor %}</ul>{% endif %}</div>
