@@ -69,6 +69,8 @@
     <fieldset class="abschnitt warteliste-einladen-oben">
       <legend>Ausgewählte einladen <span class="marke" id="warteliste-auswahl-zahl" aria-live="polite">0 ausgewählt</span></legend>
       <p class="hinweis">Lädt die angehakten Anträge zu einem Termin ein: einen vorhandenen wählen oder einen neuen anlegen.</p>
+      <p class="warteliste-anhaken"><button type="button" class="knopf knopf-zweitrangig knopf-klein" data-naechste-anhaken="10">＋ Nächste 10 anhaken</button>
+        <small class="hilfe">Hakt die nächsten zehn noch nicht angehakten Zeilen der Liste an – jedes Drücken zehn weitere. Wen Sie von Hand wieder abwählen, der bleibt abgewählt. Die Häkchen bleiben gemerkt, auch wenn Sie zwischendurch einen Antrag öffnen; das Kästchen im Tabellenkopf hebt alle auf.</small></p>
       {% with form=einladen %}
       {# Termin, Datum/von/bis (nur beim neuen Termin) und der Einladen-Knopf in einer Zeile, Haken darunter. #}
       <div class="einladen-kopf">

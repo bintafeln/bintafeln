@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titel %}Einladung prüfen{% endblock %}
 {% block inhalt %}
+{% load static %}<script src="{% static 'js/warteliste_ansicht.js' %}" defer></script>
 <section class="karte breit">
   <p><a class="zurueck-knopf" href="{% url 'warteliste:liste' %}">← Warteliste</a></p>
   <h1>Einladung prüfen</h1>
@@ -24,7 +25,7 @@
     </tbody>
   </table>
   </div>
-  <form method="post" action="{% url 'warteliste:einladen' %}" class="knopf-reihe">
+  <form method="post" action="{% url 'warteliste:einladen' %}" class="knopf-reihe" data-auswahl-vergessen>
     {% csrf_token %}
     <input type="hidden" name="bestaetigt" value="1">
     {% for pk in ids %}<input type="hidden" name="ids" value="{{ pk }}">{% endfor %}
