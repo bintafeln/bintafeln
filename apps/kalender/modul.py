@@ -65,6 +65,7 @@ def mein_konto(request):
     return render_to_string("kalender/_mein_konto.html", {
         "erinnern": erinnerungen.wuenscht(request.user),
         "einsaetze": termine.einsatz_quellen(request.user),
+        "eigene_farben": termine.eigene_farben(request.user),
         "einsaetze_ziele": termine.einsaetze_ziele(request.user),
         "kalender_wahl": [(f"k{k.pk}", k.name) for k in termine.sichtbare(request.user)],
         "abo": KalenderAbo.objects.filter(benutzer=request.user).first(),

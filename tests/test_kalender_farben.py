@@ -60,7 +60,8 @@ def test_farbfeld_auf_der_seite(admin_client, admin, modul_an):
     seite = admin_client.get(reverse("kalender:start")).content.decode()
     assert 'type="color"' in seite and 'data-quelle="m:warteliste"' in seite
     assert 'value="#1baf7a"' in seite and 'value="#8a918c"' in seite
-    assert "Eigene Farben zurücksetzen" not in seite
+    konto = reverse("konten:mein_konto")
+    assert "Eigene Farben zurücksetzen" not in admin_client.get(konto).content.decode()
 
     antwort = admin_client.post(reverse("kalender:farbe"),
                                 {"quelle": f"k{k.pk}", "farbe": "#ff00aa"})  # fmt: skip
@@ -68,13 +69,17 @@ def test_farbfeld_auf_der_seite(admin_client, admin, modul_an):
     admin.refresh_from_db()
     assert termine.eigene_farben(admin) == {f"k{k.pk}": "#ff00aa"}
     seite = admin_client.get(reverse("kalender:start")).content.decode()
-    assert 'value="#ff00aa"' in seite and "Eigene Farben zurücksetzen" in seite
+    # zurücksetzen steht nicht mehr im Kalender, sondern auf „Mein Konto“ – nur mit eigener Farbe
+    assert 'value="#ff00aa"' in seite and "Eigene Farben zurücksetzen" not in seite
+    assert "Einsätze in einen Kalender legen" not in seite
+    assert "Eigene Farben zurücksetzen" in admin_client.get(konto).content.decode()
 
     admin_client.post(reverse("kalender:farbe"), {"quelle": "k0", "farbe": "#000000"})
     admin.refresh_from_db()
     assert termine.eigene_farben(admin) == {f"k{k.pk}": "#ff00aa"}
 
-    admin_client.post(reverse("kalender:farbe"), {"alle": "1"})
+    antwort = admin_client.post(reverse("kalender:farbe"), {"alle": "1"})
+    assert antwort.url == konto + "#kalender-abo"
     admin.refresh_from_db()
     assert termine.eigene_farben(admin) == {}
 

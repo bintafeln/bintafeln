@@ -23,7 +23,9 @@ from apps.konten import rollen
 
 sehen = rollen.recht_erforderlich(*termine.ALLE_RECHTE)
 verwalten = rollen.recht_erforderlich("kalender.verwalten")
-ANSICHTEN = [("monat", "Monat"), ("woche", "Woche"), ("tag", "Tag"), ("liste", "Liste")]
+ANSICHTEN = [("monat", "Monat"), ("wochen", "5 Wochen"), ("woche", "Woche"), ("tag", "Tag"),
+             ("liste", "Liste")]  # fmt: skip
+WOCHEN = 5  # Ansicht „5 Wochen“: ab der Woche des Tages, blättern wochenweise
 LISTE_TAGE = 92
 WOCHENTAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 WOCHENTAGE_LANG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag",
@@ -56,6 +58,11 @@ def _zeitraum(ansicht: str, tag: dt.date):
             bis,
             (f"KW {kw}: {von:%d.%m.} – {bis - dt.timedelta(days=1):%d.%m.%Y}"),
         )
+    if ansicht == "wochen":
+        von = tag - dt.timedelta(days=tag.weekday())
+        bis = von + dt.timedelta(weeks=WOCHEN)
+        return (von, bis, von - dt.timedelta(days=7), von + dt.timedelta(days=7),
+                f"{von:%d.%m.} – {bis - dt.timedelta(days=1):%d.%m.%Y}")  # fmt: skip
     if ansicht == "liste":
         bis = tag + dt.timedelta(days=LISTE_TAGE)
         return (
@@ -74,6 +81,17 @@ def _zeitraum(ansicht: str, tag: dt.date):
     return von, bis, vorher, naechster, f"{MONATE[erster.month - 1]} {erster.year}"
 
 
+def _wochenende(eintraege, von: dt.date, bis: dt.date) -> set[int]:
+    """Welche der Spalten Samstag (5) und Sonntag (6) zu zeigen sind: nur, wenn im Zeitraum ein
+    Termin eigens auf diesem Tag liegt – also ganz am Wochenende. Was nur darüber hinwegläuft
+    (eine Schließzeit über zwei Wochen, ein Urlaub), holt die Spalte nicht hervor."""
+    zeigen = set()
+    for e in eintraege:
+        if all(t.weekday() >= 5 for t in e.tage):
+            zeigen.update(t.weekday() for t in e.tage if von <= t < bis)
+    return zeigen
+
+
 def _aus(request, quellen) -> set[str]:
     """Ausgeblendete Kalender: im Filter nicht angehakt (nichts angehakt = alle zeigen)."""
     gewaehlt = set(request.GET.getlist("zeigen"))
@@ -83,7 +101,7 @@ def _aus(request, quellen) -> set[str]:
 @never_cache
 @sehen
 def start(request):
-    gemerkt = listen.filter_merken(request, "kalender", ("ansicht", "zeigen"))
+    gemerkt = listen.filter_merken(request, "kalender", ("ansicht", "zeigen", "we"))
     if gemerkt:
         return gemerkt
     ansicht = request.GET.get("ansicht")
@@ -102,19 +120,28 @@ def start(request):
     tage = [von + dt.timedelta(days=i) for i in range((bis - von).days)]
     tage = [(t, je_tag.get(t, [])) for t in tage]
     wochen = [tage[i : i + 7] for i in range(0, len(tage), 7)]
+    spalten = list(range(7))
+    mit_wochenende = request.GET.get("we") == "1"  # Häkchen „Sa/So immer zeigen“
+    raster = ansicht in ("monat", "wochen", "woche")
+    if raster and not mit_wochenende:  # Samstag und Sonntag nur mit eigenem Termin
+        wochenende = _wochenende(eintraege, von, bis)
+        spalten = [n for n in spalten if n < 5 or n in wochenende]
+        wochen = [[z for z in woche if z[0].weekday() in spalten] for woche in wochen]
     kalender_ = {k.pk: k for k in termine.sichtbare(request.user)}
     fehler = [k for k in kalender_.values() if k.abruf_fehler]
     zeigen = [q for q in quellen if q[0] not in aus]
     filter_teil = "&zeigen=-" + "".join(f"&zeigen={q[0]}" for q in zeigen) if aus else ""
+    if mit_wochenende:
+        filter_teil += "&we=1"
     return render(request, "kalender/start.html", {
         "ansicht": ansicht, "ansichten": ANSICHTEN, "ueberschrift": ueberschrift,
         "tag": tag, "heute": heute, "von": von, "bis": bis, "zurueck": zurueck, "vor": vor,
-        "wochen": wochen, "je_tag": je_tag, "wochentage": WOCHENTAGE, "monat": tag.month,
+        "wochen": wochen, "je_tag": je_tag, "wochentage": [WOCHENTAGE[n] for n in spalten],
+        "spalten": len(spalten), "raster": raster, "mit_wochenende": mit_wochenende,
+        "monat": tag.month if ansicht == "monat" else None,  # „5 Wochen“ graut keinen Monat aus
         "liste": [(t, liste) for t, liste in tage if liste],
         "quellen": quellen, "aus": aus, "filter_teil": filter_teil, "fehler": fehler,
         "eintragen": bool(termine.eintragbare(request.user)),
-        "eigene_farben": termine.eigene_farben(request.user),
-        "einsaetze": termine.einsatz_quellen(request.user),
     })  # fmt: skip
 
 
@@ -134,9 +161,11 @@ def einsaetze(request):
 @sehen
 def farbe(request):
     """Selbst gewählte Farbe einer Quelle merken (ADR 0256); „alle“ vergisst alle eigenen."""
-    if request.POST.get("alle"):
+    if request.POST.get("alle"):  # von „Mein Konto“
         for kennung in termine.eigene_farben(request.user):
             termine.farbe_setzen(request.user, kennung, None)
+        messages.success(request, "Im Kalender gelten wieder die üblichen Farben.")
+        return redirect(reverse("konten:mein_konto") + "#kalender-abo")
     elif not termine.farbe_setzen(request.user, request.POST.get("quelle", ""),
                                   request.POST.get("farbe", "")):  # fmt: skip
         messages.error(request, "Diese Farbe ließ sich nicht merken.")
