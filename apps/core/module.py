@@ -159,6 +159,9 @@ class Modul:
     # die jeder, der sie sehen darf, sofort bemerken soll (z. B. offene Fenster):
     # begruessung(request) -> HTML; das Modul prüft selbst die Rechte
     begruessung: Callable | None = None
+    # Eigene Texte mit Übersetzungen, für die Seite „Übersetzungen“ der Systemsteuerung (ADR 0290):
+    # uebersetzungen() -> [apps.core.uebersetzungen.Bereich]
+    uebersetzungen: Callable | None = None
     # Knöpfe im Kasten „Schnellzugriff“ der Startseite: schnellzugriff(request) -> [Knopf]
     # (``apps.core.module.Knopf``); nur, was die Person darf
     schnellzugriff: Callable | None = None

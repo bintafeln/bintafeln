@@ -39,6 +39,28 @@ def verfuegbar() -> bool:
     return bool(_schluessel())
 
 
+def schluessel_stand() -> str:
+    """„da“, „fehlt“ oder „unlesbar“ (gespeichert, aber mit dem Geheimschlüssel dieser Installation
+    nicht zu entschlüsseln – etwa nach dem Umzug auf einen anderen Server)."""
+    wert = _schluessel()
+    return "da" if wert else ("unlesbar" if wert is None else "fehlt")
+
+
+def luecken() -> list:
+    """Sprachen, in denen ein eigener deutscher Text keine eigene Übersetzung hat – dort
+    erscheint für diesen Text die mitgelieferte Fassung."""
+    felder = list(deutsche_texte())
+    if not felder:
+        return []
+    eigene = {t.sprache: t for t in AntragText.objects.exclude(sprache="de")}
+
+    def fehlt(code):
+        t = eigene.get(code)
+        return t is None or any(not getattr(t, f).strip() for f in felder)
+
+    return [s for s in sprachen_ohne_deutsch() if fehlt(s.code)]
+
+
 def _client():
     import anthropic
 

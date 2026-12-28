@@ -116,6 +116,10 @@ def start(request):
     speicherplatz.melden(platz)
     if platz and platz.stufe and rollen.hat_recht(request.user, "einstellungen.tafel"):
         kontext["speicher_warnung"] = platz
+    # Fehlt eigenen Texten eine Übersetzung (ADR 0290)?
+    from apps.core import uebersetzungen
+
+    kontext["uebersetzungen_fehlen"] = uebersetzungen.fehlend(request.user)
     if rollen.hat_recht(request.user, "mitarbeitende.geburtstage") and (
         TafelEinstellungen.laden().geburtstage_startseite
     ):

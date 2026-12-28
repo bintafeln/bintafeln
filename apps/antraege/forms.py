@@ -324,27 +324,9 @@ class GespeicherterSchluessel(forms.PasswordInput):
         return mark_safe(f'{sterne}<span class="schluessel-neu">{eingabe}</span>')  # noqa: S308
 
 
-class EinstellungenForm(forms.ModelForm):
-    # Links ohne Schema (z. B. "tafel.example.org/datenschutz") als https lesen.
-    datenschutz_url = forms.URLField(
-        label="Link zur Datenschutzerklärung", required=False, assume_scheme="https"
-    )
-    impressum_url = forms.URLField(
-        label="Link zum Impressum", required=False, assume_scheme="https"
-    )
-    erklaerungen_url = forms.URLField(
-        label="Link zu Erklärungen", required=False, assume_scheme="https",
-        help_text=AntragEinstellungen._meta.get_field("erklaerungen_url").help_text,
-    )  # fmt: skip
-    voraussetzungen_url = forms.URLField(
-        label="Link zu Voraussetzungen", required=False, assume_scheme="https",
-        help_text=AntragEinstellungen._meta.get_field("voraussetzungen_url").help_text,
-    )  # fmt: skip
-
-    einverstaendnis_url = forms.URLField(
-        label="Link zur Einverständniserklärung", required=False, assume_scheme="https",
-        help_text=AntragEinstellungen._meta.get_field("einverstaendnis_url").help_text,
-    )  # fmt: skip
+class KiSchluesselForm(forms.ModelForm):
+    """Der eine API-Schlüssel für alle KI-Übersetzungen („Einstellungen → Systemsteuerung →
+    Übersetzungen“). Ein gespeicherter Schlüssel ändert sich nur mit dem Häkchen dazu."""
 
     ki_schluessel = forms.CharField(
         label="API-Schlüssel für die KI-Übersetzung (Claude)", required=False, strip=True,
@@ -370,25 +352,10 @@ class EinstellungenForm(forms.ModelForm):
 
     class Meta:
         model = AntragEinstellungen
-        fields = [
-            "aktiv", "modus", "erste_nummer", *AntragEinstellungen.FELDER,
-            "einwilligung_abfragen", "datenschutz_abfragen", "einverstaendnis_abfragen",
-            "voraussetzungen_abfragen", "erklaerungen_abfragen",
-            "gebiet_pruefen", "gebiet_plz", "gebiet_orte", "gebiet_name", "ausland",
-            "datenschutz_url",
-            "impressum_url", "erklaerungen_url", "voraussetzungen_url", "einverstaendnis_url",
-            "kopf_zeigen", "ueberschrift_zeigen", "fuss_zeigen", "ausweis_pruefen",
-            "eigenes_css",
-            "neu_nach_tagen", "neu_nach_stunden", "erledigt_nach_tagen", "papierkorb_nach_tagen",
-            "max_je_stunde",
-        ]  # fmt: skip
-        widgets = {
-            "eigenes_css": forms.Textarea(attrs={"rows": 4, "class": "html-eingabe"}),
-        }
+        fields = []
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["neu_nach_stunden"].required = False
         self.schluessel_da = bool(self.instance.ki_schluessel_verschluesselt)
         if self.schluessel_da:
             # Sternchen zeigen, dass einer gespeichert ist; das Eingabefeld erscheint erst mit
@@ -405,9 +372,6 @@ class EinstellungenForm(forms.ModelForm):
             )
         else:
             del self.fields["ki_schluessel_aendern"], self.fields["ki_schluessel_loeschen"]
-
-    def clean_neu_nach_stunden(self):
-        return self.cleaned_data.get("neu_nach_stunden") or 0
 
     def _darf_aendern(self) -> bool:
         return not self.schluessel_da or bool(self.cleaned_data.get("ki_schluessel_aendern"))
@@ -435,9 +399,56 @@ class EinstellungenForm(forms.ModelForm):
                 self.cleaned_data["ki_schluessel"]
             )
         if commit:
-            instanz.save()
-            self.save_m2m()
+            instanz.save(update_fields=["ki_schluessel_verschluesselt"])
         return instanz
+
+
+class EinstellungenForm(forms.ModelForm):
+    # Links ohne Schema (z. B. "tafel.example.org/datenschutz") als https lesen.
+    datenschutz_url = forms.URLField(
+        label="Link zur Datenschutzerklärung", required=False, assume_scheme="https"
+    )
+    impressum_url = forms.URLField(
+        label="Link zum Impressum", required=False, assume_scheme="https"
+    )
+    erklaerungen_url = forms.URLField(
+        label="Link zu Erklärungen", required=False, assume_scheme="https",
+        help_text=AntragEinstellungen._meta.get_field("erklaerungen_url").help_text,
+    )  # fmt: skip
+    voraussetzungen_url = forms.URLField(
+        label="Link zu Voraussetzungen", required=False, assume_scheme="https",
+        help_text=AntragEinstellungen._meta.get_field("voraussetzungen_url").help_text,
+    )  # fmt: skip
+
+    einverstaendnis_url = forms.URLField(
+        label="Link zur Einverständniserklärung", required=False, assume_scheme="https",
+        help_text=AntragEinstellungen._meta.get_field("einverstaendnis_url").help_text,
+    )  # fmt: skip
+
+    class Meta:
+        model = AntragEinstellungen
+        fields = [
+            "aktiv", "modus", "erste_nummer", *AntragEinstellungen.FELDER,
+            "einwilligung_abfragen", "datenschutz_abfragen", "einverstaendnis_abfragen",
+            "voraussetzungen_abfragen", "erklaerungen_abfragen",
+            "gebiet_pruefen", "gebiet_plz", "gebiet_orte", "gebiet_name", "ausland",
+            "datenschutz_url",
+            "impressum_url", "erklaerungen_url", "voraussetzungen_url", "einverstaendnis_url",
+            "kopf_zeigen", "ueberschrift_zeigen", "fuss_zeigen", "ausweis_pruefen",
+            "eigenes_css",
+            "neu_nach_tagen", "neu_nach_stunden", "erledigt_nach_tagen", "papierkorb_nach_tagen",
+            "max_je_stunde",
+        ]  # fmt: skip
+        widgets = {
+            "eigenes_css": forms.Textarea(attrs={"rows": 4, "class": "html-eingabe"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["neu_nach_stunden"].required = False
+
+    def clean_neu_nach_stunden(self):
+        return self.cleaned_data.get("neu_nach_stunden") or 0
 
 
 def _html_feld(zeilen=8):

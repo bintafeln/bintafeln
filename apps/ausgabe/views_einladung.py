@@ -144,8 +144,8 @@ def uebersetzen(request, pk):
     if not _ki().verfuegbar():
         messages.error(
             request,
-            "Für die Übersetzung fehlt der API-Schlüssel („Anträge und Warteliste → "
-            "Einstellungen → Anträge“).",
+            "Für die Übersetzung fehlt der API-Schlüssel („Einstellungen → Systemsteuerung → "
+            "Übersetzungen“).",
         )
         return redirect("ausgabe:einladung", e.pk)
     return render(request, "ausgabe/einladung_uebersetzen.html", {

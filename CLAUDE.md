@@ -514,7 +514,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Adresse der Besucher wird nie gespeichert, gezählt wird nur je Tag und Land; ohne Liste oder bei
   unbekanntem Land nie abweisen. Hinweistexte `ausland`/`ausland_inland` in allen Sprachdateien.
   KI-Übersetzung der eigenen Texte nur über `apps/antraege/uebersetzen.py` (ADR 0082; in Tests
-  `uebersetzen._client` ersetzen).
+  `uebersetzen._client` ersetzen). Der eine API-Schlüssel und der Stand aller Übersetzungen stehen
+  unter „Einstellungen → Systemsteuerung → Übersetzungen“ (ADR 0290, `apps/core/uebersetzungen.py`):
+  neue Stellen mit eigenen, übersetzbaren Texten dort in `bereiche()` aufnehmen bzw. als Modul über
+  `Modul.uebersetzungen` melden; den Schlüssel ändert nur `KiSchluesselForm` (nie ohne das Häkchen).
   Texte je Sprache in `apps/antraege/uebersetzungen/<code>.json` (Grundlage `de.json`); neue
   Texte in **allen** Sprachdateien ergänzen, `tests/test_antraege.py` prüft Vollständigkeit
   und Platzhalter.

@@ -159,8 +159,26 @@ def kalender(benutzer, von, bis):
     return ergebnis
 
 
+def uebersetzungen():
+    from django.urls import reverse
+
+    from apps.core.uebersetzungen import Bereich
+    from apps.warteliste import ablauf
+
+    return [Bereich(
+        "Warteliste: Einladungen und Absagen",
+        "Mails an Antragstellende zu einem Anmeldetermin. Fehlt die Übersetzung eines "
+        "geänderten Textes, geht die Mail in dieser Sprache nur auf Deutsch hinaus.",
+        "einstellungen.warteliste", reverse("warteliste:texte"),
+        "Einladungstexte in anderen Sprachen",
+        fehlt=tuple(s.deutsch for s in ablauf.sprachen_mit_luecke()),
+        eigene=bool(ablauf.eigene_deutsche_texte()),
+    )]  # fmt: skip
+
+
 MODUL = Modul(
     kennung="warteliste",
+    uebersetzungen=uebersetzungen,
     mails=(
         Mail("Warteliste: Einladung, Absage, Erinnerung",
              "Wenn jemand in der Warteliste einlädt, absagt oder streicht – mit dem Text der "
