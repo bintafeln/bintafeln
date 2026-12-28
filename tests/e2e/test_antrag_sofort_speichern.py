@@ -32,8 +32,12 @@ def test_antrag_bearbeiten_speichert_sofort(angemeldet, admin):
     assert list(AntragPerson.objects.filter(antrag=a).values_list("vorname", flat=True)) == ["Max"]
     ort.fill("Probedorf")
     ort.blur()
-    expect(seite.locator(".autosave-ok").first).to_have_text("✓ gespeichert")
-    seite.wait_for_function("() => true")
-    a.refresh_from_db()
+    # das „✓ gespeichert“ vom ersten Mal kann noch dastehen – deshalb auf den gespeicherten Wert
+    # selbst warten
+    for _ in range(100):
+        a.refresh_from_db()
+        if a.ort == "Probedorf":
+            break
+        seite.wait_for_timeout(100)
     assert a.ort == "Probedorf"
     assert AntragPerson.objects.filter(antrag=a).count() == 1
