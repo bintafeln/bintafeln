@@ -3800,17 +3800,22 @@ a.kal-termin:hover { background: color-mix(in srgb, var(--kal, var(--leise)) 28%
 .umschalt-warnung label input { width: auto; min-height: 0; margin-top: .25rem; flex: none; }
 .fb-monitor, .fb-monitor * { cursor: none; }
 /* Tagesordnung in der Versammlung (ADR 0287): offen in Schriftfarbe, laufend orange, erledigt grün */
-.to-inhalt { flex: 1; width: min(70rem, 92vw); margin: 0 auto; padding: 0 0 5rem; }
+.to-inhalt { flex: 1; width: min(70rem, 92vw); margin: 0 auto; padding: 0 0 3.2rem; }
+.fb-monitor .to-inhalt { padding-bottom: 0; }
 .to-kopf { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between;
-  gap: 1rem 2rem; flex-wrap: wrap; padding: 1.2rem 0 .8rem; margin-bottom: .8rem; background: var(--flaeche);
+  gap: 1.5rem; padding: .7rem 0 .5rem; margin-bottom: .4rem; background: var(--flaeche);
   border-bottom: 2px solid var(--rand); font-size: clamp(1.4rem, 3vw, 2.4rem); }
-.to-kopf h1 { margin: 0; font-size: 1em; line-height: 1.2; }
-.to-tafel { display: flex; align-items: center; gap: .6em; margin: 0; font-size: 1em; font-weight: 700; line-height: 1.2; }
-.to-tafel img { height: 1.6em; width: auto; max-width: 6em; object-fit: contain; }
+/* eine Zeile: links die Versammlung, ganz rechts – kleiner – die Tafel mit Logo */
+.to-inhalt .to-kopf h1 { margin: 0; min-width: 0; font-size: 1em; line-height: 1.15; }
+.to-tafel { display: flex; align-items: center; gap: .6em; margin: 0 0 0 auto; flex: none; max-width: 45%;
+  font-size: .6em; font-weight: 700; line-height: 1.2; text-align: right; }
+.to-tafel img { height: 2.6em; width: auto; max-width: 8em; object-fit: contain; }
 .to-inhalt h1 { font-size: clamp(1.6rem, 3.5vw, 2.8rem); margin: 0 0 1.5rem; }
-.to-liste { list-style: none; margin: 0; padding: 0; font-size: clamp(1.2rem, 2.6vw, 2.1rem); }
-.to-punkt { display: flex; gap: 0.8rem; padding: 0.55rem 1rem; margin: 0.35rem 0; border-radius: 0.6rem;
-  border-left: 0.5rem solid transparent; color: var(--text); }
+/* --to-mass setzt tagesordnung_zeigen.js: so klein, dass die ganze Tagesordnung auf den Bildschirm
+   passt. Abstände in em, damit sie mitschrumpfen. */
+.to-liste { list-style: none; margin: 0; padding: 0; font-size: calc(clamp(1.2rem, 2.6vw, 2.1rem) * var(--to-mass, 1)); }
+.to-punkt { display: flex; gap: .4em; padding: .22em .5em; margin: .12em 0; border-radius: .3em;
+  border-left: .25em solid transparent; color: var(--text); line-height: 1.25; }
 .to-nr { min-width: 4em; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
 .to-titel { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
 span.to-titel { cursor: inherit; }
@@ -3869,7 +3874,7 @@ span.to-titel { cursor: inherit; }
 :root[data-nacht] .ausgabe-heute-karte.ist-still .ausgabe-heute-letzte { color: #e7b469; }
 
 /* Versammlung: Inhalte zu einem Punkt (ADR 0288) */
-.to-inhalte { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.to-inhalte { display: flex; flex-wrap: wrap; gap: .25em; margin-top: .15em; }
 .to-zeigen {
   font: inherit; font-size: .6em; padding: .25em .7em; border-radius: 999px; cursor: pointer;
   border: 1px solid var(--rand); background: var(--flaeche-2); color: var(--text); text-decoration: none;
