@@ -2347,3 +2347,27 @@ def test_neu_nach_stunden_wechselt_auf_in_bearbeitung(antrag):
     fristen_anwenden(jetzt + dt.timedelta(hours=13))
     antrag.refresh_from_db()
     assert antrag.status == "in_bearbeitung"
+
+
+def test_bearbeiten_sofort_speichern_bleibt_auf_der_seite(admin_client, antrag):
+    """Sofort gespeichert (aus der Seite heraus): Die Antwort führt zur Bearbeiten-Seite selbst,
+    ohne Meldung – mit dem Knopf (ohne JavaScript) weiter zum Antrag."""
+    url = reverse("antraege:bearbeiten", args=[antrag.pk])
+    seite = admin_client.get(url)
+    assert "data-autosave" in seite.content.decode()
+    daten = {}
+    for formular in [seite.context["form"], *seite.context["personen"].forms]:
+        for feld in formular:
+            wert = feld.value()
+            if wert not in (None, False, ""):
+                daten[feld.html_name] = wert
+    for name, wert in seite.context["personen"].management_form.initial.items():
+        daten[f"p-{name}"] = wert
+    daten["ort"] = "Musterstadt"
+    antwort = admin_client.post(url, daten, headers={"X-Requested-With": "XMLHttpRequest"})
+    assert antwort.status_code == 302 and antwort.url == url
+    antrag.refresh_from_db()
+    assert antrag.ort == "Musterstadt"
+    daten["ort"] = "Probedorf"
+    antwort = admin_client.post(url, daten)
+    assert antwort.url == reverse("antraege:antrag", args=[antrag.pk])

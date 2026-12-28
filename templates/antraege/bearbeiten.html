@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titel %}Antrag {{ a.nummer }} bearbeiten{% endblock %}
 {% block inhalt %}
-<form method="post">
+<form method="post" data-autosave>
 {% csrf_token %}
 <div class="seiten-raster">
 <section class="karte breit">
@@ -16,7 +16,7 @@
   <div class="tabelle-rahmen">
   <table class="tabelle">
     <thead><tr><th>Vorname</th><th>Nachname</th><th>Geburtsdatum</th><th>Staatsangehörigkeit</th><th>Behinderung</th><th>Merkzeichen</th><th>Entfernen</th></tr></thead>
-    <tbody>
+    <tbody id="antrag-personen" data-autosave-zeilen>
     {% for f in personen %}
       <tr>
         <td data-titel="Vorname">{% for h in f.hidden_fields %}{{ h }}{% endfor %}{{ f.vorname }}{% for e in f.vorname.errors %}<small class="fehler">{{ e }}</small>{% endfor %}</td>
@@ -31,12 +31,12 @@
     </tbody>
   </table>
   </div>
-  <p class="hinweis">Leere Zeilen werden ignoriert. Für mehr Personen speichern; danach erscheinen neue leere Zeilen.</p>
+  <p class="hinweis">Leere Zeilen werden ignoriert. Sobald eine Person eingetragen ist, erscheint darunter eine neue leere Zeile.</p>
 </section>
 </div>
 <div class="aktionen">
   <button type="submit" class="knopf">Speichern</button>
-  <a class="knopf knopf-zweitrangig" href="{% url 'antraege:antrag' a.pk %}">Abbrechen</a>
+  <a class="knopf knopf-zweitrangig" href="{% url 'antraege:antrag' a.pk %}">Zurück zum Antrag</a>
 </div>
 </form>
 {% endblock %}
