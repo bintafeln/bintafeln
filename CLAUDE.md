@@ -1104,6 +1104,13 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `templates/includes/anlass.html` (SVG + CSS, kein JavaScript; ADR 0079); zusätzlich einmal je Tag
   und Gerät auf der ersten angemeldeten Seite (`anlaesse.nach_anmeldung()`, `{% anlass_einmal %}`; in
   Tests über `anlaesse.NACH_ANMELDUNG` aus).
+- Seite aus einem Ablauf in einem anderen Menübereich geöffnet (Serienbrief aus Jahreshauptversammlung oder
+  Adressbuch): Die öffnende Seite hängt `?von=<eigene Adresse>` an (`apps/core/herkunft.py`: `von()` – nur eigene
+  Adressen, `anhaengen()`); `menue.menue()` hält dann den Eintrag der Herkunft aktiv, die Seite zeigt
+  „← Zurück zu …“ (`menue.aktiver_titel()`, Knopf mit `data-zurueck-fest`). Neue solche Übergänge ebenso anschließen.
+  „Text des Briefs ändern“ in der Vorschau des Serienbriefs: `schritt=text` merkt Auswahl und Häkchen in der Sitzung
+  (`views.WEITER`), öffnet die Vorlage mit `?zurueck=` (nur die Seite „Serienbrief erstellen“,
+  `_zurueck_zum_brief()`) und zeigt danach unter `?weiter=1` dieselbe Vorschau neu.
 - Serienbriefe (ADR 0047, 0088): Wo eine Vorlage in einem Auswahlmenü gewählt wird, merkt `apps/serienbriefe/merken.py` die letzte Wahl je Stelle und Konto (`gemerkt()`, `vorlage(benutzer, ort, sonst)`, `merken()`; schon beim Wählen über `static/js/vorlage_merken.js`: `<select data-vorlage-merken="{% url 'serienbriefe:vorlage_merken' %}" data-ort="…">`, Stelle in `merken.ORTE`) – neue Auswahlmenüs dort anschließen. Vorlagen-Text und Fußzeile als bereinigtes HTML aus
   `static/js/html_editor.js` (Platzhalter gespeichert als `{name}`, im Editor als Feld über
   `data-platzhalter`, Kärtchen mit `data-platzhalter-karte`; Namen in `empfaenger.NAMEN`).

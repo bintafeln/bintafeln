@@ -210,6 +210,59 @@ def test_einzelne_empfaenger_abhaken(admin_client, daten, pdf_text):
     assert all(an for _, an in anders.context["liste"])
 
 
+def test_aus_einem_anderen_bereich_und_text_aendern(admin_client, daten):
+    """Aus einem Ablauf woanders im Menü geöffnet (``?von=``): Dessen Eintrag bleibt aktiv, es
+    gibt den Weg zurück – und aus der Vorschau lässt sich der Brieftext ändern, ohne die Auswahl
+    und die Häkchen zu verlieren."""
+    from urllib.parse import quote
+
+    erika, baeckerei = daten
+    vorlage = Vorlage.objects.get(name="Dank für Spenden")
+    woher = reverse("mitglieder:versammlung") + "?datum=2026-03-10#einladung"
+    hier = f"{URL}?von={quote(woher)}"
+    seite = admin_client.get(hier)
+    html = seite.content.decode()
+    assert f'href="{woher}">← Zurück zu „Jahreshauptversammlung“' in html
+
+    def aktiv(antwort):
+        return [e["titel"] for b in antwort.context["menue"] for e in b["eintraege"]
+                if e.get("aktiv")]  # fmt: skip
+
+    assert aktiv(seite) == ["Jahreshauptversammlung"]
+    assert aktiv(admin_client.get(URL)) == ["Serienbrief erstellen"]
+    # eine fremde Adresse als Herkunft zählt nicht
+    assert "← Zurück" not in admin_client.get(f"{URL}?von=https://example.org/").content.decode()
+    assert "← Zurück" not in admin_client.get(f"{URL}?von=//example.org/").content.decode()
+
+    form = {"vorlage": vorlage.pk, "quelle": "spender", "versandart": "brief", "jahr": JAHR}
+    kennung = admin_client.post(hier, form).context["auswahl_fuer"]
+    nur_erika = form | {"auswahl_fuer": kennung, "an": [f"a:{erika.pk}"]}
+    assert "Text des Briefs ändern" in admin_client.post(hier, nur_erika).content.decode()
+    zum_text = admin_client.post(hier, nur_erika | {"schritt": "text"})
+    assert zum_text.status_code == 302
+    assert zum_text.url.startswith(reverse("serienbriefe:vorlage", args=[vorlage.pk]) + "?")
+    editor = admin_client.get(zum_text.url)
+    assert "Zurück zum Serienbrief" in editor.content.decode()
+    assert aktiv(editor) == ["Jahreshauptversammlung"]
+    zurueck = editor.context["zurueck"]
+    assert zurueck.startswith(URL + "?weiter=1")
+    neu = {"name": vorlage.name, "betreff": "Neuer Betreff", "text": "<p>Ganz neuer Text</p>",
+           "fusszeile": "", "freie_grafiken": "[]", "verwendung": vorlage.verwendung}  # fmt: skip
+    gespeichert = admin_client.post(zum_text.url, neu)
+    assert gespeichert.status_code == 302 and gespeichert.url == zurueck
+    # das sofortige Speichern bleibt bei der Vorlage
+    selbst = admin_client.post(zum_text.url, neu, headers={"X-Requested-With": "XMLHttpRequest"})
+    assert selbst.url == reverse("serienbriefe:vorlagen")
+    wieder = admin_client.get(zurueck)
+    assert "Ganz neuer Text" in wieder.content.decode()
+    assert {e.name: an for e, an in wieder.context["liste"]} == {
+        "Erika Muster": True, "Bäckerei Probe": False}  # fmt: skip
+    assert aktiv(wieder) == ["Jahreshauptversammlung"]
+    # die Vorlagen-Seite geht nur zum Serienbrief zurück, nirgendwohin sonst
+    fremd = reverse("serienbriefe:vorlage", args=[vorlage.pk]) + "?zurueck=/konto/"
+    assert admin_client.get(fremd).context["zurueck"] == ""
+
+
 def test_liste_aus_dem_adressbuch_als_empfaenger(
     admin_client, client, anmelden, benutzer_mit_rolle, daten, django_user_model, pdf_text
 ):
@@ -224,7 +277,7 @@ def test_liste_aus_dem_adressbuch_als_empfaenger(
     assert "Zusammengestellte Liste" not in admin_client.get(URL).content.decode()
     assert 'value="serienbrief"' in admin_client.get(druckliste).content.decode()
     antwort = admin_client.get(druckliste, {"aktion": "serienbrief", "id": [anna.pk, fritz.pk]})
-    assert antwort.status_code == 302 and antwort.url == URL + "?liste=1"
+    assert antwort.status_code == 302 and antwort.url.startswith(URL + "?liste=1&von=")
     seite = admin_client.get(antwort.url).content.decode()
     assert "Zusammengestellte Liste aus dem Adressbuch (2 Adressen)" in seite
     assert re.search(r'value="liste"[^>]*checked', seite)

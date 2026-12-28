@@ -7,7 +7,7 @@ ein Bereich ohne Einträge fehlt ganz.
 from django.conf import settings
 from django.urls import reverse
 
-from apps.core import spiegel
+from apps.core import herkunft, spiegel
 from apps.datenimport.ziele import ZIELE
 from apps.konten import rollen
 
@@ -484,7 +484,8 @@ def menue(request) -> list[dict]:
     # auf tieferen Seiten zusätzlich ein kürzerer Eintrag mit: „Einstellungen → Anträge“
     # (/antraege/einstellungen/) und „Kunden → Anträge“ (/antraege/) treffen beide, der längere
     # gewinnt. „genau“: nur die Adresse selbst; „auch“: weitere Adressanfänge, die dazugehören.
-    pfad = request.path
+    # Aus einem Ablauf in einem anderen Bereich geöffnet (?von=…): Dessen Eintrag bleibt aktiv.
+    pfad = herkunft.pfad(request) or request.path
 
     def flach(eintraege):
         """Einträge samt ihren Unterpunkten (vierte Ebene, z. B. Verträge & Zeiten)."""
@@ -547,3 +548,18 @@ def zahlen_flach(bereiche: list[dict]) -> list[dict]:
             aus.append({"zahl_id": e["zahl_id"], "zahl": e.get("zahl"),
                         "zahl_titel": e.get("zahl_titel", "")})  # fmt: skip
     return aus
+
+
+def aktiver_titel(request) -> str:
+    """Der Titel des Menüeintrags, der gerade aktiv ist – für „Zurück zu …“ (``herkunft``)."""
+
+    def flach(eintraege):
+        for e in eintraege:
+            yield e
+            yield from flach(e.get("kinder", []))
+
+    for bereich in menue(request):
+        for e in flach(bereich["eintraege"]):
+            if e.get("aktiv"):
+                return e["titel"]
+    return ""

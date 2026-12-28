@@ -1,6 +1,7 @@
 """Serienbriefe (ADR 0047): Vorlagen pflegen, Empfänger wählen, PDF oder E-Mails."""
 
 import io
+from urllib.parse import urlencode
 
 from auditlog.models import LogEntry
 from django.contrib import messages
@@ -13,7 +14,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from apps.core import mail, papierkorb
+from apps.core import herkunft, mail, menue, papierkorb
 from apps.core.html import bereinigen
 from apps.core.pdf import im_fenster, pdf_antwort
 from apps.konten import rollen
@@ -51,13 +52,26 @@ def vorlagen(request):
 def vorlage(request, pk=None):
     v = get_object_or_404(Vorlage, pk=pk) if pk else Vorlage()
     form = VorlageForm(request.POST or None, instance=v)
+    # Aus der Vorschau eines Serienbriefs geöffnet („Text ändern“): danach dorthin zurück
+    zurueck = _zurueck_zum_brief(request)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, f"Vorlage „{v.name}“ gespeichert.")
-        return redirect("serienbriefe:vorlagen")
+        # das sofortige Speichern (autosave.js) braucht die Vorschau des Briefs nicht
+        selbst = request.headers.get("X-Requested-With") == "XMLHttpRequest"
+        return redirect("serienbriefe:vorlagen" if selbst or not zurueck else zurueck)
     return render(request, "serienbriefe/vorlage.html", {
-        "form": form, "v": v, "karten": emp.karten(),
+        "form": form, "v": v, "karten": emp.karten(), "zurueck": zurueck,
     })  # fmt: skip
+
+
+WEITER = "serienbrief_weiter"  # Auswahl der Vorschau, während der Brieftext geändert wird
+
+
+def _zurueck_zum_brief(request) -> str:
+    """``?zurueck=`` der Vorlagen-Seite – nur die Seite „Serienbrief erstellen“ selbst."""
+    wert = request.GET.get("zurueck", "")
+    return wert if wert.startswith(reverse("serienbriefe:erstellen") + "?") else ""
 
 
 def _vorschau_pdf(request, frei_zeichnen=True) -> bytes:
@@ -259,8 +273,16 @@ def erstellen(request):
         initial["jahr"] = request.GET["jahr"]
     if liste_ids and request.GET.get("liste"):
         initial["quelle"] = ["liste"]
-    form = AuswahlForm(request.POST or None, benutzer=request.user, liste=len(liste_ids),
-                       initial=initial)  # fmt: skip
+    post = request.POST if request.method == "POST" else None
+    if post is None and request.GET.get("weiter") and request.session.get(WEITER):
+        # zurück vom Ändern des Brieftexts: dieselbe Auswahl, dieselben Häkchen, neue Vorschau
+        from django.http import QueryDict
+
+        post = QueryDict(mutable=True)
+        for name, werte in request.session[WEITER].items():
+            post.setlist(name, werte)
+        post["schritt"] = "vorschau"
+    form = AuswahlForm(post, benutzer=request.user, liste=len(liste_ids), initial=initial)
     form.fields["vorlage"].widget.attrs.update(
         {"data-vorlage-merken": reverse("serienbriefe:vorlage_merken"), "data-ort": "serienbrief"}
     )
@@ -270,13 +292,23 @@ def erstellen(request):
         pks = [p for p in form["einzelne"].value() or [] if str(p).isdigit()]
         einzelne = list(form.fields["einzelne"].queryset.filter(pk__in=pks)
                         .order_by("nachname", "vorname", "organisation"))  # fmt: skip
+    von = herkunft.von(request)
     kontext = {
         "form": form, "liste_anzahl": len(liste_ids), "einzelne": einzelne,
+        "von": von, "von_titel": menue.aktiver_titel(request) if von else "",
         # Zusatzfelder erscheinen nur zu passenden Häkchen (static/js/zeigen_bei.js)
         "kategorie_werte": " ".join(w for w in namen if w.startswith(emp.KATEGORIE)),
     }  # fmt: skip
-    if request.method == "POST" and form.is_valid():
+    if post is not None and form.is_valid():
         d = form.cleaned_data
+        if post.get("schritt") == "text":
+            # Brieftext ändern: Auswahl und Häkchen merken, Vorlage öffnen, danach hierher zurück
+            request.session[WEITER] = {
+                n: post.getlist(n) for n in post if n not in ("csrfmiddlewaretoken", "schritt")
+            }
+            hierher = herkunft.anhaengen(reverse("serienbriefe:erstellen") + "?weiter=1", von)
+            ziel = reverse("serienbriefe:vorlage", args=[d["vorlage"].pk])
+            return redirect(herkunft.anhaengen(f"{ziel}?{urlencode({'zurueck': hierher})}", von))
         d["liste_ids"] = liste_ids if "liste" in d["quelle"] else []
         if emp.OHNE in d["quelle"]:  # allgemeiner Brief: keine Anschrift nötig
             erreichbar, ohne = emp.ohne_empfaenger(d.get("exemplare") or 1), []
@@ -287,17 +319,17 @@ def erstellen(request):
         # sonst wären nach einem anderen Filter alle neu Dazugekommenen stillschweigend aus.
         kennung = _auswahl_kennung(d)
         angehakt = None
-        if request.POST.get("auswahl_fuer") == kennung:
-            angehakt = set(request.POST.getlist("an"))
+        if post.get("auswahl_fuer") == kennung:
+            angehakt = set(post.getlist("an"))
         liste = [(e, angehakt is None or e.schluessel in angehakt) for e in erreichbar]
         kontext |= {"liste": liste, "auswahl_fuer": kennung}
         erreichbar = [e for e, an in liste if an]
-        if request.POST.get("schritt") in ("pdf", "senden") and not erreichbar:
+        if post.get("schritt") in ("pdf", "senden") and not erreichbar:
             messages.error(request, "Bitte mindestens einen Empfänger anhaken.")
         allgemein = _allgemein(d["jahr"])
         v = d["vorlage"]
         merken.merken(request.user, "serienbrief", v)
-        schritt = request.POST.get("schritt", "vorschau")
+        schritt = post.get("schritt", "vorschau")
         if schritt == "pdf" and erreichbar:
             inhalt = briefe_pdf(
                 [(e.anschrift, *gestaltung.brief(v, e, allgemein)) for e in erreichbar], v
