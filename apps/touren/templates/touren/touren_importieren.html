@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load liste %}
 {% block titel %}Stationsfolgen importieren{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
@@ -7,6 +8,7 @@
   {% if not bericht %}
   <p>Eine CSV-Datei <code>tourstationen.csv</code> (UTF-8, Trennzeichen Semikolon), je Zeile eine Station auf einer Tour:</p>
   <p><code>{{ spalten|join:";" }}</code></p>
+  <p>{% beispieldatei "tourstationen" %}</p>
   <ul>
     <li><code>tour</code>: Name der Tour. Gibt es sie noch nicht, wird sie angelegt; heißt eine Tour im Fahrerplan genauso, wird sie mit ihr verbunden.</li>
     <li><code>reihenfolge</code>: 1, 2, 3 … in Fahrtreihenfolge. <code>station</code>: die Kennung der Station – die Stationen müssen schon importiert sein.</li>

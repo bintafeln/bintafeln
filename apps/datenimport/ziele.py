@@ -40,6 +40,11 @@ class Ziel:
     aktionen: list[tuple[str, str]] = [("behalten", "behalten")]
     zurueck = ("core:start", "Start")  # Seite nach dem Übernehmen (dahinter ggf. Argumente)
 
+    @property
+    def beispiel(self) -> str:
+        """Kennung der Beispieldatei dieses Ziels (``apps.core.beispieldatei``)."""
+        return f"import-{self.kennung}"
+
     def arten(self) -> list[Art]:
         raise NotImplementedError
 

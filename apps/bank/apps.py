@@ -13,3 +13,11 @@ class BankConfig(AppConfig):
 
         reihenfolge.registrieren("bank.kategorien", Kategorie, "bank.umsaetze")
         reihenfolge.registrieren("bank.konten", Bankkonto, "bank.umsaetze")
+
+        from apps.bank import kasse
+        from apps.core import beispieldatei
+
+        beispieldatei.registrieren(
+            "kontoumsaetze", "beispiel-kontoumsaetze.xlsx", ("bank.kasse", "bank.umsaetze"),
+            kasse.beispieldatei,
+        )  # fmt: skip

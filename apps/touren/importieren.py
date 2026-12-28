@@ -190,3 +190,15 @@ def exportieren(stationen) -> str:
             zeile.append("" if wert is None else str(wert))
         schreiber.writerow(zeile)
     return "﻿" + puffer.getvalue()
+
+
+def beispieldatei() -> bytes:
+    """``stationen.csv`` mit allen Spalten und einer erfundenen Station."""
+    from apps.core import beispieldatei as bsp
+
+    werte = {"kennung": "M-001", "art": "markt", "name": "Frischmarkt Beispiel",
+             "kette": "Frischmarkt", "strasse": "Marktplatz", "hausnummer": "5", "plz": "12345",
+             "ort": "Musterstadt", "telefon": "0123 98765", "email": "markt@example.org",
+             "abholtage": "Mo, Mi, Fr", "abholzeit": "08:30", "lieferschein": "ja",
+             "aktiv": "ja"}  # fmt: skip
+    return bsp.csv(SPALTEN, [werte.get(s, "") for s in SPALTEN])

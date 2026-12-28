@@ -163,3 +163,22 @@ def export_marke(context) -> str:
 
     request = context.get("request")
     return listenexport.mail_marke(request.session.session_key) if request else ""
+
+
+@register.simple_tag(takes_context=True)
+def beispieldatei(context, kennung):
+    """Knopf „Beispieldatei herunterladen“ zu einer Einlese-Seite (``apps.core.beispieldatei``) –
+    leer, wenn es keine gibt oder das Recht fehlt."""
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from apps.core import beispieldatei as bsp
+
+    request = context.get("request")
+    if request is None or not bsp.darf(request.user, kennung):
+        return ""
+    return format_html(
+        '<a class="knopf knopf-zweitrangig knopf-klein" href="{}" download>⬇ Beispieldatei '
+        "herunterladen</a>",
+        reverse("core:beispieldatei", args=[kennung]),
+    )

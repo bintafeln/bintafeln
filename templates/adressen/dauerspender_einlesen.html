@@ -1,15 +1,16 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static liste %}
 {% block titel %}Dauerspender einlesen{% endblock %}
 {% block inhalt %}
 <section class="karte">
   <p><a class="zurueck-knopf" href="{% url 'adressen:dauerspender' %}">← Dauerspender</a></p>
   <h1>Dauerspender einlesen</h1>
   {% if not liste %}
-  <p>Für die Excel-Liste, in der die Tafel ihre Spenden-Abos führt: je Rhythmus ein Blatt („Monat“, „Quartal“,
-    „Halbjahr“, „Jahr“), über den Spalten das Jahr, je Zeile ein Name („Nachname, Vorname“) und je Abbuchung ein
-    Betrag. Jede Liste trägt nur ihren eigenen Zeitraum ein – Listen aus anderen Jahren bleiben daneben bestehen,
-    in welcher Reihenfolge Sie sie auch einlesen.</p>
+  <p>Für die Excel-Liste, in der die Tafel ihre Spenden-Abos führt: je Rhythmus ein Blatt, je Zeile ein Name
+    („Nachname, Vorname“) und je Abbuchung ein Betrag. Wie die Datei genau aussehen muss, zeigt die Beispieldatei –
+    Sie können sie auch gleich ausfüllen. Jede Liste trägt nur ihren eigenen Zeitraum ein; Listen aus anderen
+    Jahren bleiben daneben bestehen.</p>
+  <p>{% beispieldatei "dauerspender" %}</p>
   <p class="hinweis">Zuerst sehen Sie, was eingetragen würde, und ordnen die Namen den Adressen zu. Geändert wird
     erst danach.</p>
   <form method="post" enctype="multipart/form-data">

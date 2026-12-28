@@ -341,3 +341,13 @@ def beleg_entfernen(beleg: Beleg, benutzer) -> None:
     papierkorb.loeschen(benutzer, "Beleg zur Buchung",
                         f"Beleg zur Buchung vom {u.datum:%d.%m.%Y}, {u.name or u.zweck[:60]}",
                         beleg, recht="bank.kasse")  # fmt: skip
+
+
+def beispieldatei() -> bytes:
+    """Excel-Datei mit den Spalten, die ``lesen()`` erkennt, und einer erfundenen Buchung."""
+    from apps.core import beispieldatei as bsp
+
+    return bsp.xlsx([("Umsätze", [
+        ["Datum", "Betrag", "Name", "Verwendungszweck", "Kategorie"],
+        ["15.03.2026", "-12,50", "Musterhandel GmbH", "Rechnung 4711 Beispiel", ""],
+    ])])  # fmt: skip

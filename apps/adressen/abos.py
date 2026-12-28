@@ -575,3 +575,25 @@ def uebersicht(monat: dt.date) -> list[dict]:
         gruppen.append({"rhythmus": r, "name": NAMEN[r], "zeilen": zeilen,
                         "summe": sum((b.betrag for b in zeilen), Decimal("0.00"))})  # fmt: skip
     return gruppen
+
+
+def beispieldatei() -> bytes:
+    """Excel-Datei im Format der Dauerspender-Liste: je Rhythmus ein Blatt, über den Spalten das
+    Jahr, eine erfundene Zeile (``apps.core.beispieldatei``)."""
+    from apps.core import beispieldatei as bsp
+
+    jahr = dt.date.today().year
+    monate = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
+              "September", "Oktober", "November", "Dezember"]  # fmt: skip
+    blaetter = [
+        ("Monat", monate, 10),
+        ("Quartal", [f"Quartal {n}" for n in range(1, 5)], 30),
+        ("Halbjahr", ["Halbjahr 1", "Halbjahr 2"], 60),
+        ("Jahr", ["Jahr"], 120),
+    ]
+    return bsp.xlsx([
+        (titel, [[None, jahr, *spalten],
+                 ["Lfd.Nr.", "Zahlungsempfänger", *["Betrag"] * len(spalten)],
+                 [1, "Beispiel, Erika", *[betrag] * len(spalten)]])
+        for titel, spalten, betrag in blaetter
+    ])  # fmt: skip
