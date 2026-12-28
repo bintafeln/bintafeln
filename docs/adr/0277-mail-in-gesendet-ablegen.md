@@ -32,3 +32,13 @@ Eine Blindkopie an die eigene Adresse wäre einfacher, landet aber im Posteingan
 „Gesendet“. IMAP gibt es bei allen üblichen Anbietern mit denselben Zugangsdaten. Jede Mail öffnet
 eine eigene kurze IMAP-Verbindung; bei Serienbriefen dauert das Senden dadurch etwas länger,
 bleibt aber einfach und unabhängig von einer Verbindung, die zwischendurch abbricht.
+
+## Nachtrag: Angebot und Genehmigung eines Wechsels stehen in „Gesendet“
+
+Die Mail, mit der die Tafel einem Kunden einen Platz anbietet oder seinen Wechselwunsch genehmigt
+(ADR 0175, 0182), ist `vertraulich`, weil ihr Link die Zusage auslöst – sie fehlte deshalb im
+Ordner „Gesendet“, anders als jede andere Mail an Kunden. Sie wird jetzt abgelegt
+(`mail.senden(..., ins_postfach=True)`): Der Link öffnet keinen Zugang zum Programm, sondern nur
+die Seite mit dem einen Angebot, und wer das Postfach der Tafel liest, kann dieselbe Zusage ohnehin
+im Programm eintragen. Im Mail-Archiv des Programms steht sie weiter ohne Inhalt. Mails mit
+Zugangsdaten zum Programm (Einladung, neues Passwort) bleiben ausgenommen.

@@ -533,7 +533,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
 - Mails nur über `apps.core.mail.senden()` (Mailserver aus der Datenbank, verständliche
   `MailFehler`; mit `art=` aus `mail.ARTEN`, bei Zugangsdaten `vertraulich=True` – jede Mail
   landet im Archiv `GesendeteMail`, Frist `MailEinstellungen.archiv_tage`, ADR 0124; auf Wunsch
-  zusätzlich per IMAP im Ordner „Gesendet“ beim Anbieter, nie bei `vertraulich=True`, Fehler nur
+  zusätzlich per IMAP im Ordner „Gesendet“ beim Anbieter, nie bei `vertraulich=True` (außer mit `ins_postfach=True`:
+  Link eines Kunden wie das Angebot eines Platzes, kein Zugang zum Programm), Fehler nur
   als `GesendeteMail.ablage_fehler`, ADR 0277). Mails an Kunden im Rahmen der Tafel (Balken in ihrer Farbe mit Logo, Anschrift unten):
   `mail.gestaltet(inhalt, betreff)` → `(html, bilder)`, Vorlage `templates/mail/rahmen.html`, Logo eingebettet. Benachrichtigungen an Mitarbeitende nur über
   `apps.core.benachrichtigung.melden(art, an, …, schluessel)` (Häufigkeit je Person, Erledigtes

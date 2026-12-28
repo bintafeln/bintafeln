@@ -585,9 +585,10 @@ def anbieten(wunsch: Wechselwunsch, benutzer, gruppe: Kundengruppe, ab: dt.date 
     post = angebot_vorschau(h, gruppe, ab, zusatz, link_bauen(schluessel), genehmigt)
     von, ziel, bis, zusatz = _name(benutzer), post["ziel"], post["bis"], post["zusatz"]
     try:
-        # vertraulich: Der Link in der Mail ist der Schlüssel, er gehört nicht ins Mail-Archiv
+        # vertraulich: Der Link in der Mail ist der Schlüssel, er gehört nicht ins Mail-Archiv des
+        # Programms. In „Gesendet“ beim Anbieter steht die Mail wie jede andere an Kunden.
         mail.senden(post["betreff"], post["text"], [post["an"]], html=post["html"], art="kunde",
-                    vertraulich=True, bilder=post["bilder"])  # fmt: skip
+                    vertraulich=True, bilder=post["bilder"], ins_postfach=True)  # fmt: skip
     except mail.MailFehler as fehler:
         raise WechselFehler(f"Die E-Mail ging nicht hinaus: {fehler}") from None
     wunsch.angebot_gruppe, wunsch.angebot_text, wunsch.angebot_ab = gruppe, ziel[:150], ab
