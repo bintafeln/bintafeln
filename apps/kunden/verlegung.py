@@ -51,7 +51,7 @@ def anwenden(heute: dt.date | None = None) -> int:
     es in der Historie fest und markiert den Plan als erledigt. Eine inzwischen inaktive Zielgruppe
     bleibt offen (wird nicht ausgeführt). Liefert die Zahl der verlegten Haushalte."""
     from apps.kunden import gruppen, historie
-    from apps.kunden.models import GeplanterWechsel, HaushaltEreignis, Notiz
+    from apps.kunden.models import GeplanterWechsel, HaushaltEreignis
 
     heute = heute or timezone.localdate()
     faellig = GeplanterWechsel.objects.filter(
@@ -75,12 +75,7 @@ def anwenden(heute: dt.date | None = None) -> int:
         )  # fmt: skip
         # Nach dem Umzug braucht der Haushalt einen neuen Ausweis (neue Ausgabestelle/Gruppe):
         # als Notiz vermerken, damit beim nächsten Einlass ein neuer Ausweis gedruckt wird.
-        Notiz.objects.create(
-            kundennummer=h.kundennummer,
-            text=f"Ausweis drucken (Umzug zu {wechsel.ziel_gruppe.name})"[:1000],
-            verfasst_von="automatisch",
-            zweck=Notiz.Zweck.AUSWEIS,
-        )
+        ausweis_notiz(h.kundennummer, f"Ausweis drucken (Umzug zu {wechsel.ziel_gruppe.name})")
         if wechsel.ausweis_melden:
             from apps.kunden import an_stelle
 
@@ -125,3 +120,16 @@ def maxima_anwenden(heute: dt.date | None = None) -> int:
         g.save(update_fields=["maximum", "maximum_neu", "maximum_ab"])
         anzahl += 1
     return anzahl
+
+
+def ausweis_notiz(kundennummer: str, text: str, von: str = "automatisch"):
+    """Die Notiz „Ausweis drucken (Wechsel zu …)“ nach einem Umzug. Eine frühere solche Notiz ist
+    damit überholt – der Ausweis für die alte Gruppe wird nicht mehr gebraucht – und geht still
+    in den Papierkorb; es steht immer nur die jüngste am Kunden."""
+    from apps.kunden.models import Notiz, notizen_in_papierkorb
+
+    notizen_in_papierkorb(
+        Notiz.objects.filter(kundennummer=kundennummer, zweck=Notiz.Zweck.AUSWEIS)
+    )
+    return Notiz.objects.create(kundennummer=kundennummer, text=text[:1000],
+                                verfasst_von=von[:100], zweck=Notiz.Zweck.AUSWEIS)  # fmt: skip

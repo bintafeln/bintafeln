@@ -829,6 +829,23 @@ def test_notizen_zum_wechsel_weg_nach_dem_ersten_besuch(admin, lage):
     assert _zweck(h, Notiz.Zweck.AUSWEIS) == ["Ausweis drucken (Wechsel zu Mi 10:00)"]
 
 
+def test_zweiter_wechsel_ersetzt_die_notiz_ausweis_drucken(admin, lage):
+    """Wechselt der Kunde noch einmal, bevor der Ausweis gedruckt ist, steht nur die jüngste
+    Notiz „Ausweis drucken“ am Kunden; die überholte liegt im Papierkorb."""
+    from apps.core.models import PapierkorbEintrag as Geloescht
+
+    h = lage["h"]
+    alt = h.kundengruppe
+    wechsel.genehmigen(wechsel.vormerken(h, admin, lage["mi10"]), admin, lage["mi10"])
+    assert _zweck(h, Notiz.Zweck.AUSWEIS) == ["Ausweis drucken (Wechsel zu Mi 10:00)"]
+    h.refresh_from_db()
+    wechsel.genehmigen(wechsel.vormerken(h, admin, alt), admin, alt)
+    assert _zweck(h, Notiz.Zweck.AUSWEIS) == [f"Ausweis drucken (Wechsel zu {alt.name})"]
+    assert Geloescht.objects.filter(
+        bezeichnung__startswith="Ausweis drucken (Wechsel zu Mi"
+    ).exists()
+
+
 def test_wechsel_notizen_warten_auf_den_stichtag_und_den_besuch(admin, lage):
     from apps.kunden.models import Abholung
 
