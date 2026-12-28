@@ -177,6 +177,12 @@ def test_einladen_mit_und_ohne_mail(mailserver):
     nachricht = django_mail.outbox[0]
     assert nachricht.to == ["erika@example.org"] and "Einladung zur Anmeldung" in nachricht.subject
     assert "Erika Beispiel" in nachricht.body and "10:00 Uhr bis 12:00 Uhr" in nachricht.body
+    # die gesendete Einladung steht in der Liste „Versände“ – nur die Anzahl
+    from apps.serienbriefe.models import Versand
+
+    (versand,) = Versand.objects.all()
+    assert versand.anzahl == 1 and versand.empfaenger == [] and versand.mail_art == "warteliste"
+    assert versand.betreff == f"Einladung zum Termin am {t.datum:%d.%m.%Y}"
     mit.refresh_from_db()
     assert mit.status == Antrag.Status.IN_BEARBEITUNG
     assert Einladung.objects.filter(antrag=ohne, weg="E-Mail").exists() is False

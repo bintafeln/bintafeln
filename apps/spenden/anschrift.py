@@ -168,5 +168,5 @@ def _versand_vermerken(gefragt: list, jahr: int, benutzer) -> None:
     versand.festhalten(
         vorlage(), art=Versand.Art.EMAIL, von=benutzer.get_username(),
         auswahl=f"Bitte um die Anschrift · Spender {jahr}",
-        empfaenger=[emp.aus_adresse(a, jahr) for a in gefragt],
+        empfaenger=[emp.aus_adresse(a, jahr) for a in gefragt], mail_art="spenden",
     )  # fmt: skip

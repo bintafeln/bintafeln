@@ -428,6 +428,7 @@ def portion_senden(e: Einladung) -> int:
                 e.stand = Einladung.Stand.ANGEHALTEN
                 e.hinweis = f"Angehalten nach {hintereinander} Fehlern: {fehler}"[:300]
                 e.save(update_fields=["stand", "hinweis"])
+                _in_versaende(e, titel, gesendet)
                 return gesendet
             continue
         hintereinander = 0
@@ -437,7 +438,22 @@ def portion_senden(e: Einladung) -> int:
     if not e.empfaenger.filter(an=True, stand=S.OFFEN).exists():
         e.stand = Einladung.Stand.FERTIG
         e.save(update_fields=["stand"])
+    _in_versaende(e, titel, gesendet)
     return gesendet
+
+
+def _in_versaende(e: Einladung, titel: str, gesendet: int) -> None:
+    """Die Einladung steht als eine Zeile in der Liste „Versände“ der Serienbriefe und wächst mit
+    jeder Portion – nur die Anzahl, nie wer: Die Empfänger werden nach der Frist gelöscht."""
+    from apps.serienbriefe import versand
+    from apps.serienbriefe.models import Versand
+
+    if gesendet:
+        versand.eintragen(
+            art=Versand.Art.EMAIL, von=e.erstellt_von, name="Einladung an Kunden", betreff=titel,
+            auswahl=f"Kunden einladen · {e.auswahl}" if e.auswahl else "Kunden einladen",
+            mail_art="einladung", kennung=f"einladung:{e.pk}", anzahl=gesendet,
+        )  # fmt: skip
 
 
 def faellige_senden() -> int:

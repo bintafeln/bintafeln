@@ -26,9 +26,9 @@
         <td data-titel="Betreff">{{ v.betreff }}</td><td data-titel="Empfänger">{{ v.auswahl }}</td>
         <td data-titel="Anzahl" class="zahl">{{ v.anzahl }}</td><td data-titel="Von">{{ v.von }}</td>
         <td data-titel="Ansehen">{% if v.text %}<a href="{% url 'serienbriefe:versand_beispiel' v.pk %}" target="_blank" title="Der verschickte Brief mit einem erfundenen Empfänger">Beispiel</a>{% endif %}
-          {% if v.datei %} · <a href="{% url 'serienbriefe:versand_briefe' v.pk %}" target="_blank" title="Alle Briefe, wie sie gedruckt wurden">alle Briefe</a>{% endif %}
-          {% if v.art == "email" and v.text and "system.mails" in rechte %} · <a href="{% url 'core:mails' %}?art=serienbrief" title="Die einzelnen Mails im Archiv „Gesendete Mails“">alle Mails</a>{% endif %}
-          {% if not v.text %}–{% endif %}</td></tr>
+          {% if v.datei %}{% if v.text %} · {% endif %}<a href="{% url 'serienbriefe:versand_briefe' v.pk %}" target="_blank" title="Alle Briefe, wie sie gedruckt wurden">alle Briefe</a>{% endif %}
+          {% if v.art == "email" and "system.mails" in rechte %}{% if v.text or v.datei %} · {% endif %}<a href="{% url 'core:mails' %}?art={{ v.mail_art }}" title="Die einzelnen Mails im Archiv „Gesendete Mails“">alle Mails</a>
+          {% elif not v.text and not v.datei %}–{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>
