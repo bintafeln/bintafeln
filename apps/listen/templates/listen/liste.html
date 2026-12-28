@@ -85,7 +85,7 @@
       {% if summen %}
       <thead><tr><th>{% if gruppe %}Gruppe{% endif %}</th><th class="zahl">Anzahl</th><th class="zahl">Anteil</th>{% for t in e.zahl_titel %}<th class="zahl">{{ t }}</th>{% endfor %}</tr></thead>
       <tbody>
-      {% for g in e.gruppen %}<tr><td data-titel="Gruppe">{{ g.titel|default:"alle" }}</td><td class="zahl" data-titel="Anzahl">{{ g.anzahl }}</td><td class="zahl" data-titel="Anteil" data-wert="{{ g.anzahl }}">{{ g.anteil }}</td>{% for t, w in g.zahlen %}<td class="zahl" data-titel="{{ t }}">{{ w }}</td>{% endfor %}</tr>{% endfor %}
+      {% for g in e.gruppen %}<tr><td data-titel="Gruppe"{% if g.wert %} data-wert="{{ g.wert }}"{% endif %}>{{ g.titel|default:"alle" }}</td><td class="zahl" data-titel="Anzahl">{{ g.anzahl }}</td><td class="zahl" data-titel="Anteil" data-wert="{{ g.anzahl }}">{{ g.anteil }}</td>{% for t, w in g.zahlen %}<td class="zahl" data-titel="{{ t }}">{{ w }}</td>{% endfor %}</tr>{% endfor %}
       </tbody>
       <tfoot><tr><th>Summe</th><th class="zahl">{{ e.anzahl }}</th><th class="zahl">{% if e.anzahl %}100,0 %{% endif %}</th>{% for t, w in e.zahlen %}<th class="zahl">{{ w }}</th>{% endfor %}</tr></tfoot>
       {% else %}
