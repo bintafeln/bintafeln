@@ -19,6 +19,14 @@ ZEIT = forms.TimeInput(attrs={"type": "time"}, format="%H:%M")
 class KalenderForm(forms.ModelForm):
     """Name, Farbe und wer ihn sieht und einträgt. Der Zugang zum Server steht beim ``Zugang``."""
 
+    mit_quellen = forms.MultipleChoiceField(
+        label="Auch in diesem Kalender zeigen", required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Diese Termine führt bintafeln selbst. Angehakt stehen sie nur in diesem "
+        "Kalender, mit seiner Farbe – nicht mehr als eigene Zeile. Sehen kann sie, wer den "
+        "Kalender sieht und die Termine auch sonst sehen darf.",
+    )  # fmt: skip
+
     class Meta:
         model = Kalender
         fields = ["name", "farbe", "zeigen", "schreiben", "sehen", "personen", "fuer_alle",
@@ -43,6 +51,23 @@ class KalenderForm(forms.ModelForm):
         self.fields["personen"].label_from_instance = lambda b: b.get_full_name() or b.username
         if not self.instance.zugang_id:  # nur in bintafeln: kein Server
             del self.fields["zeigen"], self.fields["schreiben"]
+        from apps.kalender import termine
+
+        wahl = [(k, f"Termine aus „{titel}“") for k, titel in termine.modul_quellen()]
+        if wahl:
+            self.fields["mit_quellen"].choices = wahl
+            self.fields["mit_quellen"].initial = [
+                k for k in (self.instance.mit_quellen or []) if k in dict(wahl)]  # fmt: skip
+        else:
+            del self.fields["mit_quellen"]
+
+    def save(self, commit=True):
+        from apps.kalender import termine
+
+        kalender = super().save(commit)
+        if commit and "mit_quellen" in self.fields:
+            termine.modul_zuordnen(kalender, self.cleaned_data.get("mit_quellen") or [])
+        return kalender
 
 
 ANBIETER = {a[0]: a for a in KALENDER_ANBIETER}

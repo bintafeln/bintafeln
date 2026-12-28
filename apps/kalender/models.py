@@ -81,6 +81,9 @@ class Kalender(models.Model):
         help_text="Termine mit Erinnerung kommen zusätzlich per Mail. Wie oft, stellt jede "
         "Person unter „Mein Konto → Benachrichtigungen“ ein, auch „nie“.",
     )  # fmt: skip
+    # Termine, die Module anbieten (Kennungen wie „m:<modul>“), stehen in diesem Kalender statt
+    # in einer eigenen Zeile – jede Quelle in höchstens einem Kalender (``termine.modul_ziele()``)
+    mit_quellen = models.JSONField("Termine aus Modulen", default=list, blank=True)
     zugang = models.ForeignKey(
         Zugang, on_delete=models.CASCADE, null=True, blank=True, related_name="kalender",
         verbose_name="Zugang", help_text="Leer: Kalender nur in bintafeln.",
