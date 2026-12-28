@@ -96,6 +96,9 @@ class Modul:
     kapitel: tuple[tuple[str, str, tuple[str, ...]], ...] = ()
     # Teil des Handbuchs, in dem die Kapitel stehen (leer = „Zusätzliche Module“)
     hilfe_teil: str = ""
+    # Das Modul bringt Spendenbelege aus einem anderen Programm mit. Gibt es solche Module und ist
+    # keines eingeschaltet, bietet der Dankesbrief hochgeladene Belege nicht an (fremdbelege()).
+    fremdbelege: bool = False
     # menue(eintrag) -> [(bereich, [(recht, eintrag), …]), …]; "Einstellungen/<Gruppe>" hängt
     # die Einträge an ein Untermenü der Einstellungen (z. B. "Einstellungen/Ausgabe"). Sonst
     # "Bereich" oder "Bereich/Abschnitt" des Menüs (Ausgabestelle, Kunden, Verein, Auswertungen,
@@ -238,6 +241,13 @@ def eingeschaltet() -> set[str]:
 
     gewaehlt = set(TafelEinstellungen.laden().module or [])
     return {m.kennung for m in alle() if m.kennung in gewaehlt}
+
+
+def fremdbelege() -> bool:
+    """Darf der Dankesbrief hochgeladene Belege aus einem anderen Programm anbieten? Ja, solange
+    kein Modul dafür zuständig ist oder eines davon eingeschaltet ist."""
+    zustaendig = {m.kennung for m in alle() if m.fremdbelege}
+    return not zustaendig or bool(zustaendig & eingeschaltet())
 
 
 def aktiv(kennung: str) -> bool:

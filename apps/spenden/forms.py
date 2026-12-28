@@ -131,6 +131,13 @@ class DankForm(forms.Form):
     )  # fmt: skip
     jahr = forms.TypedChoiceField(label="Jahr", coerce=int)
     art = forms.ChoiceField(label="Spender", initial="alle", widget=forms.RadioSelect)
+    name = forms.CharField(
+        label="Nur ein bestimmter Spender", required=False, max_length=100,
+        widget=forms.TextInput(attrs={"placeholder": "Name oder Ort – leer = alle",
+                                      "autocomplete": "off"}),
+        help_text="Für einen einzelnen Dankesbrief: Namen eintragen, dann zeigt die Vorschau nur "
+        "die passenden Spender. Leer lassen für alle.",
+    )  # fmt: skip
     nur_offen = forms.BooleanField(
         label="Nur Spenden, für die noch kein Dankesbrief erstellt wurde",
         required=False,
@@ -173,9 +180,11 @@ class DankForm(forms.Form):
         self.fields["vorlage"].initial = versand.standard_vorlage()
         self.fields["jahr"].choices = [(j, j) for j in jahre]
         self.fields["art"].choices = ARTEN
+        from apps.core import module
         from apps.spenden.models import SpendenEinstellungen
 
-        if not SpendenEinstellungen.laden().belege_hochladen:
+        # Belege aus einem anderen Programm: abgeschaltet oder das Modul dafür ist aus
+        if not (SpendenEinstellungen.laden().belege_hochladen and module.fremdbelege()):
             del self.fields["mit_belegen"]
 
 

@@ -1191,6 +1191,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   mit `Vorlage.verwendung = SPENDENDANK_MAIL`, sonst die des Briefs (`standard_vorlage(weg)`).
   Fehlerhafte Bestätigung löschen nur über `bestaetigung.loeschen()` (Papierkorb, Spenden wieder offen,
   Nummer nicht neu vergeben; ADR 0237) – verschickte besser `stornieren()`.
+  Dankesbriefe für einen einzelnen Spender: `dank.auswahl(…, name=…)` (Feld „Nur ein bestimmter Spender“); hochgeladene
+  Belege bietet der Dankesbrief nur an, wenn `belege_hochladen` an ist und `module.fremdbelege()` gilt (Module mit
+  `Modul.fremdbelege`, z. B. `vereinsportal` – nie ein Modul beim Namen abfragen).
   Import in `apps/spenden/importieren.py` (ADR 0055, `belegnummer` gegen Dubletten),
   Dankesbriefe und hochgeladene Belege in `apps/spenden/dank.py` (ADR 0056; PDFs zusammenfügen
   mit `pypdf`, Mail-Anhänge über `mail.senden(..., anhaenge=…)`).

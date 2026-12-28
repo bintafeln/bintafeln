@@ -41,8 +41,15 @@ class Dank:
         return bool(a.email and a.einwilligung_email)
 
 
-def auswahl(jahr: int, art: str = "alle", nur_offen: bool = True) -> list[Dank]:
-    """Spender des Jahres mit ihren (noch nicht bedankten) Spenden."""
+def passt_zum_namen(adresse, name: str) -> bool:
+    """Jedes Wort aus ``name`` kommt in Name oder Ort der Adresse vor (Groß/klein gleich)."""
+    text = f"{adresse.name} {adresse.ort or ''}".casefold()
+    return all(w in text for w in name.casefold().split())
+
+
+def auswahl(jahr: int, art: str = "alle", nur_offen: bool = True, name: str = "") -> list[Dank]:
+    """Spender des Jahres mit ihren (noch nicht bedankten) Spenden; mit ``name`` nur die, zu
+    deren Namen oder Ort jedes Wort passt (ein einzelner Spender)."""
     alle = Spende.objects.filter(datum__year=jahr).select_related("adresse", "bestaetigung")
     anzahl: dict[int, int] = {}
     for s in alle:
@@ -57,6 +64,8 @@ def auswahl(jahr: int, art: str = "alle", nur_offen: bool = True) -> list[Dank]:
     for s in gewaehlt.order_by("adresse__organisation", "adresse__nachname", "datum"):
         n = anzahl[s.adresse_id]
         if (art == "einfach" and n != 1) or (art == "mehrfach" and n < 2):
+            continue
+        if name.strip() and not passt_zum_namen(s.adresse, name):
             continue
         d = danke.setdefault(s.adresse_id, Dank(s.adresse, anzahl_im_jahr=n))
         d.spenden.append(s)
