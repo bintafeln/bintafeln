@@ -390,7 +390,9 @@ def uebersicht(heute: dt.date | None = None, alle: bool = False) -> dict:
     def zeile(zeit, name, art=""):
         return {"zeit": zeit, "name": str(name), "art": art, "touren": betroffene(zeit),
                 "laeuft": zeit.von <= heute <= zeit.bis,
-                "in_tagen": max((zeit.von - heute).days, 0)}  # fmt: skip
+                "in_tagen": max((zeit.von - heute).days, 0),
+                # läuft sie: Tage bis zum ersten Tag danach (1 = morgen wieder geöffnet)
+                "offen_in": (zeit.bis - heute).days + 1}  # fmt: skip
 
     return {
         "stellen": sorted((zeile(z, z.ausgabestelle) for z in stellen),

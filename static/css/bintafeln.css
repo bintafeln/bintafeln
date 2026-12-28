@@ -212,12 +212,14 @@ ul.angaben li { margin: .3rem 0; }
   .angaben dt:first-of-type { margin-top: 0; }
   .angaben dd { margin: .1rem 0 0; }
 }
-.marke-warnung, .marke-ok, .marke-art9, .marke-bald {
+.marke-warnung, .marke-ok, .marke-art9, .marke-bald, .marke-zu {
   display: inline-block; border-radius: 999px; padding: 0 .5rem; font-size: .85rem;
 }
 .marke-warnung { background: #f8e1e1; color: var(--fehler); }
 /* Schließzeit, die noch bevorsteht: „schließt in 3 Tagen“ */
 .marke-bald { background: #ffe58a; color: #5c4100; }
+/* Schließzeit, die läuft: kräftiges Rot heißt „jetzt geschlossen“, der Text sagt, wann wieder geöffnet ist */
+.marke-zu { background: #b3261e; color: #fff; }
 /* Seite einer Spende: schon per E-Mail nach der Anschrift gefragt */
 .anschrift-erfragt { margin: .6rem 0 0; padding: .6rem .9rem; border-radius: 8px; border-left: 5px solid #2f7d4f;
   background: #e6f4ea; color: #173d27; }

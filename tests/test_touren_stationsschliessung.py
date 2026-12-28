@@ -505,5 +505,10 @@ def test_liste_nennt_die_tage_bis_zur_schliessung(lage, admin_client):
 
     assert '<small class="marke-bald">schließt in 3 Tagen</small>' in seite(3)
     assert "schließt in 1 Tag<" in seite(1)
-    heute_zu = seite(0)
-    assert "jetzt geschlossen" in heute_zu and "marke-bald" not in heute_zu
+    heute_zu = seite(0)  # nur heute geschlossen
+    assert '<small class="marke-zu">morgen wieder geöffnet</small>' in heute_zu
+    assert "marke-bald" not in heute_zu
+    zeit.von, zeit.bis = heute - dt.timedelta(days=2), heute + dt.timedelta(days=2)
+    zeit.save()
+    laeuft = admin_client.get(reverse("touren:schliesszeiten")).content.decode()
+    assert '<small class="marke-zu">in 3 Tagen wieder geöffnet</small>' in laeuft
