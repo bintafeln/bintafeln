@@ -622,8 +622,8 @@ def test_ausweise_ablauf_je_monat(admin_client, daten):
 
 
 def test_ausweise_je_monat_mit_verlaengerbaren(admin_client, daten):
-    """Die Monate heißen „Dez 2026“; dazu, wie viele Personen nach den Bedingungen verlängert
-    werden können. Gesperrte und Fälle zum Selbst-Prüfen zählen nicht."""
+    """Die Monate heißen „Dez 2026“; gezählt werden Haushalte – dazu, wie viele davon nach den
+    Bedingungen verlängert werden können. Gesperrte und Fälle zum Selbst-Prüfen zählen nicht."""
     assert spalten.text(spalten.Monat.von(dt.date(2026, 12, 31))) == "Dez 2026"
     assert spalten.text(spalten.Monat.von(dt.date(2027, 3, 1))) == "Mär 2027"
     # über den Jahreswechsel der Reihe nach, nicht nach dem Alphabet
@@ -638,22 +638,29 @@ def test_ausweise_je_monat_mit_verlaengerbaren(admin_client, daten):
 
     antwort, gruppen = lesen()
     assert [t for t, _ in gruppen] == [f"Dez {jahr}", f"Jan {jahr + 1}"]
-    assert f'data-wert="{jahr}-12-01"' in antwort.content.decode()
+    inhalt = antwort.content.decode()
+    assert f'data-wert="{jahr}-12-01"' in inhalt
+    assert '<th class="zahl">Anzahl Haushalte</th>' in inhalt
+    assert antwort.context["e"].zahl_titel == ["Personen", "Verlängerbar (Haushalte)"]
+    q = "geladen=1&gruppe=ausweis_monat&summen=1&s=personen&s=verlaengerbar"
+    csv = admin_client.post(reverse("listen:export", args=["zahl_ausweis", "csv"]),
+                            {"abfrage": q}).content.decode()  # fmt: skip
+    assert "Gruppe;Anzahl Haushalte;Anteil;Personen;Verlängerbar (Haushalte)" in csv
     e = KundenEinstellungen.laden()
     e.verlaengern_regel = e.Verlaengern.OHNE
     e.save()
-    # ohne Bedingung: alle Personen
-    for _, z in lesen()[1]:
-        assert z["Verlängerbar (Personen)"] == z["Personen"] != "0"
+    # ohne Bedingung: jeder Haushalt, nicht seine Personen
+    for g in lesen()[0].context["e"].gruppen:
+        assert dict(g["zahlen"])["Verlängerbar (Haushalte)"] == str(g["anzahl"]) != "0"
     # nur ab 60, jede Person: nichts bekannt oder zu jung zählt nicht
     e.verlaengern_regel, e.verlaengern_ab_alter = e.Verlaengern.ALLE, 60
     e.save()
     Person.objects.filter(haushalt__kundennummer="1").update(geburtsdatum=dt.date(1940, 1, 1))
     Person.objects.filter(haushalt__kundennummer="2").update(geburtsdatum=None)
     (_, dez), (_, jan) = lesen()[1]
-    assert dez["Verlängerbar (Personen)"] == dez["Personen"]
-    assert jan["Verlängerbar (Personen)"] == "0"
+    assert dez["Verlängerbar (Haushalte)"] == "1"
+    assert jan["Verlängerbar (Haushalte)"] == "0"
     # gesperrt: zählt nicht mehr
     Sperre.objects.create(haushalt=Haushalt.objects.get(kundennummer="1"),
                           von=timezone.localdate())  # fmt: skip
-    assert lesen()[1][0][1]["Verlängerbar (Personen)"] == "0"
+    assert lesen()[1][0][1]["Verlängerbar (Haushalte)"] == "0"
