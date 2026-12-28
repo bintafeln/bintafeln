@@ -5,6 +5,7 @@ Bei einer Schließzeit der Ausgabestelle steht der Abschnitt mit den Touren unte
 einer belieferten Einrichtung – haben hier ihre Liste und ihre Seite."""
 
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
@@ -13,11 +14,14 @@ from django.views.decorators.http import require_POST
 from apps.ausgabe.models import Schliesszeit
 from apps.core import papierkorb
 from apps.konten import rollen
+from apps.kunden.views_bearbeiten import zusatz_liste
 from apps.touren import schliessung
 from apps.touren.forms import SchliesszeitMeldenForm, StationsSchliesszeitForm
 from apps.touren.models import Station, StationsSchliesszeit, Tour
 
 RECHT = "touren.schliesszeiten"
+# Schließzeiten der Ausgabestellen führt der Kern unter diesem Recht (ADR 0238)
+RECHT_STELLEN = "einstellungen.schliesszeiten"
 
 
 def _aus_tour(request) -> tuple[dict | None, str]:
@@ -56,28 +60,51 @@ def uebernehmen(request, pk):
 
 
 @never_cache
-@rollen.recht_erforderlich(RECHT)
+@rollen.recht_erforderlich(RECHT, RECHT_STELLEN)
 def liste(request):
-    """Alle Schließzeiten, die Touren betreffen: oben die Ausgabestellen (zum Nachsehen), darunter
-    die anderen Stationen – je nach Namen geordnet und mit ihren Touren."""
+    """Die eine Seite aller Schließzeiten (ADR 0289): oben die Ausgabestellen, darunter die
+    anderen Stationen – je nach Namen geordnet und mit ihren Touren. Sehen darf sie, wer eines der
+    beiden Rechte hat; ändern nur, wofür das Recht da ist."""
     alle = request.GET.get("alle") == "1"
     return render(request, "touren/schliesszeiten.html", {
         **schliessung.uebersicht(alle=alle), "alle": alle,
-        "darf_stellen": rollen.hat_recht(request.user, "einstellungen.schliesszeiten"),
+        "darf_stellen": rollen.hat_recht(request.user, RECHT_STELLEN),
+        "darf_stationen": rollen.hat_recht(request.user, RECHT),
+        # was andere Module unter den Schließzeiten zeigen (z. B. wer eine Zeit lang nicht abholt)
+        "zusatz": zusatz_liste(request, "schliesszeiten"),
     })  # fmt: skip
 
 
 @never_cache
-@rollen.recht_erforderlich(RECHT)
+@rollen.recht_erforderlich(RECHT, RECHT_STELLEN)
 def bearbeiten(request, pk=None):
+    """Neue Schließzeit (für alles, wofür das Recht da ist) oder die einer Station ändern."""
+    mit_stationen = rollen.hat_recht(request.user, RECHT)
+    mit_stellen = rollen.hat_recht(request.user, RECHT_STELLEN)
+    if pk and not mit_stationen:  # Rechte vor der Suche nach dem Datensatz (ADR 0065)
+        raise PermissionDenied
     zeit = get_object_or_404(StationsSchliesszeit, pk=pk) if pk else None
     zur_tour, anhang = _aus_tour(request)
     start = {}
     if zeit is None and request.GET.get("station", "").isdigit():
-        start["station"] = Station.objects.filter(pk=int(request.GET["station"]),
-                                                  ausgabestelle__isnull=True).first()  # fmt: skip
-    form = StationsSchliesszeitForm(request.POST or None, instance=zeit, initial=start)
+        start["station"] = Station.objects.filter(pk=int(request.GET["station"])).first()
+    form = StationsSchliesszeitForm(
+        request.POST or None, instance=zeit, initial=start,
+        mit_stellen=mit_stellen, mit_stationen=mit_stationen,
+    )  # fmt: skip
     if request.method == "POST" and form.is_valid():
+        stelle = form.cleaned_data["station"].ausgabestelle if zeit is None else None
+        if stelle is not None:
+            # eine Ausgabestelle: ihre Schließzeit führt der Kern, mit allem, was daran hängt
+            d = form.cleaned_data
+            kern = Schliesszeit(ausgabestelle=stelle, von=d["von"], bis=d["bis"],
+                                bezeichnung=d["bezeichnung"])  # fmt: skip
+            kern.full_clean()
+            kern.save()
+            messages.success(request, "Schließzeit eingetragen. Legen Sie unten fest, was für "
+                             "die Touren gilt.")  # fmt: skip
+            return redirect(reverse("kunden:listeneintrag", args=["schliesszeiten", kern.pk])
+                            + "#touren-schliessung")  # fmt: skip
         neu = form.save(commit=False)
         if zeit is None:
             neu.eingetragen_von = request.user.get_full_name() or request.user.get_username()

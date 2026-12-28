@@ -68,11 +68,12 @@ def test_vorschlag_je_tour(lage):
 def test_eintragen_und_touren_festlegen(lage, admin_client):
     kita, plan, nord = lage["kita"], lage["plan"], lage["nord"]
     lage["ferien"].delete()
-    # eintragen: die Station ist vorgewählt, Ausgabestellen stehen nicht zur Wahl
+    # eintragen: die Station ist vorgewählt; mit beiden Rechten stehen auch die Ausgabestellen
+    # zur Wahl (ADR 0289)
     neu = reverse("touren:schliesszeit_neu")
     inhalt = admin_client.get(f"{neu}?station={kita.pk}").content.decode()
     assert f'value="{kita.pk}" selected' in inhalt
-    assert f'value="{lage["zentrale"].pk}"' not in inhalt
+    assert f'<option value="{lage["zentrale"].pk}">Zentrale (Ausgabestelle)</option>' in inhalt
     antwort = admin_client.post(neu, {"station": kita.pk, "bezeichnung": "Ferien",
                                       "von": "16.11.2026", "bis": "15.11.2026"})  # fmt: skip
     assert "Das Ende liegt vor dem Beginn" in antwort.content.decode()
@@ -182,15 +183,14 @@ def test_liste_getrennt_und_geordnet(lage, admin_client):
     assert [z["name"] for z in daten["stationen"]] == ["Bachschule", "Kita Sonnenschein"]
     assert [t["tour"].name for t in daten["stationen"][1]["touren"]] == ["Mitte", "Nordtour"]
     inhalt = admin_client.get(reverse("touren:schliesszeiten")).content.decode()
-    assert inhalt.index('id="einrichtungen"') < inhalt.index("Bachschule")
-    assert inhalt.index("Bachschule") < inhalt.index('id="ausgabestellen"') < inhalt.index("Umbau")
+    assert inhalt.index('id="ausgabestellen"') < inhalt.index("Umbau")
+    assert inhalt.index("Umbau") < inhalt.index('id="einrichtungen"') < inhalt.index("Bachschule")
     assert "längst vorbei" not in inhalt
     assert "längst vorbei" in admin_client.get(
         reverse("touren:schliesszeiten") + "?alle=1").content.decode()  # fmt: skip
-    # unter der Liste der Ausgabestellen stehen die Stationen in einem eigenen Abschnitt
-    kern = admin_client.get(reverse("kunden:liste", args=["schliesszeiten"])).content.decode()
-    assert "Belieferte Einrichtungen und andere Stationen der Touren" in kern
-    assert kern.index("Umbau") < kern.index("Kita Sonnenschein")
+    # die Liste des Kerns führt auf diese eine Seite (ADR 0289)
+    kern = admin_client.get(reverse("kunden:liste", args=["schliesszeiten"]))
+    assert kern.status_code == 302 and kern.url == reverse("touren:schliesszeiten")
 
 
 def test_loeschen_in_den_papierkorb(lage, admin_client):
@@ -347,7 +347,7 @@ def test_buero_traegt_aus_der_tour_ein_und_kommt_zurueck(lage, admin_client):
     antwort = admin_client.post(reverse("touren:schliesszeit_loeschen", args=[zeit.pk]) + weg)
     assert antwort.url == zurueck
     # ohne Tour bleibt alles wie bisher
-    assert "Schließzeiten der Stationen</a>" in admin_client.get(
+    assert "← Schließzeiten</a>" in admin_client.get(
         reverse("touren:schliesszeit_neu")).content.decode()  # fmt: skip
 
 
@@ -381,3 +381,67 @@ def test_mannschaft_meldet_noch_tage_nach_der_fahrt(lage, anmelden, gemeldet, mo
         f"{reverse('touren:fahren', args=[plan.pk])}?tag={MITTWOCH + dt.timedelta(days=7):%Y-%m-%d}"
     )
     assert "Geschlossen? Melden" not in client.get(kommend).content.decode()
+
+
+def test_eine_seite_fuer_beide_rechte(lage, anmelden, recht_geben, recht_nehmen):
+    """ADR 0289: Wer nur eines der beiden Rechte hat, sieht alles, ändert aber nur seinen Teil –
+    in der Liste, in der Maske „Schließzeit eintragen“ und im Menü."""
+    from django.test import RequestFactory
+
+    from apps.ausgabe.models import Schliesszeit
+    from apps.core.menue import menue
+
+    stelle = lage["zentrale"].ausgabestelle
+    umbau = Schliesszeit.objects.create(ausgabestelle=stelle, bezeichnung="Umbau",
+                                        von=MONTAG, bis=DIENSTAG)  # fmt: skip
+    ferien, kita = lage["ferien"], lage["kita"]
+    konto = lage["p"]["max"].konto
+    rolle = konto.groups.first().name
+    client = Client()
+    anmelden(client, konto)
+    liste, neu = reverse("touren:schliesszeiten"), reverse("touren:schliesszeit_neu")
+    seite_station = reverse("touren:schliesszeit", args=[ferien.pk])
+    seite_stelle = reverse("kunden:listeneintrag", args=["schliesszeiten", umbau.pk])
+
+    def eintraege():
+        anfrage = RequestFactory().get(liste)
+        anfrage.user = type(konto).objects.get(pk=konto.pk)
+        return [(b["titel"], e["url"]) for b in menue(anfrage) for e in b["eintraege"]
+                if e["titel"] == "Schließzeiten"]  # fmt: skip
+
+    # nur das Recht für die Ausgabestellen
+    recht_geben(rolle, "einstellungen.schliesszeiten")
+    inhalt = client.get(liste).content.decode()
+    assert "Umbau" in inhalt and "Kita Sonnenschein" in inhalt
+    assert seite_stelle in inhalt and seite_station not in inhalt
+    assert "Schließzeiten der Stationen stehen hier zum Nachsehen" in inhalt
+    assert client.get(seite_station).status_code == 403
+    maske = client.get(neu).content.decode()
+    assert "Zentrale (Ausgabestelle)" in maske and "Kita Sonnenschein" not in maske
+    assert eintraege() == [("Ausgabestelle", liste)]
+    # eine Ausgabestelle in der gemeinsamen Maske: die Schließzeit entsteht im Kern
+    antwort = client.post(neu, {"station": lage["zentrale"].pk, "bezeichnung": "Inventur",
+                                "von": "2027-01-04", "bis": "2027-01-08"})  # fmt: skip
+    inventur = Schliesszeit.objects.get(bezeichnung="Inventur")
+    assert inventur.ausgabestelle == stelle
+    assert antwort.url == reverse("kunden:listeneintrag", args=[
+        "schliesszeiten", inventur.pk]) + "#touren-schliessung"  # fmt: skip
+    assert StationsSchliesszeit.objects.count() == 1
+    # eine Station lässt sich so nicht eintragen
+    client.post(neu, {"station": kita.pk, "von": "2027-02-01", "bis": "2027-02-05"})
+    assert StationsSchliesszeit.objects.count() == 1
+
+    # nur das Recht für die Stationen
+    recht_nehmen(rolle, "einstellungen.schliesszeiten")
+    recht_geben(rolle, "touren.schliesszeiten")
+    inhalt = client.get(liste).content.decode()
+    assert seite_station in inhalt and seite_stelle not in inhalt
+    assert "Schließzeiten der Ausgabestellen stehen hier zum Nachsehen" in inhalt
+    maske = client.get(neu).content.decode()
+    assert "Kita Sonnenschein" in maske and "(Ausgabestelle)" not in maske
+    client.post(neu, {"station": lage["zentrale"].pk, "von": "2027-03-01", "bis": "2027-03-05"})
+    assert Schliesszeit.objects.count() == 2
+    assert eintraege() == [("Dienstpläne und Touren", liste)]
+    # mit beiden Rechten steht die Seite an beiden Stellen im Menü
+    recht_geben(rolle, "einstellungen.schliesszeiten")
+    assert eintraege() == [("Ausgabestelle", liste), ("Dienstpläne und Touren", liste)]

@@ -132,9 +132,9 @@ def test_hilfe_bild_schliesszeiten_der_stationen(angemeldet, admin, muster):
         "touren-schliesszeiten",
         seite.locator("section.karte"),
         Marke(seite.locator("#schliesszeit-neu"), nummer=1, von="links"),
-        Marke(seite.locator("#einrichtungen"), nummer=2, von="rechts"),
-        Marke(tabellen.first.locator("tbody tr").nth(1).locator("td").last, "rahmen", 3),
-        Marke(seite.locator("#ausgabestellen"), nummer=4, von="rechts"),
+        Marke(seite.locator("#ausgabestellen"), nummer=2, von="rechts"),
+        Marke(tabellen.nth(1).locator("tbody tr").nth(1).locator("td").last, "rahmen", 3),
+        Marke(seite.locator("#einrichtungen"), nummer=4, von="rechts"),
     )
     # eintragen und für die Tour festlegen
     seite.locator("#schliesszeit-neu").click()

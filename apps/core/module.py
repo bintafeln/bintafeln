@@ -138,6 +138,10 @@ class Modul:
     # Abschnitt unter einer ganzen Pflege-Liste: liste_seite(request, art) -> HTML oder ""
     # (z. B. unter den Schließzeiten der Ausgabestellen die der anderen Stationen der Touren)
     liste_seite: Callable | None = None
+    # Ein Modul führt eine Pflege-Liste auf einer eigenen Seite, die mehr zeigt (z. B. die
+    # Schließzeiten der Ausgabestellen zusammen mit denen der Stationen): liste_ersatz(art) ->
+    # Adresse oder None. Die Liste des Kerns leitet dann dorthin, das Menü zeigt gleich dorthin.
+    liste_ersatz: Callable | None = None
     # Vorlage, die angemeldeten Personen rechts in der Kopfzeile erscheint (z. B. Wetter).
     # Sie sollte ihren Inhalt nachladen (hx-trigger="load"), damit die Seite nicht wartet.
     kopfzeile: str = ""

@@ -422,6 +422,21 @@ def recht_der_liste(art) -> str:
     return RECHTE.get(art, "einstellungen.listen")
 
 
+def adresse_der_liste(art, an=None) -> str:
+    """Wo die Pflege-Liste steht: auf der Seite des Kerns oder – führt ein eingeschaltetes Modul
+    sie auf einer eigenen Seite (``Modul.liste_ersatz``) – dort. ``an``: die eingeschalteten
+    Module, wenn der Aufrufer sie schon kennt (das Menü)."""
+    from apps.core import module
+
+    an = module.eingeschaltet() if an is None else an
+    for m in module.alle():
+        if m.liste_ersatz and m.kennung in an:
+            adresse = m.liste_ersatz(art)
+            if adresse:
+                return adresse
+    return reverse("kunden:liste", args=[art])
+
+
 def _recht_der_liste(ansicht):
     """Prüft das Recht der Liste ``art`` vor allem anderen (auch vor der Suche nach dem Eintrag)."""
 
@@ -439,6 +454,9 @@ def liste(request, art):
     if art == "ausgabestellen":
         return redirect("kunden:ausgabestellen")
     modell, _, titel, _ = _liste(art)
+    woanders = adresse_der_liste(art)
+    if woanders != request.path:
+        return redirect(woanders)
     spalten = SPALTEN.get(art, [("Bezeichnung", "__str__")])
     eintraege = modell.objects.all()
     if art == "kundengruppen":  # aktuelle Belegung (ohne beendete Haushalte) nur zur Anzeige
@@ -456,7 +474,7 @@ def liste(request, art):
     return render(request, "kunden/liste_pflegen.html", {
         "art": art, "titel": titel, "kopf": [t for t, _ in spalten], "zeilen": zeilen,
         "listen": LISTEN, "reihenfolge_liste": REIHENFOLGE.get(art),
-        "zusatz": _zusatz_liste(request, art),
+        "zusatz": zusatz_liste(request, art),
     })  # fmt: skip
 
 
@@ -484,7 +502,7 @@ def listeneintrag(request, art, pk=None):
             "form": form,
             "zusatz": _zusatz(request, art, instanz) if pk else [],
             "titel": f"{einzeln} {'bearbeiten' if pk else 'hinzufügen'}",
-            "zurueck": reverse("kunden:liste", args=[art]),
+            "zurueck": adresse_der_liste(art),
             "loeschen": (
                 reverse("kunden:listeneintrag_loeschen", args=[art, pk])
                 if pk and not getattr(instanz, "fest", False)
@@ -495,7 +513,7 @@ def listeneintrag(request, art, pk=None):
     )
 
 
-def _zusatz_liste(request, art) -> list:
+def zusatz_liste(request, art) -> list:
     """Abschnitte der eingeschalteten Module unter einer Pflege-Liste (``Modul.liste_seite``)."""
     from apps.core import module
 

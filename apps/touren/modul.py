@@ -24,8 +24,8 @@ def menue(eintrag):
             ("touren.fahren", eintrag("Mein Fahrzeug", "touren:mein_fahrzeug")),
             ("touren.planen", eintrag("Touren planen", "touren:touren")),
             ("touren.stationen", eintrag("Stationen", "touren:stationen")),
-            ("touren.schliesszeiten", eintrag("Schließzeiten der Stationen",
-                                              "touren:schliesszeiten")),
+            # dieselbe Seite wie „Ausgabestelle → Schließzeiten“ (ADR 0289)
+            ("touren.schliesszeiten", eintrag("Schließzeiten", "touren:schliesszeiten")),
             ("touren.lieferscheine", eintrag("Lieferscheine", "touren:lieferscheine")),
             ("touren.fahrten", eintrag("Fahrtenbuch", "touren:fahrten", genau=True)),
             ("touren.fahrten", eintrag("Meldungen zum Fahrzeug", "touren:meldungen")),
@@ -182,20 +182,14 @@ def eintrag_seite(request, art, eintrag):
     }, request=request)  # fmt: skip
 
 
-def liste_seite(request, art):
-    """Unter der Liste der Schließzeiten der Ausgabestellen: die der anderen Stationen, getrennt
-    und nach Namen geordnet (ADR 0275)."""
+def liste_ersatz(art):
+    """Die Schließzeiten der Ausgabestellen stehen mit denen der anderen Stationen auf einer
+    Seite (ADR 0289): Die Liste des Kerns führt dorthin."""
     if art != "schliesszeiten":
-        return ""
-    from django.template.loader import render_to_string
+        return None
+    from django.urls import reverse
 
-    from apps.konten import rollen
-    from apps.touren import schliessung
-
-    if not rollen.hat_recht(request.user, "touren.schliesszeiten"):
-        return ""
-    return render_to_string("touren/_schliesszeiten_liste.html", {
-        "stationen": schliessung.uebersicht()["stationen"]}, request=request)  # fmt: skip
+    return reverse("touren:schliesszeiten")
 
 
 def auskunft_mitarbeiter(benutzer, pdf):
@@ -355,7 +349,7 @@ MODUL = Modul(
                                 "Meldungen zum Fahrzeug“")),
     ),
     menue=menue,
-    liste_seite=liste_seite,
+    liste_ersatz=liste_ersatz,
     suchen=suchen,
     datenimport=datenimport,
     startseite=startseite,

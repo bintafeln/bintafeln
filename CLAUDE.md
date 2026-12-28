@@ -156,7 +156,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Schließzeiten je Ausgabestelle (`Schliesszeit`, ADR 0144; Touren dazu über
   `apps/touren/schliessung.py` – Tour fällt aus, nur der Halt entfällt oder fährt normal, ADR 0234): zählen im Vorauszahlungs-Vorschlag nicht mit
   (`konto.vorschlaege()`), Hinweis am Einlass über `stelle.kontext`; eigenes Recht `einstellungen.schliesszeiten` über
-  `views_bearbeiten.RECHTE`, ADR 0238; kommende als PDF zum Ausdrucken
+  `views_bearbeiten.RECHTE`, ADR 0238; Menü „Ausgabestelle → Schließzeiten“, Adresse nur über
+  `views_bearbeiten.adresse_der_liste()` – mit dem Modul Touren die eine gemeinsame Seite (`Modul.liste_ersatz`, ADR 0289); kommende als PDF zum Ausdrucken
   mit Link auf der Startseite: `apps/ausgabe/schliesszeiten.py` (`kommende()`, `pdf()`);
   Sonderaktionen: Regeln in `apps/ausgabe/sonderaktionen.py`, `Teilnahme` an der Kundennummer,
   ADR 0032; nur mit gültigem Ausweis und ohne rote Ampel (`sonderaktionen.ausgeschlossen()`, in
@@ -661,10 +662,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `apps/touren/ausgabestellen.py` (`abgleichen()`, `Station.ausgabestelle`, Kennung `AS-…`); Name,
   Anschrift, Telefon, E-Mail kommen von dort und sind an der Station gesperrt, nie löschen.
   Schließzeiten anderer Stationen, z. B. belieferter Einrichtungen (ADR 0275): `StationsSchliesszeit`,
-  Recht `touren.schliesszeiten`, Seiten in `views_schliessung.py`; `schliessung.py` behandelt sie wie
+  Recht `touren.schliesszeiten`, Seiten in `views_schliessung.py` – `liste` ist die eine Seite aller Schließzeiten
+  (ADR 0289: sehen mit einem der beiden Rechte, ändern nur den eigenen Abschnitt, zweimal im Menü; „Schließzeit
+  eintragen“ legt für eine Ausgabestelle die `Schliesszeit` des Kerns an); `schliessung.py` behandelt sie wie
   die der Ausgabestellen (`SchliessTour.zeit`). Ob eine Tour an einem Tag ausfällt, sagt nur
   `schliessung._soll()` – nur wenn an dem Tag alle belieferten Stellen zu sind; „Tour fällt aus“ allein streicht nicht, bis dahin entfällt nur der Halt (`ausfalltage()`, Anzeige `z["stand"]`), den Fahrerplan zieht nur
-  `_plan_abgleichen()` nach. Abschnitt unter einer Pflege-Liste des Kerns: `Modul.liste_seite`.
+  `_plan_abgleichen()` nach. Abschnitt unter einer Pflege-Liste des Kerns: `Modul.liste_seite`; eine Pflege-Liste auf eigener Seite des Moduls: `Modul.liste_ersatz`.
   Unterwegs gemeldet („Geschlossen? Melden“ in der Tour): `schliessung.melden()`/`darf_melden()` –
   am Tag der Fahrt und bis `NACHTRAG_TAGE` danach; gilt mit dem Vorschlag je Tour (`vorschlag()`: bei
   Stationen immer „Nur dieser Halt entfällt“), aber nie am Tag der Meldung (`gemeldet_am`, `_gilt()`); nie für

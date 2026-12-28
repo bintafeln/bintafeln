@@ -2,11 +2,11 @@
 {% block titel %}{% if zeit %}Schließzeit: {{ zeit.station }}{% else %}Neue Schließzeit{% endif %}{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p>{% if zur_tour %}<a class="zurueck-knopf" href="{{ zur_tour.url }}">← zurück zur Tour „{{ zur_tour.name }}“</a>{% else %}<a class="zurueck-knopf" href="{% url 'touren:schliesszeiten' %}">← Schließzeiten der Stationen</a>{% endif %}</p>
+  <p>{% if zur_tour %}<a class="zurueck-knopf" href="{{ zur_tour.url }}">← zurück zur Tour „{{ zur_tour.name }}“</a>{% else %}<a class="zurueck-knopf" href="{% url 'touren:schliesszeiten' %}">← Schließzeiten</a>{% endif %}</p>
   <h1>{% if zeit %}Schließzeit: {{ zeit.station }}{% else %}Neue Schließzeit{% endif %}</h1>
-  <p class="hinweis">Für belieferte Einrichtungen und andere Stationen der Touren, die eine Zeit lang geschlossen haben – zum
-    Beispiel ein Kindergarten in den Ferien. Schließzeiten der Ausgabestellen stehen unter „Ausgabestelle → Einstellungen →
-    Schließzeiten“.</p>
+  <p class="hinweis">{% if zeit %}Für eine belieferte Einrichtung oder andere Station der Touren, die eine Zeit lang geschlossen hat – zum
+    Beispiel ein Kindergarten in den Ferien.{% else %}Für eine Ausgabestelle, eine belieferte Einrichtung oder eine andere Station der Touren, die eine Zeit lang
+    geschlossen hat. Zur Wahl steht, wofür Sie das Recht haben.{% endif %}</p>
   <form method="post"{% if zeit %} data-autosave{% endif %}>{% csrf_token %}
     {% if form.non_field_errors %}<p class="fehler">{{ form.non_field_errors|join:" " }}</p>{% endif %}
     <div class="formular-raster">

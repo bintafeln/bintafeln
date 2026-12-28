@@ -134,9 +134,10 @@ def test_neue_ordnung_fuer_die_verwaltung(admin):
     assert "Selbstabholer" in abschnitte["Wochenübersicht"]
     assert "Verwaltung" not in abschnitte
     # laufende Arbeit direkt im Bereich, das Einrichten im Abschnitt „Einstellungen“ ganz unten
-    assert {"Sonderaktionen", "Korrekturwünsche"} <= set(abschnitte[""])
+    assert {"Sonderaktionen", "Korrekturwünsche", "Schließzeiten"} <= set(abschnitte[""])
     assert list(abschnitte)[-1] == "Einstellungen"
-    assert {"Schließzeiten", "Abrechnung"} <= set(abschnitte["Einstellungen"])
+    assert "Abrechnung" in abschnitte["Einstellungen"]
+    assert "Schließzeiten" not in abschnitte["Einstellungen"]
     assert not {"Sonderaktionen", "Korrekturwünsche"} & set(abschnitte["Einstellungen"])
     assert abschnitte["Einstellungen"][:2] == ["Ausgabestellen", "Ausgabestellen-Konten"]
     # „Anträge und Warteliste“ ist ein eigener Hauptbereich (direkt unter „Kunden“)
@@ -151,9 +152,11 @@ def test_neue_ordnung_fuer_die_verwaltung(admin):
         "Einstellungen": ["Statistik"],
     }
     assert "Mein Konto" not in b  # über den Namen oben rechts
-    # jede Adresse nur einmal im ganzen Menü
+    # jede Adresse nur einmal im ganzen Menü – bis auf die eine Seite der Schließzeiten, die von
+    # der Ausgabestelle und von den Touren aus erreichbar ist (ADR 0289)
     urls = [e["url"] for x in b.values() for e in x["eintraege"]]
-    assert len(urls) == len(set(urls))
+    doppelt = sorted({u for u in urls if urls.count(u) > 1})
+    assert doppelt in ([], [reverse("touren:schliesszeiten")])
 
 
 def aktive_bereiche(benutzer, pfad):
@@ -327,7 +330,7 @@ def test_touren_im_bereich_der_dienstplaene(admin, benutzer_mit_rolle):
     assert list(bereich) == ["", "Touren", "Einstellungen"]
     assert bereich[""] == ["Meine Einsätze", "Plan Fahrdienst"]
     assert bereich["Touren"] == ["Touren heute", "Mein Fahrzeug", "Touren planen", "Stationen",
-                                 "Schließzeiten der Stationen", "Lieferscheine", "Fahrtenbuch",
+                                 "Schließzeiten", "Lieferscheine", "Fahrtenbuch",
                                  "Meldungen zum Fahrzeug", "Statistik",
                                  "Einrichten: Warengruppen, Fahrzeuge, Zentrale"]  # fmt: skip
     assert bereich["Einstellungen"] == ["Fahrdienst: Touren und Springer",
