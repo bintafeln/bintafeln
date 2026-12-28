@@ -563,6 +563,21 @@ def weitere(bank: Bankverbindung) -> list[dict]:
     return liste
 
 
+def verlauf(bank: Bankverbindung) -> list[dict]:
+    """Was die eingelesenen Listen über die Abos dieser Adresse sagen, zum Anzeigen: je Abschnitt
+    von, bis, Betrag, Name des Rhythmus und ``laeuft`` – der Abschnitt endet nur, weil die jüngste
+    Liste dort endet; das Abo selbst läuft danach weiter (dann ist „bis“ kein Ende)."""
+    spannen = AboZeitraum.spannen()
+    juengste = max((bis for _, bis in spannen), default=None)
+    danach = (juengste + dt.timedelta(days=1)) if juengste else None
+    spaeter = dict(bank.abos_im_monat(danach, spannen)) if danach else {}
+    return [
+        {"von": a.von, "bis": a.bis, "betrag": a.betrag, "name": NAMEN.get(a.rhythmus, ""),
+         "laeuft": bool(a.betrag and a.bis == juengste and a.rhythmus in spaeter)}
+        for a in bank.abo_abschnitte.all()
+    ]  # fmt: skip
+
+
 def uebersicht(monat: dt.date) -> list[dict]:
     """Je Rhythmus die Dauerspender des Monats mit Summe je Abbuchung."""
     alle = im_monat(monat)
