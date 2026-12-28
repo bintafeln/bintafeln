@@ -89,6 +89,17 @@ def test_vorschau_und_senden(admin_client, lage):
     assert "Guten Tag Erika Beispiel," in post.body and "{" not in post.body
     (frage,) = AnschriftAnfrage.objects.all()
     assert frage.adresse == mit and frage.an == "erika@example.org"
+    # und der Versand steht in der Liste „Versände“ der Serienbriefe – auch als Beispiel
+    from apps.serienbriefe.models import Versand
+
+    (versand,) = Versand.objects.all()
+    assert versand.art == Versand.Art.EMAIL and versand.anzahl == 1
+    assert versand.empfaenger == [f"a:{mit.pk}"] and "Anschrift" in versand.auswahl
+    assert versand.text and versand.von == "chefin"
+    assert (
+        "Bitte um die Anschrift"
+        in admin_client.get(reverse("serienbriefe:vorlagen")).content.decode()
+    )
     # danach steht das Datum da, und die Person ist nicht mehr vorgehakt
     seite = admin_client.get(LISTE).content.decode()
     # die Seite zeigt die Ortszeit – kurz nach Mitternacht ist das schon der nächste Tag

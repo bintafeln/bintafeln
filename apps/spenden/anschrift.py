@@ -153,4 +153,20 @@ def senden(zeilen: list[dict], jahr: int, benutzer) -> tuple[list, list]:
             continue
         AnschriftAnfrage.objects.create(adresse=a, an=a.email, von=von)
         gefragt.append(a)
+    if gefragt:
+        _versand_vermerken(gefragt, jahr, benutzer)
     return gefragt, fehler
+
+
+def _versand_vermerken(gefragt: list, jahr: int, benutzer) -> None:
+    """Die Anfragen stehen als ein Versand in der Liste „Versände“ der Serienbriefe – mit der
+    Vorlage, wie sie hinausging, und in der Auskunft der Empfänger."""
+    from apps.serienbriefe import empfaenger as emp
+    from apps.serienbriefe import versand
+    from apps.serienbriefe.models import Versand
+
+    versand.festhalten(
+        vorlage(), art=Versand.Art.EMAIL, von=benutzer.get_username(),
+        auswahl=f"Bitte um die Anschrift · Spender {jahr}",
+        empfaenger=[emp.aus_adresse(a, jahr) for a in gefragt],
+    )  # fmt: skip
