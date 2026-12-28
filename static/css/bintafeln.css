@@ -1213,6 +1213,9 @@ input[type="checkbox"], input[type="radio"] { flex-shrink: 0; }
 .diagramm-gross-inhalt svg { flex: 1; width: 100%; height: 100%; min-height: 0; }
 .statistik-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); gap: 1rem; align-items: start; }
 .statistik-raster .karte { margin: 0; min-width: 0; scroll-margin-top: 1rem; }
+/* ohne Löcher: feine Rasterzeilen, jede Karte so viele, wie sie hoch ist (static/js/raster_dicht.js) */
+.statistik-raster.raster-dicht { grid-auto-rows: 4px; row-gap: 0; }
+@media print { .statistik-raster.raster-dicht { display: block; } .statistik-raster.raster-dicht .karte { margin-bottom: 1rem; } }
 .statistik-abschnitt h2 { font-size: 1.15rem; margin: 0; }
 .statistik-abschnitt .diagramm { max-width: 640px; margin: 0 auto; }
 .link-klein { font-size: .9rem; }
