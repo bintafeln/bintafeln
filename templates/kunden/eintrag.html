@@ -8,6 +8,14 @@
   {% else %}<p><a class="zurueck-knopf" href="{% url 'kunden:uebersicht' %}">← Kunden</a></p>{% endif %}
   <h1>{{ titel }}</h1>
   {% if h or not zurueck %}{% include "kunden/_import_hinweis.html" %}{% endif %}
+  {% if haushalt_personen %}
+  <div class="hinweis haushalt-personen" id="haushalt-personen">
+    <strong>Haushalt {{ h.kundennummer }}</strong> – {% if form.instance.pk %}außerdem im Haushalt{% else %}schon im Haushalt{% endif %}:
+    <ul>{% for p in haushalt_personen %}<li>{{ p.vorname }} <strong>{{ p.nachname }}</strong>{% if p.geburtsdatum %}, geb. {{ p.geburtsdatum|date:"d.m.Y" }}{% endif %}{% if p.staatsangehoerigkeit and form.staatsangehoerigkeit %}, {{ p.staatsangehoerigkeit }}{% endif %}{% if p.ist_hauptperson %} <small class="leise">(Hauptperson)</small>{% endif %}</li>{% endfor %}</ul>
+    {% if nachname_von %}<p>Nachname{% if nachname_von.staatsangehoerigkeit and form.staatsangehoerigkeit %} und Staatsangehörigkeit sind{% else %} ist{% endif %} von {{ nachname_von.vorname }} {{ nachname_von.nachname }} vorbelegt – bitte ändern, wenn es bei der neuen Person anders ist. Nötig sind nur Vorname und Nachname; Geburtsdatum und alles Weitere lässt sich später nachtragen.</p>{% endif %}
+  </div>
+  {% endif %}
+  {% if form.nachnamen %}<datalist id="nachnamen-im-haushalt">{% for n in form.nachnamen %}<option value="{{ n }}">{% endfor %}</datalist>{% endif %}
   {# Vorhandenes speichert sofort (ADR 0145); Neues braucht einmal „Anlegen“ #}
   <form method="post"{% if form.instance.pk %} data-autosave{% endif %}>
     {% csrf_token %}

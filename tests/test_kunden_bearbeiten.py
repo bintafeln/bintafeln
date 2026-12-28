@@ -1,4 +1,5 @@
 import datetime as dt
+import re
 from decimal import Decimal as D
 
 import pytest
@@ -243,6 +244,26 @@ def test_kundenseite_fuer_ausgabe(client, admin, benutzer_mit_rolle, anmelden, h
     assert "Zum Einlass</a>" in seite and "Löschen" not in seite
     assert "Ausweis drucken</a>" not in seite
     assert client.get(url("haushalt_loeschen", "2001")).status_code == 403
+
+
+def test_neue_person_uebernimmt_namen_und_staatsangehoerigkeit(admin_client, h):
+    """Über dem Formular steht der Haushalt; Nachname und Staatsangehörigkeit der Hauptperson
+    sind vorbelegt, sodass der Vorname genügt."""
+    erika = Person.objects.get(vorname="Erika")
+    erika.staatsangehoerigkeit, erika.ist_hauptperson = "Ukraine", True
+    erika.save()
+    seite = admin_client.get(url("teil_neu", "2001", "person")).content.decode()
+    assert 'id="haushalt-personen"' in seite and f"Erika <strong>{erika.nachname}</strong>" in seite
+    assert f'name="nachname" value="{erika.nachname}"' in seite
+    assert re.search(r'<option value="Ukraine"[^>]* selected', seite)
+    assert f'<datalist id="nachnamen-im-haushalt"><option value="{erika.nachname}">' in seite
+    daten = {"vorname": "Mila", "nachname": erika.nachname, "staatsangehoerigkeit": "Ukraine"}
+    admin_client.post(url("teil_neu", "2001", "person"), daten)
+    mila = Person.objects.get(vorname="Mila")
+    assert (mila.nachname, mila.staatsangehoerigkeit) == (erika.nachname, "Ukraine")
+    # beim Ändern einer vorhandenen Person wird nichts vorbelegt
+    seite = admin_client.get(url("teil", "2001", "person", mila.pk)).content.decode()
+    assert "außerdem im Haushalt" in seite and "vorbelegt" not in seite
 
 
 def test_personen(admin_client, h):
