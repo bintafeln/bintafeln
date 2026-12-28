@@ -1088,3 +1088,44 @@ def test_anfrage_entpackt_und_liest_zeichensatz(monkeypatch):
 def test_leere_antwort_eigene_meldung():
     with pytest.raises(CalDavFehler, match="leere Antwort"):
         caldav._xml("  ")
+
+
+def test_termine_eines_moduls_in_einem_gemeinsamen_kalender(
+    admin, admin_client, modul_an, benutzer_mit_rolle, recht_geben
+):
+    """Die Tafel legt die Termine der Neuanmeldung in einen gemeinsamen Kalender: Sie stehen dann
+    nur dort – mit seinem Namen und seiner Farbe, ohne eigene Zeile – und nur für die, die ihn
+    sehen."""
+    from apps.warteliste.models import Termin as WTermin
+
+    t = TafelEinstellungen.laden()
+    t.module = [*t.module, "warteliste"]
+    t.save()
+    WTermin.objects.create(datum=dt.date(2026, 12, 10), von=dt.time(9))
+    k = Kalender.objects.create(name="Allgemein", farbe="2")
+    anderer = Kalender.objects.create(name="Vorstand", farbe="3", mit_quellen=["m:warteliste"])
+    seite = admin_client.get(reverse("kalender:kalender", args=[k.pk])).content.decode()
+    assert "Termine aus „Warteliste“" in seite
+    daten = {"name": "Allgemein", "farbe": "2", "mit_quellen": ["m:warteliste"]}
+    assert admin_client.post(reverse("kalender:kalender", args=[k.pk]), daten).status_code == 302
+    k.refresh_from_db()
+    anderer.refresh_from_db()
+    assert k.mit_quellen == ["m:warteliste"] and anderer.mit_quellen == []  # nur in einem
+
+    zeitraum = (dt.date(2026, 12, 1), dt.date(2027, 1, 1))
+    assert "m:warteliste" not in [q[0] for q in termine.quellen(admin)]
+    (e,) = [e for e in termine.eintraege(admin, *zeitraum) if e.titel.startswith("Neuanmeldung")]
+    assert (e.quelle, e.farbe, e.kennung) == ("Allgemein", "2", f"k{k.pk}")
+    # mit dem Kalender ausgeblendet
+    aus = termine.eintraege(admin, *zeitraum, {f"k{k.pk}"})
+    assert not [e for e in aus if e.titel.startswith("Neuanmeldung")]
+    # wer den Kalender nicht sieht, sieht die Termine im Kalender nicht
+    k.sehen.add(Group.objects.get_or_create(name="Vorstand")[0])
+    berta = benutzer_mit_rolle("berta", rollen.BUERO)
+    recht_geben(rollen.BUERO, "kalender.sehen", "warteliste.sehen")
+    assert not [e for e in termine.eintraege(berta, *zeitraum) if e.titel.startswith("Neuanm")]
+    # wieder abgewählt: eigene Zeile wie zuvor
+    admin_client.post(
+        reverse("kalender:kalender", args=[k.pk]), {"name": "Allgemein", "farbe": "2"}
+    )
+    assert "m:warteliste" in [q[0] for q in termine.quellen(admin)]

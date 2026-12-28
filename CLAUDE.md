@@ -764,7 +764,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `pruefen()`, Server im eigenen Netz nur aus `BINTAFELN_KALENDER_SERVER`; Passwort nie zu einem anderen
   Anbieter, `gleicher_anbieter()`; in Tests `caldav._anfrage` ersetzen), Abgleich in `abgleich.py` (Server zuerst, ETag,
   Termine sind ein Abbild – nie lokal ändern, ohne `abgleich.speichern()`); Termine aus Modulen über
-  `Modul.kalender`, Schließzeiten in `termine.py`; Abo-Link nur als Prüfwert (`ical.py`).
+  `Modul.kalender`, Schließzeiten in `termine.py`; Abo-Link nur als Prüfwert (`ical.py`). Termine eines Moduls
+  legt die Tafel auf Wunsch in einen gemeinsamen Kalender (`Kalender.mit_quellen`, nur über `termine.modul_zuordnen()`/
+  `modul_ziele()` – jede Quelle in höchstens einem, dann ohne eigene Zeile und nur für die, die den Kalender sehen).
   Zugänge (ADR 0251): `Zugang` je Konto (Anbieter aus `auswahl.KALENDER_ANBIETER`, Passwort nur dort);
   „Verbinden“ prüft erst und holt dann alle Kalender über `abgleich.kalender_finden()`; Kalender eines
   Zugangs nie löschen, nur `zeigen` aus (Termine vergessen, `views._zeigen()`), entfernt wird der Zugang.

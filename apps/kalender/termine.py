@@ -257,6 +257,57 @@ def _gemeinsam(benutzer) -> bool:
     return rollen.hat_recht(benutzer, "kalender.sehen", "kalender.verwalten")
 
 
+def modul_quellen() -> list[tuple[str, str]]:
+    """(Kennung, Titel) der eingeschalteten Module, die Termine für den Kalender anbieten."""
+    from apps.core import module
+
+    return [(f"m:{m.kennung}", m.titel) for m in module.alle()
+            if m.kalender and module.aktiv(m.kennung)]  # fmt: skip
+
+
+def modul_ziele() -> dict[str, Kalender]:
+    """Kalender je Modul-Quelle, deren Termine die Tafel in einen gemeinsamen Kalender gelegt
+    hat (``Kalender.mit_quellen``). Solche Termine stehen nur dort – wer den Kalender nicht
+    sieht, sieht sie im Kalender nicht."""
+    ziele = {}
+    for k in Kalender.objects.filter(besitzer__isnull=True).exclude(mit_quellen=[]).order_by("pk"):
+        for kennung in k.mit_quellen or []:
+            ziele.setdefault(kennung, k)
+    return ziele
+
+
+def modul_zuordnen(kalender: Kalender, kennungen) -> None:
+    """Legt die Modul-Quellen ``kennungen`` in ``kalender`` – und nimmt sie aus jedem anderen."""
+    erlaubt = {k for k, _ in modul_quellen()}
+    neu = [k for k in kennungen if k in erlaubt]
+    for anderer in Kalender.objects.exclude(pk=kalender.pk).exclude(mit_quellen=[]):
+        rest = [k for k in anderer.mit_quellen if k not in neu]
+        if rest != anderer.mit_quellen:
+            anderer.mit_quellen = rest
+            anderer.save(update_fields=["mit_quellen"])
+    if neu != kalender.mit_quellen:
+        kalender.mit_quellen = neu
+        kalender.save(update_fields=["mit_quellen"])
+
+
+def _aus_modulen(benutzer, von, bis, aus, ziele) -> list[Eintrag]:
+    """Termine der Module, die in einem gemeinsamen Kalender stehen: mit dessen Namen und Farbe,
+    ein- und ausgeblendet mit ihm."""
+    from apps.core import module
+
+    sichtbar = {k.pk for k in sichtbare(benutzer)} if ziele else set()
+    liste = []
+    for m in module.alle():
+        ziel = ziele.get(f"m:{m.kennung}")
+        if ziel is None or not m.kalender or not module.aktiv(m.kennung):
+            continue
+        if ziel.pk not in sichtbar or f"k{ziel.pk}" in aus:
+            continue
+        for e in m.kalender(benutzer, von, bis) or []:
+            liste.append(Eintrag(quelle=ziel.name, farbe=ziel.farbe, kennung=f"k{ziel.pk}", **e))
+    return liste
+
+
 def quellen(benutzer) -> list[tuple[str, str, str]]:
     """(Kennung, Name, Farbe) aller Kalender und Quellen, die die Person ein- und ausblenden
     kann."""
@@ -271,7 +322,12 @@ def quellen(benutzer) -> list[tuple[str, str, str]]:
     if not _gemeinsam(benutzer):
         return _gefaerbt(liste, eigene)
     liste.append((SCHLIESSZEITEN, "Schließzeiten der Ausgabestellen", "grau"))
+    in_kalender = modul_ziele()
     for m in module.alle():
+        if (
+            f"m:{m.kennung}" in in_kalender
+        ):  # steht in einem gemeinsamen Kalender, keine eigene Zeile
+            continue
         if m.kalender and module.aktiv(m.kennung) and m.kalender(benutzer, None, None) is not None:
             liste.append((f"m:{m.kennung}", f"{m.titel}", "grau"))
     return _gefaerbt(liste, eigene)
@@ -305,12 +361,16 @@ def eintraege(benutzer, von: dt.date, bis: dt.date, aus=frozenset()) -> list[Ein
             art = {"quelle": f"Meine Einsätze: {m.titel}", "farbe": "grau", "kennung": kennung}
         for e in m.meine_termine(benutzer, von, bis) or []:
             liste.append(Eintrag(**art, **e))
+    in_kalender = modul_ziele()
+    liste += _aus_modulen(benutzer, von, bis, set(aus), in_kalender)
     if not _gemeinsam(benutzer):
         return _sortiert(benutzer, liste)
     if SCHLIESSZEITEN not in aus:
         liste += _schliesszeiten(anfang, schluss)
     for m in module.alle():
         if not m.kalender or f"m:{m.kennung}" in aus or not module.aktiv(m.kennung):
+            continue
+        if f"m:{m.kennung}" in in_kalender:
             continue
         for e in m.kalender(benutzer, von, bis) or []:
             liste.append(Eintrag(quelle=m.titel, farbe="grau", kennung=f"m:{m.kennung}", **e))
