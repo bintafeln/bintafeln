@@ -107,3 +107,38 @@ def test_datei_hochladen_und_zeigen(angemeldet, admin, live_server, tmp_path):
     zweite.locator(".to-liste").wait_for(timeout=10000)
     zweite.goto("about:blank")
     seite.goto("about:blank")
+
+
+def test_einladung_bleibt_bei_der_versammlung(angemeldet, admin, live_server):
+    """Die Einladung öffnet den Serienbrief, links bleibt „Jahreshauptversammlung“ aktiv; der
+    Text lässt sich aus der Vorschau ändern, danach steht dieselbe Vorschau wieder da."""
+    from playwright.sync_api import expect
+
+    from apps.adressen.models import Adresse
+    from apps.mitglieder.models import Mitglied
+
+    _punkte()
+    a = Adresse.objects.create(art="person", anrede="Frau", vorname="Erika",
+                               nachname="Beispiel", strasse="Lindenweg 2",
+                               plz="12345", ort="Musterstadt")  # fmt: skip
+    Mitglied.objects.create(adresse=a, nummer="7", art="Aktives Mitglied",
+                            eintritt=dt.date(2020, 1, 1))  # fmt: skip
+    seite = angemeldet(admin)
+    seite.goto(live_server.url + reverse("mitglieder:versammlung") + f"?datum={JAHR}-06-01")
+    seite.get_by_role("button", name="Einladung als Serienbrief").click()
+    expect(seite.get_by_role("heading", name="Serienbrief erstellen")).to_be_visible()
+    aktiv = seite.locator("a[aria-current=page]")
+    expect(aktiv).to_have_text("Jahreshauptversammlung")
+    seite.get_by_role("button", name="Vorschau", exact=True).click()
+    expect(seite.locator("#sb-empfaenger tbody tr")).to_have_count(1)
+    seite.get_by_role("button", name="✎ Text des Briefs ändern").click()
+    expect(seite.get_by_role("link", name="← Zurück zum Serienbrief")).to_be_visible()
+    seite.get_by_label("Betreff").fill("Einladung mit neuem Betreff")
+    seite.get_by_label("Betreff").blur()
+    seite.wait_for_timeout(1500)  # das sofortige Speichern
+    seite.get_by_role("link", name="← Zurück zum Serienbrief").click()
+    expect(seite.locator("#sb-empfaenger tbody tr")).to_have_count(1)
+    expect(seite.get_by_text("Einladung mit neuem Betreff")).to_be_visible()
+    expect(aktiv).to_have_text("Jahreshauptversammlung")
+    seite.get_by_role("link", name="← Zurück zu „Jahreshauptversammlung“").click()
+    expect(seite.get_by_role("heading", name="Jahreshauptversammlung")).to_be_visible()

@@ -72,6 +72,7 @@
   <form method="get" action="{% url 'serienbriefe:erstellen' %}" class="zeilenformular" id="versammlung-einladung">
     <input type="hidden" name="quelle" value="mitglieder">
     <input type="hidden" name="ort" value="einladung">
+    <input type="hidden" name="von" value="{{ request.path }}?datum={{ tag|date:'Y-m-d' }}#einladung">
     <input type="hidden" name="jahr" value="{{ tag.year }}">
     <div class="feld feld-breit"><label for="vorlage">Vorlage</label>
       <select name="vorlage" id="vorlage" data-vorlage-merken="{% url 'serienbriefe:vorlage_merken' %}" data-ort="einladung">{% for v in vorlagen %}<option value="{{ v.pk }}"{% if vorlage_gewaehlt == v.pk %} selected{% endif %}>{{ v.name }}{% if not v.mit_tagesordnung %} – ohne Tagesordnung{% endif %}</option>{% endfor %}</select></div>
