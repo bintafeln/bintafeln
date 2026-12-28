@@ -101,7 +101,7 @@ def _aus(request, quellen) -> set[str]:
 @never_cache
 @sehen
 def start(request):
-    gemerkt = listen.filter_merken(request, "kalender", ("ansicht", "zeigen"))
+    gemerkt = listen.filter_merken(request, "kalender", ("ansicht", "zeigen", "we"))
     if gemerkt:
         return gemerkt
     ansicht = request.GET.get("ansicht")
@@ -121,7 +121,9 @@ def start(request):
     tage = [(t, je_tag.get(t, [])) for t in tage]
     wochen = [tage[i : i + 7] for i in range(0, len(tage), 7)]
     spalten = list(range(7))
-    if ansicht in ("monat", "wochen", "woche"):  # Samstag und Sonntag nur mit eigenem Termin
+    mit_wochenende = request.GET.get("we") == "1"  # Häkchen „Sa/So immer zeigen“
+    raster = ansicht in ("monat", "wochen", "woche")
+    if raster and not mit_wochenende:  # Samstag und Sonntag nur mit eigenem Termin
         wochenende = _wochenende(eintraege, von, bis)
         spalten = [n for n in spalten if n < 5 or n in wochenende]
         wochen = [[z for z in woche if z[0].weekday() in spalten] for woche in wochen]
@@ -129,11 +131,13 @@ def start(request):
     fehler = [k for k in kalender_.values() if k.abruf_fehler]
     zeigen = [q for q in quellen if q[0] not in aus]
     filter_teil = "&zeigen=-" + "".join(f"&zeigen={q[0]}" for q in zeigen) if aus else ""
+    if mit_wochenende:
+        filter_teil += "&we=1"
     return render(request, "kalender/start.html", {
         "ansicht": ansicht, "ansichten": ANSICHTEN, "ueberschrift": ueberschrift,
         "tag": tag, "heute": heute, "von": von, "bis": bis, "zurueck": zurueck, "vor": vor,
         "wochen": wochen, "je_tag": je_tag, "wochentage": [WOCHENTAGE[n] for n in spalten],
-        "spalten": len(spalten),
+        "spalten": len(spalten), "raster": raster, "mit_wochenende": mit_wochenende,
         "monat": tag.month if ansicht == "monat" else None,  # „5 Wochen“ graut keinen Monat aus
         "liste": [(t, liste) for t, liste in tage if liste],
         "quellen": quellen, "aus": aus, "filter_teil": filter_teil, "fehler": fehler,

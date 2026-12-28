@@ -483,7 +483,14 @@ def test_wochenende_nur_mit_eigenem_termin(admin_client, modul_an):
     seite = admin_client.get(
         reverse("kalender:start"), {"ansicht": "woche", "datum": "2026-12-16"}
     ).content.decode()
-    assert "--kal-spalten: 5" in seite
+    assert "--kal-spalten: 5" in seite and 'name="we" value="1">' in seite
+    # mit dem Häkchen stehen beide Tage immer da – und es bleibt beim Blättern und gemerkt
+    seite = admin_client.get(
+        reverse("kalender:start"), {"ansicht": "woche", "datum": "2026-12-16", "we": "1"}
+    ).content.decode()
+    assert "--kal-spalten: 7" in seite and 'name="we" value="1" checked>' in seite
+    assert "?ansicht=woche&datum=2026-12-21&amp;we=1" in seite
+    assert admin_client.get(reverse("kalender:start")).url.endswith("?ansicht=woche&we=1")
 
 
 def test_tagesansicht(admin_client, modul_an):
