@@ -291,7 +291,7 @@ def rechnen(liste: Liste, benutzer, p, auswahl=None) -> Ergebnis:
             reihenfolge.sort(key=ordnung.index)
         elif gruppe.schluessel == "groesse":
             reihenfolge.sort(key=lambda t: int(t.split()[0]))
-        elif gruppe.schluessel == "seit_monat":
+        elif gruppe.schluessel in ("seit_monat", "ausweis_monat"):
             reihenfolge.sort()
         elif p.get("summen"):
             reihenfolge.sort(key=lambda t: (-len(nach[t]), t.casefold()))  # größte zuerst

@@ -1412,7 +1412,8 @@ Auswahl erscheint wie in der Kundenliste nur, wenn an mindestens zwei Tagen ausg
 - **Personen:** nach Staatsangehörigkeit, Kinder unter 6, Kinder und Jugendliche (Alter von–bis),
   Schulanfänger, Seniorinnen und Senioren, nach Altersgruppen, alle Personen.
 - **Zählungen:** je Staatsangehörigkeit, je Altersgruppe, je Ausgabestelle, je Kundengruppe, je
-  Einkommensart, nach Haushaltsgröße, neue Kunden je Monat.
+  Einkommensart, nach Haushaltsgröße, neue Kunden je Monat, Ausweise: Ablauf je Monat (in welchem
+  Monat wie viele Ausweise enden).
 - Nur Kunden der eigenen Ausgabestellen; Listen mit Staatsangehörigkeit oder Einkommensart nur
   mit „Stammdaten sehen“, Kontaktdaten und Kontostand nur mit den Rechten dazu.
 - **Eigene Listen** speichern die Einstellungen unter einem Titel (privat oder für alle).

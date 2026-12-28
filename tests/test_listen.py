@@ -591,3 +591,19 @@ def test_personenlisten_hauptpersonen_oder_angehoerige(admin_client, daten):
     assert (
         'name="rolle"' not in admin_client.get(reverse("listen:liste", args=["alle_kunden"])).text
     )
+
+
+def test_ausweise_ablauf_je_monat(admin_client, daten):
+    """Zählung: in welchem Monat wie viele Ausweise enden – vorgewählt nur die noch gültigen,
+    die Monate der Reihe nach."""
+    heute = timezone.localdate()
+    spaeter = (heute.replace(day=1) + dt.timedelta(days=70)).replace(day=28)
+    frueher = heute - dt.timedelta(days=40)
+    Haushalt.objects.filter(kundennummer="1").update(ausweis_gueltig_bis=spaeter)
+    Haushalt.objects.filter(kundennummer="2").update(ausweis_gueltig_bis=frueher)
+    e = admin_client.get(reverse("listen:liste", args=["zahl_ausweis"])).context["e"]
+    assert [(g["titel"], g["anzahl"]) for g in e.gruppen] == [(f"{spaeter:%Y-%m}", 1)]
+    # mit den abgelaufenen: der frühere Monat steht vorn
+    alle = admin_client.get(*url("zahl_ausweis", status="aktiv", gruppe="ausweis_monat",
+                                 sort="ausweis", summen="1")).context["e"]  # fmt: skip
+    assert [g["titel"] for g in alle.gruppen] == [f"{frueher:%Y-%m}", f"{spaeter:%Y-%m}"]

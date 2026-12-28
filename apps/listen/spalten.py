@@ -92,6 +92,8 @@ HAUSHALT = [
     Spalte("ab_67", "Personen ab 67",
            lambda h, k: sum(1 for a in _alter_liste(h, k) if a is not None and a >= 67), zahl=True),
     Spalte("ausweis", "Ausweis gültig bis", lambda h, k: h.ausweis_gueltig_bis),
+    Spalte("ausweis_monat", "Ausweis endet (Monat)",
+           lambda h, k: f"{h.ausweis_gueltig_bis:%Y-%m}" if h.ausweis_gueltig_bis else ""),
     Spalte("letzter_besuch", "Letzter Besuch", lambda h, k: h.letzter_besuch_zeitpunkt()),
     Spalte("verlaengerung", "Verlängerung möglich", _verlaengerung, STAMMDATEN),
     Spalte("abholungen", "Abholungen im Zeitraum", lambda h, k: k["abholungen"].get(h.pk, 0),
