@@ -92,7 +92,7 @@ def test_zugangsdaten_werden_nie_abgelegt(mailserver, imap):
 
 
 def test_link_eines_kunden_steht_in_gesendet(mailserver, imap):
-    """Nur fürs Archiv im Programm vertraulich (Angebot eines Platzes): im Postfach wie jede Mail."""
+    """Nur fürs Archiv im Programm vertraulich (Angebot eines Platzes): im Postfach wie sonst."""
     mail.senden("Ihr Platz", "Link zur Zusage", ["erika@example.org"], art="kunde",
                 vertraulich=True, ins_postfach=True)  # fmt: skip
     assert len(FalscherImap.abgelegt) == 1 and b"Link zur Zusage" in FalscherImap.abgelegt[0][2]
