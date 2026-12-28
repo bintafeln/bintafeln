@@ -617,7 +617,7 @@ def test_tagesordnung_vom_letzten_jahr_uebernehmen(
     assert versammlung.vorjahr(2029) == 2027 and versammlung.vorjahr(2026) is None
     seite = reverse("mitglieder:versammlung")
     html = admin_client.get(seite, {"datum": "2029-03-10"}).content.decode()
-    assert "Tagesordnung aus 2027 übernehmen" in html
+    assert "Tagesordnung aus 2027 übernehmen" in html and "ist nicht\n      weg" in html
     # wer nur ansehen darf, übernimmt nichts
     from django.test import Client
 
@@ -634,3 +634,12 @@ def test_tagesordnung_vom_letzten_jahr_uebernehmen(
     assert versammlung.uebernehmen(2027, 2029) == 0 and len(versammlung.tagesordnung(2029)) == 3
     html = admin_client.get(seite, {"datum": "2029-03-10"}).content.decode()
     assert "übernehmen</button>" not in html
+    # … aber es lässt sich ersetzen: die bisherigen Punkte gehen in den Papierkorb
+    assert "Durch die Tagesordnung aus 2027 ersetzen" in html
+    neu[0].titel = "Ganz anders"
+    neu[0].save()
+    assert admin_client.post(adresse, {"ersetzen": "1"}).status_code == 302
+    danach = versammlung.tagesordnung(2029)
+    assert [p.titel for p in danach] == [p.titel for p in punkte]
+    assert not {p.pk for p in danach} & {p.pk for p in neu}
+    assert len(versammlung.tagesordnung(2027)) == 3

@@ -608,16 +608,24 @@ def punkt_neu(request):
 @require_POST
 @rollen.recht_erforderlich("mitglieder.bearbeiten")
 def tagesordnung_uebernehmen(request):
-    """Tagesordnung des letzten Jahres mit Tagesordnung in das gewählte Jahr kopieren – nur
-    solange dort noch kein Punkt steht."""
+    """Tagesordnung des letzten Jahres mit Tagesordnung in das gewählte Jahr kopieren. Stehen
+    dort schon Punkte, nur mit ``ersetzen``: Die bisherigen gehen dann in den Papierkorb."""
     from apps.mitglieder import versammlung as jhv
 
     tag = _versammlungstag(request)
     von = jhv.vorjahr(tag.year)
+    ersetzt = 0
+    if von and request.POST.get("ersetzen"):
+        for p in jhv.tagesordnung(tag.year):
+            papierkorb.loeschen(request.user, "Tagesordnungspunkt", f"{p.titel} ({p.jahr})", p,
+                                recht="mitglieder.bearbeiten")  # fmt: skip
+            ersetzt += 1
     anzahl = jhv.uebernehmen(von, tag.year) if von else 0
     if anzahl:
         mehrzahl = "e" if anzahl != 1 else ""
         text = f"Tagesordnung aus {von} übernommen: {anzahl} Punkt{mehrzahl}. Bitte prüfen."
+        if ersetzt:
+            text += f" Die bisherigen Punkte ({ersetzt}) liegen im Papierkorb."
         messages.success(request, text)
     else:
         text = "Nichts übernommen: Das Jahr hat schon Punkte, oder es gibt keine frühere Liste."

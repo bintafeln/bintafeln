@@ -21,6 +21,8 @@ festlegen, mit der Einladung verschicken und sich später Punkt für Punkt hindu
 - Nachtrag: Die Punkte heißen überall „TOP n“ (Liste, Einladung, Versammlung). Für die Einladung gibt
   es die Verwendung `EINLADUNG_JHV` mit einer mitgelieferten Vorlage, die `{tagesordnung}` enthält
   und auf der Seite vorgewählt ist; Vorlagen ohne den Platzhalter sind dort gekennzeichnet.
+- Nachtrag: Die Tagesordnung des letzten Jahres lässt sich übernehmen – in ein leeres Jahr direkt, sonst nach
+  Rückfrage als Ersatz; die bisherigen Punkte gehen dabei in den Papierkorb.
 - Das Durchklicken in der Versammlung und Dateien je Punkt folgen in eigenen Schritten.
 
 ## Begründung
