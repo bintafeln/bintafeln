@@ -406,3 +406,31 @@ def test_diagramme_abwaehlen_wirkt_auf_seite(admin_client, daten):
     seite = admin_client.get(URL, zeit).content.decode()
     assert "Abholungen nach Wochentag" not in seite
     assert "Abholungen je" in seite
+
+
+def test_personen_nach_staatsangehoerigkeit(
+    client, admin_client, benutzer_mit_rolle, anmelden, recht_geben, recht_nehmen, daten
+):
+    """Abschnitt „Personen nach Staatsangehörigkeit“: Personen der aktiven Haushalte, die häufigste
+    zuerst, Schreibweisen zusammengefasst – nur mit dem Recht auf die Stammdaten."""
+    h = Haushalt.objects.get(kundennummer="1")
+    Person.objects.filter(haushalt=h).update(staatsangehoerigkeit="deutsch")
+    for i, staat in enumerate(["Deutsch", "ukrainisch", ""]):
+        Person.objects.create(haushalt=h, vorname=f"Kim{i}", nachname="Probe",
+                              staatsangehoerigkeit=staat)  # fmt: skip
+    # der pausierte Haushalt zählt nicht mit
+    Person.objects.filter(haushalt__kundennummer="2").update(staatsangehoerigkeit="polnisch")
+    heute = dt.date(2026, 3, 1)
+    assert aw.staatsangehoerigkeiten(heute) == [
+        ("deutsch", 3), ("ukrainisch", 1), ("nicht angegeben", 1)]  # fmt: skip
+    inhalt = admin_client.get(URL).content.decode()
+    assert "Personen in aktiven Haushalten nach Staatsangehörigkeit" in inhalt
+    csv = admin_client.get(URL, {"csv": "staatsangehoerigkeit"}).content.decode("utf-8-sig")
+    assert "deutsch;3;60,0 %" in csv and "Gesamt;5;100 %" in csv
+    # ohne „Stammdaten sehen“ fehlt der Abschnitt
+    konto = benutzer_mit_rolle("berta", rollen.BUERO)
+    recht_nehmen(rollen.BUERO, "kunden.stammdaten")
+    anmelden(client, konto)
+    assert "nach Staatsangehörigkeit" not in client.get(URL).content.decode()
+    recht_geben(rollen.BUERO, "kunden.stammdaten")
+    assert "nach Staatsangehörigkeit" in client.get(URL).content.decode()

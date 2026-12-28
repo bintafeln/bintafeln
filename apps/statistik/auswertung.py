@@ -304,6 +304,23 @@ def merkmale(darf_art9: bool, stellen=None, heute: dt.date | None = None) -> lis
     return zeilen
 
 
+def staatsangehoerigkeiten(heute: dt.date, stellen=None) -> list[tuple[str, int]]:
+    """Personen in aktiven Haushalten je Staatsangehörigkeit, die häufigste zuerst. Groß- und
+    Kleinschreibung zählt nicht („deutsch“ = „Deutsch“); gezeigt wird die häufigste Schreibweise."""
+    zahl, schreibweisen = Counter(), {}
+    personen = Person.objects.filter(haushalt__in=aktive(stellen, heute))
+    for g in personen.values("staatsangehoerigkeit").annotate(n=Count("pk")):
+        text = " ".join((g["staatsangehoerigkeit"] or "").split())
+        schluessel = text.casefold()
+        zahl[schluessel] += g["n"]
+        schreibweisen.setdefault(schluessel, Counter())[text] += g["n"]
+    zeilen = [
+        (schreibweisen[s].most_common(1)[0][0] if s else "nicht angegeben", n)
+        for s, n in zahl.items()
+    ]
+    return sorted(zeilen, key=lambda x: (x[0] == "nicht angegeben", -x[1], x[0].casefold()))
+
+
 def einkommensarten(stellen=None) -> list[tuple[str, int]]:
     zeilen = bestand(stellen).values("einkommensart__bezeichnung").annotate(n=Count("pk"))
     return sorted(
