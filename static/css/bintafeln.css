@@ -1024,8 +1024,9 @@ h1 small.leise { font-size: .6em; font-weight: 400; color: var(--leise); white-s
 .symbol.gefahr:hover { background: #f8e1e1; }
 .symbol.aufnehmen { background: var(--akzent); color: var(--auf-akzent); border-color: var(--akzent); font-weight: 700; }
 .status { border-radius: 999px; padding: .1rem .5rem; font-size: .85rem; background: var(--erfolg); }
-.status-in_bearbeitung { background: #fff6dc; }
-.status-erledigt, .status-abgelehnt { background: #eee; }
+.status-in_bearbeitung { background: #ffe08a; }
+.status-erledigt, .status-abgelehnt { background: #d9d9d9; }
+.status-neu { background: color-mix(in srgb, var(--akzent) 32%, var(--flaeche)); }
 
 
 /* Aufnahme-Assistent */
@@ -1402,12 +1403,14 @@ body:has(.hintergrund) .fuss { background: var(--flaeche); }
 .feld .bild-entfernen { font-weight: normal; display: flex; align-items: center; gap: .4rem; margin: 0; }
 .feld .bild-entfernen input { width: auto; min-height: 0; }
 /* Warteliste (Modul, ADR 0051): Farben je Status */
-.status.wl-neu { background: #eef0f2; color: #3f4650; }
-.status.wl-wartend, .status.wl-eingeladen { background: #e1effa; color: #0b4f80; }
-.status.wl-wartezeit, .status.wl-entschuldigt { background: #fff1d6; color: #7a4b00; }
-.status.wl-wz_abgelaufen, .status.wl-streichen_moeglich, .status.wl-gestrichen { background: #fbe9e8; color: #8c1d18; }
-.status.wl-erschienen { background: #e7f4e8; color: #1e5b21; }
-.status.wl-aufgenommen { background: #efe7fa; color: #4b2a7a; }
+.status.wl-neu { background: #d5dae0; color: #2b3138; }
+.status.wl-wartend, .status.wl-eingeladen { background: #b3d6f5; color: #063a61; }
+.status.wl-wartezeit, .status.wl-entschuldigt { background: #ffd98a; color: #5c3800; }
+.status.wl-bescheid_fehlt { background: #ffc48a; color: #6b3200; }
+.status.wl-bescheid_liegt_vor { background: #b5e0b8; color: #154518; }
+.status.wl-wz_abgelaufen, .status.wl-streichen_moeglich, .status.wl-gestrichen { background: #f6b9b5; color: #701511; }
+.status.wl-erschienen { background: #b5e0b8; color: #154518; }
+.status.wl-aufgenommen { background: #d6c2f5; color: #3b1f63; }
 
 /* Kopfzeile: Programmname, Modul-Beiträge (Wetter) und Abmelden rechts. Ist die Zeile zu eng,
    setzt static/js/kopfzeile.js nacheinander .kopf-kurz-1 … -5 und blendet so .kuerz-1 … -5 aus. */
@@ -3424,6 +3427,8 @@ body.praesentation { margin: 0; min-height: 100vh; background: var(--flaeche); d
 :root[data-nacht] .fd-gestrichen, :root[data-nacht] .tour-gestrichen { background: color-mix(in srgb, #df2a20 26%, var(--flaeche)); color: #f2aaa6; border-color: #f07a6b; }
 :root[data-nacht] .tour-gestrichen strong { color: #f07a6b; }
 :root[data-nacht] .status.wl-wz_abgelaufen, :root[data-nacht] .status.wl-streichen_moeglich, :root[data-nacht] .status.wl-gestrichen { background: color-mix(in srgb, #df2a20 26%, var(--flaeche)); color: #f2aaa6; }
+:root[data-nacht] .status.wl-bescheid_fehlt { background: color-mix(in srgb, #df7a20 30%, var(--flaeche)); color: #f2c9a6; }
+:root[data-nacht] .status.wl-bescheid_liegt_vor { background: color-mix(in srgb, #20df2f 26%, var(--flaeche)); color: #a6f2ac; }
 :root[data-nacht] .status.wl-erschienen { background: color-mix(in srgb, #20df2f 26%, var(--flaeche)); color: #a6f2ac; }
 :root[data-nacht] .status.wl-aufgenommen { background: color-mix(in srgb, #7020df 26%, var(--flaeche)); color: #c6a6f2; }
 :root[data-nacht] .fd-offen, :root[data-nacht] .fd-unbesetzt { background: color-mix(in srgb, #dfc720 26%, var(--flaeche)); color: #f2e9a6; }
