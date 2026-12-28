@@ -1352,9 +1352,10 @@ def test_termine_zaehlen_eingeladen_entschuldigt_erschienen_aufgenommen(admin_cl
     erschienen (einschließlich aufgenommen) und aufgenommen – Erschienene ohne gültigen Bescheid
     bleiben erschienen, aber nicht aufgenommen."""
     t = termin(tage=0)
-    leute = [antrag(f"P{i}", "Beispiel") for i in range(6)]
+    leute = [antrag(f"P{i}", "Beispiel") for i in range(7)]
     ablauf.automatik()
     ablauf.einladen(leute, t, "Büro", mail_senden=False)
+    ablauf.streichen(Wartestand.objects.get(antrag=leute[6]), "Büro")  # z. B. Mail kam zurück
     ablauf.absagen(t, [leute[0]], "Büro")  # danach wieder „wartend“ ohne Termin
     Wartestand.objects.filter(antrag=leute[1]).update(status=S.ENTSCHULDIGT)
     Wartestand.objects.filter(antrag=leute[2]).update(status=S.ERSCHIENEN)  # ohne Bescheid
@@ -1365,7 +1366,8 @@ def test_termine_zaehlen_eingeladen_entschuldigt_erschienen_aufgenommen(admin_cl
     seite = admin_client.get(reverse("warteliste:termine")).content.decode()
     zeile = seite.split(reverse("warteliste:termin", args=[t.pk]))[1].split("</tr>")[0]
     zahlen = re.findall(r'data-titel="[^"]+">(\d+)</td>', zeile)
-    assert zahlen == ["6", "2", "3", "2"]  # eingeladen, entschuldigt/abgesagt, erschienen, aufg.
+    # eingeladen, entschuldigt/abgesagt, gestrichen, erschienen, aufgenommen
+    assert zahlen == ["7", "2", "1", "3", "2"]
     assert "Alle" not in seite
 
 
