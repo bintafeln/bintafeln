@@ -578,8 +578,18 @@ def verlauf(bank: Bankverbindung) -> list[dict]:
     ]  # fmt: skip
 
 
+def namensteile(adresse) -> tuple[str, str]:
+    """(Nachname, Vorname) für getrennte Spalten: bei zwei Personen beide Vornamen („Erika und
+    Max“), verschiedene Nachnamen ebenso; eine Organisation steht mit ihrem Namen beim Nachnamen."""
+    personen = [p for p in adresse.personen if p[2] or p[3]]
+    if adresse.art == adresse.Art.ORGANISATION or not personen:
+        return adresse.name, ""
+    nachnamen = list(dict.fromkeys(p[3] for p in personen if p[3]))
+    return " und ".join(nachnamen), " und ".join(p[2] for p in personen if p[2])
+
+
 def uebersicht(monat: dt.date) -> list[dict]:
-    """Je Rhythmus die Dauerspender des Monats mit Summe je Abbuchung."""
+    """Je Rhythmus die Dauerspender des Monats mit Summe je Abbuchung, nach Nachname, Vorname."""
     alle = im_monat(monat)
     spannen = AboZeitraum.spannen()
     gruppen = []
@@ -587,6 +597,8 @@ def uebersicht(monat: dt.date) -> list[dict]:
         zeilen = [b for b in alle if b.abo == r]
         for b in zeilen:
             b.seit, b.bis = seit_bis(b, monat, spannen, r)
+            b.nachname, b.vorname = namensteile(b.adresse)
+        zeilen.sort(key=lambda b: (b.nachname.lower(), b.vorname.lower()))
         gruppen.append({"rhythmus": r, "name": NAMEN[r], "zeilen": zeilen,
                         "summe": sum((b.betrag for b in zeilen), Decimal("0.00"))})  # fmt: skip
     return gruppen

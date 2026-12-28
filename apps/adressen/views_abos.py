@@ -45,11 +45,13 @@ def uebersicht(request):
     if request.GET.get("aktion"):
         ziel = io.StringIO()
         schreiber = listenexport.schreiber(ziel)
-        schreiber.writerow(["Rhythmus", "Nummer", "Name", "Betrag", "Seit", "Letzte Zahlung"])
+        schreiber.writerow(
+            ["Rhythmus", "Nummer", "Nachname", "Vorname", "Betrag", "Seit", "Letzte Zahlung"]
+        )
         for g in gruppen:
             for b in g["zeilen"]:
                 schreiber.writerow([
-                    g["name"], b.adresse.nummer_anzeige, b.adresse.name, _euro(b.betrag),
+                    g["name"], b.adresse.nummer_anzeige, b.nachname, b.vorname, _euro(b.betrag),
                     f"{b.seit:%m.%Y}" if b.seit else "", f"{b.bis:%m.%Y}" if b.bis else "",
                 ])  # fmt: skip
         titel = f"Dauerspender {MONATE[monat.month - 1]} {monat.year}"
