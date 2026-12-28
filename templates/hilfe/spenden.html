@@ -121,6 +121,10 @@
 <p>„Finanzen → Spenden → Dankesbriefe“ schreibt jedem Spender eines Jahres einen Brief aus einer Serienbrief-Vorlage. Neue
   Platzhalter dafür: <code>{anzahl_spenden}</code> und <code>{spendendaten}</code> (z. B. „15.01.2026, 15.02.2026“),
   dazu wie gewohnt <code>{anrede}</code> und <code>{spendensumme}</code>.</p>
+<p><strong>Ein einzelner Spender:</strong> Für einen einzelnen Dankesbrief tragen Sie im Feld „Nur ein bestimmter
+  Spender“ den Namen (oder Ort) ein – die Vorschau zeigt dann nur die passenden Spender. Über der Liste der Vorschau
+  steht außerdem ein Suchfeld, das die Liste beim Tippen eingrenzt. Die Spalte „Spenden für diesen Brief“ nennt die
+  Spenden, für die der Brief dankt, jede mit Datum und Betrag in einer eigenen Zeile.</p>
 <p><strong>Hinweis für Spender ohne E-Mail-Adresse:</strong> Der Platzhalter „Hinweis ohne E-Mail“ setzt einen Satz
   nur bei den Spendern ein, bei denen im Adressbuch keine E-Mail-Adresse steht – z. B. dass Sie
   Zuwendungsbestätigungen auch per E-Mail verschicken und sich über die Adresse freuen. Bei allen anderen bleibt die
@@ -182,11 +186,13 @@
 <h3 id="anschrift">Anschrift erfragen</h3>
 <p>Manche Spender schreiben nur eine E-Mail-Adresse in den Verwendungszweck, aber keine Anschrift. Ohne Anschrift darf keine
   Zuwendungsbestätigung ausgestellt werden. Unter „Finanzen → Spenden → Zuwendungsbestätigungen“ steht dann über der Liste der Knopf
-  <strong>„Anschrift per E-Mail erfragen“</strong> . Er führt zur Liste aller
-  Spender des Jahres mit offenen Spenden und ohne vollständige Anschrift; das Suchfeld über der Liste findet einzelne
+  <strong>„Anschrift per E-Mail erfragen“</strong> . Er führt zur Liste der
+  Spender des Jahres mit offenen Spenden und ohne vollständige Anschrift, von denen eine E-Mail-Adresse bekannt ist –
+  beim Spender eingetragen oder im Verwendungszweck. Die Zahl am Knopf zählt nur sie; wer keine E-Mail-Adresse hat,
+  lässt sich auf diesem Weg nicht fragen und steht dort nicht (wie viele das sind, steht über der Liste). Das Suchfeld über der Liste findet einzelne
   nach Name, Ort oder E-Mail-Adresse, ein Klick auf einen Spaltenkopf sortiert nach Nachname, Vorname, Anzahl oder
   Summe der offenen Spenden (so stehen die großen Beträge oben), und der Knopf zum Senden bleibt beim Rollen oben stehen. Der gleiche Knopf auf der
-  Seite einer solchen Spende zeigt nur diese eine Person – „Alle … ohne Anschrift anzeigen“ führt von dort zur ganzen Liste.
+  Seite einer solchen Spende zeigt nur diese eine Person – „Alle … mit E-Mail-Adresse anzeigen“ führt von dort zur ganzen Liste.
   Haben Sie schon gefragt, steht das auf der Seite der Spende in einem grünen Kasten: wann, an welche Adresse und von wem.
   Der Knopf ist dann eingeklappt unter „Noch einmal fragen“ – für den Fall, dass keine Antwort kam.</p>
 {% hilfe_bild "spenden-anschrift" "① anhaken, wen Sie fragen möchten, ② E-Mail-Adresse aus dem Verwendungszweck übernehmen, ③ erst Vorschau, dann senden." %}
@@ -238,6 +244,7 @@
   Papierkorb.</p>
 <p>Kommen Zuwendungsbestätigungen und Dankesbriefe nur noch aus bintafeln, nehmen Sie unter „Finanzen → Einstellungen →
   Spenden und Zuwendungsbestätigungen“ den Haken bei „Belege aus anderen Programmen hochladen“ heraus. Dann verschwinden
-  der Menüpunkt und die Auswahl „Hochgeladene Belege beilegen“ bei den Dankesbriefen; schon hochgeladene Belege bleiben
-  auf der Seite, bis Sie sie löschen.</p>
+  der Menüpunkt und bei den Dankesbriefen die Auswahl „Hochgeladene Belege beilegen“ samt der Spalte dazu; schon hochgeladene Belege bleiben
+  auf der Seite, bis Sie sie löschen. Ist das Modul „Spendenbelege aus WISO MeinVerein“ in den Tafel-Einstellungen
+  ausgeschaltet, bietet der Dankesbrief die Auswahl und die Spalte ebenfalls nicht an.</p>
 {% endif %}

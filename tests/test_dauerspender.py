@@ -476,3 +476,17 @@ def test_seit_zeigt_den_aeltesten_eingelesenen_monat():
             for b in abos.im_monat(dt.date(2026, 6, 1))}  # fmt: skip
     assert seit["Probe"] == dt.date(2024, 1, 1)  # hatte schon vorher ein Abo ohne Beginn
     assert seit["Pause"].year == 2026  # 2025 ausgesetzt: seit dem Wiederbeginn
+
+
+def test_verlauf_zeigt_laufende_abos_ohne_ende(admin_client):
+    """Endet ein Abschnitt nur mit der eingelesenen Liste, läuft das Abo weiter – auf der Seite
+    der Adresse steht dann „seit … läuft weiter“ statt eines Enddatums."""
+    laeuft, beendet = _person("Max", "Probe"), _person("Anna", "Alt")
+    _eintragen(_mappe(monat=[("Probe, Max", [50] * 12), ("Alt, Anna", [10] * 4 + [None] * 8)]))
+    (einer,) = abos.verlauf(Bankverbindung.objects.get(adresse=laeuft))
+    assert einer["laeuft"] and einer["name"] == "Monatlich" and einer["betrag"] == Decimal("50")
+    assert not any(x["laeuft"] for x in abos.verlauf(Bankverbindung.objects.get(adresse=beendet)))
+    seite = admin_client.get(reverse("adressen:adresse", args=[laeuft.pk])).content.decode()
+    assert "seit 01.2026" in seite and "läuft weiter" in seite and "bis 12.2026:" not in seite
+    andere = admin_client.get(reverse("adressen:adresse", args=[beendet.pk])).content.decode()
+    assert "01.2026 bis 04.2026" in andere and "läuft weiter" not in andere

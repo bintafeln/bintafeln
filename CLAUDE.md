@@ -1109,6 +1109,13 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `templates/includes/anlass.html` (SVG + CSS, kein JavaScript; ADR 0079); zusätzlich einmal je Tag
   und Gerät auf der ersten angemeldeten Seite (`anlaesse.nach_anmeldung()`, `{% anlass_einmal %}`; in
   Tests über `anlaesse.NACH_ANMELDUNG` aus).
+- Seite aus einem Ablauf in einem anderen Menübereich geöffnet (Serienbrief aus Jahreshauptversammlung oder
+  Adressbuch): Die öffnende Seite hängt `?von=<eigene Adresse>` an (`apps/core/herkunft.py`: `von()` – nur eigene
+  Adressen, `anhaengen()`); `menue.menue()` hält dann den Eintrag der Herkunft aktiv, die Seite zeigt
+  „← Zurück zu …“ (`menue.aktiver_titel()`, Knopf mit `data-zurueck-fest`). Neue solche Übergänge ebenso anschließen.
+  „Text des Briefs ändern“ in der Vorschau des Serienbriefs: `schritt=text` merkt Auswahl und Häkchen in der Sitzung
+  (`views.WEITER`), öffnet die Vorlage mit `?zurueck=` (nur die Seite „Serienbrief erstellen“,
+  `_zurueck_zum_brief()`) und zeigt danach unter `?weiter=1` dieselbe Vorschau neu.
 - Serienbriefe (ADR 0047, 0088): Wo eine Vorlage in einem Auswahlmenü gewählt wird, merkt `apps/serienbriefe/merken.py` die letzte Wahl je Stelle und Konto (`gemerkt()`, `vorlage(benutzer, ort, sonst)`, `merken()`; schon beim Wählen über `static/js/vorlage_merken.js`: `<select data-vorlage-merken="{% url 'serienbriefe:vorlage_merken' %}" data-ort="…">`, Stelle in `merken.ORTE`) – neue Auswahlmenüs dort anschließen. Vorlagen-Text und Fußzeile als bereinigtes HTML aus
   `static/js/html_editor.js` (Platzhalter gespeichert als `{name}`, im Editor als Feld über
   `data-platzhalter`, Kärtchen mit `data-platzhalter-karte`; Namen in `empfaenger.NAMEN`).
@@ -1170,7 +1177,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `Adresse.anschrift_vollstaendig`/`vollstaendig_q()`, geprüft in `bestaetigung.anschrift_pruefen()` (beim
   Ausstellen), `jahresliste()`, `versand.planen()` und `dank.auswahl()` – nie nur in der Oberfläche.
   Spender ohne vollständige Anschrift per E-Mail um ihre Adresse bitten (ADR 0278): nur über
-  `apps/spenden/anschrift.py` (`betroffene()`, `senden()` – Vorlage mit `Vorlage.verwendung = ANSCHRIFT`,
+  `apps/spenden/anschrift.py` (`betroffene()`, `erreichbare()` – Liste und Zahl am Knopf nur mit E-Mail-Adresse beim
+  Spender oder im Zweck, `senden()` – Vorlage mit `Vorlage.verwendung = ANSCHRIFT`,
   Vermerk `AnschriftAnfrage`; E-Mail aus dem Zweck nur als Vorschlag, `email_uebernehmen()`), Seiten in
   `views_anschrift.py`; Antworten liest bintafeln nicht.
   Zuwendungsbestätigung zu einer Spende verschicken (ADR 0236): ein Vorgang von der Seite der Spende
@@ -1188,6 +1196,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   mit `Vorlage.verwendung = SPENDENDANK_MAIL`, sonst die des Briefs (`standard_vorlage(weg)`).
   Fehlerhafte Bestätigung löschen nur über `bestaetigung.loeschen()` (Papierkorb, Spenden wieder offen,
   Nummer nicht neu vergeben; ADR 0237) – verschickte besser `stornieren()`.
+  Dankesbriefe für einen einzelnen Spender: `dank.auswahl(…, name=…)` (Feld „Nur ein bestimmter Spender“); hochgeladene
+  Belege bietet der Dankesbrief nur an, wenn `belege_hochladen` an ist und `module.fremdbelege()` gilt (Module mit
+  `Modul.fremdbelege`, z. B. `vereinsportal` – nie ein Modul beim Namen abfragen).
   Import in `apps/spenden/importieren.py` (ADR 0055, `belegnummer` gegen Dubletten),
   Dankesbriefe und hochgeladene Belege in `apps/spenden/dank.py` (ADR 0056; PDFs zusammenfügen
   mit `pypdf`, Mail-Anhänge über `mail.senden(..., anhaenge=…)`).

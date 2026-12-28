@@ -33,6 +33,16 @@ def pdf_datei(name, text="Beleg aus WISO MeinVerein"):
     return SimpleUploadedFile(name, doc.erzeugen(), content_type="application/pdf")
 
 
+@pytest.fixture(autouse=True)
+def belege_modul():
+    """Hochgeladene Belege bietet der Dankesbrief nur an, solange das Modul dafür an ist."""
+    from apps.core.models import TafelEinstellungen
+
+    t = TafelEinstellungen.laden()
+    t.module = [*(t.module or []), "vereinsportal"]
+    t.save()
+
+
 @pytest.fixture
 def einstellungen():
     e = SpendenEinstellungen.laden()
@@ -65,6 +75,45 @@ def spender():
         Spende.objects.create(adresse=oft, datum=dt.date(JAHR, monat, 15), betrag=Decimal("25"))
     Spende.objects.create(adresse=oft, datum=dt.date(JAHR - 1, 5, 1), betrag=Decimal("9"))
     return einmal, oft
+
+
+def test_einzelner_spender_nach_namen(admin_client, vorlage, spender):
+    """Mit einem Namen zeigt die Vorschau nur die passenden Spender; die Liste hat ein Suchfeld,
+    jede Spende steht in einer eigenen Zeile."""
+    einmal, oft = spender
+    assert [d.adresse for d in dank.auswahl(JAHR, name=einmal.nachname.upper())] == [einmal]
+    assert dank.auswahl(JAHR, name="gibt es nicht") == []
+    assert len(dank.auswahl(JAHR, name="  ")) == 2
+    daten = {"vorlage": vorlage.pk, "jahr": JAHR, "art": "alle", "nur_offen": "on",
+             "name": einmal.nachname, "schritt": "vorschau"}  # fmt: skip
+    antwort = admin_client.post(reverse("spenden:dank"), daten)
+    assert [x.adresse for x in antwort.context["danke"]] == [einmal]
+    seite = antwort.content.decode()
+    assert 'data-tabellen-suche="dank-tabelle"' in seite and 'class="dank-spende"' in seite
+    assert "Spenden für diesen Brief" in seite and "neu bedankt" not in seite
+    # Belege hochladen abgeschaltet: weder Auswahl noch Spalte
+    e = SpendenEinstellungen.laden()
+    e.belege_hochladen = False
+    e.save()
+    ohne = admin_client.post(reverse("spenden:dank"), daten).content.decode()
+    assert "Hochgeladene Belege" not in ohne
+    # wieder an, aber das Modul für Belege aus dem anderen Programm ist ausgeschaltet
+    e.belege_hochladen = True
+    e.save()
+    from apps.core.models import TafelEinstellungen
+
+    t = TafelEinstellungen.laden()
+    t.module = [m for m in t.module or [] if m != "vereinsportal"]
+    t.save()
+    assert (
+        "Hochgeladene Belege"
+        not in admin_client.post(reverse("spenden:dank"), daten).content.decode()
+    )
+    t.module = [*t.module, "vereinsportal"]
+    t.save()
+    assert (
+        "Hochgeladene Belege" in admin_client.post(reverse("spenden:dank"), daten).content.decode()
+    )
 
 
 def test_auswahl(spender):

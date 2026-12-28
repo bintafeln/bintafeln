@@ -6,7 +6,9 @@
 <script src="{% static 'js/brief_frei.js' %}" defer></script>
 <div class="vorlage-raster">
 <section class="karte">
-  <p><a class="zurueck-knopf" href="{% url 'serienbriefe:vorlagen' %}">← Vorlagen</a></p>
+  {% if zurueck %}<p><a class="zurueck-knopf" data-zurueck-fest href="{{ zurueck }}">← Zurück zum Serienbrief</a></p>
+  <p class="hinweis">Sie ändern die Vorlage für den Serienbrief, den Sie gerade vorbereiten.{% if v.pk %} Änderungen werden sofort gespeichert.{% endif %} „Zurück zum Serienbrief“ zeigt die neue Vorschau – Empfänger und Häkchen bleiben, wie sie waren.</p>
+  {% else %}<p><a class="zurueck-knopf" href="{% url 'serienbriefe:vorlagen' %}">← Vorlagen</a></p>{% endif %}
   <h1>{% if v.pk %}Vorlage „{{ v.name }}“{% else %}Neue Vorlage{% endif %}</h1>
   <form method="post" id="vorlage-formular"{% if v.pk %} data-autosave{% endif %}>
     {% csrf_token %}
@@ -66,7 +68,7 @@
       <button type="submit" class="knopf" data-autosave-knopf>{% if v.pk %}Speichern{% else %}Anlegen{% endif %}</button>
       <button type="submit" class="knopf knopf-zweitrangig" formaction="{% url 'serienbriefe:vorlage_vorschau' %}"
               formtarget="_blank" title="Zeigt den Brief mit einem erfundenen Empfänger als PDF in einem neuen Tab; speichert nichts">Vorschau (PDF)</button>
-      <a class="knopf knopf-abbrechen" href="{% url 'serienbriefe:vorlagen' %}">{% if v.pk %}Zurück{% else %}Abbrechen{% endif %}</a>
+      <a class="knopf knopf-abbrechen" href="{% if zurueck %}{{ zurueck }}{% else %}{% url 'serienbriefe:vorlagen' %}{% endif %}">{% if zurueck %}Zurück zum Serienbrief{% elif v.pk %}Zurück{% else %}Abbrechen{% endif %}</a>
     </div>
   </form>
   {% if v.pk %}

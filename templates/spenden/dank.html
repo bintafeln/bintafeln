@@ -21,9 +21,11 @@
       wer einen Brief bekommen soll (das Kästchen im Tabellenkopf hakt alle an oder ab). Ein Klick auf eine
       Spaltenüberschrift sortiert; in dieser Reihenfolge werden die Briefe auch gedruckt. Erstellt bzw. gesendet wird
       nur für die angehakten Spender.</p>
-    <p class="hinweis">Spalte „Hochgeladene Belege“: so viele Spendenbescheinigungen aus einem anderen Programm
+    {% if belege_hochladen %}<p class="hinweis">Spalte „Hochgeladene Belege“: so viele Spendenbescheinigungen aus einem anderen Programm
       (z. B. WISO MeinVerein) sind für diesen Spender hochgeladen. Mitgeschickt werden sie nur, wenn oben
-      „Hochgeladene Belege beilegen“ angehakt ist.</p>
+      „Hochgeladene Belege beilegen“ angehakt ist.</p>{% endif %}
+    <p class="tabellen-suche"><input type="search" id="dank-suche" data-tabellen-suche="dank-tabelle" placeholder="Name suchen …" aria-label="Spender in der Liste suchen" autocomplete="off">
+      <span class="hinweis" data-tabellen-treffer></span></p>
     <input type="hidden" name="mit_auswahl" value="1">
     <div class="tabelle-rahmen">
       <table class="tabelle kompakt" data-sortierbar id="dank-tabelle">
@@ -31,8 +33,8 @@
           <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Nachname / Organisation</button></th>
           <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Vorname</button></th>
           <th class="zahl" aria-sort="none"><button type="button" class="sortieren" data-sort="zahl">Spenden im Jahr</button></th>
-          <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">neu bedankt (Datum)</button></th>
-          <th>Bestätigung</th><th class="zahl" title="Hochgeladene Spendenbescheinigungen aus einem anderen Programm (z. B. WISO MeinVerein) für diesen Spender">Hochgeladene Belege</th>
+          <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Spenden für diesen Brief</button></th>
+          <th>Bestätigung</th>{% if belege_hochladen %}<th class="zahl" title="Hochgeladene Spendenbescheinigungen aus einem anderen Programm (z. B. WISO MeinVerein) für diesen Spender">Hochgeladene Belege</th>{% endif %}
           <th aria-sort="none"><button type="button" class="sortieren" data-sort="text">Versand</button></th></tr></thead>
         <tbody>
           {% for x in danke %}
@@ -41,9 +43,9 @@
             <td><a href="{% url 'adressen:adresse' x.adresse.pk %}">{{ x.adresse.nachname|default:x.adresse.organisation|default:x.adresse.name }}</a></td>
             <td>{{ x.adresse.vorname }}</td>
             <td class="zahl">{{ x.anzahl_im_jahr }}</td>
-            <td data-wert="{{ x.spenden.0.datum|date:'Y-m-d' }}">{% for s in x.spenden %}{{ s.datum|date:"d.m." }}{% if s.betrag %} ({{ s.betrag }} €){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+            <td data-wert="{{ x.spenden.0.datum|date:'Y-m-d' }}">{% for s in x.spenden %}<span class="dank-spende">{{ s.datum|date:"d.m." }}{% if s.betrag %} ({{ s.betrag }} €){% endif %}{% if not forloop.last %},{% endif %}</span>{% endfor %}</td>
             <td>{% for b in x.bestaetigungen %}Nr. {{ b.nummer }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="hinweis">{% if d.mit_bestaetigungen %}wird ausgestellt{% else %}–{% endif %}</span>{% endfor %}</td>
-            <td class="zahl">{{ x.belege|length }}</td>
+            {% if belege_hochladen %}<td class="zahl">{{ x.belege|length }}</td>{% endif %}
             <td>{% if x in per_mail %}E-Mail{% else %}Brief{% endif %}</td>
           </tr>
           {% endfor %}

@@ -35,6 +35,23 @@ def email_im_zweck(adresse, jahr: int) -> str:
     return gefunden.pop() if len(gefunden) == 1 else ""
 
 
+def emails_im_zweck(adresse_ids, jahr: int) -> dict:
+    """Wie ``email_im_zweck()`` für viele Adressen in einer Abfrage: {Adresse-Nr.: E-Mail}."""
+    gefunden = {}
+    for pk, zweck in Spende.objects.filter(
+            adresse_id__in=list(adresse_ids), art=Spende.Art.GELD, datum__year=jahr,
+            zweck__contains="@").values_list("adresse_id", "zweck"):  # fmt: skip
+        gefunden.setdefault(pk, set()).update(t.lower().rstrip(".") for t in EMAIL.findall(zweck))
+    return {pk: next(iter(m)) for pk, m in gefunden.items() if len(m) == 1}
+
+
+def erreichbare(zeilen: list[dict]) -> list[dict]:
+    """Die Betroffenen, die sich per E-Mail fragen lassen: mit E-Mail-Adresse beim Spender oder
+    mit einer im Verwendungszweck (die erst zu übernehmen ist). Alle anderen kann die Tafel auf
+    diesem Weg nicht erreichen – sie stehen weder in der Liste noch in der Zahl am Knopf."""
+    return [z for z in zeilen if z["adresse"].email or z["vorschlag"]]
+
+
 def betroffene(jahr: int) -> list[dict]:
     """Spender mit offenen Geldspenden im Jahr, denen die vollständige Anschrift fehlt – je Zeile
     wie in ``bestaetigung.spenderuebersicht()``, dazu ``erfragt`` (letzte Bitte) und ``vorschlag``
@@ -45,10 +62,11 @@ def betroffene(jahr: int) -> list[dict]:
     for f in AnschriftAnfrage.objects.filter(
             adresse_id__in=[z["adresse"].pk for z in zeilen]).order_by("am"):  # fmt: skip
         letzte[f.adresse_id] = f
+    im_zweck = emails_im_zweck([z["adresse"].pk for z in zeilen if not z["adresse"].email], jahr)
     for z in zeilen:
         a = z["adresse"]
         z["erfragt"] = letzte.get(a.pk)
-        z["vorschlag"] = "" if a.email else email_im_zweck(a, jahr)
+        z["vorschlag"] = "" if a.email else im_zweck.get(a.pk, "")
     return zeilen
 
 

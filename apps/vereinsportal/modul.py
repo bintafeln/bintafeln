@@ -69,6 +69,7 @@ def auskunft_mitarbeiter(benutzer, pdf):
 
 MODUL = Modul(
     kennung="vereinsportal",
+    fremdbelege=True,
     titel="Spendenbelege aus WISO MeinVerein",
     beschreibung="Für Tafeln, die ihre Spendenbescheinigungen in WISO MeinVerein ausstellen: "
     "Finanzexport und die Liste der Spender mit E-Mail einlesen (von Hand oder automatisch). Die "

@@ -5,7 +5,8 @@
 <section class="karte breit">
   <p><a class="zurueck-knopf" href="{% url 'spenden:bestaetigungen' %}?jahr={{ jahr }}">← Zuwendungsbestätigungen</a></p>
   <h1>Anschrift erfragen</h1>
-  <p class="hinweis">Diese Spender haben im Jahr {{ jahr }} offene Geldspenden, aber keine vollständige Anschrift (Straße, PLZ, Ort).
+  <p class="hinweis">Diese Spender haben im Jahr {{ jahr }} offene Geldspenden, aber keine vollständige Anschrift (Straße, PLZ, Ort){% if not nur %} –
+    und von ihnen ist eine E-Mail-Adresse bekannt{% endif %}.
     Ohne sie darf keine Zuwendungsbestätigung ausgestellt werden. Hier bitten Sie sie per E-Mail um ihre Anschrift – erst
     Vorschau, dann senden. Die Antwort kommt als gewöhnliche Mail; die Anschrift tragen Sie danach im Adressbuch ein.
     {% if vorlage %}Der Text kommt aus der Serienbrief-Vorlage <a href="{% url 'serienbriefe:vorlage' vorlage.pk %}">„{{ vorlage.name }}“</a>.
@@ -13,7 +14,7 @@
 
   {% if nur %}
   <p class="meldung" role="status">Hier steht nur die Person, von deren Spende Sie kommen.
-    <a href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}">Alle {{ gesamt }} ohne Anschrift anzeigen</a></p>
+    <a href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}">Alle {{ gesamt }} mit E-Mail-Adresse anzeigen</a></p>
   {% else %}
   <form method="get" class="filter-kompakt filter-eng">
     <div class="filter-feld"><label for="jahr">Jahr</label>
@@ -36,6 +37,9 @@
   </div>
   {% endif %}
   <div id="ergebnis">
+  {% if ohne_email and not nur %}<p class="hinweis">{{ ohne_email }} weitere Spender ohne vollständige Anschrift {{ ohne_email|pluralize:"steht,stehen" }} nicht in
+    dieser Liste: Von {{ ohne_email|pluralize:"ihm,ihnen" }} ist keine E-Mail-Adresse bekannt. Wer das ist, zeigt auf der Seite
+    „Zuwendungsbestätigungen“ der Filter „Bescheinigung: offen, Anschrift fehlt“.</p>{% endif %}
   {% if zeilen %}
   <div class="tabelle-rahmen">
   <table class="tabelle">
@@ -66,6 +70,7 @@
   <p class="hilfe">{% if not nur %}{{ zeilen|length }} von {{ gesamt }} Spendern. {% endif %}Angehakt sind alle mit E-Mail-Adresse, die noch nicht gefragt wurden. Gesendet wird erst nach der Vorschau.</p>
   {% elif nur %}<p>Dieser Person fehlt im Jahr {{ jahr }} keine Anschrift für offene Spenden.</p>
   {% elif gesamt %}<p>Kein Spender passt zur Suche.</p>
+  {% elif ohne_email %}<p>Von keinem dieser Spender ist eine E-Mail-Adresse bekannt.</p>
   {% else %}<p>Im Jahr {{ jahr }} fehlt keinem Spender mit offenen Spenden die Anschrift.</p>{% endif %}
   </div>
 </section>

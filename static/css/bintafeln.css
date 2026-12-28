@@ -3900,3 +3900,5 @@ span.to-titel { cursor: inherit; }
 
 /* Beispieldatei unter einem Ziel der Seite „Daten importieren“ */
 .beispieldatei-zeile { margin: 0 0 .6rem 1.9rem; }
+/* Dankesbriefe: jede Spende (Datum und Betrag) in einer eigenen Zeile, nie mitten im Betrag umbrochen */
+.dank-spende { display: block; white-space: nowrap; }

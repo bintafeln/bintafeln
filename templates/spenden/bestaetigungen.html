@@ -68,7 +68,7 @@
     <button type="submit" name="auswahl" value="1" class="knopf"{% if fehlt %} disabled{% endif %} data-erklaerung="Stellt für jeden angehakten Spender eine Zuwendungsbestätigung über seine offenen Geldspenden des Jahres aus und vergibt die Nummern. Verschickt wird dabei nichts – danach öffnen Sie die Bestätigungen als PDF.">Ausgewählte ausstellen</button>
     <button type="submit" name="alle" value="1" class="knopf knopf-zweitrangig"{% if fehlt %} disabled{% endif %} onclick="return confirm('Für alle {{ offen_anzahl }} Spender mit offenen Spenden eine Bestätigung ausstellen?')" data-erklaerung="Stellt nach einer Rückfrage für alle {{ offen_anzahl }} Spender mit offenen Geldspenden eine Zuwendungsbestätigung aus – auch für die, die gerade nicht auf dieser Seite stehen. Verschickt wird dabei nichts.">Alle {{ offen_anzahl }} offenen ausstellen</button>
   {% endif %}
-    {% if ohne_anschrift %}<a class="knopf knopf-zweitrangig" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}" data-erklaerung="Öffnet die Liste der Spender ohne vollständige Anschrift. Dort wählen Sie aus, wen Sie per E-Mail um die Anschrift bitten – hier wird noch nichts gesendet.">Anschrift per E-Mail erfragen ({{ ohne_anschrift }})</a>{% endif %}
+    {% if anschrift_fragbar %}<a class="knopf knopf-zweitrangig" href="{% url 'spenden:anschrift' %}?jahr={{ jahr }}" data-erklaerung="Öffnet die Liste der Spender ohne vollständige Anschrift, von denen eine E-Mail-Adresse bekannt ist ({{ anschrift_fragbar }} von {{ ohne_anschrift }}). Dort wählen Sie aus, wen Sie um die Anschrift bitten – hier wird noch nichts gesendet.">Anschrift per E-Mail erfragen ({{ anschrift_fragbar }})</a>{% endif %}
   </div>
   {% endif %}
   <div id="ergebnis">
@@ -109,7 +109,7 @@
   {% if not offen_anzahl and not ohne_anschrift %}<p>Alle Spender haben ihre Bescheinigung.</p>{% endif %}
   {% if ohne_anschrift %}<p class="hinweis" id="ohne-anschrift">{{ ohne_anschrift }} Spender mit offenen Spenden {{ ohne_anschrift|pluralize:"hat,haben" }} noch keine
     vollständige Anschrift (Straße, PLZ, Ort) und {{ ohne_anschrift|pluralize:"bekommt,bekommen" }} keine Bestätigung. Sobald die Anschrift im Adressbuch steht,
-    lässt sie sich hier ausstellen – Filter „Bescheinigung: offen, Anschrift fehlt“ zeigt, wer es ist. Der Knopf „Anschrift per E-Mail erfragen“ steht oben über der Liste.</p>{% endif %}
+    lässt sie sich hier ausstellen – Filter „Bescheinigung: offen, Anschrift fehlt“ zeigt, wer es ist. {% if anschrift_fragbar %}Von {{ anschrift_fragbar }} davon ist eine E-Mail-Adresse bekannt: Der Knopf „Anschrift per E-Mail erfragen“ steht oben über der Liste.{% endif %}</p>{% endif %}
   </form>
   {% else %}<p>Keine Geldspenden im Jahr {{ jahr }}.</p>{% endif %}
 </section>

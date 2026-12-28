@@ -32,9 +32,9 @@ from apps.core import (
 from apps.core.pdf import im_fenster, pdf_antwort
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
+from apps.spenden import anschrift, importieren
 from apps.spenden import bestaetigung as bst
 from apps.spenden import dank as danken
-from apps.spenden import importieren
 from apps.spenden import unterschrift as unterschriften
 from apps.spenden.forms import (
     DankForm,
@@ -804,6 +804,8 @@ def bestaetigungen(request):
                             if z["offen"] and z["adresse"].anschrift_vollstaendig),
         "ohne_anschrift": sum(1 for z in spender
                               if z["offen"] and not z["adresse"].anschrift_vollstaendig),
+        # am Knopf „Anschrift per E-Mail erfragen“: nur wer per E-Mail erreichbar ist
+        "anschrift_fragbar": len(anschrift.erreichbare(anschrift.betroffene(jahr))),
         "ausgestellt": ausgestellt_seite, "fehlt": e.fehlende_angaben(),
         "sachspenden": Spende.objects.filter(art=Spende.Art.SACH, datum__year=jahr)
         .exclude(bestaetigung__isnull=False, bestaetigung__storniert_am__isnull=True)
@@ -1058,7 +1060,7 @@ def dank(request):
         return render(request, "spenden/dank.html", kontext)
     d = form.cleaned_data
     merken.merken(request.user, "dank", d["vorlage"])
-    danke = danken.auswahl(d["jahr"], d["art"], d["nur_offen"])
+    danke = danken.auswahl(d["jahr"], d["art"], d["nur_offen"], d.get("name", ""))
     per_mail = [x for x in danke if d["mail"] and x.per_mail]
     per_brief = [x for x in danke if x not in per_mail]
     # der zuletzt gesendete Wert gilt: Die Vorschauseite hat ein verstecktes Feld vor den Knöpfen

@@ -35,12 +35,15 @@ def liste(request):
     (Name, Ort, E-Mail-Adresse)."""
     jahr = _jahr(request.GET.get("jahr"))
     nur, q = _nur(request.GET.get("adresse")), request.GET.get("q", "").strip()
-    alle = anschrift.betroffene(jahr)
+    ohne_anschrift = anschrift.betroffene(jahr)
+    # Nur wer sich per E-Mail fragen lässt; von der Seite einer Spende aus trotzdem diese Person
+    alle = anschrift.erreichbare(ohne_anschrift)
     zeilen, sort = anschrift.sortieren(
-        anschrift.eingrenzen(alle, nur, q), request.GET.get("sort", "")
+        anschrift.eingrenzen(ohne_anschrift if nur else alle, nur, q), request.GET.get("sort", "")
     )
     return render(request, "spenden/anschrift.html", {
         "jahr": jahr, "jahre": _jahre(), "zeilen": zeilen, "gesamt": len(alle), "nur": nur, "q": q,
+        "ohne_email": len(ohne_anschrift) - len(alle),
         "sort": sort,
         "vorlage": anschrift.vorlage(),
     })  # fmt: skip

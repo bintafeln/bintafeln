@@ -38,7 +38,7 @@ from apps.adressen.models import (
     Bankverbindung,
     nach_kategorie,
 )
-from apps.core import geheimnis, listen, listenauswahl, listenexport, module, papierkorb
+from apps.core import geheimnis, herkunft, listen, listenauswahl, listenexport, module, papierkorb
 from apps.core.pdf import pdf_antwort
 from apps.konten import rollen
 
@@ -352,6 +352,10 @@ def adresse(request, pk):
     if rollen.hat_recht(request.user, "adressen.bankdaten"):
         kontext["bank"] = getattr(a, "bank", None)
         kontext["zeige_bank"] = True
+        if kontext["bank"]:
+            from apps.adressen import abos
+
+            kontext["abo_verlauf"] = abos.verlauf(kontext["bank"])
         kontext["heute"] = timezone.localdate()
     if rollen.hat_recht(request.user, "mitglieder.sehen"):
         kontext["mitglied"] = getattr(a, "mitglied", None)
@@ -703,7 +707,10 @@ def druckliste(request):
                            "Personen). Bitte enger filtern.")  # fmt: skip
         else:
             request.session[emp.LISTE_SITZUNG] = gewaehlte
-            return redirect(reverse("serienbriefe:erstellen") + "?liste=1")
+            # von=…: Im Menü bleibt das Adressbuch offen, die Seite bietet den Weg zurück an
+            hierher = f"{reverse('adressen:druckliste')}?{_ohne_aktion(request.GET)}"
+            ziel = reverse("serienbriefe:erstellen") + "?liste=1"
+            return redirect(herkunft.anhaengen(ziel, hierher))
         return redirect(f"{reverse('adressen:druckliste')}?{_ohne_aktion(request.GET)}")
 
     if request.GET.get("aktion") == "pdf":
