@@ -157,6 +157,13 @@ def test_emails_vorschau_dann_senden(admin_client, daten, vorlagen):
     assert bestaetigungen[1].betrag == Decimal("50")
     seite = admin_client.get(antwort.url).content.decode()
     assert "2 E-Mails mit Zuwendungsbestätigung sind gesendet" in seite
+    # der Lauf steht als eine Zeile in der Liste „Versände“ der Serienbriefe
+    from apps.serienbriefe.models import Versand
+
+    (versand,) = Versand.objects.all()
+    assert versand.anzahl == 2 and versand.art == "email" and versand.mail_art == "spenden"
+    assert versand.empfaenger == [f"a:{daten[n].adresse_id}" for n in ("alpha", "beta")]
+    assert versand.auswahl == "Zuwendungsbestätigung mit Dankesbrief" and versand.text
     # die Übersicht ist für E-Mail leer; ein zweiter Lauf fände nichts mehr
     assert sv.gruppen(JAHR)[sv.EMAIL] == []
 

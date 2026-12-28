@@ -308,6 +308,20 @@ def _vermerken(b: Zuwendungsbestaetigung, weg: str, an: str, von: str, mit_dank:
         b.spenden.filter(bedankt_am__isnull=True).update(bedankt_am=timezone.localdate())
 
 
+def _in_versaende(p: Plan, weg: str, vorlage, von: str, betreff: str, kennung: str) -> None:
+    """Der Versand steht auch in der Liste „Versände“ der Serienbriefe: einzeln eine Zeile, aus
+    „Bescheinigungen verschicken“ eine je Lauf (``kennung``)."""
+    from apps.serienbriefe import versand as versaende
+    from apps.serienbriefe.models import Versand
+
+    versaende.eintragen(
+        art=Versand.Art.EMAIL if weg == EMAIL else Versand.Art.BRIEF, von=von,
+        name=vorlage.name if vorlage else "Zuwendungsbestätigung", betreff=betreff,
+        auswahl="Zuwendungsbestätigung" + (" mit Dankesbrief" if vorlage else ""),
+        mail_art="spenden", kennung=kennung, schluessel=[f"a:{p.adresse.pk}"], v=vorlage,
+    )  # fmt: skip
+
+
 def ausstellen(p: Plan, benutzer) -> Zuwendungsbestaetigung:
     """Stellt die Bestätigung aus (mit eigener Unterschrift, wenn hinterlegt) – oder nimmt die
     vorhandene."""
@@ -315,7 +329,8 @@ def ausstellen(p: Plan, benutzer) -> Zuwendungsbestaetigung:
         return _ausstellen(p, benutzer.get_username(), benutzer, ausfertigen=True)
 
 
-def senden(p: Plan, vorlage, benutzer, betreff=None, html=None) -> Zuwendungsbestaetigung:
+def senden(p: Plan, vorlage, benutzer, betreff=None, html=None,
+           kennung: str = "") -> Zuwendungsbestaetigung:  # fmt: skip
     """Ausstellen, dann per E-Mail senden – mit dem in der Vorschau geänderten Text, wenn es einen
     gibt. Die Bestätigung bleibt ausgestellt, auch wenn die Mail scheitert (``mail.MailFehler``
     geht an den Aufrufer); verschickt ist sie dann nicht. Ein Dankes-PDF hängt nie an: der
@@ -328,13 +343,16 @@ def senden(p: Plan, vorlage, benutzer, betreff=None, html=None) -> Zuwendungsbes
     mail.senden(betreff, text, [p.adresse.email], html=html, anhaenge=[anhang], art="spenden",
                 bilder=eingebettet)  # fmt: skip
     _vermerken(b, EMAIL, p.adresse.email, benutzer.get_username(), vorlage is not None)
+    _in_versaende(p, EMAIL, vorlage, benutzer.get_username(), betreff, kennung)
     return b
 
 
-def drucken(p: Plan, vorlage, benutzer) -> Zuwendungsbestaetigung:
+def drucken(p: Plan, vorlage, benutzer, kennung: str = "") -> Zuwendungsbestaetigung:
     """Ausstellen und als Brief vermerken; das PDF zum Drucken liefert ``brief_pdf()``."""
     b = ausstellen(p, benutzer)
     _vermerken(b, BRIEF, "", benutzer.get_username(), vorlage is not None)
+    betreff = vorlage.betreff if vorlage else "Zuwendungsbestätigung"
+    _in_versaende(p, BRIEF, vorlage, benutzer.get_username(), betreff, kennung)
     return b
 
 

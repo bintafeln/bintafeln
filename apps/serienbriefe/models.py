@@ -107,6 +107,10 @@ class Versand(models.Model):
     briefkopf = models.BooleanField("Briefkopf", default=True)
     freie_grafiken = models.JSONField("Frei gesetzte Grafiken", default=list, blank=True)
     datei = models.CharField(max_length=100, blank=True, editable=False)
+    # Unter welcher Art die einzelnen Mails im Archiv „Gesendete Mails“ stehen (``mail.ARTEN``)
+    mail_art = models.CharField(max_length=20, default="serienbrief", editable=False)
+    # Versände, die nach und nach hinausgehen, wachsen unter ihrer Kennung (``versand.eintragen``)
+    kennung = models.CharField(max_length=60, blank=True, editable=False, db_index=True)
 
     class Meta:
         verbose_name = "Serienbrief-Versand"

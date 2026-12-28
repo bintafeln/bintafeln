@@ -8,6 +8,7 @@ was geklappt hat. Eine Zeile steht für eine künftige oder eine schon ausgestel
 nicht verschickte Bestätigung; ihr Schlüssel ist die erste Spende darauf."""
 
 import time
+import uuid
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -102,7 +103,8 @@ def vorschau(spende_pk: int, weg: str, vorlage, benutzer) -> dict | None:
     return versand.vorschau(p, weg, vorlage, benutzer) | {"plan": p}
 
 
-def ausfuehren(spende_pk: int, weg: str, vorlage, benutzer) -> Zuwendungsbestaetigung:
+def ausfuehren(spende_pk: int, weg: str, vorlage, benutzer,
+               kennung: str = "") -> Zuwendungsbestaetigung:  # fmt: skip
     """Für einen Spender: ausstellen (wenn nötig) und per E-Mail senden bzw. als Brief vermerken.
     ``VersandFehler``, wenn es nicht geht – auch, wenn inzwischen schon verschickt wurde."""
     p = plan(spende_pk)
@@ -113,14 +115,15 @@ def ausfuehren(spende_pk: int, weg: str, vorlage, benutzer) -> Zuwendungsbestaet
     if p.bestaetigung is not None and p.bestaetigung.storniert_am:
         raise versand.VersandFehler("Die Bestätigung ist storniert.")
     if weg == EMAIL:
-        return versand.senden(p, vorlage, benutzer)
-    return versand.drucken(p, vorlage, benutzer)
+        return versand.senden(p, vorlage, benutzer, kennung=kennung)
+    return versand.drucken(p, vorlage, benutzer, kennung=kennung)
 
 
 def neuer_lauf(jahr: int, weg: str, spenden: list[int], vorlage) -> dict:
     """Der Stand eines Laufs, wie er in der Sitzung liegt (nur Nummern, keine Personendaten)."""
     return {"jahr": jahr, "weg": weg, "vorlage": vorlage.pk if vorlage else None,
-            "offen": list(spenden), "gesamt": len(spenden), "fertig": [], "fehler": []}  # fmt: skip
+            "offen": list(spenden), "gesamt": len(spenden), "fertig": [], "fehler": [],
+            "kennung": f"bescheinigungen:{uuid.uuid4().hex}"}  # fmt: skip
 
 
 def portion(lauf: dict, benutzer) -> dict:
@@ -138,7 +141,7 @@ def portion(lauf: dict, benutzer) -> dict:
         erster = False
         pk = lauf["offen"][0]
         try:
-            b = ausfuehren(pk, lauf["weg"], vorlage, benutzer)
+            b = ausfuehren(pk, lauf["weg"], vorlage, benutzer, lauf.get("kennung", ""))
             lauf["fertig"].append(b.nummer)
         except versand.VersandFehler as grund:
             lauf["fehler"].append([pk, str(grund)])

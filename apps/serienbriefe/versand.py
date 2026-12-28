@@ -7,6 +7,7 @@ PDF mit allen Briefen verschlüsselt bei, solange gesendete Mails aufbewahrt wer
 
 import datetime as dt
 
+from django.db import transaction
 from django.utils import timezone
 
 from apps.core import privatdateien
@@ -18,15 +19,42 @@ from apps.serienbriefe.models import Versand, Vorlage
 
 
 def festhalten(v: Vorlage, *, art: str, von: str, auswahl: str, empfaenger: list,
-               pdf: bytes | None = None) -> Versand:  # fmt: skip
+               pdf: bytes | None = None, mail_art: str = "serienbrief") -> Versand:  # fmt: skip
     """Vermerkt den Versand mit der Vorlage, wie sie verschickt wurde; ``pdf`` = alle Briefe."""
     versand = Versand(von=von, art=art, vorlage=v.name, betreff=v.betreff, auswahl=auswahl,
                       anzahl=len(empfaenger), empfaenger=[e.schluessel for e in empfaenger],
                       text=v.text, fusszeile=v.fusszeile, briefkopf=v.briefkopf,
-                      freie_grafiken=list(v.freie_grafiken or []))  # fmt: skip
+                      freie_grafiken=list(v.freie_grafiken or []), mail_art=mail_art)  # fmt: skip
     if pdf and MailEinstellungen.laden().archiv_tage:
         versand.datei = privatdateien.ablegen(Versand.ORDNER, pdf)
     versand.save()
+    return versand
+
+
+def eintragen(*, art: str, von: str, name: str, betreff: str, auswahl: str, mail_art: str,
+              kennung: str = "", anzahl: int = 1, schluessel=(),
+              v: Vorlage | None = None) -> Versand:  # fmt: skip
+    """Für Versände, die nicht über „Serienbrief erstellen“ laufen (Bescheinigungen, Einladungen):
+    eine Zeile in der Liste „Versände“. Geht ein Versand nach und nach hinaus, wächst unter
+    derselben ``kennung`` die eine Zeile, statt je Portion eine neue zu bekommen. ``schluessel``
+    (a:<Adresse>, k:<Kundennummer>) nur, wo der Versand in die Auskunft der Person gehört."""
+    with transaction.atomic():
+        versand = (Versand.objects.select_for_update().filter(kennung=kennung).first()
+                   if kennung else None)  # fmt: skip
+        if versand is None:
+            versand = Versand(von=von[:150], art=art, vorlage=name[:100], betreff=betreff[:200],
+                              auswahl=auswahl[:300], anzahl=0, empfaenger=[], mail_art=mail_art,
+                              kennung=kennung)  # fmt: skip
+            if v is not None:
+                versand.text, versand.fusszeile, versand.briefkopf = (
+                    v.text,
+                    v.fusszeile,
+                    v.briefkopf,
+                )
+                versand.freie_grafiken = list(v.freie_grafiken or [])
+        versand.anzahl += anzahl
+        versand.empfaenger = [*versand.empfaenger, *schluessel]
+        versand.save()
     return versand
 
 

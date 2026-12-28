@@ -106,6 +106,14 @@ def test_ohne_vorlage_kurzer_text(admin_client, einstellungen, mailserver, spend
     url = reverse("spenden:versand_vorschau", args=[spende.pk])
     admin_client.post(url, {"weg": "email", "vorlage": "0", "aktion": "senden"})
     assert "anbei erhalten Sie Ihre Zuwendungsbestätigung" in postfach.outbox[0].body
+    # steht in der Liste „Versände“ – ohne Dankesbrief ohne Beispiel
+    from apps.serienbriefe.models import Versand
+
+    (versand,) = Versand.objects.all()
+    assert versand.anzahl == 1 and versand.auswahl == "Zuwendungsbestätigung"
+    assert not versand.text and not versand.kennung
+    seite = admin_client.get(reverse("serienbriefe:vorlagen")).content.decode()
+    assert "?art=spenden" in seite and ">Beispiel<" not in seite
     assert not Spende.objects.get().bedankt_am  # ohne Dankesbrief kein Dank vermerkt
 
 

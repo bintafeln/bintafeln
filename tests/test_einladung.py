@@ -143,6 +143,12 @@ def test_versand_in_portionen(heute, stelle, gruppe, admin):
     assert e.stand == Einladung.Stand.FERTIG and len(django_mail.outbox) == 4
     assert einladung.zahlen(e) == {"gesamt": 4, "gesendet": 4, "fehler": 0, "offen": 0}
     assert einladung.faellige_senden() == 0
+    # beide Portionen stehen als eine Zeile in der Liste „Versände“ – nur die Anzahl, nie wer
+    from apps.serienbriefe.models import Versand
+
+    (versand,) = Versand.objects.all()
+    assert versand.anzahl == 4 and versand.empfaenger == [] and versand.mail_art == "einladung"
+    assert "Fleisch" in versand.betreff and versand.auswahl.startswith("Kunden einladen")
     with pytest.raises(ValueError):
         einladung.starten(e, alle)
 

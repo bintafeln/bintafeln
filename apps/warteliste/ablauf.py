@@ -390,6 +390,7 @@ def einladen(antraege, termin, von: str, mail_senden=True, heute=None) -> list[d
     """Lädt zum Termin ein; liefert je Antrag {antrag, ok, hinweis}."""
     heute = heute or timezone.localdate()
     ergebnisse = []
+    gesendet = 0
     for a in antraege:
         if hindernis := einlade_hindernis(a, heute):
             ergebnisse.append({"antrag": a, "ok": False, "hinweis": hindernis})
@@ -408,8 +409,24 @@ def einladen(antraege, termin, von: str, mail_senden=True, heute=None) -> list[d
             hinweis = f"eingeladen, Mail nicht gesendet: {fehler} – bitte anrufen oder Brief"
         else:
             hinweis = f"Einladung an {a.email} gesendet"
+            gesendet += 1
         ergebnisse.append({"antrag": a, "ok": not fehler, "hinweis": hinweis})
+    if gesendet:
+        _in_versaende(termin, von, gesendet)
     return ergebnisse
+
+
+def _in_versaende(termin, von: str, gesendet: int) -> None:
+    """Die Einladungen zu einem Termin stehen als eine Zeile in der Liste „Versände“ der
+    Serienbriefe – nur die Anzahl; wer eingeladen ist, steht am Termin."""
+    from apps.serienbriefe import versand
+    from apps.serienbriefe.models import Versand
+
+    versand.eintragen(
+        art=Versand.Art.EMAIL, von=von, name="Einladung zum Termin", mail_art="warteliste",
+        betreff=f"Einladung zum Termin am {termin.datum:%d.%m.%Y}",
+        auswahl="Warteliste · Einladung zum Termin", anzahl=gesendet,
+    )  # fmt: skip
 
 
 def absagen(termin, antraege, von: str) -> list[dict]:
