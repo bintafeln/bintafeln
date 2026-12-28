@@ -22,6 +22,11 @@
   </form>
   {% endfor %}
   {% endif %}
+  {% if eigene_farben %}
+  <h3>Eigene Farben</h3>
+  <p>Sie haben im Kalender über den Farbkreis eigene Farben gewählt.</p>
+  <form method="post" action="{% url 'kalender:farbe' %}">{% csrf_token %}<button class="knopf knopf-zweitrangig" name="alle" value="1" data-erklaerung="Stellt ohne Rückfrage für alle Kalender wieder die üblichen Farben her. Das gilt nur für Sie; neue eigene Farben wählen Sie jederzeit über den Farbkreis im Kalender.">Eigene Farben zurücksetzen</button></form>
+  {% endif %}
   <h3>Kalender aufs Handy</h3>
   <p>Mit dem Abo-Link zeigt Ihr Handy, Outlook oder Thunderbird die Kalender, die Sie in bintafeln sehen – nur zum Lesen, alle paar Stunden neu.</p>
   {% if link %}

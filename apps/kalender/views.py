@@ -142,8 +142,6 @@ def start(request):
         "liste": [(t, liste) for t, liste in tage if liste],
         "quellen": quellen, "aus": aus, "filter_teil": filter_teil, "fehler": fehler,
         "eintragen": bool(termine.eintragbare(request.user)),
-        "eigene_farben": termine.eigene_farben(request.user),
-        "einsaetze": termine.einsatz_quellen(request.user),
     })  # fmt: skip
 
 
@@ -163,9 +161,11 @@ def einsaetze(request):
 @sehen
 def farbe(request):
     """Selbst gewählte Farbe einer Quelle merken (ADR 0256); „alle“ vergisst alle eigenen."""
-    if request.POST.get("alle"):
+    if request.POST.get("alle"):  # von „Mein Konto“
         for kennung in termine.eigene_farben(request.user):
             termine.farbe_setzen(request.user, kennung, None)
+        messages.success(request, "Im Kalender gelten wieder die üblichen Farben.")
+        return redirect(reverse("konten:mein_konto") + "#kalender-abo")
     elif not termine.farbe_setzen(request.user, request.POST.get("quelle", ""),
                                   request.POST.get("farbe", "")):  # fmt: skip
         messages.error(request, "Diese Farbe ließ sich nicht merken.")
