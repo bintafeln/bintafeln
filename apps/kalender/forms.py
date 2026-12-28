@@ -24,7 +24,10 @@ class KalenderForm(forms.ModelForm):
         widget=forms.CheckboxSelectMultiple,
         help_text="Diese Termine führt bintafeln selbst. Angehakt stehen sie nur in diesem "
         "Kalender, mit seiner Farbe – nicht mehr als eigene Zeile. Sehen kann sie, wer den "
-        "Kalender sieht und die Termine auch sonst sehen darf.",
+        "Kalender sieht und die Termine auch sonst sehen darf. Liegt der Kalender bei einem "
+        "Anbieter und darf bintafeln dorthin schreiben, stehen Termine wie die Neuanmeldungen "
+        "der Warteliste nach einigen Minuten auch dort (Tag, Uhrzeit, Ort – keine Namen) und "
+        "damit auf allen Geräten, die diesen Kalender zeigen.",
     )  # fmt: skip
 
     class Meta:

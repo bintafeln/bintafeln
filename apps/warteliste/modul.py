@@ -132,19 +132,26 @@ def suchen(benutzer, begriff, grenze):
 
 def kalender(benutzer, von, bis):
     """Termine der Warteliste im Kalender (ADR 0250): Tag, Uhrzeit, Ort – keine Namen."""
-    import datetime as dt
-
-    from django.urls import reverse
-    from django.utils import timezone
-
     from apps.konten import rollen
-    from apps.warteliste import ablauf
-    from apps.warteliste.models import Termin
 
     if not rollen.hat_recht(benutzer, "warteliste.sehen"):
         return None
     if von is None:
         return []
+    return kalender_alle(von, bis)
+
+
+def kalender_alle(von, bis):
+    """Dieselben Termine ohne Blick auf eine Person – so schreibt sie der Kalender auch zum
+    Anbieter (ADR 0291). Nur Tag, Uhrzeit, Ort und die Anmerkung des Termins, nie Namen."""
+    import datetime as dt
+
+    from django.urls import reverse
+    from django.utils import timezone
+
+    from apps.warteliste import ablauf
+    from apps.warteliste.models import Termin
+
     ergebnis = []
     for t in Termin.objects.filter(datum__gte=von, datum__lt=bis):
         beginn = timezone.make_aware(dt.datetime.combine(t.datum, t.von))
@@ -204,6 +211,7 @@ MODUL = Modul(
     ),
     menue=menue,
     kalender=kalender,
+    kalender_alle=kalender_alle,
     fristen=fristen,
     auskunft_antrag=auskunft_antrag,
     antrag=antrag_abschnitt,

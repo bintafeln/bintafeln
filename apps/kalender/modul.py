@@ -47,9 +47,10 @@ def schnellzugriff(request):
 
 
 def regelmaessig():
-    from apps.kalender import abgleich, erinnerungen
+    from apps.kalender import abgleich, erinnerungen, nach_aussen
 
     abgleich.regelmaessig()
+    nach_aussen.abgleichen()
     return erinnerungen.senden()
 
 

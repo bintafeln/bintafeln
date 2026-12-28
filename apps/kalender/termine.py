@@ -200,7 +200,7 @@ def _link(t: Termin, beginn: dt.datetime) -> str:
 def _aus_kalendern(benutzer, von, bis, aus: set[str]) -> list[Eintrag]:
     kalender = [k for k in sichtbare(benutzer) if f"k{k.pk}" not in aus]
     termine = (
-        Termin.objects.filter(kalender__in=kalender)
+        Termin.objects.filter(kalender__in=kalender, quelle="")  # ohne Abbilder der Module
         .filter(
             Q(wiederholung="", beginn__lt=bis, ende__gte=von)
             | (~Q(wiederholung="") & Q(beginn__lt=bis))
