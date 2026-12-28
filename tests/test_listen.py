@@ -19,6 +19,7 @@ from apps.kunden.models import (
     KundenEinstellungen,
     Kundengruppe,
     Person,
+    Sperre,
     Zugriff,
 )
 from apps.listen import abfrage, katalog, spalten
@@ -161,7 +162,13 @@ def test_personenlisten(admin_client, daten):
     # Zählung: größte Gruppe zuerst, Summenzeile
     antwort = admin_client.get(reverse("listen:liste", args=["zahl_nationalitaet"]))
     e = antwort.context["e"]
-    assert e.gruppen[0]["titel"] == "deutsch" and e.zahlen == [("Anzahl", "4")]
+    assert e.gruppen[0]["titel"] == "deutsch" and e.zahlen == []
+    # „Anzahl“ nur einmal, daneben der Anteil an allen
+    inhalt = antwort.content.decode()
+    assert inhalt.count('<th class="zahl">Anzahl</th>') == 1
+    assert [g["anteil"] for g in e.gruppen] == ["50,0 %", "25,0 %", "25,0 %"]
+    assert "50,0 %" in inhalt and "100,0 %" in inhalt
+    assert abfrage.anteil(1, 2089) == "0,05 %" and abfrage.anteil(0, 0) == ""
     antwort = admin_client.get(reverse("listen:liste", args=["zahl_stellen"]))
     assert antwort.context["e"].gruppen[0]["zahlen"][0] == ("Personen", "4")
     assert "Summe" in antwort.content.decode()
@@ -210,7 +217,7 @@ def test_export_auswahl_und_protokoll(admin_client, daten, pdf_text):
     q = "geladen=1&gruppe=altersgruppe&summen=1&s=anzahl"
     summen = admin_client.post(reverse("listen:export", args=["zahl_alter", "csv"]), {"abfrage": q})
     zeilen_ = summen.content.decode().lstrip("﻿").splitlines()
-    assert zeilen_[0] == "Gruppe;Anzahl;Anzahl" and zeilen_[-1] == "Summe;5;5"
+    assert zeilen_[0] == "Gruppe;Anzahl;Anteil" and zeilen_[-1] == "Summe;5;100,0 %"
     pdf = admin_client.post(reverse("listen:export", args=["zahl_alter", "pdf"]), {"abfrage": q})
     assert "ab 67" in pdf_text(pdf)
     assert (
@@ -345,7 +352,9 @@ def test_weitere_listen(admin_client, daten):
     e = admin_client.get(reverse("listen:liste", args=["zahl_groesse"])).context["e"]
     assert [g["titel"] for g in e.gruppen] == ["1 Pers.", "3 Pers."]
     e = admin_client.get(reverse("listen:liste", args=["zahl_neue"])).context["e"]
-    assert [g["titel"] for g in e.gruppen] == [f"{timezone.localdate():%Y-%m}"]
+    assert [g["titel"] for g in e.gruppen] == [
+        spalten.text(spalten.Monat.von(timezone.localdate()))
+    ]
 
 
 def test_letzter_besuch_mit_uhrzeit(admin_client, daten):
@@ -602,8 +611,49 @@ def test_ausweise_ablauf_je_monat(admin_client, daten):
     Haushalt.objects.filter(kundennummer="1").update(ausweis_gueltig_bis=spaeter)
     Haushalt.objects.filter(kundennummer="2").update(ausweis_gueltig_bis=frueher)
     e = admin_client.get(reverse("listen:liste", args=["zahl_ausweis"])).context["e"]
-    assert [(g["titel"], g["anzahl"]) for g in e.gruppen] == [(f"{spaeter:%Y-%m}", 1)]
+    assert [(g["titel"], g["anzahl"]) for g in e.gruppen] == [
+        (spalten.text(spalten.Monat.von(spaeter)), 1)
+    ]
     # mit den abgelaufenen: der frühere Monat steht vorn
     alle = admin_client.get(*url("zahl_ausweis", status="aktiv", gruppe="ausweis_monat",
                                  sort="ausweis", summen="1")).context["e"]  # fmt: skip
-    assert [g["titel"] for g in alle.gruppen] == [f"{frueher:%Y-%m}", f"{spaeter:%Y-%m}"]
+    assert [g["titel"] for g in alle.gruppen] == [
+        spalten.text(spalten.Monat.von(d)) for d in (frueher, spaeter)]  # fmt: skip
+
+
+def test_ausweise_je_monat_mit_verlaengerbaren(admin_client, daten):
+    """Die Monate heißen „Dez 2026“; dazu, wie viele Personen nach den Bedingungen verlängert
+    werden können. Gesperrte und Fälle zum Selbst-Prüfen zählen nicht."""
+    assert spalten.text(spalten.Monat.von(dt.date(2026, 12, 31))) == "Dez 2026"
+    assert spalten.text(spalten.Monat.von(dt.date(2027, 3, 1))) == "Mär 2027"
+    # über den Jahreswechsel der Reihe nach, nicht nach dem Alphabet
+    jahr = timezone.localdate().year + 1
+    Haushalt.objects.filter(kundennummer="1").update(ausweis_gueltig_bis=dt.date(jahr, 12, 31))
+    Haushalt.objects.filter(kundennummer="2").update(ausweis_gueltig_bis=dt.date(jahr + 1, 1, 31))
+    seite = reverse("listen:liste", args=["zahl_ausweis"])
+
+    def lesen():
+        antwort = admin_client.get(seite)
+        return antwort, [(g["titel"], dict(g["zahlen"])) for g in antwort.context["e"].gruppen]
+
+    antwort, gruppen = lesen()
+    assert [t for t, _ in gruppen] == [f"Dez {jahr}", f"Jan {jahr + 1}"]
+    assert f'data-wert="{jahr}-12-01"' in antwort.content.decode()
+    e = KundenEinstellungen.laden()
+    e.verlaengern_regel = e.Verlaengern.OHNE
+    e.save()
+    # ohne Bedingung: alle Personen
+    for _, z in lesen()[1]:
+        assert z["Verlängerbar (Personen)"] == z["Personen"] != "0"
+    # nur ab 60, jede Person: nichts bekannt oder zu jung zählt nicht
+    e.verlaengern_regel, e.verlaengern_ab_alter = e.Verlaengern.ALLE, 60
+    e.save()
+    Person.objects.filter(haushalt__kundennummer="1").update(geburtsdatum=dt.date(1940, 1, 1))
+    Person.objects.filter(haushalt__kundennummer="2").update(geburtsdatum=None)
+    (_, dez), (_, jan) = lesen()[1]
+    assert dez["Verlängerbar (Personen)"] == dez["Personen"]
+    assert jan["Verlängerbar (Personen)"] == "0"
+    # gesperrt: zählt nicht mehr
+    Sperre.objects.create(haushalt=Haushalt.objects.get(kundennummer="1"),
+                          von=timezone.localdate())  # fmt: skip
+    assert lesen()[1][0][1]["Verlängerbar (Personen)"] == "0"

@@ -22,7 +22,7 @@ from apps.adressen.models import AdressKategorie
 from apps.ausgabe import konto
 from apps.ausgabe.forms import BeitragsfreiForm, SchliesszeitForm, SonderausgabeForm
 from apps.ausgabe.models import BeitragsfreierZeitraum, Schliesszeit, Sonderausgabe, Teilnahme
-from apps.core import papierkorb
+from apps.core import herkunft, papierkorb
 from apps.core.auswahl import mit_vorhandenem
 from apps.core.models import TafelEinstellungen
 from apps.core.pdf import im_fenster, pdf_antwort
@@ -507,6 +507,8 @@ def listeneintrag(request, art, pk=None):
         if pk:
             return redirect("kunden:ausgabestelle_bearbeiten", pk=pk)
         return redirect("kunden:ausgabestelle_neu")
+    # aus einem anderen Bereich des Menüs geöffnet: dorthin zurück, und das Menü bleibt dort
+    von = herkunft.von(request)
     modell, form_klasse, titel, einzeln = _liste(art)
     instanz = get_object_or_404(modell, pk=pk) if pk else modell()
     form = form_klasse(request.POST or None, instance=instanz)
@@ -516,8 +518,9 @@ def listeneintrag(request, art, pk=None):
         if not pk and _zusatz(request, art, eintrag):
             # Module zeigen unter dem Eintrag weitere Angaben (z. B. welche Touren ausfallen):
             # nach dem Anlegen gleich dorthin
-            return redirect("kunden:listeneintrag", art=art, pk=eintrag.pk)
-        return redirect("kunden:liste", art=art)
+            seite = reverse("kunden:listeneintrag", args=[art, eintrag.pk])
+            return redirect(herkunft.anhaengen(seite, von))
+        return redirect(von or reverse("kunden:liste", args=[art]))
     return render(
         request,
         "kunden/eintrag.html",
@@ -525,9 +528,9 @@ def listeneintrag(request, art, pk=None):
             "form": form,
             "zusatz": _zusatz(request, art, instanz) if pk else [],
             "titel": f"{einzeln} {'bearbeiten' if pk else 'hinzufügen'}",
-            "zurueck": adresse_der_liste(art),
+            "zurueck": von or adresse_der_liste(art),
             "loeschen": (
-                reverse("kunden:listeneintrag_loeschen", args=[art, pk])
+                herkunft.anhaengen(reverse("kunden:listeneintrag_loeschen", args=[art, pk]), von)
                 if pk and not getattr(instanz, "fest", False)
                 else None
             ),  # fmt: skip
@@ -564,6 +567,7 @@ def listeneintrag_loeschen(request, art, pk):
     if getattr(eintrag, "fest", False):  # z. B. Notiz-Vorlage, auf die das Programm reagiert
         messages.error(request, f"{einzeln} „{eintrag}“ ist fest und kann nicht gelöscht werden.")
         return redirect("kunden:liste", art=art)
+    zurueck = herkunft.von(request) or reverse("kunden:liste", args=[art])
     try:
         papierkorb.loeschen(request.user, einzeln, str(eintrag), eintrag,
                             recht=recht_der_liste(art))  # fmt: skip
@@ -575,7 +579,7 @@ def listeneintrag_loeschen(request, art, pk):
         )
     else:
         messages.success(request, f"{einzeln} in den Papierkorb gelegt.")
-    return redirect("kunden:liste", art=art)
+    return redirect(zurueck)
 
 
 # --- Ausweis gestalten (ADR 0027) -------------------------------------------------------------

@@ -5,8 +5,8 @@
   <tbody>
   {% for z in zeilen %}
     <tr>
-      <td>{% if not stelle and darf_stationen %}<a href="{% url 'touren:schliesszeit' z.zeit.pk %}"><strong>{{ z.name }}</strong></a>{% elif stelle and darf_stellen %}<a href="{% url 'kunden:listeneintrag' 'schliesszeiten' z.zeit.pk %}"><strong>{{ z.name }}</strong></a>{% else %}<strong>{{ z.name }}</strong>{% endif %}{% if z.art %}<br><small class="leise">{{ z.art }}</small>{% endif %}{% if z.zeit.gemeldet_am %}<br><small class="marke-warnung">unterwegs gemeldet{% if z.zeit.eingetragen_von %} von {{ z.zeit.eingetragen_von }}{% endif %}</small>{% endif %}</td>
-      <td>{{ z.zeit.von|date:"d.m.Y" }} – {{ z.zeit.bis|date:"d.m.Y" }}{% if z.laeuft %}<br><small class="marke-warnung">jetzt geschlossen</small>{% endif %}</td>
+      <td>{% if not stelle and darf_stationen %}<a href="{% url 'touren:schliesszeit' z.zeit.pk %}{{ anhang }}"><strong>{{ z.name }}</strong></a>{% elif stelle and darf_stellen %}<a href="{% url 'kunden:listeneintrag' 'schliesszeiten' z.zeit.pk %}{{ anhang }}"><strong>{{ z.name }}</strong></a>{% else %}<strong>{{ z.name }}</strong>{% endif %}{% if z.art %}<br><small class="leise">{{ z.art }}</small>{% endif %}{% if z.zeit.gemeldet_am %}<br><small class="marke-warnung">unterwegs gemeldet{% if z.zeit.eingetragen_von %} von {{ z.zeit.eingetragen_von }}{% endif %}</small>{% endif %}</td>
+      <td>{{ z.zeit.von|date:"d.m.Y" }} – {{ z.zeit.bis|date:"d.m.Y" }}{% if z.laeuft %}<br><small class="marke-warnung">jetzt geschlossen</small>{% elif z.in_tagen %}<br><small class="marke-bald">schließt in {{ z.in_tagen }} Tag{{ z.in_tagen|pluralize:"en" }}</small>{% endif %}</td>
       <td>{{ z.zeit.bezeichnung|default:"–" }}</td>
       <td>{% for t in z.touren %}{{ t.tour }}: {% if t.gespeichert %}{{ t.stand }}{% else %}<span class="marke-warnung">noch nicht festgelegt</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="leise">keine Tour hält dort in dieser Zeit</span>{% endfor %}</td>
     </tr>

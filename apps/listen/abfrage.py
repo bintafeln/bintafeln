@@ -5,7 +5,7 @@ Werte wie Alter oder Altersgruppe genauso sortierbar und gruppierbar sind wie Fe
 import datetime as dt
 from dataclasses import dataclass, field
 
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Count, Prefetch, Q, prefetch_related_objects
 from django.utils import timezone
 
 from apps.ausgabe.ampel import WOCHENTAGE, wochentage
@@ -30,6 +30,8 @@ STATUS = [("", "alle"), ("aktiv", "aktiv"), ("nicht_aktiv", "nicht aktiv (pausie
 # Personenlisten: nur die Hauptpersonen (die Kunden selbst), nur ihre Angehörigen oder alle
 ROLLE = [("", "Hauptpersonen und Angehörige"), ("haupt", "nur Hauptpersonen"),
          ("angehoerige", "nur Angehörige")]  # fmt: skip
+# Spalten, die die Bedingungen der Verlängerung prüfen
+VERLAENGERUNG = {"verlaengerung", "verlaengerbar", "verlaengerbar_personen"}
 EMAIL = [("", "alle"), ("mit", "mit E-Mail-Adresse"), ("ohne", "ohne E-Mail-Adresse")]
 AUSWEIS = [
     ("", "alle"),
@@ -62,6 +64,14 @@ class Ergebnis:
     summen_zeile: list = field(default_factory=list)
     zahl_titel: list = field(default_factory=list)  # Zahlenspalten (für „nur Summen“)
     zahlen: list = field(default_factory=list)  # [(Titel, Summe)] über alles
+
+
+def anteil(teil: int, gesamt: int) -> str:
+    """Anteil in Prozent mit einer Stelle hinter dem Komma, sehr kleine mit zweien („0,05 %“)."""
+    if not gesamt:
+        return ""
+    wert = 100 * teil / gesamt
+    return f"{wert:.{2 if 0 < wert < 0.1 else 1}f} %".replace(".", ",")
 
 
 def stellen(benutzer):
@@ -259,6 +269,8 @@ def rechnen(liste: Liste, benutzer, p, auswahl=None) -> Ergebnis:
     gebraucht = {s.schluessel for s in sichtbar} | {sort.lstrip("-"), gruppe_key}
     objs, k = objekte(liste, benutzer, p, mit_abholungen="abholungen" in gebraucht,
                       mit_notizen="notizen" in gebraucht)  # fmt: skip
+    if gebraucht & VERLAENGERUNG and liste.basis == "haushalt":
+        prefetch_related_objects(objs, "sperren")  # sonst je Haushalt eine Abfrage
     if auswahl is not None:
         objs = [o for o in objs if o.pk in auswahl]
     benoetigt = {s.schluessel: s for s in [*sichtbar, *(x for x in (gruppe, sort_spalte) if x)]}
@@ -285,6 +297,7 @@ def rechnen(liste: Liste, benutzer, p, auswahl=None) -> Ergebnis:
         nach = {}
         for z in zeilen:
             nach.setdefault(sp.text(z["werte"][gruppe.schluessel]) or "(ohne Angabe)", []).append(z)
+        roh = {t: gz[0]["werte"][gruppe.schluessel] for t, gz in nach.items()}
         reihenfolge = list(nach)
         if gruppe.schluessel == "altersgruppe":
             ordnung = [t for _, t in sp.ALTERSGRUPPEN] + ["unbekannt"]
@@ -292,7 +305,7 @@ def rechnen(liste: Liste, benutzer, p, auswahl=None) -> Ergebnis:
         elif gruppe.schluessel == "groesse":
             reihenfolge.sort(key=lambda t: int(t.split()[0]))
         elif gruppe.schluessel in ("seit_monat", "ausweis_monat"):
-            reihenfolge.sort()
+            reihenfolge.sort(key=lambda t: sp.sortschluessel(roh[t]))
         elif p.get("summen"):
             reihenfolge.sort(key=lambda t: (-len(nach[t]), t.casefold()))  # größte zuerst
         else:
@@ -301,14 +314,22 @@ def rechnen(liste: Liste, benutzer, p, auswahl=None) -> Ergebnis:
             gz = nach[titel]
             ergebnis.gruppen.append({"titel": titel, "zeilen": gz, "anzahl": len(gz), "summen": [
                 sp.text(sum(z["werte"][s.schluessel] or 0 for z in gz)) if s.zahl else ""
-                for s in sichtbar]})  # fmt: skip
+                for s in sichtbar],
+                # damit der Browser Monate der Reihe nach sortiert, nicht nach dem Alphabet
+                "wert": roh[titel].isoformat() if isinstance(roh[titel], sp.Monat) else "",
+            })  # fmt: skip
     ergebnis.summen_zeile = [sp.text(ergebnis.summen[s.schluessel]) if s.zahl else ""
                              for s in sichtbar]  # fmt: skip
     if not gruppe:
         ergebnis.gruppen.append({"titel": "", "zeilen": zeilen, "anzahl": len(zeilen),
                                  "summen": ergebnis.summen_zeile})  # fmt: skip
+    # „Anzahl“ steht bei „nur Summen“ immer schon da – dieselbe Spalte der Liste nicht noch einmal
+    zahlen = [s for s in zahlen if s.schluessel != "anzahl"]
     ergebnis.zahl_titel = [s.titel for s in zahlen]
     ergebnis.zahlen = [(s.titel, sp.text(ergebnis.summen[s.schluessel])) for s in zahlen]
     for g in ergebnis.gruppen:
-        g["zahlen"] = [(s.titel, t) for s, t in zip(sichtbar, g["summen"], strict=True) if s.zahl]
+        g["zahlen"] = [
+            (s.titel, t) for s, t in zip(sichtbar, g["summen"], strict=True) if s in zahlen
+        ]
+        g["anteil"] = anteil(g["anzahl"], ergebnis.anzahl)
     return ergebnis

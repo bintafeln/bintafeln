@@ -14,7 +14,7 @@
     einem Tag noch einer anderen Stelle Ware, entfällt bis dahin nur dieser Halt; sind auch die anderen zu, fällt sie von selbst aus. Wer auf der Tour eingeplant ist,
     bekommt bis zu zwei Wochen vorher eine Nachricht aufs Handy und am Vortag eine Erinnerung. Ausgefallene Touren stehen im
     Fahrerplan als „Tour gestrichen“ – die Mannschaft hat frei, niemand muss Ersatz suchen.</p>
-  {% if darf %}<form method="post" action="{% if aktion %}{{ aktion }}{% else %}{% url 'touren:schliessung' s.pk %}{% endif %}">{% csrf_token %}{% endif %}
+  {% if darf %}<form method="post" action="{% if aktion %}{{ aktion }}{% else %}{% url 'touren:schliessung' s.pk %}{{ anhang }}{% endif %}">{% csrf_token %}{% endif %}
   <div class="tabelle-rahmen">
   <table class="tabelle">
     <thead><tr><th>Tour</th><th>Betroffene Fahrtage</th><th>Was passiert?</th></tr></thead>

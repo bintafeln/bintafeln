@@ -152,11 +152,10 @@ def test_neue_ordnung_fuer_die_verwaltung(admin):
         "Einstellungen": ["Statistik"],
     }
     assert "Mein Konto" not in b  # über den Namen oben rechts
-    # jede Adresse nur einmal im ganzen Menü – bis auf die eine Seite der Schließzeiten, die von
-    # der Ausgabestelle und von den Touren aus erreichbar ist (ADR 0289)
+    # jede Adresse nur einmal im ganzen Menü
     urls = [e["url"] for x in b.values() for e in x["eintraege"]]
     doppelt = sorted({u for u in urls if urls.count(u) > 1})
-    assert doppelt in ([], [reverse("touren:schliesszeiten")])
+    assert doppelt == []
 
 
 def aktive_bereiche(benutzer, pfad):

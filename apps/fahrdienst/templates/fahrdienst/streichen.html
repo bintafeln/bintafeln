@@ -8,7 +8,7 @@
   <p class="meldung warnung" id="fd-gestrichen"><strong>Tour gestrichen</strong>{% if s.grund %}: {{ s.grund }}{% endif %}<br>
     <small>eingetragen {% if s.eingetragen_von %}von {{ s.eingetragen_von }} {% endif %}am {{ s.eingetragen_am|date:"d.m.Y" }}{% if s.gemeldet_am %} · Mannschaft benachrichtigt am {{ s.gemeldet_am|date:"d.m.Y" }}{% endif %}</small></p>
   {% if s.schliesszeit_id %}
-  <p>Gestrichen wegen der Schließzeit „{{ s.schliesszeit }}“. Ändern Sie das bei der Schließzeit{% if "einstellungen.schliesszeiten" in rechte %} (<a href="{% url 'kunden:listeneintrag' 'schliesszeiten' s.schliesszeit_id %}">Schließzeit öffnen</a>){% endif %}.</p>
+  <p>Gestrichen wegen der Schließzeit „{{ s.schliesszeit }}“. Ändern Sie das bei der Schließzeit{% if "einstellungen.schliesszeiten" in rechte %} (<a href="{% url 'kunden:listeneintrag' 'schliesszeiten' s.schliesszeit_id %}?von={{ request.get_full_path|urlencode:'' }}">Schließzeit öffnen</a>){% endif %}.</p>
   {% elif s.quelle %}
   <p>Gestrichen wegen einer Schließzeit. Ändern Sie das bei der Schließzeit der Station, die an diesem Tag geschlossen hat.</p>
   {% else %}

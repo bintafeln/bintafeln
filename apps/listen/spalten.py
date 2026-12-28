@@ -26,6 +26,17 @@ def altersgruppe(alter: int | None) -> str:
     return next((titel for bis, titel in ALTERSGRUPPEN if alter <= bis), ALTERSGRUPPEN[-1][1])
 
 
+MONATE = ("Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez")
+
+
+class Monat(dt.date):
+    """Ein Monat als Wert: sortiert sich als Datum, angezeigt wird „Dez 2026“."""
+
+    @classmethod
+    def von(cls, datum: dt.date | None) -> "Monat | None":
+        return cls(datum.year, datum.month, 1) if datum else None
+
+
 @dataclass(frozen=True)
 class Spalte:
     schluessel: str
@@ -54,18 +65,33 @@ def _alter_liste(h, k):
     return [p.alter(k["heute"]) for p in h.personen.all()]
 
 
-def _verlaengerung(h, k):
-    """Ob der Ausweis nach den eingestellten Bedingungen verlängert werden kann (ADR 0068)."""
+def _verlaengern_regeln(k):
+    """Die eingestellten Bedingungen der Verlängerung, je Liste einmal geladen."""
     from django.db.models import prefetch_related_objects
 
-    from apps.kunden import verlaengerung
     from apps.kunden.models import KundenEinstellungen
 
     if "verlaengern_e" not in k:
         e = KundenEinstellungen.laden()
         prefetch_related_objects([e], "verlaengern_felder", "verlaengern_einkommensarten")
         k["verlaengern_e"] = e
-    return verlaengerung.moeglich_text(h, k["heute"], k["verlaengern_e"])
+    return k["verlaengern_e"]
+
+
+def _verlaengerung(h, k):
+    """Ob der Ausweis nach den eingestellten Bedingungen verlängert werden kann (ADR 0068)."""
+    from apps.kunden import verlaengerung
+
+    return verlaengerung.moeglich_text(h, k["heute"], _verlaengern_regeln(k))
+
+
+def _verlaengerbar(h, k) -> int:
+    """1, wenn nichts gegen die Verlängerung spricht – „nein“ und „prüfen“ zählen nicht."""
+    return int(_verlaengerung(h, k) == "ja")
+
+
+def _personen(h, k) -> int:
+    return sum(h.groesse(k["kind_bis"], k["heute"]))
 
 
 def _kinder_unter(h, k, grenze):
@@ -83,8 +109,7 @@ HAUSHALT = [
     Spalte("wochentage", "Ausgabetage", lambda h, k: _gruppe(h).wochentage if _gruppe(h) else ""),
     Spalte("uhrzeit", "Uhrzeit", lambda h, k: _gruppe(h).uhrzeit if _gruppe(h) else None),
     Spalte("status", "Status", lambda h, k: h.get_status_display()),
-    Spalte("personen", "Personen", lambda h, k: sum(h.groesse(k["kind_bis"], k["heute"])),
-           zahl=True),
+    Spalte("personen", "Personen", _personen, zahl=True),
     Spalte("erwachsene", "Erwachsene", lambda h, k: h.groesse(k["kind_bis"], k["heute"])[0],
            zahl=True),
     Spalte("kinder", "Kinder", lambda h, k: h.groesse(k["kind_bis"], k["heute"])[1], zahl=True),
@@ -93,9 +118,13 @@ HAUSHALT = [
            lambda h, k: sum(1 for a in _alter_liste(h, k) if a is not None and a >= 67), zahl=True),
     Spalte("ausweis", "Ausweis gültig bis", lambda h, k: h.ausweis_gueltig_bis),
     Spalte("ausweis_monat", "Ausweis endet (Monat)",
-           lambda h, k: f"{h.ausweis_gueltig_bis:%Y-%m}" if h.ausweis_gueltig_bis else ""),
+           lambda h, k: Monat.von(h.ausweis_gueltig_bis)),
     Spalte("letzter_besuch", "Letzter Besuch", lambda h, k: h.letzter_besuch_zeitpunkt()),
     Spalte("verlaengerung", "Verlängerung möglich", _verlaengerung, STAMMDATEN),
+    # zum Zählen: Haushalte bzw. ihre Personen, bei denen nichts gegen die Verlängerung spricht
+    Spalte("verlaengerbar", "Verlängerbare Ausweise", _verlaengerbar, STAMMDATEN, zahl=True),
+    Spalte("verlaengerbar_personen", "Verlängerbar (Personen)",
+           lambda h, k: _personen(h, k) if _verlaengerbar(h, k) else 0, STAMMDATEN, zahl=True),
     Spalte("abholungen", "Abholungen im Zeitraum", lambda h, k: k["abholungen"].get(h.pk, 0),
            zahl=True),
     Spalte("ohne_stelle", "Abholungen ohne Ausgabestelle",
@@ -105,7 +134,7 @@ HAUSHALT = [
            NOTIZEN),
     Spalte("kunde_seit", "Kunde seit", lambda h, k: h.kunde_seit, STAMMDATEN),
     Spalte("seit_monat", "Kunde seit (Monat)",
-           lambda h, k: f"{h.kunde_seit:%Y-%m}" if h.kunde_seit else "", STAMMDATEN),
+           lambda h, k: Monat.von(h.kunde_seit), STAMMDATEN),
     Spalte("groesse", "Haushaltsgröße",
            lambda h, k: f"{sum(h.groesse(k['kind_bis'], k['heute']))} Pers."),
     Spalte("einkommensart", "Einkommensart",
@@ -189,6 +218,8 @@ def text(wert) -> str:
         return ""
     if isinstance(wert, dt.datetime):
         return f"{wert:%d.%m.%Y %H:%M}"
+    if isinstance(wert, Monat):
+        return f"{MONATE[wert.month - 1]} {wert.year}"
     if isinstance(wert, dt.date):
         return f"{wert:%d.%m.%Y}"
     if isinstance(wert, dt.time):

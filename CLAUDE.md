@@ -665,7 +665,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Anschrift, Telefon, E-Mail kommen von dort und sind an der Station gesperrt, nie löschen.
   Schließzeiten anderer Stationen, z. B. belieferter Einrichtungen (ADR 0275): `StationsSchliesszeit`,
   Recht `touren.schliesszeiten`, Seiten in `views_schliessung.py` – `liste` ist die eine Seite aller Schließzeiten
-  (ADR 0289: sehen mit einem der beiden Rechte, ändern nur den eigenen Abschnitt, zweimal im Menü; „Schließzeit
+  (ADR 0289: sehen mit einem der beiden Rechte, ändern nur den eigenen Abschnitt, zweimal im Menü mit je eigener Adresse, `schliesszeiten`/`schliesszeiten_stellen`, die Links tragen `?von=` weiter; „Schließzeit
   eintragen“ legt für eine Ausgabestelle die `Schliesszeit` des Kerns an); `schliessung.py` behandelt sie wie
   die der Ausgabestellen (`SchliessTour.zeit`). Ob eine Tour an einem Tag ausfällt, sagt nur
   `schliessung._soll()` – nur wenn an dem Tag alle belieferten Stellen zu sind; „Tour fällt aus“ allein streicht nicht, bis dahin entfällt nur der Halt (`ausfalltage()`, Anzeige `z["stand"]`), den Fahrerplan zieht nur
