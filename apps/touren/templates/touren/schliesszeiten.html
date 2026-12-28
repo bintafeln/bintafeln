@@ -4,10 +4,10 @@
 <section class="karte breit">
   <div class="liste-kopf">
     <h1>Schließzeiten</h1>
-    <a class="knopf" href="{% url 'touren:schliesszeit_neu' %}" id="schliesszeit-neu">Schließzeit eintragen</a>
+    <a class="knopf" href="{% url 'touren:schliesszeit_neu' %}{{ anhang }}" id="schliesszeit-neu">Schließzeit eintragen</a>
   </div>
   <p class="hinweis">Wann Ausgabestellen und Stationen der Touren geschlossen haben und was das für die Touren bedeutet.
-    {% if alle %}<a href="{% url 'touren:schliesszeiten' %}">Nur laufende und kommende zeigen</a>{% else %}Vergangene sind ausgeblendet – <a href="?alle=1">alle zeigen</a>{% endif %}.
+    {% if alle %}<a href="{{ request.path }}">Nur laufende und kommende zeigen</a>{% else %}Vergangene sind ausgeblendet – <a href="?alle=1">alle zeigen</a>{% endif %}.
     {% if not darf_stellen %}Die Schließzeiten der Ausgabestellen stehen hier zum Nachsehen; ändern kann sie, wer das Recht „Schließzeiten der Ausgabestellen“ hat.{% elif not darf_stationen %}Die Schließzeiten der Stationen stehen hier zum Nachsehen; ändern kann sie, wer das Recht „Schließzeiten der Stationen eintragen“ hat.{% endif %}</p>
 
   <h2 id="ausgabestellen">Ausgabestellen</h2>

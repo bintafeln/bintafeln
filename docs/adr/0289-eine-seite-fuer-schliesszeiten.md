@@ -16,8 +16,7 @@ davon. Das hat verwirrt.
   nicht abholen).
 - Sie steht **zweimal im Menü**: „Ausgabestelle → Schließzeiten“ (Recht
   `einstellungen.schliesszeiten`) und „Dienstpläne und Touren → Schließzeiten“ (Recht
-  `touren.schliesszeiten`). Das ist die einzige Adresse, die das Menü doppelt führen darf
-  (`tests/test_menue.py`). Der Eintrag steht nicht mehr im Abschnitt „Einstellungen“ – Schließzeiten
+  `touren.schliesszeiten`), seit dem Nachtrag unten unter zwei Adressen. Der Eintrag steht nicht mehr im Abschnitt „Einstellungen“ – Schließzeiten
   sind laufende Arbeit.
 - **Die Rechte bleiben getrennt.** Sehen darf die Seite, wer eines der beiden hat; Links zum
   Ändern gibt es nur für den Abschnitt, für den das Recht da ist.
@@ -36,3 +35,11 @@ hat wann zu und was heißt das für die Touren. Die Daten bleiben getrennt (Kern
 der Kern ohne das Modul auskommt; zusammengeführt wird nur die Oberfläche. Die Regeln, wann eine
 Tour ausfällt (ADR 0234, 0275), die Meldung von unterwegs und das PDF der kommenden Schließzeiten
 ändern sich nicht.
+
+## Nachtrag: Das Menü bleibt, wo man herkam
+
+Mit nur einer Adresse konnte das Menü die beiden Einträge nicht unterscheiden und sprang aus den
+Touren zu „Ausgabestelle“. Dieselbe Ansicht hat deshalb zwei Adressen: `touren:schliesszeiten`
+(Touren) und `touren:schliesszeiten_stellen` (Ausgabestelle). Ihre Links geben die Adresse als
+`?von=` weiter (`apps/core/herkunft.py`); Maske, Seite der Schließzeit, Speichern, Löschen und
+„zurück“ bleiben so im selben Bereich.

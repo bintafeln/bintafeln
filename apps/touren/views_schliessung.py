@@ -2,7 +2,12 @@
 
 Bei einer Schließzeit der Ausgabestelle steht der Abschnitt mit den Touren unter der Schließzeit
 (``modul.eintrag_seite``); hier kommt nur das Absenden an. Schließzeiten anderer Stationen – etwa
-einer belieferten Einrichtung – haben hier ihre Liste und ihre Seite."""
+einer belieferten Einrichtung – haben hier ihre Liste und ihre Seite.
+
+Die Liste steht unter zwei Adressen, je Menübereich eine; ihre Links tragen die Herkunft weiter
+(``herkunft``), damit das Menü dort bleibt, wo man sie geöffnet hat."""
+
+from urllib.parse import urlsplit
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -12,7 +17,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.ausgabe.models import Schliesszeit
-from apps.core import papierkorb
+from apps.core import herkunft, papierkorb
 from apps.konten import rollen
 from apps.kunden.views_bearbeiten import zusatz_liste
 from apps.touren import schliessung
@@ -31,11 +36,24 @@ def _aus_tour(request) -> tuple[dict | None, str]:
 
     zur_tour = _zur_tour(request)
     if zur_tour is None:
-        return None, ""
+        return None, herkunft.anhaengen("", herkunft.von(request))
     anhang = zur_tour["anhang"]
     if request.GET.get("halt", "").isdigit():
         anhang += f"&halt={int(request.GET['halt'])}"
     return zur_tour, anhang
+
+
+def _zur_liste(request) -> str:
+    """Die Liste, von der man kam (unter „Ausgabestelle“ oder „Dienstpläne und Touren“)."""
+    von = herkunft.von(request)
+    listen = (reverse("touren:schliesszeiten"), reverse("touren:schliesszeiten_stellen"))
+    return von if urlsplit(von).path in listen else listen[0]
+
+
+def _zur_stelle(pk, von: str) -> str:
+    """Die Seite der Schließzeit einer Ausgabestelle (Kern), mit Herkunft fürs Menü."""
+    adresse = reverse("kunden:listeneintrag", args=["schliesszeiten", pk])
+    return herkunft.anhaengen(adresse, von) + "#touren-schliessung"
 
 
 def _wahl_speichern(request, zeit) -> None:
@@ -55,8 +73,7 @@ def _wahl_speichern(request, zeit) -> None:
 def uebernehmen(request, pk):
     s = get_object_or_404(Schliesszeit, pk=pk)
     _wahl_speichern(request, s)
-    return redirect(reverse("kunden:listeneintrag", args=["schliesszeiten", s.pk])
-                    + "#touren-schliessung")  # fmt: skip
+    return redirect(_zur_stelle(s.pk, herkunft.von(request)))
 
 
 @never_cache
@@ -68,6 +85,7 @@ def liste(request):
     alle = request.GET.get("alle") == "1"
     return render(request, "touren/schliesszeiten.html", {
         **schliessung.uebersicht(alle=alle), "alle": alle,
+        "anhang": herkunft.anhaengen("", request.get_full_path()),
         "darf_stellen": rollen.hat_recht(request.user, RECHT_STELLEN),
         "darf_stationen": rollen.hat_recht(request.user, RECHT),
         # was andere Module unter den Schließzeiten zeigen (z. B. wer eine Zeit lang nicht abholt)
@@ -103,8 +121,9 @@ def bearbeiten(request, pk=None):
             kern.save()
             messages.success(request, "Schließzeit eingetragen. Legen Sie unten fest, was für "
                              "die Touren gilt.")  # fmt: skip
-            return redirect(reverse("kunden:listeneintrag", args=["schliesszeiten", kern.pk])
-                            + "#touren-schliessung")  # fmt: skip
+            # aus einer Tour heraus bleibt das Menü bei den Touren
+            von = reverse("touren:schliesszeiten") if zur_tour else herkunft.von(request)
+            return redirect(_zur_stelle(kern.pk, von))
         neu = form.save(commit=False)
         if zeit is None:
             neu.eingetragen_von = request.user.get_full_name() or request.user.get_username()
@@ -116,6 +135,7 @@ def bearbeiten(request, pk=None):
                         + ("" if zeit else "#touren-schliessung"))  # fmt: skip
     return render(request, "touren/schliesszeit.html", {
         "form": form, "zeit": zeit, "zur_tour": zur_tour, "anhang": anhang,
+        "zur_liste": _zur_liste(request),
         "s": zeit, "zeilen": schliessung.betroffene(zeit) if zeit else [],
         "station": zeit.station if zeit else None, "darf": True,
         "aktion": (reverse("touren:schliesszeit_touren", args=[zeit.pk]) + anhang) if zeit else "",
@@ -139,7 +159,7 @@ def loeschen(request, pk):
     messages.success(request, f"Schließzeit „{zeit}“ in den Papierkorb gelegt. Touren, die nur "
                      "deshalb ausfielen, fahren wieder.")  # fmt: skip
     zur_tour = _aus_tour(request)[0]
-    return redirect(zur_tour["url"] if zur_tour else reverse("touren:schliesszeiten"))
+    return redirect(zur_tour["url"] if zur_tour else _zur_liste(request))
 
 
 @never_cache

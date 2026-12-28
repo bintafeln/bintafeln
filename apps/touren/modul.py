@@ -172,6 +172,7 @@ def eintrag_seite(request, art, eintrag):
         return ""
     from django.template.loader import render_to_string
 
+    from apps.core import herkunft
     from apps.konten import rollen
     from apps.touren import schliessung
 
@@ -179,6 +180,7 @@ def eintrag_seite(request, art, eintrag):
         "s": eintrag, "zeilen": schliessung.betroffene(eintrag),
         "station": schliessung.station_von(eintrag),
         "darf": rollen.hat_recht(request.user, "touren.planen"),
+        "anhang": herkunft.anhaengen("", herkunft.von(request)),
     }, request=request)  # fmt: skip
 
 
@@ -189,7 +191,7 @@ def liste_ersatz(art):
         return None
     from django.urls import reverse
 
-    return reverse("touren:schliesszeiten")
+    return reverse("touren:schliesszeiten_stellen")
 
 
 def auskunft_mitarbeiter(benutzer, pdf):

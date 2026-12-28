@@ -212,10 +212,12 @@ ul.angaben li { margin: .3rem 0; }
   .angaben dt:first-of-type { margin-top: 0; }
   .angaben dd { margin: .1rem 0 0; }
 }
-.marke-warnung, .marke-ok, .marke-art9 {
+.marke-warnung, .marke-ok, .marke-art9, .marke-bald {
   display: inline-block; border-radius: 999px; padding: 0 .5rem; font-size: .85rem;
 }
 .marke-warnung { background: #f8e1e1; color: var(--fehler); }
+/* Schließzeit, die noch bevorsteht: „schließt in 3 Tagen“ */
+.marke-bald { background: #ffe58a; color: #5c4100; }
 /* Seite einer Spende: schon per E-Mail nach der Anschrift gefragt */
 .anschrift-erfragt { margin: .6rem 0 0; padding: .6rem .9rem; border-radius: 8px; border-left: 5px solid #2f7d4f;
   background: #e6f4ea; color: #173d27; }
@@ -3419,7 +3421,7 @@ body.praesentation { margin: 0; min-height: 100vh; background: var(--flaeche); d
 :root[data-nacht] .ticket-in_arbeit { background: color-mix(in srgb, #dfac20 26%, var(--flaeche)); color: #f2dea6; }
 :root[data-nacht] .ticket-erledigt { background: color-mix(in srgb, #20df57 26%, var(--flaeche)); color: #a6f2bc; }
 :root[data-nacht] .status-fertig, :root[data-nacht] .marke-bescheinigt { background: color-mix(in srgb, #20df57 26%, var(--flaeche)); color: #a6f2bc; }
-:root[data-nacht] .status-offen { background: color-mix(in srgb, #dfae20 26%, var(--flaeche)); color: #f2dea6; }
+:root[data-nacht] .status-offen, :root[data-nacht] .marke-bald { background: color-mix(in srgb, #dfae20 26%, var(--flaeche)); color: #f2dea6; }
 :root[data-nacht] .push-status { background: color-mix(in srgb, #20df57 26%, var(--flaeche)); color: #a6f2bc; }
 :root[data-nacht] .ruecknahme-beantragt { background: color-mix(in srgb, #dfae20 26%, var(--flaeche)); color: #f2dea6; }
 /* farbige Schrift, die für hellen Grund gedacht war */

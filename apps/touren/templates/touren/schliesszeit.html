@@ -2,7 +2,7 @@
 {% block titel %}{% if zeit %}Schließzeit: {{ zeit.station }}{% else %}Neue Schließzeit{% endif %}{% endblock %}
 {% block inhalt %}
 <section class="karte">
-  <p>{% if zur_tour %}<a class="zurueck-knopf" href="{{ zur_tour.url }}">← zurück zur Tour „{{ zur_tour.name }}“</a>{% else %}<a class="zurueck-knopf" href="{% url 'touren:schliesszeiten' %}">← Schließzeiten</a>{% endif %}</p>
+  <p>{% if zur_tour %}<a class="zurueck-knopf" href="{{ zur_tour.url }}">← zurück zur Tour „{{ zur_tour.name }}“</a>{% else %}<a class="zurueck-knopf" href="{{ zur_liste }}">← Schließzeiten</a>{% endif %}</p>
   <h1>{% if zeit %}Schließzeit: {{ zeit.station }}{% else %}Neue Schließzeit{% endif %}</h1>
   <p class="hinweis">{% if zeit %}Für eine belieferte Einrichtung oder andere Station der Touren, die eine Zeit lang geschlossen hat – zum
     Beispiel ein Kindergarten in den Ferien.{% else %}Für eine Ausgabestelle, eine belieferte Einrichtung oder eine andere Station der Touren, die eine Zeit lang

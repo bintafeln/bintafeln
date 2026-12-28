@@ -17,6 +17,12 @@ urlpatterns = [
     path("tour/<int:pk>/", views_touren.fahren, name="fahren"),
     path("schliesszeit/<int:pk>/", views_schliessung.uebernehmen, name="schliessung"),
     path("schliesszeiten/", views_schliessung.liste, name="schliesszeiten"),
+    # dieselbe Seite unter „Ausgabestelle → Schließzeiten“: so bleibt das Menü dort
+    path(
+        "schliesszeiten/ausgabestellen/",
+        views_schliessung.liste,
+        name="schliesszeiten_stellen",
+    ),
     path("schliesszeiten/neu/", views_schliessung.bearbeiten, name="schliesszeit_neu"),
     path("station/<int:pk>/geschlossen/", views_schliessung.melden, name="schliesszeit_melden"),
     path("schliesszeiten/<int:pk>/", views_schliessung.bearbeiten, name="schliesszeit"),

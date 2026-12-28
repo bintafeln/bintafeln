@@ -87,10 +87,8 @@ def test_jede_adresse_nur_einmal(admin):
     alle = [m.rsplit(".", 1)[-1] for m in settings.BINTAFELN_MODULE]
     b = _menue(admin, module=alle)
     urls = [e["url"] for x in b.values() for e in x["eintraege"] if not e.get("extern")]
-    # einzige Ausnahme: die eine Seite der Schließzeiten, von der Ausgabestelle und von den
-    # Touren aus erreichbar (ADR 0289)
     doppelt = sorted({u for u in urls if urls.count(u) > 1})
-    assert doppelt == [reverse("touren:schliesszeiten")]
+    assert doppelt == []
 
 
 def test_abschnitt_auf_der_seite_zugeklappt(admin_client):

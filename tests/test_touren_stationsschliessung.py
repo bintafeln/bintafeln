@@ -2,12 +2,15 @@
 """Schließzeiten belieferter Einrichtungen und anderer Stationen (ADR 0275). Namen erfunden."""
 
 import datetime as dt
+from urllib.parse import urlencode
 
 import pytest
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.ausgabe.models import Ausgabestelle, Schliesszeit
+from apps.core.menue import menue
 from apps.core.models import PapierkorbEintrag, TafelEinstellungen
 from apps.fahrdienst.models import Streichung
 from apps.touren import ablauf, schliessung
@@ -190,7 +193,7 @@ def test_liste_getrennt_und_geordnet(lage, admin_client):
         reverse("touren:schliesszeiten") + "?alle=1").content.decode()  # fmt: skip
     # die Liste des Kerns führt auf diese eine Seite (ADR 0289)
     kern = admin_client.get(reverse("kunden:liste", args=["schliesszeiten"]))
-    assert kern.status_code == 302 and kern.url == reverse("touren:schliesszeiten")
+    assert kern.status_code == 302 and kern.url == reverse("touren:schliesszeiten_stellen")
 
 
 def test_loeschen_in_den_papierkorb(lage, admin_client):
@@ -400,6 +403,7 @@ def test_eine_seite_fuer_beide_rechte(lage, anmelden, recht_geben, recht_nehmen)
     client = Client()
     anmelden(client, konto)
     liste, neu = reverse("touren:schliesszeiten"), reverse("touren:schliesszeit_neu")
+    liste_stellen = reverse("touren:schliesszeiten_stellen")
     seite_station = reverse("touren:schliesszeit", args=[ferien.pk])
     seite_stelle = reverse("kunden:listeneintrag", args=["schliesszeiten", umbau.pk])
 
@@ -418,7 +422,7 @@ def test_eine_seite_fuer_beide_rechte(lage, anmelden, recht_geben, recht_nehmen)
     assert client.get(seite_station).status_code == 403
     maske = client.get(neu).content.decode()
     assert "Zentrale (Ausgabestelle)" in maske and "Kita Sonnenschein" not in maske
-    assert eintraege() == [("Ausgabestelle", liste)]
+    assert eintraege() == [("Ausgabestelle", liste_stellen)]
     # eine Ausgabestelle in der gemeinsamen Maske: die Schließzeit entsteht im Kern
     antwort = client.post(neu, {"station": lage["zentrale"].pk, "bezeichnung": "Inventur",
                                 "von": "2027-01-04", "bis": "2027-01-08"})  # fmt: skip
@@ -444,4 +448,62 @@ def test_eine_seite_fuer_beide_rechte(lage, anmelden, recht_geben, recht_nehmen)
     assert eintraege() == [("Dienstpläne und Touren", liste)]
     # mit beiden Rechten steht die Seite an beiden Stellen im Menü
     recht_geben(rolle, "einstellungen.schliesszeiten")
-    assert eintraege() == [("Ausgabestelle", liste), ("Dienstpläne und Touren", liste)]
+    assert eintraege() == [("Ausgabestelle", liste_stellen), ("Dienstpläne und Touren", liste)]
+
+
+@pytest.mark.parametrize("name, bereich", [
+    ("touren:schliesszeiten", "Dienstpläne und Touren"),
+    ("touren:schliesszeiten_stellen", "Ausgabestelle"),
+])  # fmt: skip
+def test_menue_bleibt_wo_man_herkam(lage, admin_client, name, bereich):
+    """Die Seite steht zweimal im Menü: Liste, Maske, Seiten der Schließzeiten und der Weg zurück
+    bleiben in dem Bereich, aus dem man kam."""
+    umbau = Schliesszeit.objects.create(ausgabestelle=lage["stelle"], bezeichnung="Umbau",
+                                        von=MONTAG, bis=DIENSTAG)  # fmt: skip
+    liste = reverse(name)
+    von = "?" + urlencode({"von": liste})
+    stelle = reverse("kunden:listeneintrag", args=["schliesszeiten", umbau.pk])
+    station = reverse("touren:schliesszeit", args=[lage["ferien"].pk])
+    neu = reverse("touren:schliesszeit_neu")
+
+    def offen(adresse):
+        antwort = admin_client.get(adresse)
+        assert antwort.status_code == 200
+        return [b["titel"] for b in menue(antwort.wsgi_request) if b["offen"]]
+
+    inhalt = admin_client.get(liste).content.decode()
+    for ziel in (stelle, station, neu):
+        assert f'href="{ziel}{von}"' in inhalt
+    for adresse in (liste, stelle + von, station + von, neu + von):
+        assert offen(adresse) == [bereich]
+    for adresse in (stelle, station, neu):
+        assert f'class="zurueck-knopf" href="{liste}"' in admin_client.get(
+            adresse + von).content.decode()  # fmt: skip
+    # speichern, für die Touren übernehmen, anlegen, löschen: die Herkunft geht mit
+    uebernehmen = reverse("touren:schliessung", args=[umbau.pk]) + von
+    assert uebernehmen in admin_client.get(stelle + von).content.decode()
+    assert admin_client.post(uebernehmen).url == stelle + von + "#touren-schliessung"
+    antwort = admin_client.post(neu + von, {
+        "station": lage["zentrale"].pk, "von": "2027-01-04", "bis": "2027-01-08"})  # fmt: skip
+    assert antwort.url.endswith(von + "#touren-schliessung")
+    assert offen(antwort.url) == [bereich]
+    loeschen = reverse("kunden:listeneintrag_loeschen", args=["schliesszeiten", umbau.pk])
+    assert admin_client.post(loeschen + von).url == liste
+    loeschen = reverse("touren:schliesszeit_loeschen", args=[lage["ferien"].pk])
+    assert admin_client.post(loeschen + von).url == liste
+
+
+def test_liste_nennt_die_tage_bis_zur_schliessung(lage, admin_client):
+    heute = timezone.localdate()
+    StationsSchliesszeit.objects.all().delete()
+    zeit = StationsSchliesszeit.objects.create(station=lage["kita"], von=heute, bis=heute)
+
+    def seite(tage):
+        zeit.von = zeit.bis = heute + dt.timedelta(days=tage)
+        zeit.save()
+        return admin_client.get(reverse("touren:schliesszeiten")).content.decode()
+
+    assert '<small class="marke-bald">schließt in 3 Tagen</small>' in seite(3)
+    assert "schließt in 1 Tag<" in seite(1)
+    heute_zu = seite(0)
+    assert "jetzt geschlossen" in heute_zu and "marke-bald" not in heute_zu
