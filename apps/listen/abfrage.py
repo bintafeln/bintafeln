@@ -64,6 +64,14 @@ class Ergebnis:
     zahlen: list = field(default_factory=list)  # [(Titel, Summe)] über alles
 
 
+def anteil(teil: int, gesamt: int) -> str:
+    """Anteil in Prozent mit einer Stelle hinter dem Komma, sehr kleine mit zweien („0,05 %“)."""
+    if not gesamt:
+        return ""
+    wert = 100 * teil / gesamt
+    return f"{wert:.{2 if 0 < wert < 0.1 else 1}f} %".replace(".", ",")
+
+
 def stellen(benutzer):
     eigene = zugang.stellen(benutzer)
     return list(Ausgabestelle.objects.order_by("name")) if eigene is None else eigene
@@ -307,8 +315,13 @@ def rechnen(liste: Liste, benutzer, p, auswahl=None) -> Ergebnis:
     if not gruppe:
         ergebnis.gruppen.append({"titel": "", "zeilen": zeilen, "anzahl": len(zeilen),
                                  "summen": ergebnis.summen_zeile})  # fmt: skip
+    # „Anzahl“ steht bei „nur Summen“ immer schon da – dieselbe Spalte der Liste nicht noch einmal
+    zahlen = [s for s in zahlen if s.schluessel != "anzahl"]
     ergebnis.zahl_titel = [s.titel for s in zahlen]
     ergebnis.zahlen = [(s.titel, sp.text(ergebnis.summen[s.schluessel])) for s in zahlen]
     for g in ergebnis.gruppen:
-        g["zahlen"] = [(s.titel, t) for s, t in zip(sichtbar, g["summen"], strict=True) if s.zahl]
+        g["zahlen"] = [
+            (s.titel, t) for s, t in zip(sichtbar, g["summen"], strict=True) if s in zahlen
+        ]
+        g["anteil"] = anteil(g["anzahl"], ergebnis.anzahl)
     return ergebnis

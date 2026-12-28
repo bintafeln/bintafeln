@@ -161,7 +161,13 @@ def test_personenlisten(admin_client, daten):
     # Zählung: größte Gruppe zuerst, Summenzeile
     antwort = admin_client.get(reverse("listen:liste", args=["zahl_nationalitaet"]))
     e = antwort.context["e"]
-    assert e.gruppen[0]["titel"] == "deutsch" and e.zahlen == [("Anzahl", "4")]
+    assert e.gruppen[0]["titel"] == "deutsch" and e.zahlen == []
+    # „Anzahl“ nur einmal, daneben der Anteil an allen
+    inhalt = antwort.content.decode()
+    assert inhalt.count('<th class="zahl">Anzahl</th>') == 1
+    assert [g["anteil"] for g in e.gruppen] == ["50,0 %", "25,0 %", "25,0 %"]
+    assert "50,0 %" in inhalt and "100,0 %" in inhalt
+    assert abfrage.anteil(1, 2089) == "0,05 %" and abfrage.anteil(0, 0) == ""
     antwort = admin_client.get(reverse("listen:liste", args=["zahl_stellen"]))
     assert antwort.context["e"].gruppen[0]["zahlen"][0] == ("Personen", "4")
     assert "Summe" in antwort.content.decode()
@@ -210,7 +216,7 @@ def test_export_auswahl_und_protokoll(admin_client, daten, pdf_text):
     q = "geladen=1&gruppe=altersgruppe&summen=1&s=anzahl"
     summen = admin_client.post(reverse("listen:export", args=["zahl_alter", "csv"]), {"abfrage": q})
     zeilen_ = summen.content.decode().lstrip("﻿").splitlines()
-    assert zeilen_[0] == "Gruppe;Anzahl;Anzahl" and zeilen_[-1] == "Summe;5;5"
+    assert zeilen_[0] == "Gruppe;Anzahl;Anteil" and zeilen_[-1] == "Summe;5;100,0 %"
     pdf = admin_client.post(reverse("listen:export", args=["zahl_alter", "pdf"]), {"abfrage": q})
     assert "ab 67" in pdf_text(pdf)
     assert (

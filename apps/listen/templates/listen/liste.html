@@ -83,11 +83,11 @@
     <div class="tabelle-rahmen">
     <table class="tabelle tabelle-passend">
       {% if summen %}
-      <thead><tr><th>{% if gruppe %}Gruppe{% endif %}</th><th class="zahl">Anzahl</th>{% for t in e.zahl_titel %}<th class="zahl">{{ t }}</th>{% endfor %}</tr></thead>
+      <thead><tr><th>{% if gruppe %}Gruppe{% endif %}</th><th class="zahl">Anzahl</th><th class="zahl">Anteil</th>{% for t in e.zahl_titel %}<th class="zahl">{{ t }}</th>{% endfor %}</tr></thead>
       <tbody>
-      {% for g in e.gruppen %}<tr><td data-titel="Gruppe">{{ g.titel|default:"alle" }}</td><td class="zahl" data-titel="Anzahl">{{ g.anzahl }}</td>{% for t, w in g.zahlen %}<td class="zahl" data-titel="{{ t }}">{{ w }}</td>{% endfor %}</tr>{% endfor %}
+      {% for g in e.gruppen %}<tr><td data-titel="Gruppe">{{ g.titel|default:"alle" }}</td><td class="zahl" data-titel="Anzahl">{{ g.anzahl }}</td><td class="zahl" data-titel="Anteil" data-wert="{{ g.anzahl }}">{{ g.anteil }}</td>{% for t, w in g.zahlen %}<td class="zahl" data-titel="{{ t }}">{{ w }}</td>{% endfor %}</tr>{% endfor %}
       </tbody>
-      <tfoot><tr><th>Summe</th><th class="zahl">{{ e.anzahl }}</th>{% for t, w in e.zahlen %}<th class="zahl">{{ w }}</th>{% endfor %}</tr></tfoot>
+      <tfoot><tr><th>Summe</th><th class="zahl">{{ e.anzahl }}</th><th class="zahl">{% if e.anzahl %}100,0 %{% endif %}</th>{% for t, w in e.zahlen %}<th class="zahl">{{ w }}</th>{% endfor %}</tr></tfoot>
       {% else %}
       <thead><tr><th class="auswahl"><input type="checkbox" data-alle="id" aria-label="Alle auswählen" title="alle / keine"></th>{% for k in kopf %}<th{% if k.schluessel == "kundennummer" %} class="spalte-nr" title="Kundennummer"{% endif %} aria-sort="{% if k.richtung == 'auf' %}ascending{% elif k.richtung == 'ab' %}descending{% else %}none{% endif %}"><a class="sortieren{% if k.richtung %} {{ k.richtung }}{% endif %}" href="?{{ k.abfrage }}">{{ k.titel }}</a></th>{% endfor %}</tr></thead>
       {% for g in e.gruppen %}

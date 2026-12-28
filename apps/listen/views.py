@@ -219,10 +219,11 @@ def _beschreibung(liste, p) -> str:
 
 def _summentabelle(e) -> tuple[list, list]:
     """Nur Gruppen: Kopf und Zeilen (Gruppe, Anzahl, Summen der Zahlenspalten), mit Summe."""
-    zahlen = [i for i, s in enumerate(e.spalten) if s.zahl]
-    kopf = ["Gruppe", "Anzahl", *[e.spalten[i].titel for i in zahlen]]
-    zeilen = [[g["titel"], str(g["anzahl"]), *[g["summen"][i] for i in zahlen]] for g in e.gruppen]
-    zeilen.append(["Summe", str(e.anzahl), *[e.summen_zeile[i] for i in zahlen]])
+    kopf = ["Gruppe", "Anzahl", "Anteil", *e.zahl_titel]
+    zeilen = [[g["titel"], str(g["anzahl"]), g["anteil"], *[t for _, t in g["zahlen"]]]
+              for g in e.gruppen]  # fmt: skip
+    zeilen.append(["Summe", str(e.anzahl), abfrage.anteil(e.anzahl, e.anzahl),
+                   *[t for _, t in e.zahlen]])  # fmt: skip
     return kopf, zeilen
 
 
