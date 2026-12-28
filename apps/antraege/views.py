@@ -177,6 +177,10 @@ def bearbeiten(request, pk):
             a.bearbeitet_von = request.user.get_username()
             a.save()
             personen.save()
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            # sofort gespeichert (ADR 0145): Die Seite bleibt stehen, also sie selbst zeigen –
+            # nicht den Antrag, dessen Aufruf sonst bei jeder Eingabe im Protokoll stünde
+            return redirect("antraege:bearbeiten", pk=a.pk)
         messages.success(request, f"Antrag {a.nummer} gespeichert.")
         return redirect("antraege:antrag", pk=a.pk)
     return render(request, "antraege/bearbeiten.html", {"a": a, "form": form, "personen": personen})
