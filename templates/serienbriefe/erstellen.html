@@ -91,7 +91,7 @@
 </section>
 <section class="karte">
   <h2>Vorschau{% if beispiel %}: {{ beispiel.name }}{% endif %}</h2>
-  <p class="aktionsleiste"><button type="submit" form="sb-form" name="schritt" value="text" class="knopf knopf-zweitrangig knopf-klein"
+  <p><button type="submit" form="sb-form" name="schritt" value="text" class="knopf knopf-zweitrangig knopf-klein"
       data-erklaerung="Öffnet die Vorlage „{{ d.vorlage.name }}“ zum Ändern von Betreff und Text. Danach kommen Sie hierher zurück – mit derselben Auswahl, denselben Häkchen und der neuen Vorschau. Die Änderung gilt für die Vorlage, also auch für spätere Briefe.">✎ Text des Briefs ändern</button></p>
   {% if beispiel %}
   {% if d.versandart != "email" %}<address class="anschrift">{% for z in beispiel.anschrift %}{{ z }}<br>{% endfor %}</address>{% endif %}
