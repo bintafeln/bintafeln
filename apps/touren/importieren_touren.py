@@ -140,3 +140,11 @@ def uebernehmen(bericht: Bericht, von: str) -> tuple[int, int]:
             for nr, (_, kennung, _, tage) in enumerate(liste, start=1)
         )
     return len(bericht.touren), bericht.halte
+
+
+def beispieldatei() -> bytes:
+    """``tourstationen.csv`` mit einer erfundenen Zeile."""
+    from apps.core import beispieldatei as bsp
+
+    werte = {"tour": "Nordtour", "reihenfolge": "1", "station": "M-001", "wochentage": "Mo, Mi"}
+    return bsp.csv(SPALTEN, [werte.get(s, "") for s in SPALTEN])

@@ -1089,6 +1089,11 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `e:`/`b:`/`k:`/`a:`); Lernen in `apps/bank/datev_lernen.py`: `konto_setzen()` merkt das Konto über
   die Kategorie (nie eine eigene Liste von Empfängern), `auswerten()` vergleicht den Buchungsstapel
   des Steuerbüros über das Belegfeld. Seite `views_datev.konten`.
+- Beispieldateien neben jeder Seite, die eine Tabelle in eigenem Format einliest: `apps/core/beispieldatei.py`
+  (in `AppConfig.ready` mit `registrieren(kennung, dateiname, rechte, erzeugen)` anmelden – Kopfzeile aus den
+  Spaltenlisten des Codes, genau **eine** erfundene Zeile; Ziele von „Daten importieren“ kommen von selbst als
+  `import-<kennung>`), in der Vorlage `{% load liste %}{% beispieldatei "kennung" %}`; `tests/test_beispieldateien.py`
+  liest jede mit dem Leser ihrer Seite. Neue Einlese-Seiten ebenso anschließen; nicht für Exporte fremder Programme.
 - Datenimport aus CSV/Excel (ADR 0078): App `datenimport` – `lesen.py` (CSV/xlsx), `zuordnung.py`
   (Spaltenvorschlag, Vorlagen), `abgleich.py` (neu/Konflikt/Ergänzung/Dublette/fehlt, Wahl je
   Feld, für alle Ziele gleich), Ziele in `ziele.py` (Ausgabestellen, Kundengruppen, Mitarbeitende, Adressbuch,

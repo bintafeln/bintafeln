@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load liste %}
 {% block titel %}Umsätze aus Datei einlesen{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
@@ -11,6 +12,7 @@
   </form>
   {% if not vorschau %}
   <p class="hinweis">Eine Tabelle (CSV oder Excel) mit einer Zeile je Buchung, z. B. die Umsätze eines Kontos seit seiner Eröffnung aus einem anderen Programm. bintafeln vergleicht jede Zeile mit den Umsätzen, die schon im Konto stehen: Gleicher Betrag, Datum höchstens {{ tage }} Tage daneben, gleicher Verwendungszweck und gleicher Auftraggeber/Empfänger gilt als <strong>schon vorhanden</strong> und wird nicht noch einmal angelegt. Gespeichert wird erst, nachdem Sie die Vorschau gesehen haben, und jedes Einlesen lässt sich als Ganzes zurücknehmen. Wer ganz sicher gehen will, legt vorher unter „Einstellungen → Systemsteuerung → Export und Zurücklesen“ eine Sicherung an.</p>
+  <p>{% beispieldatei "kontoumsaetze" %} <span class="hinweis">Zeigt die Spalten; Ausgaben mit Minus.</span></p>
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {% include "includes/formular.html" %}

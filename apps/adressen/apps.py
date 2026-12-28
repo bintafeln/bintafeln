@@ -12,3 +12,9 @@ class AdressenConfig(AppConfig):
         from apps.core import reihenfolge
 
         reihenfolge.registrieren("adressen.kategorien", AdressKategorie, "einstellungen.listen")
+
+        from apps.adressen import abos
+        from apps.core import beispieldatei
+
+        beispieldatei.registrieren("dauerspender", "beispiel-dauerspender.xlsx",
+                                   "adressen.bankdaten", abos.beispieldatei)  # fmt: skip

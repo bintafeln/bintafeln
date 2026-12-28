@@ -172,3 +172,14 @@ def uebernehmen(bericht: Bericht, von: str) -> int:
         adresse = neu[spender] if isinstance(spender, str) else Adresse.objects.get(pk=spender)
         Spende.objects.create(adresse=adresse, eingetragen_von=von, **daten)
     return len(bericht.spenden)
+
+
+def beispieldatei() -> bytes:
+    """CSV mit allen bekannten Spalten und einer erfundenen Spende (``apps.core.beispieldatei``)."""
+    from apps.core import beispieldatei as bsp
+
+    werte = {"datum": "15.03.2026", "betrag": "25,00", "zweck": "Spende", "belegnummer": "B-0001",
+             "mitgliedsbeitrag": "nein", "anrede": "Frau", "vorname": "Erika",
+             "nachname": "Beispiel", "strasse": "Musterweg 1", "plz": "12345",
+             "ort": "Musterstadt", "email": "erika.beispiel@example.org"}  # fmt: skip
+    return bsp.csv(SPALTEN, [werte.get(s, "") for s in SPALTEN])

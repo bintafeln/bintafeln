@@ -12,3 +12,9 @@ class SpendenConfig(AppConfig):
 
         anordnung.seite("spenden.entwicklung")
         anordnung.seite("spenden.kacheln")
+
+        from apps.core import beispieldatei
+        from apps.spenden import importieren
+
+        beispieldatei.registrieren("spenden", "beispiel-spenden.csv", "spenden.erfassen",
+                                   importieren.beispieldatei)  # fmt: skip

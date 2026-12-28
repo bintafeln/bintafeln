@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load liste %}
 {% block titel %}Spenden importieren{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
@@ -8,6 +9,7 @@
   <p>Eine CSV-Datei mit einer Kopfzeile, z. B. aus dem Export von WISO MeinVerein oder einer Kontoliste
     (in Excel „Speichern unter → CSV (Trennzeichen-getrennt)“). Bekannte Spalten:</p>
   <p><code>{{ spalten|join:";" }}</code></p>
+  <p>{% beispieldatei "spenden" %}</p>
   <ul>
     <li>Pflicht: <code>datum</code> (TT.MM.JJJJ), <code>betrag</code> (z. B. 25,00) und <code>organisation</code>
       oder <code>nachname</code>.</li>

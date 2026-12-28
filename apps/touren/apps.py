@@ -7,6 +7,14 @@ class TourenConfig(AppConfig):
     verbose_name = "Touren und Stationen"
 
     def ready(self):
+        from apps.core import beispieldatei
+        from apps.touren import importieren, importieren_touren
+
+        beispieldatei.registrieren("stationen", "stationen.csv", "touren.importieren",
+                                   importieren.beispieldatei)  # fmt: skip
+        beispieldatei.registrieren("tourstationen", "tourstationen.csv", "touren.importieren",
+                                   importieren_touren.beispieldatei)  # fmt: skip
+
         # Stationen und ihre Einträge im Adressbuch gleichen sich in beide Richtungen ab (ADR 0184)
         from django.db.models.signals import post_save, pre_save
 

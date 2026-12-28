@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load liste %}
 {% block titel %}Stationen importieren{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
@@ -8,6 +9,7 @@
   <p>Eine CSV-Datei <code>stationen.csv</code> (UTF-8, Trennzeichen Semikolon) mit einer Kopfzeile. Bekannte Spalten,
     Pflicht sind <code>{{ pflicht|join:", " }}</code>:</p>
   <p><code>{{ spalten|join:";" }}</code></p>
+  <p>{% beispieldatei "stationen" %}</p>
   <ul>
     <li><code>kennung</code>: bleibt bei jedem Import gleich. Gibt es die Kennung schon, wird die Station aktualisiert, sonst neu angelegt.</li>
     <li>Beim Aktualisieren überschreiben nur gefüllte Zellen. Leere Zellen ändern nichts; Stationen, die in der Datei fehlen, bleiben unverändert.</li>

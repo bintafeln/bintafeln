@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load liste %}
 {% block titel %}Daten importieren{% endblock %}
 {% block inhalt %}
 <section class="karte">
@@ -15,6 +16,7 @@
       {% for z in ziele %}
         <label class="wahl" style="white-space: normal"><input type="radio" name="ziel" value="{{ z.kennung }}"{% if z.kennung == gewaehlt %} checked{% endif %}>
           <strong>{{ z.titel }}</strong> – <small>{{ z.beschreibung }}</small></label>
+        <p class="beispieldatei-zeile">{% beispieldatei z.beispiel %}</p>
       {% endfor %}
     </fieldset>
     <div class="feld">
