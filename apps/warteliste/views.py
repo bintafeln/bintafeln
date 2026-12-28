@@ -330,6 +330,8 @@ def termine(request):
         abgesagt=Count("einladungen__antrag", filter=Q(einladungen__art=Einladung.Art.ABSAGE),
                        distinct=True),
         entschuldigt=Count("wartende", filter=Q(wartende__status=S.ENTSCHULDIGT), distinct=True),
+        # wer für diesen Termin eingetragen war und gestrichen wurde (z. B. Mail nicht zustellbar)
+        gestrichen=Count("wartende", filter=Q(wartende__status=S.GESTRICHEN), distinct=True),
         erschienen=Count("wartende", filter=Q(wartende__status__in=[S.ERSCHIENEN, S.AUFGENOMMEN,
                                                                    S.BESCHEID_FEHLT]),
                          distinct=True),
