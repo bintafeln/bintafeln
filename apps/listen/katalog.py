@@ -213,6 +213,13 @@ LISTEN = [
           filter=("stelle", "gruppe", "tag", "status", "seit_ab"),
           vorgaben={"seit_ab": lambda h: h.replace(year=h.year - 1, day=1)},
           spalten=("personen",), gruppe="seit_monat", sort="kunde_seit", summen=True),
+    Liste("zahl_ausweis", ZAHLEN, "Ausweise: Ablauf je Monat",
+          "Wie viele Ausweise in welchem Monat enden – zum Planen der Verlängerungen. Vorgewählt "
+          "sind die noch gültigen Ausweise; über „Ausweis“ auch die schon abgelaufenen. Wer den "
+          "genauen Tag sehen will, gliedert nach „Ausweis gültig bis“.",
+          filter=("stelle", "gruppe", "tag", "status"),
+          vorgaben={"status": "aktiv", "ausweis": "gueltig"},
+          spalten=("personen",), gruppe="ausweis_monat", sort="ausweis", summen=True),
     Liste("zahl_einkommen", ZAHLEN, "Haushalte je Einkommensart",
           "Wie viele Haushalte von welcher Einkommensart leben.", recht=STAMMDATEN,
           filter=("stelle", "gruppe", "tag", "status"), vorgaben={"status": "aktiv"},
