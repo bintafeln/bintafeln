@@ -23,6 +23,7 @@ from apps.ausgabe import konto
 from apps.ausgabe.forms import BeitragsfreiForm, SchliesszeitForm, SonderausgabeForm
 from apps.ausgabe.models import BeitragsfreierZeitraum, Schliesszeit, Sonderausgabe, Teilnahme
 from apps.core import papierkorb
+from apps.core.auswahl import mit_vorhandenem
 from apps.core.models import TafelEinstellungen
 from apps.core.pdf import im_fenster, pdf_antwort
 from apps.konten import rollen
@@ -274,7 +275,27 @@ def teil_bearbeiten(request, kundennummer, art, pk=None):
     modell, form_klasse, bezeichnung, mit_angemeldet = _teil(art)
     instanz = get_object_or_404(modell, pk=pk, haushalt=h) if pk else modell(haushalt=h)
     extra = {"angemeldet": request.user} if mit_angemeldet else {}
+    personen, nachname_von = [], None
+    if art == "person":
+        # Wer zum Haushalt gehört, steht auf der Seite; eine neue Person bekommt Nachnamen und
+        # Staatsangehörigkeit der Hauptperson vorgeschlagen (ein Kind hat meist die der Eltern) –
+        # beides änderbar.
+        personen = list(h.personen.order_by("-ist_hauptperson", "geburtsdatum", "pk"))
+        if not pk and personen:
+            nachname_von = personen[0]
+            extra["initial"] = {
+                "nachname": nachname_von.nachname,
+                "staatsangehoerigkeit": nachname_von.staatsangehoerigkeit,
+            }
     form = form_klasse(request.POST or None, instance=instanz, **extra)
+    if art == "person":
+        namen = sorted({p.nachname for p in personen if p.nachname})
+        form.fields["nachname"].widget.attrs["list"] = "nachnamen-im-haushalt"
+        form.nachnamen = namen
+        staat = form.fields.get("staatsangehoerigkeit")
+        if staat and nachname_von and nachname_von.staatsangehoerigkeit:
+            # ein alter Wert der Hauptperson, der nicht mehr in der Liste steht, bleibt wählbar
+            staat.choices = mit_vorhandenem(staat.choices, nachname_von.staatsangehoerigkeit)
     if request.method == "POST" and form.is_valid():
         vorher = historie.schnappschuss(h)
         with transaction.atomic():
@@ -295,6 +316,8 @@ def teil_bearbeiten(request, kundennummer, art, pk=None):
         {
             "form": form,
             "h": h,
+            "haushalt_personen": [p for p in personen if p.pk != (pk or 0)],
+            "nachname_von": nachname_von,
             "titel": f"{bezeichnung} {'bearbeiten' if pk else 'hinzufügen'}",
             "loeschen": reverse("kunden:teil_loeschen", args=[h.kundennummer, art, pk])
             if pk
