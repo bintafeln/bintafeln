@@ -337,6 +337,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `.reihenfolge-platz`; speichert sofort. Die Reihenfolge gehört dann nicht ins Formular – neue
   Einträge kommen von selbst ans Ende. Listen mit `annotate(Count…)` brauchen ein ausdrückliches
   `order_by`, die Sortierung des Modells gilt dort nicht.
+- Abschnitte im `.statistik-raster` stehen ohne Löcher (`static/js/raster_dicht.js`: feine Rasterzeilen,
+  jede Karte so viele, wie sie hoch ist); Karten dort nie mit fester Höhe oder eigenem `grid-row`.
 - Kacheln und Abschnitte einer Seite je Person anordnen (Statistik, Spendenentwicklung, Statistik
   der Touren; ADR 0225): `apps/core/anordnung.py` (Seite in `AppConfig.ready` mit `seite()` anmelden,
   in der Ansicht `ordnen()`), Behälter `data-anordnen="{% url 'core:anordnung' seite %}"`, Einträge
