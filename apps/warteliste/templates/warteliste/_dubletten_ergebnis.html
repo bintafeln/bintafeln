@@ -1,7 +1,9 @@
-{% comment %}Per htmx in #dubletten-ergebnis geladen: die gefundenen Paare.{% endcomment %}
+{% comment %}Per htmx in #dubletten-ergebnis geladen: die gefundenen Paare. Solange im Hintergrund
+gerechnet wird, fragt der Block alle paar Sekunden nach (?warten=1); die Antwort ist leer (204),
+bis das neue Ergebnis da ist – erst dann wird einmal ausgetauscht, nichts blitzt.{% endcomment %}
 {% if not bereit %}
 <p class="hinweis" aria-busy="true">Die Liste wird im Hintergrund vorbereitet … sie erscheint gleich von selbst.</p>
-<div hx-get="{{ nachladen }}" hx-trigger="load delay:3s" hx-target="#{{ ziel }}" hx-swap="innerHTML"></div>
+<div hx-get="{{ nachladen }}" hx-trigger="every 3s" hx-target="#{{ ziel }}" hx-swap="innerHTML"></div>
 {% else %}
 {% for p in paare %}
 <section class="karte" id="paar-{{ p.a.pk }}-{{ p.b.pk }}">
@@ -23,6 +25,6 @@
 {% endfor %}
 {% if aktualisiert %}
   <p class="hinweis" aria-busy="true">Wird im Hintergrund aktualisiert …</p>
-  <div hx-get="{{ nachladen }}" hx-trigger="load delay:4s" hx-target="#{{ ziel }}" hx-swap="innerHTML"></div>
+  <div hx-get="{{ nachladen }}" hx-trigger="every 4s" hx-target="#{{ ziel }}" hx-swap="innerHTML"></div>
 {% endif %}
 {% endif %}
