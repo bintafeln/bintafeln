@@ -329,9 +329,8 @@ def _umziehen(h: Haushalt, gruppe: Kundengruppe, von: str) -> None:
         h.kundennummer, vorher, historie.schnappschuss(h),
         quelle=HaushaltEreignis.Quelle.BEARBEITUNG, von=von, zusatz="Wechselwunsch genehmigt",
     )  # fmt: skip
-    Notiz.objects.create(kundennummer=h.kundennummer, verfasst_von=von[:100],
-                         text=f"Ausweis drucken (Wechsel zu {gruppe.name})"[:1000],
-                         zweck=Notiz.Zweck.AUSWEIS)  # fmt: skip
+    # eine frühere „Ausweis drucken“-Notiz ist mit diesem Wechsel überholt
+    verlegung.ausweis_notiz(h.kundennummer, f"Ausweis drucken (Wechsel zu {gruppe.name})", von)
     # … und gleich bei den Ausweisen, die zu drucken sind (ADR 0182)
     from apps.kunden import an_stelle
 
