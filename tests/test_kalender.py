@@ -2,6 +2,7 @@
 Serien, Sichtbarkeit je Rolle, Seiten, Export und Abo."""
 
 import datetime as dt
+import re
 import socket
 
 import pytest
@@ -388,7 +389,7 @@ def test_schliesszeiten_und_warteliste_im_kalender(admin, modul_an):
 
 def test_seiten_und_termin_eintragen(admin_client, modul_an):
     k = Kalender.objects.create(name="Allgemein", farbe="2")
-    for ansicht in ("monat", "woche", "tag", "liste"):
+    for ansicht in ("monat", "wochen", "woche", "tag", "liste"):
         antwort = admin_client.get(
             reverse("kalender:start"), {"ansicht": ansicht, "datum": "2026-12-07"}
         )
@@ -432,6 +433,57 @@ def test_seiten_und_termin_eintragen(admin_client, modul_an):
     from apps.core.models import PapierkorbEintrag
 
     assert PapierkorbEintrag.objects.filter(art="Termin").exists()
+
+
+def test_fuenf_wochen_ab_der_laufenden_woche(admin_client, modul_an):
+    """„5 Wochen“: ab dem Montag der Woche, keine vergangenen Wochen des Monats, wochenweise
+    blättern, kein Monat ausgegraut."""
+    seite = admin_client.get(
+        reverse("kalender:start"), {"ansicht": "wochen", "datum": "2026-12-16"}
+    ).content.decode()
+    tage = re.findall(r'class="kal-tag[^"]*" role="cell" data-tag="([0-9-]+)"', seite)
+    # ohne Termin am Wochenende nur Montag bis Freitag
+    assert len(tage) == 25 and tage[0] == "2026-12-14" and tage[-1] == "2027-01-15"
+    assert "14.12. – 17.01.2027" in seite and "kal-anderer-monat" not in seite
+    assert "?ansicht=wochen&datum=2026-12-07" in seite  # ‹ eine Woche zurück
+    assert "?ansicht=wochen&datum=2026-12-21" in seite  # › eine Woche vor
+    assert ">1. Jan<" in seite  # der Monatswechsel ist am Ersten zu sehen (Freitag, 1.1.2027)
+
+
+def test_wochenende_nur_mit_eigenem_termin(admin_client, modul_an):
+    """Samstag und Sonntag stehen nur da, wenn ein Termin eigens am Wochenende liegt – ein Termin,
+    der nur darüber hinwegläuft, holt die Spalten nicht hervor."""
+    k = Kalender.objects.create(name="Allgemein", farbe="2")
+    zone = timezone.get_current_timezone()
+
+    def ganztags(titel, von, bis):
+        Termin.objects.create(
+            kalender=k, uid=titel, titel=titel, ganztags=True,
+            beginn=dt.datetime.combine(von, dt.time(0), zone),
+            ende=dt.datetime.combine(bis + dt.timedelta(days=1), dt.time(0), zone),
+        )  # fmt: skip
+
+    def spalten(ansicht):
+        seite = admin_client.get(
+            reverse("kalender:start"), {"ansicht": ansicht, "datum": "2026-12-09"}
+        ).content.decode()
+        tage = re.findall(r'class="kal-tag[^"]*"[^>]* data-tag="([0-9-]+)"', seite)
+        return {dt.date.fromisoformat(t).weekday() for t in tage}, seite
+
+    ganztags("Betriebsferien", dt.date(2026, 12, 7), dt.date(2026, 12, 20))  # über zwei Wochen
+    for ansicht in ("monat", "wochen", "woche"):
+        tage, seite = spalten(ansicht)
+        assert tage == {0, 1, 2, 3, 4} and "--kal-spalten: 5" in seite
+    ganztags("Sommerfest", dt.date(2026, 12, 12), dt.date(2026, 12, 12))  # eigens am Samstag
+    for ansicht in ("monat", "wochen", "woche"):
+        tage, seite = spalten(ansicht)
+        assert tage == {0, 1, 2, 3, 4, 5} and "--kal-spalten: 6" in seite
+    assert ">Sa<" in spalten("monat")[1] and ">So<" not in spalten("monat")[1]
+    # liegt der Samstagstermin außerhalb des gezeigten Zeitraums, bleibt die Spalte weg
+    seite = admin_client.get(
+        reverse("kalender:start"), {"ansicht": "woche", "datum": "2026-12-16"}
+    ).content.decode()
+    assert "--kal-spalten: 5" in seite
 
 
 def test_tagesansicht(admin_client, modul_an):

@@ -3690,7 +3690,7 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
 .kal-farbwahl::-webkit-color-swatch { border: 0; border-radius: 50%; }
 .kal-farbwahl::-moz-color-swatch { border: 0; border-radius: 50%; }
 .kal-monat { border: 1px solid var(--rand); border-radius: var(--radius); overflow: hidden; }
-.kal-zeile { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.kal-zeile { display: grid; grid-template-columns: repeat(var(--kal-spalten, 7), minmax(0, 1fr)); }
 .kal-zeile + .kal-zeile { border-top: 1px solid var(--rand); }
 .kal-wochentage div { padding: .3rem .4rem; font-weight: 600; color: var(--leise); font-size: .85rem; }
 .kal-tag { min-height: 6rem; padding: .25rem; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -3702,12 +3702,12 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
 .kal-anderer-monat .kal-tag-kopf { opacity: .6; }
 .kal-heute .kal-tag-kopf { color: var(--akzent-dunkel); font-weight: 700; }
 .kal-termin { display: block; font-size: .8rem; line-height: 1.25; padding: 2px 4px; border-radius: 4px;
-  border-left: 4px solid var(--kal, var(--leise)); color: var(--text); text-decoration: none;
-  background: color-mix(in srgb, var(--kal, var(--leise)) 14%, var(--flaeche));
+  border-left: 5px solid var(--kal, var(--leise)); color: var(--text); text-decoration: none;
+  background: color-mix(in srgb, var(--kal, var(--leise)) 38%, var(--flaeche));
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-a.kal-termin:hover { background: color-mix(in srgb, var(--kal, var(--leise)) 28%, var(--flaeche)); }
-.kal-zeit { font-variant-numeric: tabular-nums; color: var(--leise); }
-.kal-woche { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .5rem; }
+a.kal-termin:hover { background: color-mix(in srgb, var(--kal, var(--leise)) 52%, var(--flaeche)); }
+.kal-zeit { font-variant-numeric: tabular-nums; opacity: .8; }
+.kal-woche { display: grid; grid-template-columns: repeat(var(--kal-spalten, 7), minmax(0, 1fr)); gap: .5rem; }
 .kal-woche .kal-tag { border: 1px solid var(--rand); border-radius: var(--radius); min-height: 10rem; }
 .kal-woche .kal-termin { white-space: normal; }
 .kal-abo-link { width: 100%; font-family: monospace; font-size: .85rem; }
