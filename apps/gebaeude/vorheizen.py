@@ -186,13 +186,32 @@ def eingerichtet() -> bool:
 class Raum:
     name: str
     heizkoerper: list = field(default_factory=list)
+    schalter: list = field(default_factory=list)  # Komfortschaltung des Raums (Schalter, Tasten)
     ist: float | None = None  # Temperatur im Raum (der kälteste Heizkörper)
     stand: str = ""  # "" = noch nicht warm gestellt, "offen" = unterwegs, "heizt" = bestätigt
 
 
+def knopfname(geraet) -> str:
+    """Unter welchem Knopf ein Heizkörper oder eine Komfortschaltung steht: der Raum – ist keiner
+    eingetragen, der eigene Name. So bekommt alles Freigegebene einen Knopf, auch ohne Raum."""
+    return (geraet.raum or geraet.name or "").strip()
+
+
 def raumnamen() -> list[str]:
-    """Alle Räume mit freigegebenen Heizkörpern – zur Wahl in den Einstellungen."""
-    return sorted({g.raum for g in heizkoerper() if g.raum}, key=str.lower)
+    """Alle Knöpfe, die es geben kann (Räume, sonst Namen der Geräte) – zur Wahl in den
+    Einstellungen."""
+    geraete = [*heizkoerper(), *komfortschalter()]
+    return sorted({knopfname(g) for g in geraete if knopfname(g)}, key=str.lower)
+
+
+def gemeldete() -> int:
+    """Wie viele Heizkörper Home Assistant gemeldet hat – freigegeben oder nicht. Für den Hinweis,
+    warum auf der Seite kein Knopf steht."""
+    return Geraet.objects.filter(art=Geraet.Art.HEIZUNG).count()
+
+
+def freigegebene() -> int:
+    return heizkoerper().count() + komfortschalter().count()
 
 
 def gewaehlte_raeume(e: GebaeudeEinstellungen | None = None) -> list[str]:
@@ -202,22 +221,33 @@ def gewaehlte_raeume(e: GebaeudeEinstellungen | None = None) -> list[str]:
 
 def raeume(e: GebaeudeEinstellungen | None = None) -> list[Raum]:
     """Die Räume der Seite „Raum vorheizen“ mit ihrem Stand: die in den Einstellungen
-    angehakten (ohne Häkchen alle), jeweils mit ihren freigegebenen Heizkörpern."""
+    angehakten (ohne Häkchen alle), jeweils mit ihren freigegebenen Heizkörpern. Ein Heizkörper
+    ohne eingetragenen Raum steht unter seinem eigenen Namen (``knopfname()``)."""
     e = e or GebaeudeEinstellungen.laden()
     wahl = gewaehlte_raeume(e)
     je_raum: dict[str, Raum] = {}
-    geraete = [g for g in heizkoerper() if g.raum and (not wahl or g.raum in wahl)]
+
+    def dabei(g):
+        return knopfname(g) and (not wahl or knopfname(g) in wahl)
+
+    geraete = [g for g in heizkoerper() if dabei(g)]
     ablauf.rueckmeldung(geraete)
     for g in geraete:
         ablauf.sollwert(g)
-        je_raum.setdefault(g.raum, Raum(g.raum)).heizkoerper.append(g)
+        je_raum.setdefault(knopfname(g), Raum(knopfname(g))).heizkoerper.append(g)
+    for g in komfortschalter():
+        if dabei(g):
+            je_raum.setdefault(knopfname(g), Raum(knopfname(g))).schalter.append(g)
     for raum in je_raum.values():
         ist = [float(w) for w in (_zahl(g.werte.get("ist")) for g in raum.heizkoerper)
                if w is not None]  # fmt: skip
         raum.ist = min(ist) if ist else None
+        # warm gestellt: jeder Heizkörper mindestens auf Komfort, jeder Schalter an. Eine Taste
+        # meldet keinen Zustand – ein Raum nur mit Taste zeigt deshalb nie „heizt“.
         warm = [_zahl(g.soll) is not None and _zahl(g.soll) >= e.komfort_grad
                 for g in raum.heizkoerper]  # fmt: skip
-        if all(warm):
+        warm += [g.zustand == "on" for g in raum.schalter if g.art != Geraet.Art.TASTE]
+        if warm and all(warm):
             offen = any(g.soll_stand == "offen" for g in raum.heizkoerper)
             raum.stand = "offen" if offen else "heizt"
     return sorted(je_raum.values(), key=lambda r: r.name.lower())
@@ -232,7 +262,8 @@ def _zahl(wert) -> Decimal | None:
 
 
 def jetzt_heizen(raum: str, benutzer) -> list[str]:
-    """Stellt alle Heizkörper des Raums auf die Komforttemperatur. Zurückgestellt wird nicht –
+    """Stellt alle Heizkörper des Raums auf die Komforttemperatur und schaltet seine
+    Komfortschaltung ein. Zurückgestellt wird nicht –
     das übernimmt die Automatik in Home Assistant. Liefert, was nicht ging; wirft
     ``GebaeudeFehler``, wenn es den Raum auf der Seite nicht gibt."""
     e = GebaeudeEinstellungen.laden()
@@ -241,9 +272,12 @@ def jetzt_heizen(raum: str, benutzer) -> list[str]:
         raise ablauf.GebaeudeFehler("Diesen Raum gibt es hier nicht.")
     name = (benutzer.get_full_name() or benutzer.get_username()) if benutzer else "unbekannt"
     fehler = []
-    for g in treffer.heizkoerper:
+    wer = f"Jetzt vorheizen ({name})"
+    auftraege = [(g, "setzen") for g in treffer.heizkoerper]
+    auftraege += [(g, "druecken" if g.art == Geraet.Art.TASTE else "an") for g in treffer.schalter]
+    for g, aktion in auftraege:
         try:
-            ablauf.schalten(g, "setzen", f"Jetzt vorheizen ({name})", grad=e.komfort_grad)
+            ablauf.schalten(g, aktion, wer, grad=e.komfort_grad if aktion == "setzen" else None)
         except ablauf.GebaeudeFehler as f:
             fehler.append(f"{g.name}: {f}")
     return fehler

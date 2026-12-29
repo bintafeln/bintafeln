@@ -161,7 +161,8 @@ class VorheizenEinstellungenForm(forms.ModelForm):
         label="Räume mit Knopf „Jetzt vorheizen“", required=False,
         widget=forms.CheckboxSelectMultiple,
         help_text="Diese Räume bekommen einen Knopf auf der Seite „Raum vorheizen“. Ohne "
-        "Häkchen stehen dort alle Räume mit freigegebenen Heizkörpern.",
+        "Häkchen stehen dort alle Räume mit freigegebenen Heizkörpern oder einer Komfortschaltung. "
+        "Ein Gerät ohne eingetragenen Raum steht hier unter seinem eigenen Namen.",
     )  # fmt: skip
 
     def __init__(self, *args, **kwargs):

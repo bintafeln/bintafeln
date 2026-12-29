@@ -348,7 +348,8 @@ def test_jetzt_vorheizen_ein_knopf_je_raum(admin_client, geraete):
                           art=Geraet.Art.HEIZUNG, anzeigen=True, schaltbar=False)  # fmt: skip
     seite = admin_client.get(JETZT).content.decode()
     assert "Büro" in seite and "Küche" in seite and "Lager" not in seite
-    assert "jetzt 15,0 °C" in seite and seite.count("Jetzt vorheizen") == 2
+    # die Komfortschaltung ohne eingetragenen Raum hat ihren eigenen Knopf (Fixture „Komfort Büro“)
+    assert "jetzt 15,0 °C" in seite and seite.count("Jetzt vorheizen") == 3
     assert reverse("gebaeude:vorheizen") in seite  # der Weg zum Planen
     antwort = admin_client.post(JETZT, {"raum": "Büro"})
     assert antwort.status_code == 302 and antwort.url == JETZT
@@ -371,7 +372,9 @@ def test_jetzt_vorheizen_raeume_und_temperatur_einstellbar(admin_client, geraete
                           art=Geraet.Art.HEIZUNG, anzeigen=True, schaltbar=True)  # fmt: skip
     e = GebaeudeEinstellungen.laden()
     form = VorheizenEinstellungenForm(instance=e)
-    assert [n for n, _ in form.fields["vorheizen_raeume"].choices] == ["Büro", "Küche"]
+    assert [n for n, _ in form.fields["vorheizen_raeume"].choices] == [
+        "Büro", "Komfort Büro", "Küche",
+    ]  # fmt: skip
     daten = {"komfort_grad": "22.5", "vorheizen_raeume": ["Küche"], "aussen_fuehler": "",
              "vorlauf_kalt": 60, "grenze_mild": 5, "vorlauf_mild": 45, "grenze_warm": 10,
              "vorlauf_warm": 30}  # fmt: skip
@@ -385,3 +388,69 @@ def test_jetzt_vorheizen_raeume_und_temperatur_einstellbar(admin_client, geraete
     assert Auftrag.objects.count() == 1
     assert not VorheizenEinstellungenForm({**daten, "komfort_grad": "21.3"}, instance=e).is_valid()
     assert not VorheizenEinstellungenForm({**daten, "komfort_grad": "40"}, instance=e).is_valid()
+
+
+def test_jetzt_vorheizen_komfortschaltung_und_ohne_raum(admin_client, geraete):
+    """Ein Raum bekommt seinen Knopf auch über die Komfortschaltung; ein Heizkörper ohne
+    eingetragenen Raum steht unter seinem eigenen Namen."""
+    heiz, komfort, _ = geraete
+    Geraet.objects.filter(pk=komfort.pk).update(raum="Büro")
+    Geraet.objects.create(kennung="input_boolean.komfort_b", name="Komfort", raum="Werkstatt",
+                          art=Geraet.Art.LICHT, anzeigen=True, schaltbar=True,
+                          schalterseite="heizung", zustand="off")  # fmt: skip
+    Geraet.objects.create(kennung="button.komfort_c", name="Komfort-Taste", raum="Flur",
+                          art=Geraet.Art.TASTE, anzeigen=True, schaltbar=True,
+                          schalterseite="heizung")  # fmt: skip
+    Geraet.objects.create(kennung="climate.ohne_raum", name="Heizkörper Eingang",
+                          art=Geraet.Art.HEIZUNG, anzeigen=True, schaltbar=True,
+                          werte={"ist": "14", "soll": "16"})  # fmt: skip
+    assert [r.name for r in vorheizen.raeume()] == [
+        "Büro", "Flur", "Heizkörper Eingang", "Werkstatt",
+    ]  # fmt: skip
+    # Büro: Heizkörper auf Komfort und die Komfortschaltung an
+    admin_client.post(JETZT, {"raum": "Büro"})
+    assert {(a.geraet_id, a.dienst) for a in Auftrag.objects.all()} == {
+        (heiz.pk, "climate.set_temperature"), (komfort.pk, "homeassistant.turn_on"),
+    }  # fmt: skip
+    Auftrag.objects.all().delete()
+    # nur eine Komfortschaltung im Raum: ein Auftrag, danach zeigt der Knopf „heizt“
+    admin_client.post(JETZT, {"raum": "Werkstatt"})
+    assert Auftrag.objects.get().geraet.kennung == "input_boolean.komfort_b"
+    Auftrag.objects.all().delete()
+    Geraet.objects.filter(kennung="input_boolean.komfort_b").update(zustand="on")
+    werkstatt = next(r for r in vorheizen.raeume() if r.name == "Werkstatt")
+    assert werkstatt.stand == "heizt"
+    # eine Taste wird gedrückt und meldet keinen Zustand
+    admin_client.post(JETZT, {"raum": "Flur"})
+    assert Auftrag.objects.get().geraet.kennung == "button.komfort_c"
+    assert next(r for r in vorheizen.raeume() if r.name == "Flur").stand == ""
+    Auftrag.objects.all().delete()
+    admin_client.post(JETZT, {"raum": "Heizkörper Eingang"})
+    assert Auftrag.objects.get().geraet.kennung == "climate.ohne_raum"
+
+
+def test_jetzt_vorheizen_sagt_warum_kein_knopf_da_ist(admin_client, benutzer_mit_rolle, anmelden,
+                                                       recht_geben):  # fmt: skip
+    """Ohne Knopf erfährt der Admin den Grund – wer nur vorheizen darf, nur dass keiner da ist."""
+    from django.test import Client
+
+    from apps.konten import rollen
+
+    assert "noch keinen Heizkörper gemeldet" in admin_client.get(JETZT).content.decode()
+    Geraet.objects.create(kennung="climate.raum_a", name="Heizkörper", raum="Büro",
+                          art=Geraet.Art.HEIZUNG)  # fmt: skip
+    seite = admin_client.get(JETZT).content.decode()
+    assert "1 Heizkörper gemeldet, aber keiner ist freigegeben" in seite
+    Geraet.objects.update(anzeigen=True, schaltbar=True)
+    e = GebaeudeEinstellungen.laden()
+    e.vorheizen_raeume = "Lager"
+    e.save()
+    seite = admin_client.get(JETZT).content.decode()
+    assert "nichts davon gehört zu den Räumen" in seite and "Jetzt vorheizen" not in seite
+    recht_geben(rollen.VERTEILUNG, "gebaeude.vorheizen")
+    helfer = anmelden(Client(), benutzer_mit_rolle("helfer", rollen.VERTEILUNG))
+    seite = helfer.get(JETZT).content.decode()
+    assert "Hier steht noch kein Knopf" in seite and "So bekommen die Räume" not in seite
+    e.vorheizen_raeume = ""
+    e.save()
+    assert "Jetzt vorheizen" in helfer.get(JETZT).content.decode()
