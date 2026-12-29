@@ -32,19 +32,20 @@
   {% if g.zeilen %}
   <div class="tabelle-rahmen">
   <table class="tabelle">
-    <thead><tr><th>Nummer</th><th>Name</th><th class="zahl">Betrag</th><th>Seit</th><th>Letzte Zahlung</th></tr></thead>
+    <thead><tr><th>Nummer</th><th>Nachname</th><th>Vorname</th><th class="zahl">Betrag</th><th>Seit</th><th>Letzte Zahlung</th></tr></thead>
     <tbody>
     {% for b in g.zeilen %}
       <tr>
         <td>{{ b.adresse.nummer_anzeige }}</td>
-        <td><a href="{% url 'adressen:adresse' b.adresse.pk %}#bankdaten">{{ b.adresse.name }}</a></td>
+        <td><a href="{% url 'adressen:adresse' b.adresse.pk %}#bankdaten">{{ b.nachname|default:b.adresse.name }}</a></td>
+        <td>{{ b.vorname }}</td>
         <td class="zahl">{{ b.betrag|floatformat:2 }} €</td>
         <td>{{ b.seit|date:"m.Y"|default:"–" }}</td>
         <td>{{ b.bis|date:"m.Y"|default:"läuft" }}</td>
       </tr>
     {% endfor %}
     </tbody>
-    <tfoot><tr><td></td><th>Summe je Abbuchung</th><th class="zahl">{{ g.summe|floatformat:2 }} €</th><td></td><td></td></tr></tfoot>
+    <tfoot><tr><td></td><th>Summe je Abbuchung</th><td></td><th class="zahl">{{ g.summe|floatformat:2 }} €</th><td></td><td></td></tr></tfoot>
   </table>
   </div>
   {% else %}<p class="hinweis">Niemand.</p>{% endif %}

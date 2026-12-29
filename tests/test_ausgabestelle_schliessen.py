@@ -5,6 +5,7 @@ import datetime as dt
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.kunden import verlegung
 from apps.kunden.models import (
@@ -142,11 +143,14 @@ def test_reservierung_erst_in_der_vorlaufzeit(aufbau):
     def frei(pk):
         return next(x["frei"] for x in gruppen.mit_plaetzen() if x["gruppe"].pk == pk)
 
+    # Die Vorlaufzeit zählt ab dem wirklichen heutigen Tag – ein festes Datum im Test rückte mit
+    # der Zeit von selbst in die Vorlaufzeit.
+    heute = timezone.localdate()
     # Stichtag 10 Wochen in der Zukunft: außerhalb der 6-Wochen-Vorlaufzeit → kein Block
-    verlegung.planen(h, g_neu, HEUTE + dt.timedelta(weeks=10), "chefin")
+    verlegung.planen(h, g_neu, heute + dt.timedelta(weeks=10), "chefin")
     assert frei(g_neu.pk) == 1
     # Stichtag 2 Wochen in der Zukunft: innerhalb der Vorlaufzeit → Platz reserviert
-    verlegung.planen(h, g_neu, HEUTE + dt.timedelta(weeks=2), "chefin")
+    verlegung.planen(h, g_neu, heute + dt.timedelta(weeks=2), "chefin")
     assert frei(g_neu.pk) == 0
 
 

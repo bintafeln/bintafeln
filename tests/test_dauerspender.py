@@ -490,3 +490,34 @@ def test_verlauf_zeigt_laufende_abos_ohne_ende(admin_client):
     assert "seit 01.2026" in seite and "läuft weiter" in seite and "bis 12.2026:" not in seite
     andere = admin_client.get(reverse("adressen:adresse", args=[beendet.pk])).content.decode()
     assert "01.2026 bis 04.2026" in andere and "läuft weiter" not in andere
+
+
+def test_nachname_und_vorname_getrennt(admin_client):
+    """Die Übersicht führt Nachname und Vorname in eigenen Spalten und ordnet nach Nachname."""
+    paar = Adresse.objects.create(art="person", vorname="Max", nachname="Probe",
+                                  vorname2="Erika", nachname2="")  # fmt: skip
+    allein = _person("Eva", "Muster")
+    firma = Adresse.objects.create(art="organisation", organisation="Musterhandel GmbH")
+    assert abos.namensteile(allein) == ("Muster", "Eva")
+    assert abos.namensteile(firma) == ("Musterhandel GmbH", "")
+    nachname, vorname = abos.namensteile(paar)
+    assert nachname == "Probe" and set(vorname.split(" und ")) == {"Max", "Erika"}
+    zwei = Adresse.objects.create(art="person", vorname="Max", nachname="Probe",
+                                  vorname2="Erika", nachname2="Beispiel")  # fmt: skip
+    assert set(abos.namensteile(zwei)[0].split(" und ")) == {"Probe", "Beispiel"}
+
+    _eintragen(_mappe(monat=[("Muster, Eva", [10] * 12), ("Probe, Max", [5] * 12)]),
+               wahl={0: allein.pk, 1: paar.pk})  # fmt: skip
+    monat = dt.date(2026, 2, 1)
+    zeilen = next(g for g in abos.uebersicht(monat) if g["rhythmus"] == "monat")["zeilen"]
+    assert [
+        (b.nachname, b.vorname.split(" und ")[0] in ("Max", "Erika", "Eva")) for b in zeilen
+    ] == [("Muster", True), ("Probe", True)]
+    seite = admin_client.get(reverse("adressen:dauerspender") + "?monat=2&jahr=2026")
+    text = seite.content.decode()
+    assert "<th>Nachname</th><th>Vorname</th>" in text and ">Muster</a>" in text
+    assert "<td>Eva</td>" in text
+    csv = admin_client.get(reverse("adressen:dauerspender") + "?monat=2&jahr=2026&aktion=csv")
+    assert "Nachname" in csv.content.decode("utf-8-sig") and "Muster" in csv.content.decode(
+        "utf-8-sig"
+    )
