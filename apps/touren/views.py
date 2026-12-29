@@ -7,7 +7,7 @@ import datetime as dt
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -17,9 +17,9 @@ from django.views.decorators.http import require_POST
 from apps.adressen.forms import ImportForm
 from apps.core import geheimnis, listen, papierkorb
 from apps.konten import rollen
-from apps.touren import adressbuch, importieren, lieferscheine
+from apps.touren import adressbuch, importieren, lieferscheine, meldungen
 from apps.touren.forms import StationForm, neue_kennung
-from apps.touren.models import Station, Tour
+from apps.touren.models import Station, StationsAnmerkung, Tour
 
 sehen = rollen.recht_erforderlich("touren.stationen")
 bearbeiten_recht = rollen.recht_erforderlich("touren.stationen_bearbeiten")
@@ -114,6 +114,9 @@ def station(request, pk):
         "darf_uebertragen": _darf_uebertragen(request.user),
         "vorhanden": None if s.adresse_id else adressbuch.vorhandene(s),
         "lieferscheine_an": lieferscheine.an(),
+        "anmerkungen": _anmerkungen(request.user, s),
+        "darf_anmerken": _darf_anmerken(request.user),
+        "abfrage": request.GET.urlencode(),
         # Schließzeiten dieser Station (ADR 0275); die der Ausgabestellen führt der Kern
         "darf_schliesszeiten": (not s.ausgabestelle_id
                                 and rollen.hat_recht(request.user, "touren.schliesszeiten")),
@@ -121,8 +124,86 @@ def station(request, pk):
     })  # fmt: skip
 
 
+def _darf_anmerken(benutzer) -> bool:
+    """Anmerkungen zur Station schreibt, wer Touren fährt oder Stationen pflegt."""
+    return rollen.hat_recht(benutzer, "touren.fahren") or rollen.hat_recht(
+        benutzer, "touren.stationen_bearbeiten"
+    )
+
+
+def _anmerkungen(benutzer, s):
+    """Die Anmerkungen der Station, neueste zuerst; entfernen darf man die eigene, mit dem
+    Recht zum Bearbeiten der Stationen jede."""
+    alle = rollen.hat_recht(benutzer, "touren.stationen_bearbeiten")
+    liste = list(s.anmerkungen.all())
+    for a in liste:
+        a.entfernbar = alle or a.von_id == benutzer.pk
+    return liste
+
+
+def _zur_station(request, s):
+    """Zurück zur Seite der Station – mit dem Weg zur Tour, falls man von dort kam."""
+    abfrage = request.GET.urlencode()
+    ziel = reverse("touren:station", args=[s.pk]) + (f"?{abfrage}" if abfrage else "")
+    return redirect(f"{ziel}#station-anmerkungen")
+
+
+def _anmerkung_von_selbst(request, s, text):
+    """Die Seite speichert beim Tippen (``station_anmerkung.js``): das erste Mal entsteht die
+    Anmerkung, danach ändert jedes weitere Speichern dieselbe – nur die eigene, nur an dieser
+    Station. Antwort: ihre Nummer."""
+    if not text:
+        return JsonResponse({"fehler": "leer"}, status=400)
+    nummer = request.POST.get("pk", "")
+    a = None
+    if nummer.isdigit():
+        a = StationsAnmerkung.objects.filter(pk=int(nummer), station=s, von=request.user).first()
+    if a is None:
+        a = StationsAnmerkung(station=s, von=request.user, von_name=meldungen._name(request.user))
+    a.text = text
+    a.save()
+    return JsonResponse({"pk": a.pk})
+
+
+@require_POST
+@sehen
+def anmerkung_neu(request, pk):
+    if not _darf_anmerken(request.user):
+        raise PermissionDenied
+    s = get_object_or_404(Station, pk=pk)
+    text = request.POST.get("text", "").strip()[:500]
+    if request.headers.get("X-Requested-With"):
+        return _anmerkung_von_selbst(request, s, text)
+    if text:
+        StationsAnmerkung.objects.create(
+            station=s, text=text, von=request.user,
+            von_name=meldungen._name(request.user),
+        )  # fmt: skip
+        messages.success(request, "Anmerkung gespeichert.")
+    else:
+        messages.error(request, "Bitte erst einen Text eintragen.")
+    return _zur_station(request, s)
+
+
+@require_POST
+@sehen
+def anmerkung_loeschen(request, pk, anmerkung):
+    darf_alle = rollen.hat_recht(request.user, "touren.stationen_bearbeiten")
+    if not darf_alle and not _darf_anmerken(request.user):
+        raise PermissionDenied
+    a = get_object_or_404(StationsAnmerkung.objects.select_related("station"), pk=anmerkung,
+                          station_id=pk)  # fmt: skip
+    if not darf_alle and a.von_id != request.user.pk:
+        raise PermissionDenied
+    s = a.station
+    papierkorb.loeschen(request.user, "Anmerkung zur Station", str(a), a,
+                        recht="touren.stationen_bearbeiten")  # fmt: skip
+    messages.success(request, "Anmerkung in den Papierkorb gelegt.")
+    return _zur_station(request, s)
+
+
 def _zur_tour(request) -> dict | None:
-    """Kommt jemand aus einer Tour („Alle Angaben“), führt „zurück“ wieder dorthin – an die
+    """Kommt jemand aus einer Tour („Infos“), führt „zurück“ wieder dorthin – an die
     Stelle der Station – und nicht in die Stationsliste."""
     werte = request.GET
     if not werte.get("tour", "").isdigit() or not rollen.hat_recht(request.user, "touren.fahren"):

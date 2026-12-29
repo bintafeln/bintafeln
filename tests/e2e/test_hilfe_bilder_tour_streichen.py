@@ -154,7 +154,7 @@ def test_hilfe_bild_geschlossen_melden(angemeldet, admin, muster):
     ablauf.halt_anhaengen(tour, kita)
     seite = oeffnen(angemeldet, admin, reverse("touren:fahren", args=[tour.pk]))
     # wer Schließzeiten eintragen darf, kommt aus der Tour in die ganze Maske – und wieder zurück
-    seite.get_by_role("link", name="Geschlossen? Schließzeit eintragen").click()
+    seite.locator(".tour-geschlossen-melden").first.click()
     expect(seite.get_by_role("heading", name="Neue Schließzeit")).to_be_visible()
     seite.get_by_role("link", name="zurück zur Tour").click()
     expect(seite).to_have_url(re.compile(rf"/{tour.pk}/.*#halt-1$"))

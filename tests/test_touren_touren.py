@@ -1054,3 +1054,65 @@ def test_beendete_tour_verschwindet_von_der_startseite(fahrer):
     assert 'id="touren-heute"' not in fahrer.get(reverse("core:start")).content.decode()
     # unter „Touren heute“ bleibt sie zum Nachsehen
     assert "Sonderfahrt" in fahrer.get(reverse("touren:heute")).content.decode()
+
+
+def test_fahrer_schreibt_anmerkung_zur_station(fahrer, admin, anmelden):
+    """Über „Infos“ in der Tour hält die Mannschaft etwas zur Station fest; die Zahl steht in der
+    Tour, entfernen darf man die eigene, das Büro jede."""
+    from django.test import Client
+
+    from apps.core.models import PapierkorbEintrag
+    from apps.touren.models import StationsAnmerkung
+
+    buero = anmelden(Client(), admin)
+
+    heute = timezone.localdate()
+    t = tour_mit(2, name="Sonderfahrt", datum=heute)
+    t.personen.add(fahrer.person)
+    erste = t.halte.first().station
+    tour = reverse("touren:fahren", args=[t.pk])
+    seite = fahrer.get(tour).content.decode()
+    assert ">Infos</a>" in seite and "Alle Angaben" not in seite
+    abfrage = f"?tour={t.pk}&tag={heute:%Y-%m-%d}&halt=1"
+    station = reverse("touren:station", args=[erste.pk])
+    assert "Anmerkungen der Fahrer" in fahrer.get(station + abfrage).content.decode()
+    neu = reverse("touren:station_anmerkung", args=[erste.pk]) + abfrage
+    antwort = fahrer.post(neu, {"text": "  Rampe gesperrt, hinten klingeln  "})
+    assert antwort.url == f"{station}{abfrage}#station-anmerkungen"  # der Weg zur Tour bleibt
+    a = StationsAnmerkung.objects.get()
+    assert a.text == "Rampe gesperrt, hinten klingeln" and a.von_name == "fritz"
+    assert fahrer.post(neu, {"text": "   "}).status_code == 302  # leer: nichts angelegt
+    assert StationsAnmerkung.objects.count() == 1
+    # die Seite speichert beim Tippen von selbst: erst neu, dann dieselbe Anmerkung weiter
+    selbst = {"headers": {"X-Requested-With": "fetch"}}
+    erste_antwort = fahrer.post(neu, {"text": "Tor", "pk": ""}, **selbst).json()
+    assert fahrer.post(neu, {"text": "Tor klemmt", "pk": erste_antwort["pk"]}, **selbst).json() == (
+        erste_antwort
+    )
+    assert StationsAnmerkung.objects.get(pk=erste_antwort["pk"]).text == "Tor klemmt"
+    assert fahrer.post(neu, {"text": " ", "pk": ""}, **selbst).status_code == 400
+    # eine fremde Nummer ändert nichts Fremdes: es entsteht eine eigene
+    fremde = StationsAnmerkung.objects.create(
+        station=erste, text="von anderen", von_name="Eva Muster"
+    )
+    neue = fahrer.post(neu, {"text": "meins", "pk": fremde.pk}, **selbst).json()["pk"]
+    fremde.refresh_from_db()
+    assert neue != fremde.pk and fremde.text == "von anderen"
+    StationsAnmerkung.objects.exclude(pk=a.pk).delete()
+    assert ">Infos (1)</a>" in fahrer.get(tour).content.decode()
+    inhalt = fahrer.get(station).content.decode()
+    assert "Rampe gesperrt" in inhalt and "fritz, " in inhalt and "Entfernen" in inhalt
+    # eine fremde Anmerkung entfernt der Fahrer nicht, das Büro schon – in den Papierkorb
+    fremd = StationsAnmerkung.objects.create(
+        station=erste, text="Tor klemmt", von_name="Eva Muster"
+    )
+    weg = reverse("touren:station_anmerkung_loeschen", args=[erste.pk, fremd.pk])
+    assert fahrer.post(weg).status_code == 403
+    assert buero.post(weg).status_code == 302
+    assert not StationsAnmerkung.objects.filter(pk=fremd.pk).exists()
+    assert PapierkorbEintrag.objects.count() == 1
+    eigene = reverse("touren:station_anmerkung_loeschen", args=[erste.pk, a.pk])
+    assert fahrer.post(eigene).status_code == 302 and not StationsAnmerkung.objects.exists()
+    # ohne Anmeldung nichts
+    assert Client().post(neu, {"text": "x"}).status_code in (302, 403)
+    assert not StationsAnmerkung.objects.exists()

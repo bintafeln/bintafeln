@@ -99,6 +99,12 @@ urlpatterns = [
     path("stationen/ins-adressbuch/", views.alle_uebertragen, name="alle_uebertragen"),
     path("stationen/<int:pk>/", views.station, name="station"),
     path("stationen/<int:pk>/bearbeiten/", views.bearbeiten, name="bearbeiten"),
+    path("stationen/<int:pk>/anmerkung/", views.anmerkung_neu, name="station_anmerkung"),
+    path(
+        "stationen/<int:pk>/anmerkung/<int:anmerkung>/loeschen/",
+        views.anmerkung_loeschen,
+        name="station_anmerkung_loeschen",
+    ),  # fmt: skip
     path("stationen/<int:pk>/loeschen/", views.loeschen, name="loeschen"),
     path("stationen/<int:pk>/ins-adressbuch/", views.uebertragen, name="uebertragen"),
 ]

@@ -638,6 +638,29 @@ class Halt(models.Model):
         return f"{self.tour}: {self.station}"
 
 
+class StationsAnmerkung(models.Model):
+    """Was die Mannschaft unterwegs zu einer Station festhält („Rampe gesperrt, hinten klingeln“).
+    Steht auf der Seite der Station („Infos“ in der Tour), jede mit Namen und Datum."""
+
+    station = models.ForeignKey("Station", on_delete=models.CASCADE, related_name="anmerkungen",
+                                verbose_name="Station")  # fmt: skip
+    text = models.TextField("Anmerkung", max_length=500)
+    von = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="+", editable=False,
+    )  # fmt: skip
+    von_name = models.CharField("Eingetragen von", max_length=150, blank=True)
+    am = models.DateTimeField("Eingetragen am", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Anmerkung zu einer Station"
+        verbose_name_plural = "Anmerkungen zu Stationen"
+        ordering = ["-am", "-pk"]
+
+    def __str__(self):
+        return f"{self.station}: {self.text[:60]}"
+
+
 class StationsSchliesszeit(models.Model):
     """Eine Station der Touren hat geschlossen (ADR 0275) – z. B. ein Kindergarten in den Ferien.
     Ausgabestellen der Tafel haben ihre Schließzeiten im Kern (``ausgabe.Schliesszeit``); für die
@@ -974,6 +997,7 @@ class Position(models.Model):
 auditlog.register(Tour, m2m_fields={"personen"})
 auditlog.register(SchliessTour, exclude_fields=["gemeldet_am", "erinnert_bis"])
 auditlog.register(StationsSchliesszeit)
+auditlog.register(StationsAnmerkung)
 auditlog.register(Halt)
 
 
