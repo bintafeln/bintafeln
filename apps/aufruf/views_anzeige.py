@@ -50,6 +50,7 @@ def _urls(e, monitor=False) -> dict:
 def infos(e) -> list[AufrufInfo]:
     stelle = e.ausgabestelle
     return list(AufrufInfo.objects.filter(aktiv=True)
+                .filter(AufrufInfo.im_zeitraum(timezone.localdate()))
                 .filter(Q(ausgabestellen=None) | Q(ausgabestellen=stelle)).distinct())  # fmt: skip
 
 

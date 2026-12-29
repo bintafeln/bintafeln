@@ -1359,3 +1359,42 @@ def test_homepage_einstellen_und_neuer_link(modul_an, admin_client, mitte):
     assert e.homepage_schluessel != alt
     assert Client().get(reverse("aufruf:homepage", args=[alt])).status_code == 404
     assert Client().get(reverse("aufruf:homepage", args=[e.homepage_schluessel])).status_code == 200
+
+
+def test_info_nur_im_zeitraum(modul_an, admin_client, mitte, tag_daten):
+    """„Zeigen ab“/„Zeigen bis“: Die Info steht nur in diesem Zeitraum auf dem Monitor."""
+    e = AufrufEinstellungen.laden(mitte)
+    tag = heute()
+
+    def info(titel, von=None, bis=None):
+        return AufrufInfo.objects.create(titel=titel, text=f"Text {titel}", zeigen_von=von,
+                                         zeigen_bis=bis)  # fmt: skip
+
+    info("Immer")
+    info("Heute", tag, tag)
+    info("Offen bis morgen", None, tag + dt.timedelta(days=1))
+    kommt = info("Ab morgen", tag + dt.timedelta(days=1))
+    vorbei = info("Bis gestern", None, tag - dt.timedelta(days=1))
+    assert kommt.zeitraum_stand == "kommt" and vorbei.zeitraum_stand == "vorbei"
+    ablauf.starten(mitte, tag)
+    c = Client()
+    seite = c.get(reverse("aufruf:monitor", args=[e.schluessel])).content.decode()
+    for da in ("Text Immer", "Text Heute", "Text Offen bis morgen"):
+        assert da in seite
+    assert "Text Ab morgen" not in seite and "Text Bis gestern" not in seite
+    stand = c.get(reverse("aufruf:anzeige_stand", args=[e.schluessel])).json()
+    assert len(stand["infos"]) == 3
+
+    # die Liste sagt, warum eine Info gerade nicht läuft
+    liste = admin_client.get(reverse("aufruf:einstellungen")).content.decode()
+    assert "noch nicht" in liste and "abgelaufen" in liste and ">immer<" in liste
+
+    # Formular: Ende vor dem Beginn geht nicht; sonst werden beide Tage gespeichert
+    daten = {"titel": "Schließung", "art": "text", "text": "Wir haben zu.", "dauer": 10,
+             "aktiv": "on", "zeigen_von": "05.01.2027", "zeigen_bis": "02.01.2027"}  # fmt: skip
+    fehler = admin_client.post(reverse("aufruf:info_neu"), daten)
+    assert "Das Ende liegt vor dem Beginn." in fehler.content.decode()
+    daten["zeigen_bis"] = "09.01.2027"
+    assert admin_client.post(reverse("aufruf:info_neu"), daten).status_code == 302
+    neu = AufrufInfo.objects.get(titel="Schließung")
+    assert (neu.zeigen_von, neu.zeigen_bis) == (dt.date(2027, 1, 5), dt.date(2027, 1, 9))

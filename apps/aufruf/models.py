@@ -266,6 +266,15 @@ class AufrufInfo(models.Model):
         Ausgabestelle, blank=True, related_name="+", verbose_name="Nur an diesen Ausgabestellen",
         help_text="Keine Auswahl = an allen Ausgabestellen.",
     )  # fmt: skip
+    zeigen_von = models.DateField(
+        "Zeigen ab", null=True, blank=True,
+        help_text="Leer = ab sofort. Die Info erscheint ab diesem Tag von selbst.",
+    )  # fmt: skip
+    zeigen_bis = models.DateField(
+        "Zeigen bis", null=True, blank=True,
+        help_text="Leer = ohne Ende. Nach diesem Tag verschwindet die Info von selbst; "
+        "gelöscht wird sie nicht.",
+    )  # fmt: skip
     reihenfolge = models.PositiveSmallIntegerField("Reihenfolge", default=0)
     aktiv = models.BooleanField("Aktiv", default=True)
 
@@ -276,6 +285,23 @@ class AufrufInfo(models.Model):
 
     def __str__(self):
         return self.titel
+
+    @staticmethod
+    def im_zeitraum(tag) -> models.Q:
+        """Filter: Infos, die an diesem Tag gezeigt werden (Zeitraum leer oder passend)."""
+        return (models.Q(zeigen_von__isnull=True) | models.Q(zeigen_von__lte=tag)) & (
+            models.Q(zeigen_bis__isnull=True) | models.Q(zeigen_bis__gte=tag)
+        )
+
+    @property
+    def zeitraum_stand(self) -> str:
+        """„“ = wird gezeigt, „kommt“ = beginnt erst, „vorbei“ = abgelaufen."""
+        heute = timezone.localdate()
+        if self.zeigen_von and self.zeigen_von > heute:
+            return "kommt"
+        if self.zeigen_bis and self.zeigen_bis < heute:
+            return "vorbei"
+        return ""
 
 
 class HandyEinstellungen(models.Model):

@@ -886,7 +886,7 @@
         <div class="info-display">
             {% if infos and info_rotation %}
                 {% for info in infos %}
-                    <div class="info-item" data-duration="{{ info.dauer }}" data-index="{{ forloop.counter0 }}">
+                    <div class="info-item" data-duration="{{ info.dauer }}" data-index="{{ forloop.counter0 }}" data-id="{{ info.id }}">
                         <div class="info-content">
                             {% if info.art == "text" %}
                                 <div class="info-text" id="info-text-{{ forloop.counter0 }}">{{ info.text }}</div>
@@ -1427,8 +1427,11 @@
                 currentCustomerContainer.innerHTML = `<div class="waiting-message">⏳<br>Kundengruppe wird<br>vorbereitet...</div>`;
             }
             
-            if (data.infos && data.infos.length !== document.querySelectorAll('.info-item[data-duration]').length) {
-                location.reload();
+            // Andere Infos als angezeigt (neu, weg, Zeitraum begonnen oder abgelaufen): neu laden
+            if (data.infos) {
+                const gezeigt = Array.from(document.querySelectorAll('.info-item[data-duration]'))
+                    .map((el) => el.dataset.id).join(',');
+                if (data.infos.map((i) => String(i.id)).join(',') !== gezeigt) location.reload();
             }
         }
         
