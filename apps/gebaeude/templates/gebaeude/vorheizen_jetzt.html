@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titel %}Raum vorheizen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Raum vorheizen</h1>
+  <p class="vorheizen-jetzt-text">Tippen Sie auf den Raum, in den Sie kommen. Die Heizung dort geht sofort auf <strong>{{ grad|floatformat:"-1" }} °C</strong>.</p>
+  {% if verbunden is False %}<p class="fehler" role="alert">Home Assistant meldet sich zurzeit nicht – ohne Verbindung kann nicht geheizt werden.</p>{% endif %}
+  <div id="vorheizen-raeume" hx-get="{% url 'gebaeude:vorheizen_jetzt' %}" hx-trigger="every 20s" hx-swap="innerHTML">
+    {% include "gebaeude/_vorheizen_raeume.html" %}
+  </div>
+  <p class="hinweis">Ausgeschaltet wird hier nicht – das übernimmt die Automatik der Heizung.</p>
+  <p><a href="{% url 'gebaeude:vorheizen' %}">Für einen bestimmten Tag oder jede Woche planen</a></p>
+  {% if darf_einrichten %}<p><a href="{% url 'gebaeude:einrichten' %}#vorheizen">Räume und Temperatur einstellen</a></p>{% endif %}
+</section>
+{% endblock %}

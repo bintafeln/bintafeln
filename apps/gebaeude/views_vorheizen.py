@@ -1,4 +1,4 @@
-"""Seite „Gebäude → Raum vorheizen“ (ADR 0252): planen, ändern, löschen."""
+"""Seite „Gebäude → Raum vorheizen“ (ADR 0252): jetzt vorheizen; planen, ändern, löschen."""
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
@@ -32,6 +32,32 @@ def _kontext(request, form):
         "darf_einrichten": rollen.hat_recht(request.user, "gebaeude.einrichten"),
         "eingerichtet": vorheizen.eingerichtet(),
     }  # fmt: skip
+
+
+@never_cache
+@rollen.recht_erforderlich(RECHT)
+def jetzt(request):
+    """Die einfache Seite: je Raum ein Knopf, der sofort auf die Komforttemperatur heizt."""
+    if request.method == "POST":
+        raum = request.POST.get("raum", "")
+        try:
+            fehler = vorheizen.jetzt_heizen(raum, request.user)
+        except ablauf.GebaeudeFehler as f:
+            messages.error(request, str(f))
+        else:
+            if fehler:
+                messages.error(request, "Nicht alles ließ sich schalten: " + "; ".join(fehler))
+            else:
+                messages.success(request, f"„{raum}“ wird jetzt vorgeheizt.")
+        return redirect("gebaeude:vorheizen_jetzt")
+    e = GebaeudeEinstellungen.laden()
+    kontext = {
+        "raeume": vorheizen.raeume(e), "grad": e.komfort_grad, "verbunden": ablauf.verbunden(),
+        "darf_einrichten": rollen.hat_recht(request.user, "gebaeude.einrichten"),
+    }  # fmt: skip
+    if request.headers.get("HX-Request"):  # die Kacheln erneuern sich von selbst
+        return render(request, "gebaeude/_vorheizen_raeume.html", kontext)
+    return render(request, "gebaeude/vorheizen_jetzt.html", kontext)
 
 
 @never_cache

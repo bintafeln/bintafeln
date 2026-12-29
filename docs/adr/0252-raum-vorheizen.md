@@ -38,3 +38,14 @@ der Kopfzeile zeigt (erste aktive Ausgabestelle mit PLZ oder Ort, `wetter.aussen
 Ein zugeordneter Außenfühler geht vor, solange er sich in den letzten zwei Stunden gemeldet hat;
 er ist aber nicht mehr nötig. Ist das Modul „Wetter“ aus oder liefert es nichts, gilt wie bisher
 der längste Vorlauf. Das Wetter wird nur abgerufen, wenn ein Vorheizen geplant ist.
+
+## Nachtrag: „Jetzt vorheizen“ – ein Knopf je Raum
+
+Das Planen mit Uhrzeit, Tagen und Heizkörpern ist für viele zu viel. Die Seite „Raum vorheizen“
+zeigt deshalb zuerst je Raum einen großen Knopf: Ein Tipp stellt alle freigegebenen Heizkörper des
+Raums sofort auf die Komforttemperatur (`vorheizen.jetzt_heizen()`,
+`GebaeudeEinstellungen.komfort_grad`, Vorgabe 21 °C). Welche Räume einen Knopf bekommen, hakt die
+Tafel in den Einstellungen an (`vorheizen_raeume`; ohne Häkchen alle Räume mit freigegebenen
+Heizkörpern) – Raumnamen stehen nie im Code. Zurückgestellt wird nicht: Das übernimmt wie beim
+geplanten Vorheizen die Automatik in Home Assistant, deshalb braucht es keinen eigenen Zeitdienst
+und nichts, was sich einen früheren Wert merkt. Das Planen bleibt als zweite Seite erreichbar.

@@ -102,6 +102,17 @@ class GebaeudeEinstellungen(models.Model):
         "Vorlauf ab der zweiten Grenze (Minuten)", default=30,
         validators=[MinValueValidator(0), MaxValueValidator(240)],
     )  # fmt: skip
+    # „Jetzt vorheizen“ (ADR 0252, Nachtrag): ein Knopf je Raum, immer auf diese Temperatur
+    komfort_grad = models.DecimalField(
+        "Komforttemperatur (°C)", max_digits=3, decimal_places=1, default=21,
+        validators=[MinValueValidator(5), MaxValueValidator(30)],
+        help_text="Auf diese Temperatur stellt „Jetzt vorheizen“ die Heizkörper des Raums.",
+    )  # fmt: skip
+    vorheizen_raeume = models.TextField(
+        "Räume zum Vorheizen", blank=True,
+        help_text="Diese Räume bekommen einen Knopf auf der Seite „Raum vorheizen“. Ohne "
+        "Häkchen stehen dort alle Räume mit freigegebenen Heizkörpern.",
+    )  # fmt: skip
 
     class Meta:
         verbose_name = "Einstellungen Gebäude"

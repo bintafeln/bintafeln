@@ -15,6 +15,7 @@ from apps.gebaeude.models import Auftrag, GebaeudeEinstellungen, Geraet, Vorheiz
 
 pytestmark = pytest.mark.django_db
 SEITE = reverse("gebaeude:vorheizen")
+JETZT = reverse("gebaeude:vorheizen_jetzt")
 
 
 @pytest.fixture(autouse=True)
@@ -297,6 +298,7 @@ def test_einstellungen(admin_client, geraete):
     assert "grenze_warm" in f.errors
     antwort = admin_client.post(reverse("gebaeude:einrichten"), {
         "vorheizeneinstellungen": "1", "vorheizen-aussen_fuehler": aussen.pk,
+        "vorheizen-komfort_grad": "21",
         "vorheizen-vorlauf_kalt": 70, "vorheizen-grenze_mild": 3, "vorheizen-vorlauf_mild": 50,
         "vorheizen-grenze_warm": 12, "vorheizen-vorlauf_warm": 25,
     })  # fmt: skip
@@ -330,6 +332,56 @@ def test_schnellzugriff_nur_mit_recht_und_wenn_eingerichtet(benutzer_mit_rolle, 
     Geraet.objects.create(kennung="climate.x", name="Heizkörper", art=Geraet.Art.HEIZUNG,
                           anzeigen=True, schaltbar=True)  # fmt: skip
     seite = c.get(start).content.decode()
-    assert 'id="start-vorheizen"' in seite and SEITE in seite
+    assert 'id="start-vorheizen"' in seite and f'href="{JETZT}"' in seite
     ohne = anmelden(Client(), benutzer_mit_rolle("helfer", rollen.VERTEILUNG))
     assert 'id="start-vorheizen"' not in ohne.get(start).content.decode()
+
+
+def test_jetzt_vorheizen_ein_knopf_je_raum(admin_client, geraete):
+    """Die einfache Seite: ein Tipp auf den Raum stellt seine Heizkörper auf die
+    Komforttemperatur – nichts weiter, und zurückgestellt wird nicht."""
+    heiz = geraete[0]
+    Geraet.objects.create(kennung="climate.raum_b", name="Heizkörper", raum="Küche",
+                          art=Geraet.Art.HEIZUNG, anzeigen=True, schaltbar=True, zustand="heat",
+                          werte={"ist": "17.5", "soll": "16"})  # fmt: skip
+    Geraet.objects.create(kennung="climate.raum_c", name="gesperrt", raum="Lager",
+                          art=Geraet.Art.HEIZUNG, anzeigen=True, schaltbar=False)  # fmt: skip
+    seite = admin_client.get(JETZT).content.decode()
+    assert "Büro" in seite and "Küche" in seite and "Lager" not in seite
+    assert "jetzt 15,0 °C" in seite and seite.count("Jetzt vorheizen") == 2
+    assert reverse("gebaeude:vorheizen") in seite  # der Weg zum Planen
+    antwort = admin_client.post(JETZT, {"raum": "Büro"})
+    assert antwort.status_code == 302 and antwort.url == JETZT
+    auftrag = Auftrag.objects.get()
+    assert auftrag.geraet == heiz and auftrag.dienst == "climate.set_temperature"
+    assert auftrag.daten == {"temperature": 21.0} and "Jetzt vorheizen" in auftrag.von
+    # der Knopf zeigt den Stand: erst unterwegs, nach der Bestätigung „heizt“
+    teil = admin_client.get(JETZT, headers={"HX-Request": "true"}).content.decode()
+    assert "wird eingeschaltet" in teil and "<h1" not in teil
+    Auftrag.objects.all().delete()
+    Geraet.objects.filter(pk=heiz.pk).update(werte={"ist": "15", "soll": "21"})
+    assert "✓ heizt auf 21 °C" in admin_client.get(JETZT).content.decode()
+    # einen Raum, den es hier nicht gibt, schaltet niemand
+    admin_client.post(JETZT, {"raum": "Lager"})
+    assert not Auftrag.objects.exists()
+
+
+def test_jetzt_vorheizen_raeume_und_temperatur_einstellbar(admin_client, geraete):
+    Geraet.objects.create(kennung="climate.raum_b", name="Heizkörper", raum="Küche",
+                          art=Geraet.Art.HEIZUNG, anzeigen=True, schaltbar=True)  # fmt: skip
+    e = GebaeudeEinstellungen.laden()
+    form = VorheizenEinstellungenForm(instance=e)
+    assert [n for n, _ in form.fields["vorheizen_raeume"].choices] == ["Büro", "Küche"]
+    daten = {"komfort_grad": "22.5", "vorheizen_raeume": ["Küche"], "aussen_fuehler": "",
+             "vorlauf_kalt": 60, "grenze_mild": 5, "vorlauf_mild": 45, "grenze_warm": 10,
+             "vorlauf_warm": 30}  # fmt: skip
+    form = VorheizenEinstellungenForm(daten, instance=e)
+    assert form.is_valid(), form.errors
+    form.save()
+    assert [r.name for r in vorheizen.raeume()] == ["Küche"]
+    admin_client.post(JETZT, {"raum": "Küche"})
+    assert Auftrag.objects.get().daten == {"temperature": 22.5}
+    admin_client.post(JETZT, {"raum": "Büro"})  # nicht angehakt: kein Knopf, kein Auftrag
+    assert Auftrag.objects.count() == 1
+    assert not VorheizenEinstellungenForm({**daten, "komfort_grad": "21.3"}, instance=e).is_valid()
+    assert not VorheizenEinstellungenForm({**daten, "komfort_grad": "40"}, instance=e).is_valid()

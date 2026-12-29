@@ -403,3 +403,37 @@ def test_hilfe_bild_gebaeude_vorheizen(angemeldet, admin, muster):
         seite.get_by_role("button", name="Anlegen").click()
     expect(seite.locator("table.tabelle tbody tr")).to_have_count(3)
     assert Vorheizen.objects.filter(ankunft=datetime.time(10, 0), wochentage="1").exists()
+
+
+def test_hilfe_bild_gebaeude_vorheizen_jetzt(angemeldet, admin, muster):
+    """Die einfache Seite: je Raum ein Knopf; ein Tipp heizt den Raum sofort."""
+    from apps.gebaeude.models import Auftrag
+
+    t = TafelEinstellungen.laden()
+    t.module = ["gebaeude"]
+    t.save()
+    GebaeudeEinstellungen.objects.update_or_create(
+        pk=GebaeudeEinstellungen.EINZIGE_ID, defaults={"letzter_kontakt": timezone.now()}
+    )
+    for nr, (raum, ist, soll) in enumerate([("Büro", "16.5", "16"), ("Küche", "17", "21"),
+                                            ("Besprechungsraum", "15.5", "16"),
+                                            ("Lager vorn", "14", "16")]):  # fmt: skip
+        Geraet.objects.create(kennung=f"climate.muster_j{nr}", name="Heizkörper", raum=raum,
+                              art=Geraet.Art.HEIZUNG, anzeigen=True, schaltbar=True,
+                              zustand="heat", werte={"ist": ist, "soll": soll})  # fmt: skip
+    seite = oeffnen(angemeldet, admin, reverse("gebaeude:vorheizen_jetzt"), hoehe=900)
+    seite.get_by_role("button", name="Menü einfahren").click()
+    kacheln = seite.locator(".vorheizen-kachel")
+    expect(kacheln).to_have_count(4)
+    expect(seite.locator(".vorheizen-kachel--heizt")).to_contain_text("Küche")
+    aufnehmen(
+        seite, "gebaeude-vorheizen-jetzt", seite.locator("section.karte"),
+        Marke(kacheln.first, nummer=1, von="oben", laenge=30),
+        Marke(seite.locator(".vorheizen-kachel--heizt"), nummer=2, von="oben", laenge=30),
+        Marke(seite.get_by_role("link", name="Für einen bestimmten Tag"), nummer=3, von="rechts"),
+    )  # fmt: skip
+    # ein Tipp genügt: Auftrag an Home Assistant, der Knopf zeigt „wird eingeschaltet“
+    with seite.expect_navigation():
+        kacheln.filter(has_text="Büro").get_by_role("button").click()
+    assert Auftrag.objects.get().daten == {"temperature": 21.0}
+    expect(seite.locator(".vorheizen-kachel--offen")).to_contain_text("wird eingeschaltet")
