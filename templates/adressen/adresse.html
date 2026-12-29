@@ -18,7 +18,7 @@
   {% if a.mitgliedsnummer %}<p class="leise">Mitgliedsnummer {{ a.mitgliedsnummer }}{% if a.nummer %} · Adressnummer {{ a.nummer }}{% endif %}</p>
   {% elif a.nummer %}<p class="leise">Adressnummer {{ a.nummer }}</p>{% endif %}
   <p>{% for k in a.kategorien.all %}<span class="marke-rolle">{{ k.name }}</span> {% endfor %}<small class="leise">{{ a.get_art_display }}</small></p>
-  <address class="anschrift">{% for z in a.anschrift_zeilen %}{{ z }}<br>{% endfor %}</address>
+  <address class="anschrift">{% for z in a.anschrift_zeilen %}{{ z }}<br>{% endfor %}{% include "includes/karte_knopf.html" %}</address>
   <dl class="angaben">
     {% if a.art == "organisation" and a.personenname %}<dt>Person</dt><dd>{{ a.anrede }} {{ a.personenname }}</dd>{% endif %}
     {% if a.nicht_zustellbar_seit %}<dt>Post</dt><dd><span class="marke-warnung">nicht zustellbar seit {{ a.nicht_zustellbar_seit|date:"d.m.Y" }}</span></dd>{% endif %}
