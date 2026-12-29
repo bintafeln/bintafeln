@@ -856,7 +856,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `tagesverlauf()`, `letzte_tage()`, `monate()`), Diagramme `diagramme.verlauf()`/`saeulen_gestapelt()`.
   Seite „Räume heizen“ (ADR 0252): zuerst je Raum ein Knopf (`views_vorheizen.jetzt`, Regeln nur in
   `apps/gebaeude/vorheizen.py`: `raeume()`, `jetzt_heizen()` – Heizkörper des Raums auf
-  `GebaeudeEinstellungen.komfort_grad`, nie zurückstellen; Räume aus `vorheizen_raeume`, nie Raumnamen im Code),
+  `GebaeudeEinstellungen.komfort_grad`, nie von selbst zurückstellen; `alle_absenken()` – alle Räume der Seite auf
+  `absenk_grad`, Komfortschaltung aus; Räume aus `vorheizen_raeume`, nie Raumnamen im Code),
   das Planen nach Uhrzeit auf der zweiten Seite (`liste`, `pruefen()` nach jeder Meldung).
   Temperaturverlauf je Heizung (Klick auf den Namen, `views_temperatur.verlauf`): `Temperaturwert`
   (Ist/Soll) über `apps/gebaeude/temperatur.py` (`erfassen()` nach jeder Meldung, höchstens alle fünf

@@ -57,3 +57,7 @@ nur weil kein Raum eingetragen ist. Steht kein Knopf da, nennt die Seite dem Adm
 
 Nachtrag: Die Seite heißt im Menü und in der Oberfläche jetzt „Räume heizen“, der Knopf je Raum
 „Jetzt heizen“; der Knopf zum Planen steht oben neben der Überschrift.
+
+Nachtrag: Knopf „Alle Räume absenken“ (`vorheizen.alle_absenken()`): stellt nach einer Rückfrage die
+Heizkörper aller Räume der Seite auf `GebaeudeEinstellungen.absenk_grad` (Vorgabe 16 °C) und schaltet
+ihre Komfortschaltung aus; Tasten bleiben aus dem Spiel. Kein neuer Dienst für Home Assistant.

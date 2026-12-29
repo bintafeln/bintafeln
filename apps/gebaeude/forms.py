@@ -154,8 +154,9 @@ class VorheizenEinstellungenForm(forms.ModelForm):
 
     class Meta:
         model = GebaeudeEinstellungen
-        fields = ["komfort_grad", "vorheizen_raeume", "aussen_fuehler", "vorlauf_kalt",
-                  "grenze_mild", "vorlauf_mild", "grenze_warm", "vorlauf_warm"]  # fmt: skip
+        fields = ["komfort_grad", "absenk_grad", "vorheizen_raeume", "aussen_fuehler",
+                  "vorlauf_kalt", "grenze_mild", "vorlauf_mild", "grenze_warm",
+                  "vorlauf_warm"]  # fmt: skip
 
     vorheizen_raeume = forms.MultipleChoiceField(
         label="Räume mit Knopf „Jetzt heizen“", required=False,
@@ -194,11 +195,17 @@ class VorheizenEinstellungenForm(forms.ModelForm):
     def clean_vorheizen_raeume(self):
         return "\n".join(self.cleaned_data["vorheizen_raeume"])
 
-    def clean_komfort_grad(self):
-        grad = self.cleaned_data["komfort_grad"]
+    def _halbe_grade(self, feld):
+        grad = self.cleaned_data[feld]
         if grad is not None and grad % Decimal("0.5"):
             raise forms.ValidationError("Bitte in halben Graden, z. B. 21 oder 21,5.")
         return grad
+
+    def clean_komfort_grad(self):
+        return self._halbe_grade("komfort_grad")
+
+    def clean_absenk_grad(self):
+        return self._halbe_grade("absenk_grad")
 
 
 class _GeraetWahl(forms.ModelMultipleChoiceField):

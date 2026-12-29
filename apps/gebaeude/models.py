@@ -108,6 +108,11 @@ class GebaeudeEinstellungen(models.Model):
         validators=[MinValueValidator(5), MaxValueValidator(30)],
         help_text="Auf diese Temperatur stellt der Knopf „Jetzt heizen“ die Heizkörper des Raums.",
     )  # fmt: skip
+    absenk_grad = models.DecimalField(
+        "Absenktemperatur (°C)", max_digits=3, decimal_places=1, default=16,
+        validators=[MinValueValidator(5), MaxValueValidator(30)],
+        help_text="Auf diese Temperatur stellt der Knopf „Alle Räume absenken“ die Heizkörper.",
+    )  # fmt: skip
     vorheizen_raeume = models.TextField(
         "Räume zum Vorheizen", blank=True,
         help_text="Diese Räume bekommen einen Knopf auf der Seite „Räume heizen“. Ohne "

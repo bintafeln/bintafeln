@@ -299,6 +299,7 @@ def test_einstellungen(admin_client, geraete):
     antwort = admin_client.post(reverse("gebaeude:einrichten"), {
         "vorheizeneinstellungen": "1", "vorheizen-aussen_fuehler": aussen.pk,
         "vorheizen-komfort_grad": "21",
+        "vorheizen-absenk_grad": "16",
         "vorheizen-vorlauf_kalt": 70, "vorheizen-grenze_mild": 3, "vorheizen-vorlauf_mild": 50,
         "vorheizen-grenze_warm": 12, "vorheizen-vorlauf_warm": 25,
     })  # fmt: skip
@@ -352,7 +353,8 @@ def test_jetzt_vorheizen_ein_knopf_je_raum(admin_client, geraete):
     assert "jetzt 15,0 °C" in seite and seite.count("Jetzt heizen") == 3
     assert reverse("gebaeude:vorheizen") in seite  # der Weg zum Planen
     # keine Sprechblase am Knopf: am Tablet stünde sonst ein „?“ als leere Kachel daneben
-    assert "data-erklaerung" not in seite
+    kacheln = seite.split('class="vorheizen-kacheln"')[1].split('class="vorheizen-absenken"')[0]
+    assert "data-erklaerung" not in kacheln
     antwort = admin_client.post(JETZT, {"raum": "Büro"})
     assert antwort.status_code == 302 and antwort.url == JETZT
     auftrag = Auftrag.objects.get()
@@ -377,9 +379,9 @@ def test_jetzt_vorheizen_raeume_und_temperatur_einstellbar(admin_client, geraete
     assert [n for n, _ in form.fields["vorheizen_raeume"].choices] == [
         "Büro", "Komfort Büro", "Küche",
     ]  # fmt: skip
-    daten = {"komfort_grad": "22.5", "vorheizen_raeume": ["Küche"], "aussen_fuehler": "",
-             "vorlauf_kalt": 60, "grenze_mild": 5, "vorlauf_mild": 45, "grenze_warm": 10,
-             "vorlauf_warm": 30}  # fmt: skip
+    daten = {"komfort_grad": "22.5", "absenk_grad": "16", "vorheizen_raeume": ["Küche"],
+             "aussen_fuehler": "", "vorlauf_kalt": 60, "grenze_mild": 5, "vorlauf_mild": 45,
+             "grenze_warm": 10, "vorlauf_warm": 30}  # fmt: skip
     form = VorheizenEinstellungenForm(daten, instance=e)
     assert form.is_valid(), form.errors
     form.save()
@@ -456,3 +458,43 @@ def test_jetzt_vorheizen_sagt_warum_kein_knopf_da_ist(admin_client, benutzer_mit
     e.vorheizen_raeume = ""
     e.save()
     assert "Jetzt heizen" in helfer.get(JETZT).content.decode()
+
+
+def test_alle_raeume_absenken(admin_client, geraete):
+    """Ein Knopf für alle: Heizkörper auf die Absenktemperatur, Komfortschaltung aus."""
+    heiz, komfort, _ = geraete
+    Geraet.objects.filter(pk=komfort.pk).update(raum="Büro", zustand="on")
+    Geraet.objects.create(kennung="climate.raum_b", name="Heizkörper", raum="Küche",
+                          art=Geraet.Art.HEIZUNG, anzeigen=True, schaltbar=True,
+                          werte={"ist": "20", "soll": "21"})  # fmt: skip
+    Geraet.objects.create(kennung="button.komfort_c", name="Komfort-Taste", raum="Flur",
+                          art=Geraet.Art.TASTE, anzeigen=True, schaltbar=True,
+                          schalterseite="heizung")  # fmt: skip
+    Geraet.objects.create(kennung="climate.raum_d", name="gesperrt", raum="Lager",
+                          art=Geraet.Art.HEIZUNG, anzeigen=True, schaltbar=False)  # fmt: skip
+    seite = admin_client.get(JETZT).content.decode()
+    assert "Alle Räume auf 16 °C absenken" in seite and 'name="absenken"' in seite
+    antwort = admin_client.post(JETZT, {"absenken": "1"})
+    assert antwort.status_code == 302 and antwort.url == JETZT
+    auftraege = {(a.geraet.kennung, a.dienst) for a in Auftrag.objects.all()}
+    assert auftraege == {
+        ("climate.raum_a", "climate.set_temperature"),
+        ("climate.raum_b", "climate.set_temperature"),
+        ("input_boolean.komfort", "homeassistant.turn_off"),
+    }  # eine Taste lässt sich nicht ausschalten, Gesperrtes bleibt unberührt
+    temperaturen = {a.daten.get("temperature") for a in Auftrag.objects.filter(
+        dienst="climate.set_temperature")}  # fmt: skip
+    assert temperaturen == {16.0}
+    assert all("Alle Räume absenken" in a.von for a in Auftrag.objects.all())
+    # die Temperatur stellt die Tafel ein; nur angehakte Räume
+    Auftrag.objects.all().delete()
+    e = GebaeudeEinstellungen.laden()
+    e.absenk_grad, e.vorheizen_raeume = 17.5, "Küche"
+    e.save()
+    admin_client.post(JETZT, {"absenken": "1"})
+    auftrag = Auftrag.objects.get()
+    assert auftrag.geraet.kennung == "climate.raum_b" and auftrag.daten == {"temperature": 17.5}
+    # ohne Knopf auf der Seite auch kein Absenken-Knopf
+    e.vorheizen_raeume = "Dachboden"
+    e.save()
+    assert 'name="absenken"' not in admin_client.get(JETZT).content.decode()

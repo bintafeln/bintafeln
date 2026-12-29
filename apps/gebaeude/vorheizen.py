@@ -281,3 +281,21 @@ def jetzt_heizen(raum: str, benutzer) -> list[str]:
         except ablauf.GebaeudeFehler as f:
             fehler.append(f"{g.name}: {f}")
     return fehler
+
+
+def alle_absenken(benutzer) -> list[str]:
+    """Stellt die Heizkörper aller Räume der Seite auf die Absenktemperatur und schaltet ihre
+    Komfortschaltung aus. Eine Taste lässt sich nicht ausschalten und bleibt deshalb aus dem
+    Spiel. Liefert, was nicht ging."""
+    e = GebaeudeEinstellungen.laden()
+    name = (benutzer.get_full_name() or benutzer.get_username()) if benutzer else "unbekannt"
+    wer, fehler = f"Alle Räume absenken ({name})", []
+    for raum in raeume(e):
+        auftraege = [(g, "setzen") for g in raum.heizkoerper]
+        auftraege += [(g, "aus") for g in raum.schalter if g.art != Geraet.Art.TASTE]
+        for g, aktion in auftraege:
+            try:
+                ablauf.schalten(g, aktion, wer, grad=e.absenk_grad if aktion == "setzen" else None)
+            except ablauf.GebaeudeFehler as f:
+                fehler.append(f"{g.name}: {f}")
+    return fehler
