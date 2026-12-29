@@ -78,6 +78,16 @@ def _verlauf(tag: dt.date, ansicht: str = "gesamt"):
             "ansicht": ansicht, "mit_phasen": bool(phasen) and bool(gesamt)}  # fmt: skip
 
 
+def _tagesverbrauch(tag: dt.date, heute: dt.date):
+    """Der aufgelaufene Verbrauch des gewählten Tages über dem Verlauf – heute „bisher“."""
+    kwh = energie.tagesverbrauch(tag)
+    if kwh is None:
+        return None
+    name = _tag_name(tag, heute)
+    wann = "heute bisher" if tag == heute else ("gestern" if name == "Gestern" else f"am {name}")
+    return {"wann": wann, "kwh": _zahl(kwh, 1)}
+
+
 def _ab_erstem(anzahl: int, hat_wert, mindestens: int) -> int:
     """Ab welcher Stelle eine Zeitreihe gezeigt wird: ab dem ersten Wert, damit vor dem Beginn
     der Erfassung keine leeren Tage oder Monate stehen – aber mindestens ``mindestens``."""
@@ -158,6 +168,7 @@ def energie_seite(request):
         "tage": [{"datum": t, "name": _tag_name(t, heute)}
                  for t in energie.tage_mit_verlauf(heute)],
         "verlauf": _verlauf(tag, ansicht),
+        "tagesverbrauch": _tagesverbrauch(tag, heute),
         "ansichten": ANSICHTEN,
         "raster": energie.RASTER_MINUTEN,
         "letzte": _tage(heute),

@@ -3591,6 +3591,8 @@ fieldset.spende-art { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin
 .energie-phase-zahlen { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .25rem 0 0; font-size: .9rem; }
 .energie-phase-zahlen dt { color: var(--leise); font-size: .8rem; }
 .energie-phase-zahlen dd { margin: 0; font-variant-numeric: tabular-nums; }
+.energie-tagesverbrauch { margin: .25rem 0 .5rem; font-size: 1.05rem; }
+.energie-tagesverbrauch strong { font-size: 1.35rem; margin-left: .25rem; }
 .energie-tage, .energie-ansicht { display: flex; flex-wrap: wrap; gap: .35rem; margin: .25rem 0 .5rem; }
 .energie-tag, .energie-ansicht-knopf { padding: .2rem .7rem; border: 1px solid var(--rand); border-radius: 999px; text-decoration: none; color: inherit; font-size: .9rem; }
 .energie-tag.aktiv, .energie-ansicht-knopf.aktiv { background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); }

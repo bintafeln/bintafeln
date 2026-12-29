@@ -162,7 +162,15 @@ def test_seite_zeigt_kacheln_phasen_und_diagramme(admin_client, zaehler):
     assert "Leistung jetzt" in teil and "<svg" not in teil
     # anderer Tag, ungültige Tage landen bei heute
     gestern = heute - dt.timedelta(days=1)
-    assert 'aria-current="true">Gestern' in admin_client.get(
+    seite_gestern = admin_client.get(f"{SEITE}?tag={gestern:%Y-%m-%d}").content.decode()
+    assert 'aria-current="true">Gestern' in seite_gestern
+    # über dem Verlauf steht der Verbrauch des gewählten Tages
+    assert "Verbrauch gestern: <strong>11,0 kWh</strong>" in seite_gestern
+    assert "Verbrauch heute bisher: <strong>" in inhalt
+    vor = heute - dt.timedelta(days=3)
+    assert "Verbrauch am " in admin_client.get(f"{SEITE}?tag={vor:%Y-%m-%d}").content.decode()
+    Energietag.objects.filter(datum=gestern).delete()  # nichts erfasst: keine Zeile
+    assert "Verbrauch gestern" not in admin_client.get(
         f"{SEITE}?tag={gestern:%Y-%m-%d}").content.decode()  # fmt: skip
     assert 'aria-current="true">Heute' in admin_client.get(f"{SEITE}?tag=kaputt").content.decode()
     assert (

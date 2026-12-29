@@ -434,3 +434,21 @@ def test_personen_nach_staatsangehoerigkeit(
     assert "nach Staatsangehörigkeit" not in client.get(URL).content.decode()
     recht_geben(rollen.BUERO, "kunden.stammdaten")
     assert "nach Staatsangehörigkeit" in client.get(URL).content.decode()
+
+
+def test_wert_am_balken_bleibt_im_bild():
+    """Der Wert hinter dem längsten Balken hat Platz – auch mit Einheit („1.693 kWh“)."""
+    import re
+    from types import SimpleNamespace
+
+    from apps.statistik import diagramme
+
+    reihe = SimpleNamespace(name="2026", werte=[1693.0], farbe=0)
+    for svg in (diagramme.balken_gruppen(["Dez"], [reihe], "Verbrauch je Monat", " kWh"),
+                diagramme.balken([("Dez", 1693.0)], "Verbrauch", " kWh")):  # fmt: skip
+        x = float(re.search(r'<text class="wert" x="([0-9.]+)"', svg).group(1))
+        assert x + 9 * len("1.693 kWh") <= diagramme.BREITE
+    # kurze Werte: der Balken bleibt so lang wie bisher
+    kurz = diagramme.balken([("A", 5.0)], "T")
+    x = float(re.search(r'<text class="wert" x="([0-9.]+)"', kurz).group(1))
+    assert x == 150 + (diagramme.BREITE - 150 - 70) + 6

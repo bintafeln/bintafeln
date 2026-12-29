@@ -125,6 +125,12 @@ def saeulen(
     return _rahmen(titel, teile)
 
 
+def _platz_rechts(texte) -> int:
+    """Platz für den Wert hinter dem längsten Balken – so viel, wie der längste Text braucht
+    (sonst läuft z. B. „1.693 kWh“ aus dem Bild)."""
+    return max(70, 14 + 9 * max((len(t) for t in texte), default=0))
+
+
 def balken(
     daten: list[tuple[str, float]],
     titel: str,
@@ -139,7 +145,7 @@ def balken(
     zeile = 26
     hoehe = OBEN + zeile * len(daten) + 8
     links = 150
-    breite = BREITE - links - 70
+    breite = BREITE - links - _platz_rechts(f"{_zahl(w, nachkomma)}{einheit}" for _, w in daten)
     groesste = maximum or max(w for _, w in daten) or 1
     teile = [f'<line class="achse" x1="{links}" x2="{links}" y1="{OBEN - 4}" y2="{hoehe - 8}"/>']
     for i, (name, wert) in enumerate(daten):
@@ -181,7 +187,11 @@ def balken_gruppen(kategorien: list[str], serien, titel: str, einheit: str = "")
     oben = OBEN + (22 if mehrere else 0)
     hoehe = oben + gruppe * len(kategorien) + 4
     links = 176
-    breite = BREITE - links - 70
+    breite = (
+        BREITE
+        - links
+        - _platz_rechts(f"{_zahl(w)}{einheit}" for reihe in serien for w in reihe.werte)
+    )
     groesste = max((max(s.werte) for s in serien), default=0) or 1
     teile = []
     if mehrere:  # Legende: Kästchen und Name der Reihe

@@ -243,6 +243,11 @@ class Reihe:
     gestrichelt: bool = False
 
 
+def tagesverbrauch(tag: dt.date) -> float | None:
+    """Verbrauch dieses einen Tages in kWh; None, wenn für den Tag nichts erfasst ist."""
+    return _summe(tag, tag) if _hat_tage(tag, tag) else None
+
+
 def tagesverlauf(tag: dt.date) -> tuple[list[dt.time], list[Reihe]]:
     """Leistung eines Tages als Mittel je ``RASTER_MINUTEN`` – Zeitpunkte und Reihen in Watt.
     Lücken (keine Meldung) bleiben None, damit die Linie dort unterbricht."""
