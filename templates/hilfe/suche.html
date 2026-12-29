@@ -32,6 +32,9 @@
   {% if "kunden.notizen" in rechte %}<li><kbd>n bescheid</kbd> alle Notizen, in denen „bescheid“ vorkommt</li>{% endif %}
   {% if "kunden.anmerkungen" in rechte or "antraege.sehen" in rechte %}<li><kbd>a deutsch</kbd> alle Anmerkungen mit „deutsch“</li>{% endif %}
   {% if "kunden.kontakt" in rechte %}<li><kbd>s linden</kbd> Anschrift (Straße, PLZ, Ort), <kbd>t 0171</kbd> Telefon und E-Mail</li>{% endif %}
+  <li>Eine <strong>E-Mail-Adresse</strong> (mit „@“, auch nur der Anfang wie <kbd>erika@</kbd>) findet die Suche
+    ohne Kürzel: bei den Anträgen, im Adressbuch, bei den Mitarbeitenden{% if "kunden.kontakt" in rechte %} und bei
+    den Kunden (Abschnitt „Telefon und E-Mail“){% endif %} – jeweils nur, wo Sie den Bereich sehen dürfen.</li>
   {% if "kunden.dokumente" in rechte %}<li><kbd>d jobcenter</kbd> Titel von Dokumenten</li>{% endif %}
   {% if "antraege.sehen" in rechte %}<li><kbd>an müller</kbd> nur Anträge</li>{% endif %}
   {% if "mitarbeitende.verwalten" in rechte %}<li><kbd>m anna</kbd> nur Mitarbeitende</li>{% endif %}

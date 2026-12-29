@@ -1370,6 +1370,10 @@
                     currentInfo.classList.remove('fade-out');
                     currentInfo.classList.add('active');
                     
+                    // Nur eine Info: Sie bleibt stehen. Ein „Wechsel“ auf sich selbst würde sie
+                    // nach jeder Anzeigedauer kurz aus- und wieder einblenden (Flackern).
+                    if (this.infoItems.length < 2) return;
+
                     const duration = parseInt(currentInfo.dataset.duration) * 1000 || 10000;
                     
                     this.currentTimer = setTimeout(() => {
