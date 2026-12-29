@@ -4,6 +4,7 @@ also etwa alle 30 Sekunden; geschaltet wird über die gewöhnlichen Aufträge (`
 """
 
 import datetime as dt
+from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
@@ -176,3 +177,73 @@ def komfortschalter():
 
 def eingerichtet() -> bool:
     return heizkoerper().exists() or komfortschalter().exists()
+
+
+# --- „Jetzt vorheizen“: ein Knopf je Raum (ADR 0252, Nachtrag) ---------------------------------
+
+
+@dataclass
+class Raum:
+    name: str
+    heizkoerper: list = field(default_factory=list)
+    ist: float | None = None  # Temperatur im Raum (der kälteste Heizkörper)
+    stand: str = ""  # "" = noch nicht warm gestellt, "offen" = unterwegs, "heizt" = bestätigt
+
+
+def raumnamen() -> list[str]:
+    """Alle Räume mit freigegebenen Heizkörpern – zur Wahl in den Einstellungen."""
+    return sorted({g.raum for g in heizkoerper() if g.raum}, key=str.lower)
+
+
+def gewaehlte_raeume(e: GebaeudeEinstellungen | None = None) -> list[str]:
+    e = e or GebaeudeEinstellungen.laden()
+    return [z.strip() for z in e.vorheizen_raeume.splitlines() if z.strip()]
+
+
+def raeume(e: GebaeudeEinstellungen | None = None) -> list[Raum]:
+    """Die Räume der Seite „Raum vorheizen“ mit ihrem Stand: die in den Einstellungen
+    angehakten (ohne Häkchen alle), jeweils mit ihren freigegebenen Heizkörpern."""
+    e = e or GebaeudeEinstellungen.laden()
+    wahl = gewaehlte_raeume(e)
+    je_raum: dict[str, Raum] = {}
+    geraete = [g for g in heizkoerper() if g.raum and (not wahl or g.raum in wahl)]
+    ablauf.rueckmeldung(geraete)
+    for g in geraete:
+        ablauf.sollwert(g)
+        je_raum.setdefault(g.raum, Raum(g.raum)).heizkoerper.append(g)
+    for raum in je_raum.values():
+        ist = [float(w) for w in (_zahl(g.werte.get("ist")) for g in raum.heizkoerper)
+               if w is not None]  # fmt: skip
+        raum.ist = min(ist) if ist else None
+        warm = [_zahl(g.soll) is not None and _zahl(g.soll) >= e.komfort_grad
+                for g in raum.heizkoerper]  # fmt: skip
+        if all(warm):
+            offen = any(g.soll_stand == "offen" for g in raum.heizkoerper)
+            raum.stand = "offen" if offen else "heizt"
+    return sorted(je_raum.values(), key=lambda r: r.name.lower())
+
+
+def _zahl(wert) -> Decimal | None:
+    try:
+        zahl = Decimal(str(wert).strip().replace(",", "."))
+    except (InvalidOperation, ValueError):
+        return None
+    return zahl if zahl.is_finite() else None
+
+
+def jetzt_heizen(raum: str, benutzer) -> list[str]:
+    """Stellt alle Heizkörper des Raums auf die Komforttemperatur. Zurückgestellt wird nicht –
+    das übernimmt die Automatik in Home Assistant. Liefert, was nicht ging; wirft
+    ``GebaeudeFehler``, wenn es den Raum auf der Seite nicht gibt."""
+    e = GebaeudeEinstellungen.laden()
+    treffer = next((r for r in raeume(e) if r.name == raum), None)
+    if treffer is None:
+        raise ablauf.GebaeudeFehler("Diesen Raum gibt es hier nicht.")
+    name = (benutzer.get_full_name() or benutzer.get_username()) if benutzer else "unbekannt"
+    fehler = []
+    for g in treffer.heizkoerper:
+        try:
+            ablauf.schalten(g, "setzen", f"Jetzt vorheizen ({name})", grad=e.komfort_grad)
+        except ablauf.GebaeudeFehler as f:
+            fehler.append(f"{g.name}: {f}")
+    return fehler

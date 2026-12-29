@@ -18,7 +18,7 @@ def menue(eintrag):
     schranke = ([("gebaeude.sehen", eintrag("Schranke", "gebaeude:schranke"))]
                 if ablauf.schranke_eingerichtet() else [])  # fmt: skip
     # „Raum vorheizen“ erst, wenn etwas zum Heizen freigegeben ist (ADR 0252)
-    vorheizen_ = ([("gebaeude.vorheizen", eintrag("Raum vorheizen", "gebaeude:vorheizen"))]
+    vorheizen_ = ([("gebaeude.vorheizen", eintrag("Raum vorheizen", "gebaeude:vorheizen_jetzt"))]
                   if vorheizen.eingerichtet() else [])  # fmt: skip
     return [
         ("Gebäude", [
@@ -100,7 +100,7 @@ def schnellzugriff(request):
 
     if not rollen.hat_recht(request.user, "gebaeude.vorheizen") or not vorheizen.eingerichtet():
         return []
-    return [Knopf("🔥 Raum vorheizen", reverse("gebaeude:vorheizen"), "start-vorheizen")]
+    return [Knopf("🔥 Raum vorheizen", reverse("gebaeude:vorheizen_jetzt"), "start-vorheizen")]
 
 
 MODUL = Modul(

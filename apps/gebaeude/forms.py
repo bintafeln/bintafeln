@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django import forms
 
 from apps.gebaeude.models import GebaeudeEinstellungen, Geraet, Vorheizen
@@ -152,11 +154,25 @@ class VorheizenEinstellungenForm(forms.ModelForm):
 
     class Meta:
         model = GebaeudeEinstellungen
-        fields = ["aussen_fuehler", "vorlauf_kalt", "grenze_mild", "vorlauf_mild", "grenze_warm",
-                  "vorlauf_warm"]  # fmt: skip
+        fields = ["komfort_grad", "vorheizen_raeume", "aussen_fuehler", "vorlauf_kalt",
+                  "grenze_mild", "vorlauf_mild", "grenze_warm", "vorlauf_warm"]  # fmt: skip
+
+    vorheizen_raeume = forms.MultipleChoiceField(
+        label="Räume mit Knopf „Jetzt vorheizen“", required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Diese Räume bekommen einen Knopf auf der Seite „Raum vorheizen“. Ohne "
+        "Häkchen stehen dort alle Räume mit freigegebenen Heizkörpern.",
+    )  # fmt: skip
 
     def __init__(self, *args, **kwargs):
+        from apps.gebaeude import vorheizen
+
         super().__init__(*args, **kwargs)
+        gewaehlt = vorheizen.gewaehlte_raeume(self.instance)
+        # ein gewählter Raum bleibt wählbar, auch wenn gerade kein Heizkörper dort freigegeben ist
+        namen = sorted({*vorheizen.raumnamen(), *gewaehlt}, key=str.lower)
+        self.fields["vorheizen_raeume"].choices = [(n, n) for n in namen]
+        self.initial["vorheizen_raeume"] = gewaehlt
         sensoren = Geraet.objects.filter(kennung__startswith="sensor.").order_by("name")
         passend = [g.pk for g in sensoren if str((g.werte or {}).get("einheit") or "") == "°C"]
         gewaehlt = self.instance.aussen_fuehler_id  # bleibt wählbar, auch ohne Einheit
@@ -173,6 +189,15 @@ class VorheizenEinstellungenForm(forms.ModelForm):
         if mild is not None and warm is not None and mild >= warm:
             self.add_error("grenze_warm", "Die zweite Grenze muss höher sein als die erste.")
         return daten
+
+    def clean_vorheizen_raeume(self):
+        return "\n".join(self.cleaned_data["vorheizen_raeume"])
+
+    def clean_komfort_grad(self):
+        grad = self.cleaned_data["komfort_grad"]
+        if grad is not None and grad % Decimal("0.5"):
+            raise forms.ValidationError("Bitte in halben Graden, z. B. 21 oder 21,5.")
+        return grad
 
 
 class _GeraetWahl(forms.ModelMultipleChoiceField):
