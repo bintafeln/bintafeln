@@ -763,7 +763,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   möglich, `Lieferschein.art` Abholung/Abgabe (Abgabe: Spender und Empfänger vertauscht, eigene
   Zahlen in der Statistik, ADR 0165); das PDF ist der
   Lieferschein – einmal erzeugt, verschlüsselt in `Lieferschein.datei`, nie neu berechnet, die
-  Unterschrift (`static/js/unterschrift_feld.js`) wird nicht aufbewahrt; kein Skript greift beim Tippen in das Rollen der Seite ein (weder zurückholen noch feststellen – beides hat auf dem iPad geblitzt, die Seite springen lassen und Felder unter der Tastatur versteckt), `static/js/stillhalten.js` sorgt nur dafür, dass die Eingabetaste Formulare mit `data-ohne-enter` nicht abschickt; Mailtext über
+  Unterschrift (`static/js/unterschrift_feld.js`) wird nicht aufbewahrt; kein Skript greift beim Tippen in das Rollen der Seite ein (weder zurückholen noch feststellen – beides hat auf dem iPad geblitzt, die Seite springen lassen und Felder unter der Tastatur versteckt), `static/js/stillhalten.js` sorgt nur dafür, dass die Eingabetaste Formulare mit `data-ohne-enter` nicht abschickt; Mengen, Einheit, Art und Anmerkung merkt sich `static/js/lieferschein_merken.js` bis zum Abschicken im Gerät (localStorage `bintafeln-lieferschein-…`, nie die Unterschrift; schreibt nur mit, fasst Fokus und Rollen nicht an); Mailtext über
   `lieferscheine.mail_inhalt()` (Platzhalter `{tafel}`, `{station}`, Text + HTML); Versand nur an die
   Station, Speichern geht vor Senden (`mail_fehler`), Versand je Tafel aus / zum Test nur an
   `test_email` / an (`TourenEinstellungen.versand`, Vorgabe aus); Aussehen wie der bekannte Vordruck, fest
