@@ -311,7 +311,7 @@ def test_genehmigen_wartet_auf_die_bestaetigung_des_kunden(admin_client, admin, 
     h.refresh_from_db()
     w.refresh_from_db()
     assert h.kundengruppe == lage["mi10"] and w.status == "genehmigt"
-    assert "vom Kunden bestätigt" in w.entschieden_von
+    assert w.entschieden_von == "automatisch (vom Kunden bestätigt)"  # nicht, wer anbot
     assert "der Wechsel ist eingetragen" in kunde.get(seite).content.decode()
     # … und sein neuer Ausweis ist gemeldet; der Link taugt nur einmal
     assert Nachricht.objects.get(kundennummer="100", anliegen="ausweis").erledigt_am is None
@@ -477,7 +477,7 @@ def test_platz_anbieten_und_kunde_bestaetigt(admin_client, admin, lage):
     w.refresh_from_db()
     assert lage["h"].kundengruppe == lage["mi14"]
     assert w.status == "genehmigt" and w.angebot_antwort == "ja"
-    assert w.entschieden_von == "chefin (vom Kunden bestätigt)"
+    assert w.entschieden_von == "automatisch (vom Kunden bestätigt)"
     assert "genehmigt" in django_mail.outbox[0].subject  # Bestätigung an den Kunden
     # ein zweiter Klick ändert nichts mehr
     assert "der Wechsel ist eingetragen" in kunde.post(seite, {"antwort": "nein"},

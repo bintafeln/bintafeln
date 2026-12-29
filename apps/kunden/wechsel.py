@@ -652,8 +652,9 @@ def angebot_beantworten(wunsch: Wechselwunsch, ja: bool) -> Wechselwunsch:
     if gruppe is None:
         raise WechselFehler("Die angebotene Kundengruppe gibt es nicht mehr.")
     ab = max(wunsch.angebot_ab or timezone.localdate(), timezone.localdate())
+    # eingetragen hat es niemand von der Tafel: der Kunde hat über den Link bestätigt
     return genehmigen(wunsch, None, gruppe, ab, wunsch.angebot_zusatz,
-                      von=f"{wunsch.angebot_von} (vom Kunden bestätigt)"[:150])  # fmt: skip
+                      von="automatisch (vom Kunden bestätigt)")  # fmt: skip
 
 
 ANGEBOT_ZEIGEN_TAGE = 14  # so lange steht ein beantwortetes/abgelaufenes Angebot am Kunden
