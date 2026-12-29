@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load liste %}
+{% load liste static %}
 {% block titel %}{{ s.name }}{% endblock %}
 {% block inhalt %}
 <section class="karte">
@@ -38,11 +38,14 @@
     {% empty %}<p class="hinweis">Noch keine Anmerkung.</p>
     {% endfor %}
     {% if darf_anmerken %}
-    <form method="post" action="{% url 'touren:station_anmerkung' s.pk %}{% if abfrage %}?{{ abfrage }}{% endif %}">{% csrf_token %}
+    <form method="post" action="{% url 'touren:station_anmerkung' s.pk %}{% if abfrage %}?{{ abfrage }}{% endif %}" data-anmerkung-speichern>{% csrf_token %}
+      <input type="hidden" name="pk" value="">
       <label for="anmerkung-text">Neue Anmerkung zu dieser Station</label>
       <textarea id="anmerkung-text" name="text" rows="3" maxlength="500" required placeholder="z. B. Rampe gesperrt, bitte hinten klingeln"></textarea>
-      <p><button type="submit" class="knopf">Anmerkung speichern</button></p>
+      <p class="hinweis">Einfach schreiben – die Anmerkung wird von selbst gespeichert. <strong data-anmerkung-stand role="status"></strong></p>
+      <p data-anmerkung-knopf><button type="submit" class="knopf">Anmerkung speichern</button></p>
     </form>
+    <script src="{% static 'js/station_anmerkung.js' %}" defer></script>
     {% endif %}
   </section>
   {% endif %}

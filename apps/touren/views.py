@@ -7,7 +7,7 @@ import datetime as dt
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -148,6 +148,23 @@ def _zur_station(request, s):
     return redirect(f"{ziel}#station-anmerkungen")
 
 
+def _anmerkung_von_selbst(request, s, text):
+    """Die Seite speichert beim Tippen (``station_anmerkung.js``): das erste Mal entsteht die
+    Anmerkung, danach ändert jedes weitere Speichern dieselbe – nur die eigene, nur an dieser
+    Station. Antwort: ihre Nummer."""
+    if not text:
+        return JsonResponse({"fehler": "leer"}, status=400)
+    nummer = request.POST.get("pk", "")
+    a = None
+    if nummer.isdigit():
+        a = StationsAnmerkung.objects.filter(pk=int(nummer), station=s, von=request.user).first()
+    if a is None:
+        a = StationsAnmerkung(station=s, von=request.user, von_name=meldungen._name(request.user))
+    a.text = text
+    a.save()
+    return JsonResponse({"pk": a.pk})
+
+
 @require_POST
 @sehen
 def anmerkung_neu(request, pk):
@@ -155,6 +172,8 @@ def anmerkung_neu(request, pk):
         raise PermissionDenied
     s = get_object_or_404(Station, pk=pk)
     text = request.POST.get("text", "").strip()[:500]
+    if request.headers.get("X-Requested-With"):
+        return _anmerkung_von_selbst(request, s, text)
     if text:
         StationsAnmerkung.objects.create(
             station=s, text=text, von=request.user,

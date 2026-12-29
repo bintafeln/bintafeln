@@ -1083,6 +1083,22 @@ def test_fahrer_schreibt_anmerkung_zur_station(fahrer, admin, anmelden):
     assert a.text == "Rampe gesperrt, hinten klingeln" and a.von_name == "fritz"
     assert fahrer.post(neu, {"text": "   "}).status_code == 302  # leer: nichts angelegt
     assert StationsAnmerkung.objects.count() == 1
+    # die Seite speichert beim Tippen von selbst: erst neu, dann dieselbe Anmerkung weiter
+    selbst = {"headers": {"X-Requested-With": "fetch"}}
+    erste_antwort = fahrer.post(neu, {"text": "Tor", "pk": ""}, **selbst).json()
+    assert fahrer.post(neu, {"text": "Tor klemmt", "pk": erste_antwort["pk"]}, **selbst).json() == (
+        erste_antwort
+    )
+    assert StationsAnmerkung.objects.get(pk=erste_antwort["pk"]).text == "Tor klemmt"
+    assert fahrer.post(neu, {"text": " ", "pk": ""}, **selbst).status_code == 400
+    # eine fremde Nummer ändert nichts Fremdes: es entsteht eine eigene
+    fremde = StationsAnmerkung.objects.create(
+        station=erste, text="von anderen", von_name="Eva Muster"
+    )
+    neue = fahrer.post(neu, {"text": "meins", "pk": fremde.pk}, **selbst).json()["pk"]
+    fremde.refresh_from_db()
+    assert neue != fremde.pk and fremde.text == "von anderen"
+    StationsAnmerkung.objects.exclude(pk=a.pk).delete()
     assert ">Infos (1)</a>" in fahrer.get(tour).content.decode()
     inhalt = fahrer.get(station).content.decode()
     assert "Rampe gesperrt" in inhalt and "fritz, " in inhalt and "Entfernen" in inhalt
