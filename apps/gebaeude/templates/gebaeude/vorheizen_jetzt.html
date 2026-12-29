@@ -9,7 +9,7 @@
     {% include "gebaeude/_vorheizen_raeume.html" %}
   </div>
   <p class="hinweis">Ausgeschaltet wird hier nicht – das übernimmt die Automatik der Heizung.</p>
-  <p><a href="{% url 'gebaeude:vorheizen' %}">Für einen bestimmten Tag oder jede Woche planen</a></p>
+  <p><a class="knopf knopf-zweitrangig" href="{% url 'gebaeude:vorheizen' %}">Vorheizen planen (Tag oder jede Woche)</a></p>
   {% if darf_einrichten %}<p><a href="{% url 'gebaeude:einrichten' %}#vorheizen">Räume und Temperatur einstellen</a></p>{% endif %}
 </section>
 {% endblock %}
