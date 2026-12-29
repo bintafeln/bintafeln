@@ -197,15 +197,21 @@ def liste_ersatz(art):
 def auskunft_mitarbeiter(benutzer, pdf):
     from django.db.models import Q
 
-    from apps.touren.models import Fahrt, Fahrzeugmeldung, Lieferschein, Tour
+    from apps.touren.models import Fahrt, Fahrzeugmeldung, Lieferschein, StationsAnmerkung, Tour
 
     touren = Tour.objects.filter(personen__konto=benutzer).distinct()
     scheine = Lieferschein.objects.filter(erstellt_von=benutzer)
     fahrten = Fahrt.objects.filter(Q(begonnen_von=benutzer) | Q(beendet_von=benutzer))
     gemeldet = Fahrzeugmeldung.objects.filter(gemeldet_von=benutzer)
-    if not touren and not scheine and not fahrten and not gemeldet:
+    anmerkungen = StationsAnmerkung.objects.filter(von=benutzer).select_related("station")
+    if not touren and not scheine and not fahrten and not gemeldet and not anmerkungen:
         return
     pdf.ueberschrift("Touren")
+    pdf.tabelle(
+        ["Anmerkung zu einer Station", "Station", "Text"],
+        [[f"{x.am:%d.%m.%Y}", x.station.name, x.text] for x in anmerkungen],
+        breiten=[0.25, 0.25, 0.5],
+    )
     pdf.tabelle(
         ["Zum Fahrzeug gemeldet", "Fahrzeug", "Meldung"],
         [[f"{x.gemeldet_am:%d.%m.%Y}", x.fahrzeug_name, f"{x.get_art_display()}: {x.text}"]
@@ -338,7 +344,8 @@ MODUL = Modul(
             "Welche Station wann geschlossen ist, wer es gemeldet hat und was für die Touren "
             "vorerst eingetragen ist.",
             fuer=_schliesszeiten_darf,
-            wann="Wenn die Mannschaft unterwegs an einer Station „Geschlossen? Melden“ ausfüllt.",
+            wann="Wenn die Mannschaft unterwegs an einer Station über „Schließzeiten“ eine "
+            "Schließung meldet.",
             wahl=Empfaengerwahl(_schliesszeiten_leute, "alle mit dem Recht „Schließzeiten der "
                                 "Stationen eintragen“")),
         Art("touren_tuev", "Touren: TÜV eines Fahrzeugs bald fällig",

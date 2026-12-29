@@ -28,6 +28,24 @@
     <dt>Adressbuch</dt><dd>{% if s.adresse %}{% if "adressen.sehen" in rechte %}<a href="{% url 'adressen:adresse' s.adresse.pk %}">{{ s.adresse }}</a>{% else %}{{ s.adresse }}{% endif %}{% else %}noch nicht übertragen{% endif %}</dd>
   </dl>
   {% if s.notiz %}<div class="notiz"><p class="notiz-text">{{ s.notiz|linebreaksbr }}</p></div>{% endif %}
+  {% if anmerkungen or darf_anmerken %}
+  <section id="station-anmerkungen" class="station-anmerkungen">
+    <h2>Anmerkungen der Fahrer</h2>
+    {% for a in anmerkungen %}
+    <div class="notiz"><p class="notiz-text">{{ a.text|linebreaksbr }}</p>
+      <p class="leise"><small>{{ a.von_name|default:"unbekannt" }}, {{ a.am|date:"d.m.Y H:i" }} Uhr</small>
+      {% if a.entfernbar %}<form method="post" action="{% url 'touren:station_anmerkung_loeschen' s.pk a.pk %}{% if abfrage %}?{{ abfrage }}{% endif %}" class="inline" onsubmit="return confirm('Diese Anmerkung entfernen?')">{% csrf_token %}<button type="submit" class="knopf-link">Entfernen</button></form>{% endif %}</p></div>
+    {% empty %}<p class="hinweis">Noch keine Anmerkung.</p>
+    {% endfor %}
+    {% if darf_anmerken %}
+    <form method="post" action="{% url 'touren:station_anmerkung' s.pk %}{% if abfrage %}?{{ abfrage }}{% endif %}">{% csrf_token %}
+      <label for="anmerkung-text">Neue Anmerkung zu dieser Station</label>
+      <textarea id="anmerkung-text" name="text" rows="3" maxlength="500" required placeholder="z. B. Rampe gesperrt, bitte hinten klingeln"></textarea>
+      <p><button type="submit" class="knopf">Anmerkung speichern</button></p>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
   {% if schliesszeiten or darf_schliesszeiten %}
   <p class="hinweis" id="station-schliesszeiten">{% for z in schliesszeiten %}<strong>Geschlossen {{ z.von|date:"d.m.Y" }} – {{ z.bis|date:"d.m.Y" }}</strong>{% if z.bezeichnung %} ({{ z.bezeichnung }}){% endif %}{% if darf_schliesszeiten %} · <a href="{% url 'touren:schliesszeit' z.pk %}">ändern</a>{% endif %}<br>{% endfor %}
     {% if darf_schliesszeiten %}<a href="{% url 'touren:schliesszeit_neu' %}?station={{ s.pk }}">Schließzeit eintragen</a>{% endif %}</p>

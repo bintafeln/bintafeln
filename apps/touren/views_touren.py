@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -40,7 +41,7 @@ from apps.touren.forms import (
     NeueStationForm,
     TourForm,
 )
-from apps.touren.models import Halt, Station, Tour, TourenEinstellungen
+from apps.touren.models import Halt, Station, StationsAnmerkung, Tour, TourenEinstellungen
 
 fahren_recht = rollen.recht_erforderlich("touren.fahren")
 planen = rollen.recht_erforderlich("touren.planen")
@@ -139,8 +140,13 @@ def fahren(request, pk):
     zeiten_recht = rollen.hat_recht(request.user, "touren.schliesszeiten")
     melden_moeglich = (not zeiten_recht and schliessung.meldetag(tag)
                        and tourstart.darf(request.user, tour, tag))  # fmt: skip
+    anmerkungen = dict(
+        StationsAnmerkung.objects.filter(station__in=[h.station_id for h in halte])
+        .values_list("station").annotate(n=Count("pk"))
+    )  # fmt: skip
     aktuell = None  # die erste Station, an der noch niemand war
     for nr, h in enumerate(halte, start=1):
+        h.anmerkungen = anmerkungen.get(h.station_id, 0)  # Zahl hinter „Infos“
         h.schein = scheine.get(h.station_id)
         h.schein_moeglich = darf_schein  # an jeder Station, auch wo keiner erwartet wird
         # „Geschlossen?“ (ADR 0275): nie Ausgabestellen

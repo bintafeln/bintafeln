@@ -2754,6 +2754,9 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
 .tour-halt-kopf address { font-style: normal; }
 .tour-nr { flex: 0 0 auto; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--akzent); color: var(--auf-akzent);
   display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.station-anmerkungen { margin: 1rem 0; }
+.station-anmerkungen h2 { font-size: 1.1rem; }
+.station-anmerkungen textarea { width: 100%; max-width: 40rem; font: inherit; }
 .tour-halt-fuss { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; margin: .6rem 0 0; }
 .tour-halt-fuss .tour-alle-angaben { margin-left: auto; }  /* immer rechts, auch ohne Telefonnummer */
 .tour-tagewahl { display: flex; flex-wrap: wrap; gap: .1rem .6rem; }

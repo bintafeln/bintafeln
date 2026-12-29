@@ -327,7 +327,7 @@ def test_buero_traegt_aus_der_tour_ein_und_kommt_zurueck(lage, admin_client):
     tour_seite = admin_client.get(reverse("touren:fahren", args=[plan.pk])).content.decode()
     anhang = f"?station={kita.pk}&amp;tour={plan.pk}&amp;tag={tag}&amp;halt=3"
     assert reverse("touren:schliesszeit_neu") + anhang in tour_seite
-    assert "Geschlossen? Melden" not in tour_seite  # wer die Maske hat, braucht die Meldung nicht
+    assert "/geschlossen/" not in tour_seite  # wer die Maske hat, braucht die Meldung nicht
     assert f"station={lage['zentrale'].pk}&amp;tour" not in tour_seite  # nie Ausgabestellen
     neu = reverse("touren:schliesszeit_neu") + anhang.replace("&amp;", "&")
     zurueck = f"{reverse('touren:fahren', args=[plan.pk])}?tag={tag}#halt-3"
@@ -383,7 +383,7 @@ def test_mannschaft_meldet_noch_tage_nach_der_fahrt(lage, anmelden, gemeldet, mo
     kommend = (
         f"{reverse('touren:fahren', args=[plan.pk])}?tag={MITTWOCH + dt.timedelta(days=7):%Y-%m-%d}"
     )
-    assert "Geschlossen? Melden" not in client.get(kommend).content.decode()
+    assert ">Schließzeiten<" not in client.get(kommend).content.decode()
 
 
 def test_eine_seite_fuer_beide_rechte(lage, anmelden, recht_geben, recht_nehmen):
