@@ -92,8 +92,8 @@
     </div>
     <button type="submit" class="knopf">Speichern</button>
   </form>
-  <h2 id="vorheizen">Raum vorheizen</h2>
-  <p class="hinweis">Die Seite „Gebäude → Raum vorheizen“ zeigt je Raum einen großen Knopf: Ein Tipp stellt die Heizkörper dort sofort auf die Komforttemperatur. Welche Räume einen Knopf bekommen und welche Temperatur gilt, legen Sie hier fest. Unter „Für einen bestimmten Tag oder jede Woche planen“ trägt man dort außerdem ein, wann ein Raum warm sein soll. Je kälter es draußen ist, desto früher schaltet bintafeln ein. Als Außentemperatur dient das Wetter oben rechts in der Kopfzeile (Modul „Wetter“); ein Außenfühler ist nicht nötig. Wer doch einen hat (Sensor mit °C aus der Liste <code>geraete</code> in Home Assistant), kann ihn zuordnen – solange er frische Werte meldet, gilt seiner. Ist keine Außentemperatur bekannt, gilt der längste Vorlauf.</p>
+  <h2 id="vorheizen">Räume heizen</h2>
+  <p class="hinweis">Die Seite „Gebäude → Räume heizen“ zeigt je Raum einen großen Knopf: Ein Tipp stellt die Heizkörper dort sofort auf die Komforttemperatur. Welche Räume einen Knopf bekommen und welche Temperatur gilt, legen Sie hier fest. Unter „Für einen bestimmten Tag oder jede Woche planen“ trägt man dort außerdem ein, wann ein Raum warm sein soll. Je kälter es draußen ist, desto früher schaltet bintafeln ein. Als Außentemperatur dient das Wetter oben rechts in der Kopfzeile (Modul „Wetter“); ein Außenfühler ist nicht nötig. Wer doch einen hat (Sensor mit °C aus der Liste <code>geraete</code> in Home Assistant), kann ihn zuordnen – solange er frische Werte meldet, gilt seiner. Ist keine Außentemperatur bekannt, gilt der längste Vorlauf.</p>
   <form method="post" data-autosave>
     {% csrf_token %}
     <input type="hidden" name="vorheizeneinstellungen" value="1">

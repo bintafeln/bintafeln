@@ -17,8 +17,8 @@ def menue(eintrag):
     # Die Seite „Schranke“ erst, wenn eine Taste dorthin gelegt ist (ADR 0244)
     schranke = ([("gebaeude.sehen", eintrag("Schranke", "gebaeude:schranke"))]
                 if ablauf.schranke_eingerichtet() else [])  # fmt: skip
-    # „Raum vorheizen“ erst, wenn etwas zum Heizen freigegeben ist (ADR 0252)
-    vorheizen_ = ([("gebaeude.vorheizen", eintrag("Raum vorheizen", "gebaeude:vorheizen_jetzt"))]
+    # „Räume heizen“ erst, wenn etwas zum Heizen freigegeben ist (ADR 0252)
+    vorheizen_ = ([("gebaeude.vorheizen", eintrag("Räume heizen", "gebaeude:vorheizen_jetzt"))]
                   if vorheizen.eingerichtet() else [])  # fmt: skip
     return [
         ("Gebäude", [
@@ -90,7 +90,7 @@ def anleitung(request):
 
 
 def schnellzugriff(request):
-    """Knopf „Raum vorheizen“ im Schnellzugriff der Startseite – für alle mit dem Recht dazu,
+    """Knopf „Räume heizen“ im Schnellzugriff der Startseite – für alle mit dem Recht dazu,
     sobald etwas zum Vorheizen freigegeben ist (ADR 0252)."""
     from django.urls import reverse
 
@@ -100,7 +100,7 @@ def schnellzugriff(request):
 
     if not rollen.hat_recht(request.user, "gebaeude.vorheizen") or not vorheizen.eingerichtet():
         return []
-    return [Knopf("🔥 Raum vorheizen", reverse("gebaeude:vorheizen_jetzt"), "start-vorheizen")]
+    return [Knopf("🔥 Räume heizen", reverse("gebaeude:vorheizen_jetzt"), "start-vorheizen")]
 
 
 MODUL = Modul(
@@ -147,7 +147,7 @@ MODUL = Modul(
         (
             "gebaeude.vorheizen",
             "Räume vorheizen",
-            "Auf der Seite „Raum vorheizen“ eintragen, wann man da ist und welche Heizkörper oder "
+            "Auf der Seite „Räume heizen“ eintragen, wann man da ist und welche Heizkörper oder "
             "Komfortschaltungen dann warm sein sollen – einmal oder jede Woche. bintafeln schaltet "
             "je nach Außentemperatur rechtzeitig ein. Zunächst nur für den Admin.",
         ),

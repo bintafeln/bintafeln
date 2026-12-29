@@ -1,4 +1,4 @@
-"""Seite „Gebäude → Raum vorheizen“ (ADR 0252): jetzt vorheizen; planen, ändern, löschen."""
+"""Seite „Gebäude → Räume heizen“ (ADR 0252): jetzt vorheizen; planen, ändern, löschen."""
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
@@ -38,6 +38,13 @@ def _kontext(request, form):
 @rollen.recht_erforderlich(RECHT)
 def jetzt(request):
     """Die einfache Seite: je Raum ein Knopf, der sofort auf die Komforttemperatur heizt."""
+    if request.method == "POST" and "absenken" in request.POST:
+        fehler = vorheizen.alle_absenken(request.user)
+        if fehler:
+            messages.error(request, "Nicht alles ließ sich schalten: " + "; ".join(fehler))
+        else:
+            messages.success(request, "Alle Räume werden abgesenkt.")
+        return redirect("gebaeude:vorheizen_jetzt")
     if request.method == "POST":
         raum = request.POST.get("raum", "")
         try:
@@ -52,7 +59,8 @@ def jetzt(request):
         return redirect("gebaeude:vorheizen_jetzt")
     e = GebaeudeEinstellungen.laden()
     kontext = {
-        "raeume": vorheizen.raeume(e), "grad": e.komfort_grad, "verbunden": ablauf.verbunden(),
+        "raeume": vorheizen.raeume(e), "grad": e.komfort_grad, "absenk": e.absenk_grad,
+        "verbunden": ablauf.verbunden(),
         "darf_einrichten": rollen.hat_recht(request.user, "gebaeude.einrichten"),
         "gemeldet": vorheizen.gemeldete(), "freigegeben": vorheizen.freigegebene(),
         "gewaehlt": bool(vorheizen.gewaehlte_raeume(e)),

@@ -172,7 +172,7 @@ def test_echter_abruf_baut_die_adresse(monkeypatch):
 
 
 def test_aussentemperatur_fuer_ablaeufe_ohne_person(stelle, dienst):
-    """Für „Raum vorheizen“ (ADR 0252): dieselbe Temperatur wie in der Kopfzeile."""
+    """Für „Räume heizen“ (ADR 0252): dieselbe Temperatur wie in der Kopfzeile."""
     assert wetter.aussentemperatur() == (12.0, "12345 Musterstadt")
     _, antwort = dienst
     antwort["fehler"] = OSError("weg")
