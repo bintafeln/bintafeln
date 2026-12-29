@@ -54,6 +54,8 @@ def jetzt(request):
     kontext = {
         "raeume": vorheizen.raeume(e), "grad": e.komfort_grad, "verbunden": ablauf.verbunden(),
         "darf_einrichten": rollen.hat_recht(request.user, "gebaeude.einrichten"),
+        "gemeldet": vorheizen.gemeldete(), "freigegeben": vorheizen.freigegebene(),
+        "gewaehlt": bool(vorheizen.gewaehlte_raeume(e)),
     }  # fmt: skip
     if request.headers.get("HX-Request"):  # die Kacheln erneuern sich von selbst
         return render(request, "gebaeude/_vorheizen_raeume.html", kontext)

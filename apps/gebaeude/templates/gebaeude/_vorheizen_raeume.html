@@ -4,7 +4,7 @@
 {% for r in raeume %}
   <form method="post" action="{% url 'gebaeude:vorheizen_jetzt' %}" class="vorheizen-kachel{% if r.stand %} vorheizen-kachel--{{ r.stand }}{% endif %}">{% csrf_token %}
     <input type="hidden" name="raum" value="{{ r.name }}">
-    <button type="submit" data-erklaerung="Stellt die Heizkörper in diesem Raum sofort auf {{ grad|floatformat:'-1' }} °C, ohne Rückfrage. Zurückgestellt wird später von der Automatik der Heizung.">
+    <button type="submit" data-erklaerung="Stellt die Heizung in diesem Raum sofort auf {{ grad|floatformat:'-1' }} °C, ohne Rückfrage. Zurückgestellt wird später von der Automatik der Heizung.">
       <span class="vorheizen-flamme" aria-hidden="true">🔥</span>
       <span class="vorheizen-raum">{{ r.name }}</span>
       <span class="vorheizen-ist">{% if r.ist is not None %}jetzt {{ r.ist|floatformat:1 }} °C{% else %}&nbsp;{% endif %}</span>
@@ -14,5 +14,17 @@
 {% endfor %}
 </div>
 {% else %}
-<p class="hinweis">Es ist noch kein Raum zum Vorheizen eingerichtet.</p>
+<p class="hinweis">Hier steht noch kein Knopf, weil kein Heizkörper dafür bereit ist.</p>
+{% if darf_einrichten %}
+<div class="hinweis" role="note">
+  <p><strong>So bekommen die Räume ihren Knopf:</strong></p>
+  {% if not gemeldet and not freigegeben %}
+  <p>Home Assistant hat noch keinen Heizkörper gemeldet. Auf der Seite <a href="{% url 'gebaeude:einrichten' %}">Home Assistant und Geräte</a> steht, wie die Geräte hierher kommen.</p>
+  {% elif not freigegeben %}
+  <p>Home Assistant hat {{ gemeldet }} Heizkörper gemeldet, aber keiner ist freigegeben. Öffnen Sie auf der Seite <a href="{% url 'gebaeude:einrichten' %}">Home Assistant und Geräte</a> jeden Heizkörper, der einen Knopf bekommen soll, und haken Sie „Auf der Seite zeigen“ und „Von bintafeln aus schaltbar“ an. Tragen Sie dort auch den Raum ein: Heizkörper mit demselben Raum teilen sich einen Knopf.</p>
+  {% else %}
+  <p>Freigegeben ist etwas, aber nichts davon gehört zu den Räumen, die auf der Seite <a href="{% url 'gebaeude:einrichten' %}#vorheizen">Home Assistant und Geräte</a> im Abschnitt „Raum vorheizen“ angehakt sind. Haken Sie dort die Räume an – oder nehmen Sie alle Häkchen heraus, dann bekommt jeder Raum einen Knopf.</p>
+  {% endif %}
+</div>
+{% endif %}
 {% endif %}

@@ -49,3 +49,8 @@ Tafel in den Einstellungen an (`vorheizen_raeume`; ohne Häkchen alle Räume mit
 Heizkörpern) – Raumnamen stehen nie im Code. Zurückgestellt wird nicht: Das übernimmt wie beim
 geplanten Vorheizen die Automatik in Home Assistant, deshalb braucht es keinen eigenen Zeitdienst
 und nichts, was sich einen früheren Wert merkt. Das Planen bleibt als zweite Seite erreichbar.
+
+Nachtrag dazu: Einen Knopf bekommt ein Raum auch über seine Komfortschaltung (Schalter oder Taste
+der Seite „Heizung“ mit diesem Raum) – der Knopf schaltet sie mit ein. Ein Gerät ohne eingetragenen
+Raum steht unter seinem eigenen Namen (`vorheizen.knopfname()`), damit die Seite nicht leer bleibt,
+nur weil kein Raum eingetragen ist. Steht kein Knopf da, nennt die Seite dem Admin den Grund.
