@@ -6,7 +6,7 @@
   </div>
   {% if not ich %}<p>Sie sind noch nicht als Helfer im Dienstplan eingetragen.</p>{% else %}
   <ul class="fd-einsaetze">
-    {% for p in dienste %}<li><strong>{{ p.datum|date:"D d.m." }}</strong> · {{ p.aufgabe.stelle }} · {{ p.aufgabe.name }} {{ p.aufgabe.zeit }}{% if p.ersatz %} (als Ersatz){% endif %}{% if p.ausfall %} · <span class="fd-platz fd-offen">Ausfall gemeldet</span>{% elif darf_melden %} · <a href="{% url 'dienstplan:ausfall' %}?von={{ p.datum|date:'Y-m-d' }}">kann nicht</a>{% endif %}</li>
+    {% for p in dienste %}<li><strong>{{ p.datum|date:"D d.m." }}</strong> · {{ p.aufgabe.stelle }} · {{ p.aufgabe.name }} {{ p.aufgabe.zeit }}{% if p.ersatz %} (als Ersatz){% endif %}{% if p.ausfall %} · <span class="fd-platz fd-offen">Ausfall gemeldet</span>{% endif %}</li>
     {% empty %}<li>Keine Dienste eingeplant.</li>{% endfor %}
   </ul>
   {% if ausfaelle %}

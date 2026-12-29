@@ -530,10 +530,9 @@ def test_fahrer_traegt_sich_selbst_aus(team, admin, client, anmelden):
     seite = client.get(PLAN, {"monat": "2026-11"}).content.decode()
     ausfall = reverse("fahrdienst:ausfall")
     assert f'href="{ausfall}?von=2026-11-11" title="Ich kann nicht – austragen"' in seite
-    assert (
-        f'href="{ausfall}?von=2026-11-11"'
-        in client.get(reverse("core:meine_einsaetze")).content.decode()
-    )
+    # „Meine Einsätze“: nur der Knopf oben, kein Link je Einsatz (zu leicht versehentlich getippt)
+    meine = client.get(reverse("core:meine_einsaetze")).content.decode()
+    assert f'href="{ausfall}"' in meine and f'href="{ausfall}?von=' not in meine
     formular = client.get(ausfall, {"von": "2026-11-11"}).content.decode()
     assert 'value="11.11.2026"' in formular and "3 Wochen" in formular
     assert client.get(ausfall, {"von": "kaputt"}).status_code == 200

@@ -231,6 +231,8 @@ def test_helfer_mit_konto_traegt_sich_selbst_aus(team, client, anmelden, admin, 
     assert "/dienstplan/platz/" not in seite  # ohne Planungsrecht kein Ersatz
     meine = client.get(reverse("core:meine_einsaetze")).content.decode()
     assert "Mitte · Kasse 11.30-15.00" in meine
+    # nur der Knopf oben, kein Link je Dienst
+    assert f'href="{ausfall}"' in meine and f'href="{ausfall}?von=' not in meine
     client.post(ausfall, {"von": "2026-11-13", "dauer": "14", "bis": "", "grund": "urlaub"})
     x = Ausfall.objects.get(helfer=h["erika"])
     assert (x.von, x.bis) == (FREITAG, dt.date(2026, 11, 26))

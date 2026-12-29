@@ -147,7 +147,7 @@ def test_hilfe_bild_dienstplan(angemeldet, admin, muster, benutzer_mit_rolle, re
         Marke(seite.get_by_role("button", name="Ersatz eintragen"), nummer=4, von="rechts"),
     )
 
-    # Helferin mit Konto: Meine Dienste mit „kann nicht“
+    # Helferin mit Konto: Meine Dienste mit dem Knopf „Ich kann nicht – Ausfall melden“
     recht_geben(rollen.VERTEILUNG, "dienstplan.sehen")
     ines = benutzer_mit_rolle("ines", rollen.VERTEILUNG)
     ines.first_name, ines.last_name = "Ines", "Probe"
@@ -164,9 +164,7 @@ def test_hilfe_bild_dienstplan(angemeldet, admin, muster, benutzer_mit_rolle, re
         seite,
         "dienstplan-meine",
         karte,
-        Marke(
-            karte.get_by_role("link", name="kann nicht", exact=True).first, nummer=1, von="rechts"
-        ),
+        Marke(karte.locator(".fd-einsaetze li").first, nummer=1, von="rechts"),
         Marke(karte.get_by_role("link", name="Ich kann nicht – Ausfall melden"), "rahmen", 2),
     )
     expect(karte).to_contain_text("Brot")
@@ -244,8 +242,9 @@ def test_hilfe_bild_fahrdienst(angemeldet, admin, muster):
     seite.locator("#benutzer").select_option("")
     expect(seite.locator("#fd-melden")).to_have_text("Ausfall melden (ohne Ersatz)")
 
-    # Ein Fahrer trägt sich selbst aus: „Meine Einsätze“ → „kann nicht“. Die Beispiel-Person
-    # Kai Nordmann bekommt dafür ein Konto mit der Rolle Fahrer (ADR 0097).
+    # Ein Fahrer trägt sich selbst aus: „Meine Einsätze“ → „Ich kann nicht – Ausfall melden“
+    # (bei den einzelnen Einsätzen steht kein Link mehr – zu leicht versehentlich getippt).
+    # Die Beispiel-Person Kai Nordmann bekommt dafür ein Konto mit der Rolle Fahrer (ADR 0097).
     from django.contrib.auth.models import Group
 
     from apps.adressen.models import Adresse
@@ -258,7 +257,9 @@ def test_hilfe_bild_fahrdienst(angemeldet, admin, muster):
     assert plan.einsaetze(kai_person, heute, heute + dt.timedelta(days=27))
     seite.context.clear_cookies()
     seite = oeffnen(angemeldet, kai, reverse("core:meine_einsaetze"))
-    seite.get_by_role("link", name="kann nicht", exact=True).first.click()
+    einsaetze = seite.locator("#einsaetze-fahrdienst")
+    expect(einsaetze.get_by_role("link", name="kann nicht", exact=True)).to_have_count(0)
+    einsaetze.get_by_role("link", name="Ich kann nicht – Ausfall melden").click()
     karte = seite.locator("section.karte")
     seite.select_option("#id_dauer", "14")
     seite.select_option("#id_grund", "urlaub")
