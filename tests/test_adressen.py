@@ -1396,3 +1396,21 @@ def test_gleiche_maerkte_an_verschiedenen_orten_sind_nicht_doppelt(admin_client)
         "Hauptstr.12", "12345 ", "Musterstadt")  # fmt: skip
     antwort = admin_client.get(reverse("adressen:liste"), {"doppelte": "1", "anzahl": "alle"})
     assert {x.pk for x in antwort.context["seite"]} == {a.pk, b.pk}
+
+
+def test_adresse_mit_knopf_karte(admin_client):
+    """Neben der Anschrift steht der Knopf „Karte“ (Google Maps) – nur mit Straße und Ort."""
+    from apps.core.models import TafelEinstellungen
+
+    a = Adresse.objects.create(art=Adresse.Art.PERSON, vorname="Erika", nachname="Beispiel",
+                               strasse="Lindenweg 3", plz="12345", ort="Musterstadt")  # fmt: skip
+    seite = admin_client.get(reverse("adressen:adresse", args=[a.pk])).content.decode()
+    assert 'class="anschrift-karte"' in seite and "google.com/maps/search/" in seite
+    assert "Lindenweg+3%2C+12345+Musterstadt" in seite
+    # mit der Anschrift der Tafel: die Route von dort
+    TafelEinstellungen.objects.update(strasse="Hauptstraße 1", plz="12345", ort="Musterstadt")
+    assert "google.com/maps/dir/" in admin_client.get(
+        reverse("adressen:adresse", args=[a.pk])).content.decode()  # fmt: skip
+    ohne = Adresse.objects.create(art=Adresse.Art.PERSON, vorname="Max", nachname="Probe")
+    seite = admin_client.get(reverse("adressen:adresse", args=[ohne.pk])).content.decode()
+    assert "anschrift-karte" not in seite

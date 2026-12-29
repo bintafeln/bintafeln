@@ -38,7 +38,16 @@ from apps.adressen.models import (
     Bankverbindung,
     nach_kategorie,
 )
-from apps.core import geheimnis, herkunft, listen, listenauswahl, listenexport, module, papierkorb
+from apps.core import (
+    geheimnis,
+    herkunft,
+    karten,
+    listen,
+    listenauswahl,
+    listenexport,
+    module,
+    papierkorb,
+)
 from apps.core.pdf import pdf_antwort
 from apps.konten import rollen
 
@@ -331,7 +340,9 @@ def spalten(request):
 @rollen.recht_erforderlich("adressen.sehen")
 def adresse(request, pk):
     a = get_object_or_404(Adresse.objects.prefetch_related("kategorien"), pk=pk)
-    kontext = {"a": a}
+    # Knopf „Karte“ neben der Anschrift: nur ein Link zu Google Maps (apps/core/karten.py)
+    ziel = karten.anschrift(a.strasse, a.plz, a.ort)
+    kontext = {"a": a, "karte": karten.zeigen(ziel), "karte_route": karten.route(ziel)}
     if rollen.hat_recht(request.user, "spenden.sehen"):
         from apps.spenden.models import Spende
 
