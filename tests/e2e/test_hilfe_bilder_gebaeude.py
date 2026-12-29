@@ -430,7 +430,7 @@ def test_hilfe_bild_gebaeude_vorheizen_jetzt(angemeldet, admin, muster):
         seite, "gebaeude-vorheizen-jetzt", seite.locator("section.karte"),
         Marke(kacheln.first, nummer=1, von="oben", laenge=30),
         Marke(seite.locator(".vorheizen-kachel--heizt"), nummer=2, von="oben", laenge=30),
-        Marke(seite.get_by_role("link", name="Für einen bestimmten Tag"), nummer=3, von="rechts"),
+        Marke(seite.get_by_role("link", name="Vorheizen planen"), nummer=3, von="rechts"),
     )  # fmt: skip
     # ein Tipp genügt: Auftrag an Home Assistant, der Knopf zeigt „wird eingeschaltet“
     with seite.expect_navigation():
