@@ -312,3 +312,43 @@ def test_seiten_hinter_einem_knopf_werden_gefunden(admin_client, admin, client, 
     for u in unterseiten.UNTERSEITEN:
         if u.rechte and not u.modul and not any(r in rechte for r in u.rechte):
             assert client.get(reverse(u.url_name)).status_code == 403, u.url_name
+
+
+def test_email_adresse_ohne_kuerzel(admin, client, benutzer_mit_rolle, anmelden, daten):
+    """Mit „@“ ist eine E-Mail-Adresse gemeint: Kunden (Kontaktdaten), Anträge und
+    Mitarbeitende werden auch ohne Kürzel danach durchsucht – je nur mit dem Recht."""
+    mitte, _ = daten
+    Haushalt.objects.filter(kundennummer="1001").update(email="erika.mueller@example.org")
+    Haushalt.objects.filter(kundennummer="2002").update(email="probe@example.org")
+    a = Antrag.objects.get()
+    a.email = "hans.haus@example.org"
+    a.save()
+    admin.email = "chefin@example.org"
+    admin.save()
+
+    e = suche.suchen(admin, "erika.mueller@example.org")
+    assert [g.bereich for g in e.gruppen] == ["kontakt"]
+    t = e.gruppen[0].treffer[0]
+    assert "1001" in t.titel and "erika.mueller@example.org" in t.titel
+    assert t.url == reverse("kunden:haushalt", args=["1001"])
+
+    e = suche.suchen(admin, "hans.haus@")
+    assert [g.bereich for g in e.gruppen] == ["antraege"]
+    t = e.gruppen[0].treffer[0]
+    assert t.url == reverse("antraege:antrag", args=[a.pk]) and "hans.haus@example.org" in t.zusatz
+
+    # ein Teil der Adresse genügt; alle Bereiche zusammen
+    e = suche.suchen(admin, "@example.org")
+    assert {g.bereich for g in e.gruppen} >= {"kontakt", "antraege", "mitarbeitende"}
+    mit = next(g for g in e.gruppen if g.bereich == "mitarbeitende")
+    assert "chefin@example.org" in mit.treffer[0].zusatz
+
+    # ohne „@“ bleibt alles wie bisher: keine Suche in E-Mail-Adressen
+    assert "kontakt" not in [g.bereich for g in suche.suchen(admin, "example").gruppen]
+    assert not [g for g in suche.suchen(admin, "hans.haus").gruppen if g.bereich == "antraege"]
+
+    # ohne „Kontaktdaten sehen“ keine E-Mail-Adressen der Kunden, nur die eigene Ausgabestelle
+    b = benutzer_mit_rolle("anton", rollen.AUSGABESTELLE)
+    b.ausgabestellen.set([mitte])
+    assert not rollen.hat_recht(b, "kunden.kontakt")
+    assert not suche.suchen(b, "@example.org").gruppen

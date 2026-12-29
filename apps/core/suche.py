@@ -1,7 +1,9 @@
 """Suche im Seitenkopf (ADR 0040): ab 3 Zeichen, mit Kürzeln für einzelne Bereiche.
 
 Ohne Kürzel sucht sie Seiten des Programms (Menüpunkte), Kunden (Vor- und Nachname,
-Kundennummer), Anträge, Adressen, Mitarbeitende und das Handbuch.
+Kundennummer), Anträge, Adressen, Mitarbeitende und das Handbuch. Steht ein „@“ in der Eingabe,
+ist eine E-Mail-Adresse gemeint: Dann sucht sie auch ohne Kürzel in den E-Mail-Adressen der
+Kunden (nur mit „Kontaktdaten sehen“), der Anträge und der Mitarbeitenden.
 Ein Kürzel mit Leerzeichen davor schränkt ein, z. B. „n bescheid“ sucht in Notizen. Jeder
 Bereich erscheint nur mit dem passenden Recht; Kunden nur aus den eigenen Ausgabestellen
 (ADR 0034).
@@ -50,10 +52,10 @@ KUERZEL = [
     Kuerzel("s", "anschrift", "Anschrift: Straße, PLZ, Ort", ("kunden.kontakt",)),
     Kuerzel("t", "kontakt", "Telefon und E-Mail", ("kunden.kontakt",)),
     Kuerzel("d", "dokumente", "Dokumente zum Haushalt: Titel", ("kunden.dokumente",)),
-    Kuerzel("an", "antraege", "Anträge: Name, Antragsnummer", ("antraege.sehen",)),
+    Kuerzel("an", "antraege", "Anträge: Name, Antragsnummer, E-Mail", ("antraege.sehen",)),
     Kuerzel("ad", "adressen", "Adressbuch: Name, Organisation, Ansprechperson, Ort, E-Mail",
             ("adressen.sehen",)),
-    Kuerzel("m", "mitarbeitende", "Mitarbeitende: Name, Benutzername",
+    Kuerzel("m", "mitarbeitende", "Mitarbeitende: Name, Benutzername, E-Mail",
             ("mitarbeitende.verwalten",)),
     Kuerzel("p", "programm", "Programm: Seiten und Menüpunkte, z. B. „p ausgabestellen“", ()),
     Kuerzel("l", "listen", "Listen und Einstellungen: Ausgabestellen, Kundengruppen, Vorlagen, "
@@ -244,6 +246,11 @@ def _anschrift(benutzer, begriff, grenze):
                                                 if x))  # fmt: skip
 
 
+def ist_email(begriff: str) -> bool:
+    """Mit „@“ ist eine E-Mail-Adresse gemeint (auch erst ein Teil davon)."""
+    return "@" in begriff
+
+
 def _kontakt(benutzer, begriff, grenze):
     return _haushalt_felder(benutzer, begriff, grenze, ("telefon", "email"),
                             lambda h: " · ".join(x for x in (h.telefon, h.email) if x))  # fmt: skip
@@ -268,9 +275,12 @@ def _antraege(benutzer, begriff, grenze):
     passend = Q(vorname__icontains=begriff) | Q(nachname__icontains=begriff)
     if begriff.isdigit():
         passend |= Q(laufnummer=int(begriff))
+    mail = ist_email(begriff)
+    if mail:
+        passend |= Q(email__icontains=begriff)
     return [
         Treffer(f"Antrag {a.nummer} · {a.name}", reverse("antraege:antrag", args=[a.pk]),
-                a.get_status_display())
+                " · ".join(x for x in (a.get_status_display(), a.email if mail else "") if x))
         for a in Antrag.objects.filter(passend).order_by("-eingegangen_am")[: grenze + 1]
     ]  # fmt: skip
 
@@ -280,9 +290,13 @@ def _mitarbeitende(benutzer, begriff, grenze):
 
     passend = (Q(first_name__icontains=begriff) | Q(last_name__icontains=begriff)
                | Q(username__icontains=begriff))  # fmt: skip
+    mail = ist_email(begriff)
+    if mail:
+        passend |= Q(email__icontains=begriff)
     return [
         Treffer(b.get_full_name() or b.username, reverse("konten:mitarbeiter", args=[b.pk]),
-                b.username + (" · gesperrt" if not b.is_active else ""))
+                b.username + (f" · {b.email}" if mail and b.email else "")
+                + (" · gesperrt" if not b.is_active else ""))
         for b in Benutzer.objects.filter(passend).order_by("last_name", "first_name")[
             : grenze + 1
         ]
@@ -489,6 +503,9 @@ def suchen(benutzer, eingabe: str, grenze: int = JE_BEREICH, menue=()) -> Ergebn
         return ergebnis
     erlaubt = {k.bereich for k in kuerzel_fuer(benutzer)}
     bereiche = [kuerzel.bereich] if kuerzel else list(OHNE_KUERZEL)
+    if not kuerzel and ist_email(begriff):
+        # E-Mail-Adresse: auch bei den Kontaktdaten der Kunden suchen, gleich nach den Kunden
+        bereiche.insert(bereiche.index("kunden") + 1, "kontakt")
     for bereich in bereiche:
         if bereich not in erlaubt:
             continue
