@@ -70,7 +70,7 @@
   <div class="aktionsleiste"><a class="knopf" href="{% url 'aufruf:info_neu' %}">Neue Info</a></div>
   <div class="tabelle-rahmen">
   <table class="tabelle">
-    <thead><tr><th class="reihenfolge-spalte">Reihenfolge</th><th>Titel</th><th>Art</th><th>Dauer</th><th>Ausgabestellen</th><th>Aktiv</th></tr></thead>
+    <thead><tr><th class="reihenfolge-spalte">Reihenfolge</th><th>Titel</th><th>Art</th><th>Dauer</th><th>Zeitraum</th><th>Ausgabestellen</th><th>Aktiv</th></tr></thead>
     <tbody data-reihenfolge data-reihenfolge-adresse="{% url 'core:reihenfolge' 'aufruf.infos' %}">
     {% for i in infos %}
       <tr data-pk="{{ i.pk }}">
@@ -78,11 +78,12 @@
         <td data-titel="Titel"><a href="{% url 'aufruf:info' i.pk %}">{{ i.titel }}</a></td>
         <td data-titel="Art">{{ i.get_art_display }}</td>
         <td data-titel="Dauer">{{ i.dauer }} s</td>
+        <td data-titel="Zeitraum">{% if i.zeigen_von or i.zeigen_bis %}{% if i.zeigen_von %}ab {{ i.zeigen_von|date:"d.m.Y" }}{% endif %}{% if i.zeigen_bis %} bis {{ i.zeigen_bis|date:"d.m.Y" }}{% endif %}{% if i.zeitraum_stand == "kommt" %} <span class="marke-warnung">noch nicht</span>{% elif i.zeitraum_stand == "vorbei" %} <span class="marke-warnung">abgelaufen</span>{% endif %}{% else %}immer{% endif %}</td>
         <td data-titel="Ausgabestellen">{% for s in i.ausgabestellen.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}alle{% endfor %}</td>
         <td data-titel="Aktiv">{{ i.aktiv|yesno:"ja,nein" }}</td>
       </tr>
     {% empty %}
-      <tr><td colspan="6">Noch keine Infos.</td></tr>
+      <tr><td colspan="7">Noch keine Infos.</td></tr>
     {% endfor %}
     </tbody>
   </table>

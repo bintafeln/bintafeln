@@ -5,6 +5,7 @@ from django import forms
 
 from apps.aufruf.models import TAGE, AufrufEinstellungen, AufrufInfo, HandyEinstellungen
 from apps.core.forms import Mehrfachauswahl
+from apps.konten.forms import DatumEingabe
 from apps.kunden.models import Ausgabestelle, Zusatzfeld
 
 INFO_MAX_BYTES = 10 * 1024 * 1024
@@ -54,10 +55,11 @@ class InfoForm(forms.ModelForm):
 
     class Meta:
         model = AufrufInfo
-        fields = ["titel", "art", "text", "datei", "adresse", "dauer", "ausgabestellen",
-                  "aktiv"]  # fmt: skip
+        fields = ["titel", "art", "text", "datei", "adresse", "dauer", "zeigen_von",
+                  "zeigen_bis", "ausgabestellen", "aktiv"]  # fmt: skip
         widgets = {"ausgabestellen": forms.CheckboxSelectMultiple,
-                   "text": forms.Textarea(attrs={"rows": 6})}  # fmt: skip
+                   "text": forms.Textarea(attrs={"rows": 6}),
+                   "zeigen_von": DatumEingabe(), "zeigen_bis": DatumEingabe()}  # fmt: skip
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -67,6 +69,9 @@ class InfoForm(forms.ModelForm):
         daten = super().clean()
         art = daten.get("art")
         datei = daten.get("datei")
+        von, bis = daten.get("zeigen_von"), daten.get("zeigen_bis")
+        if von and bis and bis < von:
+            self.add_error("zeigen_bis", "Das Ende liegt vor dem Beginn.")
         if datei and getattr(datei, "size", 0) > INFO_MAX_BYTES:
             self.add_error("datei", "Die Datei darf höchstens 10 MB groß sein.")
         name = (getattr(datei, "name", "") or "").lower()
