@@ -1,4 +1,4 @@
-"""Raum vorheizen (ADR 0252): Zu einer Uhrzeit soll ein Raum warm sein. Je kälter es draußen ist,
+"""Räume heizen (ADR 0252): Zu einer Uhrzeit soll ein Raum warm sein. Je kälter es draußen ist,
 desto früher geht es los. Geprüft wird bei jeder Meldung von Home Assistant (``ablauf.melden()``),
 also etwa alle 30 Sekunden; geschaltet wird über die gewöhnlichen Aufträge (``ablauf.schalten()``).
 """
@@ -220,7 +220,7 @@ def gewaehlte_raeume(e: GebaeudeEinstellungen | None = None) -> list[str]:
 
 
 def raeume(e: GebaeudeEinstellungen | None = None) -> list[Raum]:
-    """Die Räume der Seite „Raum vorheizen“ mit ihrem Stand: die in den Einstellungen
+    """Die Räume der Seite „Räume heizen“ mit ihrem Stand: die in den Einstellungen
     angehakten (ohne Häkchen alle), jeweils mit ihren freigegebenen Heizkörpern. Ein Heizkörper
     ohne eingetragenen Raum steht unter seinem eigenen Namen (``knopfname()``)."""
     e = e or GebaeudeEinstellungen.laden()

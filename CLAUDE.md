@@ -854,7 +854,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Regeln nur in `apps/gebaeude/energie.py` (`erfassen()` nach jeder Meldung: `Energietag` aus den
   Zuwächsen des Zählerstands – Rücksprung zählt nie, `Leistungswert` acht Tage; `stand()`,
   `tagesverlauf()`, `letzte_tage()`, `monate()`), Diagramme `diagramme.verlauf()`/`saeulen_gestapelt()`.
-  Seite „Raum vorheizen“ (ADR 0252): zuerst je Raum ein Knopf (`views_vorheizen.jetzt`, Regeln nur in
+  Seite „Räume heizen“ (ADR 0252): zuerst je Raum ein Knopf (`views_vorheizen.jetzt`, Regeln nur in
   `apps/gebaeude/vorheizen.py`: `raeume()`, `jetzt_heizen()` – Heizkörper des Raums auf
   `GebaeudeEinstellungen.komfort_grad`, nie zurückstellen; Räume aus `vorheizen_raeume`, nie Raumnamen im Code),
   das Planen nach Uhrzeit auf der zweiten Seite (`liste`, `pruefen()` nach jeder Meldung).

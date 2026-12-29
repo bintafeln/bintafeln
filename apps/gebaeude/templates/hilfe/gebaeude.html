@@ -103,8 +103,8 @@
 <p>Jede Änderung wird sofort gespeichert. Eine Batterie, die Home Assistant neu meldet, steht unter „Weitere“, bis
   Sie sie einer Gruppe zuordnen.</p>
 {% hilfe_bild "gebaeude-anordnen" "① Überschrift, ② Gruppe mit Breite, ③ Kachel in eine andere Gruppe verschieben." %}{% endif %}
-{% if "gebaeude.vorheizen" in rechte %}<h3>Raum vorheizen</h3>
-<p>Unter <strong>Gebäude → Raum vorheizen</strong> – oder mit dem Knopf „🔥 Raum vorheizen“ im Schnellzugriff der
+{% if "gebaeude.vorheizen" in rechte %}<h3>Räume heizen</h3>
+<p>Unter <strong>Gebäude → Räume heizen</strong> – oder mit dem Knopf „🔥 Räume heizen“ im Schnellzugriff der
   Startseite – steht je Raum ein großer Knopf. <strong>Ein Tipp auf den Raum</strong> stellt die Heizkörper dort
   sofort auf die Komforttemperatur (Vorgabe 21 °C), ohne Rückfrage und ohne weitere Angaben – zum Beispiel von zu Hause,
   bevor Sie losfahren. Der Knopf zeigt, wie warm es im Raum gerade ist, und wechselt auf „wird eingeschaltet …“ und
@@ -116,7 +116,7 @@
   zum selben Raum gehört, teilt sich einen Knopf. Ist an einem Gerät kein Raum eingetragen, bekommt es einen eigenen
   Knopf mit seinem Namen. Steht auf der Seite kein Knopf, sagt sie dem Admin, woran es liegt.</p>
 {% hilfe_bild "gebaeude-vorheizen-jetzt" "① ein Tipp auf den Raum heizt ihn sofort, ② dieser Raum heizt schon, ③ zum Planen für einen bestimmten Tag." %}
-<p>Wer genauer planen will, öffnet darunter den Knopf <strong>„Vorheizen planen (Tag oder jede Woche)“</strong>: Dort
+<p>Wer genauer planen will, öffnet oben auf der Seite den Knopf <strong>„Vorheizen planen (Tag oder jede Woche)“</strong>: Dort
   tragen Sie ein, wann Sie da sind und was dann warm sein soll. bintafeln schaltet rechtzeitig ein – je kälter es
   draußen ist, desto früher.</p>
 <ul>
@@ -141,7 +141,7 @@
   erste Ausgabestelle mit PLZ oder Ort). Ein eigener Fühler am Gebäude ist nicht nötig. Ist keine Außentemperatur
   bekannt, gilt der längste Vorlauf.</p>
 {% if "gebaeude.einrichten" in rechte %}<p>Welche Räume einen Knopf bekommen, die Komforttemperatur und die Minuten
-  je Temperaturstufe legt der Admin unter <strong>Gebäude → Einstellungen → Home Assistant und Geräte</strong> im Abschnitt „Raum vorheizen“ fest.
+  je Temperaturstufe legt der Admin unter <strong>Gebäude → Einstellungen → Home Assistant und Geräte</strong> im Abschnitt „Räume heizen“ fest.
   Wer doch einen Außenfühler in Home Assistant hat (Sensor mit °C aus der Liste <code>geraete</code>), kann ihn dort
   zuordnen; solange er sich in den letzten zwei Stunden gemeldet hat, gilt sein Wert statt des Wetters.</p>{% endif %}
 <p>Geschaltet wird über die Verbindung zu Home Assistant: Meldet es sich nicht, kann auch nicht vorgeheizt werden.

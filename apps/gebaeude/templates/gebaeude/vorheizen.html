@@ -2,7 +2,7 @@
 {% block titel %}Vorheizen planen{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
-  <p><a class="zurueck-knopf" href="{% url 'gebaeude:vorheizen_jetzt' %}" data-zurueck-fest>← Raum vorheizen</a></p>
+  <p><a class="zurueck-knopf" href="{% url 'gebaeude:vorheizen_jetzt' %}" data-zurueck-fest>← Räume heizen</a></p>
   <h1>Vorheizen planen</h1>
   <p class="hinweis">Sagen Sie, wann Sie da sind – bintafeln schaltet die Heizung rechtzeitig ein. Wie früh, hängt von der Außentemperatur ab:
     unter {{ e.grenze_mild }} °C {{ e.vorlauf_kalt }} Minuten vorher, ab {{ e.grenze_mild }} °C {{ e.vorlauf_mild }} Minuten, ab {{ e.grenze_warm }} °C {{ e.vorlauf_warm }} Minuten.

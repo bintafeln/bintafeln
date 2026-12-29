@@ -85,7 +85,7 @@ def stelle_fuer(benutzer):
 
 
 def aussentemperatur() -> tuple[float, str] | None:
-    """Außentemperatur für Abläufe ohne angemeldete Person (z. B. „Raum vorheizen“, ADR 0252):
+    """Außentemperatur für Abläufe ohne angemeldete Person (z. B. „Räume heizen“, ADR 0252):
     dieselbe wie in der Kopfzeile bei der ersten aktiven Ausgabestelle mit PLZ oder Ort.
     (Temperatur, Ort) oder None, wenn kein frisches Wetter da ist."""
     stelle = _mit_ort().first()

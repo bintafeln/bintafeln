@@ -1,4 +1,4 @@
-"""Modul Gebäude: Raum vorheizen nach Außentemperatur (ADR 0252). Alle Daten sind erfunden."""
+"""Modul Gebäude: Räume heizen nach Außentemperatur (ADR 0252). Alle Daten sind erfunden."""
 
 import datetime as dt
 import json
@@ -281,10 +281,10 @@ def test_seite_anlegen_aendern_loeschen(admin_client, geraete):
 
 
 def test_menue_nur_wenn_etwas_freigegeben(admin_client):
-    assert "Raum vorheizen" not in admin_client.get(reverse("core:start")).content.decode()
+    assert "Räume heizen" not in admin_client.get(reverse("core:start")).content.decode()
     Geraet.objects.create(kennung="climate.x", name="Heizkörper", art=Geraet.Art.HEIZUNG,
                           anzeigen=True, schaltbar=True)  # fmt: skip
-    assert "Raum vorheizen" in admin_client.get(reverse("core:start")).content.decode()
+    assert "Räume heizen" in admin_client.get(reverse("core:start")).content.decode()
 
 
 def test_einstellungen(admin_client, geraete):

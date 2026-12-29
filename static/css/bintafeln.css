@@ -3769,6 +3769,8 @@ a.kal-termin:hover { background: color-mix(in srgb, var(--kal, var(--leise)) 52%
 /* Gebäude → Raum vorheizen (ADR 0252) */
 .vorheizen-aussen { font-size: 1.1rem; }
 .vorheizen-jetzt-text { font-size: 1.2rem; }
+.vorheizen-kopf { justify-content: space-between; }
+.vorheizen-kopf h1 { margin: 0; }
 .vorheizen-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin: 1rem 0; }
 .vorheizen-kachel { margin: 0; }
 .vorheizen-kachel button[type="submit"] { width: 100%; min-height: 11rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; padding: 1.2rem 1rem; border: 2px solid var(--rand); border-radius: 1rem; background: var(--flaeche); color: var(--text); font: inherit; cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }

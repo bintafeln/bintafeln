@@ -1,4 +1,4 @@
-{# Kacheln der Seite „Raum vorheizen“: je Raum ein großer Knopf #}
+{# Kacheln der Seite „Räume heizen“: je Raum ein großer Knopf #}
 {% if raeume %}
 <div class="vorheizen-kacheln">
 {% for r in raeume %}
@@ -23,7 +23,7 @@
   {% elif not freigegeben %}
   <p>Home Assistant hat {{ gemeldet }} Heizkörper gemeldet, aber keiner ist freigegeben. Öffnen Sie auf der Seite <a href="{% url 'gebaeude:einrichten' %}">Home Assistant und Geräte</a> jeden Heizkörper, der einen Knopf bekommen soll, und haken Sie „Auf der Seite zeigen“ und „Von bintafeln aus schaltbar“ an. Tragen Sie dort auch den Raum ein: Heizkörper mit demselben Raum teilen sich einen Knopf.</p>
   {% else %}
-  <p>Freigegeben ist etwas, aber nichts davon gehört zu den Räumen, die auf der Seite <a href="{% url 'gebaeude:einrichten' %}#vorheizen">Home Assistant und Geräte</a> im Abschnitt „Raum vorheizen“ angehakt sind. Haken Sie dort die Räume an – oder nehmen Sie alle Häkchen heraus, dann bekommt jeder Raum einen Knopf.</p>
+  <p>Freigegeben ist etwas, aber nichts davon gehört zu den Räumen, die auf der Seite <a href="{% url 'gebaeude:einrichten' %}#vorheizen">Home Assistant und Geräte</a> im Abschnitt „Räume heizen“ angehakt sind. Haken Sie dort die Räume an – oder nehmen Sie alle Häkchen heraus, dann bekommt jeder Raum einen Knopf.</p>
   {% endif %}
 </div>
 {% endif %}

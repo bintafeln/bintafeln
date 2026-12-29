@@ -73,7 +73,7 @@ class GebaeudeEinstellungen(models.Model):
         help_text="So lange ist nach „Gelesen“ Ruhe, solange die Batterie noch zu schwach ist.",
     )  # fmt: skip
 
-    # Raum vorheizen (ADR 0252): Außenfühler und Vorlauf je Außentemperatur
+    # Räume heizen (ADR 0252): Außenfühler und Vorlauf je Außentemperatur
     aussen_fuehler = models.ForeignKey(
         "Geraet", verbose_name="Außenfühler", null=True, blank=True, on_delete=models.SET_NULL,
         related_name="+",
@@ -110,7 +110,7 @@ class GebaeudeEinstellungen(models.Model):
     )  # fmt: skip
     vorheizen_raeume = models.TextField(
         "Räume zum Vorheizen", blank=True,
-        help_text="Diese Räume bekommen einen Knopf auf der Seite „Raum vorheizen“. Ohne "
+        help_text="Diese Räume bekommen einen Knopf auf der Seite „Räume heizen“. Ohne "
         "Häkchen stehen dort alle Räume mit freigegebenen Heizkörpern.",
     )  # fmt: skip
 

@@ -150,7 +150,7 @@ class HeizungVorgabenForm(forms.ModelForm):
 
 
 class VorheizenEinstellungenForm(forms.ModelForm):
-    """Außenfühler und Vorlauf für „Raum vorheizen“ (ADR 0252)."""
+    """Außenfühler und Vorlauf für „Räume heizen“ (ADR 0252)."""
 
     class Meta:
         model = GebaeudeEinstellungen
@@ -160,7 +160,7 @@ class VorheizenEinstellungenForm(forms.ModelForm):
     vorheizen_raeume = forms.MultipleChoiceField(
         label="Räume mit Knopf „Jetzt heizen“", required=False,
         widget=forms.CheckboxSelectMultiple,
-        help_text="Diese Räume bekommen einen Knopf auf der Seite „Raum vorheizen“. Ohne "
+        help_text="Diese Räume bekommen einen Knopf auf der Seite „Räume heizen“. Ohne "
         "Häkchen stehen dort alle Räume mit freigegebenen Heizkörpern oder einer Komfortschaltung. "
         "Ein Gerät ohne eingetragenen Raum steht hier unter seinem eigenen Namen.",
     )  # fmt: skip

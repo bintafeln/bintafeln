@@ -1,4 +1,4 @@
-"""Seite „Gebäude → Raum vorheizen“ (ADR 0252): jetzt vorheizen; planen, ändern, löschen."""
+"""Seite „Gebäude → Räume heizen“ (ADR 0252): jetzt vorheizen; planen, ändern, löschen."""
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
