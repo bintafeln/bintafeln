@@ -1140,6 +1140,10 @@ Unter „Ausgabestelle → Einstellungen → Ausgabe, Ampel und Beiträge“:
 - **Beitrag je zahlender Person** (Vorgabe 1,50 €) und **ab welchem Alter** gezahlt wird
   (Vorgabe 18). Personen ohne Geburtsdatum zahlen mit. Beispiel: 2 Erwachsene und 3 Kinder
   zahlen 2 × 1,50 € = 3,00 €.
+- **Höchstens je Haushalt**: auf Wunsch ein Höchstbetrag für die zahlenden Personen eines
+  Haushalts. Beispiel: 1,50 € je Person, höchstens 3,00 € – dann zahlen auch vier Erwachsene
+  zusammen 3,00 €. Leer (Vorgabe) = kein Höchstbetrag, jede zahlende Person zählt.
+  Zusatzbeiträge kommen dazu.
 - **Zusatzbeiträge** (je Abholung, je Erwachsenem, je Kind) gelten nur, wenn eingeschaltet
   (Vorgabe aus). Nach dem Update behalten Installationen mit bisher eingestellten Beträgen ihre
   Berechnung: Zusatzbeiträge sind dort eingeschaltet, der Beitrag je Person ist 0.

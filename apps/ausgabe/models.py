@@ -72,6 +72,17 @@ class AusgabeEinstellungen(models.Model):
         default=Decimal("1.50"),
         validators=[MinValueValidator(Decimal("0"))],
     )
+    beitrag_hoechstens = models.DecimalField(
+        "Höchstens je Haushalt (Euro)",
+        max_digits=6,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0"))],
+        help_text="Mehr als diesen Betrag zahlt ein Haushalt für seine zahlenden Personen nicht – "
+        "z. B. 1,50 € je Person, aber höchstens 3,00 €. Leer = kein Höchstbetrag, jede zahlende "
+        "Person zählt. Zusatzbeiträge kommen dazu.",
+    )
     zusatzbeitraege = models.BooleanField(
         "Zusatzbeiträge berechnen",
         default=False,
@@ -138,8 +149,11 @@ class AusgabeEinstellungen(models.Model):
         return einstellungen
 
     def beitrag(self, zahlende: int, erwachsene: int = 0, kinder: int = 0) -> Decimal:
-        """Zahlende Personen × Beitrag; Zusatzbeiträge nur, wenn eingeschaltet."""
+        """Zahlende Personen × Beitrag, höchstens ``beitrag_hoechstens`` (leer = ohne Grenze);
+        Zusatzbeiträge nur, wenn eingeschaltet, und über den Höchstbetrag hinaus."""
         summe = zahlende * self.beitrag_je_person
+        if self.beitrag_hoechstens is not None:
+            summe = min(summe, self.beitrag_hoechstens)
         if self.zusatzbeitraege:
             summe += (
                 self.beitrag_je_abholung

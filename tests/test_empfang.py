@@ -351,6 +351,7 @@ def test_einstellungen_speichern(admin_client):
             "vorwarnung_wochen": "3",
             "zahlt_ab_alter": "16",
             "beitrag_je_person": "2,00",
+            "beitrag_hoechstens": "3,00",
             "zusatzbeitraege": "on",
             "beitrag_je_abholung": "1,00",
             "beitrag_je_erwachsenem": "0",
@@ -364,6 +365,7 @@ def test_einstellungen_speichern(admin_client):
     assert e.max_je_tag == 2
     assert e.beitrag_je_abholung == Decimal("1.00") and not e.kontostand_anzeigen
     assert (e.zahlt_ab_alter, e.beitrag_je_person, e.zusatzbeitraege) == (16, Decimal("2"), True)
+    assert e.beitrag_hoechstens == Decimal("3.00")
     assert admin_client.post(url, {"max_abholungen": "32"}).status_code == 200
 
 
@@ -579,3 +581,17 @@ def test_fortschritt_laedt_sich_selbst_neu(ausgabe, haushalt, stelle):
     assert ">0/1</span>" in ausgabe.get(url).content.decode()
     Abholung.objects.create(haushalt=haushalt, datum=timezone.localdate(), ausgabestelle=stelle)
     assert ">1/1</span>" in ausgabe.get(url).content.decode()
+
+
+def test_beitrag_hoechstens_je_haushalt():
+    """Mit Höchstbetrag zahlt ein Haushalt nie mehr; ohne zählt jede zahlende Person."""
+    e = AusgabeEinstellungen(beitrag_je_person=Decimal("1.50"))
+    assert e.beitrag(1) == Decimal("1.50") and e.beitrag(4) == Decimal("6.00")
+    e.beitrag_hoechstens = Decimal("3.00")
+    assert [e.beitrag(n) for n in (0, 1, 2, 3, 5)] == [
+        Decimal("0"), Decimal("1.50"), Decimal("3.00"), Decimal("3.00"), Decimal("3.00"),
+    ]  # fmt: skip
+    # Zusatzbeiträge kommen über den Höchstbetrag hinaus dazu.
+    e.zusatzbeitraege, e.beitrag_je_abholung = True, Decimal("1.00")
+    e.beitrag_je_erwachsenem = e.beitrag_je_kind = Decimal("0")
+    assert e.beitrag(5, 5, 0) == Decimal("4.00")
