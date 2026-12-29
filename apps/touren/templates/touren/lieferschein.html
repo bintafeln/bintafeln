@@ -11,7 +11,8 @@
   {% elif versand == "test" %}<p class="hinweis"><span class="marke-warnung">Testbetrieb:</span> Der Lieferschein geht nur an die Test-Adresse, nicht an die Station.</p>
   {% elif not station.lieferschein_an %}<p class="hinweis"><span class="marke-warnung">Keine E-Mail-Adresse bei dieser Station.</span> Der Lieferschein wird gespeichert, aber nicht verschickt.</p>{% endif %}
   {% if fehler %}<p class="fehler" role="alert">{{ fehler }}</p>{% endif %}
-  <form method="post" id="lieferschein-form" data-ohne-enter>
+  <p class="hinweis" id="lieferschein-gemerkt" hidden>Ihre Eingaben von vorhin sind wieder da. <button type="button" class="knopf knopf-zweitrangig knopf-klein" id="lieferschein-leeren">Leeren</button></p>
+  <form method="post" id="lieferschein-form" data-ohne-enter data-lieferschein-merken="{{ station.pk }}-{{ tour.pk|default:0 }}" data-tag="{{ tag|date:'Y-m-d' }}"{% if fehler %} data-fehler{% endif %}>
     {% csrf_token %}
     <input type="hidden" name="tag" value="{{ tag|date:'Y-m-d' }}">
     {% if tour %}<input type="hidden" name="tour" value="{{ tour.pk }}">{% endif %}
@@ -43,4 +44,5 @@
 </section>
 <script src="{% static 'js/unterschrift_feld.js' %}" defer></script>
 <script src="{% static 'js/stillhalten.js' %}" defer></script>
+<script src="{% static 'js/lieferschein_merken.js' %}" defer></script>
 {% endblock %}
