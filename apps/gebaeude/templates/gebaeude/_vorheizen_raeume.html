@@ -4,11 +4,11 @@
 {% for r in raeume %}
   <form method="post" action="{% url 'gebaeude:vorheizen_jetzt' %}" class="vorheizen-kachel{% if r.stand %} vorheizen-kachel--{{ r.stand }}{% endif %}">{% csrf_token %}
     <input type="hidden" name="raum" value="{{ r.name }}">
-    <button type="submit" data-erklaerung="Stellt die Heizung in diesem Raum sofort auf {{ grad|floatformat:'-1' }} °C, ohne Rückfrage. Zurückgestellt wird später von der Automatik der Heizung.">
+    <button type="submit">
       <span class="vorheizen-flamme" aria-hidden="true">🔥</span>
       <span class="vorheizen-raum">{{ r.name }}</span>
       <span class="vorheizen-ist">{% if r.ist is not None %}jetzt {{ r.ist|floatformat:1 }} °C{% else %}&nbsp;{% endif %}</span>
-      <span class="vorheizen-stand">{% if r.stand == "heizt" %}✓ heizt auf {{ grad|floatformat:"-1" }} °C{% elif r.stand == "offen" %}wird eingeschaltet …{% else %}Jetzt vorheizen{% endif %}</span>
+      <span class="vorheizen-stand">{% if r.stand == "heizt" %}✓ heizt auf {{ grad|floatformat:"-1" }} °C{% elif r.stand == "offen" %}wird eingeschaltet …{% else %}Jetzt heizen{% endif %}</span>
     </button>
   </form>
 {% endfor %}

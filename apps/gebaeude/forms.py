@@ -158,7 +158,7 @@ class VorheizenEinstellungenForm(forms.ModelForm):
                   "grenze_mild", "vorlauf_mild", "grenze_warm", "vorlauf_warm"]  # fmt: skip
 
     vorheizen_raeume = forms.MultipleChoiceField(
-        label="Räume mit Knopf „Jetzt vorheizen“", required=False,
+        label="Räume mit Knopf „Jetzt heizen“", required=False,
         widget=forms.CheckboxSelectMultiple,
         help_text="Diese Räume bekommen einen Knopf auf der Seite „Raum vorheizen“. Ohne "
         "Häkchen stehen dort alle Räume mit freigegebenen Heizkörpern oder einer Komfortschaltung. "

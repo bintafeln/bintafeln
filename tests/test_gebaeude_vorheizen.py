@@ -349,13 +349,15 @@ def test_jetzt_vorheizen_ein_knopf_je_raum(admin_client, geraete):
     seite = admin_client.get(JETZT).content.decode()
     assert "Büro" in seite and "Küche" in seite and "Lager" not in seite
     # die Komfortschaltung ohne eingetragenen Raum hat ihren eigenen Knopf (Fixture „Komfort Büro“)
-    assert "jetzt 15,0 °C" in seite and seite.count("Jetzt vorheizen") == 3
+    assert "jetzt 15,0 °C" in seite and seite.count("Jetzt heizen") == 3
     assert reverse("gebaeude:vorheizen") in seite  # der Weg zum Planen
+    # keine Sprechblase am Knopf: am Tablet stünde sonst ein „?“ als leere Kachel daneben
+    assert "data-erklaerung" not in seite
     antwort = admin_client.post(JETZT, {"raum": "Büro"})
     assert antwort.status_code == 302 and antwort.url == JETZT
     auftrag = Auftrag.objects.get()
     assert auftrag.geraet == heiz and auftrag.dienst == "climate.set_temperature"
-    assert auftrag.daten == {"temperature": 21.0} and "Jetzt vorheizen" in auftrag.von
+    assert auftrag.daten == {"temperature": 21.0} and "Jetzt heizen" in auftrag.von
     # der Knopf zeigt den Stand: erst unterwegs, nach der Bestätigung „heizt“
     teil = admin_client.get(JETZT, headers={"HX-Request": "true"}).content.decode()
     assert "wird eingeschaltet" in teil and "<h1" not in teil
@@ -446,11 +448,11 @@ def test_jetzt_vorheizen_sagt_warum_kein_knopf_da_ist(admin_client, benutzer_mit
     e.vorheizen_raeume = "Lager"
     e.save()
     seite = admin_client.get(JETZT).content.decode()
-    assert "nichts davon gehört zu den Räumen" in seite and "Jetzt vorheizen" not in seite
+    assert "nichts davon gehört zu den Räumen" in seite and "Jetzt heizen" not in seite
     recht_geben(rollen.VERTEILUNG, "gebaeude.vorheizen")
     helfer = anmelden(Client(), benutzer_mit_rolle("helfer", rollen.VERTEILUNG))
     seite = helfer.get(JETZT).content.decode()
     assert "Hier steht noch kein Knopf" in seite and "So bekommen die Räume" not in seite
     e.vorheizen_raeume = ""
     e.save()
-    assert "Jetzt vorheizen" in helfer.get(JETZT).content.decode()
+    assert "Jetzt heizen" in helfer.get(JETZT).content.decode()

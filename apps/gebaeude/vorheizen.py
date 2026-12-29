@@ -272,7 +272,7 @@ def jetzt_heizen(raum: str, benutzer) -> list[str]:
         raise ablauf.GebaeudeFehler("Diesen Raum gibt es hier nicht.")
     name = (benutzer.get_full_name() or benutzer.get_username()) if benutzer else "unbekannt"
     fehler = []
-    wer = f"Jetzt vorheizen ({name})"
+    wer = f"Jetzt heizen ({name})"
     auftraege = [(g, "setzen") for g in treffer.heizkoerper]
     auftraege += [(g, "druecken" if g.art == Geraet.Art.TASTE else "an") for g in treffer.schalter]
     for g, aktion in auftraege:

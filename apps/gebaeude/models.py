@@ -106,7 +106,7 @@ class GebaeudeEinstellungen(models.Model):
     komfort_grad = models.DecimalField(
         "Komforttemperatur (°C)", max_digits=3, decimal_places=1, default=21,
         validators=[MinValueValidator(5), MaxValueValidator(30)],
-        help_text="Auf diese Temperatur stellt „Jetzt vorheizen“ die Heizkörper des Raums.",
+        help_text="Auf diese Temperatur stellt der Knopf „Jetzt heizen“ die Heizkörper des Raums.",
     )  # fmt: skip
     vorheizen_raeume = models.TextField(
         "Räume zum Vorheizen", blank=True,

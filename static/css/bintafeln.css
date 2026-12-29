@@ -3771,14 +3771,14 @@ a.kal-termin:hover { background: color-mix(in srgb, var(--kal, var(--leise)) 52%
 .vorheizen-jetzt-text { font-size: 1.2rem; }
 .vorheizen-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin: 1rem 0; }
 .vorheizen-kachel { margin: 0; }
-.vorheizen-kachel button { width: 100%; min-height: 11rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; padding: 1.2rem 1rem; border: 2px solid var(--rand); border-radius: 1rem; background: var(--flaeche); color: var(--text); font: inherit; cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
-.vorheizen-kachel button:hover, .vorheizen-kachel button:focus-visible { border-color: var(--akzent); }
-.vorheizen-kachel button:active { transform: scale(.98); }
+.vorheizen-kachel button[type="submit"] { width: 100%; min-height: 11rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; padding: 1.2rem 1rem; border: 2px solid var(--rand); border-radius: 1rem; background: var(--flaeche); color: var(--text); font: inherit; cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.vorheizen-kachel button[type="submit"]:hover, .vorheizen-kachel button[type="submit"]:focus-visible { border-color: var(--akzent); }
+.vorheizen-kachel button[type="submit"]:active { transform: scale(.98); }
 .vorheizen-flamme { font-size: 2.6rem; line-height: 1; filter: grayscale(1); opacity: .55; }
 .vorheizen-raum { font-size: 1.45rem; font-weight: 700; text-align: center; }
 .vorheizen-ist { color: var(--leise); }
 .vorheizen-stand { margin-top: .4rem; padding: .35rem 1rem; border-radius: 999px; background: var(--akzent); color: var(--auf-akzent); font-weight: 700; }
-.vorheizen-kachel--offen button, .vorheizen-kachel--heizt button { border-color: #e8590c; background: color-mix(in srgb, #e8590c 10%, var(--flaeche)); }
+.vorheizen-kachel--offen button[type="submit"], .vorheizen-kachel--heizt button[type="submit"] { border-color: #e8590c; background: color-mix(in srgb, #e8590c 10%, var(--flaeche)); }
 .vorheizen-kachel--offen .vorheizen-flamme, .vorheizen-kachel--heizt .vorheizen-flamme { filter: none; opacity: 1; }
 .vorheizen-kachel--heizt .vorheizen-stand { background: #2b8a3e; color: #fff; }
 .vorheizen-kachel--offen .vorheizen-stand { background: #e8590c; color: #fff; }
