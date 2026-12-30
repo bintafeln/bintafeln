@@ -32,8 +32,7 @@
     </div>
     <div class="feld"><label for="anmerkung">Anmerkung</label>
       <textarea name="anmerkung" id="anmerkung" rows="2" maxlength="1000">{{ anmerkung }}</textarea></div>
-    {# Das Unterschriftsfeld erscheint erst auf Wunsch: Solange Mengen getippt werden, liegt unter den
-       Feldern nichts, das auf eine Berührung reagiert (static/js/unterschrift_spaeter.js). #}
+    {# Unterschriftsfeld erst auf Wunsch: beim Tippen liegt nichts Berührbares unter den Mengen (unterschrift_spaeter.js) #}
     <button type="button" class="knopf tour-knopf" id="unterschrift-oeffnen">✍️ Jetzt unterschreiben</button>
     <noscript><p class="fehler">Zum Unterschreiben muss JavaScript eingeschaltet sein.</p></noscript>
     <div id="unterschrift-bereich" hidden>
