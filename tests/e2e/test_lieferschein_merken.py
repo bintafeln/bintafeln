@@ -55,6 +55,7 @@ def test_eingaben_bleiben_bis_zum_abschicken(angemeldet, admin, live_server):
 
     # ohne Unterschrift abgeschickt: Fehler, die Eingaben bleiben gemerkt
     seite.get_by_label("Obst/Gemüse: Menge").fill("7")
+    seite.get_by_role("button", name="Jetzt unterschreiben").click()
     seite.get_by_role("button", name="Unterschreiben und abschicken").click()
     expect(seite.get_by_role("alert")).to_contain_text("Bitte im Feld unterschreiben")
     seite.goto(tourseite)
@@ -62,6 +63,7 @@ def test_eingaben_bleiben_bis_zum_abschicken(angemeldet, admin, live_server):
     expect(seite.get_by_label("Obst/Gemüse: Menge")).to_have_value("7")
 
     # unterschrieben und abgeschickt: Der nächste Lieferschein beginnt leer
+    seite.get_by_role("button", name="Jetzt unterschreiben").click()
     flaeche = seite.locator("#unterschrift-flaeche")
     flaeche.scroll_into_view_if_needed()
     kasten = flaeche.bounding_box()

@@ -1614,6 +1614,7 @@ def test_hilfe_bild_touren_lieferschein(angemeldet, admin, muster):
     seite.get_by_label("Obst/Gemüse: Menge").fill("6")
     seite.get_by_label("Backwaren: Menge").fill("3,5")
     seite.get_by_label("Backwaren: Einheit").select_option("kg")
+    seite.get_by_role("button", name="Jetzt unterschreiben").click()
     flaeche = seite.locator("#unterschrift-flaeche")
     flaeche.scroll_into_view_if_needed()
     k = flaeche.bounding_box()
