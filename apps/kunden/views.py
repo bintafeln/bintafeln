@@ -14,7 +14,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from apps.ausgabe import sonderaktionen
+from apps.ausgabe import sonderaktion_nachtragen, sonderaktionen
 from apps.ausgabe.ampel import WOCHENTAGE
 from apps.ausgabe.konto import mit_bar_gezahlt
 from apps.ausgabe.models import AusgabeEinstellungen
@@ -626,6 +626,8 @@ def haushalt(request, kundennummer):
             and h.ausweis_gueltig_bis < heute,
             # laufende Sonderaktionen an der Ausgabestelle des Kunden, wie am Einlass
             "sonderaktionen": sonderaktionen.fuer_haushalt(h, heute, erwachsene, kinder),
+            # alle Teilnahmen und was sich noch nachtragen lässt (Karte „Sonderaktionen“)
+            "aktionen_am_kunden": sonderaktion_nachtragen.am_kunden(h, heute),
             "heute": heute,
         },
     )

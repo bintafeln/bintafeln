@@ -60,7 +60,11 @@
 <p>Oben die wichtigsten Knöpfe (z. B. „Zum Einlass“{% if "kunden.ausweis" in rechte %}, „Ausweis drucken“{% endif %}{% if "kunden.bearbeiten" in rechte %}, „Bearbeiten“{% endif %}),
   rote Hinweise bei Sperre oder abgelaufenem Ausweis. Läuft gerade eine <strong>Sonderaktion</strong> an der Ausgabestelle
   des Kunden, steht dort auch, ob er sie schon erhalten hat (grün, mit Tag und Ausgabestelle), noch nicht (gelb) oder ob
-  er nicht berechtigt ist (grau, mit demselben Grund wie am Einlass). Darunter, je nach Ihren Rechten:</p>
+  er nicht berechtigt ist (grau, mit demselben Grund wie am Einlass). Weiter unten steht die Karte
+  <strong>„Sonderaktionen“</strong>: jede Sonderaktion, die der Haushalt erhalten hat (mit Tag, Auswahl und Ausgabestelle),
+  und die Aktionen seiner Ausgabestelle, die er nicht erhalten hat – laufende und solche, die höchstens 90 Tage vorbei sind.{% if "sonderaktionen.verwalten" in rechte %}
+  Wurde das Abhaken vergessen, tragen Sie es dort gleich nach: Tag wählen (innerhalb der Aktion), bei Aktionen mit Auswahl
+  die Auswahl, dann „Nachtragen“. Es gelten dieselben Regeln wie am Einlass.{% endif %} Darunter, je nach Ihren Rechten:</p>
 <ul>
   <li>Angaben: Ausgabestelle, Kundengruppe, Ausweis gültig bis, Haushaltsgröße{% if "kunden.stammdaten" in rechte %}, Status, Kunde seit, Einkommensart{% endif %}{% if "kunden.kontakt" in rechte %}, Anschrift und Kontakt. Neben der Anschrift öffnet der kleine Knopf
     <strong>„🗺️ Karte“</strong> in Google Maps die Route von der Anschrift Ihrer Tafel (aus „Einstellungen → Systemsteuerung →

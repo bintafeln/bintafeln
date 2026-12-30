@@ -858,6 +858,8 @@ h1 small.leise { font-size: .6em; font-weight: 400; color: var(--leise); white-s
 .kopf-meldung { flex-basis: 100%; margin: 0; }
 /* Laufende Sonderaktion im Kundenkopf: erhalten / noch nicht / nicht berechtigt */
 .kopf-aktion { padding: .3rem .6rem; border-radius: 6px; }
+.aktion-nachtragen { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .4rem; }
+.aktion-nachtragen input, .aktion-nachtragen select { width: auto; }
 .kopf-aktion-ok { background: #e3f1e0; color: #1e5a1e; }
 .kopf-aktion-offen { background: #fdf3d8; color: #6b4e00; }
 .kopf-aktion-nicht { background: var(--flaeche-2); color: var(--text); opacity: .85; }

@@ -106,6 +106,37 @@
   {% if abholungen_gesamt > abholungen|length %}<p class="hinweis">{{ abholungen|length }} von {{ abholungen_gesamt }} gespeicherten Abholungen.</p>{% endif %}
 </section>
 
+{% if aktionen_am_kunden %}
+<section class="karte" id="sonderaktionen">
+  <h2>Sonderaktionen</h2>
+  <div class="tabelle-rahmen" data-ohne-sortieren data-ohne-suche>
+  <table class="tabelle">
+    <thead><tr><th>Aktion</th><th>Zeitraum</th><th>Teilnahme</th></tr></thead>
+    <tbody>
+    {% for z in aktionen_am_kunden %}
+      <tr>
+        <td data-titel="Aktion">{% if "sonderaktionen.verwalten" in rechte %}<a href="{% url 'ausgabe:sonderaktion' z.aktion.pk %}">{{ z.aktion.bezeichnung }}</a>{% else %}{{ z.aktion.bezeichnung }}{% endif %}</td>
+        <td data-titel="Zeitraum">{{ z.aktion.von|date:"d.m.Y" }} – {{ z.aktion.bis|date:"d.m.Y" }}{% if z.laeuft %} <span class="marke-ok">läuft</span>{% endif %}</td>
+        <td data-titel="Teilnahme">
+          {% if z.teilnahme %}<strong>✓ erhalten</strong> am {{ z.teilnahme.zeitpunkt|date:"d.m.Y" }}{% if z.teilnahme.menge > 1 %}, {{ z.teilnahme.menge }}×{% endif %}{% if z.teilnahme.auswahl %} ({{ z.teilnahme.auswahl }}){% endif %}{% if z.teilnahme.ausgabestelle %} · {{ z.teilnahme.ausgabestelle.name }}{% endif %}{% if z.teilnahme.eingetragen_von and "kunden.abholungen_alle" in rechte %}<br><small class="leise">eingetragen von {{ z.teilnahme.eingetragen_von }}</small>{% endif %}
+          {% else %}<span class="marke-warnung">nicht erhalten</span>{% if z.grund %}<br><small class="leise">{{ z.grund }}</small>{% endif %}
+            {% if "sonderaktionen.verwalten" in rechte %}
+            <form method="post" action="{% url 'ausgabe:sonderaktion_nachtragen_einzeln' z.aktion.pk h.kundennummer %}" class="aktion-nachtragen">{% csrf_token %}
+              <label>erhalten am <input type="date" name="datum" value="{{ z.grenzen.1|date:"Y-m-d" }}" min="{{ z.grenzen.0|date:"Y-m-d" }}" max="{{ z.grenzen.1|date:"Y-m-d" }}" required></label>
+              {% if z.auswahl %}<select name="auswahl" required aria-label="Auswahl"><option value="">Auswahl …</option>{% for o in z.auswahl %}<option value="{{ o.pk }}">{{ o }}</option>{% endfor %}</select>{% endif %}
+              <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Trägt für diesen Haushalt ein, dass er „{{ z.aktion.bezeichnung }}“ am gewählten Tag erhalten hat – ohne Rückfrage. Es gelten dieselben Regeln wie am Einlass (gültiger Ausweis, keine rote Ampel an dem Tag). Zurücknehmen lässt sich die Teilnahme am Einlass.">Nachtragen</button>
+            </form>
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
 {% if nachrichten %}
 <section class="karte" id="nachrichten">
   <h2>Nachrichten der Ausgabestellen</h2>

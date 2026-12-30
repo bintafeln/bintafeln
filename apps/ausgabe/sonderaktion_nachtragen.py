@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from django.utils import timezone
 
 from apps.ausgabe import sonderaktionen
-from apps.ausgabe.models import Teilnahme
+from apps.ausgabe.models import Sonderaktion, Teilnahme
 from apps.kunden import zugang
 from apps.kunden.models import Abholung, Haushalt, KundenEinstellungen
 
@@ -116,6 +116,52 @@ def liste(benutzer, aktion, tag: dt.date, *, wer=ABGEHOLT, stelle=None, gruppe=N
         ort = _abgeholt_bei(h, tag, stelle) if wer == ABGEHOLT else stelle
         zeilen.append(zeile(aktion, h, tag, ort, kind_bis, schon.get(h.kundennummer)))
     return zeilen
+
+
+# Auf der Kundenseite stehen außer den Teilnahmen auch Aktionen ohne Teilnahme: laufende und
+# solche, die noch nicht länger als so viele Tage vorbei sind.
+AM_KUNDEN_TAGE = 90
+
+
+@dataclass
+class AmKunden:
+    """Eine Zeile der Karte „Sonderaktionen“ auf der Kundenseite."""
+
+    aktion: object
+    teilnahme: Teilnahme | None = None
+    grenzen: tuple[dt.date, dt.date] | None = None  # Tage, für die sich nachtragen lässt
+    grund: str = ""  # warum es am letzten möglichen Tag nicht ginge
+    auswahl: tuple = ()
+
+    @property
+    def laeuft(self) -> bool:
+        return self.aktion.laeuft(timezone.localdate())
+
+
+def am_kunden(h, heute: dt.date | None = None) -> list[AmKunden]:
+    """Sonderaktionen dieses Haushalts für die Kundenseite: jede gespeicherte Teilnahme, dazu
+    begonnene Aktionen seiner Ausgabestelle ohne Teilnahme (laufend oder seit höchstens
+    ``AM_KUNDEN_TAGE`` vorbei) – die lassen sich dort einzeln nachtragen."""
+    heute = heute or timezone.localdate()
+    teilnahmen = {
+        t.aktion_id: t
+        for t in Teilnahme.objects.filter(kundennummer=h.kundennummer)
+        .select_related("aktion", "auswahl", "ausgabestelle")
+    }  # fmt: skip
+    zeilen = [AmKunden(aktion=t.aktion, teilnahme=t) for t in teilnahmen.values()]
+    ort = sonderaktionen.stelle_fuer(h)
+    kind_bis = KundenEinstellungen.laden().kind_bis_alter
+    offene = Sonderaktion.objects.filter(
+        von__lte=heute, bis__gte=heute - dt.timedelta(days=AM_KUNDEN_TAGE)
+    ).exclude(pk__in=teilnahmen).prefetch_related("auswahl", "ausgabestellen")  # fmt: skip
+    for a in offene:
+        if not a.gilt_an(ort):
+            continue
+        grenzen = tage(a, heute)
+        z = zeile(a, h, grenzen[1], None, kind_bis)
+        zeilen.append(AmKunden(aktion=a, grenzen=grenzen, grund=z.grund,
+                               auswahl=tuple(a.auswahl.all())))  # fmt: skip
+    return sorted(zeilen, key=lambda z: (z.aktion.bis, z.aktion.pk), reverse=True)
 
 
 def eintragen(benutzer, aktion, nummern, tag: dt.date, *, wer, stelle, auswahl, von):
