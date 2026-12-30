@@ -1,6 +1,6 @@
 <form method="post" action="{% url 'touren:fahrt_beenden' fahrt.pk %}">{% csrf_token %}
   <div class="feld"><label for="km_ende">Kilometerstand bei Ankunft</label>
-    <input type="text" inputmode="numeric" pattern="[0-9 .]*" name="km_ende" id="km_ende" required autocomplete="off"></div>
+    <input type="text" inputmode="numeric" pattern="[0-9 .]*" name="km_ende" id="km_ende" required autocomplete="off" data-ziffernfeld="ganz"></div>
   <details class="tour-aendern">
     <summary>Etwas zum Fahrzeug melden (Defekt, getankt …)</summary>
     {% include "touren/_meldung_felder.html" %}

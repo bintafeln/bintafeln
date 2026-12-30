@@ -24,7 +24,7 @@
       {% for g in gruppen %}
       <div class="ls-zeile">
         <label for="menge_{{ g.pk }}">{{ g.name }}</label>
-        <input type="text" inputmode="decimal" name="menge_{{ g.pk }}" id="menge_{{ g.pk }}" value="{{ g.menge }}" placeholder="0" autocomplete="off" aria-label="{{ g.name }}: Menge">
+        <input type="text" inputmode="decimal" name="menge_{{ g.pk }}" id="menge_{{ g.pk }}" value="{{ g.menge }}" placeholder="0" autocomplete="off" aria-label="{{ g.name }}: Menge" data-ziffernfeld="dezimal">
         <select name="einheit_{{ g.pk }}" aria-label="{{ g.name }}: Einheit">{% for wert, text in einheiten %}<option value="{{ wert }}"{% if g.einheit == wert %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
       </div>
       {% empty %}<p class="hinweis">Es sind keine Warengruppen eingerichtet.</p>
@@ -45,5 +45,6 @@
 <div class="tastatur-platz" aria-hidden="true"></div>
 <script src="{% static 'js/unterschrift_feld.js' %}" defer></script>
 <script src="{% static 'js/stillhalten.js' %}" defer></script>
+<script src="{% static 'js/ziffernfeld.js' %}" defer></script>
 <script src="{% static 'js/lieferschein_merken.js' %}" defer></script>
 {% endblock %}
