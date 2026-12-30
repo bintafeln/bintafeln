@@ -108,6 +108,7 @@
   {% include "touren/_fahrt_beenden.html" %}
 </details>
 {% endif %}
+<div class="tastatur-platz" aria-hidden="true"></div>
 {% endif %}
 {% if fahrt and fahrt_moeglich %}
 <section class="karte tour-fahrt" id="{% if fahrt.beendet_am %}fahrt{% else %}fahrzeug-melden{% endif %}">
