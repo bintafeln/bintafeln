@@ -5,11 +5,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 
 from apps.ausgabe import sonderaktion_nachtragen as nachtragen
 from apps.ausgabe import stelle as stellen_wahl
 from apps.ausgabe.models import Sonderaktion
 from apps.konten import rollen
+from apps.kunden import zugang
 from apps.kunden.models import Kundengruppe
 
 
@@ -89,4 +91,36 @@ def _speichern(request, aktion):
         messages.error(request, f"Nicht nachgetragen – {f}")
     if len(fehler) > 20:
         messages.error(request, f"… und {len(fehler) - 20} weitere.")
+    return redirect(zurueck)
+
+
+@require_POST
+@rollen.recht_erforderlich("sonderaktionen.verwalten")
+def einzeln(request, kundennummer, pk):
+    """Einen einzelnen Haushalt von der Kundenseite aus nachtragen – dieselben Regeln wie in der
+    Liste (``nachtragen.eintragen()``)."""
+    h = zugang.haushalt(request.user, kundennummer)
+    aktion = get_object_or_404(Sonderaktion, pk=pk)
+    zurueck = reverse("kunden:haushalt", args=[h.kundennummer]) + "#sonderaktionen"
+    tag = nachtragen.tag_waehlen(aktion, request.POST.get("datum", ""))
+    if tag is None:
+        messages.error(request, f"„{aktion}“ hat noch nicht begonnen.")
+        return redirect(zurueck)
+    optionen = list(aktion.auswahl.all())
+    auswahl = next((o for o in optionen if str(o.pk) == request.POST.get("auswahl", "")), None)
+    if optionen and auswahl is None:
+        messages.error(request, "Bitte eine Auswahl treffen.")
+        return redirect(zurueck)
+    von = (request.user.get_full_name() or request.user.get_username())[:100]
+    eingetragen, fehler = nachtragen.eintragen(
+        request.user, aktion, [h.kundennummer], tag, wer=nachtragen.ABGEHOLT, stelle=None,
+        auswahl=auswahl, von=von,
+    )  # fmt: skip
+    if eingetragen:
+        was = f" ({auswahl})" if auswahl else ""
+        messages.success(request, f"{aktion}{was} für den {tag:%d.%m.%Y} nachgetragen.")
+    elif fehler:
+        messages.error(request, f"Nicht nachgetragen – {fehler[0]}")
+    else:
+        messages.info(request, f"„{aktion}“ ist für diesen Haushalt schon eingetragen.")
     return redirect(zurueck)

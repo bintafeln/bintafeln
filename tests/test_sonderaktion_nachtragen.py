@@ -139,3 +139,50 @@ def test_nur_eigene_ausgabestellen(welt, django_user_model, anmelden):
 def test_knopf_auf_der_seite_der_aktion(admin_client, welt):
     html = admin_client.get(reverse("ausgabe:sonderaktion", args=[welt["a"].pk])).content.decode()
     assert _url(welt["a"]) in html and "Teilnahmen nachtragen" in html
+
+
+def test_karte_auf_der_kundenseite(admin_client, welt):
+    """Die Kundenseite zeigt, was der Haushalt erhalten hat und was sich nachtragen lässt."""
+    vor = lambda tage: welt["heute"] - dt.timedelta(days=tage)  # noqa: E731
+    alt = Sonderaktion.objects.create(bezeichnung="Ostertüte", von=vor(200), bis=vor(190))
+    vorbei = Sonderaktion.objects.create(bezeichnung="Herbstgutschein", von=vor(20), bis=vor(10))
+    Teilnahme.objects.create(aktion=alt, kundennummer="101", ausgabestelle=welt["nord"])
+    zeilen = nachtragen.am_kunden(welt["h"]["101"])
+    assert [(z.aktion.bezeichnung, bool(z.teilnahme)) for z in zeilen] == [
+        ("Wintergutschein", False), ("Herbstgutschein", False), ("Ostertüte", True)]  # fmt: skip
+    assert zeilen[1].grenzen == (vorbei.von, vorbei.bis)  # vorbei: nur Tage der Aktion
+    # ohne Teilnahme steht eine lange beendete Aktion nicht da
+    assert "Ostertüte" not in [z.aktion.bezeichnung for z in nachtragen.am_kunden(welt["h"]["102"])]
+    seite = admin_client.get(reverse("kunden:haushalt", args=["101"])).content.decode()
+    assert 'id="sonderaktionen"' in seite and "✓ erhalten" in seite and "nicht erhalten" in seite
+    assert reverse("ausgabe:sonderaktion_nachtragen_einzeln", args=[welt["a"].pk, "101"]) in seite
+
+
+def test_einzeln_nachtragen(admin_client, welt, anmelden, django_user_model):
+    adresse = reverse("ausgabe:sonderaktion_nachtragen_einzeln", args=[welt["a"].pk, "101"])
+    antwort = admin_client.post(adresse, {"datum": f"{welt['gestern']:%Y-%m-%d}"})
+    assert antwort.status_code == 302 and antwort["Location"].endswith("#sonderaktionen")
+    t = Teilnahme.objects.get(aktion=welt["a"], kundennummer="101")
+    assert t.ausgabestelle == welt["nord"]
+    # ein zweites Mal trägt nichts doppelt ein
+    admin_client.post(adresse, {"datum": f"{welt['gestern']:%Y-%m-%d}"})
+    assert Teilnahme.objects.filter(aktion=welt["a"]).count() == 1
+    # ohne gültigen Ausweis: nicht eingetragen, mit Grund
+    ohne_ausweis = reverse("ausgabe:sonderaktion_nachtragen_einzeln", args=[welt["a"].pk, "103"])
+    antwort = admin_client.post(ohne_ausweis, follow=True)
+    assert not Teilnahme.objects.filter(kundennummer="103").exists()
+    assert "Nicht nachgetragen" in antwort.content.decode()
+    # Aktion mit Auswahl: ohne Auswahl nichts
+    SonderaktionAuswahl.objects.create(aktion=welt["a"], bezeichnung="Spielzeug")
+    admin_client.post(
+        reverse("ausgabe:sonderaktion_nachtragen_einzeln", args=[welt["a"].pk, "102"])
+    )
+    assert not Teilnahme.objects.filter(kundennummer="102").exists()
+    # ohne das Recht kein Zugriff, und die Karte bietet es nicht an
+    wer = django_user_model.objects.create_user("ohne", password="x")
+    wer.groups.add(Group.objects.get(name="Ausgabestelle"))
+    client = anmelden(Client(), wer)
+    assert client.post(adresse).status_code == 403
+    seite = client.get(reverse("kunden:haushalt", args=["102"]))
+    if seite.status_code == 200:
+        assert "aktion-nachtragen" not in seite.content.decode()

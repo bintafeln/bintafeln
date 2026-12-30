@@ -52,6 +52,11 @@ urlpatterns = [
         name="sonderaktion_nachtragen",
     ),
     path(
+        "sonderaktionen/<int:pk>/nachtragen/<path:kundennummer>/",
+        views_sonderaktion_nachtragen.einzeln,
+        name="sonderaktion_nachtragen_einzeln",
+    ),
+    path(
         "sonderaktionen/<int:pk>/bearbeiten/",
         views_sonderaktionen.bearbeiten,
         name="sonderaktion_bearbeiten",
