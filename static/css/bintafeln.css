@@ -2800,11 +2800,31 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
   .ls-zeile { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .3rem .5rem; }
   .ls-zeile label { grid-column: 1 / -1; }
 }
-/* Freier Platz unter Formularen für unterwegs (nur Fingerbedienung): Ist die Seite kaum länger als der
-   Bildschirm, schiebt das Gerät sie für die Tastatur bis ans Seitenende – und dort bleibt sie stehen,
-   wenn die Tastatur zugeht. Mit Platz darunter bleibt das Feld, wo es ist. */
+/* Freier Platz unter Formularen für unterwegs (nur Fingerbedienung): So lässt sich auch das unterste
+   Feld über das eigene Ziffernfeld (static/js/ziffernfeld.js) und über die Tastatur des Geräts schieben. */
 .tastatur-platz { display: none; }
 @media (pointer: coarse) { .tastatur-platz { display: block; height: 70vh; } }
+/* Eigenes Ziffernfeld am unteren Bildschirmrand (statt der Tastatur des Geräts) */
+.ziffernfeld { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; background: var(--flaeche); color: var(--text);
+  border-top: 2px solid var(--akzent); box-shadow: 0 -4px 16px rgba(0, 0, 0, .25); touch-action: manipulation;
+  padding: .5rem .75rem calc(.6rem + env(safe-area-inset-bottom, 0px)); user-select: none; -webkit-user-select: none; }
+.ziffernfeld > * { max-width: 30rem; margin-left: auto; margin-right: auto; }
+.ziffern-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .4rem; }
+.ziffern-titel { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ziffern-wert { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.ziffern-wert.leer { color: var(--leise); }
+.ziffern-hinweis { margin: 0 auto .4rem; color: var(--fehler); font-weight: 600; }
+.ziffern-tasten { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.ziffern-fuss { display: flex; gap: .4rem; margin-top: .4rem; }
+.ziffern-fuss .ziffern-taste { flex: 1; font-size: 1.1rem; }
+.ziffern-taste { min-height: 3.1rem; font-size: 1.5rem; font-weight: 600; border: 1px solid var(--rand); border-radius: var(--radius);
+  background: var(--flaeche-2, #f3f3f3); color: var(--text); touch-action: manipulation; }
+.ziffern-taste:active { background: var(--akzent); color: #fff; }
+.ziffern-taste:disabled { opacity: .3; }
+.ziffern-fertig { background: var(--akzent); color: #fff; border-color: var(--akzent); }
+input.ziffern-eingabe { cursor: pointer; }
+input.ziffern-aktiv { outline: 3px solid var(--akzent); outline-offset: 1px; }
+@media (max-height: 30rem) { .ziffern-taste { min-height: 2.2rem; font-size: 1.2rem; } .ziffern-wert { font-size: 1.2rem; } }
 .unterschrift-flaeche { display: block; width: 100%; height: 11rem; border: 2px dashed var(--rand); border-radius: 8px;
   background: #fff; touch-action: none; margin-bottom: .4rem; }
 .unterschrift-flaeche.unterschrift-da { border-style: solid; border-color: var(--akzent); }
