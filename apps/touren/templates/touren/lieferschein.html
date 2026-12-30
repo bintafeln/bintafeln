@@ -32,17 +32,22 @@
     </div>
     <div class="feld"><label for="anmerkung">Anmerkung</label>
       <textarea name="anmerkung" id="anmerkung" rows="2" maxlength="1000">{{ anmerkung }}</textarea></div>
+    {# Unterschriftsfeld erst auf Wunsch: beim Tippen liegt nichts Berührbares unter den Mengen (unterschrift_spaeter.js) #}
+    <button type="button" class="knopf tour-knopf" id="unterschrift-oeffnen">✍️ Jetzt unterschreiben</button>
+    <noscript><p class="fehler">Zum Unterschreiben muss JavaScript eingeschaltet sein.</p></noscript>
+    <div id="unterschrift-bereich" hidden>
     <div class="feld">
       <label for="unterschrift-flaeche">Unterschrift ({{ request.user.get_full_name|default:request.user.get_username }})</label>
       <canvas id="unterschrift-flaeche" class="unterschrift-flaeche" data-unterschrift="unterschrift" aria-label="Hier mit dem Finger unterschreiben"></canvas>
       <input type="hidden" name="unterschrift" id="unterschrift">
       <button type="button" class="knopf knopf-zweitrangig knopf-klein" data-unterschrift-leeren="unterschrift">Unterschrift löschen</button>
-      <noscript><p class="fehler">Zum Unterschreiben muss JavaScript eingeschaltet sein.</p></noscript>
     </div>
     <button type="submit" class="knopf tour-knopf" data-erklaerung="Legt den Lieferschein mit fortlaufender Nummer und Ihrer Unterschrift als PDF an; es wird danach nicht mehr geändert. Ist der Versand per E-Mail eingeschaltet, geht er sofort an die Adresse der Station (im Testbetrieb nur an die Test-Adresse).">Unterschreiben und abschicken</button>
+    </div>
   </form>
 </section>
 <script src="{% static 'js/unterschrift_feld.js' %}" defer></script>
+<script src="{% static 'js/unterschrift_spaeter.js' %}" defer></script>
 <script src="{% static 'js/stillhalten.js' %}" defer></script>
 <script src="{% static 'js/lieferschein_merken.js' %}" defer></script>
 {% endblock %}
