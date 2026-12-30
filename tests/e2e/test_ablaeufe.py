@@ -2650,21 +2650,11 @@ def test_lieferschein_am_handy_unterschreiben(seite, angemeldet, admin):
     seite.get_by_label("Obst/Gemüse: Menge").fill("4")
     seite.get_by_label("Backwaren: Menge").fill("2,5")
     seite.get_by_label("Backwaren: Einheit").select_option("kg")
-    # Solange getippt wird, gibt es kein Unterschriftsfeld und keinen Knopf zum Abschicken
-    flaeche = seite.locator("#unterschrift-flaeche")
-    expect(flaeche).to_be_hidden()
-    expect(seite.get_by_role("button", name="Unterschreiben und abschicken")).to_be_hidden()
-    seite.get_by_role("button", name="Jetzt unterschreiben").scroll_into_view_if_needed()
-    oben = seite.evaluate("scrollY")
-    seite.get_by_role("button", name="Jetzt unterschreiben").click()
-    expect(flaeche).to_be_visible()
-    assert seite.evaluate("scrollY") == oben  # das Öffnen rollt die Seite nicht
-    assert flaeche.evaluate("f => f.width") > 100  # die Zeichenfläche hat ihre Breite bekommen
-    # ohne Unterschrift: Fehler, die Mengen bleiben stehen, das Feld ist gleich wieder offen
+    # ohne Unterschrift: Fehler, die Mengen bleiben stehen
     seite.get_by_role("button", name="Unterschreiben und abschicken").click()
     expect(seite.get_by_role("alert")).to_contain_text("Bitte im Feld unterschreiben")
     expect(seite.get_by_label("Obst/Gemüse: Menge")).to_have_value("4")
-    expect(flaeche).to_be_visible()
+    flaeche = seite.locator("#unterschrift-flaeche")
     flaeche.scroll_into_view_if_needed()
     kasten = flaeche.bounding_box()
     seite.mouse.move(kasten["x"] + 30, kasten["y"] + 100)

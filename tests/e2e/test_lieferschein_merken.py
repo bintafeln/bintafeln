@@ -55,7 +55,6 @@ def test_eingaben_bleiben_bis_zum_abschicken(angemeldet, admin, live_server):
 
     # ohne Unterschrift abgeschickt: Fehler, die Eingaben bleiben gemerkt
     seite.get_by_label("Obst/Gemüse: Menge").fill("7")
-    seite.get_by_role("button", name="Jetzt unterschreiben").click()
     seite.get_by_role("button", name="Unterschreiben und abschicken").click()
     expect(seite.get_by_role("alert")).to_contain_text("Bitte im Feld unterschreiben")
     seite.goto(tourseite)
@@ -63,7 +62,6 @@ def test_eingaben_bleiben_bis_zum_abschicken(angemeldet, admin, live_server):
     expect(seite.get_by_label("Obst/Gemüse: Menge")).to_have_value("7")
 
     # unterschrieben und abgeschickt: Der nächste Lieferschein beginnt leer
-    seite.get_by_role("button", name="Jetzt unterschreiben").click()
     flaeche = seite.locator("#unterschrift-flaeche")
     flaeche.scroll_into_view_if_needed()
     kasten = flaeche.bounding_box()
@@ -78,3 +76,36 @@ def test_eingaben_bleiben_bis_zum_abschicken(angemeldet, admin, live_server):
                + f"?tour={tour.pk}")  # fmt: skip
     expect(seite.get_by_label("Obst/Gemüse: Menge")).to_have_value("")
     expect(hinweis).to_be_hidden()
+
+
+def test_platz_unter_dem_lieferschein_bei_fingerbedienung(angemeldet, admin, browser, live_server):
+    """Am Handy und Tablet ist unter dem Formular Platz frei: Das Gerät muss die Seite für die
+    Tastatur nicht bis ans Seitenende schieben. Mit Maus gibt es den Platz nicht."""
+    t = TafelEinstellungen.laden()
+    t.module = ["touren"]
+    t.save()
+    station = Station.objects.create(kennung="M-9", name="Beispielmarkt", strasse="Musterweg",
+                                     hausnummer="1", plz="12345", ort="Musterstadt")  # fmt: skip
+    adresse = live_server.url + reverse("touren:lieferschein", args=[station.pk])
+    seite = angemeldet(admin)
+    seite.goto(adresse)
+    expect(seite.locator(".tastatur-platz")).to_be_hidden()
+
+    kontext = browser.new_context(
+        locale="de-DE", viewport={"width": 390, "height": 700}, has_touch=True, is_mobile=True,
+        storage_state=seite.context.storage_state(),
+    )  # fmt: skip
+    try:
+        handy = kontext.new_page()
+        handy.goto(adresse)
+        platz = handy.locator(".tastatur-platz").bounding_box()
+        assert platz and platz["height"] >= 0.6 * 700
+        # unter dem letzten Mengenfeld ist mehr als ein Bildschirm Seite
+        unter = handy.evaluate(
+            "() => { const f = [...document.querySelectorAll('.ls-zeile input')].pop();"
+            " const unten = f.getBoundingClientRect().bottom + scrollY;"
+            " return document.documentElement.scrollHeight - unten; }"
+        )
+        assert unter > 700
+    finally:
+        kontext.close()

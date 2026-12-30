@@ -2800,6 +2800,11 @@ details.tour-vorzeitig[open] { padding: .75rem 1rem 1rem; }
   .ls-zeile { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .3rem .5rem; }
   .ls-zeile label { grid-column: 1 / -1; }
 }
+/* Freier Platz unter Formularen für unterwegs (nur Fingerbedienung): Ist die Seite kaum länger als der
+   Bildschirm, schiebt das Gerät sie für die Tastatur bis ans Seitenende – und dort bleibt sie stehen,
+   wenn die Tastatur zugeht. Mit Platz darunter bleibt das Feld, wo es ist. */
+.tastatur-platz { display: none; }
+@media (pointer: coarse) { .tastatur-platz { display: block; height: 70vh; } }
 .unterschrift-flaeche { display: block; width: 100%; height: 11rem; border: 2px dashed var(--rand); border-radius: 8px;
   background: #fff; touch-action: none; margin-bottom: .4rem; }
 .unterschrift-flaeche.unterschrift-da { border-style: solid; border-color: var(--akzent); }
