@@ -791,7 +791,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `apps/newsletter/versand.py` – erst Entwurf mit `vorschau()`/`testmail()`, dann `starten()`, weiter in Portionen
   über `faellige_senden()` (hält nach drei Fehlern an); jede Mail einzeln mit eigenem Link (`fuer_empfaenger()`);
   zweite Sprache nur aus `Rundbrief.uebersetzungen`, wenn sie zum Text passt (`uebersetzung()`, `pruefwert()`),
-  sonst nur Deutsch; Recht `newsletter.senden`, zeigt keine Adressen).
+  sonst nur Deutsch; Recht `newsletter.senden`, zeigt keine Adressen. Selbst bestellen (ADR 0294): öffentliche
+  Seite `newsletter:anmelden`, Regeln nur in `apps/newsletter/anmeldung.py` – `anfragen()` schickt nur die Mail
+  mit unterschriebenem Link (gedrosselt, speichert nichts, verrät nie, ob die Adresse bekannt ist), eingetragen
+  wird erst mit dem Knopf dahinter (`bestaetigen()`, hebt eine frühere Abbestellung auf).
   `tickets` (ADR 0087, Regeln in `apps/tickets/ablauf.py`: wer sieht/bearbeitet, Zuständige je
   Kategorie aus Personen und Rollen, Benachrichtigung über ADR 0086, Frist für erledigte).
   Ausfälle beider: Dauer und „wieder gesund“ (`Ausfall.gesund_ab`: ab dann wieder auf den eigenen Plätzen, außer wo schon Ersatz steht) in

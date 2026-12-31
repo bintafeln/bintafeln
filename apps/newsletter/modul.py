@@ -85,6 +85,10 @@ MODUL = Modul(
              "Mail-Anbieters hält.",
              "Die angemeldeten Adressen der Newsletter-Liste – nie, wer abbestellt hat.",
              ("Newsletter schreiben", "newsletter:briefe", "newsletter.senden")),
+        Mail("Newsletter: Bestellung bestätigen",
+             "Wenn jemand auf der öffentlichen Seite „Newsletter bestellen“ eine E-Mail-Adresse "
+             "einträgt – höchstens einmal am Tag je Adresse.",
+             "Die eingetragene Adresse. Erst mit dem Link aus dieser Mail kommt sie in die Liste."),
     ),
     auskunft_haushalt=auskunft_haushalt,
     auskunft_adresse=auskunft_adresse,

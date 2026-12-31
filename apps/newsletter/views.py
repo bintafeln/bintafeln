@@ -6,6 +6,7 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
@@ -49,6 +50,7 @@ def liste(request):
     seite = Paginator(zeilen, 100).get_page(request.GET.get("seite"))
     zahlen = regeln.zahlen()
     return render(request, "newsletter/liste.html", {
+        "anmelde_adresse": request.build_absolute_uri(reverse("newsletter:anmelden")),
         "seite": seite, "filter": f, "sort": sort, "gruppen": GRUPPEN, "zahlen": zahlen,
         "je_gruppe": [(titel, zahlen[g]) for g, titel in GRUPPEN],
     })  # fmt: skip
@@ -126,3 +128,58 @@ def abbestellen(request, marke):
     return render(request, "newsletter/abbestellen.html", {
         "e": obj, "tafel": TafelEinstellungen.laden(),
     })  # fmt: skip
+
+
+@never_cache
+def anmelden(request):
+    """Öffentliche Seite: E-Mail-Adresse eintragen, dann kommt eine Mail mit einem Link zum
+    Bestätigen (ADR 0294). Die Antwort ist immer dieselbe – sie verrät nicht, ob die Adresse
+    schon in der Liste steht."""
+    from django.conf import settings
+
+    from apps.core import besucher, mail, spiegel
+    from apps.core.models import TafelEinstellungen
+    from apps.newsletter import anmeldung
+    from apps.newsletter.forms import AnmeldenForm
+
+    form = AnmeldenForm(request.POST or None)
+    stand, fehler = "", ""
+    if request.method == "POST" and form.is_valid():
+        if form.cleaned_data["website"]:  # ausgefüllte Falle: so tun, als sei alles gut
+            stand = "gesendet"
+        elif settings.DEMO:  # die Demo verschickt keine Mails an fremde Adressen
+            fehler = "In der Demoversion nicht möglich."
+        elif spiegel.aktiv():
+            fehler = "Die Anmeldung ist gerade nicht möglich. Bitte versuchen Sie es später."
+        else:
+            try:
+                d, basis = form.cleaned_data, request.build_absolute_uri("/")
+                anmeldung.anfragen(d["email"], d["name"], besucher.ip(request), basis)
+                stand = "gesendet"
+            except anmeldung.Gedrosselt:
+                fehler = ("Im Moment kommen zu viele Anmeldungen. Bitte versuchen Sie es in "
+                          "einer Stunde noch einmal.")  # fmt: skip
+            except mail.MailFehler:
+                fehler = ("Die Bestätigungsmail ließ sich gerade nicht senden. Bitte versuchen "
+                          "Sie es später noch einmal.")  # fmt: skip
+    return render(request, "newsletter/anmelden.html", {
+        "form": form, "stand": stand, "fehler": fehler, "tafel": TafelEinstellungen.laden(),
+        "tage": anmeldung.GILT_TAGE,
+    })  # fmt: skip
+
+
+@never_cache
+def bestaetigen(request, marke):
+    """Seite hinter dem Link der Bestätigungsmail. Eingetragen wird erst mit dem Knopf (POST) –
+    Mailprogramme, die Links von selbst öffnen, lösen nichts aus."""
+    from apps.core.models import TafelEinstellungen
+    from apps.newsletter import anmeldung
+
+    daten = anmeldung.aus_marke(marke)
+    fertig = False
+    if daten and request.method == "POST":
+        anmeldung.bestaetigen(*daten)
+        fertig = True
+    return render(request, "newsletter/bestaetigen.html", {
+        "gueltig": bool(daten), "fertig": fertig, "tafel": TafelEinstellungen.laden(),
+    }, status=200 if daten else 404)  # fmt: skip

@@ -73,3 +73,19 @@ def test_hilfe_bild_newsletter_entwurf(angemeldet, admin, muster):
                     nummer=4, laenge=40),
               Marke(seite.get_by_role("button", name="Newsletter an 3 Adressen senden",
                                       exact=True), nummer=5, laenge=40))  # fmt: skip
+
+
+def test_hilfe_bild_newsletter_bestellen(seite, live_server, admin, muster):
+    from playwright.sync_api import expect
+
+    t = TafelEinstellungen.laden()
+    t.module = ["newsletter"]
+    t.save()
+    seite.goto(live_server.url + reverse("newsletter:anmelden"))
+    seite.get_by_label("Ihre E-Mail-Adresse").fill("erika.muster@example.org")
+    expect(seite.locator(".newsletter-falle input")).not_to_be_in_viewport()
+    knopf = seite.get_by_role("button", name="Newsletter bestellen")
+    aufnehmen(seite, "newsletter-bestellen", seite.locator("section.karte"),
+              Marke(seite.get_by_label("Ihre E-Mail-Adresse"), nummer=1, laenge=40),
+              Marke(seite.get_by_label("Ihr Name (freiwillig)"), nummer=2, laenge=40),
+              Marke(knopf, nummer=3, laenge=40))  # fmt: skip

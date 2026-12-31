@@ -37,6 +37,19 @@
 </ul>
 {% endif %}
 {% if "newsletter.verwalten" in rechte %}
+<h3>Newsletter selbst bestellen</h3>
+<p>Unter der Adresse <code>/newsletter/</code> Ihrer Installation steht eine Seite ohne Anmeldung: Wer den Newsletter
+  möchte, trägt dort seine E-Mail-Adresse ein. Die genaue Adresse steht oben auf der Seite „Empfänger“; Sie können
+  sie auf Ihrer Homepage verlinken.</p>
+{% hilfe_bild "newsletter-bestellen" "① E-Mail-Adresse eintragen, ② der Name ist freiwillig, ③ schickt die Mail mit dem Link zum Bestätigen" %}
+<ul>
+  <li>Nach dem Eintragen bekommt die Person eine Mail mit einem Link. Erst wenn sie ihn öffnet und dort
+    „Ja, Newsletter bestellen“ drückt, steht die Adresse in der Liste – in der Gruppe „Selbst angemeldet“. So kann
+    niemand eine fremde Adresse eintragen. Der Link gilt sieben Tage.</li>
+  <li>Hatte die Person den Newsletter früher abbestellt, meldet ihre eigene Bestellung sie wieder an.</li>
+  <li>Die Seite sagt immer dasselbe, ob die Adresse schon in der Liste steht oder nicht. Je Adresse geht höchstens
+    eine Bestätigungsmail am Tag hinaus.</li>
+</ul>
 <h3>Die Liste</h3>
 <p>Menü „Post und Formulare → Newsletter → Empfänger“. Jede E-Mail-Adresse steht nur einmal darin, mit allen Gruppen,
   zu denen sie gehört: Kunden, Spender, Mitglieder, Ehrenamtliche, selbst angemeldet. Oben stehen die Zahlen je

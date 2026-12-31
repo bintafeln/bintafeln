@@ -4,6 +4,7 @@
 {% block inhalt %}
 <section class="karte breit">
   <h1>Newsletter – Empfänger</h1>
+  <p class="hinweis">Newsletter selbst bestellen: Unter <a href="{{ anmelde_adresse }}">{{ anmelde_adresse }}</a> trägt jeder seine E-Mail-Adresse ein und bestätigt sie über einen Link per Mail. Diese Adresse können Sie auf Ihrer Homepage verlinken.</p>
   <p class="hinweis">Die E-Mail-Adressen, die den Newsletter bekommen. Die Liste steht für sich: Wer den Newsletter abbestellt, bekommt weiter Serienbriefe, Bescheinigungen und Einladungen. Von selbst kommt niemand hinein – neue Adressen holen Sie mit „Adressen einlesen“.</p>
   <p><strong>{{ zahlen.an }}</strong> angemeldet{% for titel, zahl in je_gruppe %} · {{ titel }}: {{ zahl }}{% endfor %} · abbestellt: {{ zahlen.ab }}</p>
   <div class="aktionsleiste">
