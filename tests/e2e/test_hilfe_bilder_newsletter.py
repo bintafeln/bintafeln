@@ -59,6 +59,15 @@ def test_hilfe_bild_newsletter_entwurf(angemeldet, admin, muster):
     seite.get_by_label("Betreff").fill("Neues aus der Tafel Musterstadt")
     seite.locator("[contenteditable]").first.click()
     seite.keyboard.type("Liebe Leserinnen und Leser, im Januar öffnen wir eine weitere Ausgabe.")
+    # einzelne Empfänger: aufklappen, suchen, anhaken
+    wahl = seite.locator("#id_einzelne")
+    wahl.locator("summary").click()
+    wahl.locator("[data-mehrfach-suche]").fill("olena")
+    expect(wahl.get_by_label("Erika Muster")).to_be_hidden()
+    wahl.get_by_label("Olena Beispiel").check()
+    wahl.locator("[data-mehrfach-suche]").fill("")
+    wahl.get_by_label("Olena Beispiel").uncheck()
+    seite.keyboard.press("Escape")  # klappt das Menü wieder zu
     seite.get_by_role("button", name="Entwurf anlegen").click()
     expect(seite.get_by_text("Noch nichts gesendet.")).to_be_visible()
     r = Rundbrief.objects.get()

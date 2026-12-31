@@ -39,3 +39,10 @@ einem Link zum Abbestellen je Person und für Kunden in zwei Sprachen.
   weiteren Sprachdateien nötig sind.
 - Senden und Pflegen der Liste sind getrennte Rechte: Wer schreibt, muss die Adressen der Kunden
   nicht sehen.
+
+## Nachtrag: einzelne Empfänger
+
+Ein Newsletter kann statt an Gruppen an einzelne Personen der Liste gehen (`Rundbrief.einzelne`).
+Sind welche gewählt, zählen die Gruppen nicht. Das wird eigens gemerkt (`an_einzelne`): Fällt die
+letzte gewählte Person weg, geht der Newsletter an niemanden – nie stattdessen an alle. Die Auswahl
+zeigt Namen und Adressen und steht deshalb nur zur Verfügung, wer auch die Empfängerliste sehen darf.

@@ -32,8 +32,11 @@ class VersandFehler(Exception):
 
 
 def empfaenger_fuer(r: Rundbrief):
-    """Wer diesen Newsletter bekäme: alle Angemeldeten, mit Gruppen nur die aus diesen."""
+    """Wer diesen Newsletter bekäme: alle Angemeldeten, mit Gruppen nur die aus diesen, mit
+    einzelnen Empfängern nur diese – nie, wer abbestellt hat."""
     alle = Empfaenger.objects.filter(stand=Empfaenger.Stand.ANGEMELDET)
+    if r.an_einzelne:  # einzelne Personen gehen vor den Gruppen
+        return alle.filter(pk__in=r.einzelne.values("pk"))
     gruppen = [g for g in r.gruppen if g in dict(GRUPPEN)]
     if not gruppen:
         return alle

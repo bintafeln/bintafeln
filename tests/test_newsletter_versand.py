@@ -199,3 +199,50 @@ def test_senden_braucht_das_eigene_recht(anmelden, benutzer_mit_rolle, recht_geb
     assert c.get(reverse("newsletter:briefe")).status_code == 403
     recht_geben(rollen.BUERO, "newsletter.senden")
     assert c.get(reverse("newsletter:briefe")).status_code == 200
+
+
+def test_nur_an_einzelne_empfaenger(admin_client, anmelden, benutzer_mit_rolle, recht_geben):
+    from django.test import Client
+
+    from apps.konten import rollen
+
+    eva = Empfaenger.objects.get(email="eva@example.org")
+    weg = Empfaenger.objects.get(email="weg@example.org")
+    neu = reverse("newsletter:schreiben_neu")
+    seite = admin_client.get(neu).content.decode()
+    assert "Eva Muster · eva@example.org" in seite and "weg@example.org" not in seite
+    daten = {"betreff": "Nur für Sie", "text": "<p>Hallo!</p>", "je_stunde": 100,
+             "gruppen": ["spender"], "einzelne": [eva.pk]}  # fmt: skip
+    admin_client.post(neu, daten)
+    r = Rundbrief.objects.get()
+    assert r.an_einzelne and r.gruppen_text == "1 einzelner Empfänger"
+    assert [e.email for e in versand.empfaenger_fuer(r)] == ["eva@example.org"]  # nicht die Spender
+    seite = admin_client.get(reverse("newsletter:brief", args=[r.pk])).content.decode()
+    assert "Einzeln gewählt: Eva Muster (eva@example.org)" in seite
+    assert "Newsletter an 1 Adresse senden" in seite
+    # wer abbestellt hat, lässt sich nicht wählen
+    assert admin_client.post(neu, {**daten, "einzelne": [weg.pk]}).status_code == 200
+    assert Rundbrief.objects.count() == 1
+    # ohne das Recht für die Liste: kein Feld, keine Namen, die Auswahl bleibt
+    c = anmelden(Client(), benutzer_mit_rolle("bea", rollen.BUERO))
+    recht_geben(rollen.BUERO, "newsletter.senden")
+    aendern = reverse("newsletter:schreiben", args=[r.pk])
+    assert "eva@example.org" not in c.get(aendern).content.decode()
+    c.post(aendern, {"betreff": "Nur für Sie", "text": "<p>Guten Tag!</p>", "je_stunde": 100})
+    r.refresh_from_db()
+    assert r.an_einzelne and list(r.einzelne.all()) == [eva] and "Guten Tag" in r.text
+    assert "eva@example.org" not in c.get(
+        reverse("newsletter:brief", args=[r.pk])).content.decode()  # fmt: skip
+    # fällt die letzte gewählte Person weg, geht der Newsletter nie stattdessen an alle
+    liste.abbestellen(eva)
+    assert not versand.empfaenger_fuer(r).exists()
+    with pytest.raises(versand.VersandFehler):
+        versand.starten(r, "Clara", BASIS)
+    eva.delete()
+    assert not versand.empfaenger_fuer(r).exists()
+    # Auswahl leeren: wieder die Gruppen
+    admin_client.post(aendern, {**daten, "einzelne": []})
+    r.refresh_from_db()
+    assert not r.an_einzelne and [e.email for e in versand.empfaenger_fuer(r)] == [
+        "max@example.org"
+    ]

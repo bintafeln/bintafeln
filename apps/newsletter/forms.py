@@ -1,6 +1,7 @@
 from django import forms
 
 from apps.antraege import sprachen
+from apps.core.forms import Mehrfachauswahl
 from apps.newsletter.models import GRUPPEN, Empfaenger, Rundbrief
 
 
@@ -39,15 +40,30 @@ class RundbriefForm(forms.ModelForm):
         help_text="Nichts angehakt = alle angemeldeten Adressen der Liste.",
     )  # fmt: skip
 
+    einzelne = forms.ModelMultipleChoiceField(
+        label="Nur an einzelne Empfänger", required=False, queryset=Empfaenger.objects.none(),
+        widget=Mehrfachauswahl(leer="niemand einzeln – es gelten die Gruppen", suche_ab=2),
+        help_text="Zum Suchen aufklappen und Name oder E-Mail-Adresse tippen. Sind hier Personen "
+                  "angehakt, geht der Newsletter nur an sie; die Gruppen zählen dann nicht.",
+    )  # fmt: skip
+
     class Meta:
         model = Rundbrief
-        fields = ["betreff", "text", "gruppen", "je_stunde"]
+        fields = ["betreff", "text", "gruppen", "einzelne", "je_stunde"]
         widgets = {
             "text": forms.Textarea(attrs={"rows": 16, "class": "html-eingabe", "data-editor": ""}),
         }
 
-    def __init__(self, *args, grafiken: bool = False, **kwargs):
+    def __init__(self, *args, grafiken: bool = False, einzeln: bool = False, **kwargs):
         super().__init__(*args, **kwargs)
+        if einzeln:  # zeigt Adressen: nur mit dem Recht für die Empfängerliste
+            feld = self.fields["einzelne"]
+            feld.queryset = Empfaenger.objects.filter(stand=Empfaenger.Stand.ANGEMELDET).order_by(
+                "name", "email"
+            )
+            feld.label_from_instance = lambda e: f"{e.name} · {e.email}" if e.name else e.email
+        else:  # ohne das Recht bleibt eine vorhandene Auswahl, wie sie ist
+            del self.fields["einzelne"]
         if grafiken:  # Knopf „Grafik“ im Editor: die Grafiken der Serienbriefe (ADR 0138)
             from django.urls import reverse
 
