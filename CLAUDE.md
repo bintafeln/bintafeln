@@ -786,7 +786,12 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `newsletter` (ADR 0292, eigene Empfängerliste `Empfaenger` – eine Zeile je E-Mail-Adresse mit Gruppen
   und Stand; Regeln nur in `apps/newsletter/liste.py`: `vorschau()`/`einlesen()` – nie von selbst, nie
   Abbestellte wieder anmelden, nichts entfernen; `abbestellen()`/`anmelden()`; Link über `marke()`/`aus_marke()`,
-  die öffentliche Seite bestellt erst per Knopf ab; gilt nur für den Newsletter, nie für andere Mails).
+  die öffentliche Seite bestellt erst per Knopf ab; gilt nur für den Newsletter, nie für andere Mails.
+  Schreiben und senden (ADR 0293): `Rundbrief` + `Zustellung` (vorübergehend), Regeln nur in
+  `apps/newsletter/versand.py` – erst Entwurf mit `vorschau()`/`testmail()`, dann `starten()`, weiter in Portionen
+  über `faellige_senden()` (hält nach drei Fehlern an); jede Mail einzeln mit eigenem Link (`fuer_empfaenger()`);
+  zweite Sprache nur aus `Rundbrief.uebersetzungen`, wenn sie zum Text passt (`uebersetzung()`, `pruefwert()`),
+  sonst nur Deutsch; Recht `newsletter.senden`, zeigt keine Adressen).
   `tickets` (ADR 0087, Regeln in `apps/tickets/ablauf.py`: wer sieht/bearbeitet, Zuständige je
   Kategorie aus Personen und Rollen, Benachrichtigung über ADR 0086, Frist für erledigte).
   Ausfälle beider: Dauer und „wieder gesund“ (`Ausfall.gesund_ab`: ab dann wieder auf den eigenen Plätzen, außer wo schon Ersatz steht) in

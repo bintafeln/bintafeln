@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load static %}
+{% block titel %}{% if r %}{{ r.betreff }}{% else %}Neuer Newsletter{% endif %}{% endblock %}
+{% block inhalt %}
+<script src="{% static 'js/html_editor.js' %}" defer></script>
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% if r %}{% url 'newsletter:brief' r.pk %}{% else %}{% url 'newsletter:briefe' %}{% endif %}">← {% if r %}Zum Entwurf{% else %}Newsletter schreiben{% endif %}</a></p>
+  <h1>{% if r %}Text ändern{% else %}Neuer Newsletter{% endif %}</h1>
+  <p class="hinweis">Hier entsteht nur der Entwurf – gesendet wird nichts. Anrede und Gruß schreiben Sie selbst in den Text; der Satz zum Abbestellen mit dem Link steht in jeder Mail von selbst darunter.{% if r %} Ein geänderter Text braucht neue Übersetzungen.{% endif %}</p>
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <div class="aktionsleiste">
+      <button type="submit" class="knopf">{% if r %}Speichern und zur Vorschau{% else %}Entwurf anlegen{% endif %}</button>
+      <a class="knopf knopf-abbrechen" href="{% if r %}{% url 'newsletter:brief' r.pk %}{% else %}{% url 'newsletter:briefe' %}{% endif %}">Abbrechen</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,7 @@
+{# Fortschritt des Versands; lädt sich neu, solange er läuft #}
+<div id="newsletter-stand" class="einladung-stand"{% if laeuft %} hx-get="{% url 'newsletter:versand_stand' r.pk %}" hx-trigger="every 20s" hx-swap="outerHTML"{% endif %}>
+  <p><strong>{{ r.get_stand_display|capfirst }}</strong> · {{ zahlen.gesendet }} von {{ zahlen.gesamt }} gesendet{% if zahlen.fehler %} · <span class="fehler">{{ zahlen.fehler }} nicht gesendet</span>{% endif %}{% if zahlen.entfaellt %} · {{ zahlen.entfaellt }} inzwischen abbestellt{% endif %}{% if zahlen.offen %} · {{ zahlen.offen }} stehen noch aus{% endif %}</p>
+  <div class="ausgabe-heute-balken" role="img" aria-label="{{ prozent }} Prozent gesendet"><span style="width: {{ prozent }}%"></span></div>
+  {% if laeuft and zahlen.offen %}<p class="hinweis">Verschickt wird in Portionen, höchstens {{ r.je_stunde }} Mails je Stunde: Das dauert noch etwa {{ dauer }} Stunde{{ dauer|pluralize:"n" }}. Sie können die Seite schließen, der Versand läuft weiter.</p>{% endif %}
+  {% if r.hinweis %}<p class="sicherung sicherung-fehler">{{ r.hinweis }}</p>{% endif %}
+</div>

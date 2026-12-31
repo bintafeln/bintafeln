@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block titel %}Newsletter: {{ r.betreff }}{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'newsletter:briefe' %}">← Newsletter schreiben</a></p>
+  <h1>{{ r.betreff }}</h1>
+  <p class="hinweis">An: {{ r.gruppen_text }} · angelegt{% if r.erstellt_von %} von {{ r.erstellt_von }}{% endif %} am {{ r.erstellt_am|date:"d.m.Y H:i" }}</p>
+
+  {% if r.entwurf %}
+  {% if mail_fehlt %}<p class="sicherung sicherung-fehler">Es ist noch kein Mailserver eingerichtet („Post und Formulare → Einstellungen → E-Mail“). Ohne ihn kann der Newsletter nicht gesendet werden.</p>{% endif %}
+  <p class="sicherung"><strong>Noch nichts gesendet.</strong> Prüfen Sie die Vorschau. Gesendet wird erst mit dem Knopf ganz unten.</p>
+  <div class="aktionsleiste"><a class="knopf knopf-zweitrangig" href="{% url 'newsletter:schreiben' r.pk %}">Text ändern</a></div>
+  {% else %}
+  {% include "newsletter/_stand.html" %}
+  <form method="post" action="{% url 'newsletter:aktion' r.pk %}" class="knopf-reihe">{% csrf_token %}
+    {% if laeuft %}<button type="submit" name="aktion" value="anhalten" class="knopf knopf-zweitrangig" data-erklaerung="Hält den Versand an: Schon gesendete Mails bleiben gesendet, die übrigen warten. Mit „Versand fortsetzen“ geht es weiter.">Versand anhalten</button>{% endif %}
+    {% if r.stand == "angehalten" %}<button type="submit" name="aktion" value="fortsetzen" class="knopf" data-erklaerung="Setzt den Versand fort: Die noch offenen Mails gehen von selbst in Portionen hinaus.">Versand fortsetzen</button>{% endif %}
+    {% if fehlgeschlagen and not laeuft %}<button type="submit" name="aktion" value="erneut" class="knopf knopf-zweitrangig" data-erklaerung="Versucht, die fehlgeschlagenen Mails noch einmal zu senden; der Versand läuft dafür wieder an.">Nicht gesendete noch einmal versuchen</button>{% endif %}
+  </form>
+  {% endif %}
+
+  <h2>So sieht die Mail aus</h2>
+  <p><strong>Betreff:</strong> {{ betreff }}</p>
+  {% if uebersetzt %}<p class="hinweis">Zweite Sprache in der Vorschau:
+    <a href="?"{% if not sprache %} aria-current="true"{% endif %}>nur Deutsch</a>{% for code, name, n, da in sprachen %}{% if da %} · <a href="?sprache={{ code }}"{% if sprache == code %} aria-current="true"{% endif %}>{{ name }}</a>{% endif %}{% endfor %}</p>{% endif %}
+  <iframe class="einladung-vorschau" title="Vorschau der Mail" sandbox srcdoc="{{ vorschau|force_escape }}"></iframe>
+  <p class="hinweis">Ihr Logo und eingefügte Grafiken stehen in der echten Mail; die Vorschau zeigt sie nicht. Der Link zum Abbestellen ist in der Vorschau und in der Testmail nicht echt – jede Person bekommt ihren eigenen.</p>
+
+  <h2>Empfänger</h2>
+  <p><strong>{{ zahlen.gesamt }}</strong> Adresse{{ zahlen.gesamt|pluralize:"n" }}{% if r.entwurf %} bekämen diesen Newsletter heute{% endif %} ({{ r.gruppen_text }}).{% if r.entwurf %} Wer abbestellt hat, ist nicht dabei.{% endif %}</p>
+  {% if sprachen %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle" data-ohne-suche>
+    <thead><tr><th>Zweite Sprache</th><th class="zahl">Empfänger</th><th>Übersetzung</th></tr></thead>
+    <tbody>{% for code, name, n, da in sprachen %}<tr><td>Deutsch und {{ name }}</td><td class="zahl">{{ n }}</td><td>{% if da %}<span class="marke-ok">übersetzt</span>{% else %}fehlt – diese Empfänger bekommen nur Deutsch{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% if r.entwurf and fehlt %}
+  <form method="post" action="{% url 'newsletter:aktion' r.pk %}">{% csrf_token %}
+    <p><button type="submit" name="aktion" value="uebersetzen" class="knopf knopf-zweitrangig" data-erklaerung="Lässt Betreff und Text mit KI in die fehlenden Sprachen der Empfänger übersetzen. Dabei verlässt nur Ihr Text den Server, keine Adresse. An die Empfänger wird nichts gesendet."{% if not ki %} disabled{% endif %}>In die fehlenden Sprachen übersetzen</button></p>
+    {% if not ki %}<p class="hinweis">Für die Übersetzung fehlt der API-Schlüssel („Einstellungen → Systemsteuerung → Übersetzungen“).</p>
+    {% else %}<p class="hinweis">Übersetzt wird mit KI (Claude von Anthropic). Sehen Sie sich das Ergebnis oben in der Vorschau an, bevor Sie senden.</p>{% endif %}
+  </form>
+  {% endif %}
+  {% endif %}
+
+  {% if fehlgeschlagen %}
+  <h2>Nicht gesendet</h2>
+  <div class="tabelle-rahmen">
+  <table class="tabelle"><thead><tr><th>E-Mail</th><th>Grund</th></tr></thead>
+    <tbody>{% for z in fehlgeschlagen %}<tr><td>{{ z.email }}</td><td>{{ z.fehler }}</td></tr>{% endfor %}</tbody></table>
+  </div>
+  {% endif %}
+
+  {% if r.entwurf %}
+  <h2>Testmail</h2>
+  <form method="post" action="{% url 'newsletter:aktion' r.pk %}" class="knopf-reihe">{% csrf_token %}
+    <input type="hidden" name="sprache" value="{{ sprache }}">
+    <button type="submit" name="aktion" value="test" class="knopf knopf-zweitrangig" data-erklaerung="Schickt diesen Newsletter, wie die Vorschau ihn zeigt, nur an Ihre eigene E-Mail-Adresse. An die Empfänger geht dabei nichts.">Testmail an mich senden</button>
+    <span class="hinweis">an {{ request.user.email|default:"– an Ihrem Konto steht keine E-Mail-Adresse –" }}</span>
+  </form>
+
+  <h2>Senden</h2>
+  <form method="post" action="{% url 'newsletter:aktion' r.pk %}" class="knopf-reihe" onsubmit="return confirm('Diesen Newsletter jetzt an {{ zahlen.gesamt }} Adresse{{ zahlen.gesamt|pluralize:"n" }} senden? Das lässt sich nicht zurücknehmen.');">{% csrf_token %}
+    <button type="submit" name="aktion" value="senden" class="knopf"{% if mail_fehlt or not zahlen.gesamt %} disabled{% endif %} data-erklaerung="Schickt den Newsletter nach einer Rückfrage an alle {{ zahlen.gesamt }} Adressen – in Portionen, höchstens {{ r.je_stunde }} Mails je Stunde (etwa {{ dauer }} Stunde{{ dauer|pluralize:"n" }}). Gesendete Mails lassen sich nicht zurückholen; den laufenden Versand können Sie anhalten.">Newsletter an {{ zahlen.gesamt }} Adresse{{ zahlen.gesamt|pluralize:"n" }} senden</button>
+  </form>
+  <form method="post" action="{% url 'newsletter:aktion' r.pk %}" onsubmit="return confirm('Diesen Entwurf in den Papierkorb legen?');">{% csrf_token %}
+    <p><button type="submit" name="aktion" value="loeschen" class="knopf knopf-gefahr" data-erklaerung="Legt den Entwurf nach einer Rückfrage in den Papierkorb. Dort lässt er sich wiederherstellen. Gesendet wurde nichts.">Entwurf löschen</button></p>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

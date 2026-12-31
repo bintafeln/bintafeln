@@ -3,7 +3,7 @@
 
 from django.urls import reverse
 
-from apps.core.models import TafelEinstellungen
+from apps.core.models import MailEinstellungen, TafelEinstellungen
 from apps.newsletter import liste
 from apps.newsletter.models import Empfaenger
 from tests.e2e.hilfe_bilder import Marke, aufnehmen, oeffnen
@@ -34,3 +34,42 @@ def test_hilfe_bild_newsletter_liste(angemeldet, admin, muster):
                     von="rechts"),
               Marke(seite.get_by_role("link", name="erika.muster@example.org"), nummer=4,
                     laenge=40))  # fmt: skip
+
+
+def test_hilfe_bild_newsletter_entwurf(angemeldet, admin, muster):
+    from playwright.sync_api import expect
+
+    from apps.newsletter.models import Rundbrief
+
+    t = TafelEinstellungen.laden()
+    t.module = ["newsletter"]
+    t.save()
+    Empfaenger.objects.create(email="erika.muster@example.org", name="Erika Muster", kunde=True)
+    Empfaenger.objects.create(email="olena.beispiel@example.org", name="Olena Beispiel",
+                              kunde=True, sprache="uk")  # fmt: skip
+    Empfaenger.objects.create(email="max.probe@example.org", name="Max Probe", spender=True)
+    m = MailEinstellungen.laden()
+    m.server, m.absender = "mail.example.org", "post@example.org"
+    m.save()
+    admin.email = "clara.beispiel@example.org"
+    admin.save()
+    # der Editor lädt ohne Fehler, der Entwurf entsteht über das Formular
+    seite = oeffnen(angemeldet, admin, reverse("newsletter:schreiben_neu"))
+    expect(seite.locator(".html-editor, [contenteditable]").first).to_be_visible()
+    seite.get_by_label("Betreff").fill("Neues aus der Tafel Musterstadt")
+    seite.locator("[contenteditable]").first.click()
+    seite.keyboard.type("Liebe Leserinnen und Leser, im Januar öffnen wir eine weitere Ausgabe.")
+    seite.get_by_role("button", name="Entwurf anlegen").click()
+    expect(seite.get_by_text("Noch nichts gesendet.")).to_be_visible()
+    r = Rundbrief.objects.get()
+    assert "im Januar öffnen wir" in r.text
+    karte = seite.locator("section.karte").first
+    aufnehmen(seite, "newsletter-entwurf", karte,
+              Marke(seite.get_by_role("link", name="Text ändern"), nummer=1, laenge=40),
+              Marke(seite.locator("iframe.einladung-vorschau"), "rahmen", 2),
+              Marke(seite.get_by_role("button", name="In die fehlenden Sprachen übersetzen",
+                                      exact=True), nummer=3, von="rechts"),
+              Marke(seite.get_by_role("button", name="Testmail an mich senden", exact=True),
+                    nummer=4, laenge=40),
+              Marke(seite.get_by_role("button", name="Newsletter an 3 Adressen senden",
+                                      exact=True), nummer=5, laenge=40))  # fmt: skip

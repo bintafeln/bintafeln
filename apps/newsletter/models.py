@@ -1,6 +1,7 @@
 """Empfängerliste des Newsletters (ADR 0292)."""
 
 from auditlog.registry import auditlog
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 # Gruppen, nach denen sich die Liste filtern lässt; eine Adresse kann in mehreren stehen
@@ -72,3 +73,83 @@ class Empfaenger(models.Model):
 
 
 auditlog.register(Empfaenger)
+
+
+class Rundbrief(models.Model):
+    """Ein Newsletter: erst Entwurf mit Vorschau, dann Versand in Portionen (ADR 0293)."""
+
+    class Stand(models.TextChoices):
+        ENTWURF = "entwurf", "Entwurf"
+        LAEUFT = "laeuft", "wird gesendet"
+        ANGEHALTEN = "angehalten", "angehalten"
+        FERTIG = "fertig", "gesendet"
+
+    betreff = models.CharField("Betreff", max_length=200)
+    text = models.TextField("Text")  # bereinigtes HTML aus dem Editor
+    # Schlüssel aus GRUPPEN; leer = alle Angemeldeten
+    gruppen = models.JSONField("An diese Gruppen", default=list, blank=True)
+    # je Sprache {"betreff", "text", "abbestellen", "zu"}; „zu“ = Prüfwert des deutschen Textes
+    uebersetzungen = models.JSONField(default=dict, blank=True, editable=False)
+    je_stunde = models.PositiveIntegerField(
+        "Höchstens … Mails je Stunde", default=100,
+        validators=[MinValueValidator(12), MaxValueValidator(2000)],
+        help_text="Viele Mail-Anbieter begrenzen, wie viele Mails ein Postfach je Stunde "
+                  "verschicken darf.",
+    )  # fmt: skip
+    stand = models.CharField(max_length=12, choices=Stand.choices, default=Stand.ENTWURF)
+    hinweis = models.CharField(max_length=300, blank=True, editable=False)
+    # Adresse von bintafeln für den Link „Newsletter abbestellen“ (beim Senden festgehalten)
+    basis = models.CharField(max_length=200, blank=True, editable=False)
+    erstellt_von = models.CharField(max_length=150, blank=True, editable=False)
+    erstellt_am = models.DateTimeField(auto_now_add=True)
+    gesendet_ab = models.DateTimeField(null=True, blank=True, editable=False)
+    # festgehalten, bevor die Zustellungen nach der Frist gelöscht werden
+    anzahl_gesendet = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    anzahl_fehler = models.PositiveIntegerField(null=True, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = "Newsletter"
+        verbose_name_plural = "Newsletter"
+        ordering = ["-erstellt_am"]
+
+    def __str__(self):
+        return self.betreff
+
+    @property
+    def entwurf(self) -> bool:
+        return self.stand == self.Stand.ENTWURF
+
+    @property
+    def gruppen_text(self) -> str:
+        titel = dict(GRUPPEN)
+        return ", ".join(titel[g] for g in self.gruppen if g in titel) or "alle Angemeldeten"
+
+
+class Zustellung(models.Model):
+    """Eine Mail eines Newsletters an eine Adresse. Vorübergehend: wird einige Wochen nach dem
+    Versand gelöscht, die Zahlen bleiben am Newsletter."""
+
+    class Stand(models.TextChoices):
+        OFFEN = "offen", "offen"
+        GESENDET = "gesendet", "gesendet"
+        FEHLER = "fehler", "nicht gesendet"
+        ENTFAELLT = "entfaellt", "inzwischen abbestellt"
+
+    rundbrief = models.ForeignKey(Rundbrief, on_delete=models.CASCADE, related_name="zustellungen")
+    empfaenger = models.ForeignKey(Empfaenger, null=True, on_delete=models.SET_NULL,
+                                   related_name="zustellungen")  # fmt: skip
+    email = models.EmailField()
+    sprache = models.CharField(max_length=10, blank=True)
+    stand = models.CharField(max_length=10, choices=Stand.choices, default=Stand.OFFEN)
+    fehler = models.CharField(max_length=300, blank=True)
+    gesendet_am = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["pk"]
+        indexes = [models.Index(fields=["rundbrief", "stand"])]
+
+    def __str__(self):
+        return f"{self.email} ({self.get_stand_display()})"
+
+
+auditlog.register(Rundbrief, exclude_fields=["uebersetzungen"])
