@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titel %}Wechselwünsche{% endblock %}
 {% block inhalt %}
 <section class="karte breit">
@@ -20,17 +21,18 @@
 {% endif %}      <dt>Erreichbar</dt><dd>{% if w.kontakt.email %}<span class="marke-ok">E-Mail</span>{% else %}<span class="marke-warnung">keine E-Mail – kein Rückschreiben möglich</span>{% endif %}
         {% if w.kontakt.telefon %}<span class="marke-ok">Telefon</span>{% else %}<span class="marke-warnung">kein Telefon</span>{% endif %}</dd>
     </dl>
-    <form method="post" action="{% url 'kunden:wechsel_entscheiden' w.pk %}" class="wechsel-entscheiden">
+    <form method="post" action="{% url 'kunden:wechsel_entscheiden' w.pk %}" class="wechsel-entscheiden" data-schliesszeit="ab-{{ w.pk }}" data-heute="{{ heute|date:'Y-m-d' }}">
       {% csrf_token %}
       <div class="filter-kompakt">
         <div class="filter-feld"><label for="gruppe-{{ w.pk }}">Neue Kundengruppe</label>
           <select name="gruppe" id="gruppe-{{ w.pk }}">
             <option value="">– bitte wählen –</option>
-            {% for z in w.ziele %}<option value="{{ z.gruppe.pk }}"{% if z.gruppe.pk == w.vorwahl %} selected{% endif %}>{{ z.text }}{% if z.reserviert %} (für diesen Kunden reserviert){% elif z.voll %} (voll){% elif z.plaetze %} · {{ z.plaetze }}{% endif %}</option>{% endfor %}
+            {% for z in w.ziele %}<option value="{{ z.gruppe.pk }}"{% if z.gruppe.pk == w.vorwahl %} selected{% endif %}{% if z.zu_bis %} data-zu-bis="{{ z.zu_bis|date:'Y-m-d' }}" data-zu-name="{{ z.gruppe.ausgabestelle.name }}"{% endif %}>{{ z.text }}{% if z.reserviert %} (für diesen Kunden reserviert){% elif z.voll %} (voll){% elif z.plaetze %} · {{ z.plaetze }}{% endif %}</option>{% endfor %}
           </select></div>
         <div class="filter-feld"><label for="ab-{{ w.pk }}">Wechsel ab</label>
           <input type="date" name="ab" id="ab-{{ w.pk }}" value="{{ w.ab_vorwahl|date:'Y-m-d' }}" min="{{ heute|date:'Y-m-d' }}"></div>
       </div>
+      <p class="hinweis" data-schliesszeit-hinweis hidden></p>
       <div class="feld"><label for="antwort-{{ w.pk }}">Zusatz für den Kunden (freiwillig, steht in der E-Mail)</label>
         <input type="text" name="antwort" id="antwort-{{ w.pk }}" maxlength="500"></div>
       <div class="aktionsleiste">
@@ -71,4 +73,5 @@
   </table></div>
   {% endif %}
 </section>
+<script src="{% static 'js/wechsel_schliesszeit.js' %}" defer></script>
 {% endblock %}

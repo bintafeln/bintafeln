@@ -968,3 +968,34 @@ def test_fruehere_notizen_des_vorgangs_gehen_nach_14_tagen(admin, lage):
     weg = wechsel.erledigte_notizen(heute + dt.timedelta(days=14))
     assert weg and all(n.text.startswith("Will wechseln") for n in weg)
     assert not any(n.text.startswith("Wechselwunsch abgelehnt") for n in weg)
+
+
+def test_wechsel_in_geschlossene_ausgabestelle(admin_client, lage):
+    """Hat die Ausgabestelle der neuen Gruppe gerade geschlossen, gilt der Wechsel ohne anderes
+    Datum ab dem letzten Tag der Schließzeit; die Seiten sagen das dazu."""
+    from apps.ausgabe.models import Schliesszeit
+
+    heute = timezone.localdate()
+    tage = lambda n: heute + dt.timedelta(days=n)  # noqa: E731
+    Schliesszeit.objects.create(ausgabestelle=lage["st_nord"], von=tage(-2), bis=tage(5))
+    Schliesszeit.objects.create(
+        ausgabestelle=lage["st_nord"], von=tage(6), bis=tage(9)
+    )  # anschließend
+    Schliesszeit.objects.create(
+        ausgabestelle=lage["st_zentrale"], von=tage(3), bis=tage(8)
+    )  # erst später
+    assert wechsel.geschlossen_bis() == {lage["st_nord"].pk: tage(9)}
+    h = lage["h"]
+    h.email = "erika@example.org"
+    h.save()
+    assert wechsel.angebot_pruefen(h, lage["nord"], None) == tage(9)
+    assert wechsel.angebot_pruefen(h, lage["nord"], tage(1)) == tage(1)  # eigene Wahl bleibt
+    assert wechsel.angebot_pruefen(h, lage["mi10"], None) == heute
+    # Seite „Platz anbieten“: Hinweis an der Gruppe und Datum für das Skript
+    seite = admin_client.get(reverse("kunden:platz_anbieten", args=["100"])).content.decode()
+    assert f'data-zu-bis="{tage(9):%Y-%m-%d}"' in seite and "geschlossen bis" in seite
+    # Wechselwünsche: die gewünschte Gruppe ist vorgewählt, das Datum steht auf dem Ende
+    Wechselwunsch.objects.create(kundennummer="100", art="stelle", wunsch="Nord",
+                                 wunsch_gruppe=lage["nord"])  # fmt: skip
+    seite = admin_client.get(reverse("kunden:wechselwuensche")).content.decode()
+    assert 'name="ab" id="ab-' in seite and f'value="{tage(9):%Y-%m-%d}"' in seite
