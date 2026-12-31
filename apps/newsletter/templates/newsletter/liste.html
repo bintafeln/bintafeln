@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load liste %}
+{% block titel %}Newsletter – Empfänger{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Newsletter – Empfänger</h1>
+  <p class="hinweis">Die E-Mail-Adressen, die den Newsletter bekommen. Die Liste steht für sich: Wer den Newsletter abbestellt, bekommt weiter Serienbriefe, Bescheinigungen und Einladungen. Von selbst kommt niemand hinein – neue Adressen holen Sie mit „Adressen einlesen“.</p>
+  <p><strong>{{ zahlen.an }}</strong> angemeldet{% for titel, zahl in je_gruppe %} · {{ titel }}: {{ zahl }}{% endfor %} · abbestellt: {{ zahlen.ab }}</p>
+  <div class="aktionsleiste">
+    <a class="knopf" href="{% url 'newsletter:einlesen' %}">Adressen einlesen</a>
+    <a class="knopf knopf-zweitrangig" href="{% url 'newsletter:empfaenger_neu' %}">Adresse von Hand eintragen</a>
+  </div>
+  <form class="filter-kompakt" method="get">
+    <div class="filter-feld"><label for="q">Suche</label>
+      <input type="search" name="q" id="q" value="{{ filter.q }}" placeholder="E-Mail oder Name" {% live_suche %}></div>
+    <div class="filter-feld"><label for="gruppe">Gruppe</label>
+      <select name="gruppe" id="gruppe" onchange="this.form.submit()"><option value="">alle</option>{% for g, titel in gruppen %}<option value="{{ g }}"{% if filter.gruppe == g %} selected{% endif %}>{{ titel }}</option>{% endfor %}<option value="ohne"{% if filter.gruppe == "ohne" %} selected{% endif %}>ohne Gruppe</option></select></div>
+    <div class="filter-feld"><label for="stand">Stand</label>
+      <select name="stand" id="stand" onchange="this.form.submit()"><option value="an"{% if filter.stand == "an" %} selected{% endif %}>angemeldet</option><option value="ab"{% if filter.stand == "ab" %} selected{% endif %}>abbestellt</option><option value="alle"{% if filter.stand == "alle" %} selected{% endif %}>alle</option></select></div>
+    {% if sort != "email" %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+    <button type="submit" class="knopf knopf-zweitrangig">Suchen</button>
+    {% filter_zuruecksetzen "sort" %}
+  </form>
+  <div id="ergebnis">
+  {% if seite.object_list %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle" id="newsletter-empfaenger">
+    <thead><tr>{% sortkopf "E-Mail" "email" sort %}{% sortkopf "Name" "name" sort %}<th>Gruppen</th><th>Sprache</th>{% sortkopf "Stand" "stand" sort %}{% sortkopf "In der Liste seit" "seit" sort %}</tr></thead>
+    <tbody>
+      {% for e in seite.object_list %}
+      <tr><td><a href="{% url 'newsletter:empfaenger' e.pk %}">{{ e.email }}</a></td><td>{{ e.name|default:"–" }}</td>
+        <td>{{ e.gruppen|join:", "|default:"–" }}</td><td>{{ e.sprache_name|default:"–" }}</td>
+        <td>{% if e.angemeldet %}angemeldet{% else %}<span class="marke-warnung">abbestellt</span>{% if e.abbestellt_am %} <small>{{ e.abbestellt_am|date:"d.m.Y" }}</small>{% endif %}{% endif %}</td>
+        <td data-wert="{{ e.angelegt_am|date:'c' }}">{{ e.angelegt_am|date:"d.m.Y" }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="hinweis">{% if zahlen.alle %}Keine Adresse passt zu Suche und Filter.{% else %}Die Liste ist noch leer. Mit „Adressen einlesen“ holen Sie die E-Mail-Adressen, die bintafeln kennt.{% endif %}</p>{% endif %}
+  {% blaettern seite zusatz="Adressen" %}
+  </div>
+</section>
+{% endblock %}
