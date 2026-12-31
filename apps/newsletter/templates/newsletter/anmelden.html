@@ -1,0 +1,43 @@
+{% load static %}<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="same-origin">
+  <title>Newsletter bestellen{% if tafel.name %} – {{ tafel.name }}{% endif %}</title>
+  <link rel="stylesheet" href="{% static 'css/bintafeln.css' %}">
+  {% include "includes/farben.html" %}
+  {% include "includes/app_symbol.html" %}
+</head>
+<body class="oeffentlich">
+  <header class="kopf"><span class="marke">
+    {% if tafel.logo %}<img src="{{ tafel.logo.url }}" alt="" class="logo">{% endif %}
+    <span>{{ tafel.name|default:"Tafel" }}</span></span></header>
+  <main class="inhalt">
+    <section class="karte angebot-karte">
+      {% if stand == "gesendet" %}
+      <p class="angebot-zeichen" aria-hidden="true">✉</p>
+      <h1>Bitte sehen Sie in Ihr Postfach</h1>
+      <p>Wir haben Ihnen eine E-Mail geschickt. Bitte öffnen Sie den Link darin, damit wir wissen, dass die Adresse wirklich Ihnen gehört. Erst dann bekommen Sie unseren Newsletter.</p>
+      <p class="hinweis">Keine Mail bekommen? Sehen Sie bitte auch im Spam-Ordner nach. Der Link gilt {{ tage }} Tage.</p>
+      {% else %}
+      <h1>Newsletter bestellen</h1>
+      <p>Tragen Sie Ihre E-Mail-Adresse ein. Sie bekommen dann eine E-Mail mit einem Link, über den Sie die Bestellung bestätigen.</p>
+      {% if fehler %}<p class="sicherung sicherung-fehler">{{ fehler }}</p>{% endif %}
+      <form method="post" novalidate>{% csrf_token %}
+        <p><label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+          <input type="email" name="email" id="{{ form.email.id_for_label }}" value="{{ form.email.value|default:'' }}" autocomplete="email" required>
+          {% for f in form.email.errors %}<span class="fehler">{{ f }}</span>{% endfor %}</p>
+        <p><label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+          <input type="text" name="name" id="{{ form.name.id_for_label }}" value="{{ form.name.value|default:'' }}" autocomplete="name" maxlength="150"></p>
+        <p class="newsletter-falle" aria-hidden="true"><label for="id_website">Bitte leer lassen</label>
+          <input type="text" name="website" id="id_website" tabindex="-1" autocomplete="off"></p>
+        <button type="submit" class="knopf">Newsletter bestellen</button>
+      </form>
+      <p class="hinweis">Wir nutzen Ihre Adresse nur für den Newsletter. Sie können ihn jederzeit über den Link am Ende jeder Ausgabe abbestellen.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

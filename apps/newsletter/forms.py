@@ -63,3 +63,12 @@ class RundbriefForm(forms.ModelForm):
         if not gestaltung.mail_text(text).strip():
             raise forms.ValidationError("Bitte einen Text schreiben.")
         return text
+
+
+class AnmeldenForm(forms.Form):
+    """Öffentliche Seite „Newsletter bestellen“."""
+
+    email = forms.EmailField(label="Ihre E-Mail-Adresse", max_length=254)
+    name = forms.CharField(label="Ihr Name (freiwillig)", max_length=150, required=False)
+    # Falle für Programme, die jedes Feld ausfüllen; Menschen sehen das Feld nicht
+    website = forms.CharField(required=False)

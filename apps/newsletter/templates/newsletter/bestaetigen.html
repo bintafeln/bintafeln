@@ -1,0 +1,37 @@
+{% load static %}<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="same-origin">
+  <title>Newsletter bestellen{% if tafel.name %} – {{ tafel.name }}{% endif %}</title>
+  <link rel="stylesheet" href="{% static 'css/bintafeln.css' %}">
+  {% include "includes/farben.html" %}
+  {% include "includes/app_symbol.html" %}
+</head>
+<body class="oeffentlich">
+  <header class="kopf"><span class="marke">
+    {% if tafel.logo %}<img src="{{ tafel.logo.url }}" alt="" class="logo">{% endif %}
+    <span>{{ tafel.name|default:"Tafel" }}</span></span></header>
+  <main class="inhalt">
+    <section class="karte angebot-karte">
+      {% if not gueltig %}
+      <h1>Dieser Link gilt nicht mehr</h1>
+      <p>Der Link ist abgelaufen oder unvollständig. Sie können den Newsletter <a href="{% url 'newsletter:anmelden' %}">hier noch einmal bestellen</a>.</p>
+      {% elif fertig %}
+      <p class="angebot-zeichen" aria-hidden="true">✓</p>
+      <h1>Vielen Dank!</h1>
+      <p>Sie bekommen ab jetzt unseren Newsletter. Sie können diese Seite schließen.</p>
+      {% else %}
+      <h1>Newsletter bestellen</h1>
+      <p>Möchten Sie unseren Newsletter per E-Mail bekommen?</p>
+      <form method="post">{% csrf_token %}
+        <button type="submit" class="knopf">Ja, Newsletter bestellen</button>
+      </form>
+      <p class="hinweis">Wenn Sie den Newsletter nicht bestellt haben, schließen Sie diese Seite einfach.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
