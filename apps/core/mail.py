@@ -238,6 +238,7 @@ ARTEN = {
     "lieferschein": "Lieferschein",
     "kunde": "Nachricht an einen Kunden",
     "einladung": "Einladung an Kunden",
+    "newsletter": "Newsletter",
     "test": "Testmail",
 }
 OHNE_INHALT = "(Inhalt nicht gespeichert: Die Mail enthält Zugangsdaten.)"

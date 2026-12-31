@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titel %}Newsletter schreiben{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Newsletter schreiben</h1>
+  <p class="hinweis">Ein Newsletter geht per E-Mail an die angemeldeten Adressen der Newsletter-Liste. Sie schreiben ihn zuerst als Entwurf, sehen die Vorschau und können sich eine Testmail schicken. Gesendet wird erst mit dem Knopf auf der Seite des Entwurfs.</p>
+  <div class="aktionsleiste">
+    <a class="knopf" href="{% url 'newsletter:schreiben_neu' %}">Neuer Newsletter</a>
+    {% if "newsletter.verwalten" in rechte %}<a class="knopf knopf-zweitrangig" href="{% url 'newsletter:liste' %}">Empfänger</a>{% endif %}
+  </div>
+  {% if zeilen %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle">
+    <thead><tr><th>Betreff</th><th>Stand</th><th>An</th><th class="zahl">Empfänger</th><th class="zahl">gesendet</th><th class="zahl">nicht gesendet</th><th>Angelegt</th></tr></thead>
+    <tbody>
+      {% for r in zeilen %}
+      <tr><td><a href="{% url 'newsletter:brief' r.pk %}">{{ r.betreff }}</a></td>
+        <td>{% if r.entwurf %}<span class="marke-warnung">Entwurf</span>{% else %}{{ r.get_stand_display }}{% endif %}</td>
+        <td>{{ r.gruppen_text }}</td><td class="zahl">{{ r.zahlen.gesamt }}</td>
+        <td class="zahl">{{ r.zahlen.gesendet }}</td><td class="zahl">{{ r.zahlen.fehler }}</td>
+        <td data-wert="{{ r.erstellt_am|date:'c' }}">{{ r.erstellt_am|date:"d.m.Y" }}{% if r.erstellt_von %} · {{ r.erstellt_von }}{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="hinweis">Noch kein Newsletter. Mit „Neuer Newsletter“ beginnen Sie einen Entwurf.</p>{% endif %}
+</section>
+{% endblock %}

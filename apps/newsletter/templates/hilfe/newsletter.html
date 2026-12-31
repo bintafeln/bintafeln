@@ -1,8 +1,42 @@
 {% load handbuch %}
 <p>Der Newsletter hat eine <strong>eigene Liste von E-Mail-Adressen</strong>. Sie steht für sich: Wer den Newsletter
   abbestellt, bekommt weiter Serienbriefe, Bescheinigungen und Einladungen – nur den Newsletter nicht mehr. Das Modul
-  wird unter Einstellungen → Systemsteuerung → Tafel und Module eingeschaltet; die Liste sieht und pflegt, wer das
-  Recht „Newsletter: Empfängerliste sehen, einlesen und pflegen“ hat (zunächst nur der Admin).</p>
+  wird unter Einstellungen → Systemsteuerung → Tafel und Module eingeschaltet. Es gibt zwei Rechte, beide zunächst nur
+  beim Admin: „Newsletter: schreiben und senden“ und „Newsletter: Empfängerliste sehen, einlesen und pflegen“.</p>
+{% if "newsletter.senden" in rechte %}
+<h3>Newsletter schreiben und senden</h3>
+<ol>
+  <li>Menü „Post und Formulare → Newsletter → Newsletter schreiben“ → „Neuer Newsletter“.</li>
+  <li><strong>Betreff und Text</strong> schreiben. Der Text entsteht im selben Editor wie die Serienbriefe (fett,
+    Überschriften, Listen, Links, Grafiken). Anrede und Gruß schreiben Sie selbst; der Satz zum Abbestellen mit dem
+    Link steht in jeder Mail von selbst darunter.</li>
+  <li><strong>An diese Gruppen:</strong> Haken Sie an, wer den Newsletter bekommt. Ohne Haken geht er an alle
+    angemeldeten Adressen.</li>
+  <li>„Entwurf anlegen“ zeigt die <strong>Vorschau</strong>: so sieht die Mail aus, im Rahmen der Tafel. Gesendet ist
+    damit noch nichts.</li>
+  <li>„Testmail an mich senden“ schickt den Newsletter nur an Ihre eigene Adresse.</li>
+  <li>„Newsletter an … Adressen senden“ fragt nach und schickt ihn dann ab.</li>
+</ol>
+{% hilfe_bild "newsletter-entwurf" "① Text noch ändern, ② Vorschau der Mail, ③ Sprachen der Empfänger und Knopf zum Übersetzen, ④ Testmail an die eigene Adresse, ⑤ erst dieser Knopf sendet" %}
+<ul>
+  <li><strong>Zweite Sprache:</strong> Empfänger mit einer zweiten Sprache (das sind die Kunden) bekommen Deutsch und
+    darunter die Übersetzung. „In die fehlenden Sprachen übersetzen“ lässt Betreff und Text mit KI übersetzen; dabei
+    verlässt nur Ihr Text den Server, keine Adresse. Sehen Sie sich das Ergebnis in der Vorschau an. Ohne Übersetzung
+    geht die Mail an diese Empfänger nur auf Deutsch. Wer den Text danach ändert, übersetzt noch einmal.</li>
+  <li><strong>Versand in Portionen:</strong> Viele Mail-Anbieter begrenzen die Zahl der Mails je Stunde. bintafeln
+    schickt deshalb alle fünf Minuten eine Portion („Höchstens … Mails je Stunde“). Sie können die Seite schließen,
+    der Versand läuft weiter; die Seite zeigt den Fortschritt.</li>
+  <li><strong>Anhalten und fortsetzen:</strong> „Versand anhalten“ lässt die übrigen Mails warten. Schlagen drei
+    Mails hintereinander fehl, hält der Versand von selbst an und nennt den Grund. „Nicht gesendete noch einmal
+    versuchen“ wiederholt die fehlgeschlagenen.</li>
+  <li>Wer zwischen zwei Portionen abbestellt, bekommt die Mail nicht mehr.</li>
+  <li>Gesendete Mails lassen sich nicht zurückholen. Ein abgeschickter Newsletter lässt sich nicht mehr ändern; einen
+    Entwurf können Sie löschen (Papierkorb).</li>
+  <li>Jeder Newsletter steht unter „Post und Formulare → Serienbriefe → Vorlagen und Versände“ und, wenn die Tafel ein Mail-Archiv
+    führt, mit jeder Mail unter „Post und Formulare → Einstellungen → Gesendete Mails“.</li>
+</ul>
+{% endif %}
+{% if "newsletter.verwalten" in rechte %}
 <h3>Die Liste</h3>
 <p>Menü „Post und Formulare → Newsletter → Empfänger“. Jede E-Mail-Adresse steht nur einmal darin, mit allen Gruppen,
   zu denen sie gehört: Kunden, Spender, Mitglieder, Ehrenamtliche, selbst angemeldet. Oben stehen die Zahlen je
@@ -34,8 +68,8 @@
   die Tafel.</p>
 <h3>Abbestellen</h3>
 <ul>
-  <li>Jeder Newsletter trägt unten einen Link „Newsletter abbestellen“. Er führt auf eine Seite ohne Anmeldung;
-    abbestellt wird erst mit dem Knopf dort.</li>
+  <li>Jeder Newsletter trägt unten einen Link „Newsletter abbestellen“ – für jede Person ihren eigenen. Er führt auf
+    eine Seite ohne Anmeldung; abbestellt wird erst mit dem Knopf dort.</li>
   <li>Sie können eine Adresse auch selbst abbestellen: Adresse öffnen → „Newsletter abbestellen“. „Wieder anmelden“
     nimmt das zurück – bitte nur, wenn die Person es möchte.</li>
   <li>Abbestellte Adressen bleiben in der Liste stehen (Filter „Stand: abbestellt“). So weiß bintafeln, dass es sie
@@ -44,3 +78,4 @@
     das nächste Einlesen sie wieder ein. Soll jemand keinen Newsletter bekommen, ist „Newsletter abbestellen“ der
     richtige Weg.</li>
 </ul>
+{% endif %}

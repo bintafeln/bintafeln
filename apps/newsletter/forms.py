@@ -1,7 +1,7 @@
 from django import forms
 
 from apps.antraege import sprachen
-from apps.newsletter.models import GRUPPEN, Empfaenger
+from apps.newsletter.models import GRUPPEN, Empfaenger, Rundbrief
 
 
 class EmpfaengerForm(forms.ModelForm):
@@ -27,3 +27,39 @@ class EmpfaengerForm(forms.ModelForm):
         if Empfaenger.objects.filter(email=email).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Diese E-Mail-Adresse steht schon in der Liste.")
         return email
+
+
+class RundbriefForm(forms.ModelForm):
+    """Betreff und Text eines Newsletters; der Text im Editor (static/js/html_editor.js),
+    gespeichert als bereinigtes HTML."""
+
+    gruppen = forms.MultipleChoiceField(
+        label="An diese Gruppen", choices=GRUPPEN, required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Nichts angehakt = alle angemeldeten Adressen der Liste.",
+    )  # fmt: skip
+
+    class Meta:
+        model = Rundbrief
+        fields = ["betreff", "text", "gruppen", "je_stunde"]
+        widgets = {
+            "text": forms.Textarea(attrs={"rows": 16, "class": "html-eingabe", "data-editor": ""}),
+        }
+
+    def __init__(self, *args, grafiken: bool = False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if grafiken:  # Knopf „Grafik“ im Editor: die Grafiken der Serienbriefe (ADR 0138)
+            from django.urls import reverse
+
+            self.fields["text"].widget.attrs["data-editor-grafiken"] = reverse(
+                "serienbriefe:grafiken"
+            )
+        self.fields["text"].widget.attrs["data-editor-ohne"] = "bild"
+
+    def clean_text(self):
+        from apps.serienbriefe import gestaltung
+
+        text = gestaltung.speichern(self.cleaned_data["text"])
+        if not gestaltung.mail_text(text).strip():
+            raise forms.ValidationError("Bitte einen Text schreiben.")
+        return text
