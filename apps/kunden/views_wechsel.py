@@ -144,7 +144,9 @@ def liste(request):
             w.ziele = wechsel.ziele(w.haushalt, w)
             w.plaetze = wechsel.plaetze(w.wunsch_gruppe or w.angebot_gruppe)
             w.vorwahl, ab = wechsel.vorwahl(w)
-            w.ab_vorwahl = max(ab or heute, heute)
+            # hat die Ausgabestelle der vorgewählten Gruppe geschlossen: ab dem Ende der Schließzeit
+            zu = next((z["zu_bis"] for z in w.ziele if z["gruppe"].pk == w.vorwahl), None)
+            w.ab_vorwahl = max(ab or heute, heute, zu or heute)
             w.kontakt = wechsel.erreichbar(w.haushalt)
             w.jetzt = wechsel.gruppe_text(w.haushalt.kundengruppe)
             offene.append(w)

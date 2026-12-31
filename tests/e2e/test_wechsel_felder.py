@@ -5,6 +5,7 @@ import datetime as dt
 
 import pytest
 from django.urls import reverse
+from playwright.sync_api import expect
 
 from apps.ausgabe.models import Ausgabestelle
 from apps.kunden.models import Haushalt, Kundengruppe, Person, Wechselwunsch
@@ -43,3 +44,50 @@ def test_gruppe_und_datum_auf_einer_linie(angemeldet, admin, breite):
     assert masse["gruppe"][2] >= 300, masse
     karte = seite.locator(".wechsel-karte").first
     assert "5 freie Plätze" in karte.inner_text() and "0 von 5 belegt" in karte.inner_text()
+
+
+def test_datum_springt_auf_das_ende_der_schliesszeit(angemeldet, admin, live_server):
+    """Wechselwünsche: Wählt man eine Kundengruppe, deren Ausgabestelle gerade geschlossen hat,
+    steht „Wechsel ab“ auf dem letzten Tag der Schließzeit, mit Hinweis; bei einer anderen Gruppe
+    wieder auf heute, und ein selbst gewähltes Datum bleibt (static/js/wechsel_schliesszeit.js)."""
+    from django.utils import timezone
+
+    from apps.ausgabe.models import Schliesszeit
+
+    heute = timezone.localdate()
+    bis = heute + dt.timedelta(days=6)
+    offen = Ausgabestelle.objects.create(name="Musterweg")
+    zu = Ausgabestelle.objects.create(name="Beispielplatz")
+    Schliesszeit.objects.create(ausgabestelle=zu, von=heute - dt.timedelta(days=1), bis=bis)
+    alt = Kundengruppe.objects.create(name="Mi 12:00", ausgabestelle=offen, wochentage="Mi",
+                                      uhrzeit=dt.time(12, 0), maximum=5)  # fmt: skip
+    frei = Kundengruppe.objects.create(name="Mi 14:00", ausgabestelle=offen, wochentage="Mi",
+                                       uhrzeit=dt.time(14, 0), maximum=5)  # fmt: skip
+    dort = Kundengruppe.objects.create(name="Do 10:00", ausgabestelle=zu, wochentage="Do",
+                                       uhrzeit=dt.time(10, 0), maximum=5)  # fmt: skip
+    h = Haushalt.objects.create(kundennummer="07004", kundengruppe=alt, email="eva@example.org")
+    Person.objects.create(haushalt=h, ist_hauptperson=True, vorname="Eva", nachname="Muster")
+    w = Wechselwunsch.objects.create(kundennummer="07004", art="uhrzeit", wunsch="später",
+                                     wunsch_gruppe=frei)  # fmt: skip
+    seite = angemeldet(admin)
+    seite.goto(live_server.url + reverse("kunden:wechselwuensche"))
+    form = seite.locator(f"#gruppe-{w.pk}").locator("xpath=ancestor::form")
+    datum = form.locator('[name="ab"]')
+    hinweis = form.locator("[data-schliesszeit-hinweis]")
+    assert datum.input_value() == f"{heute:%Y-%m-%d}"
+    expect(hinweis).to_be_hidden()
+    seite.locator(f"#gruppe-{w.pk}").select_option(str(dort.pk))
+    expect(datum).to_have_value(f"{bis:%Y-%m-%d}")
+    expect(seite.locator(f"#ab-{w.pk}")).to_have_value(f"{bis:%d.%m.%Y}")
+    expect(hinweis).to_contain_text(f"Beispielplatz“ hat bis zum {bis:%d.%m.%Y} geschlossen")
+    seite.locator(f"#gruppe-{w.pk}").select_option(str(frei.pk))
+    expect(datum).to_have_value(f"{heute:%Y-%m-%d}")
+    expect(hinweis).to_be_hidden()
+    # selbst gewähltes Datum bleibt, der Hinweis sagt es
+    eigen = heute + dt.timedelta(days=2)
+    sichtbar = seite.locator(f"#ab-{w.pk}")
+    sichtbar.fill(f"{eigen:%d.%m.%Y}")
+    sichtbar.blur()
+    seite.locator(f"#gruppe-{w.pk}").select_option(str(dort.pk))
+    expect(datum).to_have_value(f"{eigen:%Y-%m-%d}")
+    expect(hinweis).to_contain_text("würde schon vorher gelten")

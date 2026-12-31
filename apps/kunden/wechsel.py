@@ -245,6 +245,29 @@ def plaetze(g: Kundengruppe | None) -> dict | None:
             and frei <= 0, "text": platz_text(frei)}  # fmt: skip
 
 
+def geschlossen_bis(heute: dt.date | None = None) -> dict:
+    """Je Ausgabestelle, die heute geschlossen hat (``Schliesszeit``), der letzte geschlossene
+    Tag – schließt eine weitere Schließzeit lückenlos an, deren Ende. Ein Wechsel dorthin gilt
+    sinnvoll erst ab diesem Tag: vorher ist dort keine Ausgabe."""
+    from apps.ausgabe.models import Schliesszeit
+
+    heute = heute or timezone.localdate()
+    ende: dict = {}
+    for z in Schliesszeit.objects.filter(bis__gte=heute).order_by("von"):
+        bis = ende.get(z.ausgabestelle_id)
+        if (bis is None and z.von <= heute) or (bis and z.von <= bis + dt.timedelta(days=1)):
+            ende[z.ausgabestelle_id] = max(bis or z.bis, z.bis)
+    return ende
+
+
+def _mit_schliesszeit(liste: list[dict]) -> list[dict]:
+    """Trägt je Eintrag ``zu_bis`` ein: bis wann die Ausgabestelle der Gruppe geschlossen hat."""
+    ende = geschlossen_bis() if liste else {}
+    for e in liste:
+        e["zu_bis"] = ende.get(e["gruppe"].ausgabestelle_id)
+    return liste
+
+
 def ziele(h: Haushalt | None, wunsch: Wechselwunsch) -> list[dict]:
     """Was beim Genehmigen zur Wahl steht: alle Kundengruppen mit freiem Platz, die gewünschte
     immer dabei (auch wenn sie inzwischen voll ist – dann mit Hinweis). Ebenso die Gruppe, die dem
@@ -267,7 +290,7 @@ def ziele(h: Haushalt | None, wunsch: Wechselwunsch) -> list[dict]:
             eintrag = {"gruppe": g, "text": gruppe_text(g), "voll": not reserviert}
             liste.insert(0, eintrag)
         eintrag["reserviert"] = reserviert
-    return liste
+    return _mit_schliesszeit(liste)
 
 
 def vorwahl(wunsch: Wechselwunsch) -> tuple[int | None, dt.date | None]:
@@ -543,7 +566,8 @@ def angebot_pruefen(
         raise WechselFehler(f"„{gruppe.name}“ ist voll – ein Platz lässt sich dort nicht "
                             "anbieten, nur vormerken.")  # fmt: skip
     heute = timezone.localdate()
-    ab = ab or heute
+    # ohne Datum: heute – hat die Ausgabestelle gerade geschlossen, der letzte geschlossene Tag
+    ab = ab or max(heute, geschlossen_bis(heute).get(gruppe.ausgabestelle_id) or heute)
     if ab < heute:
         raise WechselFehler("Der Wechsel kann nicht in der Vergangenheit liegen.")
     return ab
@@ -814,7 +838,7 @@ def gruppen_zur_wahl(h: Haushalt) -> list[dict]:
         stelle = g.ausgabestelle.name.lower() if g.ausgabestelle_id else ""
         return (tag, g.uhrzeit or dt.time.max, stelle, g.name.lower())
 
-    return sorted(wahl, key=rang)
+    return sorted(_mit_schliesszeit(wahl), key=rang)
 
 
 def tage_der_gruppen(wahl: list[dict]) -> list[str]:
