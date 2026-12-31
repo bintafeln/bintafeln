@@ -783,6 +783,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Zugänge (ADR 0251): `Zugang` je Konto (Anbieter aus `auswahl.KALENDER_ANBIETER`, Passwort nur dort);
   „Verbinden“ prüft erst und holt dann alle Kalender über `abgleich.kalender_finden()`; Kalender eines
   Zugangs nie löschen, nur `zeigen` aus (Termine vergessen, `views._zeigen()`), entfernt wird der Zugang.
+  `newsletter` (ADR 0292, eigene Empfängerliste `Empfaenger` – eine Zeile je E-Mail-Adresse mit Gruppen
+  und Stand; Regeln nur in `apps/newsletter/liste.py`: `vorschau()`/`einlesen()` – nie von selbst, nie
+  Abbestellte wieder anmelden, nichts entfernen; `abbestellen()`/`anmelden()`; Link über `marke()`/`aus_marke()`,
+  die öffentliche Seite bestellt erst per Knopf ab; gilt nur für den Newsletter, nie für andere Mails).
   `tickets` (ADR 0087, Regeln in `apps/tickets/ablauf.py`: wer sieht/bearbeitet, Zuständige je
   Kategorie aus Personen und Rollen, Benachrichtigung über ADR 0086, Frist für erledigte).
   Ausfälle beider: Dauer und „wieder gesund“ (`Ausfall.gesund_ab`: ab dann wieder auf den eigenen Plätzen, außer wo schon Ersatz steht) in

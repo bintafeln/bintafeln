@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titel %}{% if obj %}{{ obj }}{% else %}Adresse eintragen{% endif %}{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'newsletter:liste' %}">← Newsletter – Empfänger</a></p>
+  <h1>{% if obj %}{{ obj }}{% else %}Adresse von Hand eintragen{% endif %}</h1>
+  {% if obj %}
+  <p>{% if obj.angemeldet %}<strong>Angemeldet</strong> – bekommt den Newsletter.{% else %}<strong class="marke-warnung">Abbestellt</strong>{% if obj.abbestellt_am %} am {{ obj.abbestellt_am|date:"d.m.Y" }}{% endif %}{% if obj.abbestellt_durch %} ({{ obj.abbestellt_durch }}){% endif %} – bekommt keinen Newsletter.{% endif %} In der Liste seit {{ obj.angelegt_am|date:"d.m.Y" }}.</p>
+  {% endif %}
+  <form method="post"{% if obj %} data-autosave{% endif %}>
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <div class="aktionsleiste">
+      <button type="submit" class="knopf">{% if obj %}Speichern{% else %}Anlegen{% endif %}</button>
+      <a class="knopf knopf-abbrechen" href="{% url 'newsletter:liste' %}">{% if obj %}Zurück{% else %}Abbrechen{% endif %}</a>
+    </div>
+  </form>
+  {% if obj %}
+  <div class="aktionsleiste">
+    <form method="post" action="{% url 'newsletter:stand' obj.pk %}">{% csrf_token %}
+      {% if obj.angemeldet %}
+      <input type="hidden" name="stand" value="ab">
+      <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Die Adresse bleibt in der Liste stehen, bekommt aber keinen Newsletter mehr. Auch „Adressen einlesen“ meldet sie nicht wieder an. Sie können das hier jederzeit zurücknehmen.">Newsletter abbestellen</button>
+      {% else %}
+      <input type="hidden" name="stand" value="an">
+      <button type="submit" class="knopf knopf-zweitrangig" data-erklaerung="Die Adresse bekommt den Newsletter wieder. Bitte nur, wenn die Person das möchte – sie hatte abbestellt.">Wieder anmelden</button>
+      {% endif %}
+    </form>
+    <form method="post" action="{% url 'newsletter:loeschen' obj.pk %}" onsubmit="return confirm('Adresse wirklich aus der Liste löschen?{% if not obj.angemeldet %} Sie hat abbestellt: Nach dem Löschen kann „Adressen einlesen“ sie wieder eintragen.{% endif %}');">{% csrf_token %}
+      <button type="submit" class="knopf knopf-gefahr" data-erklaerung="Legt die Adresse nach einer Rückfrage in den Papierkorb; dort lässt sie sich wiederherstellen. Kennt bintafeln die Adresse noch (z. B. beim Kunden), trägt „Adressen einlesen“ sie wieder ein. Soll jemand keinen Newsletter bekommen, nehmen Sie besser „Newsletter abbestellen“.">Löschen</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

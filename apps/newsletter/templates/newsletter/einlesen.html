@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titel %}Adressen einlesen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'newsletter:liste' %}">← Newsletter – Empfänger</a></p>
+  <h1>Adressen einlesen</h1>
+  <p class="hinweis">bintafeln sucht die E-Mail-Adressen, die es kennt, und trägt sie in die Liste des Newsletters ein. Haken Sie an, welche Gruppen dazukommen sollen. Jede Adresse steht nur einmal in der Liste, auch wenn sie in mehreren Gruppen vorkommt. Wer abbestellt hat, bleibt abbestellt; entfernt wird nichts. Sie können das später wiederholen, um neu angelegte Personen nachzuholen.</p>
+  <p class="hinweis"><strong>Bitte beachten:</strong> Ein Newsletter darf nur an Personen gehen, die damit einverstanden sind. Welche Gruppen Sie anschreiben, entscheidet die Tafel.</p>
+  <form method="post">{% csrf_token %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle" data-ohne-sortieren data-ohne-suche>
+    <thead><tr><th>Einlesen</th><th>Gruppe</th><th class="zahl">Adressen</th><th class="zahl">neu in der Liste</th><th class="zahl">schon in der Liste, Gruppe kommt dazu</th><th class="zahl">schon eingetragen</th><th class="zahl">abbestellt (bleiben es)</th></tr></thead>
+    <tbody>
+      {% for z in zeilen %}
+      <tr><td><input type="checkbox" name="gruppe" value="{{ z.gruppe }}" id="g-{{ z.gruppe }}" aria-label="{{ z.titel }} einlesen"></td><td><label for="g-{{ z.gruppe }}">{{ z.titel }}</label></td>
+        <td class="zahl">{{ z.gefunden }}</td><td class="zahl"><strong>{{ z.neu }}</strong></td><td class="zahl">{{ z.dazu }}</td><td class="zahl">{{ z.schon }}</td><td class="zahl">{{ z.abbestellt }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hinweis">Kunden: heutige Kunden mit E-Mail-Adresse – ohne Gesperrte und ohne die, die keine Einladungen per E-Mail möchten. Spender: alle Adressen mit mindestens einer Spende. Mitglieder: wer heute Mitglied ist. Ehrenamtliche: wie die Liste unter „Verein → Team“.</p>
+  <div class="aktionsleiste">
+    <button type="submit" class="knopf" data-erklaerung="Trägt die Adressen der angehakten Gruppen in die Liste ein. Es wird keine Mail verschickt. Abbestellte bleiben abbestellt, nichts wird entfernt; einzelne Adressen können Sie danach in der Liste löschen.">Angehakte Gruppen einlesen</button>
+    <a class="knopf knopf-abbrechen" href="{% url 'newsletter:liste' %}">Abbrechen</a>
+  </div>
+  </form>
+</section>
+{% endblock %}

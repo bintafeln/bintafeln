@@ -1,0 +1,34 @@
+{% load static %}<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="same-origin">
+  <title>Newsletter abbestellen{% if tafel.name %} – {{ tafel.name }}{% endif %}</title>
+  <link rel="stylesheet" href="{% static 'css/bintafeln.css' %}">
+  {% include "includes/farben.html" %}
+  {% include "includes/app_symbol.html" %}
+</head>
+<body class="oeffentlich">
+  <header class="kopf"><span class="marke">
+    {% if tafel.logo %}<img src="{{ tafel.logo.url }}" alt="" class="logo">{% endif %}
+    <span>{{ tafel.name|default:"Tafel" }}</span></span></header>
+  <main class="inhalt">
+    <section class="karte angebot-karte">
+      {% if e.angemeldet %}
+      <h1>Newsletter abbestellen</h1>
+      <p>Möchten Sie unseren Newsletter nicht mehr bekommen?</p>
+      <form method="post">{% csrf_token %}
+        <button type="submit" class="knopf">Ja, Newsletter abbestellen</button>
+      </form>
+      <p class="hinweis">Wenn Sie den Newsletter weiter bekommen möchten, schließen Sie diese Seite einfach.</p>
+      {% else %}
+      <p class="angebot-zeichen" aria-hidden="true">✓</p>
+      <h1>Sie bekommen keinen Newsletter mehr</h1>
+      <p>Ihre E-Mail-Adresse ist abgemeldet. Sie können diese Seite schließen.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
