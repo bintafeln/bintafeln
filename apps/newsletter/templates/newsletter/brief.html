@@ -28,6 +28,7 @@
 
   <h2>Empfänger</h2>
   <p><strong>{{ zahlen.gesamt }}</strong> Adresse{{ zahlen.gesamt|pluralize:"n" }}{% if r.entwurf %} bekämen diesen Newsletter heute{% endif %} ({{ r.gruppen_text }}).{% if r.entwurf %} Wer abbestellt hat, ist nicht dabei.{% endif %}</p>
+  {% if einzelne %}<p class="hinweis">Einzeln gewählt: {% for e in einzelne %}{{ e.name|default:e.email }}{% if e.name %} ({{ e.email }}){% endif %}{% if not e.angemeldet %} – abbestellt, bekommt nichts{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
   {% if sprachen %}
   <div class="tabelle-rahmen">
   <table class="tabelle" data-ohne-suche>

@@ -37,11 +37,16 @@ def schreiben(request, pk=None):
                                 "mehr ändern.")  # fmt: skip
         return redirect("newsletter:brief", r.pk)
     mit_grafiken = rollen.hat_recht(request.user, "serienbriefe.erstellen")
-    form = RundbriefForm(request.POST or None, instance=r, grafiken=mit_grafiken)
+    mit_liste = rollen.hat_recht(request.user, "newsletter.verwalten")
+    form = RundbriefForm(request.POST or None, instance=r, grafiken=mit_grafiken, einzeln=mit_liste)
     if request.method == "POST" and form.is_valid():
         r = form.save(commit=False)
         r.erstellt_von = r.erstellt_von or str(request.user)
         r.save()
+        form.save_m2m()
+        if "einzelne" in form.fields:
+            r.an_einzelne = r.einzelne.exists()
+            r.save(update_fields=["an_einzelne"])
         return redirect("newsletter:brief", r.pk)
     return render(request, "newsletter/schreiben.html", {"form": form, "r": r if pk else None})
 
@@ -64,6 +69,9 @@ def brief(request, pk):
         "ki": ki.verfuegbar(), "fehlt": [name for _, name, _, da in sprachen if not da],
         "uebersetzt": any(da for _, _, _, da in sprachen),
         "mail_fehlt": not MailEinstellungen.laden().server,
+        # die Namen der einzeln Gewählten nur mit dem Recht für die Empfängerliste
+        "einzelne": list(r.einzelne.all()[:50])
+        if r.an_einzelne and rollen.hat_recht(request.user, "newsletter.verwalten") else [],
         "fehlgeschlagen": r.zustellungen.filter(stand=versand.S.FEHLER)[:50],
         **_stand(r),
     })  # fmt: skip

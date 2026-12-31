@@ -791,7 +791,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `apps/newsletter/versand.py` – erst Entwurf mit `vorschau()`/`testmail()`, dann `starten()`, weiter in Portionen
   über `faellige_senden()` (hält nach drei Fehlern an); jede Mail einzeln mit eigenem Link (`fuer_empfaenger()`);
   zweite Sprache nur aus `Rundbrief.uebersetzungen`, wenn sie zum Text passt (`uebersetzung()`, `pruefwert()`),
-  sonst nur Deutsch; Recht `newsletter.senden`, zeigt keine Adressen. Selbst bestellen (ADR 0294): öffentliche
+  sonst nur Deutsch; Recht `newsletter.senden`, zeigt keine Adressen (einzelne Empfänger, `Rundbrief.einzelne`
+  mit `an_einzelne`, wählt nur, wer auch `newsletter.verwalten` hat – sie gehen vor den Gruppen). Selbst bestellen (ADR 0294): öffentliche
   Seite `newsletter:anmelden`, Regeln nur in `apps/newsletter/anmeldung.py` – `anfragen()` schickt nur die Mail
   mit unterschriebenem Link (gedrosselt, speichert nichts, verrät nie, ob die Adresse bekannt ist), eingetragen
   wird erst mit dem Knopf dahinter (`bestaetigen()`, hebt eine frühere Abbestellung auf).

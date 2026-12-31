@@ -88,6 +88,12 @@ class Rundbrief(models.Model):
     text = models.TextField("Text")  # bereinigtes HTML aus dem Editor
     # Schlüssel aus GRUPPEN; leer = alle Angemeldeten
     gruppen = models.JSONField("An diese Gruppen", default=list, blank=True)
+    # einzelne Personen aus der Liste: sind welche gewählt, zählen die Gruppen nicht
+    einzelne = models.ManyToManyField(Empfaenger, verbose_name="Nur an einzelne Empfänger",
+                                      blank=True, related_name="+")  # fmt: skip
+    # eigens gemerkt: Fällt die letzte gewählte Person weg (abbestellt, gelöscht), darf der
+    # Newsletter nicht stattdessen an alle gehen
+    an_einzelne = models.BooleanField(default=False, editable=False)
     # je Sprache {"betreff", "text", "abbestellen", "zu"}; „zu“ = Prüfwert des deutschen Textes
     uebersetzungen = models.JSONField(default=dict, blank=True, editable=False)
     je_stunde = models.PositiveIntegerField(
@@ -121,6 +127,9 @@ class Rundbrief(models.Model):
 
     @property
     def gruppen_text(self) -> str:
+        if self.an_einzelne:
+            n = self.einzelne.count()
+            return f"{n} einzelne{'r' if n == 1 else ''} Empfänger"
         titel = dict(GRUPPEN)
         return ", ".join(titel[g] for g in self.gruppen if g in titel) or "alle Angemeldeten"
 
