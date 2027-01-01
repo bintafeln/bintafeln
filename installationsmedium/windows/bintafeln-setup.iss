@@ -68,20 +68,27 @@ end;
 
 function InitializeSetup: Boolean;
 var
-  Dienst, Pc, Prozessor: Variant;
-  Speicher: Int64;
+  Wmi, Dienst, Liste, Pc, Prozessor: Variant;
+  Speicher: String;
+  Hypervisor, Virtualisierung: Boolean;
 begin
   Result := True;
   try
-    Dienst := CreateOleObject('WbemScripting.SWbemLocator').ConnectServer('.', 'root\CIMV2');
-    Pc := Dienst.ExecQuery('SELECT * FROM Win32_ComputerSystem').ItemIndex(0);
-    Prozessor := Dienst.ExecQuery('SELECT * FROM Win32_Processor').ItemIndex(0);
-    Speicher := StrToInt64Def(Pc.TotalPhysicalMemory, 0);
-    if (Speicher > 0) and (Speicher < 7000000000) then
+    { Jeden Schritt einzeln: Aufrufe direkt am Ergebnis eines anderen kennt Inno Setup nicht }
+    Wmi := CreateOleObject('WbemScripting.SWbemLocator');
+    Dienst := Wmi.ConnectServer('.', 'root\CIMV2');
+    Liste := Dienst.ExecQuery('SELECT * FROM Win32_ComputerSystem');
+    Pc := Liste.ItemIndex(0);
+    Liste := Dienst.ExecQuery('SELECT * FROM Win32_Processor');
+    Prozessor := Liste.ItemIndex(0);
+    Speicher := Pc.TotalPhysicalMemory;
+    Hypervisor := Pc.HypervisorPresent;
+    Virtualisierung := Prozessor.VirtualizationFirmwareEnabled;
+    if (Speicher <> '') and (StrToInt64Def(Speicher, 0) div 1048576 < 6700) then
       Result := SuppressibleMsgBox('Dieser PC hat weniger als 8 GB Arbeitsspeicher. bintafeln läuft dann '
         + 'wahrscheinlich sehr langsam oder gar nicht.' + #13#10#13#10 + 'Trotzdem weitermachen?',
         mbConfirmation, MB_YESNO, IDYES) = IDYES;
-    if Result and (not Pc.HypervisorPresent) and (not Prozessor.VirtualizationFirmwareEnabled) then
+    if Result and (not Hypervisor) and (not Virtualisierung) then
       Result := SuppressibleMsgBox('Auf diesem PC ist die Virtualisierung ausgeschaltet. Ohne sie startet '
         + 'bintafeln nicht. Eingeschaltet wird sie im BIOS des PCs (Intel VT-x oder AMD-V/SVM) – '
         + 'am besten von jemandem, der sich damit auskennt.' + #13#10#13#10 + 'Trotzdem weitermachen?',
