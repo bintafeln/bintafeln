@@ -325,7 +325,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   (`tests/e2e/test_filterzeile_einzeilig.py`); keine festen Breiten an einzelne Filterfelder hängen.
   Listen, aus denen man Einträge öffnet, merken Filter, Suche und Sortierung am Konto:
   `listen.filter_merken(request, liste, parameter)` am Anfang der Ansicht (Rückgabe ausliefern,
-  wenn nicht `None`); Jahres- und Datumsfilter nicht merken.
+  wenn nicht `None`); Jahres- und Datumsfilter nicht merken (Ausnahme: das Jahr unter
+  „Bescheinigungen verschicken“ bleibt, bis man ein anderes wählt).
 - Listen am Handy: unter 40rem zeigt jede `table.tabelle` ihre Zeilen als Karten mit der
   Spaltenüberschrift vor jedem Wert (`data-titel`); fehlt sie, trägt `static/js/tabellen_titel.js` sie
   aus dem Tabellenkopf nach. Jede Liste braucht deshalb einen `<thead>`.
