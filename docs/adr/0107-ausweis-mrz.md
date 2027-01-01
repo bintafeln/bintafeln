@@ -199,7 +199,9 @@ Umstellung vergleicht `./betrieb ausweisvergleich` deshalb beide an den vorhande
 Tafel (`apps/antraege/ausweis_vergleich.py`): derselbe Ablauf, nur Stufe 1 ausgetauscht, gemessen an
 der Angabe im Antrag. Ausgegeben werden nur Anzahlen, gespeichert wird nichts. `fastmrz` kommt nur
 für die Dauer der Probe in den Container und steht bewusst nicht in `requirements.txt`. Nach der
-Entscheidung fallen Befehl und Modul wieder weg.
+Entscheidung fallen Befehl und Modul wieder weg. Jeder Nachweis läuft in einem eigenen Prozess, weil
+große Fotos mit PassportEye über 1 GB Arbeitsspeicher brauchen: Beendet das Betriebssystem ihn, zählt
+das als Abbruch dieses Programms, und die Probe geht weiter.
 
 ## Nachtrag: mehrseitige PDFs durchsuchen
 

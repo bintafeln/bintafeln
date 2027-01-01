@@ -280,12 +280,15 @@ befehl_ausweisvergleich() {
     local anzahl="${1:-100}"
     [[ "$anzahl" =~ ^[1-9][0-9]{0,5}$ ]] \
         || fehler "Bitte eine Zahl angeben, z. B. ./betrieb ausweisvergleich 100"
+    docker info > /dev/null 2>&1 && [[ ! -e .env || -r .env ]] \
+        || fehler "Kein Zugriff auf Docker oder die .env. Bitte mit sudo ausführen: sudo ./betrieb ausweisvergleich $anzahl"
     hinweis "Ausweisprüfung vergleichen (neueste $anzahl Nachweise, es wird nichts geändert)"
     # shellcheck disable=SC2016
     docker compose exec -T app sh -c '
         ordner=$(mktemp -d) || exit 1
         trap "rm -rf \"$ordner\"" EXIT
         trap "exit 130" INT TERM HUP
+        export MPLCONFIGDIR="$ordner/zwischen" XDG_CACHE_HOME="$ordner/zwischen"
         echo "  fastmrz vorübergehend holen ..."
         pip install --quiet --no-deps --only-binary :all: --target "$ordner" \
             fastmrz==3.2.0 opencv-python-headless==5.1.0.95 || exit 1

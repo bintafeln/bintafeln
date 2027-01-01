@@ -372,7 +372,8 @@ eigenen Nachweise besser liest, zeigt eine Probe auf dem Server:
 Beide Programme lesen dieselben Nachweise auf dem eigenen Server. Angezeigt werden nur Anzahlen,
 keine Namen, Länder oder Bilder; an den Anträgen ändert sich nichts. fastmrz wird dafür aus dem
 Internet geholt (rund 70 MB) und danach wieder gelöscht. Die Ausweisprüfung muss eingeschaltet sein.
-Der Lauf kann eine Weile dauern, am besten außerhalb der Ausgabe starten (ADR 0107).
+Der Lauf kann eine Weile dauern, am besten außerhalb der Ausgabe starten. Reicht der Arbeitsspeicher
+für einen Nachweis nicht, zählt er als abgebrochen und die Probe läuft weiter (ADR 0107).
 
 ### Servergröße und Swap (wichtig bei kleinen Servern)
 

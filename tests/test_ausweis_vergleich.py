@@ -1,6 +1,8 @@
 """Probe der Ausweisprüfung mit fastmrz (ADR 0107): nur Anzahlen, nichts wird geändert."""
 
 import io
+import os
+import signal
 import sys
 import time
 import types
@@ -43,12 +45,17 @@ def ohne_ocr(monkeypatch):
     monkeypatch.setattr(ausweis_pruefung, "_staat_aus_text", lambda b: None)
 
 
-def test_zaehlt_und_aendert_nichts(ohne_ocr):
+def _fastmrz(monkeypatch, leser):
+    monkeypatch.setattr(ausweis_vergleich, "fastmrz_leser", lambda: leser)
+
+
+def test_zaehlt_und_aendert_nichts(ohne_ocr, monkeypatch):
     antrag = _antrag("Ukraine")
     _antrag("Syrien")  # fastmrz liest hier ein Land, das nicht im Antrag steht
     _antrag("")  # ohne Angabe lässt sich nichts vergleichen
+    _fastmrz(monkeypatch, lambda b: _roh("UKR"))
     vorher = ausweis_pruefung._passporteye
-    z = ausweis_vergleich.vergleichen(10, lambda b: _roh("UKR"))
+    z = ausweis_vergleich.vergleichen(10)
     assert z["geprueft"] == 2 and z["ausgelassen"] == 1
     assert z["heute_nichts"] == 2 and z["fastmrz_passt"] == 1 and z["fastmrz_anders"] == 1
     assert z["nur_fastmrz"] == 1 and "nur_heute" not in z and z["fastmrz_pruefziffern"] == 2
@@ -58,19 +65,38 @@ def test_zaehlt_und_aendert_nichts(ohne_ocr):
     assert not antrag.ausweis_befund
 
 
-def test_anzahl_begrenzt(ohne_ocr):
+def test_anzahl_begrenzt(ohne_ocr, monkeypatch):
     for _ in range(3):
         _antrag("Ukraine")
-    assert ausweis_vergleich.vergleichen(2, lambda b: None)["geprueft"] == 2
+    _fastmrz(monkeypatch, lambda b: None)
+    assert ausweis_vergleich.vergleichen(2)["geprueft"] == 2
+
+
+def _abschiessen(bild_bytes):
+    os.kill(os.getpid(), signal.SIGKILL)  # wie das Betriebssystem bei zu wenig Arbeitsspeicher
+
+
+def test_abbruch_wegen_speicher_zaehlt_und_laeuft_weiter(ohne_ocr, monkeypatch):
+    _antrag("Ukraine")
+    _antrag("Ukraine")
+    _fastmrz(monkeypatch, lambda b: _roh("UKR"))
+    monkeypatch.setattr(ausweis_pruefung, "_passporteye", _abschiessen)
+    z = ausweis_vergleich.vergleichen(5)
+    assert z["geprueft"] == 2 and z["heute_speicher"] == 2
+    assert z["fastmrz_passt"] == 2 and z["nur_fastmrz"] == 2
+    # Umgekehrt: Bricht fastmrz ab, wird mit dem heutigen Programm trotzdem gelesen
+    _fastmrz(monkeypatch, _abschiessen)
+    monkeypatch.setattr(ausweis_pruefung, "_passporteye", lambda b: _roh("UKR"))
+    z = ausweis_vergleich.vergleichen(5)
+    assert z["fastmrz_speicher"] == 2 and z["heute_passt"] == 2
 
 
 def test_zeitlimit_haelt_nicht_auf(ohne_ocr, monkeypatch):
     _antrag("Ukraine")
-    monkeypatch.setattr(ausweis_vergleich, "ZEIT_JE_NACHWEIS", 1)
-    vorher = ausweis_pruefung._rueckfall
-    z = ausweis_vergleich.vergleichen(5, lambda b: time.sleep(5))
-    assert z["zeitlimit"] == 1 and "geprueft" not in z
-    assert ausweis_pruefung._rueckfall is vorher
+    monkeypatch.setattr(ausweis_vergleich, "ZEIT_JE_LESER", 1)
+    _fastmrz(monkeypatch, lambda b: time.sleep(30))
+    z = ausweis_vergleich.vergleichen(5)
+    assert z["fastmrz_zeit"] == 1 and z["heute_nichts"] == 1
 
 
 def test_befehl_zeigt_nur_anzahlen(ohne_ocr, monkeypatch, capsys):
