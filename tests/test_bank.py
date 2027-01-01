@@ -2356,13 +2356,18 @@ def test_glaeubiger_id_und_mandatsreferenz():
 # --- Lastschriften (ADR 0199) ----------------------------------------------------------------
 
 
-def test_lastschriften_erstellen_und_einreichen(kasse, bank, recht_geben):
+def test_lastschriften_erstellen_und_einreichen(kasse, bank, recht_geben, monkeypatch):
     import datetime as dt2
+
+    from django.utils import timezone
 
     from apps.adressen.models import Bankverbindung
     from apps.bank import lastschriften as ls
     from apps.bank.models import Lastschriftlauf
 
+    # Uhr anhalten: Der Test rechnet mit festen Tagen rund um den Jahreswechsel 2026/27.
+    fest = timezone.make_aware(dt2.datetime(2026, 12, 10, 12, 0))
+    monkeypatch.setattr(timezone, "now", lambda: fest)
     recht_geben(rollen.BUERO, "bank.lastschriften")
     zugang = _eingerichtet(kasse, bank)
     e = BankEinstellungen.laden()

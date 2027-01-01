@@ -559,9 +559,9 @@ def test_abhaken_ohne_liste_und_statistik(fahrer):
     erste, zweite = [h.station for h in t.halte.all()]
     keine = Umstand.objects.get(name="Keine Ware")
     anfahrten.markieren(t, erste, fahrer.person.konto, keine.pk)
-    Anfahrt.objects.create(tour=t, station=erste, umstand="Keine Ware",
-                           datum=heute - dt.timedelta(days=1))  # fmt: skip
-    Anfahrt.objects.filter(datum__year__lt=heute.year).update(datum=heute)  # Jahreswechsel
+    # ein zweiter Tag im selben Jahr (am 1. Januar der Tag danach statt davor)
+    anderer = heute + dt.timedelta(days=-1 if heute.timetuple().tm_yday > 1 else 1)
+    Anfahrt.objects.create(tour=t, station=erste, umstand="Keine Ware", datum=anderer)
     teil = statistik.abschnitt_umstaende(statistik.Daten(heute.year))
     assert teil["kopf"] == ["Station", "Keine Ware", "Gesamt"]
     assert teil["zeilen"] == [[erste.name, 2, 2]]
