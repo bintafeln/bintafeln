@@ -227,6 +227,8 @@ lokal auf dem Server, ohne Tesseract. Stufe 2 und 3 (Tesseract) bleiben.
 - **Unsichere Treffer zählen nicht:** Auf Briefen „liest“ `fastmrz` gelegentlich eine MRZ, die keine
   ist. Gewertet wird nur, wenn alle Prüfziffern stimmen oder Dokumentart und Staatsangehörigkeit echt
   sind.
+- **Befehl `test` entfernen:** Das Paket bringt (in 3.2.0) versehentlich einen Befehl `test` mit, der
+  das `test` des Systems verdeckt. Das `Dockerfile` löscht ihn gleich nach der Installation.
 
 **Begründung:** Eine Probe auf einer Installation mit 60 vorhandenen Nachweisen (nur Anzahlen):
 
