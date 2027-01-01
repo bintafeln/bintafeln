@@ -22,33 +22,11 @@ tzdata==2026.6
 # Lokale Ausweisprüfung (MRZ lesen) – Tesseract-OCR-Anbindung und MRZ-Parser (ADR 0107)
 pytesseract==0.3.13
 mrz==0.6.2
-# PassportEye findet das MRZ-Band selbst im Foto, schneidet es aus und liest nur dieses Band –
-# auf echten, schiefen Fotos deutlich zuverlässiger als das Lesen des ganzen Bildes (ADR 0107).
-# Zieht als feste Abhängigkeiten scikit-image/scipy/numpy u. a. nach (bewusst „größere" Variante);
-# alle permissiv lizenziert (MIT/BSD), AGPL-verträglich. Versionen festgenagelt wie sonst auch.
-passporteye==2.3.1
-scikit-image==0.26.0
-scikit-learn==1.10.0
-scipy==1.18.1
+# fastmrz findet und liest die MRZ-Zeilen selbst im Foto, auch gedreht und schief (ADR 0107). Läuft
+# lokal mit mitgeliefertem Modell über OpenCV; Apache-2.0 bzw. BSD, AGPL-verträglich.
+fastmrz==3.2.0
+opencv-python-headless==5.1.0.95
 numpy==2.6.0
-matplotlib==3.11.2
-contourpy==1.4.0
-cycler==0.12.1
-fonttools==4.69.1
-kiwisolver==1.5.1
-pyparsing==3.3.4
-imageio==2.39.0
-tifffile==2026.12.12
-networkx==3.7
-lazy-loader==0.6
-joblib==1.6.0
-threadpoolctl==3.8.0
-narwhals==2.31.0
-cloudpickle==3.1.3
-# PassportEye verlangt seit 2.3 pdfminer.six; das alte „pdfminer“ nie daneben eintragen – beide
-# legen ihre Dateien in denselben Ordner und überschreiben sich (ADR 0107).
-pdfminer.six==20260107
-charset-normalizer==3.5.3
 # KI-Übersetzung der eigenen Antragstexte (ADR 0082) und ihre Abhängigkeiten
 anthropic==2.25.0
 annotated-types==0.9.0

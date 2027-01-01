@@ -64,7 +64,6 @@ Dort erledigt das Werkzeug `./betrieb` alles Nötige. Wo ein Befehl „keine Ber
     ./betrieb schluessel              Schlüsselpaar für die Sicherungen erzeugen
     ./betrieb wiederherstellen NAME   eine Sicherung zurückspielen
     ./betrieb bank                    den Bank-Dienst einschalten
-    ./betrieb ausweisvergleich        Probe: Ausweise mit fastmrz lesen, zeigt nur Anzahlen
 
 Zum Nachsehen bei Störungen:
 

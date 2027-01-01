@@ -233,7 +233,7 @@ SICHERUNG_STATUSDATEI = Path(
 BETRIEB_ORDNER = Path(umgebung.text("BINTAFELN_BETRIEB_ORDNER", str(BASE_DIR / "data" / "betrieb")))
 
 # Ressourcen für den Ausweisprüf-Prozess (ADR 0107/0111): Er liest Fotos mit speicher- und
-# rechenintensiven Bibliotheken (passporteye/tesseract/scipy). Auf einem kleinen Server läuft er
+# rechenintensiven Bibliotheken (fastmrz/OpenCV/Tesseract). Auf einem kleinen Server läuft er
 # daher mit niedriger Priorität, damit der Einlass flüssig bleibt, und – wenn gesetzt – mit einem
 # harten Speicherdeckel, damit ein einzelner Nachweis nie den ganzen Speicher aufbraucht.
 AUSWEIS_NICE = umgebung.ganzzahl("BINTAFELN_AUSWEIS_NICE", 10)
