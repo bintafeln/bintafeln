@@ -1080,8 +1080,6 @@ Betriebswerkzeug für bintafeln
   ./betrieb bank                       Dienst für die Kontoumsätze einschalten (Modul
                                          „Kontoumsätze“): Schlüssel erzeugen und starten
   ./betrieb bank aus                   diesen Dienst wieder ausschalten
-  ./betrieb ausweisvergleich [ANZAHL]  Probe: liest fastmrz Ausweise besser als das heutige
-                                         Programm? Zeigt nur Anzahlen, ändert nichts
   ./betrieb wiederherstellen NAME [--schluessel DATEI] [--ja]
                                          eine Sicherung zurückspielen
   ./betrieb status                     Dienste, letzte Sicherung und vorhandene Stände
