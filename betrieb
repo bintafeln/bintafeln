@@ -198,6 +198,8 @@ Fertig.
                                                      getrennt vom Server aufbewahren!)
 
 Beim Umzug: den Sicherungsordner nach sicherungen/ kopieren und
+  ./betrieb ausweisvergleich [ANZAHL]  Probe: liest fastmrz Ausweise besser als das heutige
+                                         Programm? Zeigt nur Anzahlen, ändert nichts
   ./betrieb wiederherstellen NAME --schluessel schluessel.txt
 EOF
 }
@@ -270,6 +272,24 @@ befehl_bank() {
     echo "  1. Einstellungen → Tafel → Tafel und Module: Kontoumsätze einschalten"
     echo "  2. Verein → Team → Rollen und Rechte: die beiden Rechte zu Kontoumsätze vergeben"
     echo "  3. Oben rechts auf den eigenen Namen → Mein Konto → Bankzugang einrichten"
+}
+
+# Probe: liest fastmrz die vorhandenen Ausweise besser als das heutige Programm (ADR 0107)? Die zwei
+# Pakete liegen nur für die Dauer der Probe im Container und werden danach wieder gelöscht.
+befehl_ausweisvergleich() {
+    local anzahl="${1:-100}"
+    [[ "$anzahl" =~ ^[1-9][0-9]{0,5}$ ]] \
+        || fehler "Bitte eine Zahl angeben, z. B. ./betrieb ausweisvergleich 100"
+    hinweis "Ausweisprüfung vergleichen (neueste $anzahl Nachweise, es wird nichts geändert)"
+    # shellcheck disable=SC2016
+    docker compose exec -T app sh -c '
+        ordner=$(mktemp -d) || exit 1
+        trap "rm -rf \"$ordner\"" EXIT
+        trap "exit 130" INT TERM HUP
+        echo "  fastmrz vorübergehend holen ..."
+        pip install --quiet --no-deps --only-binary :all: --target "$ordner" \
+            fastmrz==3.2.0 opencv-python-headless==5.1.0.95 || exit 1
+        python manage.py ausweise_vergleichen --anzahl "$1" --pfad "$ordner"' sh "$anzahl"
 }
 
 befehl_schluessel() {
@@ -1085,6 +1105,7 @@ main() {
         sichern) befehl_sichern ;;
         schluessel) befehl_schluessel ;;
         bank) befehl_bank "$@" ;;
+        ausweisvergleich) befehl_ausweisvergleich "$@" ;;
         wiederherstellen) befehl_wiederherstellen "$@" ;;
         status) befehl_status ;;
         spiegel) befehl_spiegel "$@" ;;
