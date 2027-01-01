@@ -190,6 +190,17 @@ mit denselben Knöpfen; beim PDF wird die gerenderte erste Seite gezeigt (`data-
 PDF → erste Seite). „In neuem Fenster öffnen“ führt weiter zur vollständigen Datei. Vorher öffneten
 PDFs in einem eigenen Fenster ohne die Prüf-Knöpfe.
 
+## Nachtrag: Probe mit `fastmrz`
+
+Auf 152 erfundenen Ausweisbildern las `fastmrz` die Staatsangehörigkeit in allen Fällen richtig, der
+heutige Ablauf mit PassportEye in 88; falsch las keiner. Künstliche Bilder beweisen das aber nicht
+für echte Handyfotos, zumal `fastmrz` selbst mit künstlichen Bildern trainiert ist. Vor einer
+Umstellung vergleicht `./betrieb ausweisvergleich` deshalb beide an den vorhandenen Nachweisen der
+Tafel (`apps/antraege/ausweis_vergleich.py`): derselbe Ablauf, nur Stufe 1 ausgetauscht, gemessen an
+der Angabe im Antrag. Ausgegeben werden nur Anzahlen, gespeichert wird nichts. `fastmrz` kommt nur
+für die Dauer der Probe in den Container und steht bewusst nicht in `requirements.txt`. Nach der
+Entscheidung fallen Befehl und Modul wieder weg.
+
 ## Nachtrag: mehrseitige PDFs durchsuchen
 
 Ein mehrseitiges PDF (z. B. ein Bescheid, in dem auch die eingescannte Ausweiskontrolle steckt)
