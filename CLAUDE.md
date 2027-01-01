@@ -807,6 +807,11 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Seite `newsletter:anmelden`, Regeln nur in `apps/newsletter/anmeldung.py` – `anfragen()` schickt nur die Mail
   mit unterschriebenem Link (gedrosselt, speichert nichts, verrät nie, ob die Adresse bekannt ist), eingetragen
   wird erst mit dem Knopf dahinter (`bestaetigen()`, hebt eine frühere Abbestellung auf).
+  `einladungen` (ADR 0298, Veranstaltungen mit Zu- und Absage – nicht `ausgabe.Einladung` für Kunden): Gäste und
+  Antworten nur über `apps/einladungen/gaeste.py` (`aus_auswahl()`, `von_hand()`, `antworten()` über den Link,
+  `setzen()` mit Vermerk, wer es eintrug; der Link `marke()` wählt nur vor, eingetragen wird per Knopf),
+  Mails über `versand.py` (`einladen()`, `erinnern()`, in Portionen `faellige_senden()`); Aushang-Monitor über
+  `aushang.py` – nur mit `Einladung.am_monitor`, Kunden nie mit Namen, antworten nur mit PIN (`platz()` mit `antwort`).
   `tickets` (ADR 0087, Regeln in `apps/tickets/ablauf.py`: wer sieht/bearbeitet, Zuständige je
   Kategorie aus Personen und Rollen, Benachrichtigung über ADR 0086, Frist für erledigte).
   Ausfälle beider: Dauer und „wieder gesund“ (`Ausfall.gesund_ab`: ab dann wieder auf den eigenen Plätzen, außer wo schon Ersatz steht) in

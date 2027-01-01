@@ -1,0 +1,100 @@
+{% extends "base.html" %}{% load static liste %}
+{% block titel %}{{ e.anlass }}{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'einladungen:liste' %}">← Einladungen</a></p>
+  <h1>{{ e.anlass }}</h1>
+  <p><strong>{{ e.datum|date:"l, j. F Y" }}</strong>{% if e.uhrzeit %} · {{ e.uhrzeit }}{% endif %}{% if e.ort %} · {{ e.ort }}{% endif %} · Antwort bis {{ e.letzter_tag|date:"d.m.Y" }}{% if not e.antwort_offen %} (vorbei){% endif %}</p>
+  <div class="kacheln">
+    <div class="kachel"><span class="kachel-titel">Kommen</span><span class="kachel-wert">{{ zahlen.ja }}</span><span class="kachel-unter">{{ zahlen.personen }} Person{{ zahlen.personen|pluralize:"en" }} mit Begleitung</span></div>
+    <div class="kachel"><span class="kachel-titel">Kommen nicht</span><span class="kachel-wert">{{ zahlen.nein }}</span></div>
+    <div class="kachel"><span class="kachel-titel">Ohne Antwort</span><span class="kachel-wert">{{ zahlen.offen }}</span></div>
+    <div class="kachel"><span class="kachel-titel">Gäste</span><span class="kachel-wert">{{ zahlen.gesamt }}</span>{% if zahlen.ohne_mail %}<span class="kachel-unter">{{ zahlen.ohne_mail }} ohne E-Mail-Adresse</span>{% endif %}</div>
+  </div>
+  {% if e.entwurf %}<p class="sicherung"><strong>Noch nichts gesendet.</strong> Gästeliste und Vorschau prüfen; gesendet wird erst mit dem Knopf unter „Senden“.</p>
+  {% else %}{% include "einladungen/_stand.html" %}{% endif %}
+  {% if mail_fehlt %}<p class="sicherung sicherung-fehler">Es ist noch kein Mailserver eingerichtet („Post und Formulare → Einstellungen → E-Mail“). Ohne ihn lässt sich nichts senden.</p>{% endif %}
+  <div class="aktionsleiste">
+    {% if e.ergebnis is None %}<a class="knopf{% if zahlen.gesamt %} knopf-zweitrangig{% endif %}" href="{% url 'einladungen:gaeste' e.pk %}">Gäste dazunehmen</a>{% endif %}
+    <a class="knopf knopf-zweitrangig" href="{% url 'einladungen:bearbeiten' e.pk %}">Angaben und Text ändern</a>
+  </div>
+
+  <h2>Wer kommt?</h2>
+  {% if e.ergebnis is not None %}<p class="hinweis">Die Gästeliste ist {{ e.loeschen_nach_tagen }} Tage nach der Veranstaltung gelöscht worden. Die Zahlen oben bleiben.</p>
+  {% elif not zahlen.gesamt %}<p class="hinweis">Noch niemand auf der Liste. Mit „Gäste dazunehmen“ wählen Sie Gruppen, einzelne Personen oder tragen Gäste von Hand ein.</p>
+  {% else %}
+  <p class="einladungen-filter">Zeigen: <a href="{% url 'einladungen:einladung' e.pk %}"{% if not wahl %} aria-current="true"{% endif %}>alle</a>{% for k, text in filter.items %} · <a href="?antwort={{ k }}"{% if wahl == k %} aria-current="true"{% endif %}>{{ text }}</a>{% endfor %}</p>
+  {% url 'einladungen:herunterladen' e.pk as liste_url %}{% auswahl_formular liste_url %}
+  <form id="gaeste-entfernen" method="post" action="{% url 'einladungen:entfernen' e.pk %}" data-liste-loeschen data-eins="Gast" data-viele="Gäste" data-tun="von der Liste nehmen" data-wofuer="von der Liste genommen werden sollen" data-hinweis="Sie liegen danach im Papierkorb. Ihr Link in der Mail gilt dann nicht mehr.">{% csrf_token %}</form>
+  {% include "includes/herunterladen.html" %}
+  {% if gaeste %}
+  <p><span class="hinweis" data-auswahl-zahl="auswahl"></span>
+    <button type="submit" form="gaeste-entfernen" class="knopf knopf-zweitrangig knopf-klein" data-erklaerung="Nimmt die angehakten Gäste nach einer Rückfrage von der Liste und legt sie mit ihrer Antwort in den Papierkorb. Dort lassen sie sich wiederherstellen. Die Gäste bekommen davon keine Mail.">Angehakte von der Liste nehmen</button></p>
+  <div class="tabelle-rahmen">
+  <table class="tabelle" id="gaesteliste">
+    <thead><tr><th class="auswahl"><input type="checkbox" data-alle="id" form="auswahl" aria-label="Alle auswählen" title="alle / keine"></th><th>Name</th><th>Antwort</th><th class="zahl">Personen</th><th>Nachricht</th><th>Geantwortet</th><th>E-Mail</th><th>Einladung</th></tr></thead>
+    <tbody>
+      {% for g in gaeste %}
+      <tr><td class="auswahl"><input type="checkbox" name="id" value="{{ g.pk }}" form="auswahl" aria-label="{{ g.name }} auswählen"></td>
+        <td><a href="{% url 'einladungen:gast' g.pk %}">{{ g.name }}</a></td>
+        <td>{% if g.antwort == "ja" %}<span class="marke-ok">kommt</span>{% elif g.antwort == "nein" %}<span class="marke-warnung">kommt nicht</span>{% else %}noch keine Antwort{% endif %}</td>
+        <td class="zahl">{{ g.personen|default:"–" }}</td><td>{{ g.nachricht|default:"–" }}</td>
+        <td data-wert="{{ g.geantwortet_am|date:'c' }}">{% if g.geantwortet_am %}{{ g.geantwortet_am|date:"d.m.Y" }} <small>{{ g.geantwortet_durch }}</small>{% else %}–{% endif %}</td>
+        <td>{{ g.email|default:"–" }}</td>
+        <td data-wert="{{ g.eingeladen_am|date:'c' }}">{% if g.fehler %}<span class="fehler">{{ g.fehler }}</span>{% elif g.mail %}wird gesendet{% elif g.eingeladen_am %}{{ g.eingeladen_am|date:"d.m.Y" }}{% if g.erinnert_am %} <small>erinnert {{ g.erinnert_am|date:"d.m.Y" }}</small>{% endif %}{% elif not g.email %}ohne E-Mail{% else %}noch nicht gesendet{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <script src="{% static 'js/auswahl.js' %}" defer></script>
+  <script src="{% static 'js/liste_loeschen.js' %}" defer></script>
+  {% else %}<p class="hinweis">Kein Gast passt zu dieser Auswahl.</p>{% endif %}
+  {% endif %}
+
+  {% if monitor and e.ergebnis is None %}
+  <h2>Aushang-Monitor</h2>
+  <form method="post" action="{% url 'einladungen:aktion' e.pk %}">{% csrf_token %}<input type="hidden" name="aktion" value="monitor">
+    {% if e.am_monitor %}
+    <p>Die Einladung steht bis zum Tag der Veranstaltung auf: {% if monitore %}<strong>{{ monitore|join:", " }}</strong>{% else %}<strong>noch keinem Monitor</strong>{% endif %}.</p>
+    <p><button type="submit" name="an" value="0" class="knopf knopf-zweitrangig" data-erklaerung="Nimmt die Einladung spätestens nach einer Minute von allen Aushang-Monitoren. Gästeliste und Antworten bleiben, und Sie können sie wieder einschalten.">Nicht mehr auf dem Monitor zeigen</button></p>
+    {% else %}
+    <p>Zeigt die Einladung mit den Namen, wer kommt und wer nicht, neben den Dienstplänen. Wer eine persönliche PIN hat, kann dort auch zu- oder absagen.</p>
+    <p><button type="submit" name="an" value="1" class="knopf knopf-zweitrangig" data-erklaerung="Zeigt die Einladung auf jedem Aushang-Monitor mit der Seite „Einladungen“. Die Namen der Gäste sind dort ohne Anmeldung für alle im Raum sichtbar, Kunden nur als Zahl. Jederzeit wieder abschaltbar.">Auf dem Monitor zeigen</button></p>
+    {% endif %}
+    {% if not monitore %}<p class="hinweis">Damit ein Monitor Einladungen zeigt, braucht er einmalig die Seite „Einladungen: wer kommt, wer nicht“: „Einstellungen → Monitore → Aushang-Monitore“, den Monitor öffnen und die Seite hinzufügen.</p>{% endif %}
+  </form>
+  {% endif %}
+
+  <h2>So sieht die Mail aus</h2>
+  <p><strong>Betreff:</strong> {{ betreff }}</p>
+  <iframe class="einladung-vorschau" title="Vorschau der Mail" sandbox srcdoc="{{ vorschau|force_escape }}"></iframe>
+  <p class="hinweis">Beispiel mit einem erfundenen Gast. Ihr Logo und eingefügte Grafiken stehen in der echten Mail; die Vorschau zeigt sie nicht. Die Knöpfe sind in der Vorschau und in der Testmail nicht echt – jeder Gast bekommt seinen eigenen Link.</p>
+
+  {% if e.ergebnis is None %}
+  <h2>Senden</h2>
+  <form method="post" action="{% url 'einladungen:aktion' e.pk %}" class="knopf-reihe">{% csrf_token %}
+    <button type="submit" name="aktion" value="test" class="knopf knopf-zweitrangig"{% if mail_fehlt %} disabled{% endif %} data-erklaerung="Schickt die Einladung, wie die Vorschau sie zeigt, nur an Ihre eigene E-Mail-Adresse. An die Gäste geht dabei nichts.">Testmail an mich senden</button>
+    {% if laeuft %}<button type="submit" name="aktion" value="anhalten" class="knopf knopf-zweitrangig" data-erklaerung="Hält den Versand an: Schon gesendete Mails bleiben gesendet, die übrigen warten. Mit „Versand fortsetzen“ geht es weiter.">Versand anhalten</button>{% endif %}
+    {% if e.stand == "angehalten" and zahlen.wartet %}<button type="submit" name="aktion" value="fortsetzen" class="knopf" data-erklaerung="Setzt den Versand fort: Die noch offenen Mails gehen von selbst in Portionen hinaus.">Versand fortsetzen</button>{% endif %}
+  </form>
+  {% if not e.antwort_offen %}<p class="hinweis">Die Frist für die Antworten ist vorbei, deshalb lässt sich nichts mehr senden.</p>
+  {% else %}
+  {% if zahlen.neu %}
+  <form method="post" action="{% url 'einladungen:aktion' e.pk %}" class="knopf-reihe" onsubmit="return confirm('Die Einladung jetzt an {{ zahlen.neu }} {{ zahlen.neu|pluralize:"Gast,Gäste" }} senden? Das lässt sich nicht zurücknehmen.');">{% csrf_token %}
+    <button type="submit" name="aktion" value="einladen" class="knopf"{% if mail_fehlt %} disabled{% endif %} data-erklaerung="Schickt die Einladung nach einer Rückfrage an alle Gäste mit E-Mail-Adresse, die sie noch nicht bekommen und noch nicht geantwortet haben – in Portionen, höchstens {{ e.je_stunde }} Mails je Stunde. Gesendete Mails lassen sich nicht zurückholen.">Einladung an {{ zahlen.neu }} {{ zahlen.neu|pluralize:"Gast,Gäste" }} senden</button>
+  </form>
+  {% endif %}
+  {% if zahlen.erinnerbar %}
+  <form method="post" action="{% url 'einladungen:aktion' e.pk %}" class="knopf-reihe" onsubmit="return confirm('{{ zahlen.erinnerbar }} {{ zahlen.erinnerbar|pluralize:"Gast,Gäste" }} ohne Antwort jetzt erinnern? Das lässt sich nicht zurücknehmen.');">{% csrf_token %}
+    <button type="submit" name="aktion" value="erinnern" class="knopf knopf-zweitrangig"{% if mail_fehlt %} disabled{% endif %} data-erklaerung="Schickt nach einer Rückfrage allen Eingeladenen, die noch nicht geantwortet haben, die Einladung noch einmal mit dem Hinweis, dass die Antwort fehlt. Das lässt sich nicht zurücknehmen.">{{ zahlen.erinnerbar }} {{ zahlen.erinnerbar|pluralize:"Gast,Gäste" }} ohne Antwort erinnern</button>
+  </form>
+  {% endif %}
+  {% if not zahlen.neu and not zahlen.erinnerbar %}<p class="hinweis">Zurzeit gibt es niemanden, der noch eine Mail bekommen könnte.</p>{% endif %}
+  {% endif %}
+  {% endif %}
+
+  <form method="post" action="{% url 'einladungen:aktion' e.pk %}" onsubmit="return confirm('Diese Einladung mit der Gästeliste in den Papierkorb legen?');">{% csrf_token %}
+    <p><button type="submit" name="aktion" value="loeschen" class="knopf knopf-gefahr" data-erklaerung="Legt die Einladung mit Gästeliste und Antworten nach einer Rückfrage in den Papierkorb. Dort lässt sie sich wiederherstellen. Die Links in schon gesendeten Mails gelten dann nicht mehr; die Gäste bekommen davon keine Nachricht.">Einladung löschen</button></p>
+  </form>
+</section>
+{% endblock %}

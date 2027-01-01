@@ -32,6 +32,7 @@ OEFFENTLICH = {
     "newsletter:abbestellen",  # Link aus dem Newsletter, unterschrieben (ADR 0292)
     "newsletter:anmelden",  # Newsletter selbst bestellen (ADR 0294)
     "newsletter:bestaetigen",  # Link aus der Bestätigungsmail, unterschrieben
+    "einladungen:antwort",  # Zu- oder Absage, Link aus der Einladung, unterschrieben (ADR 0298)
     "core:app_symbol",  # Symbol im Browser-Tab, auch auf der Anmeldeseite
     "core:manifest",
     "core:push_sw",  # Service Worker für Nachrichten an Mitarbeitende, nichts Vertrauliches

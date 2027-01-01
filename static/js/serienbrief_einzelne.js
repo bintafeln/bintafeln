@@ -43,6 +43,9 @@
     if (e.key === "Enter") e.preventDefault(); // nicht das ganze Formular absenden
   });
 
+  // Schon getippt, bevor dieses Skript geladen war (langsame Leitung): gleich suchen
+  if (feld.value.trim()) suchen();
+
   treffer.addEventListener("click", function (e) {
     const k = e.target.closest("[data-sb-dazu]");
     if (!k || schonDa(k.dataset.sbDazu)) return;

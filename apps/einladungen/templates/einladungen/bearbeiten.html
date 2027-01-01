@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load static %}
+{% block titel %}{% if e %}{{ e.anlass }}{% else %}Neue Einladung{% endif %}{% endblock %}
+{% block inhalt %}
+<script src="{% static 'js/html_editor.js' %}" defer></script>
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% if e %}{% url 'einladungen:einladung' e.pk %}{% else %}{% url 'einladungen:liste' %}{% endif %}">← {% if e %}Zur Einladung{% else %}Einladungen{% endif %}</a></p>
+  <h1>{% if e %}Einladung ändern{% else %}Neue Einladung{% endif %}</h1>
+  <p class="hinweis">{% if e and not e.entwurf %}Die Antwortseite zeigt geänderte Angaben sofort. Wer die Einladung schon bekommen hat, bekommt davon keine Mail; eine Erinnerung enthält den neuen Stand.{% else %}Hier entsteht nur der Entwurf – gesendet wird nichts. Die Gäste wählen Sie im nächsten Schritt.{% endif %}</p>
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <section class="platzhalter-spalte" aria-labelledby="platzhalter-titel">
+      <h2 id="platzhalter-titel">Platzhalter für den Text</h2>
+      <p class="hinweis">Antippen fügt an der Schreibmarke ein, oder in den Text ziehen. bintafeln setzt je Gast den Wert ein.</p>
+      <ul class="platzhalter-karten">{% for name, titel, erklaerung in karten %}
+        <li><button type="button" class="platzhalter-karte" draggable="true" data-platzhalter-karte="{{ name }}" data-platzhalter-name="{{ titel }}" data-fuer="id_text" title="{{ erklaerung }} – {{ "{" }}{{ name }}{{ "}" }}">{{ titel }}</button></li>{% endfor %}
+      </ul>
+    </section>
+    <div class="aktionsleiste">
+      <button type="submit" class="knopf">{% if e %}Speichern und zur Vorschau{% else %}Anlegen und Gäste wählen{% endif %}</button>
+      <a class="knopf knopf-abbrechen" href="{% if e %}{% url 'einladungen:einladung' e.pk %}{% else %}{% url 'einladungen:liste' %}{% endif %}">Abbrechen</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

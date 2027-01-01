@@ -1,0 +1,47 @@
+{% load handbuch %}
+<p>Zu einem Fest, einem Treffen oder einer Versammlung per E-Mail einladen und sehen, <strong>wer kommt und wer
+  nicht</strong>. Das Modul wird unter Einstellungen → Systemsteuerung → Tafel und Module eingeschaltet. Das Recht
+  „Einladungen: schreiben, senden und Antworten sehen“ hat zunächst nur der Admin. Für Kunden, die zu einer
+  zusätzlichen Ausgabe kommen sollen, gibt es daneben weiter „Kunden einladen“.</p>
+<h3>Einladen</h3>
+<ol>
+  <li>Menü „Post und Formulare → Einladungen mit Zu- und Absage“ → „Neue Einladung“: Anlass, Tag, Uhrzeit, Ort und
+    Text eintragen. „Antwort bis“ ist der letzte Tag, an dem die Gäste antworten können. Sollen sie jemanden
+    mitbringen dürfen, tragen Sie bei „Begleitpersonen je Gast“ eine Zahl ein.</li>
+  <li><strong>Gäste wählen:</strong> Gruppen wie beim Serienbrief (Mitglieder, Ehrenamtliche, Spender,
+    Adresskategorien, mit dem Recht dazu auch Kunden), einzelne Personen aus dem Adressbuch oder von Hand, je Zeile
+    „Name; E-Mail“. Jeder steht nur einmal auf der Liste.</li>
+  <li>Auf der Seite der Einladung die <strong>Vorschau</strong> ansehen, auf Wunsch eine Testmail an sich selbst
+    schicken, dann „Einladung an … Gäste senden“.</li>
+</ol>
+<p>Die Mail trägt zwei Knöpfe: „Ich komme“ und „Ich komme nicht“. Sie öffnen eine Seite ohne Anmeldung, auf der der Gast
+  seine Antwort bestätigt. Eingetragen wird erst mit dem Knopf dort. Bis zum letzten Tag kann er sie ändern.</p>
+{% hilfe_bild "einladungen-antwort" "So sieht der Gast die Seite: ① Begleitung, ② Nachricht, ③ zusagen oder absagen" %}
+<h3>Wer kommt?</h3>
+{% hilfe_bild "einladungen-liste" "① Zusagen und Zahl der Personen, ② nach der Antwort filtern, ③ Liste als CSV oder PDF, ④ ein Klick auf den Namen trägt eine Antwort von Hand ein" %}
+<ul>
+  <li><strong>Antwort am Telefon?</strong> Auf den Namen klicken und die Antwort eintragen. Das geht auch bei Gästen ohne
+    E-Mail-Adresse.</li>
+  <li><strong>Erinnern:</strong> „… ohne Antwort erinnern“ schickt die Einladung noch einmal an alle, die noch nicht
+    geantwortet haben.</li>
+  <li>Später dazugekommene Gäste bekommen ihre Einladung mit demselben Knopf wie am Anfang; wer sie schon hat, bekommt
+    sie nicht noch einmal.</li>
+  <li><strong>Versand in Portionen:</strong> Alle fünf Minuten geht ein Teil hinaus, damit die Grenze des Mail-Anbieters
+    hält. Nach drei Fehlern hintereinander hält der Versand an und nennt den Grund.</li>
+  <li>Ändern Sie Tag oder Ort, zeigt die Antwortseite das sofort. Eine Mail geht deshalb nicht hinaus.</li>
+  <li>Einige Zeit nach der Veranstaltung (Vorgabe 90 Tage, je Einladung einstellbar) wird die Gästeliste gelöscht. Die
+    Zahlen bleiben.</li>
+  <li>Mail und Antwortseite sind auf Deutsch, auch für Kunden mit einer anderen Sprache.</li>
+</ul>
+<h3>Auf dem Aushang-Monitor</h3>
+<p>Ist das Modul „Aushang-Monitore“ eingeschaltet, zeigt „Auf dem Monitor zeigen“ die Einladung mit den Namen neben den
+  Dienstplänen; „Nicht mehr auf dem Monitor zeigen“ nimmt sie wieder herunter. Nach dem Tag der Veranstaltung
+  verschwindet sie von selbst. Der Monitor braucht dafür einmalig die Seite „Einladungen: wer kommt, wer nicht“
+  (Einstellungen → Monitore → Aushang-Monitore).</p>
+{% hilfe_bild "einladungen-monitor" "Auf dem Monitor: ① Zusagen, ② Absagen, ③ noch ohne Antwort – auf den eigenen Namen tippen" %}
+<ul>
+  <li><strong>Zu- und absagen am Monitor:</strong> die Seite antippen, dann den eigenen Namen, die persönliche PIN
+    eingeben und „Ich komme“ oder „Ich komme nicht“ drücken. Das geht für alle mit einem eigenen Konto und einer PIN
+    (Mein Konto → PIN für Aushang-Monitore). Wer Einladungen verwaltet, kann dort auch für andere eintragen.</li>
+  <li>Die Namen sieht jeder im Raum. Nachrichten und E-Mail-Adressen stehen nicht auf dem Monitor, Kunden nur als Zahl.</li>
+</ul>

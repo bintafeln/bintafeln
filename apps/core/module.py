@@ -42,6 +42,10 @@ class Aushangseite:
     # Konto; das Modul prüft, was es darf (sich austragen, selbst einspringen, mit ``recht``
     # alles) und wirft sonst ValueError mit verständlichem Text. ``teil`` ist data-platz ohne
     # die Kennung, ``basis`` die Adresse von bintafeln (für Links in Benachrichtigungen).
+    # Statt Ausfall und Ersatz kann ein Platz eine Zu- oder Absage sein: platz() liefert dann
+    # {"titel", "wer", "wer_konto", "status", "recht", "selbst": bool, "antwort":
+    # {"begleitung_max", "begleitung"}}, die Aktionen heißen "zusagen" und "absagen" (Angabe
+    # "begleitung").
     platz: Callable | None = None
     aendern: Callable | None = None
     # Monitore mit dieser Seite bieten in der Vorgabe das Stempeln der Arbeitszeit an

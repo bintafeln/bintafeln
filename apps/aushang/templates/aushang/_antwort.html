@@ -1,0 +1,45 @@
+{# Dialog am Aushang-Monitor: Zu- oder Absage zu einer Einladung (ADR 0298); aushang.js schickt die Formulare ab #}
+<form method="dialog" class="aushang-schliessen-zeile"><button type="submit" class="aushang-schliessen" aria-label="Schließen">✕</button></form>
+<h2>{{ d.titel }}</h2>
+<p class="aushang-dialog-wer"><strong>{{ d.wer }}</strong> – {{ d.status }}</p>
+<p class="aushang-fehler" role="alert" hidden></p>
+
+{% if d.selbst %}
+<form method="post" class="aushang-aktion">
+  {% csrf_token %}<input type="hidden" name="platz" value="{{ d.kennung }}"><input type="hidden" name="person" value="{{ d.wer_konto }}">
+  <h3>Ich bin {{ d.wer }}</h3>
+  <div class="aushang-felder">
+    {% if d.antwort.begleitung_max %}<label>Ich bringe mit (Personen) <input type="number" name="begleitung" min="0" max="{{ d.antwort.begleitung_max }}" value="{{ d.antwort.begleitung }}"></label>{% endif %}
+    <label>Meine PIN <input type="password" name="pin" inputmode="numeric" autocomplete="off" minlength="{{ mindestlaenge }}" required></label>
+  </div>
+  <div class="aktionsleiste">
+    <button type="submit" name="aktion" value="zusagen" class="knopf">Ich komme</button>
+    <button type="submit" name="aktion" value="absagen" class="knopf knopf-zweitrangig">Ich komme nicht</button>
+  </div>
+</form>
+{% endif %}
+
+{% if d.planer %}
+<details class="aushang-aktion"{% if not d.selbst %} open{% endif %}>
+  <summary>Für {{ d.wer }} eintragen (wer Einladungen verwaltet)</summary>
+  <form method="post">
+    {% csrf_token %}<input type="hidden" name="platz" value="{{ d.kennung }}">
+    <div class="aushang-felder">
+      <label>Ich bin <select name="person" required><option value="">bitte wählen</option>{% for pk, name in d.planer %}<option value="{{ pk }}">{{ name }}</option>{% endfor %}</select></label>
+      <label>Meine PIN <input type="password" name="pin" inputmode="numeric" autocomplete="off" minlength="{{ mindestlaenge }}" required></label>
+      {% if d.antwort.begleitung_max %}<label>Begleitpersonen <input type="number" name="begleitung" min="0" max="{{ d.antwort.begleitung_max }}" value="{{ d.antwort.begleitung }}"></label>{% endif %}
+    </div>
+    <div class="aktionsleiste">
+      <button type="submit" name="aktion" value="zusagen" class="knopf knopf-zweitrangig">Kommt</button>
+      <button type="submit" name="aktion" value="absagen" class="knopf knopf-zweitrangig">Kommt nicht</button>
+    </div>
+  </form>
+</details>
+{% endif %}
+
+{% if not d.selbst and not d.planer %}
+<p>Hier kann {{ d.wer }} am Monitor gerade nicht antworten. Dafür braucht es ein eigenes Konto im Programm mit einer
+  persönlichen PIN („Mein Konto“, eigener Name oben rechts). Der Link in der Einladung per E-Mail geht ohne PIN.</p>
+{% else %}
+<p class="aushang-dialog-hinweis">Noch keine PIN? Im Programm unter „Mein Konto“ (eigener Name oben rechts) festlegen.</p>
+{% endif %}

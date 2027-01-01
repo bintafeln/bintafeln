@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% load static %}
+{% block titel %}Gäste: {{ e.anlass }}{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'einladungen:einladung' e.pk %}">← Zur Einladung</a></p>
+  <h1>Gäste wählen: {{ e.anlass }}</h1>
+  <p class="hinweis">Die Gäste kommen auf die Liste der Einladung. Gesendet wird dabei nichts. Wer schon darauf steht, kommt nicht doppelt hinein.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="fehler" role="alert">{% for f in form.non_field_errors %}<p>{{ f }}</p>{% endfor %}</div>{% endif %}
+    <div class="formular-raster">
+      {% include "includes/feld.html" with feld=form.gruppen %}
+      <div data-zeigen-bei="gruppen=spender">{% include "includes/feld.html" with feld=form.jahr %}</div>
+      {% if form.kundengruppen %}<div data-zeigen-bei="gruppen=kunden">{% include "includes/feld.html" with feld=form.kundengruppen %}</div>{% endif %}
+      {% if form.einzelne %}
+      <div class="feld sb-einzelne" id="sb-einzelne" data-adresse="{% url 'einladungen:suchen' %}">
+        <label for="sb-einzeln-suche">{{ form.einzelne.label }}</label>
+        <input type="search" id="sb-einzeln-suche" placeholder="Name eingeben …" autocomplete="off" aria-describedby="sb-einzeln-hilfe">
+        <small class="hilfe" id="sb-einzeln-hilfe">Ab zwei Buchstaben erscheinen passende Adressen; ein Klick nimmt sie dazu.</small>
+        <ul class="sb-einzeln-treffer" id="sb-einzeln-treffer" aria-live="polite"></ul>
+        <ul class="sb-einzeln-gewaehlt" id="sb-einzeln-gewaehlt">{% for a in einzelne %}
+          <li><input type="hidden" name="einzelne" value="{{ a.pk }}">{{ a.name }}
+            <button type="button" class="knopf-klein knopf-zweitrangig" data-sb-weg aria-label="{{ a.name }} herausnehmen">×</button></li>{% endfor %}
+        </ul>
+        {% for f in form.einzelne.errors %}<p class="fehler">{{ f }}</p>{% endfor %}
+      </div>
+      <script src="{% static 'js/serienbrief_einzelne.js' %}" defer></script>
+      {% endif %}
+      {% include "includes/feld.html" with feld=form.nur_einwilligung %}
+    </div>
+    {% include "includes/feld.html" with feld=form.weitere %}
+    <div class="aktionsleiste">
+      <button type="submit" class="knopf">Auf die Gästeliste setzen</button>
+      <a class="knopf knopf-abbrechen" href="{% url 'einladungen:einladung' e.pk %}">Abbrechen</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
