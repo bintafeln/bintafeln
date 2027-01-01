@@ -644,3 +644,40 @@ def kalender(heute: dt.date) -> None:
             beginn=beginn, ende=beginn + dt.timedelta(hours=dauer), wiederholung=regel,
             angelegt_von="demo-buero",
         )  # fmt: skip
+
+
+# --- Einladungen mit Zu- und Absage --------------------------------------------------------------
+
+# Name, Antwort, Begleitpersonen, Nachricht – alles erfunden
+GAESTE = [
+    ("Erika Beispiel", "ja", 1, "Ich bringe einen Kuchen mit."),
+    ("Max Probe", "ja", 0, ""),
+    ("Familie Muster", "ja", 3, ""),
+    ("Olaf Test", "nein", 0, "Leider im Urlaub."),
+    ("Bäckerei Musterbrot", "", 0, ""),
+    ("Nora Nachbar", "", 0, ""),
+]
+
+
+def einladungen(heute: dt.date) -> None:
+    """Ein Helferfest mit ersten Antworten (Modul Einladungen, ADR 0298); gesendet wird nichts."""
+    from django.utils import timezone
+
+    from apps.einladungen import gaeste
+    from apps.einladungen.models import Einladung, Gast
+
+    e = Einladung.objects.create(
+        anlass="Helferfest", datum=heute + dt.timedelta(days=30), beginn=dt.time(17),
+        ort="Gemeindesaal am Lindenplatz", antwort_bis=heute + dt.timedelta(days=20),
+        begleitung_max=3, betreff="Einladung: {anlass}",
+        text="<p>{anrede}</p><p>wir möchten Danke sagen und laden Sie herzlich ein. Für Essen und "
+             "Getränke ist gesorgt.</p><p>Mit freundlichen Grüßen<br>Ihr Tafel-Team</p>",
+        erstellt_von="demo-buero",
+    )  # fmt: skip
+    gaeste.von_hand(e, [(name, "") for name, *_ in GAESTE])
+    for name, antwort, begleitung, nachricht in GAESTE:
+        if antwort:
+            Gast.objects.filter(einladung=e, name=name).update(
+                antwort=antwort, begleitung=begleitung, nachricht=nachricht,
+                geantwortet_am=timezone.now(), geantwortet_durch=gaeste.UEBER_LINK,
+            )  # fmt: skip

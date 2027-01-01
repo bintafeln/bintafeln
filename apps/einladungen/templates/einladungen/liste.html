@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titel %}Einladungen mit Zu- und Absage{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <h1>Einladungen mit Zu- und Absage</h1>
+  <p class="hinweis">Zu einem Fest, einem Treffen oder einer Versammlung per E-Mail einladen. Die Gäste antworten über den Link in der Mail, und Sie sehen hier, wer kommt und wer nicht.</p>
+  <div class="aktionsleiste"><a class="knopf" href="{% url 'einladungen:neu' %}">Neue Einladung</a></div>
+  {% if zeilen %}
+  <div class="tabelle-rahmen">
+  <table class="tabelle">
+    <thead><tr><th>Anlass</th><th>Tag</th><th>Stand</th><th class="zahl">Gäste</th><th class="zahl">kommen</th><th class="zahl">Personen</th><th class="zahl">kommen nicht</th><th class="zahl">ohne Antwort</th></tr></thead>
+    <tbody>
+      {% for e in zeilen %}
+      <tr><td><a href="{% url 'einladungen:einladung' e.pk %}">{{ e.anlass }}</a></td>
+        <td data-wert="{{ e.datum|date:'Y-m-d' }}">{{ e.datum|date:"d.m.Y" }}</td>
+        <td>{% if e.entwurf %}<span class="marke-warnung">Entwurf</span>{% else %}{{ e.get_stand_display }}{% endif %}</td>
+        <td class="zahl">{{ e.zahlen.gesamt }}</td><td class="zahl">{{ e.zahlen.ja }}</td><td class="zahl">{{ e.zahlen.personen }}</td>
+        <td class="zahl">{{ e.zahlen.nein }}</td><td class="zahl">{{ e.zahlen.offen }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="hinweis">Noch keine Einladung. Mit „Neue Einladung“ beginnen Sie einen Entwurf.</p>{% endif %}
+</section>
+{% endblock %}

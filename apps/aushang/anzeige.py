@@ -78,6 +78,10 @@ def platz_dialog(kennung: str) -> dict | None:
         return None
     pins = pin.mit_pin()
     konten = get_user_model().objects.filter(pk__in=pins).order_by("first_name", "last_name")
+    planer = [(b.pk, str(b)) for b in konten if rollen.hat_recht(b, info["recht"])]
+    if "antwort" in info:  # Zu- oder Absage zu einer Einladung (ADR 0298)
+        selbst = info["selbst"] and info["wer_konto"] in pins
+        return {**info, "kennung": kennung, "selbst": selbst, "planer": planer}
     return {
         **info,
         "kennung": kennung,
@@ -88,7 +92,7 @@ def platz_dialog(kennung: str) -> dict | None:
         ]
         if info["kann_einspringen"]
         else [],  # fmt: skip
-        "planer": [(b.pk, str(b)) for b in konten if rollen.hat_recht(b, info["recht"])],
+        "planer": planer,
     }
 
 
@@ -102,7 +106,8 @@ def aendern(aushang: Aushang, kennung: str, daten, basis: str) -> str:
     art, teil = _art(kennung)
     if art is None or art.platz(teil) is None:
         raise ValueError("Diesen Platz gibt es nicht (mehr).")
-    werte = {k: daten.get(k, "") for k in ("aktion", "grund", "dauer", "bis", "helfer", "gast")}
+    felder = ("aktion", "grund", "dauer", "bis", "helfer", "gast", "begleitung")
+    werte = {k: daten.get(k, "") for k in felder}
     person_wert = daten.get("person", "")
     if werte["aktion"] == "einspringen":  # die Wahl „Helfer:Konto“ ist zugleich die Person
         werte["helfer"], _, person_wert = daten.get("einspringer", "").partition(":")

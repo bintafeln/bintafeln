@@ -25,8 +25,8 @@ Mit Anleitung Schritt für Schritt, ohne Vorkenntnisse.
 > - **Dienste und Touren:** Dienstplan der Verteilung, Fahrdienst, Touren mit Lieferscheinen am
 >   Handy, Aushang-Monitore
 > - **Finanzen:** Kontoumsätze von der Bank und PayPal, Spendenbelege aus WISO MeinVerein
-> - **Organisation:** Kalender, Newsletter, Tickets, Links auf der Startseite, Wetter, Gebäude
->   (Anbindung an Home Assistant)
+> - **Organisation:** Kalender, Newsletter, Einladungen mit Zu- und Absage, Tickets, Links auf der
+>   Startseite, Wetter, Gebäude (Anbindung an Home Assistant)
 > - **Umstieg:** Übernahme aus einem anderen Tafelprogramm
 
 **Gleich ausprobieren:** Die Demoversion läuft unter **<https://demo.bintafeln.de>** – ohne

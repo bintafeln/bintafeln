@@ -66,7 +66,8 @@ def test_zuruecksetzen(demo, admin, django_user_model, settings, capsys):
     from apps.wochenuebersicht.models import Selbstabholer
 
     assert e.module == ["aufruf", "warteliste", "wochenuebersicht", "links", "abrechnung",
-                        "listen", "fahrdienst", "dienstplan", "tickets", "touren"]  # fmt: skip
+                        "listen", "fahrdienst", "dienstplan", "tickets", "touren",
+                        "einladungen"]  # fmt: skip
     from apps.touren.models import Station
 
     assert Station.objects.filter(art="markt").exists()

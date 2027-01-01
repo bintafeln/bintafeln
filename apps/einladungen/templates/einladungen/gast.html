@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titel %}{{ g.name }}{% endblock %}
+{% block inhalt %}
+<section class="karte">
+  <p><a class="zurueck-knopf" href="{% url 'einladungen:einladung' e.pk %}">← {{ e.anlass }}</a></p>
+  <h1>{{ g.name }}</h1>
+  <p class="hinweis">{{ e }}{% if g.geantwortet_am %} · geantwortet am {{ g.geantwortet_am|date:"d.m.Y H:i" }}, {{ g.geantwortet_durch }}{% endif %}{% if g.eingeladen_am %} · eingeladen am {{ g.eingeladen_am|date:"d.m.Y" }}{% endif %}</p>
+  <form method="post" data-autosave>
+    {% csrf_token %}
+    {% include "includes/formular.html" %}
+    <button type="submit" class="knopf">Speichern</button>
+  </form>
+</section>
+{% endblock %}

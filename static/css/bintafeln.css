@@ -3970,3 +3970,15 @@ span.to-titel { cursor: inherit; }
 .beispieldatei-zeile { margin: 0 0 .6rem 1.9rem; }
 /* Dankesbriefe: jede Spende (Datum und Betrag) in einer eigenen Zeile, nie mitten im Betrag umbrochen */
 .dank-spende { display: block; white-space: nowrap; }
+
+/* Einladungen mit Zu- und Absage (ADR 0298) */
+.einladungen-filter [aria-current="true"] { font-weight: 700; text-decoration: none; color: var(--text); }
+.einladungen-antwort select, .einladungen-antwort textarea { width: 100%; font: inherit; padding: .55rem .6rem;
+  color: var(--text); background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); }
+.einladungen-antwort > div { text-align: left; }
+.einladungen-aushang-was { margin: 0 0 .4em; }
+.einladungen-aushang-titel { font-size: 1.1em; margin: .5em 0 .2em; }
+.einladungen-aushang { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.einladungen-aushang td { padding: .25em .5em; border: 1px solid var(--rand); overflow-wrap: anywhere; }
+.einladungen-aushang-ja span { color: var(--erfolg-text, #1a7f37); font-weight: 700; }
+.einladungen-aushang-nein span { color: var(--fehler); font-weight: 700; }

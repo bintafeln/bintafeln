@@ -181,7 +181,8 @@ def platz(request, schluessel):
     dialog = inhalt.platz_dialog(kennung)
     if dialog is None:
         raise Http404
-    return render(request, "aushang/_platz.html", {"d": dialog, "mindestlaenge": pin.MINDESTLAENGE})
+    vorlage = "aushang/_antwort.html" if "antwort" in dialog else "aushang/_platz.html"
+    return render(request, vorlage, {"d": dialog, "mindestlaenge": pin.MINDESTLAENGE})
 
 
 def _qr_stempeln(request, aushang) -> str:

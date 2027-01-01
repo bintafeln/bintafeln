@@ -84,7 +84,7 @@ def anlegen(heute: dt.date) -> None:
 
 # Module, die die Demo einschaltet; das Wetter nicht (braucht Internet und einen echten Ort).
 DEMO_MODULE = ["aufruf", "warteliste", "wochenuebersicht", "links", "abrechnung", "listen",
-               "fahrdienst", "dienstplan", "tickets", "touren"]  # fmt: skip
+               "fahrdienst", "dienstplan", "tickets", "touren", "einladungen"]  # fmt: skip
 TABLET = "demo-tablet"
 
 
@@ -210,6 +210,7 @@ def _fuellen(konten: dict, heute) -> None:
     demo_daten.dienstplaene(heute)
     demo_daten.touren()
     demo_daten.kalender(heute)
+    demo_daten.einladungen(heute)
 
 
 def _arbeitszeit(fest, heute) -> None:
