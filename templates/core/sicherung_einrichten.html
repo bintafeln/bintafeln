@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block titel %}Sicherung einrichten{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" data-zurueck-fest href="{% url 'core:sicherungen' %}">← Sicherungen</a></p>
+  <h1>Sicherung einrichten</h1>
+{% if schritt == "zeigen" %}
+  <p><strong>Schritt 2 von 3: Schlüssel aufbewahren.</strong> Dieser private Schlüssel wird nur jetzt angezeigt. bintafeln
+    speichert ihn nicht. Geht er verloren, lassen sich die Sicherungen nicht mehr öffnen.</p>
+  <p><code id="privater-schluessel" class="schluessel">{{ privat }}</code></p>
+  <p class="aktionsleiste">
+    <a class="knopf" download="bintafeln-sicherungsschluessel.pdf" href="data:application/pdf;base64,{{ pdf }}">Als PDF zum Ausdrucken</a>
+    <a class="knopf knopf-zweitrangig" download="schluessel.txt" href="data:text/plain;base64,{{ text }}">Als Textdatei</a>
+  </p>
+  <ul>
+    <li>Am besten an zwei Orten aufbewahren, zum Beispiel ausgedruckt im Tresor und im Passwortmanager.</li>
+    <li>Nicht auf dem Server und nicht zusammen mit den Sicherungen: Wer beides hat, kann alle Daten lesen.</li>
+  </ul>
+  <p class="aktionsleiste"><a class="knopf" href="{% url 'core:sicherung_einrichten' %}?pruefen=1">Ich habe ihn aufbewahrt – weiter</a></p>
+{% elif schritt == "pruefen" %}
+  <p><strong>Schritt 3 von 3: Prüfen.</strong> Nehmen Sie den aufbewahrten Schlüssel zur Hand und tippen Sie seine letzten
+    {{ anzahl }} Zeichen ein. So ist sicher, dass er wirklich da ist.</p>
+  {% if fehler %}<p class="meldung error" role="alert">{{ fehler }}</p>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <div class="feld"><label for="ende">Die letzten {{ anzahl }} Zeichen</label>
+      <input type="text" name="ende" id="ende" maxlength="{{ anzahl }}" size="8" required autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+    <button type="submit" class="knopf" data-erklaerung="Trägt den Schlüssel auf dem Server ein und erstellt gleich die erste Sicherung. Ab dann wird nach dem Zeitplan gesichert. Einen anderen Schlüssel kann man danach nur noch auf dem Server einrichten.">Sicherung einschalten</button>
+  </form>
+  <form method="post">{% csrf_token %}
+    <p>Den Schlüssel nicht mehr zur Hand? Noch ist nichts eingerichtet.
+      <button type="submit" name="erzeugen" value="1" class="knopf knopf-zweitrangig">Neuen Schlüssel erzeugen</button></p></form>
+{% else %}
+  <p>bintafeln verschlüsselt jede Sicherung. Dafür braucht es einmalig einen Schlüssel, den nur Sie haben. Das dauert etwa
+    fünf Minuten:</p>
+  <ol>
+    <li>bintafeln erzeugt den Schlüssel.</li>
+    <li>Sie drucken ihn aus oder speichern ihn im Passwortmanager.</li>
+    <li>Sie tippen die letzten Zeichen ein, und die erste Sicherung startet.</li>
+  </ol>
+  {% if updater %}
+  <form method="post">{% csrf_token %}
+    <button type="submit" name="erzeugen" value="1" class="knopf" data-erklaerung="Erzeugt den Schlüssel und zeigt ihn einmal an. Auf dem Server ändert sich dabei noch nichts.">Schlüssel erzeugen</button></form>
+  {% else %}
+  <p class="meldung error" role="alert">Der Update-Dienst läuft nicht; er trägt den Schlüssel auf dem Server ein. Bitte die
+    technisch verantwortliche Person, auf dem Server <code>docker compose up -d</code> auszuführen, oder die Sicherung dort
+    mit <code>./betrieb schluessel</code> einzurichten.</p>
+  {% endif %}
+{% endif %}
+</section>
+{% endblock %}

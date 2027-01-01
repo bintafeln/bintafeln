@@ -69,7 +69,7 @@ def test_standardpfad_aus_settings(settings, tmp_path):
         ("ok", "uralt", "älter als 10 Tage"),
         ("fehler", "jetzt", "Kaputt gegangen"),
         ("fehler", "", "Kaputt gegangen"),
-        ("nicht_eingerichtet", "", "./betrieb schluessel"),
+        ("nicht_eingerichtet", "", "Jetzt einrichten"),
     ],
 )
 def test_startseite_zeigt_status_fuer_admin(

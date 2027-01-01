@@ -1,12 +1,16 @@
 """Liest den Status der Sicherung, den der Dienst "backup" schreibt."""
 
 import re
+import zipfile
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from django.conf import settings
 from django.utils import timezone
+
+from bintafeln import arbeitsprozess
 
 # Bis 5 Tage grün, bis 10 Tage gelb (älter), darüber rot (veraltet)
 GELB_AB = timedelta(days=5)
@@ -117,10 +121,97 @@ def anfordern(auftrag, von: str) -> None:
 NAME = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}$")
 
 
+def _ordner() -> Path:
+    return Path(settings.SICHERUNG_STATUSDATEI).parent
+
+
+@dataclass(frozen=True)
+class Stand:
+    """Eine Sicherung im Sicherungsordner des Servers."""
+
+    name: str
+    zeitpunkt: datetime
+    groesse: int
+
+
+def _dateien(name: str) -> list[Path]:
+    """Die Dateien einer vollständigen Sicherung (``info.txt`` schreibt der Dienst zuletzt)."""
+    ordner = _ordner() / name
+    try:
+        if not NAME.match(name) or not (ordner / "info.txt").is_file():
+            return []
+        return sorted(d for d in ordner.iterdir() if d.is_file() and not d.name.startswith("."))
+    except OSError:
+        return []
+
+
+def staende() -> list[Stand]:
+    """Die Sicherungen auf dem Server zum Herunterladen, neueste zuerst."""
+    try:
+        namen = sorted((p.name for p in _ordner().iterdir()), reverse=True)
+    except OSError:
+        return []
+    ergebnis = []
+    for name in namen:
+        try:
+            groesse = sum(d.stat().st_size for d in _dateien(name))
+            zeitpunkt = datetime.strptime(name, "%Y-%m-%d_%H%M%S")
+        except (OSError, ValueError):  # gerade aufgeräumt oder ein anderer Ordner
+            continue
+        if groesse:
+            ergebnis.append(Stand(name, timezone.make_aware(zeitpunkt), groesse))
+    return ergebnis
+
+
+class _Puffer:
+    """Nimmt auf, was ``zipfile`` schreibt, bis das Stück ausgeliefert ist."""
+
+    def __init__(self):
+        self.stuecke: list[bytes] = []
+
+    def write(self, daten) -> int:
+        self.stuecke.append(bytes(daten))
+        return len(daten)
+
+    def flush(self) -> None:
+        pass
+
+    def leeren(self) -> bytes:
+        daten = b"".join(self.stuecke)
+        self.stuecke.clear()
+        return daten
+
+
+STUECK = 1024 * 1024
+
+
+def als_zip(name: str) -> Iterator[bytes] | None:
+    """Eine Sicherung als ZIP, Stück für Stück und ohne Zwischendatei: Sie kann größer sein als der
+    Arbeitsspeicher. Gepackt wird nicht, Verschlüsseltes wird dadurch nicht kleiner. ``None``,
+    wenn es die Sicherung nicht (mehr) gibt."""
+    dateien = _dateien(name)
+    if not dateien:
+        return None
+    return _zip_stuecke(name, dateien)
+
+
+def _zip_stuecke(name: str, dateien: list[Path]) -> Iterator[bytes]:
+    puffer = _Puffer()
+    with zipfile.ZipFile(puffer, "w", zipfile.ZIP_STORED) as archiv:
+        for datei in dateien:
+            angaben = zipfile.ZipInfo.from_file(datei, f"{name}/{datei.name}")
+            with datei.open("rb") as quelle, archiv.open(angaben, "w") as ziel:
+                while stueck := quelle.read(STUECK):
+                    ziel.write(stueck)
+                    yield puffer.leeren()
+                    arbeitsprozess.lebenszeichen()
+    yield puffer.leeren()
+
+
 def belegt(ordner: Path | None = None) -> tuple[int, int] | None:
     """Anzahl und Größe (Bytes) der Sicherungen, die auf dem Server liegen – für die Seite
     „Speicher und Fotos“. ``None``, wenn der Ordner hier nicht zu sehen ist."""
-    ordner = Path(ordner or Path(settings.SICHERUNG_STATUSDATEI).parent)
+    ordner = Path(ordner or _ordner())
     try:
         staende = [p for p in ordner.iterdir() if p.is_dir() and NAME.match(p.name)]
     except OSError:

@@ -97,7 +97,7 @@ Nach der Installation öffnet man die genannte Adresse im Browser. Die Einrichtu
 2. **Zwei-Faktor-Anmeldung** einrichten: bintafeln zeigt einen QR-Code, den man mit einer Authenticator-App auf dem Handy einliest. Die Notfallcodes ausdrucken und sicher aufbewahren – sie helfen, wenn das Handy verloren geht.
 3. **Tafel und Module**: Einstellungen → Systemsteuerung → Tafel und Module. Anschrift, Logo, Farbe und welche zusätzlichen Module die Tafel nutzt.
 4. **E-Mail**: Post und Formulare → Einstellungen → E-Mail. Den Mailserver der Tafel eintragen (Server zum Senden, „SMTP“), dann „Verbindung prüfen“ und eine Testmail senden. Ohne Mailserver gibt es keine Einladungen per Mail und kein „Passwort vergessen?“. Sollen die Mails auch beim Anbieter unter „Gesendet“ stehen, „Kopie in den Ordner ‚Gesendet‘ beim Anbieter ablegen“ einschalten und den Server zum Abholen („IMAP“) eintragen.
-5. **Sicherung**: auf dem Server `./betrieb schluessel` ausführen (siehe „Sichern und Wiederherstellen“). Ohne diesen Schritt wird nicht gesichert.
+5. **Sicherung**: Einstellungen → Systemsteuerung → Sicherungen, Knopf „Sicherung einrichten“ (siehe „Sichern und Wiederherstellen“). Ohne diesen Schritt wird nicht gesichert.
 6. **Zweites Admin-Konto** für eine weitere Person anlegen.
 
 Ein Werkzeug, das Testdaten auf einen Schlag löscht oder Musterdaten einspielt, gibt es nicht. Zum Ausprobieren dient eine eigene Installation (zum Beispiel die Demo), nie die echte.
@@ -126,20 +126,21 @@ Mit diesen beiden Dingen lässt sich bintafeln auf jedem frischen Server wieder 
 
 In jeder Sicherung stecken, verschlüsselt: die Datenbank, alle hochgeladenen Dateien und die Datei `.env` mit dem Wert DJANGO_SECRET_KEY, ohne den Dokumente und gespeicherte Zugangsdaten unlesbar wären. Sicherungen älterer Versionen enthalten die `.env` nicht (es fehlt die Datei `einstellungen.env.age`); für sie muss die `.env` getrennt aufbewahrt werden. Nicht enthalten sind selbst angepasste Dateien, etwa ein eigener Proxy, und die Verbindung zur Bank; sie wird auf einem neuen Server neu eingerichtet.
 
-**Einrichten (einmalig):**
+**Einrichten (einmalig)**: Einstellungen → Systemsteuerung → Sicherungen, Knopf „Sicherung einrichten“. bintafeln erzeugt den Schlüssel, zeigt ihn einmal an (auch als PDF zum Ausdrucken), fragt zur Kontrolle die letzten Zeichen ab und startet dann die erste Sicherung. Der private Schlüssel gehört in den Passwortmanager und ausgedruckt in den Tresor – am besten an zwei Orte, nie auf den Server.
+
+Auf dem Server geht es auch mit einem Befehl. Nur so lässt sich ein vorhandener Schlüssel durch einen neuen ersetzen, etwa wenn er verloren ging:
 
     ./betrieb schluessel
-
-Der Befehl zeigt den privaten Schlüssel einmal an. Er gehört in den Passwortmanager und ausgedruckt in den Tresor – am besten an zwei Orte, nie auf den Server.
 
 **Zeitplan**: Einstellungen → Systemsteuerung → Sicherungen. Dort stehen die Sicherungsaufträge (wann, wohin, wie viele Stände aufbewahrt werden) und der Knopf „Jetzt sichern“. Ziel kann auch eine angeschlossene Platte oder ein eingehängter Netzwerkspeicher sein. Jede Sicherung enthält alle Daten und Dateien noch einmal; wie viel Platz die Sicherungen auf dem Server belegen, zeigt Einstellungen → Systemsteuerung → Speicher und Fotos. Von den Sicherungen, die ein Update vorher anlegt, bleiben nur die letzten zwei; sie zählen bei der Aufbewahrung der regelmäßigen Sicherungen nicht mit. Nach jedem Update räumt bintafeln außerdem den Zwischenspeicher auf, den Docker beim Bauen anlegt.
 
 **Stand prüfen**: Die Startseite zeigt allen Admins, wann zuletzt gesichert wurde: bis 5 Tage grün, bis 10 Tage gelb, darüber rot. Eine rote Anzeige ist ein Notfall.
 
-**Außer Haus kopieren**: Eine Sicherung auf demselben Server schützt nicht vor dem Verlust des Servers. Den Ordner `sicherungen/` regelmäßig auf einen anderen Rechner kopieren. Weil die Dateien verschlüsselt sind, darf das auch fremder Speicher sein.
+**Außer Haus kopieren**: Eine Sicherung auf demselben Server schützt nicht vor dem Verlust des Servers. Am einfachsten lädt man auf derselben Seite unter „Sicherungen herunterladen“ regelmäßig eine als ZIP-Datei herunter und legt sie auf eine USB-Platte. Von selbst geht es mit einer Fernablage („Sicherung außer Haus“) oder indem ein anderer Rechner den Ordner `sicherungen/` kopiert. Weil die Dateien verschlüsselt sind, darf das auch fremder Speicher sein.
 
 **Wiederherstellen:**
 
+0. Nur bei einer heruntergeladenen Sicherung: die ZIP-Datei auf den Server bringen und in den Ordner `sicherungen/` entpacken.
 1. Den privaten Schlüssel in eine Datei auf dem Server schreiben, zum Beispiel `schluessel.txt`.
 2. Mit `./betrieb status` die gewünschte Sicherung heraussuchen.
 3. Zurückspielen und die Schlüsseldatei wieder löschen:

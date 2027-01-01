@@ -104,6 +104,9 @@ env_anlegen() {
     [[ -n "$domain" ]] && env_setzen BINTAFELN_DOMAIN "$domain"
     tz=$(frage_wert "Zeitzone [Europe/Berlin]: " "Europe/Berlin")
     env_setzen TZ "$tz"
+    # Mit sudo installiert: Die .env soll gehören, wem der Ordner gehört. Als dieser Benutzer laufen
+    # Updates aus der Oberfläche, und lesen darf die Datei nur ihr Besitzer.
+    if [[ $EUID -eq 0 ]]; then chown --reference=. .env; fi
 }
 
 warnung() { printf 'ACHTUNG: %s\n' "$*" >&2; }
@@ -208,8 +211,7 @@ Fertig.
     Dort erscheint die Einrichtungsseite: Name der Tafel und das erste Admin-Konto.
   * Zustand ansehen:      docker compose ps        (der Dienst app wird „healthy")
   * Protokoll:            docker compose logs -f app
-  * Sicherung einrichten: ./betrieb schluessel      (den privaten Schlüssel sicher und
-                                                     getrennt vom Server aufbewahren!)
+  * Sicherung einrichten: im Browser unter Einstellungen → Systemsteuerung → Sicherungen
 
 Beim Umzug: den Sicherungsordner nach sicherungen/ kopieren und
   ./betrieb wiederherstellen NAME --schluessel schluessel.txt
@@ -286,8 +288,25 @@ befehl_bank() {
     echo "  3. Oben rechts auf den eigenen Namen → Mein Konto → Bankzugang einrichten"
 }
 
+# Den in bintafeln erzeugten öffentlichen Schlüssel eintragen und gleich die erste Sicherung
+# erstellen (ADR 0297). Einen vorhandenen ersetzt das nie: Das geht nur mit Rückfrage auf dem Server.
+schluessel_eintragen() {
+    [[ "$1" =~ ^age1[02-9ac-hj-np-z]{58}$ ]] || fehler "Das ist kein öffentlicher Sicherungsschlüssel."
+    if schluessel_eingetragen; then
+        fehler "Es ist bereits ein Sicherungsschlüssel eingetragen. Er bleibt unverändert."
+    fi
+    env_setzen BINTAFELN_SICHERUNG_SCHLUESSEL "$1"
+    hinweis "Dienst backup mit dem Schlüssel neu starten"
+    docker compose up -d --no-deps backup
+    befehl_sichern || echo "Der Schlüssel ist eingetragen, aber die erste Sicherung ist fehlgeschlagen."
+}
+
 befehl_schluessel() {
     [[ -f .env ]] || fehler "Keine .env gefunden. Zuerst: cp .env.example .env"
+    if [[ -n "${1:-}" ]]; then
+        schluessel_eintragen "$1"
+        return
+    fi
     if schluessel_eingetragen; then
         echo "Es ist bereits ein Sicherungsschlüssel eingetragen."
         echo "Ein neuer Schlüssel gilt nur für künftige Sicherungen. Ältere Sicherungen lassen sich"
@@ -1155,7 +1174,7 @@ main() {
         update) befehl_update "$@" ;;
         _update_fortsetzen) befehl_update_fortsetzen "$@" ;;
         sichern) befehl_sichern ;;
-        schluessel) befehl_schluessel ;;
+        schluessel) befehl_schluessel "$@" ;;
         bank) befehl_bank "$@" ;;
         wiederherstellen) befehl_wiederherstellen "$@" ;;
         einstellungen) befehl_einstellungen "$@" ;;

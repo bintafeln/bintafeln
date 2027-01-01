@@ -3,9 +3,14 @@
 <p class="meldung error" role="alert">Der Sicherungsdienst meldet sich nicht{% if dienst.letzter_kontakt %} (zuletzt {{ dienst.letzter_kontakt|date:"d.m.Y H:i" }}){% endif %}.
   Aufträge werden erst ausgeführt, wenn er wieder läuft. Admin: auf dem Server <code>docker compose up -d</code>, Details mit
   <code>docker compose logs backup</code>.</p>
-{% elif not dienst.schluessel_ok %}
-<p class="meldung error" role="alert">Es ist noch kein Sicherungsschlüssel eingerichtet; ohne ihn wird nicht gesichert.
-  Admin: auf dem Server <code>./betrieb schluessel</code> ausführen.</p>
+{% elif schalten.beschaeftigt %}
+<p class="meldung" role="status">Der Sicherungsschlüssel wird eingetragen, danach startet die erste Sicherung …</p>
+{% elif not dienst.schluessel_ok and not kopie %}
+<div class="meldung error" role="alert">
+  <p>Die Sicherung ist noch nicht eingerichtet: Ohne Sicherungsschlüssel wird nicht gesichert.</p>
+  {% if schalten.zustand == "fehler" %}<p>{{ schalten.meldung }}</p>{% if schalten.protokoll %}<pre>{{ schalten.protokoll }}</pre>{% endif %}{% endif %}
+  <p><a class="knopf" href="{% url 'core:sicherung_einrichten' %}">Sicherung einrichten</a></p>
+</div>
 {% endif %}
 <div class="seiten-raster">
 {% for a in auftraege %}
@@ -32,4 +37,26 @@
 </section>
 {% endfor %}
 </div>
+{% if staende %}
+<section class="karte breit" id="sicherungen-herunterladen">
+  <h2>Sicherungen herunterladen</h2>
+  <p>Eine Sicherung, die nur auf dem Server liegt, hilft nicht, wenn er kaputtgeht. Laden Sie regelmäßig eine herunter
+    und legen Sie sie zum Beispiel auf eine USB-Platte. Sie bleibt verschlüsselt: Öffnen kann sie nur, wer den privaten
+    Sicherungsschlüssel hat. Bewahren Sie ihn getrennt davon auf.</p>
+  <div class="tabelle-rahmen">
+  <table class="tabelle" id="sicherungen-staende">
+    <thead><tr><th>Sicherung vom</th><th>Größe</th><th>Datei</th></tr></thead>
+    <tbody>
+    {% for s in staende %}
+      <tr>
+        <td data-wert="{{ s.name }}">{{ s.zeitpunkt|date:"d.m.Y H:i" }} Uhr</td>
+        <td data-wert="{{ s.groesse }}">{{ s.groesse|filesizeformat }}</td>
+        <td><a href="{% url 'core:sicherung_herunterladen' s.name %}" download>Herunterladen</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
 </div>
