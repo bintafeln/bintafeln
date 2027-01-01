@@ -121,6 +121,16 @@ def test_uebersicht_zeigt_drei_gruppen_und_nichts_ist_angehakt(admin_client, dat
     assert reverse("spenden:anschrift") in seite
 
 
+def test_gewaehltes_jahr_bleibt_bis_zum_umstellen(admin_client, daten):
+    url = reverse("spenden:verschicken")
+    heute = dt.date.today().year
+    assert admin_client.get(url).context["jahr"] == heute  # noch nichts gewählt
+    for jahr in (heute - 1, heute):  # auch das laufende Jahr gilt erst wieder nach dem Umstellen
+        admin_client.get(url, {"jahr": jahr})
+        for _ in range(2):
+            assert admin_client.get(url, follow=True).context["jahr"] == jahr
+
+
 def test_ohne_haken_geht_es_nicht_weiter(admin_client, daten):
     antwort = admin_client.post(reverse("spenden:verschicken") + f"?jahr={JAHR}", {"weg": "email"})
     assert antwort.status_code == 302 and antwort.url.endswith("#email")

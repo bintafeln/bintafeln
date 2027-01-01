@@ -7,7 +7,7 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 
-from apps.core import mail
+from apps.core import listen, mail
 from apps.core.pdf import pdf_antwort
 from apps.konten import rollen
 from apps.konten.views import nicht_in_demo
@@ -36,7 +36,12 @@ def _merken(request, lauf: dict) -> None:
 @rollen.recht_erforderlich("spenden.bestaetigen")
 def uebersicht(request):
     """① Wem noch eine Bestätigung zu schicken ist – per E-Mail, per Post oder noch gar nicht.
-    POST: die angehakten Spender eines Wegs gehen in die Vorschau."""
+    POST: die angehakten Spender eines Wegs gehen in die Vorschau.
+    Das gewählte Jahr gilt je Konto, bis ein anderes gewählt wird: Bescheinigungen für das
+    Vorjahr verschickt man meist erst im neuen Jahr."""
+    gemerkt = listen.filter_merken(request, "bescheinigungen_verschicken", ("jahr",))
+    if gemerkt is not None:
+        return gemerkt
     jahr = _jahr(request)
     gruppen = sv.gruppen(jahr)
     if request.method == "POST":
