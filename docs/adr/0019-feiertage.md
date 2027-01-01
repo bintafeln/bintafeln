@@ -27,3 +27,10 @@ vom Bundesland ab.
 
 Die Regeln sind überschaubar und ändern sich selten. Eine eigene Berechnung vermeidet eine
 weitere Abhängigkeit, und Tests mit den bekannten Daten sichern sie ab.
+
+## Nachtrag: Feiertage in „Ausgabe heute“ und auf der Homepage (2027-01-01)
+
+An gesetzlichen Feiertagen zeigt die Kachel „Ausgabe heute“ (ADR 0279) „Heute geschlossen“ mit dem
+Namen des Feiertags, und die Homepage-Seite (ADR 0181) überspringt sie bei der nächsten Ausgabe.
+Eine zusätzliche Ausgabe (ADR 0072) an dem Tag gilt trotzdem. Die Regel steht in
+`ausgabetag.feiertag()`. Einlass, Aufruf und Kopfzeile bleiben unverändert.

@@ -598,7 +598,9 @@ bearbeitet nur ein Admin. Rollen, die man nicht vergeben darf, bleiben beim Bear
 
 **Feiertage:** Unter „Einstellungen“ das **Bundesland** der Tafel wählen. Dann zählen dessen
 gesetzliche Feiertage weder als Arbeitstag (Urlaub, Krankheit, Stundenkonto) noch als Abholtag im
-Vorschlag für Vorauszahlungen am Einlass.
+Vorschlag für Vorauszahlungen am Einlass. Die Kachel „Ausgabe heute“ zeigt an Feiertagen „Heute
+geschlossen“, und die Homepage-Seite des Aufrufs überspringt sie bei der nächsten Ausgabe; eine
+zusätzliche Ausgabe gilt trotzdem.
 
 ## bintafeln-Verzeichnis
 
