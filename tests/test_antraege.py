@@ -757,8 +757,8 @@ def test_ausweis_pruefung_mrz_logik(monkeypatch):
     from apps.antraege import ausweis_pruefung as ap
 
     monkeypatch.setattr(ap, "tesseract_vorhanden", lambda: True)
-    # PassportEye findet hier nichts → Rückfall über das ganze Bild (_ocr + mrz-Parser)
-    monkeypatch.setattr(ap, "_passporteye", lambda daten: None)
+    # fastmrz findet hier nichts → Rückfall über das ganze Bild (_ocr + mrz-Parser)
+    monkeypatch.setattr(ap, "_fastmrz", lambda daten: None)
     monkeypatch.setattr(ap, "_ocr", lambda daten: _mrz_ukr())
     b = ap.pruefen(_png(), "Ukraine")
     assert b["erkannt"] and b["dokument"] == "Reisepass"
@@ -772,12 +772,12 @@ def test_ausweis_pruefung_mrz_logik(monkeypatch):
     assert ap.pruefen(_png())["erkannt"] is False
 
 
-def test_ausweis_pruefung_passporteye(monkeypatch):
-    """Stufe 1 (PassportEye findet das Band selbst): das Ergebnis wird korrekt übernommen."""
+def test_ausweis_pruefung_fastmrz(monkeypatch):
+    """Stufe 1 (fastmrz findet die Zeilen selbst): das Ergebnis wird korrekt übernommen."""
     from apps.antraege import ausweis_pruefung as ap
 
     monkeypatch.setattr(ap, "tesseract_vorhanden", lambda: True)
-    monkeypatch.setattr(ap, "_passporteye", lambda daten: {
+    monkeypatch.setattr(ap, "_fastmrz", lambda daten: {
         "dokument": "Reisepass", "country": "D", "nationality": "UKR",
         "name": "SVITLANA KOVACH", "gueltig": True})  # fmt: skip
     b = ap.pruefen(_png(), "Ukraine")
@@ -794,7 +794,7 @@ def test_ausweis_pruefung_muell_wird_nicht_als_staat_gezeigt(monkeypatch):
     from apps.antraege import ausweis_pruefung as ap
 
     monkeypatch.setattr(ap, "tesseract_vorhanden", lambda: True)
-    monkeypatch.setattr(ap, "_passporteye", lambda daten: {
+    monkeypatch.setattr(ap, "_fastmrz", lambda daten: {
         "dokument": "Ausweis/Aufenthaltstitel", "country": "OSI", "nationality": "E<E",
         "name": "", "gueltig": False})  # fmt: skip
     b = ap.pruefen(_png(), "Ukraine")
@@ -804,27 +804,64 @@ def test_ausweis_pruefung_muell_wird_nicht_als_staat_gezeigt(monkeypatch):
     assert "passt" not in b  # ohne gültigen Staat kein Abgleich → keine Falsch-Abweichung
 
 
-def test_ausweis_pruefung_dreh_fallback(monkeypatch):
-    """Verdreht übermittelte Ausweise (90/180/270°) werden erkannt: schlägt die Lesung aufrecht
-    fehl, probiert bintafeln die gedrehten Varianten (ADR 0107)."""
+def test_ausweis_pruefung_liest_jede_seite_nur_einmal(monkeypatch):
+    """fastmrz liest gedrehte Ausweise von selbst; die früheren drei Durchgänge mit gedrehtem Bild
+    würden lange PDFs ohne Ausweis nur über das Zeitlimit bringen (ADR 0107)."""
     from apps.antraege import ausweis_pruefung as ap
 
-    monkeypatch.setattr(ap, "tesseract_vorhanden", lambda: True)
-    monkeypatch.setattr(ap, "_rueckfall", lambda daten: None)
     aufrufe = []
+    monkeypatch.setattr(ap, "tesseract_vorhanden", lambda: True)
+    monkeypatch.setattr(ap, "_staat_aus_text", lambda daten: None)
+    monkeypatch.setattr(ap, "_fastmrz", lambda daten: aufrufe.append("fastmrz"))
+    monkeypatch.setattr(ap, "_rueckfall", lambda daten: aufrufe.append("tesseract"))
+    assert ap.pruefen(_png((80, 120)))["erkannt"] is False
+    assert aufrufe == ["fastmrz", "tesseract"]
 
-    def nur_gedreht(daten):
-        aufrufe.append(daten)
-        # Erst ab dem 3. Versuch (= eine gedrehte Variante) erfolgreich.
-        if len(aufrufe) >= 3:
-            return {"dokument": "Ausweis", "country": "D", "nationality": "UKR",
-                    "name": "", "gueltig": True}  # fmt: skip
-        return None
 
-    monkeypatch.setattr(ap, "_passporteye", nur_gedreht)
-    b = ap.pruefen(_png((80, 120)), "Ukraine")
-    assert b["erkannt"] and b["staatsangehoerigkeit"] == "Ukraine"
-    assert len(aufrufe) >= 3  # aufrecht + gedrehte Varianten wurden probiert
+@pytest.mark.parametrize("art, staat, status, zaehlt", [
+    ("P", "UKR", "SUCCESS", True),
+    ("AR", "SYR", "FAILURE", True),  # eine Prüfziffer falsch, sonst glaubhaft
+    ("NN", "NNN", "FAILURE", False),  # auf einem Brief „gelesen“: kein Land
+    ("NN", "SYR", "FAILURE", False),  # Land zufällig echt, aber keine Dokumentart
+    ("", "SYR", "FAILURE", False),
+    ("P", "XXA", "SUCCESS", True),  # staatenlos: Ausweis erkannt, aber kein Land
+    (None, None, "FAILURE", False),
+])  # fmt: skip
+def test_fastmrz_wertet_nur_glaubhafte_treffer(monkeypatch, art, staat, status, zaehlt):
+    from apps.antraege import ausweis_pruefung as ap
+
+    class Leser:
+        def get_details(self, daten, typ):
+            return {"document_code": art, "nationality_code": staat, "issuer_code": "D",
+                    "surname": "MUSTER", "given_name": "ERIKA", "status": status}  # fmt: skip
+
+    monkeypatch.setattr(ap, "_mrz_leser", Leser)
+    ergebnis = ap._fastmrz(b"bild")
+    assert (ergebnis is not None) is zaehlt
+    if zaehlt:
+        assert ergebnis["nationality"] == staat and ergebnis["name"] == "ERIKA MUSTER"
+        assert ergebnis["gueltig"] is (status == "SUCCESS")
+
+
+@pytest.mark.parametrize("grad", [0, 90, 180])
+def test_fastmrz_liest_gezeichnete_mrz_auch_gedreht(grad):
+    """Mit dem echten Programm, damit ein Update des Pakets auffällt (erfundene Person)."""
+    import io
+
+    from PIL import Image, ImageDraw, ImageFont
+
+    from apps.antraege import ausweis_pruefung as ap
+
+    bild = Image.new("RGB", (1400, 900), "white")
+    stift, schrift = ImageDraw.Draw(bild), ImageFont.load_default(34)
+    for zeile, text in enumerate(_mrz_ukr().split()):
+        for stelle, zeichen in enumerate(text):  # feste Breite wie in der MRZ
+            stift.text((60 + stelle * 29, 740 + zeile * 60), zeichen, "black", schrift, anchor="ma")
+    puffer = io.BytesIO()
+    bild.rotate(grad, expand=True).save(puffer, "PNG")
+    b = ap._fastmrz(puffer.getvalue())
+    assert b["nationality"] == "UKR" and b["country"] == "D"
+    assert ap._fastmrz(b"kein bild") is None
 
 
 def test_bereich_lesen_dreh_fallback(monkeypatch):
@@ -881,7 +918,7 @@ def test_ausweis_staat_aus_textfeld(monkeypatch):
     assert ap._code_aus_fenster("SYRER") == ""
 
     monkeypatch.setattr(ap, "tesseract_vorhanden", lambda: True)
-    monkeypatch.setattr(ap, "_passporteye", lambda daten: None)  # keine MRZ
+    monkeypatch.setattr(ap, "_fastmrz", lambda daten: None)  # keine MRZ
     monkeypatch.setattr(ap, "_ocr", lambda daten: "kein mrz-band hier")  # Rückfall scheitert
     monkeypatch.setattr(ap, "_ocr_text", lambda daten: (
         "BUNDESREPUBLIK DEUTSCHLAND\nStaatsangehörigkeit / Nationality\nSYR\nName Muster"
@@ -903,7 +940,7 @@ def test_ausweis_pruefung_view_und_knopf(admin_client, antrag, monkeypatch):
     e.ausweis_pruefen = True
     e.save()
     monkeypatch.setattr(ap, "tesseract_vorhanden", lambda: True)
-    monkeypatch.setattr(ap, "_passporteye", lambda daten: None)
+    monkeypatch.setattr(ap, "_fastmrz", lambda daten: None)
     monkeypatch.setattr(ap, "_ocr", lambda daten: _mrz_ukr())
     name = privatdateien.speichern(
         ANHANG_ORDNER, SimpleUploadedFile("ausweis.png", _png(), content_type="image/png"),
@@ -935,7 +972,7 @@ def test_ausweis_abweichung_und_uebernehmen(admin_client, antrag, monkeypatch):
     antrag.staatsangehoerigkeit = "Deutschland"  # Ausweis zeigt Ukraine → Abweichung
     antrag.save()
     monkeypatch.setattr(ap, "tesseract_vorhanden", lambda: True)
-    monkeypatch.setattr(ap, "_passporteye", lambda daten: None)
+    monkeypatch.setattr(ap, "_fastmrz", lambda daten: None)
     monkeypatch.setattr(ap, "_ocr", lambda daten: _mrz_ukr())
     name = privatdateien.speichern(
         ANHANG_ORDNER, SimpleUploadedFile("ausweis.png", _png(), content_type="image/png"),

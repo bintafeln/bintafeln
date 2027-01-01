@@ -360,21 +360,6 @@ Caddy stellt das Zertifikat selbst aus, deshalb warnt der Browser beim ersten Au
 Den angezeigten privaten Schlüssel sicher und getrennt vom Server aufbewahren, siehe
 [Sicherung einrichten](#sicherung-einrichten).
 
-### Probe: Ausweise mit fastmrz lesen
-
-Die Ausweisprüfung findet die maschinenlesbaren Zeilen mit PassportEye. Ob das Programm fastmrz die
-eigenen Nachweise besser liest, zeigt eine Probe auf dem Server:
-
-```bash
-./betrieb ausweisvergleich        # die neuesten 100 Nachweise, mit Zahl dahinter auch mehr
-```
-
-Beide Programme lesen dieselben Nachweise auf dem eigenen Server. Angezeigt werden nur Anzahlen,
-keine Namen, Länder oder Bilder; an den Anträgen ändert sich nichts. fastmrz wird dafür aus dem
-Internet geholt (rund 70 MB) und danach wieder gelöscht. Die Ausweisprüfung muss eingeschaltet sein.
-Der Lauf kann eine Weile dauern, am besten außerhalb der Ausgabe starten. Reicht der Arbeitsspeicher
-für einen Nachweis nicht, zählt er als abgebrochen und die Probe läuft weiter (ADR 0107).
-
 ### Servergröße und Swap (wichtig bei kleinen Servern)
 
 bintafeln läuft gut auf einem kleinen VPS. Einige Aufgaben brauchen aber kurzzeitig viel

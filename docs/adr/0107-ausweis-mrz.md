@@ -190,19 +190,6 @@ mit denselben Knöpfen; beim PDF wird die gerenderte erste Seite gezeigt (`data-
 PDF → erste Seite). „In neuem Fenster öffnen“ führt weiter zur vollständigen Datei. Vorher öffneten
 PDFs in einem eigenen Fenster ohne die Prüf-Knöpfe.
 
-## Nachtrag: Probe mit `fastmrz`
-
-Auf 152 erfundenen Ausweisbildern las `fastmrz` die Staatsangehörigkeit in allen Fällen richtig, der
-heutige Ablauf mit PassportEye in 88; falsch las keiner. Künstliche Bilder beweisen das aber nicht
-für echte Handyfotos, zumal `fastmrz` selbst mit künstlichen Bildern trainiert ist. Vor einer
-Umstellung vergleicht `./betrieb ausweisvergleich` deshalb beide an den vorhandenen Nachweisen der
-Tafel (`apps/antraege/ausweis_vergleich.py`): derselbe Ablauf, nur Stufe 1 ausgetauscht, gemessen an
-der Angabe im Antrag. Ausgegeben werden nur Anzahlen, gespeichert wird nichts. `fastmrz` kommt nur
-für die Dauer der Probe in den Container und steht bewusst nicht in `requirements.txt`. Nach der
-Entscheidung fallen Befehl und Modul wieder weg. Jeder Nachweis läuft in einem eigenen Prozess, weil
-große Fotos mit PassportEye über 1 GB Arbeitsspeicher brauchen: Beendet das Betriebssystem ihn, zählt
-das als Abbruch dieses Programms, und die Probe geht weiter.
-
 ## Nachtrag: mehrseitige PDFs durchsuchen
 
 Ein mehrseitiges PDF (z. B. ein Bescheid, in dem auch die eingescannte Ausweiskontrolle steckt)
@@ -220,3 +207,42 @@ denselben Ordner `pdfminer` und überschreiben sich, ohne dass `pip` das meldet.
 nur noch `pdfminer.six` und dessen Abhängigkeit `charset-normalizer` festgelegt. bintafeln selbst
 benutzt keines davon (PDF-Seiten rendert PDFium). Auf 112 erfundenen Testbildern waren alle
 Ergebnisse vorher und nachher gleich.
+
+Mit der Umstellung auf `fastmrz` (nächster Nachtrag) sind PassportEye und damit auch `pdfminer.six`
+entfallen.
+
+## Nachtrag: `fastmrz` statt PassportEye
+
+**Problem:** PassportEye verlor bei Karten mit drei Zeilen (Personalausweis, Aufenthaltstitel) oft
+eine Zeile, brauchte für ein einzelnes großes Foto bis zu 1,3 GB Arbeitsspeicher und zog rund 18
+weitere Pakete nach.
+
+**Entscheidung:** Stufe 1 liest jetzt `fastmrz` (`_fastmrz()`): eigenes kleines Modell über OpenCV,
+lokal auf dem Server, ohne Tesseract. Stufe 2 und 3 (Tesseract) bleiben.
+
+- **Jede Seite nur einmal:** `fastmrz` findet gedrehte MRZ-Zeilen selbst (im Test 40 von 40 in jeder
+  der drei Drehungen). Die drei zusätzlichen Durchgänge mit gedrehtem Bild entfallen in `_mrz_roh()`,
+  auch für Tesseract; das spart bei langen PDFs ohne Ausweis die meiste Zeit. Beim von Hand gezogenen
+  Ausschnitt (`land_aus_ausschnitt`) bleibt das Drehen.
+- **Unsichere Treffer zählen nicht:** Auf Briefen „liest“ `fastmrz` gelegentlich eine MRZ, die keine
+  ist. Gewertet wird nur, wenn alle Prüfziffern stimmen oder Dokumentart und Staatsangehörigkeit echt
+  sind.
+- **Befehl `test` entfernen:** Das Paket bringt (in 3.2.0) versehentlich einen Befehl `test` mit, der
+  das `test` des Systems verdeckt. Das `Dockerfile` löscht ihn gleich nach der Installation.
+
+**Begründung:** Eine Probe auf einer Installation mit 60 vorhandenen Nachweisen (nur Anzahlen):
+
+| | PassportEye | fastmrz |
+|---|---|---|
+| Land erkannt, passt zum Antrag | 14 | 16 |
+| Land erkannt, steht nicht im Antrag | 0 | 0 |
+| abgebrochen: zu wenig Arbeitsspeicher | 2 | 0 |
+| abgebrochen: länger als 90 Sekunden | 2 | 9 |
+
+Keinen Treffer fand nur PassportEye, zwei fand nur `fastmrz`. In der Probe lief `fastmrz` noch mit
+allen vier Drehungen. Für eine Textseite ohne Ausweis braucht es länger als PassportEye (im Test rund
+2 statt 0,4 Sekunden), deshalb der eine Durchgang. Der ganze Ablauf ist damit trotzdem
+schneller und sparsamer: ein erfundenes dreiseitiges PDF ohne Ausweis 18 statt 62 Sekunden und 256
+statt 901 MB (vier Prozessorkerne). Auf erfundenen Bildern war der Abstand viel größer
+(152 statt 88 von 152); für echte Fotos sagt das wenig, weil `fastmrz` selbst mit künstlichen Bildern
+trainiert ist. Der Befehl für die Probe ist wieder entfernt.

@@ -17,7 +17,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+# fastmrz legt versehentlich einen Befehl „test“ an (startet unittest); er verdeckt /usr/bin/test und
+# ließe jede Dateiprüfung mit „test“ im Container scheitern (ADR 0107).
+RUN pip install -r requirements.txt && rm -f /usr/local/bin/test
 
 RUN groupadd --system --gid 1000 bintafeln \
     && useradd --system --uid 1000 --gid bintafeln --home /app bintafeln \

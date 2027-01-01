@@ -5,20 +5,19 @@ ICAO 9303 aus: ausstellendes Land und Staatsangehörigkeit (als Ländercode mit 
 Dokumentart und Name. Kein externer Dienst, keine KI – das Bild verlässt den Server nicht. Das
 Ergebnis ist nur ein Hinweis zur Prüfung durch einen Menschen; nichts läuft automatisch.
 
-Erkennung in zwei Stufen:
+Erkennung in Stufen:
 
-1. **PassportEye** (bevorzugt): findet die MRZ-Zone selbstständig im Foto (auch neben Gesicht und
-   Rand), schneidet nur dieses Band aus, vergrößert es und liest es mit Tesseract. Die zeichenweise
-   Auswertung berücksichtigt, an welcher Stelle der MRZ Buchstaben bzw. Ziffern stehen, und
-   korrigiert typische OCR-Verwechslungen (O/0, B/8). Das macht die Prüfung auf echten, nicht
-   perfekt geraden Fotos erst brauchbar – das bloße Lesen des ganzen Bildes (Stufe 2) scheiterte
-   dort meist.
-2. **Tesseract über das ganze Bild** mit dem ``mrz``-Parser als Rückfall, falls PassportEye kein
-   Band findet.
+1. **fastmrz**: findet die MRZ-Zeilen selbstständig im Foto, in jeder Lage, und liest sie mit einem
+   eigenen, mitgelieferten Modell. Braucht deutlich weniger Arbeitsspeicher als das frühere
+   PassportEye.
+2. **Tesseract über das ganze Bild** mit dem ``mrz``-Parser als Rückfall, falls fastmrz nichts
+   Sicheres findet.
+3. Das Feld „Staatsangehörigkeit“ im Klartext, wenn keine MRZ da ist.
 
 Fehlt die MRZ oder ist sie unleserlich, wird nichts geraten (erkannt=False).
 """
 
+import functools
 import io
 import re
 import shutil
@@ -66,6 +65,9 @@ ALPHA3_NAME.update(
 # Deutscher Ländername (kleingeschrieben) → alpha-3-Code, für die Erkennung am Textfeld
 # „Staatsangehörigkeit" (ohne MRZ). Erster Code je Name.
 NAME_ALPHA3 = {name.casefold(): code for code, name in ALPHA3_NAME.items() if len(code) == 3}
+
+# Erster Buchstabe der Dokumentart in der MRZ: Pass, Ausweis/Aufenthaltstitel, Visum
+MRZ_ARTEN = "PIACV"
 
 
 def tesseract_vorhanden() -> bool:
@@ -165,31 +167,36 @@ def pruefen_datei(inhalt: bytes, typ: str, erwartete_staatsangehoerigkeit: str =
     return {"erkannt": False}
 
 
-def _passporteye(bild_bytes: bytes) -> dict | None:
-    """Stufe 1: PassportEye findet und liest das MRZ-Band selbst. Liefert die neutralen Werte
-    (gleiche Form wie die Rückfallstufe) oder None, wenn kein Band gefunden wurde."""
-    import warnings
+@functools.lru_cache(maxsize=1)
+def _mrz_leser():
+    """Das Modell einmal je Prozess laden."""
+    from fastmrz import FastMRZ
 
-    from passporteye import read_mrz
+    return FastMRZ()
 
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")  # skimage-Deprecation-Warnungen nicht ins Log
-        try:
-            mrz = read_mrz(io.BytesIO(bild_bytes))
-        except Exception:
-            return None
-    if mrz is None:
+
+def _fastmrz(bild_bytes: bytes) -> dict | None:
+    """Stufe 1: fastmrz findet und liest die MRZ, auch im gedrehten Bild. Liefert neutrale Werte
+    (gleiche Form wie die Rückfallstufe) oder None.
+
+    Gewertet wird nur, was sicher nach einem Ausweis aussieht: Alle Prüfziffern stimmen, oder die
+    Dokumentart passt und die Staatsangehörigkeit ist ein echtes Land. Auf Briefen „liest“ das
+    Modell sonst gelegentlich Zeilen, die keine MRZ sind."""
+    try:
+        d = _mrz_leser().get_details(bild_bytes, "bytes")
+    except Exception:  # unlesbares Bild: wie „nichts gefunden“, der Rückfall versucht es noch
         return None
-    d = mrz.to_dict()
-    if not (d.get("nationality") or d.get("country")):
+    gueltig = d.get("status") == "SUCCESS"
+    art = (d.get("document_code") or "").strip("<").upper()
+    staat = (d.get("nationality_code") or "").strip("<")
+    if not gueltig and not (art[:1] in MRZ_ARTEN and art and _staat_name(staat)):
         return None
     return {
-        "dokument": _dokumentart(d.get("type") or d.get("mrz_type")),
-        "country": (d.get("country") or "").strip("<"),
-        "nationality": (d.get("nationality") or "").strip("<"),
-        "name": f"{d.get('names', '')} {d.get('surname', '')}".strip(),
-        # valid_score == 100 heißt: alle Prüfziffern stimmen
-        "gueltig": int(d.get("valid_score") or 0) >= 100,
+        "dokument": _dokumentart(art),
+        "country": (d.get("issuer_code") or "").strip("<"),
+        "nationality": staat,
+        "name": f"{d.get('given_name', '')} {d.get('surname', '')}".strip(),
+        "gueltig": gueltig,
     }
 
 
@@ -277,21 +284,9 @@ def _dreh_bytes(bild_bytes: bytes, grad: int) -> bytes:
 
 
 def _mrz_roh(bild_bytes: bytes):
-    """MRZ lesen (PassportEye, sonst Tesseract-Rückfall). Scheitert das aufrecht, werden die um
-    90/180/270° gedrehten Varianten probiert – so werden auch verdreht übermittelte Ausweise
-    erkannt. Liefert die neutralen Rohwerte oder None."""
-    roh = _passporteye(bild_bytes) or _rueckfall(bild_bytes)
-    if roh:
-        return roh
-    for grad in (90, 180, 270):
-        try:
-            gedreht = _dreh_bytes(bild_bytes, grad)
-        except Exception:  # noqa: S112 – defektes Bild: Drehung überspringen, nur ein Hinweis
-            continue
-        roh = _passporteye(gedreht) or _rueckfall(gedreht)
-        if roh:
-            return roh
-    return None
+    """MRZ lesen (fastmrz, sonst Tesseract-Rückfall). Gedrehte Bilder liest fastmrz von selbst;
+    jede Seite wird deshalb nur einmal gelesen. Liefert die neutralen Rohwerte oder None."""
+    return _fastmrz(bild_bytes) or _rueckfall(bild_bytes)
 
 
 def pruefen(bild_bytes: bytes, erwartete_staatsangehoerigkeit: str = "") -> dict:
