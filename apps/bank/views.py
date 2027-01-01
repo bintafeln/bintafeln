@@ -28,6 +28,7 @@ from apps.bank import (
     kasse,
     kategorien,
     konten,
+    lastschrift_eingang,
     personalkosten,
     sammel,
     spender_teilen,
@@ -542,6 +543,12 @@ def umsaetze(request):
     darf_sammel = (rollen.hat_recht(request.user, "spenden.erfassen")
                    and rollen.hat_recht(request.user, "adressen.bankdaten"))  # fmt: skip
     darf_spende = rollen.hat_recht(request.user, "spenden.erfassen")
+    darf_lauf = darf_spende and rollen.hat_recht(request.user, "bank.lastschriften")
+    laeufe = lastschrift_eingang.offene_laeufe() if darf_lauf else []
+    vom_lauf = set(
+        Sammelteil.objects.filter(umsatz__in=[u.pk for u in seite], posten__isnull=False)
+        .values_list("umsatz", flat=True)
+    ) if darf_lauf else set()  # fmt: skip
     darf_personen = personalkosten.darf(request.user)
     posten: dict[int, list] = {}
     if darf_personen:  # Personennamen nur für die, die Personal sehen dürfen (ADR 0201)
@@ -594,12 +601,15 @@ def umsaetze(request):
         u.nur_spenden = bool(u.kategorie_teile) and all(t.ist_spende for t in u.kategorie_teile)
         u.spender_fehlen = sum(1 for t in u.kategorie_teile if t.ist_spende and not t.spende_id)
         u.teile_anzahl = teile.get(u.pk, 0)
-        u.sammel = darf_sammel and (u.teile_anzahl or sammel.anzahl(u))
+        u.sammel = (darf_sammel and (u.teile_anzahl or sammel.anzahl(u))) or u.pk in vom_lauf
+        # Sammelbuchung eingereichter Lastschriften (ADR 0199, Schritt 3)
+        u.lauf_passt = bool(laeufe and lastschrift_eingang.passende(u, laeufe))
         u.aufteilbar = not u.kategorie_teile and aufteilen.aufteilbar(
             u, sammelteile=bool(u.teile_anzahl), personen=u.pk in mit_personen)  # fmt: skip
         # bei vermutlichen Spenden: eindeutig – oder warum nicht
         if (darf_spende and len(seite) <= GRUND_HOECHSTENS and u.vermutlich
-                and u.stand == Umsatz.Stand.OFFEN and not u.sammel):  # fmt: skip
+                and u.stand == Umsatz.Stand.OFFEN and not u.sammel
+                and not u.lauf_passt):  # fmt: skip
             u.pruefung = bankspenden.pruefen_eindeutig(u)
     summen = liste.aggregate(s=Sum("betrag"), ein=Sum("betrag", filter=Q(betrag__gt=0)),
                              aus=Sum("betrag", filter=Q(betrag__lt=0)))  # fmt: skip
@@ -1759,21 +1769,30 @@ def eindeutige(request):
 @rollen.recht_erforderlich("spenden.erfassen")
 def sammellastschrift(request, pk):
     """Eine Sammellastschrift auf die Spenden-Abos aufteilen oder die Aufteilung zurücknehmen
-    (ADR 0192). Zeigt Namen und Beträge der Abos, deshalb auch nur mit ``adressen.bankdaten``."""
-    if not rollen.hat_recht(request.user, "adressen.bankdaten"):
+    (ADR 0192). Zeigt Namen und Beträge der Abos, deshalb auch nur mit ``adressen.bankdaten`` –
+    die Zuordnung zu eingereichten Lastschriften (ADR 0199) auch mit ``bank.lastschriften``."""
+    bankdaten = rollen.hat_recht(request.user, "adressen.bankdaten")
+    darf_lastschriften = rollen.hat_recht(request.user, "bank.lastschriften")
+    if not (bankdaten or darf_lastschriften):
         raise PermissionDenied
     eintrag = get_object_or_404(Umsatz, pk=pk)
-    teile = list(eintrag.teile.select_related("spende"))
+    if not bankdaten and not eintrag.teile.filter(posten__isnull=False).exists():
+        raise PermissionDenied
+    teile = list(eintrag.teile.select_related("spende", "posten__lauf"))
     if request.method == "POST" and teile:
         try:
             weg = sammel.zuruecknehmen(eintrag, request.user)
             messages.success(request, f"Die Aufteilung ist zurückgenommen ({weg} Spenden im "
                              "Papierkorb); der Umsatz ist wieder offen.")  # fmt: skip
-            return redirect("bank:sammellastschrift", pk=eintrag.pk)
+            return redirect("bank:sammellastschrift" if bankdaten else "bank:umsaetze",
+                            **({"pk": eintrag.pk} if bankdaten else {}))  # fmt: skip
         except BankFehler as fehler:
             messages.error(request, str(fehler))
     if teile:
-        return render(request, "bank/sammellastschrift.html", {"u": eintrag, "teile": teile})
+        return render(request, "bank/sammellastschrift.html", {
+            "u": eintrag, "teile": teile, "darf_lastschriften": darf_lastschriften,
+            "lauf": next((t.posten.lauf for t in teile if t.posten_id), None),
+        })  # fmt: skip
     if not bankspenden.moeglich(eintrag):
         messages.error(request, "Dieser Umsatz lässt sich nicht aufteilen.")
         return redirect("bank:umsaetze")
@@ -1808,6 +1827,57 @@ def sammellastschrift(request, pk):
         "vorschlag": vorschlag if request.method != "POST" or monat_neu else None,
         "monat": monat, "monate": sammel.monate(eintrag),
         "monat_anders": monat != eintrag.datum.replace(day=1),
+        "lauf_passt": darf_lastschriften and lastschrift_eingang.passende(eintrag),
+    })  # fmt: skip
+
+
+@never_cache
+@mit_umsaetzen
+@rollen.recht_erforderlich("bank.lastschriften")
+@rollen.recht_erforderlich("spenden.erfassen")
+def lastschriften_zuordnen(request, pk):
+    """Die Sammelbuchung auf dem Konto den eingereichten Lastschriften zuordnen (ADR 0199,
+    Schritt 3): Lauf wählen (vorgewählt ist der eine, der genau passt), prüfen, bestätigen."""
+    le = lastschrift_eingang
+    eintrag = get_object_or_404(Umsatz, pk=pk)
+    if eintrag.teile.exists():
+        return redirect("bank:sammellastschrift", pk=eintrag.pk)
+    if not le.zuordenbar(eintrag) or not bankspenden.moeglich(eintrag):
+        messages.error(request, "Dieser Umsatz lässt sich keinen Lastschriften zuordnen.")
+        return redirect("bank:umsaetze")
+    wahl = le.zur_wahl(eintrag)
+    passend = le.passende(eintrag, wahl)
+    nummer = request.POST.get("lauf") or request.GET.get("lauf") or ""
+    gewaehlt = next((o for o in wahl if str(o.lauf.pk) == nummer), None)
+    if gewaehlt is None and request.method == "GET":
+        gewaehlt = passend[0] if len(passend) == 1 else wahl[0] if len(wahl) == 1 else None
+    posten = list(le.offene_posten(gewaehlt.lauf)) if gewaehlt else []
+    haken = {str(p.pk) for p in posten}
+    if request.method == "POST":
+        haken &= set(request.POST.getlist("posten"))
+        if gewaehlt is None:
+            messages.error(request, "Bitte zuerst den Lastschriftlauf wählen.")
+        elif request.POST.get("aktion") == "zuordnen":
+            try:
+                neu, vorhanden, ohne = le.zuordnen(eintrag, gewaehlt.lauf, haken, _wer(request))
+            except BankFehler as fehler:
+                messages.error(request, str(fehler))
+            else:
+                text = f"Zugeordnet: {neu} Spenden angelegt"
+                if vorhanden:
+                    text += f", {vorhanden} schon vorhandene zugeordnet"
+                if ohne:
+                    text += f", {ohne} ohne Spende (Adresse nicht mehr im Adressbuch)"
+                messages.success(request, text + ".")
+                return redirect("bank:sammellastschrift", pk=eintrag.pk)
+    for p in posten:
+        p.angehakt = str(p.pk) in haken
+    summe = sum((p.betrag for p in posten if p.angehakt), 0)
+    return render(request, "bank/lastschriften_zuordnen.html", {
+        "u": eintrag, "wahl": wahl, "passend": [o.lauf.pk for o in passend], "o": gewaehlt,
+        "posten": posten, "angehakt": len(haken), "summe": summe,
+        "differenz": eintrag.betrag - summe, "anzahl": sammel.anzahl(eintrag),
+        "ohne_adresse": [p.name for p in posten if p.adresse_id is None],
     })  # fmt: skip
 
 
@@ -2005,7 +2075,11 @@ def lastschriften(request):
     """Die Lastschriftläufe und der Weg zu neuen."""
     from apps.bank.models import Lastschriftlauf
 
-    laeufe = Lastschriftlauf.objects.prefetch_related("posten")[:50]
+    laeufe = list(Lastschriftlauf.objects.prefetch_related("posten__teil__umsatz")[:50])
+    for lauf in laeufe:
+        teile = [p.teil for p in lauf.posten.all() if hasattr(p, "teil")]
+        lauf.eingang_am = min((t.umsatz.datum for t in teile), default=None)
+        lauf.noch_offen = len(lauf.posten.all()) - len(teile)
     return render(request, "bank/lastschriften.html", {
         "laeufe": laeufe, "glaeubiger": BankEinstellungen.laden().glaeubiger_id,
     })  # fmt: skip
@@ -2094,6 +2168,9 @@ def lastschriftlauf(request, pk):
             ):
                 (ablauf.freigegeben if aktion == "freigegeben" else ablauf.abbrechen)(lauf.zugang)
             elif aktion == "verwerfen" and lauf.stand != Lastschriftlauf.Stand.LAEUFT:
+                if lastschrift_eingang.zugeordnet(lauf):
+                    raise BankFehler("Diesem Lauf ist schon ein Kontoumsatz zugeordnet. Bitte "
+                                     "zuerst dort die Aufteilung zurücknehmen.")  # fmt: skip
                 papierkorb.loeschen(request.user, "Lastschriftlauf", str(lauf), lauf,
                                     recht="bank.lastschriften")  # fmt: skip
                 messages.success(request, f"„{lauf}“ in den Papierkorb gelegt.")
@@ -2102,8 +2179,16 @@ def lastschriftlauf(request, pk):
             messages.error(request, str(f))
         return redirect("bank:lastschriftlauf", pk=lauf.pk)
     s = ls.fortschreiben(lauf)
+    darf_umsaetze = rollen.hat_recht(request.user, "bank.umsaetze") and rollen.hat_recht(
+        request.user, "spenden.erfassen"
+    )
+    eingereicht = lauf.stand == Lastschriftlauf.Stand.EINGEREICHT
     return render(request, "bank/lastschriftlauf.html", {
-        "lauf": lauf, "posten": lauf.posten.all(), "konten": eigene, "s": s,
+        "darf_umsaetze": darf_umsaetze,
+        "zugeordnet": (zugeordnet := lastschrift_eingang.zugeordnet(lauf)),
+        "eingaenge": lastschrift_eingang.eingaenge_zum(lauf) if eingereicht else [],
+        "offen": lastschrift_eingang.offene_posten(lauf).count() if zugeordnet else 0,
+        "lauf": lauf, "posten": lauf.posten.select_related("teil"), "konten": eigene, "s": s,
         "standard_konto": BankEinstellungen.laden().lastschrift_konto_id,
         "eigener_zugang": lauf.zugang_id and lauf.zugang.benutzer_id == request.user.pk,
     })  # fmt: skip

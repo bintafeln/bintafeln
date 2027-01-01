@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titel %}Lastschriften zuordnen{% endblock %}
+{% block inhalt %}
+<section class="karte breit">
+  <p><a class="zurueck-knopf" href="{% url 'bank:umsaetze' %}">← Kontoumsätze</a></p>
+  <h1>Eingang den Lastschriften zuordnen</h1>
+  <table class="tabelle kompakt" id="zuordnen-eingang">
+    <tbody>
+      <tr><th>Datum</th><td>{{ u.datum|date:"d.m.Y" }}</td></tr>
+      <tr><th>Betrag</th><td><strong>{{ u.betrag|floatformat:2 }} €</strong></td></tr>
+      <tr><th>Verwendungszweck</th><td>{{ u.zweck|default:"–" }}</td></tr>
+      {% if anzahl %}<tr><th>Lastschriften laut Bank</th><td>{{ anzahl }}</td></tr>{% endif %}
+    </tbody>
+  </table>
+
+  {% if not wahl %}
+  <p class="meldung warnung">Es gibt keine eingereichten Lastschriften, die nach Fälligkeitstag und Konto zu diesem Eingang passen und noch nicht zugeordnet sind.</p>
+  {% else %}
+  <form method="get" data-sofort id="lauf-wahl">
+    <div class="feld"><label for="lauf">Eingereichte Lastschriften</label>
+      <select name="lauf" id="lauf">
+        {% if not o %}<option value="">– bitte wählen –</option>{% endif %}
+        {% for w in wahl %}<option value="{{ w.lauf.pk }}"{% if o.lauf.pk == w.lauf.pk %} selected{% endif %}>fällig {{ w.lauf.faellig_am|date:"d.m.Y" }}: {{ w.anzahl }} {% if w.anzahl == 1 %}Lastschrift{% else %}Lastschriften{% endif %}, {{ w.summe|floatformat:2 }} €{% if w.lauf.pk in passend %} – passt genau{% endif %}</option>{% endfor %}
+      </select></div>
+    <noscript><button type="submit" class="knopf knopf-klein">Anzeigen</button></noscript>
+  </form>
+  {% if passend|length > 1 and not o %}<p class="meldung warnung">Mehrere Läufe passen genau zu diesem Betrag. Bitte wählen Sie den richtigen.</p>{% endif %}
+  {% endif %}
+
+  {% if o %}
+  {% if differenz == 0 and o.lauf.pk in passend %}<p class="meldung success">✓ Die Lastschriften ergeben genau diesen Betrag{% if anzahl %} und die Anzahl stimmt{% endif %}. Bitte prüfen und bestätigen.</p>{% endif %}
+  {% if ohne_adresse %}<p class="meldung warnung">Nicht mehr im Adressbuch: {{ ohne_adresse|join:", " }}. Dafür kann keine Spende angelegt werden; die Lastschrift gilt trotzdem als eingegangen.</p>{% endif %}
+  <form method="post" id="sammel-form">
+    {% csrf_token %}
+    <input type="hidden" name="lauf" value="{{ o.lauf.pk }}">
+    <p id="sammel-summe" data-gesamt="{{ u.betrag|stringformat:'.2f' }}"><strong>Angehakt: <span data-anzahl>{{ angehakt }}</span> Lastschriften, zusammen <span data-summe>{{ summe|floatformat:2 }}</span> €.</strong>
+      {% if differenz == 0 %}<span data-differenz class="marke-ok">stimmt genau</span>
+      {% else %}<span data-differenz class="marke-warnung">{{ differenz|floatformat:2 }} € Unterschied zum Eingang</span>{% endif %}</p>
+    <div class="tabelle-rahmen">
+    <table class="tabelle" id="sammel-abos">
+      <thead><tr><th>Eingegangen</th><th>Zahler</th><th>Verwendungszweck</th><th class="zahl">Betrag</th></tr></thead>
+      <tbody>{% for p in posten %}
+        <tr><td data-titel="Eingegangen"><input type="checkbox" name="posten" value="{{ p.pk }}" aria-label="{{ p.name }} ist eingegangen"{% if p.angehakt %} checked{% endif %}></td>
+          <td data-titel="Zahler">{% if p.adresse_id %}<a href="{% url 'adressen:adresse' p.adresse_id %}">{{ p.adresse.name }}</a>{% else %}{{ p.name }}{% endif %}</td>
+          <td data-titel="Verwendungszweck">{{ p.zweck }}</td>
+          <td data-titel="Betrag" class="zahl ohne-umbruch" data-betrag data-wert="{{ p.betrag|stringformat:'.2f' }}">{{ p.betrag|floatformat:2 }} €</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    <div class="aktionsleiste">
+      <button type="submit" name="aktion" value="zuordnen" class="knopf" data-erklaerung="Legt für jede angehakte Lastschrift eine Spende an und hängt sie an diesen Eingang – nur wenn die Summe genau stimmt. Das lässt sich danach zurücknehmen.">Lastschriften zuordnen</button>
+      <noscript><button type="submit" name="aktion" value="pruefen" class="knopf knopf-zweitrangig">Summe neu berechnen</button></noscript>
+    </div>
+    <p class="hinweis">Je Lastschrift entsteht eine Geldspende mit dem Datum des Eingangs; steht dieselbe Spende schon in
+      der Spendenliste, wird sie zugeordnet statt doppelt angelegt. Hat die Bank einzelne Lastschriften nicht
+      ausgeführt, nehmen Sie dort den Haken weg, bis die Summe stimmt. Diese bleiben offen.</p>
+  </form>
+  {% endif %}
+</section>
+<script src="{% static 'js/sammel_liste.js' %}" defer></script>
+{% endblock %}

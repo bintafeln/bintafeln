@@ -50,6 +50,11 @@ urlpatterns = [
     path(
         "umsatz/<int:pk>/sammellastschrift/", views.sammellastschrift, name="sammellastschrift"
     ),  # fmt: skip
+    path(
+        "umsatz/<int:pk>/lastschriften/",
+        views.lastschriften_zuordnen,
+        name="lastschriften_zuordnen",
+    ),
     path("konto/<int:pk>/stand/", views.konto_stand, name="konto_stand"),
     path("ohne-bank/", views.kassen, name="kassen"),
     path("ohne-bank/namen/", views.kasse_namen, name="kasse_namen"),

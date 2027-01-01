@@ -169,6 +169,53 @@ def _vorhandene(adresse, betrag: Decimal, datum: dt.date, ohne=()) -> Spende | N
     ).exclude(Spende.ohne_geld_q()).exclude(pk__in=ohne).order_by("datum", "pk").first()  # noqa: E501  # fmt: skip
 
 
+@dataclass
+class Zeile:
+    """Was ein Eingang für einen Zahler enthält: daraus wird ein ``Sammelteil`` mit Spende."""
+
+    adresse: object | None  # None: gibt es im Adressbuch nicht mehr, dann ohne Spende
+    name: str
+    betrag: Decimal
+    zweck: str = ZWECK
+    posten: object | None = None  # eingereichte Lastschrift (ADR 0199, Schritt 3)
+
+
+def summe_pruefen(umsatz: Umsatz, gesamt: Decimal, was: str) -> None:
+    if gesamt != umsatz.betrag:
+        raise BankFehler(
+            f"Die angehakten {was} ergeben {gesamt:.2f} €, der Eingang beträgt "
+            f"{umsatz.betrag:.2f} €. Aufgeteilt wird nur, wenn die Summe genau stimmt."
+        )
+
+
+def verbuchen(umsatz: Umsatz, zeilen: list[Zeile], wer: str) -> tuple[int, int, int]:
+    """Legt je Zeile eine Spende an (oder ordnet eine vorhandene zu) und schließt den Umsatz ab –
+    nur innerhalb einer Transaktion und mit geprüfter Summe. Liefert ``(neu angelegt, vorhandene
+    zugeordnet, ohne Spende)``."""
+    neu = zugeordnet = ohne = 0
+    vergeben: set[int] = set()  # zwei gleich hohe Beträge derselben Adresse: nie dieselbe Spende
+    for z in zeilen:
+        spende, angelegt = None, False
+        if z.adresse is not None:
+            spende = _vorhandene(z.adresse, z.betrag, umsatz.datum, vergeben)
+            angelegt = spende is None
+            if angelegt:
+                spende = Spende.objects.create(
+                    art=Spende.Art.GELD, adresse=z.adresse, datum=umsatz.datum, betrag=z.betrag,
+                    zahlungsweg=ZAHLUNGSWEG, zweck=z.zweck, eingetragen_von=wer[:150],
+                )  # fmt: skip
+            vergeben.add(spende.pk)
+        Sammelteil.objects.create(umsatz=umsatz, spende=spende, name=z.name[:200],
+                                  betrag=z.betrag, angelegt=angelegt, posten=z.posten)  # fmt: skip
+        neu += angelegt
+        zugeordnet += spende is not None and not angelegt
+        ohne += spende is None
+    umsatz.stand, umsatz.bearbeitet_von = Umsatz.Stand.SPENDE, wer[:150]
+    umsatz.bearbeitet_am = timezone.now()
+    umsatz.save(update_fields=["stand", "bearbeitet_von", "bearbeitet_am"])
+    return neu, zugeordnet, ohne
+
+
 @transaction.atomic
 def aufteilen(umsatz: Umsatz, gewaehlt, wer: str,
               monat: dt.date | None = None) -> tuple[int, int]:  # fmt: skip
@@ -183,29 +230,9 @@ def aufteilen(umsatz: Umsatz, gewaehlt, wer: str,
     liste = [b for b in abos(monat or einzugsmonat(umsatz)) if b.wahl in gewaehlt]
     if not liste:
         raise BankFehler("Bitte mindestens ein Spenden-Abo anhaken.")
-    gesamt = sum(b.betrag for b in liste)
-    if gesamt != umsatz.betrag:
-        raise BankFehler(
-            f"Die angehakten Abos ergeben {gesamt:.2f} €, der Eingang beträgt "
-            f"{umsatz.betrag:.2f} €. Aufgeteilt wird nur, wenn die Summe genau stimmt."
-        )
-    neu = zugeordnet = 0
-    vergeben: set[int] = set()  # zwei gleich hohe Abos derselben Adresse: nie dieselbe Spende
-    for b in liste:
-        spende = _vorhandene(b.adresse, b.betrag, umsatz.datum, vergeben)
-        angelegt = spende is None
-        if angelegt:
-            spende = Spende.objects.create(
-                art=Spende.Art.GELD, adresse=b.adresse, datum=umsatz.datum, betrag=b.betrag,
-                zahlungsweg=ZAHLUNGSWEG, zweck=ZWECK, eingetragen_von=wer[:150],
-            )  # fmt: skip
-        vergeben.add(spende.pk)
-        Sammelteil.objects.create(umsatz=umsatz, spende=spende, name=b.adresse.name[:200],
-                                  betrag=b.betrag, angelegt=angelegt)  # fmt: skip
-        neu, zugeordnet = neu + angelegt, zugeordnet + (not angelegt)
-    umsatz.stand, umsatz.bearbeitet_von = Umsatz.Stand.SPENDE, wer[:150]
-    umsatz.bearbeitet_am = timezone.now()
-    umsatz.save(update_fields=["stand", "bearbeitet_von", "bearbeitet_am"])
+    summe_pruefen(umsatz, sum(b.betrag for b in liste), "Abos")
+    zeilen = [Zeile(b.adresse, b.adresse.name, b.betrag) for b in liste]
+    neu, zugeordnet, _ = verbuchen(umsatz, zeilen, wer)
     return neu, zugeordnet
 
 

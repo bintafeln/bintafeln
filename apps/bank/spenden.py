@@ -625,9 +625,11 @@ class Vorrat:
     Ergebnis ist dasselbe wie ohne Vorrat, nur schneller."""
 
     def __init__(self):
+        from apps.bank import lastschrift_eingang
         from apps.spenden.models import Spende
 
         self.eigen = eigene()
+        self.laeufe = lastschrift_eingang.offene_laeufe()
         self._namen = None
         # IBAN → Adressen: aus dem Adressbuch (vergleichbar geschrieben) und aus früheren
         # Zuordnungen (IBAN so, wie die Bank sie liefert; je Umsatz, damit der geprüfte selbst
@@ -705,15 +707,18 @@ def pruefen_eindeutig(umsatz: Umsatz, vorrat: Vorrat | None = None) -> Pruefung:
     Gibt es genau eine gleiche Spende (gleicher Spender und Betrag, Datum höchstens ``TAGE``
     entfernt, noch keinem Umsatz zugeordnet – etwa aus WISO MeinVerein eingelesen), wird ihr
     zugeordnet statt eine zweite angelegt.
-    Nicht eindeutig sind: Sammellastschriften, eine andere Anschrift im Verwendungszweck ohne
+    Nicht eindeutig sind: Sammellastschriften, die Sammelbuchung eingereichter Lastschriften
+    (ADR 0199), eine andere Anschrift im Verwendungszweck ohne
     passende Adresse, mehrere gleiche Spenden, und ein Konto, dessen Eingänge schon einmal als
     „keine Spende“ übergangen wurden (außer „Spende“ steht ausdrücklich da)."""
-    from apps.bank import sammel
+    from apps.bank import lastschrift_eingang, sammel
 
     if umsatz.stand != Umsatz.Stand.OFFEN or umsatz.betrag <= 0:
         return Pruefung(grund="kein offener Eingang")
     if sammel.anzahl(umsatz) is not None:
         return Pruefung(grund="Sammellastschrift – bitte aufteilen")
+    if lastschrift_eingang.passende(umsatz, vorrat.laeufe if vorrat else None):
+        return Pruefung(grund="Passt zu eingereichten Lastschriften – bitte zuordnen")
     if umbuchung(umsatz, vorrat.eigen if vorrat else None):
         return Pruefung(grund="Umbuchung von einem eigenen Konto der Tafel – keine Spende")
     wort = "spende" in (umsatz.zweck or "").lower()

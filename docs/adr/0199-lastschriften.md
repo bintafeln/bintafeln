@@ -25,8 +25,8 @@ das über das Finanzmodul gehen – „einfach ganz normal Lastschriften“, son
   `Lastschriftlauf` mit `Lastschriftposten` (Entwurf, `entwurf_anlegen()`; Name, IBAN, Mandat und
   Zweck stehen als Text im Posten, Zweck in SEPA-Zeichen). Eingereicht wird über den eigenen
   Bankzugang (`einreichen()`, Auftrag `lastschriften` im Dienst, der alle Angaben noch einmal
-  prüft); `fortschreiben()` übernimmt das Ergebnis. Später (Schritt 3) wird die Sammelbuchung in
-  den Kontoumsätzen den Posten zugeordnet.
+  prüft); `fortschreiben()` übernimmt das Ergebnis.
+- **Eingang zuordnen (Schritt 3):** siehe Nachtrag „Sammelbuchung zuordnen“.
 - **Nicht dabei:** Rücklastschriften bearbeiten, Vorabinformation per Mail (die Tafel nutzt den
   Satz „Einzug monatlich zum 1.“ im Mandat), Mitgliedsbeiträge, Rechnungen.
 
@@ -62,3 +62,30 @@ hat die Bank nichts gemeldet, dann ist nichts an die Bank gegangen. Der Lauf ist
 fehlgeschlagen und nennt den Grund. Das bleibt sicher, weil jeder an die Bank geschickte Auftrag in
 der Ergebnisdatei steht. bintafeln nimmt außerdem keinen Lauf mehr an, der heute oder früher fällig
 ist.
+
+## Nachtrag: Sammelbuchung zuordnen (Schritt 3)
+
+Problem: Ein eingereichter Lauf kommt auf dem Konto als ein Eingang an, ohne die einzelnen Zahler.
+Das Aufteilen nach ADR 0192 rät sie aus den Spenden-Abos und braucht „ANZAHL n“ im
+Verwendungszweck. Bei eigenen Läufen steht aber fest, wer mit welchem Betrag eingezogen wurde.
+
+Entscheidung (`apps/bank/lastschrift_eingang.py`):
+
+- **Erkennen:** `passende()` findet die eingereichten Läufe, deren offene Lastschriften zusammen
+  genau den Betrag ergeben, auf demselben Konto (auch über die IBAN), gebucht höchstens drei Tage
+  vor und vierzehn Tage nach der Fälligkeit; nennt die Bank eine Anzahl, muss auch sie stimmen.
+- **Ein Mensch bestätigt**, nie von selbst. Vorgewählt ist der eine passende Lauf; bei mehreren
+  wird gewählt. Solange ein Lauf passt, wird der Eingang weder als eindeutige Spende übernommen
+  (ADR 0194) noch von selbst in eine Kategorie eingeordnet (ADR 0195).
+- **Zuordnen:** `zuordnen()` legt je Lastschrift eine Geldspende mit dem Datum des Eingangs an, auf
+  demselben Weg wie das Aufteilen nach Abos (`sammel.verbuchen()`, vorhandene gleiche Spende wird
+  zugeordnet). `Sammelteil.posten` verbindet sie mit der Lastschrift, höchstens einmal. Ob ein Lauf
+  angekommen ist, ergibt sich daraus und wird nicht eigens gespeichert.
+- **Nur auf den Cent.** Hat die Bank einzelne Lastschriften nicht ausgeführt oder in mehreren
+  Beträgen gebucht, werden nur die enthaltenen angehakt; die übrigen bleiben offen.
+- **Zurücknehmen** wie in ADR 0192. Ein zugeordneter Lauf lässt sich erst danach löschen.
+- Rechte: `bank.umsaetze`, `bank.lastschriften` und `spenden.erfassen`.
+
+Annahmen: Jede Lastschrift ist eine Spende (Mitgliedsbeiträge und Rechnungen gehören weiter nicht
+dazu). Die Bank schreibt den vollen Betrag gut und bucht Gebühren getrennt. Rücklastschriften
+bleiben außen vor: Sie erscheinen als eigene Abbuchung, die Spende dazu ändert ein Mensch.

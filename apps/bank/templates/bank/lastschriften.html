@@ -11,12 +11,13 @@
   {% if laeufe %}
   <div class="tabelle-rahmen">
   <table class="tabelle" id="bank-lastschriftlaeufe">
-    <thead><tr><th>Fällig am</th><th class="zahl">Anzahl</th><th class="zahl">Summe</th><th>Stand</th><th>Erstellt</th></tr></thead>
+    <thead><tr><th>Fällig am</th><th class="zahl">Anzahl</th><th class="zahl">Summe</th><th>Stand</th><th>Auf dem Konto</th><th>Erstellt</th></tr></thead>
     <tbody>{% for l in laeufe %}
       <tr><td data-titel="Fällig am"><a href="{% url 'bank:lastschriftlauf' l.pk %}">{{ l.faellig_am|date:"d.m.Y" }}</a></td>
         <td data-titel="Anzahl" class="zahl">{{ l.posten.all|length }}</td>
         <td data-titel="Summe" class="zahl ohne-umbruch">{{ l.summe|floatformat:2 }} €</td>
         <td data-titel="Stand"><span class="{% if l.stand == 'eingereicht' %}marke-ok{% elif l.stand == 'fehler' %}marke-warnung{% else %}marke-neutral{% endif %}">{{ l.get_stand_display }}</span></td>
+        <td data-titel="Auf dem Konto">{% if l.eingang_am %}<span class="{% if l.noch_offen %}marke-warnung{% else %}marke-ok{% endif %}">zugeordnet</span> <span class="leise">{{ l.eingang_am|date:"d.m.Y" }}{% if l.noch_offen %} – {{ l.noch_offen }} noch offen{% endif %}</span>{% elif l.stand == "eingereicht" %}<span class="leise">noch nicht zugeordnet</span>{% else %}–{% endif %}</td>
         <td data-titel="Erstellt">{{ l.erstellt_am|date:"d.m.Y" }} · {{ l.erstellt_von }}</td></tr>
     {% endfor %}</tbody>
   </table>
