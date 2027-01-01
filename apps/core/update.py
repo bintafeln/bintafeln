@@ -252,7 +252,8 @@ def anfordern(version: str, von: str) -> None:
 # Zusatzdienste, die der Dienst updater auf Wunsch ein- und ausschaltet (er kennt dieselbe Liste
 # und führt nur den festen Befehl ./betrieb NAME [aus] aus) – z. B. der Bank-Dienst (ADR 0186).
 # „spiegel“: Notfall-Kopie ↔ echte Installation (ADR 0270, nur über apps.core.spiegel)
-ZUSATZDIENSTE = ("bank", "spiegel")
+# „schluessel“: den öffentlichen Sicherungsschlüssel eintragen (ADR 0297, nur die erste Einrichtung)
+ZUSATZDIENSTE = ("bank", "spiegel", "schluessel")
 
 
 @dataclass
@@ -290,8 +291,9 @@ def dienst_stand(name: str) -> DienstStand:
     return s
 
 
-def dienst_schalten(name: str, an: bool, von: str) -> None:
-    """Auftrag an den Dienst updater, einen Zusatzdienst ein- oder auszuschalten."""
+def dienst_schalten(name: str, an: bool, von: str, wert: str = "") -> None:
+    """Auftrag an den Dienst updater, einen Zusatzdienst ein- oder auszuschalten; ``wert`` ist nur
+    beim Sicherungsschlüssel gesetzt (der öffentliche Schlüssel)."""
     if name not in ZUSATZDIENSTE:
         raise UpdateFehler("Diesen Dienst gibt es nicht.")
     s = stand()
@@ -302,7 +304,10 @@ def dienst_schalten(name: str, an: bool, von: str) -> None:
             "Gerade läuft ein Update oder ein anderer Auftrag. Bitte später noch einmal."
         )
     von = re.sub(r"[\r\n=]", " ", von)
-    _schreiben("dienst_auftrag.txt", f"dienst={name}\naktion={'an' if an else 'aus'}\nvon={von}\n")
+    zeilen = [f"dienst={name}", f"aktion={'an' if an else 'aus'}", f"von={von}"]
+    if wert:
+        zeilen.append(f"wert={wert}")
+    _schreiben("dienst_auftrag.txt", "\n".join(zeilen) + "\n")
 
 
 def jetzt_abrufen() -> None:

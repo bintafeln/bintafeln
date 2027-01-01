@@ -48,3 +48,10 @@ graceful_timeout = 30
 # das Protokoll liest, soll damit keine Seite öffnen können.
 accesslog = "-"
 logger_class = "bintafeln.protokoll.Zugriffsprotokoll"
+
+
+def post_worker_init(worker):
+    """Große Downloads (Sicherungen) dürfen länger dauern als ``timeout``."""
+    from bintafeln import arbeitsprozess
+
+    arbeitsprozess.setzen(worker.notify)

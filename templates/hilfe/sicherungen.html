@@ -2,10 +2,28 @@
   <strong>verschlüsselt</strong>. Lesen kann die Sicherungen nur,
   wer den privaten Sicherungsschlüssel hat; der liegt nicht auf dem Server. Menü: „Einstellungen → Systemsteuerung → Sicherungen“.</p>
 {% if "system.sicherung" in rechte %}
+<h3>Sicherung einrichten</h3>
+<p>Solange noch kein Sicherungsschlüssel eingerichtet ist, wird nicht gesichert. Auf der Startseite steht dann „Jetzt
+  einrichten“, auf der Sicherungsseite der Knopf „Sicherung einrichten“. In drei Schritten:</p>
+<ol>
+  <li><strong>„Schlüssel erzeugen“</strong>: bintafeln zeigt den privaten Schlüssel genau einmal an und speichert ihn nicht.</li>
+  <li><strong>Aufbewahren</strong>: als PDF ausdrucken, als Textdatei herunterladen oder in den Passwortmanager kopieren. Am
+    besten an zwei Orten, nicht auf dem Server.</li>
+  <li><strong>Prüfen</strong>: die letzten vier Zeichen des aufbewahrten Schlüssels eintippen. Erst dann wird er auf dem
+    Server eingetragen, und die erste Sicherung startet.</li>
+</ol>
+{% hilfe_bild "sicherung-einrichten" "Schritt 2: ① der private Schlüssel, ② als PDF zum Ausdrucken, ③ erst weiter, wenn er sicher aufbewahrt ist." %}
+<p>Ist der Schlüssel verloren gegangen, richtet die technisch verantwortliche Person auf dem Server mit
+  <code>./betrieb schluessel</code> einen neuen ein. Ältere Sicherungen öffnet weiterhin nur der alte.</p>
 <h3>Jetzt sichern</h3>
 <p>Bei jedem Auftrag steht <strong>„Jetzt sichern“</strong>. Das geht immer, auch wenn der Zeitplan des Auftrags
   ausgeschaltet ist. Die Sicherung startet nach wenigen Sekunden; die Seite zeigt „läuft …“ und danach das Ergebnis.</p>
 {% hilfe_bild "sicherungen-liste" "① „Jetzt sichern“ beim Auftrag, ② „Bearbeiten“ ändert Zeitplan und Aufbewahrung, ③ „Neuer Sicherungsauftrag“ für ein weiteres Ziel." %}
+<h3>Sicherungen herunterladen</h3>
+<p>Unten auf der Seite stehen die Sicherungen, die auf dem Server liegen. „Herunterladen“ speichert eine davon als
+  ZIP-Datei auf Ihrem Rechner, zum Beispiel auf einer USB-Platte. So gibt es die Daten noch, wenn der Server kaputtgeht.
+  Die Datei bleibt verschlüsselt. Zum Zurückspielen entpackt die technisch verantwortliche Person sie auf dem Server in den
+  Sicherungsordner.</p>
 <h3>Sicherungsaufträge</h3>
 <p>Ein Auftrag legt fest:</p>
 <ul>
@@ -73,7 +91,7 @@
 </ul>
 <p class="tipp">Wichtig: Der <strong>private Sicherungsschlüssel</strong> (mit dem die Sicherungen verschlüsselt sind)
   gehört <strong>nicht</strong> auf denselben Fremdspeicher – ohne ihn nützt die Fernsicherung nichts, mit ihm neben den
-  Daten wäre der Schutz dahin. Ihn getrennt aufbewahren (siehe <code>./betrieb schluessel</code>).</p>
+  Daten wäre der Schutz dahin. Ihn getrennt aufbewahren (siehe „Sicherung einrichten“).</p>
 {% endif %}
 <h3>Wenn etwas nicht stimmt</h3>
 <ul>
@@ -85,7 +103,7 @@
   <li><strong>„Der Sicherungsdienst meldet sich nicht“</strong>: Auf dem Server <code>docker compose up -d</code>; die
     technisch verantwortliche Person sieht Details mit <code>docker compose logs backup</code>. Während eine
     Sicherung läuft (z. B. das Hochladen auf die Fernablage), erscheint die Meldung nicht – der Dienst arbeitet dann.</li>
-  <li><strong>Kein Sicherungsschlüssel</strong>: Auf dem Server einmal <code>./betrieb schluessel</code> ausführen.</li>
+  <li><strong>Kein Sicherungsschlüssel</strong>: Ein Admin richtet die Sicherung ein: „Einstellungen → Systemsteuerung → Sicherungen“ → „Sicherung einrichten“.</li>
 </ul>
 <h3 id="notfall-kopie">Notfall-Kopie auf einem zweiten Server</h3>
 <p>Wer einen zweiten Server hat, kann dort eine <strong>Notfall-Kopie</strong> laufen lassen: eine zweite Installation,

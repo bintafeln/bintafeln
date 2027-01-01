@@ -191,7 +191,8 @@ fehlen noch zwei Dinge. Holen Sie sich dafür ruhig Hilfe:
 
 1. **Eine Domain mit https**, damit alles verschlüsselt übertragen wird:
    [Entwicklungs- und Produktionsmodus](#entwicklungs--und-produktionsmodus)
-2. **Eine Sicherung:** [Sicherung einrichten](#sicherung-einrichten)
+2. **Eine Sicherung:** auf der Startseite „Jetzt einrichten“ anklicken, mehr dazu unter
+   [Sicherung einrichten](#sicherung-einrichten)
 
 Die Programm-Updates gehen ohne Technik: in bintafeln unter „Einstellungen → Systemsteuerung →
 Update“ auf den Knopf drücken.
@@ -521,11 +522,8 @@ Caddy stellt das Zertifikat selbst aus, deshalb warnt der Browser beim ersten Au
 
 ### 6. Sicherung einrichten
 
-```bash
-./betrieb schluessel
-```
-
-Den angezeigten privaten Schlüssel sicher und getrennt vom Server aufbewahren, siehe
+In bintafeln unter „Einstellungen → Systemsteuerung → Sicherungen“ auf „Sicherung einrichten“ klicken und
+den angezeigten privaten Schlüssel sicher und getrennt vom Server aufbewahren, siehe
 [Sicherung einrichten](#sicherung-einrichten).
 
 ### Servergröße und Swap (wichtig bei kleinen Servern)
@@ -2281,14 +2279,16 @@ Der Dienst `backup` sichert die Datenbank, die hochgeladenen Dateien und die `.e
 Schlüssel. Wer den Server oder die Sicherungen stiehlt, kann sie also nicht lesen. Ohne
 Schlüssel wird nicht gesichert, unverschlüsselt wird nie gesichert.
 
-Einmalig einrichten:
+Einmalig einrichten, ganz ohne Befehle (ADR 0297): auf der Startseite „Jetzt einrichten“ oder auf der
+Seite „Sicherungen“ den Knopf **„Sicherung einrichten“** anklicken. bintafeln zeigt den **privaten**
+Schlüssel einmal an (eine Zeile, beginnt mit `AGE-SECRET-KEY-`, auch als PDF zum Ausdrucken), fragt zur
+Kontrolle seine letzten vier Zeichen ab, trägt den öffentlichen Schlüssel in die `.env` ein und startet
+die erste Sicherung. Den privaten speichert es nicht.
 
-```bash
-./betrieb schluessel
-```
+Auf dem Server geht dasselbe mit `./betrieb schluessel`; nur so lässt sich ein vorhandener Schlüssel
+durch einen neuen ersetzen.
 
-Das Werkzeug trägt den öffentlichen Schlüssel in `.env` ein und zeigt den **privaten**
-Schlüssel an (eine Zeile, beginnt mit `AGE-SECRET-KEY-`). Diese Zeile:
+Der private Schlüssel:
 
 - **nicht auf dem Server speichern**, sondern getrennt aufbewahren: im Passwortmanager,
   ausgedruckt im Tresor oder auf einem USB-Stick, am besten an zwei Orten;
@@ -2335,6 +2335,13 @@ mount /dev/sdb1 /mnt/usb-sicherung     # dauerhaft: Eintrag in /etc/fstab
 ```
 
 Unter Debian mit Desktop hängt sich eine angesteckte Platte oft selbst unter `/media/…` ein.
+
+### Sicherungen herunterladen
+
+Auf der Seite „Sicherungen“ stehen unter „Sicherungen herunterladen“ alle Stände, die auf dem Server
+liegen. „Herunterladen“ speichert einen davon als ZIP-Datei, zum Beispiel auf eine USB-Platte. Der Inhalt
+bleibt verschlüsselt. Zum Wiederherstellen die ZIP-Datei auf dem Server in den Ordner `sicherungen/`
+entpacken, dann weiter wie gewohnt mit `./betrieb wiederherstellen`.
 
 ### Sicherungen auf einen anderen Rechner kopieren
 

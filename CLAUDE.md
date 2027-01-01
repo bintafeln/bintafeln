@@ -604,6 +604,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   könnten, um andere auszusperren, mit `nicht_in_demo` sperren.
   Die `.env` steckt verschlüsselt in jeder Sicherung (`einstellungen.env.age`, ADR 0295); beim Zurückspielen
   übernimmt `zurueckspielen` daraus nur `DJANGO_SECRET_KEY`, der Rest gehört zum Server.
+  Sicherungsschlüssel im Browser (ADR 0297): `apps/core/sicherungsschluessel.py` – der private wird nie gespeichert, nur
+  einmal angezeigt; eingetragen wird der öffentliche erst nach der Kontrollfrage über den Dienst `updater`
+  (`update.dienst_schalten("schluessel", …, wert)` → `./betrieb schluessel age1…`), nie ein vorhandener ersetzt.
+  Herunterladen: `sicherung.als_zip()` in Stücken, mit `bintafeln/arbeitsprozess.py` auch länger als `BINTAFELN_TIMEOUT`.
   Sicherungsskript im Dienst `backup`: `docker/backup/sicherung.sh`; es liest die
   Sicherungsaufträge (`SicherungsAuftrag`, ADR 0042) per psql aus der Datenbank und meldet den
   Stand zurück. Sicherungen vor einem Update (`befehl_sichern update`, Marke `.vor_update`) zählen

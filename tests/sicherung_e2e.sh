@@ -50,8 +50,31 @@ for _ in $(seq 1 20); do [[ -f sicherungen-e2e/status.txt ]] && break; sleep 1; 
 grep -q '^ergebnis=nicht_eingerichtet' sicherungen-e2e/status.txt
 if ./betrieb sichern > /dev/null 2>&1; then echo "Sichern ohne Schlüssel hätte scheitern müssen"; exit 1; fi
 
-pruefe "Schlüssel erzeugen"
-ausgabe=$(./betrieb schluessel)
+pruefe "Im Browser erzeugten Schlüssel über den Dienst updater eintragen, erste Sicherung (ADR 0297)"
+if ./betrieb schluessel 'age1falsch' > /dev/null 2>&1; then echo "Ungültiger Schlüssel angenommen"; exit 1; fi
+app=$(docker compose ps -q app)
+warte 60 "from apps.core import update; print('ja' if update.stand().erreichbar else 'nein')"
+python_in_app "from apps.core import sicherungsschluessel as s, update; p, o = s.erzeugen(); update.dienst_schalten('schluessel', True, 'e2e', o); print(p)" \
+    > "$SCHLUESSELDATEI"
+# Wie nach einer Installation mit sudo: Die .env gehört root, der Ordner nicht
+docker run --rm -v "$PWD:/w" alpine:3 sh -c 'chown 0:0 /w/.env && chmod 600 /w/.env'
+for _ in $(seq 1 120); do
+    docker exec "$app" cat /app/data/betrieb/dienst_status.txt 2> /dev/null | grep -Eq '^zustand=(ok|fehler)' && break
+    sleep 1
+done
+docker exec "$app" cat /app/data/betrieb/dienst_protokoll.txt
+docker exec "$app" grep -q '^zustand=ok' /app/data/betrieb/dienst_status.txt
+grep -q '^BINTAFELN_SICHERUNG_SCHLUESSEL=age1' .env
+grep -q '^ergebnis=ok' sicherungen-e2e/status.txt
+name=$(find sicherungen-e2e -mindepth 1 -maxdepth 1 -type d -printf '%f\n')
+docker compose run --rm --no-deps -T -v "$SCHLUESSELDATEI:/schluessel:ro" backup pruefen "$name"
+[[ "$(python_in_app "from apps.core import sicherung as s; print('ja' if [x.name for x in s.staende()] == ['$name'] and len(b''.join(s.als_zip('$name'))) > 1000 else 'nein')")" == ja ]]
+vorher=$(grep '^BINTAFELN_SICHERUNG_SCHLUESSEL=' .env)
+if ./betrieb schluessel "${vorher#*=}" > /dev/null 2>&1; then echo "Vorhandener Schlüssel ersetzt"; exit 1; fi
+sudo_rm "sicherungen-e2e/$name"
+
+pruefe "Schlüssel auf dem Server erzeugen"
+ausgabe=$(BINTAFELN_JA=1 ./betrieb schluessel)
 grep '^AGE-SECRET-KEY-' <<< "$ausgabe" > "$SCHLUESSELDATEI"
 grep -q '^BINTAFELN_SICHERUNG_SCHLUESSEL=age1' .env
 docker compose up -d --wait

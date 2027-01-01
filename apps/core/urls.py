@@ -104,6 +104,12 @@ urlpatterns = [
     path("notfall-kopie/schalten/", views_spiegel.schalten, name="spiegel_schalten"),
     path("sicherungen/", views_sicherung.seite, name="sicherungen"),
     path("sicherungen/fernablage/", views_sicherung.fernablage, name="sicherung_fernablage"),
+    path("sicherungen/einrichten/", views_sicherung.einrichten, name="sicherung_einrichten"),
+    path(
+        "sicherungen/herunterladen/<str:name>/",
+        views_sicherung.herunterladen,
+        name="sicherung_herunterladen",
+    ),
     path("sicherungen/neu/", views_sicherung.auftrag, name="sicherungsauftrag_neu"),
     path("sicherungen/<int:pk>/", views_sicherung.auftrag, name="sicherungsauftrag"),
     path(

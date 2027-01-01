@@ -9,7 +9,7 @@
     <strong>Sicherung:</strong> {{ sicherung.meldung|default:"Die letzte Sicherung ist fehlgeschlagen." }}
     {% if sicherung.letzte_erfolgreiche %}Letzte erfolgreiche: {{ sicherung.letzte_erfolgreiche|date:"d.m.Y H:i" }} Uhr.{% endif %}
   {% elif sicherung.zustand == "nicht_eingerichtet" %}
-    <strong>Sicherung:</strong> noch nicht eingerichtet. Auf dem Server im Projektordner <code>./betrieb schluessel</code> ausführen.
+    <strong>Sicherung:</strong> noch nicht eingerichtet. {% if "system.sicherung" in rechte %}<a href="{% url 'core:sicherung_einrichten' %}">Jetzt einrichten</a>{% else %}Bitte einem Admin Bescheid geben.{% endif %}
   {% else %}
     <strong>Sicherung:</strong> Es liegt noch keine Information vor. Läuft der Dienst „backup“?
   {% endif %}

@@ -295,6 +295,46 @@ def test_hilfe_bild_sicherungen(angemeldet, admin, muster):
               Marke(seite.locator("#id_anzahl"), nummer=4, von="rechts", laenge=45))  # fmt: skip
 
 
+def test_hilfe_bild_sicherung_einrichten(
+    angemeldet, admin, muster, settings, tmp_path, monkeypatch
+):
+    """Der ganze Weg im Browser; im Bild steht ein erfundener Schlüssel."""
+    from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+
+    from apps.core import sicherungsschluessel
+    from apps.core.models import SicherungsDienst
+
+    dienst = SicherungsDienst.laden()
+    dienst.letzter_kontakt = timezone.now()
+    dienst.save()
+    paar = sicherungsschluessel.paar(X25519PrivateKey.from_private_bytes(bytes(range(32))))
+    monkeypatch.setattr(sicherungsschluessel, "erzeugen", lambda: paar)
+    settings.BETRIEB_ORDNER = tmp_path
+    jetzt = timezone.localtime().strftime("%Y-%m-%dT%H:%M:%S%z")
+    (tmp_path / "lebenszeichen.txt").write_text(f"zeit={jetzt}\n")
+    seite = oeffnen(angemeldet, admin, reverse("core:sicherungen"))
+    seite.get_by_role("link", name="Sicherung einrichten").click()
+    seite.get_by_role("button", name="Schlüssel erzeugen").click()
+    weiter = seite.get_by_role("link", name="Ich habe ihn aufbewahrt")
+    drucken = seite.get_by_role("link", name="Als PDF zum Ausdrucken")
+    aufnehmen(seite, "sicherung-einrichten", seite.locator("section.karte").first,
+              Marke(seite.locator("#privater-schluessel"), nummer=1, von="rechts", laenge=50),
+              Marke(drucken, nummer=2, von="links", laenge=30),
+              Marke(weiter, nummer=3, von="rechts", laenge=50))  # fmt: skip
+    with seite.expect_download() as geladen:
+        drucken.click()
+    assert geladen.value.path().read_bytes().startswith(b"%PDF")
+    with seite.expect_download() as geladen:
+        seite.get_by_role("link", name="Als Textdatei").click()
+    assert geladen.value.path().read_text() == f"{paar[0]}\n"
+    weiter.click()
+    assert paar[0] not in seite.content()
+    seite.fill("#ende", paar[0][-4:])
+    seite.get_by_role("button", name="Sicherung einschalten").click()
+    seite.get_by_text("danach startet die erste Sicherung").first.wait_for()
+    assert f"wert={paar[1]}" in (tmp_path / "dienst_auftrag.txt").read_text()
+
+
 # --- Export und Zurücklesen -------------------------------------------------------------------
 
 

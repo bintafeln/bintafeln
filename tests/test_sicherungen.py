@@ -85,7 +85,7 @@ def test_seite_und_jetzt(admin_client, admin, dienst):
 def test_hinweise_ohne_dienst_oder_schluessel(admin_client, dienst):
     dienst.schluessel_ok = False
     dienst.save()
-    assert "noch kein Sicherungsschlüssel" in admin_client.get(URL).content.decode()
+    assert "Sicherung ist noch nicht eingerichtet" in admin_client.get(URL).content.decode()
     dienst.letzter_kontakt = timezone.now() - dt.timedelta(hours=1)
     dienst.save()
     assert "meldet sich nicht" in admin_client.get(URL).content.decode()

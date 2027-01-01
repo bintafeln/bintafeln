@@ -24,7 +24,8 @@
 #   protokoll.txt      Ausgabe des letzten Updates
 #   auftrag.txt        von bintafeln: version=…, von=…
 #   abrufen.txt        von bintafeln: sofort nach neuen Versionen suchen
-#   dienst_auftrag.txt von bintafeln: dienst=bank, aktion=an|aus, von=… (Zusatzdienst schalten)
+#   dienst_auftrag.txt von bintafeln: dienst=bank, aktion=an|aus, von=… (Zusatzdienst schalten);
+#                      beim Sicherungsschlüssel dazu wert=ÖFFENTLICHER SCHLÜSSEL (ADR 0297)
 #   dienst_status.txt  zustand (laeuft|ok|fehler), dienst, aktion, beginn, ende, meldung
 #   dienst_protokoll.txt Ausgabe des letzten Schaltens
 #   spiegel_tag.txt    Tag des letzten nächtlichen Einlesens der Notfall-Kopie (ADR 0270)
@@ -113,8 +114,20 @@ heimatordner() {
     awk -F: -v u="$1" '$3 == u { print $6; exit }' /host-passwd 2>/dev/null
 }
 
+# Bei einer Installation mit sudo gehört der Projektordner dem Benutzer, die .env (nur für ihren
+# Besitzer lesbar) und was ein "sudo ./betrieb update" in .git ablegt aber root. Dann könnte der
+# Besitzer des Ordners weder Updates holen noch Docker Compose aufrufen.
+besitz_richten() {
+    eigner=$(stat -c %u:%g "$PROJEKT")
+    [ "${eigner%%:*}" != 0 ] || return 0
+    for pfad in "$PROJEKT/.env" "$PROJEKT/.git"; do
+        if [ -e "$pfad" ]; then find "$pfad" -user 0 -exec chown -h "$eigner" {} +; fi
+    done
+}
+
 # als_besitzer [docker-run-Optionen …] -- BEFEHL …: im Projektordner als dessen Besitzer
 als_besitzer() {
+    besitz_richten || log "Besitzer der Dateien im Projektordner ließen sich nicht anpassen."
     uid=$(stat -c %u "$PROJEKT")
     gid=$(stat -c %g "$PROJEKT")
     host_pfad=$(eigenes '{{range .Mounts}}{{if eq .Destination "/projekt"}}{{.Source}}{{end}}{{end}}')
@@ -228,7 +241,10 @@ auftrag_annehmen() {
 # dieser Namen und „an“ oder „aus“; ausgeführt wird der feste Befehl ./betrieb NAME [aus].
 # „spiegel“ ist kein Dienst, sondern die Notfall-Kopie (ADR 0270): an = wieder Kopie
 # (./betrieb spiegel an), aus = zur echten Installation machen (./betrieb spiegel aus).
-ZUSATZDIENSTE="bank spiegel"
+# „schluessel“ trägt den öffentlichen Sicherungsschlüssel ein (ADR 0297), nur solange keiner
+# eingetragen ist (./betrieb schluessel age1…); nur hier zählt die Angabe „wert“.
+ZUSATZDIENSTE="bank spiegel schluessel"
+SCHLUESSELMUSTER='^age1[02-9ac-hj-np-z]{58}$'
 
 dienst_status() {
     {
@@ -255,9 +271,15 @@ dienst_auftrag_annehmen() {
     name=$(sed -n 's/^dienst=//p' "$datei" | head -n 1)
     aktion=$(sed -n 's/^aktion=//p' "$datei" | head -n 1)
     von=$(sed -n 's/^von=//p' "$datei" | head -n 1)
+    wert=$(sed -n 's/^wert=//p' "$datei" | head -n 1)
     rm -f "$datei"
     erlaubt=""
     for d in $ZUSATZDIENSTE; do [ "$d" = "$name" ] && erlaubt=1; done
+    if [ "$name" = schluessel ]; then
+        if [ "$aktion" != an ] || ! echo "$wert" | grep -Eq "$SCHLUESSELMUSTER"; then erlaubt=""; fi
+    else
+        wert=""
+    fi
     if [ -z "$erlaubt" ] || { [ "$aktion" != an ] && [ "$aktion" != aus ]; }; then
         # unbekannter Auftrag: die Angaben nicht in den Stand schreiben
         dienst_status fehler "" "" "$(zeit)" "$(zeit)" "Diesen Auftrag gibt es nicht."
@@ -274,7 +296,7 @@ dienst_auftrag_annehmen() {
     dienst_status laeuft "$name" "$aktion" "$(zeit)" "" "Der Dienst wird geschaltet …"
     rm -f "$BETRIEB/dienst_protokoll.txt"  # schreibt der Lauf als Besitzer neu
     als_besitzer -d --name "$(schalt_name)" -v "$volume:/betrieb" \
-        -e "SCHALT_DIENST=$name" -e "SCHALT_AKTION=$aktion" -e "BEGINN=$(zeit)" \
+        -e "SCHALT_DIENST=$name" -e "SCHALT_AKTION=$aktion" -e "SCHALT_WERT=$wert" -e "BEGINN=$(zeit)" \
         "$image" schalten > /dev/null
     log "Dienst $name: $aktion, angefordert von $von."
 }
@@ -283,6 +305,7 @@ dienst_auftrag_annehmen() {
 schalten() {
     if [ "$SCHALT_AKTION" = aus ]; then set -- "$SCHALT_DIENST" aus; else set -- "$SCHALT_DIENST"; fi
     if [ "$SCHALT_DIENST" = spiegel ]; then set -- spiegel "$SCHALT_AKTION"; fi
+    if [ "$SCHALT_DIENST" = schluessel ]; then set -- schluessel "$SCHALT_WERT"; fi
     if BINTAFELN_JA=1 ./betrieb "$@" > /betrieb/dienst_protokoll.txt 2>&1; then
         dienst_status ok "$SCHALT_DIENST" "$SCHALT_AKTION" "$BEGINN" "$(zeit)" "Erledigt."
     else
