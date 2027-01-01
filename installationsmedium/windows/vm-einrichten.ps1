@@ -23,7 +23,8 @@ function New-Verknuepfung([string]$Pfad, [string]$Ziel, [string]$Argumente) {
 }
 
 try {
-    $vorhanden = @(Invoke-VBox list vms) -match ('^"' + $name + '" ')
+    $maschinen = @(Invoke-VBox list vms)
+    $vorhanden = $maschinen -match ('^"' + $name + '" ')
     if (-not $vorhanden) {
         Invoke-VBox import (Join-Path $PSScriptRoot 'bintafeln-vm.ova') --vsys 0 --vmname $name
 
@@ -32,6 +33,14 @@ try {
             Sort-Object { $_.RouteMetric + $_.InterfaceMetric } | Select-Object -First 1
         $karte = (Get-NetAdapter -InterfaceIndex $weg.InterfaceIndex).InterfaceDescription
         Invoke-VBox modifyvm $name --nic1 bridged --bridgeadapter1 $karte
+    }
+
+    # Maus und Tastatur gibt VirtualBox mit der rechten Strg-Taste frei, die viele Laptops nicht haben.
+    # Stattdessen linke Strg- und linke Alt-Taste (Tastencodes von Windows). Wer VirtualBox schon für
+    # andere Maschinen nutzt oder selbst eine Taste gewählt hat, behält seine Einstellung.
+    $taste = 'GUI/Input/HostKeyCombination'
+    if ($maschinen.Count -eq 0 -and "$(Invoke-VBox getextradata global $taste)" -notmatch '^Value:') {
+        Invoke-VBox setextradata global $taste '162,164'
     }
 
     # Mit Windows starten, ohne Fenster

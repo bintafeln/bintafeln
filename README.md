@@ -152,7 +152,8 @@ Ausprobieren, für den Alltag ist Weg A besser.
    anlegen – **fertig!** Öffnet sich dort nichts, die Adresse aus dem schwarzen Fenster in den Browser
    eintippen; mit ihr kommen auch andere Geräte im selben Netz zu bintafeln.
 
-Ist die Maus im schwarzen Fenster gefangen: die **rechte Strg-Taste** drücken, dann ist sie wieder frei.
+Ist die Maus im schwarzen Fenster gefangen: die **linke Strg- und die linke Alt-Taste** zusammen drücken. Steht
+unten rechts am Fenster etwas anderes, gilt diese Taste.
 Das Fenster können Sie danach minimieren oder schließen („im Hintergrund weiterlaufen lassen“). bintafeln startet
 künftig von selbst, sobald Sie sich an Windows anmelden. Der PC darf nicht in den Energiesparmodus gehen.
 
@@ -178,7 +179,7 @@ Start an der Konsole Passwort und Domain eingeben, dann richtet sich bintafeln e
 | „Keine Verbindung zu GitHub“ | Netzwerkkabel prüfen, dann den PC neu starten – er versucht es von selbst noch einmal |
 | Die Seite öffnet sich nicht | Ist das Gerät im selben Netz (kein Gast-WLAN, nicht mobiles Internet)? Steht `http://` davor, nicht `https://`? |
 | Die Adresse vergessen | Bildschirm an den PC anschließen: Sie steht über der Anmeldung |
-| Windows: Die Maus ist im schwarzen Fenster gefangen | Rechte Strg-Taste drücken |
+| Windows: Die Maus ist im schwarzen Fenster gefangen | Linke Strg- und linke Alt-Taste zusammen drücken. Steht unten rechts am Fenster etwas anderes (z. B. „Strg-Rechts“), diese Taste. Hilft nichts: Strg + Alt + Entf, dann „Abbrechen“ |
 | Windows: Die Einrichtung dauert sehr lange | Steht unten im Fenster eine grüne Schildkröte, bremst Windows (Hyper-V) das Programm VirtualBox. Einfach warten, es läuft trotzdem |
 | Windows: „Virtualisierung ausgeschaltet“ | Muss im BIOS des PCs eingeschaltet werden (Intel VT-x bzw. AMD-V/SVM). Lassen Sie sich helfen oder nehmen Sie Weg A |
 | Nichts davon hilft | Bildschirm abfotografieren und [hier melden](https://github.com/bintafeln/bintafeln/issues) – bitte ohne Kundendaten |
