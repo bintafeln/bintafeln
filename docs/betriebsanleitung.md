@@ -73,6 +73,8 @@ Zum Nachsehen bei Störungen:
 
 # Neu installieren
 
+Ohne Linux-Kenntnisse geht es mit dem fertigen Installationsmedium: ein Abbild für den USB-Stick, das einen leeren PC mit Debian und bintafeln einrichtet, ein Programm für Windows (`bintafeln-setup.exe`) oder fertige virtuelle Maschinen für VirtualBox, Proxmox, Hyper-V und VMware. Die Anleitung Schritt für Schritt steht ganz oben auf der Projektseite https://github.com/bintafeln/bintafeln. Das Ergebnis ist dieselbe Installation wie auf dem Weg hier.
+
 Auf einem frischen Server mit Debian 13 genügt eine Zeile:
 
     curl -fsSL https://raw.githubusercontent.com/bintafeln/bintafeln/main/installieren.sh | sudo bash

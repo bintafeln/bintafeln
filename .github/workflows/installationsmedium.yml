@@ -1,0 +1,97 @@
+# Baut Installationsmedium (USB-Stick) und VM-Abbilder und stellt sie unter der festen Adresse
+# …/releases/download/installationsmedium/ bereit (ADR 0296). Nur wenn sich daran etwas ändert
+# oder von Hand (Actions → Installationsmedium → „Run workflow“): Die Abbilder holen bintafeln
+# beim ersten Start immer in der neuesten Fassung und müssen nicht zu jeder Version neu entstehen.
+# Die Versionsvergabe (version.yml) wartet nicht hierauf.
+name: Installationsmedium
+
+on:
+  pull_request:
+    paths:
+      - "installationsmedium/**"
+      - "tests/installationsmedium_e2e.sh"
+      - ".github/workflows/installationsmedium.yml"
+  push:
+    branches: [main]
+    paths:
+      - "installationsmedium/**"
+      - "tests/installationsmedium_e2e.sh"
+      - ".github/workflows/installationsmedium.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installationsmedium-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      ova: ${{ steps.ova.outputs.summe }}
+    permissions:
+      contents: write  # Release mit den Abbildern
+    steps:
+      - uses: actions/checkout@v7
+      - name: Werkzeuge
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xorriso cpio socat qemu-system-x86 qemu-utils
+          sudo chmod 666 /dev/kvm
+      - name: USB-Stick-Abbild bauen
+        run: installationsmedium/bauen.sh dist
+      - name: VM-Abbilder bauen
+        run: installationsmedium/vm_bauen.sh dist/bintafeln-installation.iso dist
+      - name: Probelauf bis zur Einrichtungsseite
+        run: tests/installationsmedium_e2e.sh dist/bintafeln-vm.qcow2
+      - name: Prüfsumme für die Windows-exe
+        id: ova
+        run: echo "summe=$(sha256sum dist/bintafeln-vm.ova | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Letztes Bild der VM aufheben
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bildschirm
+          path: dist/*.ppm
+          if-no-files-found: ignore
+      - name: Bereitstellen
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd dist
+          zip -q bintafeln-vm-hyperv.zip bintafeln-vm.vhdx
+          dateien=(bintafeln-installation.iso bintafeln-vm.ova bintafeln-vm.qcow2 bintafeln-vm-hyperv.zip)
+          sha256sum "${dateien[@]}" > SHA256SUMS
+          # „--latest=false“: Die neueste Version bleibt die von bintafeln selbst
+          gh release view installationsmedium > /dev/null 2>&1 \
+            || gh release create installationsmedium --target "$GITHUB_SHA" --latest=false \
+              --title "bintafeln installieren (USB-Stick und VM)" \
+              --notes "Anleitung: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY#bintafeln-installieren--schritt-für-schritt"
+          gh release upload installationsmedium --clobber "${dateien[@]}" SHA256SUMS
+
+  # bintafeln-setup.exe: holt beim Ausführen genau das oben gebaute VM-Abbild (Prüfsumme)
+  windows:
+    needs: bauen
+    runs-on: windows-2025
+    timeout-minutes: 15
+    permissions:
+      contents: write  # Release mit der exe
+    steps:
+      - uses: actions/checkout@v7
+      - name: exe bauen
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DOvaSumme=${{ needs.bauen.outputs.ova }}" installationsmedium\windows\bintafeln-setup.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Bereitstellen
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload installationsmedium --clobber installationsmedium\windows\bintafeln-setup.exe

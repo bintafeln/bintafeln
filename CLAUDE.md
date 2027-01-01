@@ -587,6 +587,10 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   bank – schaltet den Dienst `bank` ein: Schlüssel würfeln, `COMPOSE_PROFILES` ergänzen, starten).
   Erstinstallation mit einem Befehl: `installieren.sh` (holt das Repository, ruft `./betrieb
   installieren`: Server prüfen – Speicher, Ports, Domain –, Docker, `.env`, starten, warten).
+  Installationsmedium für Laien (ADR 0296): `installationsmedium/` (USB-Stick-Abbild `bauen.sh`, VM-Abbilder
+  `vm_bauen.sh`, `windows/` für `bintafeln-setup.exe`, erster Start `medium/erster-start.sh`) ruft nur `installieren.sh` auf; gebaut und unter dem
+  festen Release `installationsmedium` abgelegt von `.github/workflows/installationsmedium.yml`, nicht je Version.
+  Festplatte, Löschen und Passwort nie in `preseed.cfg` beantworten.
   Versionen `JJJJ.M.N` vergibt `.github/workflows/version.yml` nach jedem Merge, `update` bietet
   sie zur Auswahl an (auch ältere; dann Migrationen rückwärts, deshalb jede Migration
   umkehrbar halten), `bintafeln/version.py` liest die Datei VERSION (ADR 0023). Eine Migration,

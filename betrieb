@@ -100,7 +100,7 @@ env_anlegen() {
     env_setzen DJANGO_SECRET_KEY "$(openssl rand -hex 32)"
     env_setzen POSTGRES_PASSWORD "$(openssl rand -hex 24)"
     local domain tz
-    domain=$(frage_wert "Domain für HTTPS (leer = Entwicklungsmodus über http://<IP>): " "")
+    domain=$(frage_wert "Domain für HTTPS (leer = Entwicklungsmodus über http://<IP>): " "${BINTAFELN_DOMAIN:-}")
     [[ -n "$domain" ]] && env_setzen BINTAFELN_DOMAIN "$domain"
     tz=$(frage_wert "Zeitzone [Europe/Berlin]: " "Europe/Berlin")
     env_setzen TZ "$tz"
@@ -191,7 +191,7 @@ befehl_installieren() {
     docker_vorhanden || fehler "Docker oder Docker Compose steht auch nach der Installation nicht bereit."
     env_anlegen
     hinweis "bintafeln starten (baut beim ersten Mal das Image, das dauert einige Minuten)"
-    local domain ip port
+    local domain ip port adresse
     domain=$(env_wert BINTAFELN_DOMAIN)
     domain_pruefen "$domain"
     docker compose up -d
@@ -199,10 +199,12 @@ befehl_installieren() {
     ip=$(eigene_adressen | awk '{print $1}')
     port=$(env_wert HTTP_PORT 80)
     [[ "$port" == 80 ]] && port="" || port=":$port"
+    adresse="http://${ip:-<Server-IP>}$port"
+    [[ -n "$domain" ]] && adresse="https://$domain"
     cat <<EOF
 
 Fertig.
-  * Jetzt im Browser öffnen:  ${domain:+https://$domain}${domain:-http://${ip:-<Server-IP>}$port}
+  * Jetzt im Browser öffnen:  $adresse
     Dort erscheint die Einrichtungsseite: Name der Tafel und das erste Admin-Konto.
   * Zustand ansehen:      docker compose ps        (der Dienst app wird „healthy")
   * Protokoll:            docker compose logs -f app

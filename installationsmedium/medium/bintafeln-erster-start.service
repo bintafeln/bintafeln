@@ -1,0 +1,24 @@
+[Unit]
+Description=bintafeln beim ersten Start einrichten
+Wants=network-online.target
+After=network-online.target systemd-user-sessions.service plymouth-quit-wait.service
+# Erst danach erscheint am Bildschirm die Anmeldung
+Before=getty@tty1.service
+ConditionPathExists=!/var/lib/bintafeln/fertig
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/bintafeln/erster-start.sh
+TimeoutStartSec=infinity
+Environment=HOME=/root LANG=de_DE.UTF-8
+# Antworten ohne Tastatur, z. B. beim Probelauf in einer VM (systemd-Credentials)
+ImportCredential=bintafeln.*
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+
+[Install]
+WantedBy=multi-user.target
