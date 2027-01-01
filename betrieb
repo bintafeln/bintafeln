@@ -88,7 +88,7 @@ env_anlegen() {
     env_setzen DJANGO_SECRET_KEY "$(openssl rand -hex 32)"
     env_setzen POSTGRES_PASSWORD "$(openssl rand -hex 24)"
     local domain tz
-    domain=$(frage_wert "Domain für HTTPS (leer = Entwicklungsmodus über http://<IP>): " "")
+    domain=$(frage_wert "Domain für HTTPS (leer = Entwicklungsmodus über http://<IP>): " "${BINTAFELN_DOMAIN:-}")
     [[ -n "$domain" ]] && env_setzen BINTAFELN_DOMAIN "$domain"
     tz=$(frage_wert "Zeitzone [Europe/Berlin]: " "Europe/Berlin")
     env_setzen TZ "$tz"

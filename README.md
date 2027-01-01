@@ -4,6 +4,10 @@ Freie Verwaltungssoftware für Tafeln – lizenziert unter der
 [GNU Affero General Public License v3.0](LICENSE). Ohne Gewährleistung, siehe
 [Gewährleistung und Haftung](#gewährleistung-und-haftung).
 
+## 👉 [bintafeln installieren – hier klicken](#bintafeln-installieren--schritt-für-schritt)
+
+Mit Anleitung Schritt für Schritt, ohne Vorkenntnisse.
+
 > **Stand:** bintafeln läuft und wird laufend erweitert. Immer dabei sind:
 >
 > - **Kunden:** Kundenstamm mit Import und Bearbeitung, Kundenausweis, Online-Anträge in
@@ -28,12 +32,169 @@ Freie Verwaltungssoftware für Tafeln – lizenziert unter der
 **Gleich ausprobieren:** Die Demoversion läuft unter **<https://demo.bintafeln.de>** – ohne
 Installation, mit erfundenen Daten. Die Zugänge stehen dort auf der Anmeldeseite; die Daten
 werden jede Nacht zurückgesetzt.
-Oder selbst installieren auf einem alten Rechner im Heimnetz – ohne Server beim Hoster:
-[so geht’s](#ausprobieren-auf-einem-alten-rechner-im-heimnetz).
+
+## bintafeln installieren – Schritt für Schritt
+
+**Für alle, die so etwas noch nie gemacht haben.** Sie brauchen keine Linux-Kenntnisse. Nehmen Sie
+sich etwa eine Stunde Zeit; das meiste davon arbeitet der Rechner allein.
+
+**Was passiert hier?** bintafeln läuft auf *einem* Rechner, der immer eingeschaltet bleibt. Alle
+anderen (PC, Tablet, Handy) öffnen es einfach im Browser. Dort muss nichts installiert werden.
+
+| Was haben Sie? | Ihr Weg |
+|---|---|
+| Einen alten PC oder Laptop, den Sie nicht mehr brauchen | **[Weg A: USB-Stick](#weg-a-alter-pc-mit-usb-stick)** – empfohlen |
+| Nur einen Windows-PC, der weiter benutzt wird | **[Weg B: bintafeln-setup.exe doppelt anklicken](#weg-b-auf-einem-windows-pc-ohne-etwas-zu-löschen)** |
+| Proxmox, Hyper-V oder VMware | [Weg C: fertige virtuelle Maschine](#weg-c-proxmox-hyper-v-vmware) |
+| Einen Server mit Debian 13 | [Eine Zeile eingeben](#in-einer-zeile-installieren) |
+| Noch gar nichts, erst einmal ansehen | [Demoversion im Browser](https://demo.bintafeln.de) |
+
+### Weg A: Alter PC mit USB-Stick
+
+> [!CAUTION]
+> **Auf dem alten PC wird alles gelöscht** – Windows, Fotos, Dokumente. Sichern Sie vorher, was Sie
+> noch brauchen. Auch der USB-Stick wird gelöscht.
+
+**Das brauchen Sie**
+
+- den alten PC oder Laptop (nicht älter als etwa 12 Jahre, mindestens 2 GB, besser 4 GB
+  Arbeitsspeicher, 20 GB Festplatte) mit Bildschirm und Tastatur
+- einen leeren USB-Stick mit mindestens 2 GB
+- ein Netzwerkkabel vom alten PC zum Router (WLAN geht oft auch, Kabel ist einfacher)
+- einen zweiten Rechner mit Internet, um den Stick vorzubereiten
+
+**1. USB-Stick vorbereiten (am zweiten Rechner)**
+
+1. Diese Datei herunterladen: **[bintafeln-installation.iso](https://github.com/bintafeln/bintafeln/releases/download/installationsmedium/bintafeln-installation.iso)**
+   (nicht öffnen, nur speichern).
+2. Das kostenlose Programm [balenaEtcher](https://etcher.balena.io) herunterladen und starten.
+3. Den USB-Stick einstecken.
+4. In balenaEtcher: „Flash from file“ anklicken und die heruntergeladene Datei wählen → „Select
+   target“ anklicken und den USB-Stick wählen → „Flash!“ anklicken.
+5. Warten, bis „Flash Complete!“ erscheint. Meldet Windows danach, der Datenträger müsse formatiert
+   werden: **Abbrechen** anklicken. Den Stick herausziehen.
+
+**2. Alten PC vom USB-Stick starten**
+
+1. Den alten PC **ausschalten**. USB-Stick und Netzwerkkabel einstecken.
+2. Einschalten und sofort mehrmals hintereinander die Taste für das Startmenü drücken. Welche das
+   ist, hängt vom Hersteller ab:
+
+   | Hersteller | Taste |
+   |---|---|
+   | Dell, Lenovo, Toshiba | F12 |
+   | HP | F9 (oder Esc, dann F9) |
+   | Acer | F12 |
+   | Asus | F8 oder Esc |
+   | Fujitsu | F12 |
+   | MSI | F11 |
+
+3. In der Liste den USB-Stick auswählen (oft steht dort „USB“ oder der Name des Sticks) und Enter
+   drücken.
+4. Es erscheint ein Menü. **„bintafeln installieren“** ist schon ausgewählt: Enter drücken.
+
+Startet stattdessen Windows, waren Sie zu langsam – einfach noch einmal ab Punkt 1.
+
+**3. Die Fragen beantworten**
+
+Es kommen nur wenige Fragen:
+
+1. *Nur ohne Netzwerkkabel:* Ihr WLAN auswählen und das WLAN-Passwort eingeben.
+2. **Passwort** ausdenken und zweimal eingeben. Schreiben Sie es auf und bewahren Sie es gut auf. Es
+   gehört zum Rechner selbst (Anmeldename `tafel`) und wird nur selten gebraucht.
+3. **Festplatte:** „Geführt – vollständige Festplatte verwenden“ wählen, dann die Festplatte des
+   PCs. Der USB-Stick steht oft auch in der Liste – das ist der mit der kleinen Größe, den **nicht**
+   nehmen.
+4. In der Übersicht „Partitionierung beenden und Änderungen übernehmen“ wählen.
+5. **„Änderungen auf die Festplatten schreiben?“ – Ja.** Ab jetzt wird gelöscht.
+6. *Nur bei manchen älteren PCs:* Wird gefragt, wohin der Bootloader „GRUB“ soll, dieselbe Festplatte
+   wie bei Punkt 3 wählen.
+
+Dann arbeitet der PC etwa 10 bis 20 Minuten. Erscheint „Installation abgeschlossen“, den
+**USB-Stick herausziehen** und „Weiter“ wählen. Der PC startet neu.
+
+**4. Warten, bis die Adresse erscheint**
+
+1. Nach dem Neustart fragt der PC nach einer Domain. Wenn Sie nicht wissen, was das ist: **einfach
+   Enter drücken.**
+2. Jetzt richtet sich bintafeln ein. Das dauert 10 bis 30 Minuten, dabei läuft viel Text durch. Das
+   ist richtig so, **nicht ausschalten**.
+3. Am Ende steht auf dem Bildschirm eine Adresse, zum Beispiel
+   `http://192.168.178.20`. Schreiben Sie sie auf.
+
+**5. bintafeln öffnen**
+
+1. An einem anderen Rechner, Tablet oder Handy **im selben Netz** den Browser öffnen und die Adresse
+   oben in die Adresszeile eintippen, genau so, mit `http://`.
+2. Namen Ihrer Tafel eingeben, erstes Konto anlegen – **fertig!**
+
+Der alte PC muss eingeschaltet bleiben. Bildschirm und Tastatur brauchen Sie dort nicht mehr. Nach
+einem Stromausfall einfach wieder einschalten, bintafeln startet von selbst.
+
+### Weg B: Auf einem Windows-PC, ohne etwas zu löschen
+
+bintafeln läuft hier in einem eigenen, abgetrennten Bereich auf Ihrem Windows-PC. Ihre Dateien und Windows
+bleiben, wie sie sind. Der PC braucht Windows 10 oder 11, mindestens 8 GB Arbeitsspeicher und 20 GB
+freien Platz. bintafeln ist nur erreichbar, solange dieser PC läuft und jemand angemeldet ist – gut zum
+Ausprobieren, für den Alltag ist Weg A besser.
+
+1. Diese Datei herunterladen: **[bintafeln-setup.exe](https://github.com/bintafeln/bintafeln/releases/download/installationsmedium/bintafeln-setup.exe)**
+2. Die Datei **doppelt anklicken**. Erscheint „Der Computer wurde durch Windows geschützt“: auf „Weitere
+   Informationen“ und dann „Trotzdem ausführen“ klicken. (Windows kennt das Programm noch nicht.
+   Laden Sie es deshalb nur über den Link hier herunter.)
+3. Fragt Windows, ob das Programm Änderungen vornehmen darf: **Ja**.
+4. „Weiter“ und „Installieren“ anklicken und warten. Die Internetverbindung kann dabei kurz weg sein.
+5. Ein schwarzes Fenster öffnet sich. Dort ein Passwort ausdenken und zweimal eingeben. Beim Tippen
+   sieht man nichts, das ist richtig so. Aufschreiben!
+6. Bei der Frage nach der Domain **einfach Enter drücken**. Dann 10 bis 30 Minuten warten, bis in dem
+   Fenster eine Adresse steht.
+7. Auf dem Desktop das Symbol **„bintafeln“** doppelt anklicken, Namen der Tafel eingeben, erstes Konto
+   anlegen – **fertig!** Öffnet sich dort nichts, die Adresse aus dem schwarzen Fenster in den Browser
+   eintippen; mit ihr kommen auch andere Geräte im selben Netz zu bintafeln.
+
+Das schwarze Fenster können Sie danach schließen („im Hintergrund weiterlaufen lassen“). bintafeln startet
+künftig von selbst, sobald Sie sich an Windows anmelden. Der PC darf nicht in den Energiesparmodus gehen.
+
+### Weg C: Proxmox, Hyper-V, VMware
+
+Alle Abbilder: 40 GB Platte (wächst mit), 2 Prozessoren und 4 GB Arbeitsspeicher empfohlen. Beim ersten
+Start an der Konsole Passwort und Domain eingeben, dann richtet sich bintafeln ein.
+
+- **Proxmox:** [bintafeln-vm.qcow2](https://github.com/bintafeln/bintafeln/releases/download/installationsmedium/bintafeln-vm.qcow2) auf den
+  Proxmox-Server laden, eine VM ohne Festplatte anlegen (BIOS: SeaBIOS) und die Platte einbinden:
+  `qm importdisk VMID bintafeln-vm.qcow2 SPEICHER`. Danach die Platte unter „Hardware“ hinzufügen und
+  unter „Optionen → Boot-Reihenfolge“ anhaken.
+- **Hyper-V:** [bintafeln-vm-hyperv.zip](https://github.com/bintafeln/bintafeln/releases/download/installationsmedium/bintafeln-vm-hyperv.zip)
+  entpacken, neue VM der **Generation 1** anlegen, „Vorhandene virtuelle Festplatte verwenden“, als
+  Netzwerk einen externen Switch.
+- **VMware oder VirtualBox von Hand:** [bintafeln-vm.ova](https://github.com/bintafeln/bintafeln/releases/download/installationsmedium/bintafeln-vm.ova) öffnen.
+
+### Wenn etwas nicht klappt
+
+| Was ist los? | Was hilft? |
+|---|---|
+| Der PC startet nicht vom Stick | Andere Taste probieren (Tabelle oben), anderen USB-Anschluss, Stick neu beschreiben |
+| „Keine Verbindung zu GitHub“ | Netzwerkkabel prüfen, dann den PC neu starten – er versucht es von selbst noch einmal |
+| Die Seite öffnet sich nicht | Ist das Gerät im selben Netz (kein Gast-WLAN, nicht mobiles Internet)? Steht `http://` davor, nicht `https://`? |
+| Die Adresse vergessen | Bildschirm an den PC anschließen: Sie steht über der Anmeldung |
+| Windows: „Virtualisierung ausgeschaltet“ | Muss im BIOS des PCs eingeschaltet werden (Intel VT-x bzw. AMD-V/SVM). Lassen Sie sich helfen oder nehmen Sie Weg A |
+| Nichts davon hilft | Bildschirm abfotografieren und [hier melden](https://github.com/bintafeln/bintafeln/issues) – bitte ohne Kundendaten |
+
+### Bevor Sie echte Kundendaten eingeben
+
+Bis hierher ist es eine Installation **zum Ausprobieren mit erfundenen Daten**. Für den echten Betrieb
+fehlen noch zwei Dinge. Holen Sie sich dafür ruhig Hilfe:
+
+1. **Eine Domain mit https**, damit alles verschlüsselt übertragen wird:
+   [Entwicklungs- und Produktionsmodus](#entwicklungs--und-produktionsmodus)
+2. **Eine Sicherung:** [Sicherung einrichten](#sicherung-einrichten)
+
+Die Programm-Updates gehen ohne Technik: in bintafeln unter „Einstellungen → Systemsteuerung →
+Update“ auf den Knopf drücken.
 
 ## In einer Zeile installieren
 
-Auf einem frischen Server mit **Debian 13** anmelden und diese Zeile eingeben:
+Für alle, die sich mit Linux auskennen: Auf einem frischen Server mit **Debian 13** anmelden und diese Zeile eingeben:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/bintafeln/bintafeln/main/installieren.sh | sudo bash
@@ -45,6 +206,9 @@ das erste Admin-Konto an – fertig. Einzelheiten und der Weg Schritt für Schri
 unter [Installation](#installation-auf-debian-13-trixie-mit-docker).
 
 ## Ausprobieren auf einem alten Rechner im Heimnetz
+
+Einfacher geht es mit dem [fertigen USB-Stick](#weg-a-alter-pc-mit-usb-stick). Hier steht der Weg von
+Hand mit dem gewöhnlichen Debian.
 
 Für einen Test braucht es **keinen gemieteten Server, keine Proxmox-Umgebung und keine Domain**.
 Ein ausgedienter PC, Laptop oder Mini-PC im eigenen Netz genügt:
