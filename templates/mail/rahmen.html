@@ -6,9 +6,21 @@
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6f4;">
     <tr><td align="center" style="padding:16px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden;">
+        {% if zusatz %}{# zweizeiliger Kopf (Newsletter): Name klein, darunter groß, was es ist #}
+        <tr><td style="background:{{ f.akzent }};padding:16px 24px;">
+          <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+            {% if logo_url %}<td style="padding-inline-end:12px;vertical-align:middle;"><img src="{{ logo_url }}" alt="" height="48" style="height:48px;display:block;background:#ffffff;border-radius:4px;padding:2px;"></td>{% endif %}
+            <td style="vertical-align:middle;font-family:Arial,Helvetica,sans-serif;color:#000000;">
+              <div style="font-size:14px;line-height:1.3;color:#000000;">{{ tafel_name }}</div>
+              <div style="font-size:20px;line-height:1.3;font-weight:bold;color:#000000;">{{ zusatz }}</div>
+            </td>
+          </tr></table>
+        </td></tr>
+        {% else %}
         <tr><td style="background:{{ f.akzent }};color:{{ f.auf_akzent }};padding:16px 24px;font-size:20px;font-weight:bold;">
           {% if logo_url %}<img src="{{ logo_url }}" alt="" height="48" style="height:48px;vertical-align:middle;background:#ffffff;border-radius:4px;padding:2px;margin-inline-end:12px;">{% endif %}{{ tafel_name }}
         </td></tr>
+        {% endif %}
         <tr><td style="padding:24px;font-size:16px;line-height:1.5;">{{ inhalt }}</td></tr>
         {% if tafel.anschrift or tafel.telefon or tafel.email %}
         <tr><td style="padding:12px 24px;font-size:13px;color:#5b6660;border-top:1px solid #d8ddd8;">

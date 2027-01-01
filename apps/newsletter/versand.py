@@ -129,7 +129,7 @@ def mail_teile(r: Rundbrief, sprache: str = "") -> tuple[str, str, str, list]:
     betreff = r.betreff
     if u and u.get("betreff"):
         betreff = f"{r.betreff} / {u['betreff']}"[:200]
-    ganz, bilder = mail.gestaltet("<hr>".join(stuecke_html), betreff)
+    ganz, bilder = mail.gestaltet("<hr>".join(stuecke_html), betreff, zusatz="Newsletter")
     ganz, grafik = grafiken.fuer_mail(ganz)
     return betreff, ("\n\n" + "–" * 20 + "\n\n").join(stuecke_text), ganz, [*bilder, *grafik]
 
