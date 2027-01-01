@@ -49,7 +49,14 @@ def test_einladung_anlegen_und_gaeste_waehlen(angemeldet, admin, muster):
     seite.get_by_label("Anlass").fill("Helferfest")
     tag = timezone.localdate() + dt.timedelta(days=30)
     seite.locator("#id_datum").fill(f"{tag:%d.%m.%Y}")
-    seite.get_by_role("button", name="Anlegen und Gäste wählen").click()
+
+    # langsame Leitung: getippt wird, bevor das Skript der Suche geladen ist
+    def spaet(route):
+        seite.wait_for_timeout(1500)
+        route.continue_()
+
+    seite.route("**/js/serienbrief_einzelne.js*", spaet)
+    seite.get_by_role("button", name="Anlegen und Gäste wählen").click(no_wait_after=True)
     seite.locator("#sb-einzeln-suche").press_sequentially("beisp")
     seite.locator("#sb-einzeln-treffer button").first.click()
     expect(seite.locator("#sb-einzeln-gewaehlt li")).to_have_count(1)
@@ -58,6 +65,7 @@ def test_einladung_anlegen_und_gaeste_waehlen(angemeldet, admin, muster):
     expect(seite.locator("#gaesteliste tbody tr")).to_have_count(2)
     e = Einladung.objects.get()
     assert sorted(e.gaeste.values_list("name", flat=True)) == ["Erika Beispiel", "Max Probe"]
+    seite.wait_for_load_state("load")  # die Rückfrage und die Häkchen kommen aus einem Skript
     seite.on("dialog", lambda d: d.accept())
     seite.get_by_label("Max Probe auswählen").check()
     seite.get_by_role("button", name="Angehakte von der Liste nehmen").click()
