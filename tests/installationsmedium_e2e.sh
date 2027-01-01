@@ -9,6 +9,7 @@ ABBILD=$(realpath "${1:?Aufruf: installationsmedium_e2e.sh ABBILD.qcow2}")
 ORDNER=$(dirname "$ABBILD")
 ARBEIT=$(mktemp -d)
 qemu=""
+# shellcheck disable=SC2317,SC2329  # läuft über trap
 aufraeumen() {
     [[ -n "$qemu" ]] && kill "$qemu" 2>/dev/null
     rm -rf "$ARBEIT"

@@ -83,6 +83,7 @@ xorriso -indev "$ZIEL/$DATEI" -outdev "$ausgabe" -overwrite on "${ersetzen[@]}" 
 
 # Muss auf alten (BIOS) und neuen Rechnern (UEFI) starten
 start=$(xorriso -indev "$ausgabe" -report_el_torito plain 2>/dev/null)
-grep -q 'BIOS' <<< "$start" && grep -q 'UEFI' <<< "$start" \
-    || fehler "Das Abbild startet nicht auf BIOS und UEFI."
+for art in BIOS UEFI; do
+    grep -q "$art" <<< "$start" || fehler "Das Abbild startet nicht auf Rechnern mit $art."
+done
 echo "Fertig: $ausgabe"
