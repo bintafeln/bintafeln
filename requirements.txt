@@ -45,8 +45,10 @@ joblib==1.6.0
 threadpoolctl==3.8.0
 narwhals==2.29.0
 cloudpickle==3.1.3
-pdfminer==20191125
-pycryptodome==4.6.0
+# PassportEye verlangt seit 2.3 pdfminer.six; das alte „pdfminer“ nie daneben eintragen – beide
+# legen ihre Dateien in denselben Ordner und überschreiben sich (ADR 0107).
+pdfminer.six==20260107
+charset-normalizer==3.5.3
 # KI-Übersetzung der eigenen Antragstexte (ADR 0082) und ihre Abhängigkeiten
 anthropic==2.14.0
 annotated-types==0.8.0
