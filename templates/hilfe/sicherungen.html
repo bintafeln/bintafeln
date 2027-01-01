@@ -1,4 +1,5 @@
-{% load handbuch %}<p>Der Server sichert Datenbank und hochgeladene Dateien <strong>verschlüsselt</strong>. Lesen kann die Sicherungen nur,
+{% load handbuch %}<p>Der Server sichert Datenbank, hochgeladene Dateien und seine Einstellungsdatei <code>.env</code>
+  <strong>verschlüsselt</strong>. Lesen kann die Sicherungen nur,
   wer den privaten Sicherungsschlüssel hat; der liegt nicht auf dem Server. Menü: „Einstellungen → Systemsteuerung → Sicherungen“.</p>
 {% if "system.sicherung" in rechte %}
 <h3>Jetzt sichern</h3>
@@ -78,6 +79,9 @@
 <ul>
   <li><strong>„Fehlgeschlagen“</strong> auf der Startseite: Die Meldung nennt den Grund, z. B. „Ziel nicht erreichbar“
     (Platte nicht angesteckt) oder ein volles Ziel.</li>
+  <li><strong>„Die .env fehlt darin“</strong>: Die Daten sind gesichert, aber nicht die Einstellungsdatei des Servers.
+    Die technisch verantwortliche Person prüft, ob es sie im Ordner der Installation gibt, und bewahrt sie bis dahin
+    getrennt auf.</li>
   <li><strong>„Der Sicherungsdienst meldet sich nicht“</strong>: Auf dem Server <code>docker compose up -d</code>; die
     technisch verantwortliche Person sieht Details mit <code>docker compose logs backup</code>. Während eine
     Sicherung läuft (z. B. das Hochladen auf die Fernablage), erscheint die Meldung nicht – der Dienst arbeitet dann.</li>
@@ -113,4 +117,5 @@
 <h3>Wiederherstellen</h3>
 <p>Wiederherstellen erledigt die technisch verantwortliche Person auf dem Server mit
   <code>./betrieb wiederherstellen NAME</code> und dem privaten Schlüssel. Stände von einem externen Medium vorher in den
-  Sicherungsordner des Servers kopieren.</p>
+  Sicherungsordner des Servers kopieren. Auf einem neuen Server kommt der Schlüssel für Dokumente und gespeicherte
+  Zugangsdaten (<code>DJANGO_SECRET_KEY</code>) aus der Sicherung mit; danach melden sich alle neu an.</p>

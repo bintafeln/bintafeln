@@ -2108,6 +2108,7 @@ Alle Betriebsaufgaben erledigt das Werkzeug `./betrieb` im Projektordner:
 ./betrieb sichern                 # sofort sichern
 ./betrieb schluessel              # Schlüsselpaar für die Sicherungen erzeugen
 ./betrieb wiederherstellen NAME   # eine Sicherung zurückspielen
+./betrieb einstellungen NAME      # die .env aus einer Sicherung anzeigen (enthält Geheimnisse)
 ```
 
 Weitere nützliche Befehle:
@@ -2120,7 +2121,7 @@ docker compose down               # anhalten (Daten bleiben erhalten)
 
 ### Sicherung einrichten
 
-Der Dienst `backup` sichert die Datenbank und die hochgeladenen Dateien nach den
+Der Dienst `backup` sichert die Datenbank, die hochgeladenen Dateien und die `.env` nach den
 **Sicherungsaufträgen**, die man in bintafeln unter „Einstellungen → Systemsteuerung → Sicherungen“ einstellt
 (siehe [Sicherungsaufträge](#sicherungsaufträge)). Die Sicherungen werden mit
 [age](https://age-encryption.org) verschlüsselt. Auf dem Server liegt nur der **öffentliche**
@@ -2144,7 +2145,7 @@ Danach zeigt die Startseite allen Admins, wann zuletzt gesichert wurde, und warn
 letzte erfolgreiche Sicherung älter ist: bis 5 Tage grün, bis 10 Tage gelb, darüber rot.
 
 Jede Sicherung ist ein Ordner in `sicherungen/` (z. B. `2026-01-31_023000`) mit
-`datenbank.dump.age`, `medien.tar.age` und `info.txt`. Ältere Stände löscht der Dienst nach der
+`datenbank.dump.age`, `medien.tar.age`, `einstellungen.env.age` (die `.env`, ADR 0295) und `info.txt`. Ältere Stände löscht der Dienst nach der
 Aufbewahrung des Auftrags.
 
 ### Sicherungsaufträge
@@ -2209,6 +2210,11 @@ Das Werkzeug prüft zuerst, ob sich die Sicherung mit dem Schlüssel öffnen lä
 **sichert den aktuellen Stand** und ersetzt dann Datenbank und hochgeladene Dateien vollständig.
 Danach startet die Anwendung wieder, Migrationen laufen automatisch.
 
+Aus der gesicherten `.env` übernimmt das Werkzeug nur `DJANGO_SECRET_KEY`, falls hier ein anderer
+steht: Ohne ihn blieben Dokumente und gespeicherte Zugangsdaten unlesbar. Danach melden sich alle neu
+an. Domain, Datenbankpasswort und alles Weitere gehören zum Server und bleiben. Die damalige `.env`
+zeigt `./betrieb einstellungen NAME --schluessel schluessel.txt`.
+
 Auf einem **neuen Server** siehe [Umzug auf einen eigenen Server](#umzug-auf-einen-eigenen-server).
 
 ### Notfall-Kopie auf einem zweiten Server
@@ -2241,8 +2247,9 @@ Tag alt ist.
        --ordner /srv/tafelsicherung/bintafeln
    ```
 
-   Dabei wird nach dem Wert `DJANGO_SECRET_KEY` der Hauptinstallation gefragt (steht dort in der
-   `.env`). Ohne ihn kann die Kopie verschlüsselte Angaben und Dokumente nicht lesen.
+   Die Frage nach `DJANGO_SECRET_KEY` mit der Eingabetaste übergehen: Der Wert kommt mit der
+   Sicherung. Nur wenn die Sicherungen der Hauptinstallation noch keine `.env` enthalten (ältere
+   Version), ihn von dort eintragen. Ohne ihn kann die Kopie Dokumente nicht lesen.
 5. Sofort ausprobieren: `./betrieb spiegel einlesen`, Stand ansehen: `./betrieb spiegel status`.
 
 **Einfacher, wenn die Hauptinstallation schon auf eine Fernablage sichert** (z. B. eine
@@ -2311,15 +2318,19 @@ IP-Adresse und ein Passwort bzw. hinterlegst einen SSH-Schlüssel. Dann vom eige
    ```
 
    Datenbank und hochgeladene Dateien werden vollständig ersetzt, Migrationen laufen automatisch.
-   Danach ist der komplette Bestand auf dem neuen Server.
+   Danach ist der komplette Bestand auf dem neuen Server. `DJANGO_SECRET_KEY` kommt dabei aus der
+   gesicherten `.env` mit. Liegt in der Sicherung keine `einstellungen.env.age` (ältere Version),
+   **vorher** die Zeile `DJANGO_SECRET_KEY=…` aus der alten `.env` in die neue übernehmen – sonst
+   bleiben Dokumente und gespeicherte Zugangsdaten unlesbar. `POSTGRES_PASSWORD` nicht übernehmen.
 7. **Sicherungen für die Zukunft:** `./betrieb schluessel` erzeugt ein **neues** Schlüsselpaar für
    den neuen Server (den privaten Schlüssel wieder getrennt aufbewahren). Dann unter
    [„Einstellungen → Systemsteuerung → Sicherungen“](#sicherungsaufträge) den Zeitplan einstellen und die
    verschlüsselten Sicherungen regelmäßig
    [auf einen anderen Rechner kopieren](#sicherungen-auf-einen-anderen-rechner-kopieren).
 
-Der „Notfallkoffer“ für einen späteren Totalausfall ist damit: die **`.env`**, der **private
-Sicherungsschlüssel** und eine **Kopie von `sicherungen/`** außerhalb des Servers. Mit diesen drei
+Der „Notfallkoffer“ für einen späteren Totalausfall ist damit: der **private
+Sicherungsschlüssel** und, getrennt davon, eine **Kopie von `sicherungen/`** außerhalb des Servers
+(bei Sicherungen älterer Versionen zusätzlich die **`.env`**). Mit diesen
 Dingen lässt sich bintafeln auf einem frischen Debian jederzeit über die Schritte 3–6 neu
 aufsetzen.
 

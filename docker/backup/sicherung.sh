@@ -1,10 +1,10 @@
 #!/bin/sh
-# Sicherung von bintafeln: Datenbank und hochgeladene Dateien, verschlüsselt mit age.
+# Sicherung von bintafeln: Datenbank, hochgeladene Dateien und .env, verschlüsselt mit age.
 #
 #   sicherung zeitplan                      Dienst: führt die Sicherungsaufträge aus (Standard)
 #   sicherung jetzt                         sofort in den Sicherungsordner sichern
 #   sicherung pruefen NAME                  Sicherung mit /schluessel probeweise entschlüsseln
-#   sicherung entschluesseln NAME TEIL      TEIL (datenbank|medien) entschlüsselt ausgeben
+#   sicherung entschluesseln NAME TEIL      TEIL (datenbank|medien|einstellungen) ausgeben
 #   sicherung schluessel                    neues Schlüsselpaar erzeugen
 #
 # Unverschlüsselte Daten werden nie auf die Platte geschrieben: pg_dump und tar schreiben
@@ -26,6 +26,8 @@ set -o pipefail
 STANDARD_ZIEL=/sicherungen
 ZIEL="$STANDARD_ZIEL"
 MEDIEN=/daten/media
+# Die .env der Installation (ADR 0295): nur lesend eingehängt, landet nur verschlüsselt im Ziel
+EINSTELLUNGEN="${SICHERUNG_EINSTELLUNGEN:-/projekt/.env}"
 PRIVATER_SCHLUESSEL=/schluessel
 ANZAHL="${SICHERUNG_ANZAHL:-14}"
 # Sicherungen, die ein Update vorher anlegt (SICHERUNG_ANLASS=update), tragen die Marke
@@ -92,13 +94,27 @@ erstellen() {
         || return 1
     mkdir -p "$MEDIEN"
     tar -C "$MEDIEN" -cf - . | age -r "$SCHLUESSEL" -o "$1/medien.tar.age" || return 1
+    # Eine fehlende .env verhindert die Sicherung der Daten nicht, steht aber in der Meldung
+    if [ -r "$EINSTELLUNGEN" ]; then
+        age -r "$SCHLUESSEL" -o "$1/einstellungen.env.age" < "$EINSTELLUNGEN" || return 1
+    else
+        log "ACHTUNG: Die .env ist nicht lesbar und fehlt in dieser Sicherung."
+    fi
     {
         echo "zeitpunkt=$(zeitstempel)"
         echo "datenbank=$PGDATABASE"
         echo "postgresql=$(pg_dump --version | sed 's/^pg_dump (PostgreSQL) //')"
         echo "groesse_datenbank=$(wc -c < "$1/datenbank.dump.age")"
         echo "groesse_medien=$(wc -c < "$1/medien.tar.age")"
+        if [ -f "$1/einstellungen.env.age" ]; then
+            echo "groesse_einstellungen=$(wc -c < "$1/einstellungen.env.age")"
+        fi
     } > "$1/info.txt" || return 1
+}
+
+# Zusatz für die Meldung, wenn die .env in der Sicherung im Ordner $1 fehlt
+ohne_einstellungen() {
+    [ -f "$1/einstellungen.env.age" ] || echo " Die .env fehlt darin (nicht lesbar)."
 }
 
 # Zeitstempel eines Sicherungsnamens als Zahl, z. B. 2026-01-05_123000 -> 20260105123000
@@ -165,7 +181,7 @@ sichern() {
         if [ "$ANLASS" = update ]; then
             : > "$ZIEL/$name/.vor_update"
         fi
-        status_schreiben ok "Sicherung $name erstellt." "$(zeitstempel)"
+        status_schreiben ok "Sicherung $name erstellt.$(ohne_einstellungen "$ZIEL/$name")" "$(zeitstempel)"
         aufraeumen
         log "Sicherung $name erstellt."
     else
@@ -330,7 +346,7 @@ fern_ausfuehren() {
     mkdir -p "$arbeit"
     log "Sicherung $name für Fernablage $2 läuft …"
     if erstellen "$arbeit" && rc copy "$arbeit" "$2/$name"; then
-        ergebnis_melden "$1" ok "Sicherung $name in Fernablage $2 abgelegt."
+        ergebnis_melden "$1" ok "Sicherung $name in Fernablage $2 abgelegt.$(ohne_einstellungen "$arbeit")"
         fern_aufraeumen "$2" "$3" "$4" || true
         fern_bestand_melden "$1" "$2" || true
         log "Sicherung $name in Fernablage $2 abgelegt."
@@ -445,7 +461,11 @@ entschluesseln() {
     case "$2" in
         datenbank) datei="datenbank.dump.age" ;;
         medien) datei="medien.tar.age" ;;
-        *) fehler "Unbekannter Teil '$2' (datenbank oder medien)." ;;
+        einstellungen)
+            datei="einstellungen.env.age"
+            [ -f "$ZIEL/$1/$datei" ] || fehler "Die Sicherung $1 enthält keine .env."
+            ;;
+        *) fehler "Unbekannter Teil '$2' (datenbank, medien oder einstellungen)." ;;
     esac
     age -d -i "$PRIVATER_SCHLUESSEL" "$ZIEL/$1/$datei"
 }
@@ -455,6 +475,10 @@ pruefen() {
         || fehler "Datenbank-Sicherung lässt sich nicht entschlüsseln oder lesen."
     entschluesseln "$1" medien | tar -tf - > /dev/null \
         || fehler "Datei-Sicherung lässt sich nicht entschlüsseln oder lesen."
+    if [ -f "$ZIEL/$1/einstellungen.env.age" ]; then
+        entschluesseln "$1" einstellungen > /dev/null \
+            || fehler "Die gesicherte .env lässt sich nicht entschlüsseln."
+    fi
     log "Sicherung $1 ist lesbar."
 }
 

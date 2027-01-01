@@ -597,6 +597,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   mit `BINTAFELN_DEMO` und `apps/core/demo.py` (ADR 0022; erfundene Daten für alle Bereiche in
   `apps/core/demo_daten.py`, fester Startwert – neue Bereiche dort mit Beispielen füllen). Was Demo-Besucher nutzen
   könnten, um andere auszusperren, mit `nicht_in_demo` sperren.
+  Die `.env` steckt verschlüsselt in jeder Sicherung (`einstellungen.env.age`, ADR 0295); beim Zurückspielen
+  übernimmt `zurueckspielen` daraus nur `DJANGO_SECRET_KEY`, der Rest gehört zum Server.
   Sicherungsskript im Dienst `backup`: `docker/backup/sicherung.sh`; es liest die
   Sicherungsaufträge (`SicherungsAuftrag`, ADR 0042) per psql aus der Datenbank und meldet den
   Stand zurück. Sicherungen vor einem Update (`befehl_sichern update`, Marke `.vor_update`) zählen
