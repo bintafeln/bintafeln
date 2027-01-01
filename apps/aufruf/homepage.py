@@ -42,9 +42,10 @@ def naechste_ausgabe(stelle, jetzt: dt.datetime, heute_mit: bool = True) -> dict
     """Die nächste Ausgabe der Stelle in den nächsten Tagen: {"tag", "beginn", "ziel"}.
 
     Es zählen die Kundengruppen des Tages (auch Sonderausgaben, ADR 0072), nicht die Tage einer
-    Schließzeit (ADR 0144). ``beginn`` ist die früheste Uhrzeit der Gruppen (None, wenn keine
-    bekannt ist), ``ziel`` der Zeitpunkt für den Countdown (None ohne Uhrzeit). Heute zählt nur,
-    wenn ``heute_mit`` und der Beginn noch nicht länger als ``NACHFRIST`` vorbei ist.
+    Schließzeit (ADR 0144) und keine gesetzlichen Feiertage (ADR 0019). ``beginn`` ist die
+    früheste Uhrzeit der Gruppen (None, wenn keine bekannt ist), ``ziel`` der Zeitpunkt für den
+    Countdown (None ohne Uhrzeit). Heute zählt nur, wenn ``heute_mit`` und der Beginn noch nicht
+    länger als ``NACHFRIST`` vorbei ist.
     """
     jetzt = timezone.localtime(jetzt)
     heute = jetzt.date()
@@ -54,7 +55,7 @@ def naechste_ausgabe(stelle, jetzt: dt.datetime, heute_mit: bool = True) -> dict
         if (i == 0 and not heute_mit) or tag in geschlossen:
             continue
         gruppen = ausgabetag.gruppen_am(stelle, tag)
-        if not gruppen:
+        if not gruppen or ausgabetag.feiertag(stelle, tag):
             continue
         zeiten = [z for z in map(ausgabetag.beginn, gruppen) if z is not None]
         beginn = min(zeiten) if zeiten else None

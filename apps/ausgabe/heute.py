@@ -28,6 +28,7 @@ class Karte:
     erwachsene: int
     kinder: int
     geschlossen: bool = False  # heute liegt in einer Schließzeit der Ausgabestelle
+    feiertag: str = ""  # Name des gesetzlichen Feiertags, an dem keine Ausgabe ist
     beginn: dt.time | None = None  # früheste Uhrzeit der Kundengruppen, die heute dran sind
 
     @property
@@ -47,7 +48,7 @@ class Karte:
     def stand(self) -> str:
         f = self.fortschritt
         if not f.abgeholt:
-            return "geschlossen" if self.geschlossen else "offen"
+            return "geschlossen" if self.geschlossen or self.feiertag else "offen"
         if not f.offen:
             return "fertig"
         if f.letzte and timezone.now() - f.letzte > dt.timedelta(minutes=BEENDET_MINUTEN):
@@ -116,5 +117,6 @@ def karten(heute: dt.date | None = None) -> list[Karte]:
             continue
         erwachsene, kinder = _personen(s, heute) if f.abgeholt else (0, 0)
         geschlossen = Schliesszeit.am(s, heute) is not None
-        ergebnis.append(Karte(s, f, erwachsene, kinder, geschlossen, _beginn(s, heute)))
+        frei = ausgabetag.feiertag(s, heute)
+        ergebnis.append(Karte(s, f, erwachsene, kinder, geschlossen, frei, _beginn(s, heute)))
     return ergebnis

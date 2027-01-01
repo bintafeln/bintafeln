@@ -14,7 +14,7 @@
       </header>
       {% if k.stand == "geschlossen" %}
       <p class="ausgabe-heute-zu"><strong>Heute geschlossen</strong></p>
-      <p class="ausgabe-heute-letzte">Für heute ist eine Schließzeit eingetragen{% if f.erwartet %} – {{ f.erwartet }} Haushalt{{ f.erwartet|pluralize:"e" }} wäre{{ f.erwartet|pluralize:"n" }} sonst dran{% endif %}.</p>
+      <p class="ausgabe-heute-letzte">{% if k.feiertag %}Gesetzlicher Feiertag: {{ k.feiertag }}{% else %}Für heute ist eine Schließzeit eingetragen{% endif %}{% if f.erwartet %} – {{ f.erwartet }} Haushalt{{ f.erwartet|pluralize:"e" }} wäre{{ f.erwartet|pluralize:"n" }} sonst dran{% endif %}.</p>
       {% else %}
       <div class="ausgabe-heute-balken" role="img" aria-label="{{ f.abgeholt }} von {{ f.erwartet }} Haushalten, {{ k.prozent }} Prozent"><span style="width: {{ k.prozent }}%"></span></div>
       <p class="ausgabe-heute-zahl"><strong>{{ f.abgeholt }}</strong> von {{ f.erwartet }} Haushalten · {{ k.prozent }} %</p>
@@ -22,7 +22,7 @@
       <p class="ausgabe-heute-letzte">{% if f.letzte %}Letzte Abholung: <strong>{{ k.letzte_uhrzeit }} Uhr</strong>{% if f.letzter_kunde|slice:":3" == "vor" or f.letzter_kunde == "gerade eben" %} ({{ f.letzter_kunde }}){% endif %}{% if k.still %} – seitdem niemand mehr{% endif %}{% else %}Heute noch keine Abholung.{% endif %}{% if k.geschlossen %} Laut Schließzeit ist heute geschlossen.{% endif %}</p>
       {% endif %}
       {% if f.sonderausgabe %}<p class="ausgabe-heute-klein">Zusätzliche Ausgabe: {{ f.sonderausgabe }}</p>{% endif %}
-      {% if f.zeilen|length > 1 %}<ul class="ausgabe-heute-gruppen">
+      {% if f.zeilen|length > 1 and k.stand != "geschlossen" %}<ul class="ausgabe-heute-gruppen">
         {% for z in f.zeilen %}<li><span>{{ z.name }}</span><span>{{ z.abgeholt }} von {{ z.erwartet }}</span></li>{% endfor %}
       </ul>{% endif %}
       <p class="ausgabe-heute-links">{% if "kasse.sehen" in rechte %}<a href="{% url 'ausgabe:kasse' %}?stelle={{ k.stelle.pk }}">Kasse heute</a>{% endif %}{% if "kunden.liste" in rechte %} <a href="{% url 'kunden:ausgabestelle' k.stelle.pk %}">Ausgabestelle</a>{% endif %}</p>
