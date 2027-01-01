@@ -208,3 +208,13 @@ wird jetzt **Seite für Seite** nach einer MRZ durchsucht: `pdf_bilder.seiten_la
 als Generator (erst beim Durchlaufen), `pruefen_datei` bricht bei der ersten lesbaren Seite ab. So
 kostet ein früh gefundener Ausweis wenig, und ein tiefer im Dokument liegender wird trotzdem noch
 gefunden (Kappung bei 8 Seiten; der Hintergrundlauf hat ohnehin ein Zeitlimit je Antrag).
+
+## Nachtrag: altes `pdfminer` entfernt
+
+`pdfminer` (letzte Fassung von 2019) stand nur in `requirements.txt`, weil PassportEye 2.2 es
+verlangte; `pycryptodome` kam als dessen Abhängigkeit mit. PassportEye 2.3 verlangt stattdessen den
+gepflegten Nachfolger **`pdfminer.six`**. Nebeneinander installiert legen beide ihre Dateien in
+denselben Ordner `pdfminer` und überschreiben sich, ohne dass `pip` das meldet. Deshalb sind jetzt
+nur noch `pdfminer.six` und dessen Abhängigkeit `charset-normalizer` festgelegt. bintafeln selbst
+benutzt keines davon (PDF-Seiten rendert PDFium). Auf 112 erfundenen Testbildern waren alle
+Ergebnisse vorher und nachher gleich.
