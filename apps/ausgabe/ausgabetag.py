@@ -11,6 +11,8 @@ import re
 
 from apps.ausgabe.ampel import WOCHENTAGE, wochentage
 from apps.ausgabe.models import Sonderausgabe
+from apps.core.feiertage import feiertage
+from apps.core.models import TafelEinstellungen
 from apps.kunden.models import Kundengruppe
 
 
@@ -18,6 +20,13 @@ def sonderausgabe(stelle, datum: dt.date) -> Sonderausgabe | None:
     if stelle is None:
         return None
     return Sonderausgabe.objects.filter(ausgabestelle=stelle, datum=datum).first()
+
+
+def feiertag(stelle, datum: dt.date) -> str:
+    """Name des gesetzlichen Feiertags (ADR 0019), an dem die Stelle deshalb zu hat, sonst "".
+    Eine Sonderausgabe ist ausdrücklich für den Tag eingetragen und gilt trotz Feiertag."""
+    name = feiertage(datum.year, TafelEinstellungen.laden().bundesland).get(datum, "")
+    return "" if name and sonderausgabe(stelle, datum) else name
 
 
 ZEIT_IM_NAMEN = re.compile(r"(?<!\d)([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)")

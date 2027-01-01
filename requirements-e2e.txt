@@ -1,3 +1,3 @@
 -r requirements-dev.txt
 # Browser-Tests (ADR 0066); den Browser holt: python -m playwright install --with-deps chromium
-playwright==1.65.2
+playwright==1.66.1

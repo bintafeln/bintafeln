@@ -1303,6 +1303,23 @@ def test_homepage_naechste_ausgabe(mitte):
     assert homepage.countdown(None, zeit(mittwoch, 12)) == ""
 
 
+def test_homepage_ueberspringt_feiertage(mitte):
+    from apps.aufruf import homepage
+    from apps.ausgabe.models import Sonderausgabe
+
+    neujahr = dt.date(2027, 1, 1)  # ein Freitag
+    frueh = timezone.make_aware(dt.datetime.combine(neujahr, dt.time(9)))
+    gruppe(mitte, "Früh", (12, 0), tage="Fr")
+    assert homepage.naechste_ausgabe(mitte, frueh)["tag"] == neujahr  # ohne Bundesland
+    t = TafelEinstellungen.laden()
+    t.bundesland = "NW"
+    t.save()
+    assert homepage.naechste_ausgabe(mitte, frueh)["tag"] == neujahr + dt.timedelta(7)
+    # eine zusätzliche Ausgabe gilt trotz Feiertag
+    Sonderausgabe.objects.create(ausgabestelle=mitte, datum=neujahr, wie_wochentag="Fr")
+    assert homepage.naechste_ausgabe(mitte, frueh)["tag"] == neujahr
+
+
 def test_homepage_zeigt_naechste_ausgabe_mit_countdown(modul_an, mitte):
     morgen = heute() + dt.timedelta(days=1)
     gruppe(mitte, "Morgen", (11, 15), tage=WOCHENTAGE[morgen.weekday()])

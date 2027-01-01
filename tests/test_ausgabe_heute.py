@@ -141,3 +141,23 @@ def test_beginn_der_ausgabe_steht_auf_der_karte(heute, admin_client):
     assert n.beginn is None and n.beginn_text == ""
     seite = admin_client.get(reverse("ausgabe:heute")).content.decode()
     assert seite.count("ausgabe-heute-beginn") == 1 and "Beginn 12:30 Uhr" in seite
+
+
+def test_feiertag_ist_geschlossen(monkeypatch, admin_client):
+    """An gesetzlichen Feiertagen ist zu – außer es ist eine zusätzliche Ausgabe eingetragen."""
+    from apps.ausgabe.models import Sonderausgabe
+    from apps.core.models import TafelEinstellungen
+
+    neujahr = dt.date(2027, 1, 1)  # Freitag
+    monkeypatch.setattr("django.utils.timezone.localdate", lambda *a: neujahr)
+    mitte = _stelle("Mitte", tage="Fr")
+    assert ausgabe_heute.karten()[0].stand == "offen"  # ohne Bundesland keine Feiertage
+    e = TafelEinstellungen.laden()
+    e.bundesland = "NW"
+    e.save()
+    assert ausgabe_heute.karten()[0].stand == "geschlossen"
+    seite = admin_client.get(reverse("ausgabe:heute")).content.decode()
+    assert "<strong>Heute geschlossen</strong>" in seite and "Neujahr" in seite
+    assert "noch nicht begonnen" not in seite
+    Sonderausgabe.objects.create(ausgabestelle=mitte, datum=neujahr, wie_wochentag="Fr")
+    assert ausgabe_heute.karten()[0].stand == "offen"
