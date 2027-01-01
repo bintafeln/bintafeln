@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Erster Start nach der Installation vom USB-Stick oder aus dem VM-Abbild (ADR 0295).
+# Erster Start nach der Installation vom USB-Stick oder aus dem VM-Abbild (ADR 0296).
 #
 # Fragt nach der Domain (im VM-Abbild auch nach dem Passwort) und ruft dann das gewöhnliche
 # installieren.sh auf – dieselbe Installation wie mit der einen Zeile aus der README. Klappt

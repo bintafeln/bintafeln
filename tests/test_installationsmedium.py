@@ -1,4 +1,4 @@
-"""Installationsmedium (ADR 0295): Löschen und Passwort entscheidet immer ein Mensch."""
+"""Installationsmedium (ADR 0296): Löschen und Passwort entscheidet immer ein Mensch."""
 
 import re
 from pathlib import Path

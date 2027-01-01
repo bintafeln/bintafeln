@@ -1,4 +1,4 @@
-﻿; bintafeln-setup.exe: bintafeln unter Windows per Doppelklick (ADR 0295).
+﻿; bintafeln-setup.exe: bintafeln unter Windows per Doppelklick (ADR 0296).
 ;
 ; Lädt VirtualBox und das VM-Abbild, richtet beides ein und legt ein Symbol auf den Desktop.
 ; Bauen (macht .github/workflows/installationsmedium.yml):

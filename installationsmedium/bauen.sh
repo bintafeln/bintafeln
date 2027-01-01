@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Baut das Installationsmedium für den USB-Stick (ADR 0295): das amtliche Debian-Abbild
+# Baut das Installationsmedium für den USB-Stick (ADR 0296): das amtliche Debian-Abbild
 # „netinst“, ergänzt um unsere Antwortdatei und den ersten Start von bintafeln.
 #
 #   installationsmedium/bauen.sh [ZIELORDNER]      (Vorgabe: dist)

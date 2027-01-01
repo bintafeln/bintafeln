@@ -179,7 +179,7 @@ befehl_installieren() {
     docker_vorhanden || fehler "Docker oder Docker Compose steht auch nach der Installation nicht bereit."
     env_anlegen
     hinweis "bintafeln starten (baut beim ersten Mal das Image, das dauert einige Minuten)"
-    local domain ip port
+    local domain ip port adresse
     domain=$(env_wert BINTAFELN_DOMAIN)
     domain_pruefen "$domain"
     docker compose up -d
@@ -187,10 +187,12 @@ befehl_installieren() {
     ip=$(eigene_adressen | awk '{print $1}')
     port=$(env_wert HTTP_PORT 80)
     [[ "$port" == 80 ]] && port="" || port=":$port"
+    adresse="http://${ip:-<Server-IP>}$port"
+    [[ -n "$domain" ]] && adresse="https://$domain"
     cat <<EOF
 
 Fertig.
-  * Jetzt im Browser öffnen:  ${domain:+https://$domain}${domain:-http://${ip:-<Server-IP>}$port}
+  * Jetzt im Browser öffnen:  $adresse
     Dort erscheint die Einrichtungsseite: Name der Tafel und das erste Admin-Konto.
   * Zustand ansehen:      docker compose ps        (der Dienst app wird „healthy")
   * Protokoll:            docker compose logs -f app
@@ -198,8 +200,6 @@ Fertig.
                                                      getrennt vom Server aufbewahren!)
 
 Beim Umzug: den Sicherungsordner nach sicherungen/ kopieren und
-  ./betrieb ausweisvergleich [ANZAHL]  Probe: liest fastmrz Ausweise besser als das heutige
-                                         Programm? Zeigt nur Anzahlen, ändert nichts
   ./betrieb wiederherstellen NAME --schluessel schluessel.txt
 EOF
 }
@@ -1080,6 +1080,8 @@ Betriebswerkzeug für bintafeln
   ./betrieb bank                       Dienst für die Kontoumsätze einschalten (Modul
                                          „Kontoumsätze“): Schlüssel erzeugen und starten
   ./betrieb bank aus                   diesen Dienst wieder ausschalten
+  ./betrieb ausweisvergleich [ANZAHL]  Probe: liest fastmrz Ausweise besser als das heutige
+                                         Programm? Zeigt nur Anzahlen, ändert nichts
   ./betrieb wiederherstellen NAME [--schluessel DATEI] [--ja]
                                          eine Sicherung zurückspielen
   ./betrieb status                     Dienste, letzte Sicherung und vorhandene Stände

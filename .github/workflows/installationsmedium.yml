@@ -1,5 +1,5 @@
 # Baut Installationsmedium (USB-Stick) und VM-Abbilder und stellt sie unter der festen Adresse
-# …/releases/download/installationsmedium/ bereit (ADR 0295). Nur wenn sich daran etwas ändert
+# …/releases/download/installationsmedium/ bereit (ADR 0296). Nur wenn sich daran etwas ändert
 # oder von Hand (Actions → Installationsmedium → „Run workflow“): Die Abbilder holen bintafeln
 # beim ersten Start immer in der neuesten Fassung und müssen nicht zu jeder Version neu entstehen.
 # Die Versionsvergabe (version.yml) wartet nicht hierauf.

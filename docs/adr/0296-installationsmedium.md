@@ -1,4 +1,4 @@
-# ADR 0295: Installationsmedium für USB-Stick und virtuelle Maschinen
+# ADR 0296: Installationsmedium für USB-Stick und virtuelle Maschinen
 
 ## Problem
 

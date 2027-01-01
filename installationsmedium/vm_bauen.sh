@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Baut aus dem Installationsmedium die fertigen Abbilder für virtuelle Maschinen (ADR 0295):
+# Baut aus dem Installationsmedium die fertigen Abbilder für virtuelle Maschinen (ADR 0296):
 #
 #   installationsmedium/vm_bauen.sh bintafeln-installation.iso [ZIELORDNER]
 #
