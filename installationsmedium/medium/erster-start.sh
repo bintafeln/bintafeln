@@ -95,6 +95,11 @@ adresse_anzeigen() {
     else
         printf 'bintafeln im Browser öffnen:  http://\\4{%s}\n\n' "$karte"
     fi > /etc/issue.d/bintafeln.issue
+    # Im Fenster von VirtualBox ist die Maus gefangen; wie man herauskommt, weiß sonst niemand
+    if [[ "$(systemd-detect-virt)" == oracle ]]; then
+        printf 'Maus gefangen? Die Tasten drücken, die unten rechts am Fenster stehen.\nDieses Fenster danach einfach minimieren.\n\n' \
+            >> /etc/issue.d/bintafeln.issue
+    fi
 }
 
 main() {
