@@ -39,7 +39,7 @@ Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 
 [Messages]
 de.WelcomeLabel2=Dieses Programm richtet bintafeln auf Ihrem PC ein.%n%nAn Ihren Dateien und an Windows wird nichts gelöscht. bintafeln läuft in einem eigenen, abgetrennten Bereich (VirtualBox).%n%nSie brauchen eine Internetverbindung. Es werden etwa 1 bis 2 GB heruntergeladen. Rechnen Sie insgesamt mit einer Stunde.
-de.FinishedLabel=Es geht jetzt im schwarzen Fenster „bintafeln“ weiter:%n%n1. Passwort ausdenken und zweimal eingeben (beim Tippen sieht man nichts).%n2. Bei der Frage nach der Domain einfach Enter drücken.%n3. 10 bis 30 Minuten warten, bis dort eine Adresse steht.%n%nDanach öffnen Sie bintafeln mit dem neuen Symbol auf dem Desktop. Der PC muss dafür eingeschaltet sein und darf nicht in den Energiesparmodus gehen.
+de.FinishedLabel=Es geht jetzt im schwarzen Fenster „bintafeln“ weiter:%n%n1. Passwort ausdenken und zweimal eingeben (beim Tippen sieht man nichts).%n2. Bei der Frage nach der Domain einfach Enter drücken.%n3. 10 bis 30 Minuten warten, bis dort eine Adresse steht.%n%nIst die Maus in dem Fenster gefangen: rechte Strg-Taste drücken. Das Fenster danach einfach minimieren.%n%nDanach öffnen Sie bintafeln mit dem neuen Symbol auf dem Desktop. Der PC muss dafür eingeschaltet sein und darf nicht in den Energiesparmodus gehen.
 
 [Files]
 Source: "vm-einrichten.ps1"; DestDir: "{app}"

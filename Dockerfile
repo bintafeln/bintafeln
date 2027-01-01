@@ -35,7 +35,10 @@ EXPOSE 8000
 
 # Mit gesetzter Domain nimmt Django nur Anfragen an diese Domain an (ALLOWED_HOSTS), daher als Host
 # die Domain mitschicken; ohne Domain (Entwicklungsmodus) gilt jeder Name.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+# start-period: So lange darf der Start dauern (Datenbank anlegen, Migrationen), ohne als gescheitert zu
+# gelten. In einer VM unter Windows mit Hyper-V reichten 60 Sekunden nicht. Antwortet bintafeln früher,
+# gilt es sofort als bereit.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15m --retries=3 \
     CMD python -c "import os, urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/healthz/', headers={'Host': os.environ.get('BINTAFELN_DOMAIN') or 'localhost'}), timeout=4)"
 
 ENTRYPOINT ["docker/entrypoint.sh"]
