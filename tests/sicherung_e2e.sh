@@ -67,7 +67,12 @@ grep -q '^ergebnis=ok' sicherungen-e2e/status.txt
 pruefe "Sicherung ist verschlüsselt"
 head -c 21 "sicherungen-e2e/$name/datenbank.dump.age" | grep -q 'age-encryption.org/v1'
 head -c 21 "sicherungen-e2e/$name/medien.tar.age" | grep -q 'age-encryption.org/v1'
+head -c 21 "sicherungen-e2e/$name/einstellungen.env.age" | grep -q 'age-encryption.org/v1'
+grep -q '^groesse_einstellungen=[1-9]' "sicherungen-e2e/$name/info.txt"
 if grep -q 'Vorher-Tafel' "sicherungen-e2e/$name/datenbank.dump.age"; then echo "Klartext in der Sicherung"; exit 1; fi
+
+pruefe "Die gesicherte .env lässt sich anzeigen und entspricht der echten (ADR 0295)"
+[[ "$(./betrieb einstellungen "$name" --schluessel "$SCHLUESSELDATEI" 2> /dev/null)" == "$(cat .env)" ]]
 
 pruefe "Daten verändern"
 python_in_app "from apps.core.models import TafelEinstellungen as T; t=T.laden(); t.name='Nachher-Tafel'; t.save()"
@@ -82,8 +87,13 @@ fi
 rm -f "$falsch"
 [[ "$(python_in_app "from apps.core.models import TafelEinstellungen as T; print(T.laden().name)")" == "Nachher-Tafel" ]]
 
-pruefe "Wiederherstellen"
+pruefe "Wiederherstellen wie auf einem neuen Server: nur DJANGO_SECRET_KEY kommt aus der Sicherung mit"
+geheim_alt=$(grep '^DJANGO_SECRET_KEY=' .env)
+sed -i "s|^DJANGO_SECRET_KEY=.*|DJANGO_SECRET_KEY=anderer-server|; s|^BINTAFELN_WORKER=.*|BINTAFELN_WORKER=2|" .env
 ./betrieb wiederherstellen "$name" --schluessel "$SCHLUESSELDATEI" --ja
+[[ "$(grep '^DJANGO_SECRET_KEY=' .env)" == "$geheim_alt" ]]
+grep -q '^BINTAFELN_WORKER=2' .env
+[[ "DJANGO_SECRET_KEY=$(python_in_app "from django.conf import settings; print(settings.SECRET_KEY)")" == "$geheim_alt" ]]
 [[ "$(python_in_app "from apps.core.models import TafelEinstellungen as T; print(T.laden().name)")" == "Vorher-Tafel" ]]
 docker compose exec -T app test -f /app/data/media/oeffentlich/probe.txt
 if docker compose exec -T app test -e /app/data/media/neu.txt; then echo "neu.txt hätte weg sein müssen"; exit 1; fi

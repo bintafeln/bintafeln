@@ -51,6 +51,18 @@ frage_wert() {
     printf '%s' "${antwort:-$vorgabe}"
 }
 
+# Die Zeile mit DJANGO_SECRET_KEY aus einer .env (Eingabe); bei mehreren gilt wie bei Docker die letzte
+geheimschluessel_zeile() { grep -E '^DJANGO_SECRET_KEY=.' | tail -n 1 || true; }
+
+# Die Zeile $1 unverändert in die .env übernehmen (ohne sed: der Wert darf jedes Zeichen enthalten)
+geheimschluessel_setzen() {
+    local neu
+    neu=$(ZEILE="$1" awk '/^DJANGO_SECRET_KEY=/ { if (!n++) print ENVIRON["ZEILE"]; next } { print }
+        END { if (!n) print ENVIRON["ZEILE"] }' .env) || return 1
+    [[ -n "$neu" ]] || return 1
+    printf '%s\n' "$neu" > .env
+}
+
 docker_vorhanden() { command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; }
 
 docker_installieren() {
@@ -505,9 +517,25 @@ auf_vorigen_stand_zurueck() {
     fehler "Das Update ist fehlgeschlagen und der vorige Stand ließ sich nicht automatisch wiederherstellen. Bitte auf dem Server prüfen; die Sicherung von vor dem Update enthält alles."
 }
 
+# Die .env aus der Sicherung NAME entschlüsselt ausgeben
+gesicherte_env() {
+    docker compose run --rm --no-deps -T -v "$2:/schluessel:ro" backup \
+        entschluesseln "$1" einstellungen < /dev/null
+}
+
 # zurueckspielen NAME SCHLUESSELDATEI: Datenbank und Dateien durch die Sicherung ersetzen
 zurueckspielen() {
-    local name="$1" schluessel="$2"
+    local name="$1" schluessel="$2" geheim="" jetzig
+    # Die Daten sind mit DJANGO_SECRET_KEY von damals verschlüsselt: Ist es hier ein anderer, kommt
+    # er mit (ADR 0295). Alles andere in der .env gehört zu diesem Server und bleibt.
+    if [[ -f "$(sicherungspfad)/$name/einstellungen.env.age" ]]; then
+        geheim=$(gesicherte_env "$name" "$schluessel" | geheimschluessel_zeile) || return 1
+        jetzig=$(geheimschluessel_zeile < .env)
+        [[ "$geheim" != "$jetzig" ]] || geheim=""
+        [[ -z "$geheim" || -w .env ]] \
+            || { echo "Die .env lässt sich nicht ändern (DJANGO_SECRET_KEY aus der Sicherung)." >&2; return 1; }
+    fi
+
     hinweis "Anwendung anhalten"
     docker compose stop app proxy
 
@@ -516,12 +544,19 @@ zurueckspielen() {
         | docker compose exec -T db sh -c '
             export PGOPTIONS="-c client_min_messages=warning"
             { echo "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"; pg_restore --no-owner --no-privileges -f -; } \
-              | psql -q -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB" > /dev/null'
+              | psql -q -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB" > /dev/null' \
+        || return 1
 
     hinweis "Hochgeladene Dateien wiederherstellen"
     docker compose run --rm --no-deps -T -v "$schluessel:/schluessel:ro" backup entschluesseln "$name" medien \
         | docker compose run --rm --no-deps -T --entrypoint sh app -c \
-            'find /app/data/media -mindepth 1 -delete && tar -xf - -C /app/data/media'
+            'find /app/data/media -mindepth 1 -delete && tar -xf - -C /app/data/media' \
+        || return 1
+
+    if [[ -n "$geheim" ]]; then
+        geheimschluessel_setzen "$geheim" || return 1
+        hinweis "DJANGO_SECRET_KEY aus der Sicherung in die .env übernommen (alle melden sich neu an)"
+    fi
 
     hinweis "Anwendung starten (Migrationen laufen automatisch)"
     # Kurz nach dem Anhalten gibt Docker den Port des Proxys manchmal noch nicht frei
@@ -568,6 +603,32 @@ EOF
     zurueckspielen "$name" "$schluessel"
     echo
     echo "Sicherung $name wurde wiederhergestellt."
+    if [[ -f "$pfad/$name/einstellungen.env.age" ]]; then
+        echo "Die damaligen Einstellungen des Servers (.env) ansehen, z. B. nach einem Umzug:"
+        echo "  ./betrieb einstellungen $name --schluessel DATEI"
+    else
+        echo "Diese Sicherung enthält keine .env. Auf einem neuen Server muss DJANGO_SECRET_KEY von"
+        echo "Hand aus der alten .env übernommen werden, sonst bleiben Dokumente unlesbar."
+    fi
+}
+
+# Zeigt die .env aus einer Sicherung (ADR 0295); geändert wird nichts
+befehl_einstellungen() {
+    local name="" schluessel="" pfad
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --schluessel) schluessel="${2:-}"; shift; [[ $# -eq 0 ]] || shift ;;
+            *) name="$1"; shift ;;
+        esac
+    done
+    pfad=$(sicherungspfad)
+    [[ "$name" =~ $NAMENSMUSTER ]] \
+        || fehler "Bitte den Namen einer Sicherung angeben, z. B.: ./betrieb einstellungen 2026-01-31_023000 --schluessel schluessel.txt (Liste: ./betrieb status)"
+    [[ -f "$pfad/$name/info.txt" ]] || fehler "Sicherung $name nicht gefunden oder unvollständig."
+    [[ -f "$pfad/$name/einstellungen.env.age" ]] || fehler "Die Sicherung $name enthält keine .env."
+    [[ -n "$schluessel" ]] || read -r -p "Pfad zur Datei mit dem privaten Schlüssel: " schluessel
+    [[ -f "$schluessel" ]] || fehler "Schlüsseldatei '$schluessel' nicht gefunden."
+    gesicherte_env "$name" "$(readlink -f "$schluessel")"
 }
 
 # --- Notfall-Kopie (ADR 0270) ---------------------------------------------------------------
@@ -580,13 +641,17 @@ spiegel_an() { [[ "$(env_wert BINTAFELN_SPIEGEL false)" == true ]]; }
 
 # 0, wenn die Sicherung NAME im Ordner PFAD vollständig ist (Größen laut info.txt)
 sicherung_vollstaendig() {
-    local pfad="$1" name="$2" db medien
+    local pfad="$1" name="$2" db medien env
     [[ -f "$pfad/$name/info.txt" && -f "$pfad/$name/datenbank.dump.age" \
         && -f "$pfad/$name/medien.tar.age" ]] || return 1
     db=$(sed -n 's/^groesse_datenbank=//p' "$pfad/$name/info.txt" | head -n 1)
     medien=$(sed -n 's/^groesse_medien=//p' "$pfad/$name/info.txt" | head -n 1)
     [[ "$db" == "$(wc -c < "$pfad/$name/datenbank.dump.age" | tr -d ' ')" \
-        && "$medien" == "$(wc -c < "$pfad/$name/medien.tar.age" | tr -d ' ')" ]]
+        && "$medien" == "$(wc -c < "$pfad/$name/medien.tar.age" | tr -d ' ')" ]] || return 1
+    # Sicherungen vor ADR 0295 enthalten keine .env
+    env=$(sed -n 's/^groesse_einstellungen=//p' "$pfad/$name/info.txt" | head -n 1)
+    [[ -z "$env" ]] || [[ -f "$pfad/$name/einstellungen.env.age" \
+        && "$env" == "$(wc -c < "$pfad/$name/einstellungen.env.age" | tr -d ' ')" ]]
 }
 
 # Neueste vollständig angekommene Sicherung im Sicherungsordner, sonst leer
@@ -642,14 +707,16 @@ holen_liste() {
 
 # 0, wenn die Sicherung NAME auf der Fernablage vollständig hochgeladen ist (Größen laut info.txt)
 holen_vollstaendig() {
-    local name="$1" info db medien groessen
+    local name="$1" info db medien env groessen
     info=$(holen_rc cat "$(holen_ziel)/$name/info.txt" 2> /dev/null) || return 1
     db=$(sed -n 's/^groesse_datenbank=//p' <<< "$info" | head -n 1)
     medien=$(sed -n 's/^groesse_medien=//p' <<< "$info" | head -n 1)
     [[ "$db" =~ ^[0-9]+$ && "$medien" =~ ^[0-9]+$ ]] || return 1
     groessen=$(holen_rc lsf --files-only --format ps --separator '|' "$(holen_ziel)/$name") || return 1
     grep -qxF "datenbank.dump.age|$db" <<< "$groessen" \
-        && grep -qxF "medien.tar.age|$medien" <<< "$groessen"
+        && grep -qxF "medien.tar.age|$medien" <<< "$groessen" || return 1
+    env=$(sed -n 's/^groesse_einstellungen=//p' <<< "$info" | head -n 1)
+    [[ -z "$env" ]] || grep -qxF "einstellungen.env.age|$env" <<< "$groessen"
 }
 
 # Die neueste vollständige Sicherung der Fernablage in den Sicherungsordner holen. Eine halb
@@ -771,7 +838,8 @@ spiegel_einrichten() {
 
 Damit die Kopie verschlüsselte Angaben und Dokumente der Hauptinstallation lesen kann, braucht
 sie denselben Wert DJANGO_SECRET_KEY wie die Hauptinstallation (steht dort in der Datei .env).
-Die Eingabe wird nicht angezeigt. Leer lassen, wenn er hier schon eingetragen ist.
+Er kommt mit der Sicherung von selbst; einfach leer lassen. Nur wenn die Sicherungen der
+Hauptinstallation noch keine .env enthalten (ältere Version), hier eingeben (bleibt unsichtbar).
 EOF2
     if [[ -t 0 && "${BINTAFELN_JA:-}" != 1 ]]; then
         read -r -s -p "DJANGO_SECRET_KEY der Hauptinstallation: " geheim || true
@@ -1082,6 +1150,8 @@ Betriebswerkzeug für bintafeln
   ./betrieb bank aus                   diesen Dienst wieder ausschalten
   ./betrieb wiederherstellen NAME [--schluessel DATEI] [--ja]
                                          eine Sicherung zurückspielen
+  ./betrieb einstellungen NAME [--schluessel DATEI]
+                                         die .env aus einer Sicherung anzeigen (enthält Geheimnisse)
   ./betrieb status                     Dienste, letzte Sicherung und vorhandene Stände
   sudo ./betrieb spiegel ablage --oeffentlich DATEI.pub
                                          Konto und Ordner anlegen, in den die Hauptinstallation
@@ -1110,6 +1180,7 @@ main() {
         bank) befehl_bank "$@" ;;
         ausweisvergleich) befehl_ausweisvergleich "$@" ;;
         wiederherstellen) befehl_wiederherstellen "$@" ;;
+        einstellungen) befehl_einstellungen "$@" ;;
         status) befehl_status ;;
         spiegel) befehl_spiegel "$@" ;;
         hilfe|-h|--help) befehl_hilfe ;;

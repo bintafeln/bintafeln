@@ -27,7 +27,7 @@ bintafeln läuft auf einem eigenen Server der Tafel, meist einem kleinen gemiete
 Alles liegt in einem Ordner auf dem Server, üblicherweise `/opt/bintafeln`. Die wichtigsten Dinge darin:
 
 - `.env`: die Einstellungen dieser Installation (Domain, Zeitzone, zufällige Schlüssel). Diese Datei gibt es nur auf dem Server; sie ist geheim.
-- `sicherungen/`: die verschlüsselten Sicherungen.
+- `sicherungen/`: die verschlüsselten Sicherungen (Datenbank, Dateien und `.env`).
 - `betrieb`: das Werkzeug für alle Arbeiten auf dem Server (siehe „Arbeiten auf dem Server“).
 
 Der Quelltext ist frei und öffentlich: https://github.com/bintafeln/bintafeln. Dort steht auch die ausführliche technische Beschreibung (Datei README).
@@ -40,7 +40,7 @@ Wer die Installation übernimmt, braucht Zugang zu diesen Dingen. Die Übergabe-
 - **Domain**: Wo die Domain verwaltet wird und wer dort Zugang hat. Die Domain muss auf die IP-Adresse des Servers zeigen.
 - **Admin-Konto in bintafeln**: mindestens zwei Personen sollten Admin sein, damit bei Ausfall einer Person niemand ausgesperrt ist.
 - **Der private Sicherungsschlüssel**: eine Zeile, die mit `AGE-SECRET-KEY-` beginnt. Ohne sie lässt sich keine Sicherung öffnen. Sie liegt nicht auf dem Server.
-- **Die Datei `.env`** des Servers als Kopie an einem sicheren Ort.
+- **Die Datei `.env`** des Servers. Sie steckt verschlüsselt in jeder Sicherung; eine Kopie im Passwortmanager schadet nicht.
 - **Mailpostfach der Tafel**, über das bintafeln Mails verschickt (Anbieter und Zugang).
 - **Je nach Nutzung**: Online-Banking-Zugang der Person, die Kontoumsätze abruft; PayPal-Konto der Tafel; Zugang zu WISO MeinVerein; Zugang zu Home Assistant.
 
@@ -116,13 +116,14 @@ Neue Rechte kommen mit Updates dazu und sind zunächst nur beim Admin. Nach eine
 
 # Sichern und Wiederherstellen
 
-Die Sicherung ist das Wichtigste an der ganzen Installation. Sie besteht aus drei Dingen, und alle drei müssen außerhalb des Servers vorhanden sein:
+Die Sicherung ist das Wichtigste an der ganzen Installation. Dafür müssen zwei Dinge außerhalb des Servers vorhanden sein, getrennt voneinander:
 
 - die **Sicherungen** selbst (Ordner `sicherungen/`),
-- der **private Sicherungsschlüssel** (eine Zeile, beginnt mit `AGE-SECRET-KEY-`),
-- die Datei **`.env`**.
+- der **private Sicherungsschlüssel** (eine Zeile, beginnt mit `AGE-SECRET-KEY-`).
 
-Mit diesen drei Dingen lässt sich bintafeln auf jedem frischen Server wieder aufbauen. Fehlt der private Schlüssel, sind alle Sicherungen wertlos.
+Mit diesen beiden Dingen lässt sich bintafeln auf jedem frischen Server wieder aufbauen. Fehlt der private Schlüssel, sind alle Sicherungen wertlos. Wer beides hat, kann alles lesen, auch Dokumente und gespeicherte Zugangsdaten; deshalb nie zusammen aufbewahren.
+
+In jeder Sicherung stecken, verschlüsselt: die Datenbank, alle hochgeladenen Dateien und die Datei `.env` mit dem Wert DJANGO_SECRET_KEY, ohne den Dokumente und gespeicherte Zugangsdaten unlesbar wären. Sicherungen älterer Versionen enthalten die `.env` nicht (es fehlt die Datei `einstellungen.env.age`); für sie muss die `.env` getrennt aufbewahrt werden. Nicht enthalten sind selbst angepasste Dateien, etwa ein eigener Proxy, und die Verbindung zur Bank; sie wird auf einem neuen Server neu eingerichtet.
 
 **Einrichten (einmalig):**
 
@@ -145,7 +146,9 @@ Der Befehl zeigt den privaten Schlüssel einmal an. Er gehört in den Passwortma
     ./betrieb wiederherstellen 2026-01-31_023000 --schluessel schluessel.txt
     rm schluessel.txt
 
-Das Werkzeug sichert vorher den aktuellen Stand und ersetzt dann Datenbank und Dateien vollständig.
+Das Werkzeug sichert vorher den aktuellen Stand und ersetzt dann Datenbank und Dateien vollständig. Aus der gesicherten `.env` übernimmt es nur DJANGO_SECRET_KEY, falls hier ein anderer steht; danach melden sich alle neu an. Domain, Datenbankpasswort und alles Weitere bleiben, wie sie auf diesem Server sind. Die damalige `.env` zum Nachsehen anzeigen (enthält Geheimnisse):
+
+    ./betrieb einstellungen 2026-01-31_023000 --schluessel schluessel.txt
 
 **Einmal im Jahr üben**: Eine Sicherung, die nie zurückgespielt wurde, ist eine Hoffnung. Am besten auf einem zweiten, kleinen Server ausprobieren (siehe „Umziehen“).
 
@@ -174,7 +177,7 @@ Einrichten, einmalig:
 4. Der SSH-Zugang des zweiten Servers muss von der Hauptinstallation aus erreichbar sein. Steht er in einem Heimnetz, im Router den SSH-Port an ihn weiterleiten.
 5. Auf der Hauptinstallation unter Einstellungen → Systemsteuerung → Sicherungen die Fernablage eintragen: Art SFTP, Adresse des zweiten Servers, das Konto aus Schritt 3, als Schlüsseldatei den privaten Teil aus Schritt 2, Ordner „bintafeln“. Dann einen Sicherungsauftrag mit diesem Ziel anlegen, der kurz nach der nächtlichen Sicherung läuft, und einmal sofort ausführen. Auf dem zweiten Server liegt danach unter /srv/tafelsicherung/bintafeln ein Ordner mit dem Datum.
 6. Auf dem zweiten Server den Sicherungsschlüssel der Hauptinstallation in eine Datei legen, die nur der Betreiber lesen kann. Diese Datei bleibt dort liegen; die Kopie braucht sie jede Nacht.
-7. Die Kopie einrichten, als das Konto, dem die Installation gehört (ohne sudo). Dabei wird der Wert DJANGO_SECRET_KEY der Hauptinstallation abgefragt (steht dort in der Datei .env); ohne ihn kann die Kopie verschlüsselte Angaben und Dokumente nicht lesen:
+7. Die Kopie einrichten, als das Konto, dem die Installation gehört (ohne sudo). Die Frage nach DJANGO_SECRET_KEY mit der Eingabetaste übergehen: Der Wert kommt mit der Sicherung. Nur wenn die Sicherungen der Hauptinstallation noch keine .env enthalten (ältere Version), ihn von dort eintragen; ohne ihn kann die Kopie verschlüsselte Angaben und Dokumente nicht lesen:
 
     ./betrieb spiegel einrichten --schluessel /pfad/zur/schluesseldatei --ordner /srv/tafelsicherung/bintafeln
 
@@ -188,7 +191,7 @@ Einfacher, wenn die Hauptinstallation schon auf eine Fernablage sichert, zum Bei
 1. Auf dem zweiten Server bintafeln installieren, wie oben.
 2. In der Nextcloud ein eigenes App-Passwort nur für die Kopie anlegen (Persönliche Einstellungen → Sicherheit → Neues App-Passwort). Es lässt sich dort jederzeit widerrufen.
 3. Den Sicherungsschlüssel der Hauptinstallation in eine Datei legen, wie in Schritt 6 oben.
-4. Die Kopie einrichten. Gefragt wird nach dem Wert DJANGO_SECRET_KEY, nach der WebDAV-Adresse, dem Anmeldenamen, dem App-Passwort und dem Ordner der Sicherungen auf der Fernablage. Die Uhrzeit so wählen, dass die Sicherung der Hauptinstallation dann sicher fertig ist:
+4. Die Kopie einrichten. Gefragt wird nach dem Wert DJANGO_SECRET_KEY (wie in Schritt 7 oben), nach der WebDAV-Adresse, dem Anmeldenamen, dem App-Passwort und dem Ordner der Sicherungen auf der Fernablage. Die Uhrzeit so wählen, dass die Sicherung der Hauptinstallation dann sicher fertig ist:
 
     ./betrieb spiegel einrichten --schluessel /pfad/zur/schluesseldatei --von-fernablage --uhrzeit 23:00
 
@@ -216,7 +219,7 @@ Was die Kopie tut und lässt:
 1. Auf dem alten Server frisch sichern: `./betrieb sichern`. Den Namen der Sicherung zeigt `./betrieb status`.
 2. Auf dem neuen Server bintafeln installieren (siehe „Neu installieren“).
 3. Den Ordner der Sicherung vom alten in den Ordner `sicherungen/` des neuen Servers kopieren.
-4. Mit dem privaten Schlüssel **der alten Installation** wiederherstellen (siehe oben).
+4. Mit dem privaten Schlüssel **der alten Installation** wiederherstellen (siehe oben). Dabei kommt DJANGO_SECRET_KEY aus der gesicherten `.env` mit. Enthält die Sicherung keine `.env` (ältere Version, das Werkzeug sagt es), vorher die Zeile DJANGO_SECRET_KEY=… aus der alten `.env` von Hand in die neue übernehmen, sonst bleiben Dokumente und gespeicherte Zugangsdaten unlesbar. Weitere eigene Werte der alten `.env` bei Bedarf übertragen, aber nicht POSTGRES_PASSWORD.
 5. Auf dem neuen Server ein neues Schlüsselpaar erzeugen (`./betrieb schluessel`), den Zeitplan der Sicherungen einstellen und die Domain auf den neuen Server zeigen lassen.
 6. Zugänge, die an den Server gebunden sind, neu verbinden: Bankzugang und PayPal (siehe „Bank und PayPal“), bei Home Assistant ändert sich nur etwas, wenn sich die Adresse von bintafeln ändert.
 
@@ -360,7 +363,6 @@ Diese Liste geht die bisherige mit der neuen Person gemeinsam durch.
 - Domain: Zugang zur Verwaltung übergeben.
 - Admin-Konto in bintafeln für die neue Person, Zwei-Faktor eingerichtet, Notfallcodes ausgedruckt.
 - Privater Sicherungsschlüssel: Die neue Person weiß, wo er liegt, und hat ihn gesehen.
-- Kopie der `.env` an sicherem Ort.
 - Kopie der Sicherungen außer Haus: Wo liegt sie, wie kommt sie dorthin?
 - Eine Sicherung gemeinsam zur Probe zurückgespielt.
 - Ein Update gemeinsam eingespielt.

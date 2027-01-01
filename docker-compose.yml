@@ -95,6 +95,9 @@ services:
       SICHERUNG_SPIEGEL: ${BINTAFELN_SPIEGEL:-false}
     volumes:
       - media:/daten/media:ro
+      # Für die .env in der Sicherung (ADR 0295). Der Ordner statt der Datei: Änderungen an der
+      # .env ersetzen die Datei, eine einzeln eingehängte bliebe auf dem alten Stand.
+      - .:/projekt:ro
       - ${BINTAFELN_SICHERUNG_PFAD:-./sicherungen}:/sicherungen
       # Fernsicherung: vom Dienst app entschlüsselt bereitgestellte rclone-Konfig (ADR 0106)
       - fernsicherung:/fernsicherung:ro
