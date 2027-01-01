@@ -4,9 +4,26 @@ Freie Verwaltungssoftware für Tafeln – lizenziert unter der
 [GNU Affero General Public License v3.0](LICENSE). Ohne Gewährleistung, siehe
 [Gewährleistung und Haftung](#gewährleistung-und-haftung).
 
-> **Stand:** Grundgerüst, Kundenstamm (Import, Bearbeiten durch den Admin), Einlass mit Ampel,
-> Kundenkonto und Kasse, Mitarbeitende, Personal mit Arbeitszeiterfassung, PDFs (Kundenausweis,
-> Kassenabschluss, Auskunft nach Art. 15 DSGVO), Online-Anträge in 29 Sprachen.
+> **Stand:** bintafeln läuft und wird laufend erweitert. Immer dabei sind:
+>
+> - **Kunden:** Kundenstamm mit Import und Bearbeitung, Kundenausweis, Online-Anträge in
+>   29 Sprachen mit Aufnahme in den Kundenstamm
+> - **Ausgabe:** Einlass mit Ampel, Kundenkonto und Kasse mit Kassenabschluss, Sonderaktionen
+> - **Verein:** Adressen, Mitglieder, Spenden mit Zuwendungsbestätigungen, Serienbriefe
+> - **Team:** Mitarbeitende, Rollen und Rechte, Personal mit Arbeitszeiterfassung
+> - **Auswertung und Datenschutz:** Statistik, Datenimport aus CSV und Excel, Löschfristen,
+>   Auskunft nach Art. 15 DSGVO
+>
+> Weitere Module schaltet jede Tafel in den Tafel-Einstellungen nach Bedarf ein:
+>
+> - **Rund um die Ausgabe:** Aufruf der Kundennummern (Monitor, Handy, Kiosk), Warteliste,
+>   Wochenübersicht, Abrechnung der Ausgabestellen, Angebote mit Anmeldung, Listen
+> - **Dienste und Touren:** Dienstplan der Verteilung, Fahrdienst, Touren mit Lieferscheinen am
+>   Handy, Aushang-Monitore
+> - **Finanzen:** Kontoumsätze von der Bank und PayPal, Spendenbelege aus WISO MeinVerein
+> - **Organisation:** Kalender, Newsletter, Tickets, Links auf der Startseite, Wetter, Gebäude
+>   (Anbindung an Home Assistant)
+> - **Umstieg:** Übernahme aus einem anderen Tafelprogramm
 
 **Gleich ausprobieren:** Die Demoversion läuft unter **<https://demo.bintafeln.de>** – ohne
 Installation, mit erfundenen Daten. Die Zugänge stehen dort auf der Anmeldeseite; die Daten
