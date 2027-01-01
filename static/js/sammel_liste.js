@@ -1,5 +1,5 @@
-// Sammellastschrift aufteilen (ADR 0192): Suchzeile über der Liste der Spenden-Abos (blendet nur
-// Zeilen aus, die Haken bleiben) und die Summe oben neben den Rhythmen, die bei jedem Haken gleich
+// Sammellastschrift aufteilen (ADR 0192) und Lastschriften zuordnen (ADR 0199): Suchzeile über der
+// Liste (blendet nur Zeilen aus, die Haken bleiben) und die Summe oben neben den Rhythmen, die bei jedem Haken gleich
 // mitrechnet – ohne „Summe neu berechnen“. Die Seite schließt sich so an: Suchfeld mit
 // data-sammel-suche, Anzeige #sammel-summe mit data-gesamt (Betrag des Eingangs), je Zeile die
 // Betragszelle mit data-wert.
@@ -20,7 +20,7 @@
     var anzahl = 0;
     var summe = 0;
     tabelle.querySelectorAll("tbody tr").forEach(function (zeile) {
-      var haken = zeile.querySelector("input[name=abo]");
+      var haken = zeile.querySelector("input[type=checkbox]");
       var betrag = zeile.querySelector("[data-wert][data-betrag]");
       if (haken && haken.checked && betrag) {
         anzahl += 1;
@@ -37,7 +37,7 @@
   }
 
   tabelle.addEventListener("change", function (ereignis) {
-    if (ereignis.target.name === "abo") rechnen();
+    if (ereignis.target.type === "checkbox") rechnen();
   });
 
   var suche = form.querySelector("[data-sammel-suche]");

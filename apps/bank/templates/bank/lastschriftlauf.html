@@ -12,6 +12,11 @@
     {% if lauf.konto_name %}<dt>Konto</dt><dd>{{ lauf.konto_name }}</dd>{% endif %}
     <dt>Erstellt</dt><dd>{{ lauf.erstellt_am|date:"d.m.Y H:i" }} · {{ lauf.erstellt_von }}</dd>
     {% if lauf.eingereicht_am %}<dt>Eingereicht</dt><dd>{{ lauf.eingereicht_am|date:"d.m.Y H:i" }} · {{ lauf.eingereicht_von }}</dd>{% endif %}
+    {% if lauf.stand == "eingereicht" %}<dt>Auf dem Konto</dt><dd id="lauf-eingang">
+      {% for u in zugeordnet %}<span class="marke-ok">zugeordnet</span> Eingang vom {{ u.datum|date:"d.m.Y" }} über {{ u.betrag|floatformat:2 }} €{% if darf_umsaetze %} <a href="{% url 'bank:sammellastschrift' u.pk %}">ansehen</a>{% endif %}<br>{% endfor %}
+      {% if zugeordnet and offen %}<span class="marke-warnung">{{ offen }} Lastschriften noch offen</span><br>{% endif %}
+      {% for u in eingaenge %}Passender Eingang vom {{ u.datum|date:"d.m.Y" }} über {{ u.betrag|floatformat:2 }} €{% if darf_umsaetze %} <a class="knopf knopf-klein" href="{% url 'bank:lastschriften_zuordnen' u.pk %}?lauf={{ lauf.pk }}">Lastschriften zuordnen</a>{% endif %}<br>{% endfor %}
+      {% if not zugeordnet and not eingaenge %}<span class="leise">Noch kein passender Eingang in den Kontoumsätzen.</span>{% endif %}</dd>{% endif %}
   </dl>
 
   {% if lauf.stand == "laeuft" %}
@@ -26,13 +31,14 @@
 
   <div class="tabelle-rahmen">
   <table class="tabelle" id="bank-lastschriftposten">
-    <thead><tr><th>Zahler</th><th>IBAN</th><th>Mandat</th><th>Verwendungszweck</th><th class="zahl">Betrag</th></tr></thead>
+    <thead><tr><th>Zahler</th><th>IBAN</th><th>Mandat</th><th>Verwendungszweck</th><th class="zahl">Betrag</th>{% if zugeordnet %}<th>Spende</th>{% endif %}</tr></thead>
     <tbody>{% for p in posten %}
       <tr><td data-titel="Zahler">{% if p.adresse_id %}<a href="{% url 'adressen:adresse' p.adresse_id %}">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}</td>
         <td data-titel="IBAN" class="ohne-umbruch">{{ p.iban }}</td>
         <td data-titel="Mandat">{{ p.mandatsreferenz }}<br><span class="leise">{{ p.mandat_datum|date:"d.m.Y" }} · {{ p.get_folge_display }}</span></td>
         <td data-titel="Verwendungszweck">{{ p.zweck }}</td>
-        <td data-titel="Betrag" class="zahl ohne-umbruch">{{ p.betrag|floatformat:2 }} €</td></tr>
+        <td data-titel="Betrag" class="zahl ohne-umbruch">{{ p.betrag|floatformat:2 }} €</td>{% if zugeordnet %}
+        <td data-titel="Spende">{% if p.teil.spende_id %}{% if darf_umsaetze %}<a href="{% url 'spenden:bearbeiten' p.teil.spende_id %}">ansehen</a>{% else %}ja{% endif %}{% elif p.teil %}<span class="marke-warnung">keine Spende</span>{% else %}<span class="leise">noch offen</span>{% endif %}</td>{% endif %}</tr>
     {% endfor %}</tbody>
   </table>
   </div>

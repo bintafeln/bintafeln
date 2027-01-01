@@ -1108,6 +1108,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   Läufe (`Lastschriftlauf`/`Lastschriftposten`) nur über `apps/bank/lastschriften.py`
   (`kandidaten()`, `entwurf_anlegen()`, `einreichen()` über den eigenen Bankzugang,
   `fortschreiben()`); Recht `bank.lastschriften`; Auskunft über `Modul.auskunft_adresse`.
+  Den Eingang dazu (eine Sammelbuchung) ordnet nur `apps/bank/lastschrift_eingang.py` zu (`passende()`, `zuordnen()` –
+  nach Bestätigung, je Lastschrift ein `Sammelteil` mit `posten`; ob ein Lauf angekommen ist, ergibt sich daraus);
+  zurück über `sammel.zuruecknehmen()`. Neue Automatik für Eingänge fragt vorher `passende()` ab.
   DATEV-Export (ADR 0242): nur über `apps/bank/datev.py` (`zusammenstellen()` – Gegenkonto:
   Umbuchung → Geldtransit, Spende → Spenden/Mitgliedsbeiträge, Kategorie (`datev_konto`/`sphaere`,
   leer = übergeordnete), sonst Sammelkonto; gebuchte Abrechnungen einzeln statt Summe; `datei()` nur

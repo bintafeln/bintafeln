@@ -134,12 +134,15 @@ def lernen(umsaetze) -> int:
     selben Empfänger in dieselbe Richtung (z. B. jeden Monat dieselbe Miete, dieselbe Erstattung).
     Damit gelten sie als erledigt – außer ein Eingang trägt „Spende“ im Verwendungszweck: Der
     bleibt offen, damit keine Spende übersehen wird."""
-    anzahl = 0
+    from apps.bank import lastschrift_eingang
+
+    anzahl, laeufe = 0, lastschrift_eingang.offene_laeufe()
     # ganz auf Spenden aufgeteilte Umsätze haben mit Absicht keine Kategorie
     for umsatz in umsaetze.filter(kategorie__isnull=True, kategorieteile__isnull=True).exclude(
         name=""
     ):
-        if _nicht_zu_lernen(umsatz):
+        # die Sammelbuchung eingereichter Lastschriften bleibt offen, bis sie zugeordnet ist
+        if _nicht_zu_lernen(umsatz) or lastschrift_eingang.passende(umsatz, laeufe):
             continue
         vorbild = (Umsatz.objects.filter(_richtung(umsatz), name__iexact=_empfaenger(umsatz),
                                          kategorie__isnull=False)

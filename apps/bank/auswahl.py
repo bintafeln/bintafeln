@@ -16,7 +16,7 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 
 from apps.adressen.models import Adresse
-from apps.bank import sammel
+from apps.bank import lastschrift_eingang, sammel
 from apps.bank import spenden as bs
 from apps.bank.dienst import BankFehler
 from apps.bank.models import Umsatz
@@ -75,9 +75,10 @@ def zeilen(seite: int = 1, sort: str = "", nur=None) -> tuple[list[Zeile], int, 
     anzahl = alle.count()
     start = (max(seite, 1) - 1) * JE_SEITE
     ergebnis = []
-    eigen = bs.eigene()
+    eigen, laeufe = bs.eigene(), lastschrift_eingang.offene_laeufe()
     for u in alle[start : start + JE_SEITE]:
-        if sammel.anzahl(u) is not None or bs.umbuchung(u, eigen):
+        if (sammel.anzahl(u) is not None or bs.umbuchung(u, eigen)
+                or lastschrift_eingang.passende(u, laeufe)):  # fmt: skip
             continue
         ergebnis.append(_zeile(u))
     if nach_spender:

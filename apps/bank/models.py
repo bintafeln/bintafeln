@@ -398,6 +398,12 @@ class Sammelteil(models.Model):
         "spenden.Spende", null=True, blank=True, on_delete=models.SET_NULL,
         related_name="sammelteile",
     )  # fmt: skip
+    # Die eingereichte Lastschrift dazu, wenn bintafeln sie selbst eingezogen hat (ADR 0199,
+    # Schritt 3) – nur über apps/bank/lastschrift_eingang.py; leer bei Aufteilung nach Abos
+    posten = models.OneToOneField(
+        "bank.Lastschriftposten", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="teil", editable=False,
+    )  # fmt: skip
     name = models.CharField("Spender", max_length=200)
     betrag = models.DecimalField("Betrag", max_digits=10, decimal_places=2)
     # False: Die Spende gab es schon (z. B. aus einem anderen Programm) und wurde nur zugeordnet
