@@ -701,7 +701,7 @@ def test_ausnahme_zaehlt_auch_die_personen_im_antrag():
     assert ablauf.hinweise(h, h.hauptperson, heute, antrag=a)[0]["art"] == "ok"
     # eine jüngere erwachsene Person im Antrag: keine Ausnahme, die Sperrzeit gilt
     AntragPerson.objects.create(antrag=a, vorname="Paul", nachname="Beispiel",
-                                geburtsdatum=dt.date(heute.year - 51, 2, 17))  # fmt: skip
+                                geburtsdatum=dt.date(heute.year - 51, 1, 1))  # fmt: skip
     hinw = ablauf.hinweise(h, h.hauptperson, heute, antrag=a)
     assert hinw[0]["art"] == "sperr" and "Sperrzeit bis" in hinw[0]["text"]
     assert any("Paul Beispiel (51 Jahre, im Antrag)" in x["text"] for x in hinw)
