@@ -23,7 +23,9 @@ class Command(BaseCommand):
         if optionen["pfad"]:
             sys.path.append(optionen["pfad"])  # ans Ende: die Pakete von bintafeln gehen vor
         try:
-            leser = ausweis_vergleich.fastmrz_leser()
+            # Schon hier laden: Die Prozesse je Nachweis teilen sich die Pakete dann.
+            import fastmrz  # noqa: F401
+            import passporteye  # noqa: F401
         except ImportError as fehler:
             raise CommandError(
                 "fastmrz ist nicht installiert. Bitte ./betrieb ausweisvergleich benutzen."
@@ -31,9 +33,9 @@ class Command(BaseCommand):
         ausweis_scan.ressourcen_begrenzen()  # der Einlass geht vor (ADR 0111)
 
         def melden(fertig, gesamt):
-            if fertig % 10 == 0 or fertig == gesamt:
+            if fertig % 5 == 0 or fertig == gesamt:
                 self.stdout.write(f"  {fertig} von {gesamt}")
                 self.stdout.flush()
 
-        zahlen = ausweis_vergleich.vergleichen(optionen["anzahl"], leser, melden)
+        zahlen = ausweis_vergleich.vergleichen(optionen["anzahl"], melden)
         self.stdout.write("\n" + ausweis_vergleich.bericht(zahlen))

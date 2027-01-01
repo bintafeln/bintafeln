@@ -5,10 +5,17 @@ Stufe ausgetauscht ist. Heraus kommen **nur Anzahlen** – keine Namen, Nummern,
 und es wird nichts gespeichert oder an Anträgen geändert. Als Anhaltspunkt für „richtig“ dient die
 im Antrag angegebene Staatsangehörigkeit.
 
+Jeder Nachweis wird in einem **eigenen Prozess** gelesen: Große Fotos brauchen mit dem heutigen
+Programm über 1 GB Arbeitsspeicher; auf einem kleinen Server beendet das Betriebssystem den Prozess
+dann. Das zählt als Abbruch dieses Lesers, die Probe läuft weiter.
+
 ``fastmrz`` gehört nicht zu den Abhängigkeiten von bintafeln; ``./betrieb ausweisvergleich`` holt es
 nur für die Dauer der Probe.
 """
 
+import contextlib
+import multiprocessing
+import os
 import signal
 import time
 from collections import Counter
@@ -18,12 +25,9 @@ from apps.antraege.ausweis_scan import angegebene_staaten
 from apps.antraege.models import ANHANG_ORDNER, AntragAnhang
 from apps.core import privatdateien
 
-ZEIT_JE_NACHWEIS = 120
-LESER = ("heute", "fastmrz")
-
-
-class Zeitlimit(BaseException):
-    """Kein ``Exception``: Die Lesestufen fangen jede ``Exception`` ab und liefen sonst weiter."""
+ZEIT_JE_LESER = 90  # Sekunden je Nachweis, wie ``ausweis_scan.ZEIT_JE_ANTRAG``
+# fastmrz zuerst: Es braucht wenig Speicher, sein Ergebnis liegt dann schon vor.
+LESER = ("fastmrz", "heute")
 
 
 def fastmrz_leser():
@@ -63,41 +67,90 @@ def _gemerkt(funktion):
     return lesen
 
 
-def _nachweis_lesen(inhalt: bytes, typ: str, stufe1: dict, dauer: Counter) -> dict:
-    """Bericht je Leser. Die ausgetauschten Stufen werden danach immer zurückgestellt."""
-    vorher = (ap._passporteye, ap._rueckfall, ap._staat_aus_text)
-    ap._rueckfall, ap._staat_aus_text = _gemerkt(vorher[1]), _gemerkt(vorher[2])
-    berichte = {}
-    try:
-        for name in LESER:
+def _im_kindprozess(leitung, namen, inhalt: bytes, typ: str, leser: dict) -> None:
+    """Die genannten Leser der Reihe nach anwenden und jedes Ergebnis sofort melden. Läuft in einem
+    abgespaltenen Prozess: Die ausgetauschten Stufen gelten nur dort, die Datenbank bleibt außen
+    vor, und gemeldet wird nur, was zum Zählen nötig ist."""
+    os.setsid()  # eigene Gruppe: Ein Abbruch trifft auch das gerade laufende Tesseract
+    try:  # Wird der Speicher knapp, trifft es diesen Prozess und nie den Webserver
+        with open("/proc/self/oom_score_adj", "w") as datei:
+            datei.write("1000")
+    except OSError:
+        pass
+    ap._rueckfall, ap._staat_aus_text = _gemerkt(ap._rueckfall), _gemerkt(ap._staat_aus_text)
+    for name in namen:
+        stufe1 = leser[name]()
+        messung = Counter()
 
-            def gemessen(bild_bytes, name=name):
-                beginn = time.monotonic()
+        def gemessen(bild_bytes, stufe1=stufe1, messung=messung):
+            beginn = time.monotonic()
+            try:
+                return stufe1(bild_bytes)
+            finally:
+                messung["dauer"] += time.monotonic() - beginn
+                messung["bilder"] += 1
+
+        ap._passporteye = gemessen
+        try:
+            b = ap.pruefen_datei(inhalt, typ)
+        except Exception:  # noqa: BLE001 – wie in ausweis_scan: nicht lesbar
+            b = {}
+        staat = b.get("staatsangehoerigkeit") or ""
+        leitung.send((staat, bool(b.get("gueltig")), messung["dauer"], messung["bilder"]))
+    leitung.close()
+
+
+def _beenden(prozess) -> None:
+    for gruppe in (True, False):
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            (os.killpg if gruppe else os.kill)(prozess.pid, signal.SIGKILL)
+    prozess.join()
+
+
+def _nachweis_lesen(inhalt: bytes, typ: str, leser: dict) -> dict:
+    """Je Leser (Staat, Prüfziffern, Dauer, Bilder) – oder „speicher“ bzw. „zeit“, wenn der Prozess
+    beendet wurde oder zu lange brauchte. Die übrigen Leser bekommen dann einen neuen Prozess."""
+    umgebung = multiprocessing.get_context("fork")
+    ergebnis, offen = {}, list(LESER)
+    while offen:
+        hier, dort = umgebung.Pipe(duplex=False)
+        prozess = umgebung.Process(
+            target=_im_kindprozess, args=(dort, tuple(offen), inhalt, typ, leser), daemon=True
+        )
+        prozess.start()
+        dort.close()
+        try:
+            while offen:
+                if not hier.poll(ZEIT_JE_LESER):
+                    ergebnis[offen.pop(0)] = "zeit"
+                    break
                 try:
-                    return stufe1[name](bild_bytes)
-                finally:
-                    dauer[name] += time.monotonic() - beginn
-                    dauer[name + "_bilder"] += 1
+                    ergebnis[offen[0]] = hier.recv()
+                except EOFError:
+                    ergebnis[offen.pop(0)] = "speicher"
+                    break
+                offen.pop(0)
+        finally:
+            _beenden(prozess)
+            hier.close()
+    return ergebnis
 
-            ap._passporteye = gemessen
-            berichte[name] = ap.pruefen_datei(inhalt, typ)
-    finally:
-        ap._passporteye, ap._rueckfall, ap._staat_aus_text = vorher
-    return berichte
 
-
-def _urteil(bericht: dict, angegeben: set[str]) -> str:
-    staat = (bericht.get("staatsangehoerigkeit") or "").casefold()
+def _urteil(ergebnis, angegeben: set[str]) -> str:
+    if isinstance(ergebnis, str):
+        return ergebnis
+    staat = ergebnis[0].casefold()
     if not staat:
         return "nichts"
     return "passt" if staat in angegeben else "anders"
 
 
-def vergleichen(anzahl: int, fastmrz, melden=lambda fertig, gesamt: None) -> dict:
+def vergleichen(anzahl: int, melden=lambda fertig, gesamt: None) -> dict:
     """Die neuesten ``anzahl`` Foto- und PDF-Nachweise mit beiden Lesern prüfen; nur Anzahlen."""
     from django.db.models import Q
 
-    stufe1 = {"heute": ap._passporteye, "fastmrz": fastmrz}
+    heute = ap._passporteye  # vorab festhalten: im Kindprozess wird es ausgetauscht
+    leser = {"heute": lambda: heute, "fastmrz": fastmrz_leser}
     nachweise = list(
         AntragAnhang.objects.filter(Q(typ__icontains="image") | Q(typ__icontains="pdf"))
         .select_related("antrag")
@@ -105,47 +158,33 @@ def vergleichen(anzahl: int, fastmrz, melden=lambda fertig, gesamt: None) -> dic
         .order_by("-pk")[:anzahl]
     )
     zahlen, dauer = Counter(), Counter()
-
-    def _wecker(signum, rahmen):
-        raise Zeitlimit
-
-    alter_wecker = signal.signal(signal.SIGALRM, _wecker)
-    try:
-        for nummer, nachweis in enumerate(nachweise, 1):
-            angegeben = angegebene_staaten(nachweis.antrag)
-            inhalt = privatdateien.lesen(ANHANG_ORDNER, nachweis.datei) if angegeben else None
-            if inhalt is None:
-                zahlen["ausgelassen"] += 1
-            else:
-                try:
-                    signal.alarm(ZEIT_JE_NACHWEIS)
-                    berichte = _nachweis_lesen(inhalt, nachweis.typ, stufe1, dauer)
-                    signal.alarm(0)
-                except Zeitlimit:
-                    zahlen["zeitlimit"] += 1
-                else:
-                    _zaehlen(zahlen, berichte, angegeben)
-            melden(nummer, len(nachweise))
-    finally:
-        signal.alarm(0)
-        signal.signal(signal.SIGALRM, alter_wecker)
+    for nummer, nachweis in enumerate(nachweise, 1):
+        angegeben = angegebene_staaten(nachweis.antrag)
+        inhalt = privatdateien.lesen(ANHANG_ORDNER, nachweis.datei) if angegeben else None
+        if inhalt is None:
+            zahlen["ausgelassen"] += 1
+        else:
+            _zaehlen(zahlen, dauer, _nachweis_lesen(inhalt, nachweis.typ, leser), angegeben)
+        melden(nummer, len(nachweise))
     for name in LESER:
         bilder = dauer[name + "_bilder"]
         zahlen[name + "_ms"] = round(1000 * dauer[name] / bilder) if bilder else 0
     return dict(zahlen)
 
 
-def _zaehlen(zahlen: Counter, berichte: dict, angegeben: set[str]) -> None:
+def _zaehlen(zahlen: Counter, dauer: Counter, ergebnis: dict, angegeben: set[str]) -> None:
     zahlen["geprueft"] += 1
-    urteile = {name: _urteil(berichte[name], angegeben) for name in LESER}
+    urteile = {name: _urteil(ergebnis[name], angegeben) for name in LESER}
     for name in LESER:
         zahlen[f"{name}_{urteile[name]}"] += 1
-        if berichte[name].get("gueltig"):
-            zahlen[name + "_pruefziffern"] += 1
-    if urteile["heute"] == "passt" != urteile["fastmrz"]:
-        zahlen["nur_heute"] += 1
-    if urteile["fastmrz"] == "passt" != urteile["heute"]:
-        zahlen["nur_fastmrz"] += 1
+        if not isinstance(ergebnis[name], str):
+            _, gueltig, sekunden, bilder = ergebnis[name]
+            zahlen[name + "_pruefziffern"] += gueltig
+            dauer[name] += sekunden
+            dauer[name + "_bilder"] += bilder
+    for name, anderer in (("heute", "fastmrz"), ("fastmrz", "heute")):
+        if urteile[name] == "passt" and urteile[anderer] != "passt":
+            zahlen["nur_" + name] += 1
 
 
 def bericht(z: dict) -> str:
@@ -159,12 +198,13 @@ def bericht(z: dict) -> str:
     return "\n".join([
         f"Geprüfte Nachweise: {z.get('geprueft', 0)}",
         f"Ausgelassen (ohne Angabe oder Datei): {z.get('ausgelassen', 0)}",
-        f"Abgebrochen nach {ZEIT_JE_NACHWEIS} Sekunden: {z.get('zeitlimit', 0)}",
         "",
         f"{'':<42}{'heute':>8}{'fastmrz':>10}",
         zeile("Land erkannt, passt zum Antrag", "_passt"),
         zeile("Land erkannt, steht nicht im Antrag", "_anders"),
         zeile("kein Land erkannt", "_nichts"),
+        zeile("abgebrochen: zu wenig Arbeitsspeicher", "_speicher"),
+        zeile(f"abgebrochen: länger als {ZEIT_JE_LESER} Sekunden", "_zeit"),
         zeile("alle Prüfziffern stimmen", "_pruefziffern"),
         zeile("Millisekunden je gelesenem Bild", "_ms"),
         "",
