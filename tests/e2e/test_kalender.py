@@ -62,11 +62,13 @@ def test_farbe_einer_quelle_waehlen(angemeldet, admin):
     t.module = [*t.module, "kalender"]
     t.save()
     k = Kalender.objects.create(name="Allgemein", farbe="2")
-    beginn = timezone.make_aware(dt.datetime(2026, 12, 9, 15))
+    # heute: Nach dem Wählen der Farbe zeigt die Seite wieder den laufenden Monat
+    heute = timezone.localdate()
+    beginn = timezone.make_aware(dt.datetime.combine(heute, dt.time(15)))
     Termin.objects.create(kalender=k, uid="f@e2e", titel="Kassenprüfung", beginn=beginn,
                           ende=beginn + dt.timedelta(hours=1))  # fmt: skip
     seite = angemeldet(admin)
-    seite.goto(reverse("kalender:start") + "?ansicht=monat&datum=2026-12-01")
+    seite.goto(reverse("kalender:start") + f"?ansicht=monat&datum={heute:%Y-%m}-01")
     feld = seite.locator(f'input.kal-farbwahl[data-quelle="k{k.pk}"]')
     expect(feld).to_have_value("#1baf7a")
     with seite.expect_navigation():
