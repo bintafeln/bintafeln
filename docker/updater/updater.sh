@@ -58,6 +58,12 @@ schreiben() {
     mv -f "$tmp" "$BETRIEB/$1"
 }
 
+# Die Datei dem Besitzer des Projektordners geben: Der Lauf arbeitet als dieser Benutzer und könnte
+# eine von root geschriebene in $BETRIEB (Modus 1777) sonst nicht ersetzen.
+uebergeben() {
+    chown "$(stat -c %u:%g "$PROJEKT")" "$BETRIEB/$1"
+}
+
 status_setzen() {
     {
         echo "zustand=$1"
@@ -207,6 +213,7 @@ update_starten() {
     image=$(eigenes '{{.Config.Image}}')
     docker rm -f "$(lauf_name)" > /dev/null 2>&1 || true
     status_setzen laeuft "$version" "$(zeit)" "" "Update auf $version läuft …"
+    uebergeben status.txt
     rm -f "$BETRIEB/protokoll.txt"  # schreibt der Lauf als Besitzer neu
     als_besitzer -d --name "$(lauf_name)" -v "$volume:/betrieb" \
         -e "ZIEL_VERSION=$version" -e "BEGINN=$(zeit)" \
@@ -294,6 +301,7 @@ dienst_auftrag_annehmen() {
     image=$(eigenes '{{.Config.Image}}')
     docker rm -f "$(schalt_name)" > /dev/null 2>&1 || true
     dienst_status laeuft "$name" "$aktion" "$(zeit)" "" "Der Dienst wird geschaltet …"
+    uebergeben dienst_status.txt
     rm -f "$BETRIEB/dienst_protokoll.txt"  # schreibt der Lauf als Besitzer neu
     als_besitzer -d --name "$(schalt_name)" -v "$volume:/betrieb" \
         -e "SCHALT_DIENST=$name" -e "SCHALT_AKTION=$aktion" -e "SCHALT_WERT=$wert" -e "BEGINN=$(zeit)" \

@@ -39,6 +39,8 @@ sed -i "s|^DJANGO_SECRET_KEY=.*|DJANGO_SECRET_KEY=nur-fuer-den-test-$RANDOM$RAND
 sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=nur-fuer-den-test|" .env
 sed -i "s|^HTTP_PORT=.*|HTTP_PORT=${E2E_HTTP_PORT:-8080}|; s|^HTTPS_PORT=.*|HTTPS_PORT=${E2E_HTTPS_PORT:-8443}|" .env
 sed -i "s|^BINTAFELN_SICHERUNG_PFAD=.*|BINTAFELN_SICHERUNG_PFAD=./sicherungen-e2e|" .env
+# Auch in der .env: Der Dienst updater startet ./betrieb ohne die Umgebung dieses Skripts
+echo "COMPOSE_PROJECT_NAME=$COMPOSE_PROJECT_NAME" >> .env
 sudo_rm() { docker run --rm -v "$PWD:/w" alpine:3 rm -rf "/w/$1" 2> /dev/null || rm -rf "$1"; }
 sudo_rm sicherungen-e2e
 
@@ -62,6 +64,7 @@ for _ in $(seq 1 120); do
     docker exec "$app" cat /app/data/betrieb/dienst_status.txt 2> /dev/null | grep -Eq '^zustand=(ok|fehler)' && break
     sleep 1
 done
+docker exec "$app" cat /app/data/betrieb/dienst_status.txt
 docker exec "$app" cat /app/data/betrieb/dienst_protokoll.txt
 docker exec "$app" grep -q '^zustand=ok' /app/data/betrieb/dienst_status.txt
 grep -q '^BINTAFELN_SICHERUNG_SCHLUESSEL=age1' .env
