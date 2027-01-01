@@ -43,6 +43,11 @@ def _daten():
 
 def test_folien_schritt_fuer_schritt(angemeldet, admin):
     _daten()
+    # auch das Folgejahr steht zur Wahl – unabhängig davon, welches Jahr gerade ist
+    konto = Bankkonto.objects.get()
+    Umsatz.objects.create(konto=konto, konto_name=str(konto), schluessel="fb-folgejahr",
+                          datum=dt.date(JAHR + 1, 1, 15), betrag=Decimal("-10.00"),
+                          name="Musterfirma", zweck="Beispiel")  # fmt: skip
     seite = oeffnen(angemeldet, admin, reverse("bank:finanzbericht_zeigen") + f"?jahr={JAHR}")
     stand = seite.locator("#fb-stand")
     expect(stand).to_have_text("Folie 1 von 8")
