@@ -61,6 +61,10 @@ def test_senden_in_portionen_mit_eigenem_link():
     assert eigen in erste.body and eigen.replace("&", "&amp;") in html
     assert "es gibt Neues." in erste.body and versand.ABBESTELLEN in erste.body
     assert "Newsletter abbestellen</a>" in html and "Tafel Musterstadt" in html
+    # Kopf: Name der Tafel klein und schwarz, darunter „Newsletter“
+    kopf = html[: html.index("es gibt Neues.")]
+    assert kopf.index("Tafel Musterstadt</div>") < kopf.index(">Newsletter</div>")
+    assert "font-size:14px;line-height:1.3;color:#000000;" in kopf
     assert "%%" not in erste.body + html
     # jede Person bekommt ihren eigenen Link
     assert eigen not in django_mail.outbox[1].body

@@ -16,6 +16,15 @@ pytestmark = pytest.mark.django_db
 JAHR = 2026
 
 
+@pytest.fixture(autouse=True)
+def im_jahr(monkeypatch):
+    """Die Tests rechnen mit Spenden aus JAHR, ausgestellt im selben Jahr: Uhr dort anhalten."""
+    from django.utils import timezone
+
+    fest = timezone.make_aware(dt.datetime(JAHR, 12, 15, 12, 0))
+    monkeypatch.setattr(timezone, "now", lambda: fest)
+
+
 @pytest.fixture
 def bestaetigt():
     e = SpendenEinstellungen.laden()

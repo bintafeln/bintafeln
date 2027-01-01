@@ -343,11 +343,12 @@ def senden(betreff: str, text: str, an: list[str], html: str | None = None,
 LOGO_CID = "tafel-logo"
 
 
-def gestaltet(inhalt, betreff: str, sprache: str = "de", rtl: bool = False):
+def gestaltet(inhalt, betreff: str, sprache: str = "de", rtl: bool = False, zusatz: str = ""):
     """HTML-Mail im Rahmen der Tafel (``templates/mail/rahmen.html``): Balken in der Farbe der
     Tafel mit Logo und Namen, darunter ``inhalt`` (bereits maskiertes HTML), unten die Anschrift.
     Liefert ``(html, bilder)`` für ``senden(..., html=html, bilder=bilder)``; das Logo hängt als
-    eingebettetes Bild an der Mail und wird nie aus dem Internet geladen."""
+    eingebettetes Bild an der Mail und wird nie aus dem Internet geladen. Mit ``zusatz`` ist der
+    Kopf zweizeilig: der Name der Tafel klein, darunter groß der Zusatz (z. B. „Newsletter“)."""
     import mimetypes
     from types import SimpleNamespace
 
@@ -370,6 +371,6 @@ def gestaltet(inhalt, betreff: str, sprache: str = "de", rtl: bool = False):
     html = render_to_string("mail/rahmen.html", {
         "s": SimpleNamespace(code=sprache, rtl=rtl), "tafel": tafel,
         "tafel_name": tafel.name or "Tafel", "betreff": betreff, "inhalt": mark_safe(inhalt),  # noqa: S308 – vom Aufrufer maskiert
-        "logo_url": f"cid:{LOGO_CID}" if bilder else "",
+        "logo_url": f"cid:{LOGO_CID}" if bilder else "", "zusatz": zusatz,
     })  # fmt: skip
     return html, bilder

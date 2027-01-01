@@ -263,10 +263,17 @@ def test_seite_zum_durchfuehren(admin_client, client, anmelden, benutzer_mit_rol
     assert _zustaende() == ["erledigt", "erledigt", "erledigt"]
 
 
-def test_tagesordnung_auf_anderem_bildschirm(admin, client, mitglieder):
+def test_tagesordnung_auf_anderem_bildschirm(admin, client, mitglieder, monkeypatch):
     """Ohne Anmeldung, nur mit dem Code: die Punkte mit ihrem Stand, keine Namen, keine Knöpfe."""
+    import datetime as dt
+
+    from django.utils import timezone
+
     from apps.core import bildschirmlink
 
+    # Uhr anhalten: „das laufende Jahr“ ist hier 2026, die Punkte stehen in 2027
+    fest = timezone.make_aware(dt.datetime(2026, 12, 15, 12, 0))
+    monkeypatch.setattr(timezone, "now", lambda: fest)
     _punkte()
     versammlung.schritt(2027, "weiter")
     inhalt = module.monitorinhalte()["mitglieder.tagesordnung"]
