@@ -134,6 +134,7 @@
 {% if ansicht == "ausgestellt" %}
 <section class="karte breit">
   <h2>Ausgestellt {{ jahr }}</h2>
+  <p class="hinweis">Bestätigungen zu Spenden aus {{ jahr }} – auch wenn sie erst im Jahr darauf ausgestellt wurden.</p>
   {% if ausgestellt.paginator.count %}
   <form method="get" action="{% url 'spenden:pdf' %}" target="_blank" id="pdf-form"></form>
   <div class="tabelle-rahmen">

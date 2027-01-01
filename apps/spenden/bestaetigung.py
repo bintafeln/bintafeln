@@ -219,6 +219,22 @@ def sach_ausstellen(
 
 
 @transaction.atomic
+def im_jahr(jahr: int):
+    """Die Bestätigungen zu einem Spendenjahr: Es zählt das Jahr der Spenden, nicht der Tag des
+    Ausstellens – was im Januar für das Vorjahr ausgestellt wird, steht beim Vorjahr. Hängt an
+    einer Bestätigung keine Spende mehr (storniert und neu bestätigt), zählt das Jahr, in dem
+    sie ausgestellt wurde."""
+    return Zuwendungsbestaetigung.objects.filter(
+        Q(spenden__datum__year=jahr) | Q(spenden__isnull=True, ausgestellt_am__year=jahr)
+    ).distinct()
+
+
+def jahr_von(b: Zuwendungsbestaetigung) -> int:
+    """Unter welchem Jahr die Bestätigung in der Liste steht (siehe ``im_jahr``)."""
+    tag = b.spenden.order_by("datum").values_list("datum", flat=True).first()
+    return (tag or b.ausgestellt_am).year
+
+
 def stornieren(b: Zuwendungsbestaetigung, von: str) -> None:
     """Nummer bleibt vergeben; die Spenden lassen sich neu bestätigen (sie zeigen bis dahin
     noch auf die stornierte Bestätigung, damit deren PDF vollständig bleibt)."""
