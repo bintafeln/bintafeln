@@ -767,8 +767,7 @@ def bestaetigungen(request):
     if ansicht != ANSICHTEN[0]:
         zurueck["ansicht"] = ansicht
     e = SpendenEinstellungen.laden()
-    ausgestellt = Zuwendungsbestaetigung.objects.filter(
-        ausgestellt_am__year=jahr).select_related("adresse")  # fmt: skip
+    ausgestellt = bst.im_jahr(jahr).select_related("adresse")
     ausgestellt = ausgestellt.prefetch_related("ausfertigungen")
     ausgestellt_seite = Paginator(ausgestellt, _je_seite(je, ausgestellt.count())).get_page(
         request.GET.get("seite") if ansicht == "ausgestellt" else 1)  # fmt: skip
@@ -893,7 +892,7 @@ def stornieren(request, nummer):
     bst.stornieren(b, request.user.get_username())
     messages.success(request, f"Zuwendungsbestätigung Nr. {nummer} storniert. Die Spenden lassen "
                               "sich neu bestätigen.")  # fmt: skip
-    return _zu_ausgestellt(b.ausgestellt_am.year)
+    return _zu_ausgestellt(bst.jahr_von(b))
 
 
 @require_POST
@@ -902,7 +901,7 @@ def bestaetigung_loeschen(request, nummer):
     """Eine fehlerhaft ausgestellte Bestätigung in den Papierkorb; ihre Spenden sind danach wieder
     offen. Zurück auf die Seite der Spende, von der aus gelöscht wurde, sonst zur Liste."""
     b = get_object_or_404(Zuwendungsbestaetigung, nummer=nummer)
-    jahr = b.ausgestellt_am.year
+    jahr = bst.jahr_von(b)
     bst.loeschen(b, request.user)
     messages.success(
         request,
@@ -931,7 +930,7 @@ def neu_unterschreiben(request, nummer):
             "Ausfertigung bleibt gespeichert.",
         )
         request.session["spenden_neu"] = _pdf_link([b])
-    return _zu_ausgestellt(b.ausgestellt_am.year)
+    return _zu_ausgestellt(bst.jahr_von(b))
 
 
 @never_cache

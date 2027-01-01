@@ -39,6 +39,36 @@ def bestaetigt():
     return bst.geld_ausstellen(a, JAHR, "anton")
 
 
+def test_im_januar_ausgestellt_steht_beim_spendenjahr(admin_client):
+    """Es zählt das Jahr der Spenden: Was im Januar für das Vorjahr ausgestellt wird, steht in
+    der Ansicht „Ausgestellt“ beim Vorjahr – auch nach dem Stornieren."""
+    a = Adresse.objects.create(art="person", anrede="Frau", vorname="Erika", nachname="Muster",
+                               strasse="Weg 3", plz="12345", ort="Musterstadt")  # fmt: skip
+    e = SpendenEinstellungen.laden()
+    e.zwecke = "mildtätiger Zwecke im Sinne des § 53 AO"
+    e.finanzamt, e.steuernummer = "Musterstadt", "12/345/67890"
+    e.bescheid_vom, e.veranlagungszeitraum = dt.date(2025, 3, 1), "2021 bis 2023"
+    e.save()
+    Spende.objects.create(adresse=a, datum=dt.date(JAHR, 11, 3), betrag=Decimal("20"))
+    b = bst.geld_ausstellen(a, JAHR, "anton")
+    b.ausgestellt_am = dt.date(JAHR + 1, 1, 5)  # ausgestellt erst im Januar darauf
+    b.save()
+    assert bst.jahr_von(b) == JAHR
+    liste = reverse("spenden:bestaetigungen")
+    url = reverse("spenden:bestaetigung_loeschen", args=[b.nummer])
+
+    def seite(jahr):
+        return admin_client.get(liste, {"jahr": jahr, "ansicht": "ausgestellt"}).content.decode()
+
+    assert url in seite(JAHR) and url not in seite(JAHR + 1)
+    antwort = admin_client.post(reverse("spenden:stornieren", args=[b.nummer]))
+    assert f"jahr={JAHR}&" in antwort.url
+    # ohne Spenden (z. B. nach dem Neubestätigen) zählt das Jahr des Ausstellens
+    b.spenden.update(bestaetigung=None)
+    assert bst.jahr_von(b) == JAHR + 1
+    assert list(bst.im_jahr(JAHR + 1)) == [b] and not bst.im_jahr(JAHR).exists()
+
+
 def test_loeschen_aus_der_liste(admin_client, bestaetigt):
     liste = reverse("spenden:bestaetigungen")
     url = reverse("spenden:bestaetigung_loeschen", args=[bestaetigt.nummer])

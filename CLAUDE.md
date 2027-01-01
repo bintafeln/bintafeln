@@ -1183,7 +1183,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   lesbar öffnen (`views._bestaetigte_zeigen()`); „versendet“ bekommt nie eine Bestätigung aus bintafeln, „offene“ bestätigt bintafeln
   selbst (eine einzeln, mehrere im Jahr als Sammelbestätigung, dann ohne den fremden Beleg) – die
   Regel steht nur in `bestaetigung.offene_geldspenden()` und `dank._beizulegende()`; Übersicht aller
-  Spender eines Jahres in `bestaetigung.spenderuebersicht()`.
+  Spender eines Jahres in `bestaetigung.spenderuebersicht()`. Zu welchem Jahr eine ausgestellte
+  Bestätigung gehört, sagt nur `bestaetigung.im_jahr()`/`jahr_von()` (Jahr der Spenden, nicht des Ausstellens).
   „Keine Bescheinigung gewünscht“ je Spende (ADR 0266): `Spende.ohne_bescheinigung`, nur von Hand
   (`views.versand_vermerk`); `offene_geldspenden()` lässt sie weg, Dankesbrief bleibt möglich; der Zweck
   gibt nur einen Hinweis (`Spende.keine_bescheinigung_im_text`), nie automatisch markieren.
