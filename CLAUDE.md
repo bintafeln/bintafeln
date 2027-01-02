@@ -813,6 +813,8 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `einladungen` (ADR 0298, Veranstaltungen mit Zu- und Absage – nicht `ausgabe.Einladung` für Kunden): Gäste und
   Antworten nur über `apps/einladungen/gaeste.py` (`aus_auswahl()`, `von_hand()`, `antworten()` über den Link,
   `setzen()` mit Vermerk, wer es eintrug; der Link `marke()` wählt nur vor, eingetragen wird per Knopf),
+  Sie oder Du je Einladung (`Einladung.du`; feste Sätze immer in beiden Fassungen), der Name des Gastes steht groß
+  in der Mail und auf jeder Antwortseite (weitergeleitete Mails),
   Mails über `versand.py` (`einladen()`, `erinnern()`, in Portionen `faellige_senden()`); Aushang-Monitor über
   `aushang.py` – nur mit `Einladung.am_monitor`, Kunden nie mit Namen, antworten nur mit PIN (`platz()` mit `antwort`).
   `tickets` (ADR 0087, Regeln in `apps/tickets/ablauf.py`: wer sieht/bearbeitet, Zuständige je

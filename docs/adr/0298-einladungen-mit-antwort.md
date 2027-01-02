@@ -25,6 +25,11 @@ verschickt zwar die Mail, die Antworten kommen aber einzeln zurück und werden v
   Ausfall und Ersatz die Antwort (`platz()` mit `antwort`).
 - Die Gästeliste wird nach einer Frist je Einladung gelöscht (Vorgabe 90 Tage), die Zahlen bleiben.
 
+- „Sie“ oder „Du“ gilt je Einladung (`Einladung.ansprache`): Briefanrede, feste Sätze der Mail und
+  Antwortseite. Gemischte Gästelisten brauchen zwei Einladungen.
+- Der Name des Gastes steht groß in der Mail und auf jeder Antwortseite, auch nach der Antwort. Eine
+  weitergeleitete Mail trägt weiter den Link des ursprünglichen Gastes, und das muss man sehen.
+
 ## Begründung
 
 - Mailprogramme und Virenscanner öffnen Links von selbst. Ein Link, der allein schon zusagt, würde

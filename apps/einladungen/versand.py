@@ -11,10 +11,11 @@ from apps.einladungen.models import Einladung, Gast
 
 FEHLER_HINTEREINANDER = 3
 ERINNERUNG = "Wir haben noch keine Antwort von Ihnen und möchten Sie an unsere Einladung erinnern."
+ERINNERUNG_DU = "Wir haben noch keine Antwort von dir und erinnern dich an unsere Einladung."
 # Platzhalter im Text: (Name im Text, Name auf dem Kärtchen, Erklärung)
 PLATZHALTER = [
-    ("anrede", "Briefanrede", "zum Beispiel „Sehr geehrte Frau Muster,“"),
-    ("anrede_du", "Liebe/Lieber + Vorname", "persönliche Anrede: „Liebe Erika,“"),
+    ("anrede", "Briefanrede", "„Sehr geehrte Frau Muster,“ – bei „Du“ „Liebe Erika,“"),
+    ("anrede_du", "Liebe/Lieber + Vorname", "immer die persönliche Anrede: „Liebe Erika,“"),
     ("name", "Ganzer Name", "ganzer Name bzw. Organisation"),
     ("anlass", "Anlass", "der Anlass von oben"),
     ("datum", "Tag", "der Tag der Veranstaltung"),
@@ -51,8 +52,9 @@ def _werte(e: Einladung, g: Gast) -> dict:
     from apps.core.models import TafelEinstellungen
 
     anrede = g.werte.get("anrede") or f"Guten Tag {g.name},"
+    anrede_du = g.werte.get("anrede_du") or f"Hallo {g.name},"
     return {
-        "anrede": anrede, "anrede_du": g.werte.get("anrede_du") or anrede, "name": g.name,
+        "anrede": anrede_du if e.du else anrede, "anrede_du": anrede_du, "name": g.name,
         "anlass": e.anlass, "datum": f"{e.datum:%d.%m.%Y}", "uhrzeit": e.uhrzeit, "ort": e.ort,
         "antwort_bis": f"{e.letzter_tag:%d.%m.%Y}", "tafel": TafelEinstellungen.laden().name,
     }  # fmt: skip
@@ -81,24 +83,32 @@ def mail_fuer(e: Einladung, g: Gast, basis: str, erinnerung: bool = False):
         angaben.append(("Uhrzeit", e.uhrzeit))
     if e.ort:
         angaben.append(("Wo", e.ort))
-    bitte = f"Bitte antworten Sie bis zum {e.letzter_tag:%d.%m.%Y}:"
+    erinnern = ERINNERUNG_DU if e.du else ERINNERUNG
+    bitte = "Bitte antworte" if e.du else "Bitte antworten Sie"
+    bitte += f" bis zum {e.letzter_tag:%d.%m.%Y}:"
+    bestaetigen = "du deine Antwort bestätigst" if e.du else "Sie Ihre Antwort bestätigen"
+    # Die Mail kann weitergeleitet werden: Für wen der Link gilt, steht groß über den Knöpfen
+    fuer = f"Der Link gehört zu {g.name}: Wer darüber antwortet, antwortet für {g.name}."
     html = "".join([
-        f"<p><strong>{escape(ERINNERUNG)}</strong></p>" if erinnerung else "",
+        f"<p><strong>{escape(erinnern)}</strong></p>" if erinnerung else "",
         text,
         '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0;'
         'background:#f5f6f4;border-radius:6px;width:100%">',
         *(f'<tr><td style="padding:6px 14px;width:70px;color:#5b6660;vertical-align:top">{k}</td>'
           f'<td style="padding:6px 14px;font-weight:bold">{escape(w)}</td></tr>'
           for k, w in angaben),
-        f"</table><p>{escape(bitte)}</p><p>",
+        '</table><p style="margin:0 0 4px;color:#5b6660">Einladung für</p>'
+        '<p style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:bold">'
+        f"{escape(g.name)}</p><p>{escape(bitte)}</p><p>",
         _knopf(f"{adresse}?antwort=ja", "Ich komme", "#1a7f37"),
         _knopf(f"{adresse}?antwort=nein", "Ich komme nicht", "#5b6660"),
-        '</p><p style="font-size:13px;color:#5b6660">Der Knopf öffnet eine Seite, auf der Sie Ihre '
-        "Antwort bestätigen. Der Link gehört nur zu Ihnen, bitte geben Sie ihn nicht weiter.</p>",
+        f'</p><p style="font-size:13px;color:#5b6660">Der Knopf öffnet eine Seite, auf der '
+        f"{bestaetigen}. {escape(fuer)}</p>",
     ])  # fmt: skip
     klartext = "\n\n".join(t for t in [
-        ERINNERUNG if erinnerung else "", gestaltung.mail_text(text).strip(),
-        "\n".join(f"{k}: {w}" for k, w in angaben), f"{bitte}\n{adresse}",
+        erinnern if erinnerung else "", gestaltung.mail_text(text).strip(),
+        "\n".join(f"{k}: {w}" for k, w in angaben), f"Einladung für: {g.name}",
+        f"{bitte}\n{adresse}", fuer,
     ] if t)  # fmt: skip
     ganz, bilder = mail.gestaltet(html, betreff, zusatz="Einladung")
     ganz, grafik = grafiken.fuer_mail(ganz)

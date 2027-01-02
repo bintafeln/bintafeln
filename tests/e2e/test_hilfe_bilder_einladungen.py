@@ -45,7 +45,7 @@ def test_einladung_anlegen_und_gaeste_waehlen(angemeldet, admin, muster):
                            nachname="Beispiel", email="erika.beispiel@example.org")  # fmt: skip
     seite = oeffnen(angemeldet, admin, reverse("einladungen:neu"))
     expect(seite.locator("[contenteditable]").first).to_be_visible()
-    expect(seite.locator("[contenteditable]").first).to_contain_text("wir laden Sie herzlich ein")
+    expect(seite.locator("[contenteditable]").first).to_contain_text("herzliche Einladung")
     seite.get_by_label("Anlass").fill("Helferfest")
     tag = timezone.localdate() + dt.timedelta(days=30)
     seite.locator("#id_datum").fill(f"{tag:%d.%m.%Y}")
@@ -105,7 +105,7 @@ def test_hilfe_bild_einladungen_antwort(seite, admin, muster):
                     3))  # fmt: skip
     karte.locator("[name=begleitung]").select_option("2")
     karte.get_by_role("button", name="Ich komme", exact=True).click()
-    expect(seite.get_by_role("heading", name="Vielen Dank, Sie kommen")).to_be_visible()
+    expect(seite.get_by_role("heading", name="Vielen Dank für die Zusage")).to_be_visible()
     g.refresh_from_db()
     assert (g.antwort, g.begleitung) == ("ja", 2)
 

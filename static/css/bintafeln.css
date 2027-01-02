@@ -1752,6 +1752,7 @@ pre.mail-vorschau { height: auto; }
 .angebot-karte { max-width: 36rem; margin: 1.5rem auto; text-align: center; }
 .angebot-was { font-size: 1.25rem; font-weight: 700; margin: 1rem 0; padding: .9rem 1rem;
   border: 2px solid var(--akzent); border-radius: var(--radius); }
+.einladungen-fuer strong { display: block; font-size: 1.6rem; line-height: 1.25; overflow-wrap: anywhere; }
 .angebot-zeichen { font-size: 3rem; margin: 0; color: var(--erfolg-text, #1a7f37); }
 /* Newsletter bestellen (öffentlich): Felder untereinander; die Falle für Programme sieht niemand */
 .angebot-karte form label { display: block; margin-bottom: .25rem; font-weight: 600; }

@@ -270,7 +270,7 @@ def antwort(request, marke):
             except gaeste.AntwortFehler as grund:
                 fehler = str(grund)
         else:
-            fehler = "Bitte wählen Sie „Ich komme“ oder „Ich komme nicht“."
+            fehler = "Bitte „Ich komme“ oder „Ich komme nicht“ wählen."
     return render(request, "einladungen/antwort.html", {
         "g": g, "e": e, "form": form, "fehler": fehler, "tafel": TafelEinstellungen.laden(),
         "vorwahl": request.GET.get("antwort", ""),

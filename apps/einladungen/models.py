@@ -15,6 +15,10 @@ class Einladung(models.Model):
         ANGEHALTEN = "angehalten", "angehalten"
         FERTIG = "fertig", "gesendet"
 
+    class Ansprache(models.TextChoices):
+        SIE = "sie", "Sie"
+        DU = "du", "Du"
+
     anlass = models.CharField(
         "Anlass", max_length=150, help_text="Zum Beispiel „Sommerfest für unsere Ehrenamtlichen“."
     )
@@ -31,6 +35,11 @@ class Einladung(models.Model):
         "Begleitpersonen je Gast, höchstens", default=0, validators=[MaxValueValidator(20)],
         help_text="0 = ohne Begleitung. Sonst fragt die Antwortseite, wie viele Personen "
                   "mitkommen.",
+    )  # fmt: skip
+    ansprache = models.CharField(
+        "Gäste ansprechen mit", max_length=3, choices=Ansprache.choices, default=Ansprache.SIE,
+        help_text="Gilt für die Anrede, die festen Sätze der Mail und die Antwortseite. Ihren "
+                  "eigenen Text schreiben Sie selbst passend dazu.",
     )  # fmt: skip
     betreff = models.CharField("Betreff der Mail", max_length=200)
     text = models.TextField(
@@ -77,6 +86,10 @@ class Einladung(models.Model):
     @property
     def entwurf(self) -> bool:
         return self.stand == self.Stand.ENTWURF
+
+    @property
+    def du(self) -> bool:
+        return self.ansprache == self.Ansprache.DU
 
     @property
     def letzter_tag(self):
