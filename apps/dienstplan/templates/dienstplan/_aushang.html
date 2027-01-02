@@ -1,3 +1,5 @@
 {# Eine Folie auf dem Aushang-Monitor (ADR 0080): nur Namen, keine Kontaktdaten #}
 {% if diensttag.teamleitung %}<p class="aushang-zusatz">Teamleitung: {{ diensttag.teamleitung }}</p>{% endif %}
 {% include "dienstplan/_tabelle.html" %}
+{# Am Handy statt der Tabelle: je Tag eine Karte, der nächste aufgeklappt (wie auf der Seite im Programm) #}
+<div class="fd-karten">{% for k in karten %}{% include "dienstplan/_tag.html" %}{% endfor %}</div>

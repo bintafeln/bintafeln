@@ -1,3 +1,5 @@
 {# Eine Folie auf dem Aushang-Monitor (ADR 0080): nur Namen, keine Kontaktdaten #}
 {% include "fahrdienst/_tabelle.html" %}
+{# Am Handy statt der Tabelle: je Tag eine Karte, der nächste aufgeklappt (wie auf der Seite im Programm) #}
+<div class="fd-karten">{% for k in karten %}{% include "fahrdienst/_tag.html" %}{% endfor %}</div>
 {% include "fahrdienst/_springer.html" %}

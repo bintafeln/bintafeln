@@ -1,10 +1,9 @@
-{# Eine Einladung auf dem Aushang-Monitor: nur Namen, keine E-Mail-Adressen und keine Nachrichten; Kunden nur als Zahl #}
-<p class="einladungen-aushang-was"><strong>{{ e.datum|date:"l, j. F Y" }}</strong>{% if e.uhrzeit %} · {{ e.uhrzeit }}{% endif %}{% if e.ort %} · {{ e.ort }}{% endif %}<br>
-  {{ zahlen.ja }} Zusage{{ zahlen.ja|pluralize:"n" }}{% if zahlen.personen != zahlen.ja %} ({{ zahlen.personen }} Personen){% endif %} · {{ zahlen.nein }} Absage{{ zahlen.nein|pluralize:"n" }} · {{ zahlen.offen }} ohne Antwort{% if e.antwort_offen %} · Antwort bis {{ e.letzter_tag|date:"d.m.Y" }}{% endif %}</p>
+{# Eine Einladung auf dem Aushang-Monitor: nur Namen, keine E-Mail-Adressen und keine Nachrichten; Kunden nur als Zahl. Die Namen stehen in Spalten; wie viele, ergibt sich aus der Schriftgröße (auch für über 50 Gäste) #}
+<p class="einladungen-aushang-was"><strong>{{ e.datum|date:"l, j. F Y" }}</strong>{% if e.uhrzeit %} · {{ e.uhrzeit }}{% endif %}{% if e.ort %} · {{ e.ort }}{% endif %}{% if e.antwort_offen %} · Antwort bis {{ e.letzter_tag|date:"d.m.Y" }}{% endif %}</p>
 {% for g in gruppen %}
-<h2 class="einladungen-aushang-titel">{{ g.titel }} ({{ g.zahl }})</h2>
-<table class="einladungen-aushang einladungen-aushang-{{ g.art }}"><tbody>
-  {% for reihe in g.reihen %}<tr>{% for gast in reihe %}<td data-platz="einladungen|{{ gast.pk }}"><span aria-hidden="true">{{ g.zeichen }}</span> {{ gast.name }}{% if gast.begleitung %} +{{ gast.begleitung }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
-</tbody></table>
+<section class="einladungen-aushang einladungen-aushang-{{ g.art }}">
+  <h2><span class="einladungen-aushang-zeichen" aria-hidden="true">{{ g.zeichen }}</span> {{ g.titel }} <strong>{{ g.zahl }}</strong>{% if g.personen != g.zahl %} <small>mit Begleitung {{ g.personen }} Personen</small>{% endif %}</h2>
+  <ul>{% for gast in g.gaeste %}<li data-platz="einladungen|{{ gast.pk }}">{{ gast.name }}{% if gast.begleitung %} <b>+{{ gast.begleitung }}</b>{% endif %}</li>{% endfor %}</ul>
+</section>
 {% empty %}<p>Noch stehen keine Namen auf der Liste.</p>{% endfor %}
-{% if weitere %}<p>Eingeladene Kunden (hier ohne Namen): {{ weitere }}</p>{% endif %}
+{% if weitere %}<p class="einladungen-aushang-was">Dazu eingeladene Kunden (hier ohne Namen): {{ weitere }}{% if weitere_ja %}, davon kommen {{ weitere_ja }}{% endif %}</p>{% endif %}

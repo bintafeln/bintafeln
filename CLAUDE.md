@@ -821,7 +821,7 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `apps/core/ausfall.py` (ADR 0085).
   `aushang` (ADR 0080, Aushang-Monitore ohne Anmeldung über den Schlüssel im Link; Seiten bieten
   Module über `Modul.aushang` als `Aushangseite` an, z. B. `apps/dienstplan/aushang.py`; Inhalt in
-  `apps/aushang/anzeige.py`, Wechsel, große Ansicht und Dialog in `static/js/aushang.js`; nur Namen
+  `apps/aushang/anzeige.py`, Wechsel, große Ansicht und Dialog in `static/js/aushang.js` – am Handy (`handy()`, Klasse `aushang-handy`) eine Seite zum Rollen ohne Einpassen, Pläne als Karten über `_tag.html`; neue Aushangseiten auch in Handybreite prüfen; nur Namen
   zeigen; Ändern am Monitor nur mit persönlicher PIN über `apps/aushang/pin.py`, die Rechte prüft
   `Aushangseite.aendern` des Moduls). Arbeitszeit am Monitor stempeln (ADR 0123): Regeln in
   `apps/aushang/stempeln.py` (wo: `an()`, QR-Marke `marke()`/`einloesen()`), mit PIN oder

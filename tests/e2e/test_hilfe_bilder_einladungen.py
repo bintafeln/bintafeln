@@ -141,3 +141,33 @@ def test_hilfe_bild_einladungen_monitor(seite, admin, muster, benutzer_mit_rolle
     ).to_be_visible()
     g = e.gaeste.get(name="Ines Probe")
     assert g.antwort == "ja" and "Monitor Flur" in g.geantwortet_durch
+
+
+def test_einladung_mit_ueber_50_gaesten(angemeldet, admin, muster):
+    """Auf dem Monitor passen alle Namen lesbar auf den Bildschirm; am Handy bleibt die Gästeliste
+    kurz (eine Zeile je Gast) und nichts ragt seitlich hinaus."""
+    _module("einladungen", "aushang")
+    e = _fest(stand="fertig", am_monitor=True)
+    namen = [f"{v} {n}" for v in ("Anna", "Bernd", "Clara", "Dieter", "Elke", "Frank")
+             for n in ("Beispiel", "Erfunden", "Muster", "Nachbar", "Probe", "Test", "Sommer",
+                       "Winter", "Herbst", "Testmann-Beispiel")]  # fmt: skip
+    gaeste.von_hand(e, [(n, "") for n in namen])
+    for g in e.gaeste.filter(name__startswith="A"):
+        gaeste.antworten(g, "ja", 1, "")
+    aushang = Aushang.objects.create(name="Monitor Flur")
+    AushangSeite.objects.create(aushang=aushang, art="einladungen")
+    seite = angemeldet(admin)
+    seite.set_viewport_size({"width": 1280, "height": 720})
+    monitor = reverse("aushang:anzeige", args=[aushang.schluessel])
+    seite.goto(monitor)
+    expect(seite.locator(".einladungen-aushang li")).to_have_count(64)
+    assert seite.evaluate("""() => {
+        const i = document.querySelector('.aushang-folie.sichtbar .aushang-inhalt');
+        return i.scrollHeight <= i.clientHeight + 1 && i.scrollWidth <= i.clientWidth + 1
+            && parseFloat(i.style.fontSize) >= 14; }""")
+    seite.set_viewport_size({"width": 390, "height": 844})
+    for adresse in (monitor, reverse("einladungen:einladung", args=[e.pk])):
+        seite.goto(adresse)
+        assert seite.evaluate("document.documentElement.scrollWidth") <= 390
+    hoehe = seite.locator("#gaesteliste").bounding_box()["height"]
+    assert hoehe < 64 * 75
