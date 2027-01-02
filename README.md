@@ -2516,6 +2516,10 @@ also dieselben SSH-Schlüssel, `known_hosts` und git-Einstellungen wie beim `./b
 auf der Kommandozeile. **Einmalig** kommt der Dienst mit dem ersten
 `./betrieb update` auf der Kommandozeile dazu; danach geht jedes Update in der Oberfläche.
 
+Bei Installationen mit `sudo` aus der Zeit vor Version 2027.1.16 (auch in der VM oder vom USB-Stick)
+scheitert das Update in der Oberfläche, im Protokoll steht `.env: Permission denied`. Dann einmal auf
+dem Server `cd /opt/bintafeln && sudo ./betrieb update` ausführen; danach geht es in der Oberfläche.
+
 Neue Versionen vergibt `.github/workflows/version.yml` nach jedem Merge auf `main`. Hat GitHub
 nach einem Merge ausnahmsweise keinen Lauf gestartet (unter „Actions“ fehlt „Version“), lässt er
 sich dort mit „Run workflow“ von Hand starten; hat der Stand schon eine Version, passiert nichts.

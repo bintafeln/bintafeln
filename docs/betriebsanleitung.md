@@ -241,6 +241,8 @@ Neue Versionen erscheinen oft, manchmal mehrmals am Tag. Die Nummer folgt dem Ka
 
 **Wenn das Update hängt oder die Seite danach nicht kommt**: auf dem Server `./betrieb status` und `docker compose logs -f app` ansehen. Das Update lässt sich mit `./betrieb update` auf der Konsole wiederholen. Hilft das nicht, die vor dem Update angelegte Sicherung zurückspielen.
 
+**Wenn im Protokoll „.env: Permission denied“ steht oder die .env einem anderen Benutzer gehört**: einmal im Projektordner auf dem Server `sudo ./betrieb update` ausführen. Danach gehen Updates wieder in der Oberfläche.
+
 Das Betriebssystem des Servers aktualisiert sich nicht mit. Dafür sind die automatischen Sicherheitsupdates von Debian zuständig; gelegentlich (etwa monatlich) von Hand `sudo apt update && sudo apt full-upgrade` ausführen und bei Bedarf neu starten.
 
 # Bank und PayPal
