@@ -1790,6 +1790,8 @@ Aushang-Monitore“ (Recht „Aushang-Monitore einrichten“, Vorgabe Büro).
   Jede Person legt ihre PIN (mindestens 6 Ziffern, gehasht gespeichert) unter
   „Mein Konto → PIN für Aushang-Monitore“ fest; nach 5 Fehlversuchen 15 Minuten gesperrt. Im
   Änderungsprotokoll steht die Person.
+- **Am Handy** zeigt derselbe Link eine Seite zum Rollen in lesbarer Schrift, ohne Wechsel: oben die
+  Knöpfe der Seiten, darunter je Tag eine Karte, der nächste Tag aufgeklappt.
 - Weitere Module können über `Modul.aushang` eigene Seiten anbieten.
 
 ### Kalender

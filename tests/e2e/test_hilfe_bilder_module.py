@@ -422,7 +422,7 @@ def test_hilfe_bild_aushang(angemeldet, admin, muster, benutzer_mit_rolle, recht
     seite.evaluate(f"() => document.querySelector('.aushang-folie[data-nr=\"{nr}\"]').click()")
     expect(seite.locator("body.aushang-gross")).to_have_count(1)
     platz = seite.locator(
-        f'.aushang-folie.sichtbar [data-platz="dienstplan|{freitag:%Y-%m-%d}|{brot.pk}"]'
+        f'.aushang-folie.sichtbar .fd-plan [data-platz="dienstplan|{freitag:%Y-%m-%d}|{brot.pk}"]'
     )
     # Platz über dem Monitor für die Nummern der Marken (der Monitor füllt sonst den Bildschirm)
     seite.evaluate("""() => { document.body.style.boxSizing = 'border-box';

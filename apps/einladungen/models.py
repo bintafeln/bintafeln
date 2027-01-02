@@ -149,6 +149,11 @@ class Gast(models.Model):
         super().save(*args, **kwargs)
 
     @property
+    def email_teile(self) -> list[str]:
+        """Für schmale Spalten: Die Adresse bricht nur vor dem @ um."""
+        return self.email.split("@") if self.email else []
+
+    @property
     def personen(self) -> int:
         return 1 + self.begleitung if self.antwort == self.Antwort.JA else 0
 

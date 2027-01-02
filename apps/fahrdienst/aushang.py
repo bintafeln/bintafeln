@@ -21,6 +21,8 @@ def auswahl() -> list[tuple[str, str]]:
 
 
 def _folie(von, bis) -> str | None:
+    from apps.fahrdienst.views import karten
+
     tage = plan.tage(plan.fahrtage(von, bis))
     if not tage:
         return None
@@ -28,6 +30,7 @@ def _folie(von, bis) -> str | None:
         "tage": tage, "touren": plan.touren(tage[0][0], tage[-1][0]),
         "heute": timezone.localdate(), "aushang": True,
         "springer": plan.allgemeine_springer(),
+        **karten(tage),
     })  # fmt: skip
 
 

@@ -1177,7 +1177,7 @@ def test_aushang_monitor_wechselt_passt_ein_und_sperrt_alten_link(seite, admin):
     seite.evaluate(f"() => document.querySelector('.aushang-folie[data-nr=\"{nr}\"]').click()")
     expect(seite.locator("body.aushang-gross")).to_have_count(1)
     kennung = f"fahrdienst|{tag:%Y-%m-%d}|{p.tour.pk}|{p.platz}"
-    seite.locator(f'[data-platz="{kennung}"]').click()
+    seite.locator(f'.fd-plan [data-platz="{kennung}"]').click()
     dialog = seite.locator("#aushang-dialog")
     expect(dialog).to_contain_text(f"Ich bin {p.wer.name}")
     dialog.get_by_label("Meine PIN").first.fill("000000")
@@ -1186,7 +1186,7 @@ def test_aushang_monitor_wechselt_passt_ein_und_sperrt_alten_link(seite, admin):
     dialog.get_by_label("Meine PIN").first.fill("482915")
     dialog.get_by_role("button", name="Austragen").click()
     expect(seite.locator("#aushang-meldung")).to_contain_text("fällt am")
-    expect(seite.locator(f'[data-platz="{kennung}"]')).to_contain_text("offen")
+    expect(seite.locator(f'.fd-plan [data-platz="{kennung}"]')).to_contain_text("offen")
 
     aushang.nebeneinander = 2
     aushang.save()
@@ -1199,6 +1199,60 @@ def test_aushang_monitor_wechselt_passt_ein_und_sperrt_alten_link(seite, admin):
     seite.clock.run_for(61_000)
     expect(seite.get_by_text("Dieser Link ist nicht mehr gültig.")).to_be_visible()
     expect(seite.locator("table")).to_have_count(0)
+
+
+def test_aushang_am_handy_lesbar_ohne_wechsel(seite, admin):
+    """Am Handy: schmaler Kopf, eine Seite zum Rollen, je Tag eine Karte; Aufgeklapptes bleibt."""
+    from apps.aushang.models import Aushang, AushangSeite
+    from apps.core.models import TafelEinstellungen
+    from apps.dienstplan import beispiel as dp_beispiel
+    from apps.fahrdienst import beispiel as fd_beispiel
+
+    t = TafelEinstellungen.laden()
+    t.module, t.bundesland = ["aushang", "dienstplan", "fahrdienst"], "NW"
+    t.save()
+    dp_beispiel.anlegen(seed=1)
+    fd_beispiel.anlegen(seed=1)
+    stelle = Ausgabestelle.objects.get(name=dp_beispiel.STELLE)
+    aushang = Aushang.objects.create(
+        name="Monitor Fahrerraum", sekunden=5, nebeneinander=2, stempeln="ja"
+    )
+    AushangSeite.objects.create(aushang=aushang, art="dienstplan", wert=str(stelle.pk), wochen=5)
+    AushangSeite.objects.create(aushang=aushang, art="fahrdienst", wochen=5, reihenfolge=1)
+
+    seite.set_viewport_size({"width": 390, "height": 760})
+    seite.clock.install()
+    seite.goto(f"/aushang/zeigen/{aushang.schluessel}/")
+    sichtbar = seite.locator(".aushang-folie.sichtbar")
+    expect(sichtbar).to_have_count(1)  # trotz „zwei nebeneinander“
+    expect(sichtbar.locator(".fd-rahmen")).to_be_hidden()
+    expect(seite.get_by_role("button", name="Übersicht")).to_be_hidden()
+    expect(seite.get_by_role("button", name="Stempeln")).to_be_visible()
+    assert seite.locator(".aushang-kopf").bounding_box()["height"] < 160
+    assert seite.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    # Kein Wechsel und keine Rückkehr; ein aufgeklappter Tag übersteht das Neuladen
+    titel = sichtbar.locator("h1").inner_text()
+    karten = sichtbar.locator(".fd-tag")
+    expect(karten.first).to_have_attribute("open", "")
+    karten.nth(1).locator("summary").click()
+    karten.first.locator("summary").click()
+    with seite.expect_response(lambda r: "/aushang/zeigen/" in r.url):
+        seite.clock.run_for(61_000)
+    expect(karten.nth(1)).to_have_attribute("open", "")
+    expect(karten.first).not_to_have_attribute("open", "")
+    expect(sichtbar.locator("h1")).to_have_text(titel)
+    # Knopf oben wechselt die Seite, ein Platz öffnet den Dialog
+    seite.locator("#aushang-reiter button").last.click()
+    expect(sichtbar.locator("h1")).to_contain_text("Fahrerplan")
+    assert seite.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    sichtbar.locator(".fd-tag[open] [data-platz]").first.click()
+    expect(seite.locator("#aushang-dialog")).to_be_visible()
+    seite.locator("#aushang-dialog .aushang-schliessen").click()
+    # Auf dem breiten Bildschirm wieder die Übersicht mit Tabellen
+    seite.set_viewport_size({"width": 1280, "height": 720})
+    expect(sichtbar).to_have_count(2)
+    expect(sichtbar.first.locator(".fd-rahmen")).to_be_visible()
+    expect(sichtbar.first.locator(".fd-karten")).to_be_hidden()
 
 
 def test_hintergrundbilder_gehen_beim_naechsten_aufruf_weiter(seite, admin):

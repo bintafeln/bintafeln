@@ -46,6 +46,9 @@ zusammengefasst werden können, eingerichtet direkt im Programm.
   einspringen, mit dem Planungsrecht des Moduls alles (Ersatz, Gast, zurücknehmen). Eingetragen
   wird „<Konto> am Monitor …“, das Änderungsprotokoll nennt die Person (`set_actor`).
   Vergangene Tage sind am Monitor nicht änderbar.
+- Am Handy (Breite bis 40rem oder kleines Gerät quer) wird nicht eingepasst und nicht gewechselt: eine Seite zum
+  Rollen, Pläne als Karte je Tag (dieselben Bausteine `_tag.html` wie auf den Seiten im Programm). Eingepasst
+  wäre die Schrift dort unlesbar klein.
 
 ## Begründung
 

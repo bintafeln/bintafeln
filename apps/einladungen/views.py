@@ -100,6 +100,7 @@ def einladung(request, pk):
     betreff, vorschau = versand.vorschau(e, _basis(request))
     return render(request, "einladungen/einladung.html", {
         "gaeste": _gefiltert(e, wahl), "wahl": wahl, "filter": FILTER,
+        "ueber_link": gaeste.UEBER_LINK,
         "betreff": betreff, "vorschau": vorschau,
         "mail_fehlt": not MailEinstellungen.laden().server, **_stand(e), **_monitor(request, e),
     })  # fmt: skip

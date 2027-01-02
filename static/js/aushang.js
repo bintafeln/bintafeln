@@ -4,6 +4,8 @@
 // (zum Lesen und Ändern); „Übersicht“ oder 30 Sekunden ohne Eingabe führen zurück. In der großen Ansicht öffnet ein Platz den Dialog zum
 // Ändern mit persönlicher PIN. Ist der Link nicht mehr gültig (neuer Link erzeugt, Aushang aus),
 // verschwinden die Namen sofort vom Bildschirm.
+// Am Handy (handy()) gibt es keinen Wechsel und kein Einpassen: immer eine Seite in lesbarer Schrift
+// zum Rollen, Pläne als Karte je Tag; die Knöpfe oben wechseln die Seite.
 (function () {
   "use strict";
 
@@ -19,6 +21,13 @@
   var start = 0;
   var gross = null; // Nummer der groß gezeigten Seite
   var ruheTimer = null;
+
+  // Schmaler Bildschirm, auch ein quer gehaltenes Handy (nach der Größe des Geräts, damit eine
+  // aufgeklappte Tastatur am Touch-Monitor die Ansicht nicht umstellt)
+  function handy() {
+    return window.matchMedia("(max-width: 40rem)").matches ||
+      (window.matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) <= 450);
+  }
 
   function folien() {
     return Array.prototype.slice.call(document.querySelectorAll("#aushang-folien > .aushang-folie"));
@@ -42,8 +51,13 @@
 
   function zeigen() {
     var alle = folien();
+    var amHandy = handy();
+    var vorherHandy = body.classList.contains("aushang-handy");
+    body.classList.toggle("aushang-handy", amHandy);
     if (!alle.length) return;
     if (gross !== null && gross >= alle.length) gross = null;
+    if (amHandy && gross === null) gross = 0;
+    if (!amHandy && vorherHandy) gross = null;
     body.classList.toggle("aushang-gross", gross !== null);
     var sichtbar = [];
     if (gross !== null) {
@@ -53,7 +67,11 @@
       for (var i = 0; i < Math.min(gleichzeitig, alle.length); i++) sichtbar.push((start + i) % alle.length);
     }
     alle.forEach(function (f, nr) { f.classList.toggle("sichtbar", sichtbar.indexOf(nr) >= 0); });
-    sichtbar.forEach(function (nr) { einpassen(alle[nr]); });
+    sichtbar.forEach(function (nr) {
+      var inhalt = alle[nr].querySelector(".aushang-inhalt");
+      if (!amHandy) einpassen(alle[nr]);
+      else if (inhalt) inhalt.style.fontSize = "";
+    });
     document.querySelectorAll("#aushang-reiter button").forEach(function (knopf) {
       var aktiv = gross !== null && parseInt(knopf.dataset.nr, 10) === gross;
       knopf.classList.toggle("aktiv", aktiv);
@@ -82,6 +100,12 @@
     gross = ((nr % anzahl) + anzahl) % anzahl;
     zeigen();
     bewegt();
+    if (handy()) {
+      window.scrollTo(0, 0);
+      var leiste = document.getElementById("aushang-reiter");
+      var knopf = leiste.querySelector(".aktiv");
+      if (knopf) leiste.scrollLeft += knopf.getBoundingClientRect().left - leiste.getBoundingClientRect().left - 16;
+    }
   }
 
   function zurUebersicht() {
@@ -94,7 +118,7 @@
   // Jede Eingabe in der großen Ansicht verlängert die Zeit bis zur Rückkehr
   function bewegt() {
     clearTimeout(ruheTimer);
-    if (gross !== null) ruheTimer = setTimeout(zurUebersicht, RUHE_GROSS);
+    if (gross !== null && !handy()) ruheTimer = setTimeout(zurUebersicht, RUHE_GROSS);
   }
 
   function meldung(text) {
@@ -229,6 +253,16 @@
       .catch(function () { meldung("Keine Verbindung. Bitte gleich noch einmal versuchen."); });
   }
 
+  // Auf- und zugeklappte Tage (Karten am Handy) überstehen das Neuladen
+  function tage() {
+    var ergebnis = {};
+    document.querySelectorAll("#aushang-folien details.fd-tag").forEach(function (tag) {
+      var folie = tag.closest(".aushang-folie").querySelector("h1").textContent;
+      ergebnis[folie + "|" + tag.querySelector("summary strong").textContent] = tag;
+    });
+    return ergebnis;
+  }
+
   function neuLaden() {
     if (dialog.open) return; // nicht mitten im Eintragen umbauen
     fetch(window.location.href, { cache: "no-store", credentials: "same-origin",
@@ -249,7 +283,10 @@
         var neu = new DOMParser().parseFromString(html, "text/html");
         var inhalt = neu.getElementById("aushang-folien");
         if (!inhalt) return;
+        var vorher = tage();
         document.getElementById("aushang-folien").innerHTML = inhalt.innerHTML;
+        var nachher = tage();
+        Object.keys(nachher).forEach(function (k) { if (vorher[k]) nachher[k].open = vorher[k].open; });
         document.getElementById("aushang-reiter").innerHTML = neu.getElementById("aushang-reiter").innerHTML;
         document.getElementById("aushang-stand").textContent = neu.getElementById("aushang-stand").textContent;
         zeigen();
@@ -271,7 +308,7 @@
       grossZeigen(parseInt(folie.dataset.nr, 10) || 0);
       return;
     }
-    var zelle = e.target.closest("td, .fd-platz");
+    var zelle = e.target.closest("td, .fd-platz, [data-platz]");
     var platz = zelle && (zelle.matches("[data-platz]") ? zelle : zelle.querySelector("[data-platz]"));
     if (aendern && platz) platzOeffnen(platz.dataset.platz);
   });

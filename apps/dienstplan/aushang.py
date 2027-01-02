@@ -21,7 +21,7 @@ def auswahl() -> list[tuple[str, str]]:
 
 
 def folien(wert, von, bis) -> list[tuple[str, str, str, str]]:
-    from apps.dienstplan.views import TAGNAME
+    from apps.dienstplan.views import TAGNAME, karten
 
     stelle = plan.stellen().filter(ausgabestelle_id=wert).first() if str(wert).isdigit() else None
     if stelle is None:
@@ -35,6 +35,7 @@ def folien(wert, von, bis) -> list[tuple[str, str, str, str]]:
         html = render_to_string("dienstplan/_aushang.html", {
             "daten": daten, "zeilen": zeilen, "heute": timezone.localdate(), "aushang": True,
             "diensttag": Diensttag.objects.filter(stelle=stelle, wochentag=tag).first(),
+            **karten(daten, zeilen),
         })  # fmt: skip
         adresse = (f"{reverse('dienstplan:plan')}?stelle={stelle.ausgabestelle_id}&tag={tag}"
                    f"&monat={daten[0]:%Y-%m}")  # fmt: skip

@@ -9,7 +9,6 @@ from apps.einladungen import gaeste
 from apps.einladungen.models import Einladung, Gast
 from apps.konten import rollen
 
-SPALTEN = 4
 A = Gast.Antwort
 
 
@@ -26,17 +25,19 @@ def folien(wert, von, bis) -> list[tuple[str, str, str, str]]:
     for e in _sichtbare():
         # Kunden nie mit Namen auf einem Monitor ohne Anmeldung
         alle = list(e.gaeste.filter(kundennummer=""))
+        kunden = e.gaeste.exclude(kundennummer="")
         gruppen = []
         for antwort, titel, zeichen in ((A.JA, "Kommen", "✓"), (A.NEIN, "Kommen nicht", "✗"),
                                         (A.OFFEN, "Noch keine Antwort", "?")):  # fmt: skip
             wer = [g for g in alle if g.antwort == antwort]
             if wer:
-                reihen = [wer[i : i + SPALTEN] for i in range(0, len(wer), SPALTEN)]
+                personen = len(wer) + sum(g.begleitung for g in wer if antwort == A.JA)
                 gruppen.append({"titel": titel, "zeichen": zeichen, "zahl": len(wer),
-                                "art": antwort or "offen", "reihen": reihen})  # fmt: skip
+                                "art": antwort or "offen", "gaeste": wer,
+                                "personen": personen})  # fmt: skip
         html = render_to_string("einladungen/_aushang.html", {
-            "e": e, "gruppen": gruppen, "zahlen": gaeste.zahlen(e),
-            "weitere": e.gaeste.exclude(kundennummer="").count(),
+            "e": e, "gruppen": gruppen, "weitere": kunden.count(),
+            "weitere_ja": kunden.filter(antwort=A.JA).count(),
         })  # fmt: skip
         ergebnis.append((e.anlass, html, reverse("einladungen:einladung", args=[e.pk]), e.anlass))
     return ergebnis

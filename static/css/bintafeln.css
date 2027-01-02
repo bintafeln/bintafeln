@@ -1889,7 +1889,7 @@ body.aushang-ruhig { cursor: none; }
 .aushang-reiter { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
 .aushang-reiter button { font: inherit; font-weight: 800; font-size: 1.15rem; padding: .35rem .9rem; cursor: pointer;
   border-radius: var(--radius); border: 2px solid var(--auf-akzent); background: transparent; color: var(--auf-akzent); }
-.aushang-reiter button.aktiv { background: var(--auf-akzent); color: var(--akzent-dunkel); }
+.aushang-reiter button.aktiv { background: var(--auf-akzent); color: var(--akzent); }
 .aushang-gross .aushang-zurueck { display: inline-block; font: inherit; font-size: 1.1rem; padding: .3rem 1rem;
   border-radius: var(--radius); border: 2px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
 .aushang-gross .aushang-uebersicht-nur { display: none; }
@@ -1922,7 +1922,7 @@ form:has(select[name="dauer"] option[value="bis"]:checked) .aushang-felder .aush
 /* Stempeln am Monitor (ADR 0123) */
 .aushang-stempeln-knopf { margin-left: .75rem; font: inherit; font-weight: 800; font-size: 1.05rem; padding: .3rem .9rem;
   border-radius: var(--radius); border: 2px solid var(--auf-akzent); background: var(--auf-akzent);
-  color: var(--akzent-dunkel); cursor: pointer; }
+  color: var(--akzent); cursor: pointer; }
 .aushang-stempeln { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: flex-start; }
 .aushang-stempeln > * { flex: 1 1 15rem; }
 .aushang-stempeln-qr figure { margin: 0 0 .4rem; }
@@ -1937,6 +1937,27 @@ form:has(select[name="dauer"] option[value="bis"]:checked) .aushang-felder .aush
 .aushang-punkte { display: flex; justify-content: center; gap: .5rem; padding: .3rem 0 .5rem; min-height: 1.4rem; }
 .aushang-punkt { width: .7rem; height: .7rem; border-radius: 50%; background: var(--rand); }
 .aushang-punkt.aktiv { background: var(--akzent); }
+/* Am Handy (Klasse setzt aushang.js): eine Seite zum Rollen, schmaler Kopf, Karten je Tag statt Tabelle */
+body.aushang-handy { height: auto; min-height: 100vh; overflow: visible; }
+.aushang-handy .aushang-kopf { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 1fr auto;
+  gap: 0 .75rem; padding: .4rem .75rem .5rem; }
+.aushang-handy .aushang-kopf > span:last-child { display: contents; }
+.aushang-handy .aushang-uebersicht-nur { display: block; grid-area: 1 / 1; }
+.aushang-handy #aushang-stand { grid-area: 2 / 1; font-size: .85rem; font-weight: 400; }
+.aushang-handy .aushang-stempeln-knopf { grid-area: 1 / 2 / 3 / 3; align-self: center; margin: 0; min-height: 2.75rem; }
+.aushang-handy .aushang-reiter { grid-area: 3 / 1 / 4 / 3; min-width: 0; flex-wrap: nowrap; justify-content: flex-start;
+  overflow-x: auto; scrollbar-width: none; margin: .4rem -.75rem 0; padding: 0 .75rem; }
+.aushang-handy .aushang-reiter:empty { display: none; }
+.aushang-handy .aushang-reiter button { flex: none; white-space: nowrap; font-size: 1rem; padding: .3rem .8rem; min-height: 2.75rem; }
+.aushang-handy .aushang-zurueck, .aushang-handy .aushang-vollbild, .aushang-handy .aushang-qr,
+.aushang-handy .aushang-punkte { display: none; }
+.aushang-handy .aushang-folien { display: block; padding: .75rem .75rem 2rem; }
+.aushang-handy .aushang-folie h1 { font-size: 1.35rem; line-height: 1.25; }
+.aushang-handy .aushang-inhalt { overflow: visible; margin-top: .6rem; }
+.aushang-handy .aushang-inhalt .fd-rahmen { display: none; }
+.aushang-handy .fd-karten { display: block; }
+.aushang-handy .fd-tag .fd-platz { font-size: 1.1rem; padding: .3rem .4rem; }
+@media (max-height: 27rem) { .aushang-handy .aushang-kopf { position: static; } }
 /* Einstellungen */
 .aushang-seiten { padding-left: 1.4rem; }
 .aushang-seiten li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .4rem 0;
@@ -3982,9 +4003,39 @@ span.to-titel { cursor: inherit; }
 .einladungen-antwort select, .einladungen-antwort textarea { width: 100%; font: inherit; padding: .55rem .6rem;
   color: var(--text); background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); }
 .einladungen-antwort > div { text-align: left; }
-.einladungen-aushang-was { margin: 0 0 .4em; }
-.einladungen-aushang-titel { font-size: 1.1em; margin: .5em 0 .2em; }
-.einladungen-aushang { width: 100%; table-layout: fixed; border-collapse: collapse; }
-.einladungen-aushang td { padding: .25em .5em; border: 1px solid var(--rand); overflow-wrap: anywhere; }
-.einladungen-aushang-ja span { color: var(--erfolg-text, #1a7f37); font-weight: 700; }
-.einladungen-aushang-nein span { color: var(--fehler); font-weight: 700; }
+/* Gästeliste: auch mit über 50 Gästen eine Zeile je Gast; am Handy Name, Antwort und Personen, der Rest
+   steht hinter dem Namen */
+.gast-nachricht { display: block; color: var(--leise); overflow-wrap: anywhere; }
+@media (min-width: 40.01rem) {
+  .gaesteliste td { padding-top: .35rem; padding-bottom: .35rem; }
+  .gaesteliste .gast-name a, .gaesteliste .gast-antwort, .gaesteliste .gast-einladung:not(.gast-fehler) { white-space: nowrap; }
+  .gaesteliste .gast-wann small { display: block; }
+}
+@media (max-width: 40rem) {
+  .gaesteliste tr { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto auto; gap: 0 .5rem; align-items: center;
+    border-bottom-width: 1px; padding: .3rem 0; }
+  .gaesteliste td::before { content: none; }
+  .gaesteliste .gast-name a { display: block; padding: .4rem 0; }
+  .gaesteliste .zahl::after { content: " Pers."; }
+  .gaesteliste .gast-allein, .gaesteliste .gast-wann, .gaesteliste .gast-mail, .gaesteliste .gast-einladung { display: none; }
+  .gaesteliste .gast-antwort { grid-column: 4; grid-row: 1; font-size: .9rem; }
+  .gaesteliste .zahl { grid-column: 3; grid-row: 1; font-size: .9rem; }
+  .gaesteliste .gast-fehler { display: block; grid-column: 2 / -1; }
+  .einladungen-kacheln { grid-template-columns: 1fr 1fr; }
+}
+.einladungen-aushang-was { margin: 0 0 .6em; }
+.einladungen-aushang { --stand: var(--leise); margin: 0 0 .6em; border: 1px solid var(--rand); border-left: .35em solid var(--stand);
+  border-radius: var(--radius); padding: .3em .7em .4em; }
+.einladungen-aushang-ja { --stand: var(--erfolg-text, #1a7f37); }
+.einladungen-aushang-nein { --stand: var(--fehler); }
+.einladungen-aushang h2 { margin: 0 0 .15em; font-size: 1.1em; }
+.einladungen-aushang h2 strong, .einladungen-aushang-zeichen { color: var(--stand); }
+.einladungen-aushang h2 small { font-weight: 400; color: var(--leise); }
+/* Spaltenzahl folgt der Schrift, die aushang.js einpasst; alphabetisch von oben nach unten */
+.einladungen-aushang ul { list-style: none; margin: 0; padding: 0; columns: 10.5em; column-gap: 1em; }
+.einladungen-aushang li { break-inside: avoid; padding: .12em .2em; border-bottom: 1px solid var(--rand); overflow-wrap: anywhere; }
+.einladungen-aushang li b { color: var(--stand); white-space: nowrap; }
+.einladungen-aushang-nein li { color: var(--leise); }
+.aushang-gross .einladungen-aushang li:hover { background: color-mix(in srgb, var(--akzent) 10%, transparent); }
+.aushang-handy .einladungen-aushang ul { columns: 9em; }
+.aushang-handy .einladungen-aushang li { padding: .55em .2em; line-height: 1.25; }

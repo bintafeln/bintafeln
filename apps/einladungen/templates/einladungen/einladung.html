@@ -5,7 +5,7 @@
   <p><a class="zurueck-knopf" href="{% url 'einladungen:liste' %}">← Einladungen</a></p>
   <h1>{{ e.anlass }}</h1>
   <p><strong>{{ e.datum|date:"l, j. F Y" }}</strong>{% if e.uhrzeit %} · {{ e.uhrzeit }}{% endif %}{% if e.ort %} · {{ e.ort }}{% endif %} · Antwort bis {{ e.letzter_tag|date:"d.m.Y" }}{% if not e.antwort_offen %} (vorbei){% endif %}</p>
-  <div class="kacheln">
+  <div class="kacheln einladungen-kacheln">
     <div class="kachel"><span class="kachel-titel">Kommen</span><span class="kachel-wert">{{ zahlen.ja }}</span><span class="kachel-unter">{{ zahlen.personen }} Person{{ zahlen.personen|pluralize:"en" }} mit Begleitung</span></div>
     <div class="kachel"><span class="kachel-titel">Kommen nicht</span><span class="kachel-wert">{{ zahlen.nein }}</span></div>
     <div class="kachel"><span class="kachel-titel">Ohne Antwort</span><span class="kachel-wert">{{ zahlen.offen }}</span></div>
@@ -31,17 +31,17 @@
   <p><span class="hinweis" data-auswahl-zahl="auswahl"></span>
     <button type="submit" form="gaeste-entfernen" class="knopf knopf-zweitrangig knopf-klein" data-erklaerung="Nimmt die angehakten Gäste nach einer Rückfrage von der Liste und legt sie mit ihrer Antwort in den Papierkorb. Dort lassen sie sich wiederherstellen. Die Gäste bekommen davon keine Mail.">Angehakte von der Liste nehmen</button></p>
   <div class="tabelle-rahmen">
-  <table class="tabelle" id="gaesteliste">
-    <thead><tr><th class="auswahl"><input type="checkbox" data-alle="id" form="auswahl" aria-label="Alle auswählen" title="alle / keine"></th><th>Name</th><th>Antwort</th><th class="zahl">Personen</th><th>Nachricht</th><th>Geantwortet</th><th>E-Mail</th><th>Einladung</th></tr></thead>
+  <table class="tabelle gaesteliste" id="gaesteliste">
+    <thead><tr><th class="auswahl"><input type="checkbox" data-alle="id" form="auswahl" aria-label="Alle auswählen" title="alle / keine"></th><th>Name</th><th>Antwort</th><th class="zahl">Personen</th><th>Geantwortet</th><th>E-Mail</th><th>Einladung</th></tr></thead>
     <tbody>
       {% for g in gaeste %}
       <tr><td class="auswahl"><input type="checkbox" name="id" value="{{ g.pk }}" form="auswahl" aria-label="{{ g.name }} auswählen"></td>
-        <td><a href="{% url 'einladungen:gast' g.pk %}">{{ g.name }}</a></td>
-        <td>{% if g.antwort == "ja" %}<span class="marke-ok">kommt</span>{% elif g.antwort == "nein" %}<span class="marke-warnung">kommt nicht</span>{% else %}noch keine Antwort{% endif %}</td>
-        <td class="zahl">{{ g.personen|default:"–" }}</td><td>{{ g.nachricht|default:"–" }}</td>
-        <td data-wert="{{ g.geantwortet_am|date:'c' }}">{% if g.geantwortet_am %}{{ g.geantwortet_am|date:"d.m.Y" }} <small>{{ g.geantwortet_durch }}</small>{% else %}–{% endif %}</td>
-        <td>{{ g.email|default:"–" }}</td>
-        <td data-wert="{{ g.eingeladen_am|date:'c' }}">{% if g.fehler %}<span class="fehler">{{ g.fehler }}</span>{% elif g.mail %}wird gesendet{% elif g.eingeladen_am %}{{ g.eingeladen_am|date:"d.m.Y" }}{% if g.erinnert_am %} <small>erinnert {{ g.erinnert_am|date:"d.m.Y" }}</small>{% endif %}{% elif not g.email %}ohne E-Mail{% else %}noch nicht gesendet{% endif %}</td></tr>
+        <td class="gast-name" data-wert="{{ g.name }}"><a href="{% url 'einladungen:gast' g.pk %}">{{ g.name }}</a>{% if g.nachricht %}<small class="gast-nachricht">„{{ g.nachricht }}“</small>{% endif %}</td>
+        <td class="gast-antwort">{% if g.antwort == "ja" %}<span class="marke-ok">kommt</span>{% elif g.antwort == "nein" %}<span class="marke-warnung">kommt nicht</span>{% else %}<span class="leise">noch keine Antwort</span>{% endif %}</td>
+        <td class="zahl{% if g.personen < 2 %} gast-allein{% endif %}">{{ g.personen|default:"–" }}</td>
+        <td class="gast-wann" data-wert="{{ g.geantwortet_am|date:'c' }}">{% if g.geantwortet_am %}{{ g.geantwortet_am|date:"d.m.Y" }}{% if g.geantwortet_durch != ueber_link %} <small>{{ g.geantwortet_durch }}</small>{% endif %}{% else %}–{% endif %}</td>
+        <td class="gast-mail">{% for teil in g.email_teile %}{% if not forloop.first %}<wbr>@{% endif %}{{ teil }}{% empty %}–{% endfor %}</td>
+        <td class="gast-einladung{% if g.fehler %} gast-fehler{% endif %}" data-wert="{{ g.eingeladen_am|date:'c' }}">{% if g.fehler %}<span class="fehler">{{ g.fehler }}</span>{% elif g.mail %}wird gesendet{% elif g.eingeladen_am %}{{ g.eingeladen_am|date:"d.m.Y" }}{% if g.erinnert_am %} <small>erinnert {{ g.erinnert_am|date:"d.m.Y" }}</small>{% endif %}{% elif not g.email %}ohne E-Mail{% else %}noch nicht{% endif %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
