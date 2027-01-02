@@ -56,6 +56,13 @@ class EinrichtungForm(forms.Form):
         label="Passwort wiederholen", strip=False, widget=forms.PasswordInput
     )
 
+    def __init__(self, *args, **kwargs):
+        from apps.konten import passwort_regeln
+
+        super().__init__(*args, **kwargs)
+        passwort_regeln.anbringen(self, "password1", "password2",
+                                  angaben_aus=["username", "email"])  # fmt: skip
+
     def clean_username(self):
         username = self.cleaned_data["username"]
         if get_user_model().objects.filter(username__iexact=username).exists():

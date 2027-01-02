@@ -89,6 +89,16 @@ def test_hilfe_bild_erste_schritte(seite, admin, muster):
                     von="rechts"))  # fmt: skip
 
 
+def test_hilfe_bild_passwort(angemeldet, admin, muster):
+    seite = oeffnen(angemeldet, admin, reverse("konten:passwort_aendern"))
+    seite.locator("#id_new_password1").fill("Sonne7!")
+    seite.locator("#id_new_password2").fill("Sonne7!")
+    _animationen_abwarten(seite)
+    aufnehmen(seite, "erste-schritte-passwort", seite.locator("section.karte").first,
+              Marke(seite.locator("[data-regel=nicht-nur-zahlen]"), nummer=1, von="rechts"),
+              Marke(seite.locator("[data-regel=gleich]"), nummer=2, von="rechts"))  # fmt: skip
+
+
 def test_hilfe_bild_erste_schritte_startseite(angemeldet, admin, muster):
     seite = oeffnen(angemeldet, admin, reverse("core:start"))
     menue = seite.get_by_role("navigation", name="Hauptnavigation")

@@ -569,6 +569,9 @@ Django-Kenntnisse nachvollziehen kann: was wurde geändert, warum, wie testet ma
   `melden()` – einmal je Stufe eine Mail über die Benachrichtigung `speicher_knapp`), Grenzen in
   `SpeicherWarnung`, Balken auf „Speicher und Fotos“, Hinweis auf der Startseite. In Tests
   `speicherplatz._platte` ersetzen.
+- Passwort-Bedingungen unter dem Feld, beim Tippen grün: `apps/konten/passwort_regeln.py` (`anbringen()` im
+  Formular; die Liste folgt `AUTH_PASSWORD_VALIDATORS`) und `static/js/passwort_regeln.js` – prüft nur im
+  Browser, das Getippte geht nie an den Server. Neue Prüfung oder neues Passwortfeld dort anschließen.
 - Zwei-Faktor: Logik in `apps/konten/zwei_faktor.py`, Durchsetzung in
   `apps.konten.middleware.ZweiFaktorMiddleware`. Selbst neu einrichten (neues Handy, ADR 0183):
   nur nach einem gültigen Code (`neu_freigeben()`), das alte Gerät gilt bis zur Bestätigung des neuen. In Tests Benutzer mit der Fixture `anmelden`

@@ -2,10 +2,11 @@ import re
 
 from django import forms
 from django.contrib.auth import authenticate, get_user_model
+from django.utils.html import format_html
 from django_otp import devices_for_user, match_token, user_has_device
 
 from apps.core.auswahl import ANREDEN, FUEHRERSCHEINKLASSEN, mit_vorhandenem
-from apps.konten import verwaltung, zwei_faktor
+from apps.konten import passwort_regeln, verwaltung, zwei_faktor
 from apps.konten.models import (
     AnmeldeEinstellungen,
     Dokument,
@@ -450,6 +451,10 @@ class StellenKontoForm(forms.Form):
         super().__init__(*args, **kwargs)
         if not neu:
             self.fields["passwort1"].label = "Neues Passwort"
+        frei = self.fields["passwort1"].help_text
+        passwort_regeln.anbringen(self, "passwort1", "passwort2", alle=False)
+        self.fields["passwort1"].help_text = format_html(
+            "{}{}", frei, self.fields["passwort1"].help_text)  # fmt: skip
 
     def clean_passwort1(self):
         from apps.konten.validierung import leerzeichen_pruefen
