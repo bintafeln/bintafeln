@@ -1,0 +1,3 @@
+<ul class="passwort-regeln" data-passwort-regeln="{{ feld_id }}"{% if daten %} data-daten="{{ daten_id }}"{% endif %}{% if angaben_aus %} data-angaben-aus="{{ angaben_aus }}"{% endif %}>
+{% for r in regeln %}<li data-regel="{{ r.art }}"{% if r.min %} data-min="{{ r.min }}"{% endif %}{% if r.mit %} data-mit="{{ r.mit }}"{% endif %}>{{ r.text }}<span data-rest></span><span class="unsichtbar" data-stand></span></li>
+{% endfor %}</ul>{% if daten %}{{ daten|json_script:daten_id }}{% endif %}

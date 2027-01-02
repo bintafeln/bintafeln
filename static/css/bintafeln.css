@@ -101,6 +101,12 @@ input[type="date"], input[type="time"], input[type="datetime-local"], input[type
 input::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .feld input:focus, .feld select:focus, .feld textarea:focus, .filter input:focus { outline: 3px solid var(--fokus); border-color: var(--akzent); }
 .hilfe { color: var(--leise); }
+/* Passwort-Bedingungen: beim Tippen grün mit Häkchen (static/js/passwort_regeln.js) */
+.passwort-regeln { list-style: none; margin: .25rem 0 0; padding: 0; }
+.passwort-regeln li { position: relative; padding-left: 1.5rem; }
+.passwort-regeln li::before { content: "○"; position: absolute; left: .15rem; }
+.passwort-regeln li.erfuellt { color: #2e7d32; font-weight: 600; }
+.passwort-regeln li.erfuellt::before { content: "✓"; }
 .fehler { color: var(--fehler); }
 /* Aktive Sperre oben in den Angaben des Haushalts: deutlich, mit rotem Rand */
 .sperre-hinweis { border: 2px solid var(--fehler); border-radius: 6px; padding: .5rem .75rem; margin: 0 0 .75rem; }
@@ -3400,7 +3406,7 @@ body.praesentation { margin: 0; min-height: 100vh; background: var(--flaeche); d
 :root[data-nacht] .heiz-skala { background: linear-gradient(90deg, #2c4660, #4d4330 55%, #5c3324); }
 :root[data-nacht] .kippschalter { background: #4b5056; }
 :root[data-nacht] .rueckmeldung--warten { color: #eba23a; }
-:root[data-nacht] .rueckmeldung--ok { color: #55b877; }
+:root[data-nacht] .rueckmeldung--ok, :root[data-nacht] .passwort-regeln li.erfuellt { color: #55b877; }
 :root[data-nacht] .heiz-soll--offen strong, :root[data-nacht] .heiz-grad--offen { color: #f07a6b; border-color: #f07a6b; }
 :root[data-nacht] .heiz-soll--bestaetigt strong, :root[data-nacht] .heiz-grad--bestaetigt { color: #55b877; border-color: #55b877; }
 :root[data-nacht] .fenster-kachel--zu { --stand: #55b877; --stand-hell: #16281d; }

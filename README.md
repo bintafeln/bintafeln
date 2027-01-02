@@ -698,7 +698,8 @@ bearbeitet nur ein Admin. Rollen, die man nicht vergeben darf, bleiben beim Bear
 - **Schutzregeln:**
   - Niemand kann sich selbst sperren oder sich die Admin-Rolle nehmen.
   - Das Büro bearbeitet keine Admin-Konten.
-- Jede Person kann unter „Mein Konto“ ihr **Passwort ändern**.
+- Jede Person kann unter „Mein Konto“ ihr **Passwort ändern**. Überall, wo ein neues Passwort
+  festgelegt wird, stehen die Bedingungen unter dem Feld und werden beim Tippen grün.
 - „Mein Konto“ ist der eine Ort für persönliche Angaben: PIN für Aushang-Monitore, Zugangsdaten
   zu WISO MeinVerein und eingescannte Unterschrift werden nur dort eingetragen, geändert und
   gelöscht; andere Seiten zeigen nur, ob etwas hinterlegt ist, und verweisen dorthin.

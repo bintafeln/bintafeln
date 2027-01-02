@@ -23,7 +23,7 @@ from django_otp import login as otp_login
 from django_otp import match_token
 
 from apps.core import anlaesse, druckansicht, mail, module, push
-from apps.konten import anmeldeprotokoll, einladung, rollen, zwei_faktor
+from apps.konten import anmeldeprotokoll, einladung, passwort_regeln, rollen, zwei_faktor
 from apps.konten.forms import AnmeldeEinstellungenForm, AnmeldeForm, CodeForm, ZweiterSchrittForm
 from apps.konten.models import AnmeldeEinstellungen, Benutzer, VertrautesGeraet
 
@@ -186,6 +186,11 @@ class PasswortSetzen(PasswordResetConfirmView):
     template_name = "konten/passwort_setzen.html"
     success_url = reverse_lazy("konten:anmelden")
 
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        passwort_regeln.anbringen(form, "new_password1", "new_password2", benutzer=form.user)
+        return form
+
     def form_valid(self, form):
         antwort = super().form_valid(form)
         form.user.passwort_aendern = False
@@ -209,6 +214,7 @@ def passwort_aendern(request):
     if request.user.stelle_id:  # Konto einer Ausgabestelle: Passwort setzt der Admin (ADR 0059)
         raise Http404
     form = PasswordChangeForm(request.user, request.POST or None)
+    passwort_regeln.anbringen(form, "new_password1", "new_password2", benutzer=request.user)
     if request.method == "POST" and form.is_valid():
         benutzer = form.save(commit=False)
         benutzer.passwort_aendern = False
