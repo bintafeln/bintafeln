@@ -59,7 +59,7 @@ warte 60 "from apps.core import update; print('ja' if update.stand().erreichbar 
 python_in_app "from apps.core import sicherungsschluessel as s, update; p, o = s.erzeugen(); update.dienst_schalten('schluessel', True, 'e2e', o); print(p)" \
     > "$SCHLUESSELDATEI"
 # Wie nach einer Installation mit sudo: Die .env gehört root, der Ordner nicht
-docker run --rm -v "$PWD:/w" alpine:3 sh -c 'chown 0:0 /w/.env && chmod 600 /w/.env'
+docker run --rm -v "$PWD:/w" alpine:3 sh -c 'chown 0:0 /w/.env /w/README.md /w/docs && chmod 600 /w/.env'
 for _ in $(seq 1 120); do
     docker exec "$app" cat /app/data/betrieb/dienst_status.txt 2> /dev/null | grep -Eq '^zustand=(ok|fehler)' && break
     sleep 1
@@ -68,6 +68,7 @@ docker exec "$app" cat /app/data/betrieb/dienst_status.txt
 docker exec "$app" cat /app/data/betrieb/dienst_protokoll.txt
 docker exec "$app" grep -q '^zustand=ok' /app/data/betrieb/dienst_status.txt
 grep -q '^BINTAFELN_SICHERUNG_SCHLUESSEL=age1' .env
+[[ -O .env && -O README.md && -O docs ]] || { echo "Dateien von root nicht übernommen"; exit 1; }
 grep -q '^ergebnis=ok' sicherungen-e2e/status.txt
 name=$(find sicherungen-e2e -mindepth 1 -maxdepth 1 -type d -printf '%f\n')
 docker compose run --rm --no-deps -T -v "$SCHLUESSELDATEI:/schluessel:ro" backup pruefen "$name"

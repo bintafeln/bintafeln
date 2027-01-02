@@ -120,15 +120,19 @@ heimatordner() {
     awk -F: -v u="$1" '$3 == u { print $6; exit }' /host-passwd 2>/dev/null
 }
 
-# Bei einer Installation mit sudo gehört der Projektordner dem Benutzer, die .env (nur für ihren
-# Besitzer lesbar) und was ein "sudo ./betrieb update" in .git ablegt aber root. Dann könnte der
-# Besitzer des Ordners weder Updates holen noch Docker Compose aufrufen.
+# Nach "sudo ./betrieb …" gehören .env (nur für ihren Besitzer lesbar), VERSION, Dateien in .git und
+# was git neu geholt hat root, der Projektordner aber dem Benutzer. Dann könnte der Besitzer des
+# Ordners weder Updates holen noch Docker Compose aufrufen. Anderes im Ordner (z. B. die
+# Sicherungen) bleibt, wie es ist.
 besitz_richten() {
     eigner=$(stat -c %u:%g "$PROJEKT")
     [ "${eigner%%:*}" != 0 ] || return 0
-    for pfad in "$PROJEKT/.env" "$PROJEKT/.git"; do
+    for pfad in "$PROJEKT/.env" "$PROJEKT/VERSION" "$PROJEKT/.git"; do
         if [ -e "$pfad" ]; then find "$pfad" -user 0 -exec chown -h "$eigner" {} +; fi
     done
+    git -C "$PROJEKT" ls-tree -r -t -z --name-only HEAD \
+        | (cd "$PROJEKT" && xargs -0 stat -c '%u %n' 2>/dev/null) | sed -n 's/^0 //p' \
+        | while IFS= read -r pfad; do chown -h "$eigner" "$PROJEKT/$pfad"; done
 }
 
 # als_besitzer [docker-run-Optionen …] -- BEFEHL …: im Projektordner als dessen Besitzer
