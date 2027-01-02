@@ -164,7 +164,7 @@ def test_antwort_ueber_den_link():
     g.refresh_from_db()
     assert (g.antwort, g.begleitung, g.geantwortet_durch) == ("ja", 2, gaeste.UEBER_LINK)
     assert gaeste.zahlen(e)["personen"] == 3
-    assert "Vielen Dank, Sie kommen" in c.get(link(g)).content.decode()
+    assert "Vielen Dank für die Zusage" in c.get(link(g)).content.decode()
     # mehr Begleitung als erlaubt wird abgelehnt, Umentscheiden geht
     c.post(link(g), {"antwort": "ja", "begleitung": "9"})
     g.refresh_from_db()
@@ -173,6 +173,47 @@ def test_antwort_ueber_den_link():
     g.refresh_from_db()
     assert (g.antwort, g.begleitung, g.personen) == ("nein", 0, 0)
     assert c.get(reverse("einladungen:antwort", args=["falsch"])).status_code == 404
+
+
+def test_du_oder_sie(admin):
+    a = person(anrede="Frau", vorname="Erika", nachname="Beispiel", email="erika@example.org")
+    for ansprache, drin, nicht in (
+        ("sie", ["Sehr geehrte Frau Beispiel,", "Bitte antworten Sie bis", "Antwort von Ihnen"],
+         ["Liebe Erika", "antworte bis", " dich "]),
+        ("du", ["Liebe Erika,", "Bitte antworte bis", "Antwort von dir"],
+         ["Sehr geehrte", " Sie ", " Ihre ", "Ihnen"]),
+    ):  # fmt: skip
+        e = fest(ansprache=ansprache, antwort_bis=in_tagen(5))
+        gaeste.aus_auswahl(e, [], {"jahr": 2026, "einzelne": [a]}, admin)
+        g = e.gaeste.get()
+        _, text, html, _ = versand.mail_fuer(e, g, BASIS, erinnerung=True)
+        for t in drin:
+            assert t in text and t in html, t
+        for t in nicht:
+            assert t not in text and t not in html, t
+        seiten = []
+        for antwort in ("", "ja", "nein"):
+            if antwort:
+                gaeste.antworten(g, antwort)
+            seiten.append(Client().get(link(g)).content.decode())
+        Einladung.objects.filter(pk=e.pk).update(antwort_bis=in_tagen(-1))
+        seiten.append(Client().get(link(g)).content.decode())
+        for seite in seiten:
+            assert "<strong>Erika Beispiel</strong>" in seite
+            assert not (ansprache == "du" and (" Sie " in seite or "Ihre " in seite))
+        assert ("Kommst du?" if ansprache == "du" else "Kommen Sie?") in seiten[0]
+    # von Hand eingetragen, ohne bekannte Anrede
+    gaeste.von_hand(e, [("Max Probe", "max@example.org")])
+    _, text, _, _ = versand.mail_fuer(e, e.gaeste.get(name="Max Probe"), BASIS)
+    assert text.startswith("Hallo Max Probe,")
+
+
+def test_weitergeleitete_mail_nennt_den_gast():
+    """Der Name steht in Mail und Text, maskiert; die Antwort zählt für den ursprünglichen Gast."""
+    e = mit_gaesten("Eva <Muster>")
+    _, text, html, _ = versand.mail_fuer(e, e.gaeste.get(), BASIS)
+    assert "Einladung für: Eva <Muster>" in text and "antwortet für Eva <Muster>" in text
+    assert "Eva &lt;Muster&gt;</p>" in html and "<Muster>" not in html
 
 
 def test_nach_der_frist_keine_antwort():
@@ -190,7 +231,7 @@ def test_ablauf_in_der_oberflaeche(admin_client, admin):
     a = admin_client.post(reverse("einladungen:neu"), {
         "anlass": "Helferfest", "datum": f"{in_tagen(30):%d.%m.%Y}", "beginn": "18:00",
         "betreff": "Einladung: {anlass}", "text": "<p>{anrede}</p><p>Kommt alle!</p>",
-        "begleitung_max": "1", "je_stunde": "100", "loeschen_nach_tagen": "90",
+        "begleitung_max": "1", "je_stunde": "100", "ansprache": "du", "loeschen_nach_tagen": "90",
     })  # fmt: skip
     e = Einladung.objects.get()
     assert a.url == reverse("einladungen:gaeste", args=[e.pk]) and e.entwurf
@@ -219,7 +260,7 @@ def test_ablauf_in_der_oberflaeche(admin_client, admin):
     # falscher Platzhalter fällt beim Speichern auf
     text = reverse("einladungen:bearbeiten", args=[e.pk])
     falsch = {"anlass": "x", "datum": f"{in_tagen(30):%d.%m.%Y}", "betreff": "{kaputt}",
-              "text": "<p>a</p>", "begleitung_max": 0, "je_stunde": 100,
+              "text": "<p>a</p>", "begleitung_max": 0, "ansprache": "sie", "je_stunde": 100,
               "loeschen_nach_tagen": 90}  # fmt: skip
     assert "gibt es hier nicht: {kaputt}" in admin_client.post(text, falsch).content.decode()
     assert admin_client.post(text, falsch | {"betreff": "Neu"}).status_code == 302

@@ -11,8 +11,9 @@ from apps.konten import rollen
 from apps.konten.forms import DatumEingabe
 
 ZEIT = {"type": "time"}
-TEXT = ("<p>{anrede}</p><p>wir laden Sie herzlich ein: {anlass}.</p><p>Wir freuen uns, wenn Sie "
-        "dabei sind. Bitte sagen Sie uns bis zum {antwort_bis}, ob Sie kommen.</p>"
+# passt zu „Sie“ und zu „Du“
+TEXT = ("<p>{anrede}</p><p>herzliche Einladung: {anlass}.</p><p>Wir freuen uns auf viele Gäste "
+        "und auf eine Antwort bis zum {antwort_bis}.</p>"
         "<p>Mit freundlichen Grüßen<br>{tafel}</p>")  # fmt: skip
 
 
@@ -22,7 +23,8 @@ class EinladungForm(forms.ModelForm):
     class Meta:
         model = Einladung
         fields = ["anlass", "datum", "beginn", "ende", "ort", "antwort_bis", "begleitung_max",
-                  "betreff", "text", "am_monitor", "je_stunde", "loeschen_nach_tagen"]  # fmt: skip
+                  "ansprache", "betreff", "text", "am_monitor", "je_stunde",
+                  "loeschen_nach_tagen"]  # fmt: skip
         widgets = {
             "datum": DatumEingabe(), "antwort_bis": DatumEingabe(),
             "beginn": forms.TimeInput(attrs=ZEIT, format="%H:%M"),

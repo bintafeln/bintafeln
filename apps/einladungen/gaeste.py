@@ -116,8 +116,9 @@ def von_hand(e: Einladung, personen: list[tuple[str, str]]) -> int:
     neue = []
     for name, email in personen:
         gruss = "Guten Tag," if name == email else f"Guten Tag {name},"
+        hallo = "Hallo," if name == email else f"Hallo {name},"
         neue.append(Gast(name=name, email=email,
-                         werte={"anrede": gruss, "anrede_du": gruss,
+                         werte={"anrede": gruss, "anrede_du": hallo,
                                 "vorname": "", "nachname": ""}))  # fmt: skip
     return _eintragen(e, neue)
 
@@ -180,7 +181,7 @@ def antworten(g: Gast, antwort: str, begleitung: int = 0, nachricht: str = "") -
     if not g.einladung.antwort_offen:
         raise AntwortFehler("Die Frist für die Antwort ist abgelaufen.")
     if antwort not in (A.JA, A.NEIN):
-        raise AntwortFehler("Bitte wählen Sie, ob Sie kommen.")
+        raise AntwortFehler("Bitte „Ich komme“ oder „Ich komme nicht“ wählen.")
     setzen(g, antwort, begleitung, nachricht, UEBER_LINK, g.einladung.begleitung_max)
 
 
